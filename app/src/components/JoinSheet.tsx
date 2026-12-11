@@ -8,7 +8,7 @@ import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
 import { useColors, rad } from "@/lib/theme";
 import { orgWord } from "@/lib/format";
-import { Button, Field, Row, Sheet, T, useToast } from "./ui";
+import { Button, Field, Row, Sheet, T, useToast, useFirstDuck } from "./ui";
 import { Icon } from "./Icon";
 
 type O = { id: string; name: string; join_policy: "open" | "request" | "invite" };
@@ -19,6 +19,7 @@ const day = (d: string) => new Date(d + "T12:00:00").toLocaleDateString("en-US",
 export function JoinSheet({ org, open, onClose, onDone, invited }: { org: O | null; open: boolean; onClose: () => void; onDone?: (st: "active" | "requested") => void; invited?: boolean }) {
   const c = useColors();
   const toast = useToast();
+  const firstDuck = useFirstDuck();
   const qc = useQueryClient();
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -34,7 +35,7 @@ export function JoinSheet({ org, open, onClose, onDone, invited }: { org: O | nu
     try {
       const st = await api.joinOrg(org.id, asks ? note : null);
       qc.invalidateQueries({ queryKey: ["org", org.id] }); qc.invalidateQueries({ queryKey: ["myOrgs"] }); qc.invalidateQueries({ queryKey: ["threads"] }); qc.invalidateQueries({ queryKey: ["orgFollow", org.id] });
-      toast(st === "requested" ? "request sent · the officers will get back to you" : lineFor("joinedClub"));
+      if (st === "requested") toast("request sent · the officers will get back to you"); else firstDuck("joinedClub");
       setNote(""); onDone?.(st); onClose();
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };

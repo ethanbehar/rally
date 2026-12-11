@@ -26,7 +26,7 @@ import { MembersList } from "@/components/MembersList";
 import { OrgChart } from "@/components/Teams";
 import { JoinSheet } from "@/components/JoinSheet";
 import { accentOf, navTabs } from "@/lib/orgBlocks";
-import { ActionList, Avatar, BANNERS, Button, Card, Faces, Field, Sheet, Hero, Loading, Row, Screen, T, VerifiedBadge, useToast, SheetScreen, SheetLoading, OfficialTag, SheetScroll } from "@/components/ui";
+import { ActionList, Avatar, BANNERS, Button, Card, Faces, Field, Sheet, Hero, Loading, Row, Screen, T, VerifiedBadge, useToast, SheetScreen, SheetLoading, OfficialTag, SheetScroll, useFirstDuck } from "@/components/ui";
 import { useFriends, useIsAdmin, useMe, useOrg, useKnown } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { when } from "@/lib/format";
@@ -41,6 +41,7 @@ export default function OrgScreen() {
   const [tabsAt, setTabsAt] = useState<number | null>(null);
   const c = useColors();
   const toast = useToast();
+  const firstDuck = useFirstDuck();
   const qc = useQueryClient();
   const [bidBusy, setBidBusy] = useState(false);
   const { id: orgId, edit: editParam } = useLocalSearchParams<{ id: string; edit?: string }>();
@@ -87,7 +88,7 @@ export default function OrgScreen() {
     setBusy(true);
     try {
       await api.joinOrg(o2.id, null);
-      toast(lineFor("joinedClub"));
+      firstDuck("joinedClub");
       qc.invalidateQueries({ queryKey: ["myOrgs"] }); qc.invalidateQueries({ queryKey: ["threads"] }); qc.invalidateQueries({ queryKey: ["orgFollow", o2.id] });
       q.refetch(); status.refetch();
       // straight into the org: its channels and board, in social
@@ -365,6 +366,7 @@ function HiddenRow({ what, onShow }: { what: string; onShow: () => void }) {
 function ChapterCard({ org, members }: { org: api.Org & { page?: api.OrgPage | null }; members: { role: string; title?: string | null; user: { id: string; full_name: string; avatar_path: string | null } }[] }) {
   const c = useColors();
   const toast = useToast();
+  const firstDuck = useFirstDuck();
   const g = org.page?.greek ?? {};
   const active = Math.max(Number((org as any).member_count ?? 0), members.length);
   const facts = [`${active} members`, g.founded ? `est. ${g.founded}` : null, g.show_gpa && g.gpa ? `${g.gpa} gpa` : null, g.house ? "has a house" : null, g.council].filter(Boolean) as string[];

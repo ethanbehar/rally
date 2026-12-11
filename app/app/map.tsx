@@ -15,7 +15,7 @@ import { Icon, type IconName } from "@/components/Icon";
 import { MapTaskPin } from "@/components/MiniMap";
 import { MapView, Marker } from "@/components/Map";
 import { ShareSheet, type Shareable } from "@/components/ShareSheet";
-import { Avatar, Button, Row, Sheet, T, useToast, floatGap, floatCorners, useCanModerate } from "@/components/ui";
+import { Avatar, Button, Row, Sheet, T, useToast, floatGap, floatCorners, useCanModerate, useFirstDuck } from "@/components/ui";
 import { nearName, placed } from "@/lib/places";
 import { GooseBoat } from "@/components/GooseBoat";
 import { useLive, whereText } from "@/lib/live";
@@ -65,6 +65,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
   const canMod = useCanModerate();   // a mod removes (marked) instead of reporting to themselves
   const c = useColors();
   const toast = useToast();
+  const firstDuck = useFirstDuck();
   const insets = useSafeAreaInsets();
   const { height: winH } = useWindowDimensions();
   // the map belongs to the school you're looking at: its middle, how far in it opens, its areas
@@ -660,7 +661,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
                 <T size={14} color={c.muted2} asis center>{ev.org?.name ?? ev.host?.full_name ?? "on campus"}</T>
               </Pressable>
               <View style={{ flexDirection: "row", gap: 8 }}>
-                <Pressable accessibilityLabel="I'm going" onPress={async () => { if (going[ev.id]) return; setGoing({ ...going, [ev.id]: true }); try { await api.rsvp(ev.id, "going"); toast(lineFor("going")); feed.refetch(); } catch (e) { setGoing((g) => ({ ...g, [ev.id]: false })); toast(friendlyError(e)); } }} style={[tile, { flex: 1, backgroundColor: c.ink, borderColor: c.ink }]}><Icon name="check" size={18} color={c.bg} /><T size={13} weight="bold" color={c.bg}>{going[ev.id] ? "going" : "i'm going"}</T></Pressable>
+                <Pressable accessibilityLabel="I'm going" onPress={async () => { if (going[ev.id]) return; setGoing({ ...going, [ev.id]: true }); try { await api.rsvp(ev.id, "going"); firstDuck("going"); feed.refetch(); } catch (e) { setGoing((g) => ({ ...g, [ev.id]: false })); toast(friendlyError(e)); } }} style={[tile, { flex: 1, backgroundColor: c.ink, borderColor: c.ink }]}><Icon name="check" size={18} color={c.bg} /><T size={13} weight="bold" color={c.bg}>{going[ev.id] ? "going" : "i'm going"}</T></Pressable>
                 <Pressable accessibilityLabel="Directions" onPress={() => ev.lat ? Linking.openURL(`https://maps.apple.com/?daddr=${ev.lat},${ev.lng}&dirflg=w`).catch(() => {}) : toast("no location on this one")} style={[tile, { flex: 1 }]}><Icon name="pin" size={18} color={c.ink} /><T size={13} weight="bold">walk there</T></Pressable>
                 <Pressable accessibilityLabel="Send" onPress={() => setSharing({ title: ev.title, link: `/event/${ev.id}` })} style={[tile, { flex: 1 }]}><Icon name="send" size={18} color={c.ink} /><T size={13} weight="bold">send</T></Pressable>
               </View>
@@ -715,7 +716,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
                 <Pressable key={e.id} onPress={() => openEvent(e)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: rad.xl, backgroundColor: pressed ? c.warm : c.card })}>
                   <View style={{ width: 54, height: 54, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.pink }}>{e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View>
                   <View style={{ flex: 1 }}><T size={15.5} weight="bold" asis lines={1}>{e.title}</T><T size={13} color={c.muted2} asis lines={2}>{short(e.starts_at)} · {e.location_name ?? "on campus"}{e.org?.name ? " · " + e.org.name : ""}</T></View>
-                  <Pressable accessibilityLabel="I'm going" onPress={async () => { if (going[e.id]) return; setGoing({ ...going, [e.id]: true }); try { await api.rsvp(e.id, "going"); toast(lineFor("going")); feed.refetch(); } catch (er) { setGoing((g) => ({ ...g, [e.id]: false })); toast(friendlyError(er)); } }} style={{ height: 40, paddingHorizontal: 14, borderRadius: rad.md, justifyContent: "center", backgroundColor: going[e.id] ? c.ink : c.soft }}><T size={13} weight="bold" color={going[e.id] ? c.bg : c.ink}>{going[e.id] ? "going" : "i'm going"}</T></Pressable>
+                  <Pressable accessibilityLabel="I'm going" onPress={async () => { if (going[e.id]) return; setGoing({ ...going, [e.id]: true }); try { await api.rsvp(e.id, "going"); firstDuck("going"); feed.refetch(); } catch (er) { setGoing((g) => ({ ...g, [e.id]: false })); toast(friendlyError(er)); } }} style={{ height: 40, paddingHorizontal: 14, borderRadius: rad.md, justifyContent: "center", backgroundColor: going[e.id] ? c.ink : c.soft }}><T size={13} weight="bold" color={going[e.id] ? c.bg : c.ink}>{going[e.id] ? "going" : "i'm going"}</T></Pressable>
                 </Pressable>
               ))}
               {!today.length ? <T size={14} color={c.muted2}>nothing on the calendar today yet</T> : null}

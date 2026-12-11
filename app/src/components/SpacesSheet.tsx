@@ -11,11 +11,12 @@ import { friendlyError } from "@/lib/supabase";
 import { fonts, useColors, rad } from "@/lib/theme";
 import { Icon } from "./Icon";
 import { HomePicker } from "./HomePicker";
-import { Row, Sheet, SpaceAvatar, T, useToast } from "./ui";
+import { Row, Sheet, SpaceAvatar, T, useToast, useFirstDuck } from "./ui";
 
 export function SpacesSheet({ open, onClose, onOpenOrg }: { open: boolean; onClose: () => void; onOpenOrg: (id: string) => void }) {
   const c = useColors();
   const toast = useToast();
+  const firstDuck = useFirstDuck();
   const qc = useQueryClient();
   const me = useMe();
   const orgs = useOrgs();
@@ -34,7 +35,7 @@ export function SpacesSheet({ open, onClose, onOpenOrg }: { open: boolean; onClo
   const join = async (o: any) => {
     if (myIds.has(o.id)) { onClose(); onOpenOrg(o.id); return; }
     setBusy(o.id);
-    try { await api.joinOrg(o.id); await qc.invalidateQueries({ queryKey: ["myOrgs"] }); qc.invalidateQueries({ queryKey: ["threads"] }); toast(lineFor("joinedClub")); }
+    try { await api.joinOrg(o.id); await qc.invalidateQueries({ queryKey: ["myOrgs"] }); qc.invalidateQueries({ queryKey: ["threads"] }); firstDuck("joinedClub"); }
     catch (e) { toast(friendlyError(e)); } finally { setBusy(null); }
   };
   const live = async (h: api.HomeRow) => {

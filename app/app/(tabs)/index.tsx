@@ -39,7 +39,7 @@ import { DealCheckCard, useDealCheck } from "@/components/DealCheck";
 import { DropNotesRow, answeredLine, type DropFriend } from "@/components/DropNotes";
 import { Icon } from "@/components/Icon";
 import { useFreeNowCard } from "@/components/FreeNow";
-import { ActionList, Button, Sheet, Appear, Avatar, Badge, Pop, BANNERS, gooseScene, gooseSceneKey, Card, Empty, Hero, HeroSheet, Logo, Loading, Nudge, VerifiedBadge, Row, SectionHead, T, TabIn, useToast, Bounce, useCanModerate } from "@/components/ui";
+import { ActionList, Button, Sheet, Appear, Avatar, Badge, Pop, BANNERS, gooseScene, gooseSceneKey, Card, Empty, Hero, HeroSheet, Logo, Loading, Nudge, VerifiedBadge, Row, SectionHead, T, TabIn, useToast, Bounce, useCanModerate, useFirstDuck } from "@/components/ui";
 import { useAction, usePhotoOfWeek, useDailyDrop, useFeed, useFriendLocations, useListings, useMe, useMyOrgs, useMyWeek, useNotifications, usePins, useSchool, useIsAdmin } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { MUSIC_HINT, isMusicLink } from "@/lib/music";
@@ -64,6 +64,7 @@ export default function Home() {
   const c = useColors();
   const canMod = useCanModerate();   // a mod removes (marked) instead of reporting to themselves
   const toast = useToast();
+  const firstDuck = useFirstDuck();
   const feed = useFeed();
   const pins = usePins();
   const locs = useFriendLocations();
@@ -601,7 +602,7 @@ export default function Home() {
             // an event with sign-ups or a ticket goes through its own page, where the form or the payment is
             if (going && (i.event.signup_required || (i.event.ticket_cents ?? 0) > 0)) { router.push(`/event/${i.event.id}`); return; }
             setAnswered({ ...answered, [i.event.id]: true });
-            try { await api.rsvp(i.event.id, going ? "going" : "not_going"); toast(going ? lineFor("going") : "got it · we'll let them know"); feed.refetch(); qc.invalidateQueries({ queryKey: ["event", i.event.id] }); } catch (e) { toast(friendlyError(e)); }
+            try { await api.rsvp(i.event.id, going ? "going" : "not_going"); if (going) firstDuck("going"); else toast("got it · we'll let them know"); feed.refetch(); qc.invalidateQueries({ queryKey: ["event", i.event.id] }); } catch (e) { toast(friendlyError(e)); }
           }} />
         ))}
           {town ? null : rateCard}

@@ -45,6 +45,19 @@ export const LINES = {
 } as const;
 export type Spot = keyof typeof LINES;
 
+/** The duck's little "you did it" line, only the very first time you do each thing (your first going, first save,
+ *  first club). After that the button changing is all the answer you need. null when it's not the first time. */
+export function firstDuck(kind: "going" | "saved" | "joinedClub"): string | null {
+  try {
+    if (typeof localStorage === "undefined") return null;
+    const k = `rally.duckFirst.${kind}`;
+    if (localStorage.getItem(k)) return null;
+    localStorage.setItem(k, "1");
+  } catch { return null; }
+  return lineFor(kind);
+}
+export const FIRST_POSE: Record<"going" | "saved" | "joinedClub", Pose> = { going: "party", saved: "plain", joinedClub: "scarf" };
+
 /** "$20 earned. look at you." */
 export const earnedLine = (dollars: string) => `${dollars} earned. look at you.`;
 

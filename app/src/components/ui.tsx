@@ -19,7 +19,7 @@ import { Icon, type IconName } from "./Icon";
 import { useQuery } from "@tanstack/react-query";
 import * as api from "@/lib/api";
 import { DuckSays } from "./DuckSays";
-import { POSES, lineFor, type Pose } from "@/lib/duck";
+import { FIRST_POSE, POSES, firstDuck, lineFor, type Pose } from "@/lib/duck";
 import { tap, thump } from "@/lib/haptics";
 import { navPull } from "@/lib/nav";
 import { GooseBoat } from "./GooseBoat";
@@ -928,7 +928,8 @@ export function ActionList({ items }: { items: { label: string; icon?: IconName;
 
 // ---------- toast ----------
 export type ToastAction = { label: string; onPress: () => void };
-const ToastCtx = createContext<(msg: string, action?: ToastAction) => void>(() => {});
+export type ToastOpts = { /** a bigger toast with the duck on it, for a first time */ duck?: Pose };
+const ToastCtx = createContext<(msg: string, action?: ToastAction, opts?: ToastOpts) => void>(() => {});
 // what the toast is about, read from its words: a warning, a no, or (most of the time) something that worked
 const BAD = /^(couldn|can't|cannot|that's|not |no |something went|try again|too )|failed|wrong|error/i;
 const toastHue = (m: string): Hue => BAD.test(m) ? "pink" : /^(hidden|muted|blocked|removed|deleted|cancel)/i.test(m) ? "tan" : /saved|copied|link/i.test(m) ? "butter" : "blue";
@@ -941,15 +942,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const c = useColors();
   const [msg, setMsg] = useState("");
   const [act, setAct] = useState<ToastAction | null>(null);
+  const [duck, setDuck] = useState<Pose | null>(null);
   const op = useRef(new Animated.Value(0)).current;
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const hide = useCallback(() => Animated.timing(op, { toValue: 0, duration: 220, useNativeDriver: native }).start(() => setAct(null)), [op]);
   // a toast can carry one link ("posted · open"); it stays up a little longer so there's time to tap it
-  const show = useCallback((m: string, a?: ToastAction) => {
-    setMsg(m); setAct(a ?? null);
+  const show = useCallback((m: string, a?: ToastAction, o?: ToastOpts) => {
+    setMsg(m); setAct(a ?? null); setDuck(o?.duck ?? null);
     clearTimeout(timer.current);
     Animated.timing(op, { toValue: 1, duration: 180, useNativeDriver: native }).start();
-    timer.current = setTimeout(hide, a ? 4200 : 2600);
+    timer.current = setTimeout(hide, a ? 4200 : o?.duck ? 3400 : 2600);
   }, [op, hide]);
   useEffect(() => { toastOut.show = show; return () => { if (toastOut.show === show) toastOut.show = null; }; }, [show]);
   return (
@@ -959,12 +961,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <Animated.View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: 104, alignItems: "center", opacity: op, transform: [{ translateY: op.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }}>
         {/* the new style: a frosted cream pill with the feed softly showing through, the duck's little mark on the left */}
         <View pointerEvents={act ? "auto" : "none"} style={[{ flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 6, paddingRight: act ? 6 : 16, paddingVertical: 6, borderRadius: rad.xl, maxWidth: "88%", borderWidth: 1, borderColor: c.div, ...shadow.toast }, frost(c.card, "E6") as any]}>
+          {duck ? (
+            // a first time: the duck itself, bigger, saying its line
+            <Image source={POSES[duck]} style={{ width: 52, height: 52, marginVertical: -4 }} contentFit="contain" />
+          ) : (
           <View style={{ width: 30, height: 30, borderRadius: 15, overflow: "hidden" }}>
             <LinearGradient colors={HUES[toastHue(msg)].grad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
               <Icon name={toastIcon(msg)} size={14} color={HUES[toastHue(msg)].ink} stroke={2.4} />
             </LinearGradient>
           </View>
-          <T size={13.5} weight="bold" lines={3} style={{ flexShrink: 1 }}>{msg}</T>
+          )}
+          <T size={duck ? 15.5 : 13.5} weight="bold" lines={3} style={{ flexShrink: 1 }}>{msg}</T>
           {act ? (
             <Pressable accessibilityRole="button" onPress={() => { clearTimeout(timer.current); hide(); act.onPress(); }} style={({ pressed }) => ({ height: 32, paddingHorizontal: 13, borderRadius: 16, backgroundColor: pressed ? fx.inkDeep : c.ink, justifyContent: "center" })}>
               <T size={13} weight="bold" color={c.bg}>{act.label}</T>
@@ -977,6 +984,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   );
 }
 export const useToast = () => useContext(ToastCtx);
+/** The duck's line the first time you go, save or join; nothing after that. */
+export function useFirstDuck() {
+  const toast = useToast();
+  return useCallback((kind: "going" | "saved" | "joinedClub") => { const l = firstDuck(kind); if (l) toast(l, undefined, { duck: FIRST_POSE[kind] }); }, [toast]);
+}
 
 /** What's on its way, drawn in outline: post cards for a feed, rows for chats, a bit of both for other pages. */
 export function Loading({ kind = "page" }: { kind?: "posts" | "chats" | "page" }) {

@@ -24,7 +24,7 @@ import { ShareSheet } from "@/components/ShareSheet";
 import { QR } from "@/components/QR";
 import { QRBig } from "@/components/QRBig";
 import { Rich } from "@/components/Rich";
-import { ActionList, Avatar, Button, Card, Faces, Field, IconButton, LiveDot, Loading, Row, Screen, Sheet, T, useToast, SheetScreen, SheetLoading, CloseX, useCanModerate } from "@/components/ui";
+import { ActionList, Avatar, Button, Card, Faces, Field, IconButton, LiveDot, Loading, Row, Screen, Sheet, T, useToast, SheetScreen, SheetLoading, CloseX, useCanModerate, useFirstDuck } from "@/components/ui";
 import { useComments, useEvent, useEventPeople, useIsEventHost, useMe, useThreads, useClassBlocks, useCloseness } from "@/hooks/data";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as api from "@/lib/api";
@@ -44,6 +44,7 @@ export default function EventScreen() {
   const canMod = useCanModerate();   // a mod removes (marked) instead of reporting to themselves
   const c = useColors();
   const toast = useToast();
+  const firstDuck = useFirstDuck();
   const { id, code: scanned, comments: toComments, guest: guestRow, date: dateParam } = useLocalSearchParams<{ id: string; code?: string; comments?: string; guest?: string; date?: string }>();
   useEffect(() => { trackItem(`event:${id}`); }, [id]);   // what you open shapes your order and what trends
   const [signOpen, setSignOpen] = useState(false);
@@ -136,7 +137,7 @@ export default function EventScreen() {
   const set = async (st: "saved" | "going" | null) => {
     // an event that takes sign-ups asks its few questions first (and shows your spot if you already have one)
     if (e.signup_required && (st === "going" || mine === "going")) { setSignOpen(true); return; }
-    try { st ? await api.rsvp(e.id, st) : await api.unsave(e.id); people.refetch(); if (st === "going" && owesTicket) setPayOpen(true); else if (st) { toast(lineFor(st === "going" ? "going" : "saved")); maybeAskNotify(); } } catch (er) { toast(friendlyError(er)); }
+    try { st ? await api.rsvp(e.id, st) : await api.unsave(e.id); people.refetch(); if (st === "going" && owesTicket) setPayOpen(true); else if (st) { firstDuck(st === "going" ? "going" : "saved"); maybeAskNotify(); } } catch (er) { toast(friendlyError(er)); }
   };
   // it costs money and you haven't picked how you'll pay: saying you're going carries straight on to paying
   const owesTicket = tixOn && !!tix.data?.methods.length && !tix.data?.charge && !canEdit;
