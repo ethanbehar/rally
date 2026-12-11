@@ -8,6 +8,7 @@ import { Button, Card, Field, Row, Screen, T, useToast } from "@/components/ui";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
 import { useColors, rad } from "@/lib/theme";
+import { PhotoHero } from "@/components/PhotoHero";
 
 const NEEDS: { icon: IconName; title: string; ask: string }[] = [
   { icon: "people", title: "the club list", ask: "where does your school list its clubs? paste the link to the directory." },
@@ -34,8 +35,8 @@ export default function Rep() {
     try { await api.suggestCampus("other", `rep · ${NEEDS[i].title}: ${text.trim()}`.slice(0, 300)); setSent({ ...sent, [i]: true }); setOpen(null); setText(""); toast("got it · thank you"); } catch (e) { toast(friendlyError(e)); }
   };
   return (
-    <Screen title="campus rep">
-      <T size={14} color={c.muted2}>help rally open at your school. answer these five.</T>
+    <Screen hero={<PhotoHero photo="ev/conf.jpg" title="campus rep" sub="help rally open at your school" />}>
+      <T size={14} color={c.muted2}>answer these five.</T>
       <Card style={{ gap: 10 }}>
         <Row gap={10}>
           {([["joined", refs.data?.joined ?? 0], ["waiting", refs.data?.waiting ?? 0]] as const).map(([l, n]) => (

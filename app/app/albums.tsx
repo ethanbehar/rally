@@ -7,13 +7,13 @@ import { Song } from "@/components/Song";
 import { Avatar, Empty, Loading, Row, Screen, T } from "@/components/ui";
 import * as api from "@/lib/api";
 import { useColors } from "@/lib/theme";
+import { PhotoHero } from "@/components/PhotoHero";
 
 export default function Albums() {
   const c = useColors();
   const q = useQuery({ queryKey: ["schoolAlbums"], queryFn: api.schoolAlbums });
   return (
-    <Screen title="albums here">
-      <T size={13.5} color={c.muted2} style={{ marginTop: -6 }}>what people at your school have on repeat, and albums they made (those first). add yours from your profile.</T>
+    <Screen hero={<PhotoHero photo="concert.jpg" title="albums here" sub="what people at your school have on repeat" />}>
       {q.isLoading ? <Loading /> : !(q.data ?? []).length ? <Empty title="no albums yet" sub="put the album you have on repeat on your profile and it shows up here" action="add mine" onAction={() => router.push("/account" as never)} /> : (q.data ?? []).map((a) => (
         <View key={a.id} style={{ gap: 6 }}>
           <Pressable onPress={() => router.push(`/u/${a.id}` as never)}>

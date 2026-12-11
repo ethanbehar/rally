@@ -11,6 +11,7 @@ import { ago, when } from "@/lib/format";
 import { supabase } from "@/lib/supabase";
 import { taskPay } from "@/lib/taskFlow";
 import { useColors, rad } from "@/lib/theme";
+import { PhotoHero } from "@/components/PhotoHero";
 
 type Tab = "tasks" | "events" | "posts";
 
@@ -33,8 +34,7 @@ export default function History() {
   const taskTag = (t: any): [string, string] => t.status === "completed" ? ["done", c.money] : t.status === "cancelled" ? [t.expired ? "came down" : "cancelled", c.muted2] : t.status === "open" ? ["open", c.roseInk] : ["in progress", c.roseInk];
   const now = Date.now();
   return (
-    <Screen title="your history">
-      <Row gap={6}><Icon name="eyeoff" size={13} color={c.muted2} /><T size={12.5} color={c.muted2}>only you can see this</T></Row>
+    <Screen hero={<PhotoHero photo="ev/film2.jpg" title="your history" sub="only you can see this" />}>
       <Segmented look="tabs" options={[["tasks", "tasks"], ["events", "events"], ["posts", "posts"]]} value={tab} onChange={setTab} />
       {q.isLoading ? <Loading /> : !(q.data ?? []).length ? (
         <Empty title={tab === "tasks" ? "no tasks yet" : tab === "events" ? "no events yet" : "no posts yet"} sub={tab === "tasks" ? "tasks you post or do show up here" : tab === "events" ? "events you save or go to show up here" : "what you post stays here after it leaves the feed"} />

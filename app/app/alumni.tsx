@@ -8,6 +8,7 @@ import { useMe, useSchool } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError, supabase } from "@/lib/supabase";
 import { fonts, useColors, rad } from "@/lib/theme";
+import { PhotoHero } from "@/components/PhotoHero";
 
 /** Alumni: opens once you graduate. Find people from your school by class year and stay in touch. */
 export default function Alumni() {
@@ -21,7 +22,7 @@ export default function Alumni() {
   if (!me.data) return <Screen title="alumni"><Loading /></Screen>;
   if (!isAlum) {
     return (
-      <Screen title={`${(school.data?.short_name ?? "").toLowerCase()} alumni`}>
+      <Screen hero={<PhotoHero photo="sunset.jpg" title={`${(school.data?.short_name ?? "").toLowerCase()} alumni`} sub="people from here who graduated" />}>
         <View style={{ padding: 18, borderRadius: rad.xl, backgroundColor: c.blue, gap: 8 }}>
           <Icon name="star" size={22} color={c.ink} />
           <T size={22} weight="display">opens when you graduate</T>
@@ -34,7 +35,7 @@ export default function Alumni() {
   const rows = (q.data ?? []).filter((u) => u.id !== me.data!.id && (!find.trim() || `${u.full_name} ${u.major ?? ""} ${u.class_year ?? ""}`.toLowerCase().includes(find.trim().toLowerCase())));
   const years = [...new Set(rows.map((u) => u.class_year))];
   return (
-    <Screen title={`${(school.data?.short_name ?? "").toLowerCase()} alumni`}>
+    <Screen hero={<PhotoHero photo="sunset.jpg" title={`${(school.data?.short_name ?? "").toLowerCase()} alumni`} sub="people from here who graduated" />}>
       <View style={[SEARCH_BOX, { backgroundColor: c.glassBar }]}>
         <Icon name="search" size={18} color={c.muted2} />
         <TextInput maxFontSizeMultiplier={1.3} value={find} onChangeText={setFind} placeholder="search by name, major or year" placeholderTextColor={c.ph} style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />

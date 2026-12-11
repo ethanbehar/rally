@@ -7,12 +7,13 @@ import { Button, Empty, Field, Loading, Row, Screen, Sheet, T, useToast } from "
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
 import { useColors, rad } from "@/lib/theme";
+import { PhotoHero } from "@/components/PhotoHero";
 
 /** A page of its own gets the usual screen; inside "around town" it's just the scrolling list. (Out here, not inside
  *  the list, so typing in the add sheet doesn't remount it.) */
 function TradScreen({ page, right, children }: { page?: boolean; right?: ReactNode; children: ReactNode }) {
   return page
-    ? <Screen title="traditions" right={right}>{children}</Screen>
+    ? <Screen hero={<PhotoHero photo="pumpkin.jpg" title="traditions" sub="what people here do every year" right={right} />}>{children}</Screen>
     : <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 130 }}>{right ? <View style={{ alignSelf: "flex-end" }}>{right}</View> : null}{children}</ScrollView>;
 }
 
