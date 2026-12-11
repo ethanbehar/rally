@@ -100,6 +100,8 @@ export default function OrgScreen() {
   const fids = new Set((friends.data ?? []).map((f) => f.id));
   const friendMembers = members.filter((m) => fids.has(m.user?.id));
   const officers = members.filter((m) => m.role !== "member");
+  // everyone in it, including people you can't see on the list (they keep their orgs to friends)
+  const total = Math.max(Number((o as any).member_count ?? 0), members.length);
   const pg = (((o as any).page ?? {}) as api.OrgPage);
   const navs = navTabs(pg);
   const accent = accentOf(pg.accent);
@@ -161,9 +163,9 @@ export default function OrgScreen() {
         </Row>
         {o.tagline ? <T size={15} weight="semi" asis color={fx.creamWarm}>{o.tagline}</T> : null}
         {/* who's in, small, on the banner: the count and any friends' faces */}
-        <Pressable accessibilityRole="button" accessibilityLabel={`${members.length} members`} onPress={() => setPeopleOpen(true)} hitSlop={6} style={{ flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start" }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`${total} members`} onPress={() => setPeopleOpen(true)} hitSlop={6} style={{ flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start" }}>
           {friendMembers.length ? <Faces names={friendMembers.map((m) => m.user.full_name)} paths={friendMembers.map((m) => m.user.avatar_path)} size={20} /> : <Icon name="people" size={14} color="rgba(255,253,246,0.85)" />}
-          <T size={13} weight="bold" asis color="rgba(255,253,246,0.9)">{members.length} member{members.length === 1 ? "" : "s"}{friendMembers.length ? ` · ${friendMembers[0].user.full_name.split(" ")[0]}${friendMembers.length > 1 ? ` +${friendMembers.length - 1}` : ""}` : ""}</T>
+          <T size={13} weight="bold" asis color="rgba(255,253,246,0.9)">{total} member{total === 1 ? "" : "s"}{friendMembers.length ? ` · ${friendMembers[0].user.full_name.split(" ")[0]}${friendMembers.length > 1 ? ` +${friendMembers.length - 1}` : ""}` : ""}</T>
           <Icon name="chevron" size={10} color="rgba(255,253,246,0.7)" />
         </Pressable>
       </View>
@@ -302,8 +304,8 @@ export default function OrgScreen() {
           </Pressable>
         ))}
       </Sheet>
-      <Sheet open={peopleOpen} onClose={() => setPeopleOpen(false)} title={`${members.length} member${members.length === 1 ? "" : "s"}`}>
-        <MembersList members={members as any} isMember={!!mine} isOfficer={!!mine && mine.role !== "member"} onGo={() => setPeopleOpen(false)} />
+      <Sheet open={peopleOpen} onClose={() => setPeopleOpen(false)} title={`${total} member${total === 1 ? "" : "s"}`}>
+        <MembersList members={members as any} total={total} isMember={!!mine} isOfficer={!!mine && mine.role !== "member"} onGo={() => setPeopleOpen(false)} />
       </Sheet>
       <JoinSheet org={o as any} open={joinOpen && !mine} invited={status.data === "invited"} onClose={() => setJoinOpen(false)} onDone={() => { q.refetch(); status.refetch(); }} />
       <Sheet open={leaveAsk} onClose={() => setLeaveAsk(false)} title={`leave ${o.name}?`} sub="you'll come off the member list and out of the chat">
@@ -338,7 +340,7 @@ function ChapterCard({ org, members }: { org: api.Org & { page?: api.OrgPage | n
   const c = useColors();
   const toast = useToast();
   const g = org.page?.greek ?? {};
-  const active = members.length;
+  const active = Math.max(Number((org as any).member_count ?? 0), members.length);
   const facts = [`${active} members`, g.founded ? `est. ${g.founded}` : null, g.show_gpa && g.gpa ? `${g.gpa} gpa` : null, g.house ? "has a house" : null, g.council].filter(Boolean) as string[];
   const chairs = members.filter((m) => /rush|recruit/i.test(m.title ?? ""));
   return (

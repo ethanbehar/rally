@@ -23,7 +23,7 @@ import { setThemePref, useColors, useThemePref, rad, fx } from "@/lib/theme";
 const NOTIFY: [string, string, string][] = [
   ["messages", "messages & mentions", "new chats, replies, mentions, asks and your turn in a game"],
   ["friends", "friends & plans", "requests, when someone accepts, and plans you're asked along to"],
-  ["events", "events", "reminders, changes and comments on events you saved or host"],
+  ["events", "events", "reminders, changes and comments on events you saved or host, and close friends going"],
   ["orgs", "your orgs", "invites, announcements, elections, dues and rush"],
   ["tasks", "tasks & money", "claims, reviews, payments and bookings"],
   ["posts", "your posts", "upvotes as a running count: the first, then 5, 10, 25 and up, never one at a time"],
@@ -139,7 +139,7 @@ export default function Settings() {
       ]} />
 
       <Group label="yours" rows={[
-        { icon: "dollar", title: "balance & payouts", sub: "your bank, cards and what you've earned", onPress: () => router.push("/money") },
+        { icon: "dollar", title: "your money", sub: "rally balance, cashing out, your bank and cards", onPress: () => router.push("/money") },
         { icon: "clock", title: "history", sub: "events, tasks and posts from before", onPress: () => router.push("/history") },
         { icon: "edit", title: "your mark on the wall", sub: "add it, change it, or see everyone's", onPress: () => router.push("/wall" as never) },
         { icon: "download", title: "download your data", sub: "a copy of everything rally holds about you", onPress: () => setOpen("data") },
@@ -263,7 +263,7 @@ export default function Settings() {
       <Sheet open={open === "delete"} onClose={close} title="delete your account" sub="this removes your profile, posts, chats and friends for good. it can't be undone.">
         {role.data ? <View style={{ padding: 12, borderRadius: rad.md, backgroundColor: c.pink }}><T size={13.5} weight="bold" color={c.pinkInk}>you're {role.data === "admin" ? "an admin" : "a campus mod"}. another admin has to take that off your account before it can be deleted.</T></View> : (
           <>
-            <T size={13.5} color={c.muted2}>money still in your balance is lost, so cash out first. want a copy of your things? download your data before you go.</T>
+            <T size={13.5} color={c.muted2}>money still in your rally balance is lost, so cash out first. want a copy of your things? download your data before you go.</T>
             <Field label={`type "${DELETE_WORDS}" to confirm`} value={typed} onChangeText={setTyped} autoCapitalize="none" autoCorrect={false} placeholder={DELETE_WORDS} />
             <Button kind="danger" label="delete my account for good" loading={busy} disabled={typed.trim().toLowerCase() !== DELETE_WORDS} onPress={async () => { setBusy(true); try { await api.deleteAccount(); } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); } }} />
           </>

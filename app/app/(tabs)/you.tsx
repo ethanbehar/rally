@@ -223,12 +223,12 @@ export default function You() {
         <RecapOnProfile />
 
         {/* your balance, in the same light raised strip as the campus search bar */}
-        <Pressable accessibilityRole="button" accessibilityLabel="Balance and payouts" onPress={() => router.push("/money")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 12, backgroundColor: pressed ? c.glassBarPress : c.glassBar, shadowColor: fx.shadowDeep, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 2 }, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) })}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Your money" onPress={() => router.push("/money")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 12, backgroundColor: pressed ? c.glassBarPress : c.glassBar, shadowColor: fx.shadowDeep, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 2 }, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) })}>
           <Icon name="dollar" size={18} color={c.muted2} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Row gap={7} style={{ alignItems: "baseline" }}>
               <T size={19} weight="display">{dollars(bal.data ?? 0)}</T>
-              <T size={12.5} weight="bold" color={c.muted2}>balance</T>
+              <T size={12.5} weight="bold" color={c.muted2}>rally balance</T>
             </Row>
             {lastEarned ? <T size={12.5} color={c.muted2} asis lines={1}><T size={12.5} weight="bold" color={c.money}>+{dollars(lastEarned.amount_cents)}</T>  {lastEarned.note ?? lastEarned.kind?.replace("_", " ")}</T>
               : <T size={12.5} color={c.muted2} lines={1}>{p.verified ? "do a task to earn" : "cashing out needs the verified check"}</T>}

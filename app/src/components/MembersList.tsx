@@ -17,7 +17,7 @@ import { Avatar, Field, T, useToast } from "./ui";
 export type MemberRow = { user: { id: string; full_name: string; avatar_path: string | null } | null; role?: string | null; title?: string | null };
 const PAGE = 30;
 
-export function MembersList({ members, isMember, isOfficer, onGo, word = "members" }: { members: MemberRow[]; isMember: boolean; isOfficer?: boolean; /** called before leaving for someone's profile (close the sheet) */ onGo?: () => void; word?: string }) {
+export function MembersList({ members, isMember, isOfficer, onGo, word = "members", total }: { members: MemberRow[]; isMember: boolean; isOfficer?: boolean; /** everyone in it, counting people the list can't show you */ total?: number; /** called before leaving for someone's profile (close the sheet) */ onGo?: () => void; word?: string }) {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
@@ -78,7 +78,7 @@ export function MembersList({ members, isMember, isOfficer, onGo, word = "member
         </>
       ) : (
         <T size={13.5} color={c.muted2} style={{ paddingVertical: known.length ? 8 : 14 }}>
-          {known.length ? `and ${others.length} ${others.length === 1 ? "other" : "others"}. ` : `${all.length} ${word}. none of your friends are in it yet. `}join to see everyone.
+          {(() => { const n = Math.max(total ?? 0, all.length); const rest_ = Math.max(n - known.length, others.length); return known.length ? `and ${rest_} ${rest_ === 1 ? "other" : "others"}. ` : `${n} ${word}. none of your friends are in it yet. `; })()}join to see everyone.
         </T>
       )}
       {maybe.length ? head("people you might know") : null}

@@ -591,7 +591,8 @@ export async function addComment(type: "event" | "post" | "task" | "pin", id: st
 
 // ---------- orgs ----------
 export async function orgs() {
-  return check(await supabase.from("orgs").select("*, members:org_members(count)").eq("status", "active").eq("unclaimed", false).order("name")) as Org[];
+  // member_count counts every active member (the list itself only shows the rows you're allowed to see)
+  return (check(await supabase.from("orgs").select("*, member_count").eq("status", "active").eq("unclaimed", false).order("name")) as any[]).map((o) => ({ ...o, members: [{ count: o.member_count ?? 0 }] })) as Org[];
 }
 export async function myOrgs() {
   const sch = await keepTo();
@@ -599,7 +600,7 @@ export async function myOrgs() {
 }
 export async function org(id: string) {
   const [o, members, events] = await Promise.all([
-    supabase.from("orgs").select("*").eq("id", id).single(),
+    supabase.from("orgs").select("*, member_count").eq("id", id).single(),
     supabase.from("org_members").select(`role, title, status, notify_mode, user:profiles(${card})`).eq("org_id", id).eq("status", "active"),
     // the last two months too, so the org's calendar shows what it's been up to
     supabase.from("events").select("*").eq("org_id", id).gte("starts_at", new Date(Date.now() - 60 * 864e5).toISOString()).order("starts_at").limit(60),

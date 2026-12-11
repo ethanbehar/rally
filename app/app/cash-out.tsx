@@ -54,7 +54,7 @@ export default function CashOut() {
       <T size={13} center color={over || (cents > 0 && cents < 500) ? c.roseInk : c.muted2}>{over ? "that's more than you have" : cents > 0 && cents < 500 ? "the minimum is $5" : fee ? `you get ${dollars(cents - fee)} · ${dollars(fee)} fee` : "no fee"}</T>
       <Segmented options={[["standard", "1–2 days · free"], ["instant", "instant · 1.5%"]]} value={mode} onChange={setMode} />
       {!me.data?.verified ? <T size={12.5} color={c.muted2}>cashing out needs the verified check</T> : null}
-      <Button label={me.data?.verified ? `transfer ${ok ? dollars(cents - fee) : ""}` : "get verified to cash out"} disabled={me.data?.verified ? !ok : false} loading={busy} onPress={go} />
+      <Button label={me.data?.verified ? `cash out ${ok ? dollars(cents - fee) : ""}` : "get verified to cash out"} disabled={me.data?.verified ? !ok : false} loading={busy} onPress={go} />
       <T size={13} weight="black" color={c.muted2}>history</T>
       <Card style={{ gap: 0, padding: 0 }}>
         {((ledger.data ?? []) as any[]).filter((l) => l.kind !== "task_charge").map((l, i) => (
