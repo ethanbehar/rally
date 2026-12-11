@@ -586,7 +586,13 @@ function BannerSection({ days, school }: { days: number; school: string | null }
   return (
     <Section icon="smile" title="banners" sub={`what's on the ${b.people} profiles now, and what people picked in the last ${Math.max(7, days)} days`}
       summary={`${pct(scenes)}% use a scene · ${pct(photo)}% their own photo · ${pct(plain)}% plain`} pages={[
-        { key: "kind", label: "photo or scene", node: <Split parts={[{ label: "a duck scene", value: scenes }, { label: "their own photo", value: photo }, { label: "plain colour", value: plain }]} /> },
+        { key: "kind", label: "photo or scene", node: (
+          <View style={{ gap: 8 }}>
+            <Split parts={[{ label: "a duck scene", value: scenes }, { label: "their own photo", value: photo }, { label: "plain colour", value: plain }]} />
+            {/* new people start on a random scene: how many never changed it */}
+            {b.given ? <T size={12.5} weight="bold" color={c.muted2}>{b.kept_given} of {b.given} new people still have the scene they were given ({Math.round((b.kept_given / b.given) * 100)}%)</T> : null}
+          </View>
+        ) },
         { key: "top", label: "favourite scenes", node: sceneRows.length ? <Bars rows={sceneRows.slice(0, 12).map((r) => ({ label: BANNER_LABEL[r.k] ?? r.k, value: r.n }))} total={scenes} /> : <T size={13} color={c.muted2}>nobody has picked a scene yet</T> },
         { key: "picks", label: "picked lately", node: b.picks.length ? (
           <View style={{ gap: 6 }}>
