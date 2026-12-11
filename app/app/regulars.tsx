@@ -20,8 +20,7 @@ export default function Regulars() {
   const have = new Set((mine.data ?? []).map((s) => s.place.toLowerCase()));
   const more = (pop.data ?? []).filter((p) => !have.has(p.place.toLowerCase()));
   return (
-    <Screen hero={<PhotoHero photo="cheesecake.jpg" title="regular spots" />}>
-      <T size={14} color={c.muted2}>add a spot. see who else is a regular. only you add places, never your location.</T>
+    <Screen hero={<PhotoHero photo="cheesecake.jpg" title="regular spots" sub="see who else is a regular · only you add places" />}>
       <Row gap={8}>
         <View style={{ flex: 1 }}><Field value={place} onChangeText={setPlace} placeholder="a cafe, a library floor, the gym" maxLength={60} /></View>
         <Button small label="add" disabled={place.trim().length < 2} onPress={() => set(place, true)} />

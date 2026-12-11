@@ -18,8 +18,7 @@ export default function Guide() {
   const [reply, setReply] = useState("");
   const rows = (q.data ?? []).filter((r) => (tab === "open" ? !r.answer : !!r.answer));
   return (
-    <Screen hero={<PhotoHero photo="river.jpg" title="campus guide" />}>
-      <T size={14} color={c.muted2}>answer visitors' questions. shows your first name.</T>
+    <Screen hero={<PhotoHero photo="river.jpg" title="campus guide" sub="answer visitors' questions · shows your first name" />}>
       <Segmented look="tabs" options={[["open", "waiting"], ["answered", "answered"]]} value={tab} onChange={(v) => setTab(v as "open" | "answered")} />
       {q.isLoading ? <Loading /> : !rows.length ? <Empty title={tab === "open" ? "no questions waiting" : "nothing answered yet"} sub={tab === "open" ? "new ones show up here" : undefined} /> : rows.map((r) => (
         <View key={r.id} style={{ padding: 14, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 8 }}>

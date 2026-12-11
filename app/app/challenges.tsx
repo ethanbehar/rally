@@ -24,8 +24,7 @@ export default function Challenges() {
     ["finished", all.filter((x) => x.done_at)],
   ];
   return (
-    <Screen hero={<PhotoHero photo="ev/nightrun.jpg" title="challenges" right={canMod ? <Pressable hitSlop={8} onPress={() => router.push("/challenge/new" as never)} style={{ height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: GLASS, justifyContent: "center" }}><T size={13} weight="bold" color={c.roseInk}>+ new</T></Pressable> : undefined} />}>
-      <T size={13.5} color={c.muted2}>goals to join: tap once a day, log as you go, or let your posts count. clubs can run their own.</T>
+    <Screen hero={<PhotoHero photo="ev/nightrun.jpg" title="challenges" sub="tap once a day, log as you go, or let posts count" right={canMod ? <Pressable hitSlop={8} onPress={() => router.push("/challenge/new" as never)} style={{ height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: GLASS, justifyContent: "center" }}><T size={13} weight="bold" color={c.roseInk}>+ new</T></Pressable> : undefined} />}>
       <QuestBanner />
       {q.isLoading ? <Loading /> : groups.filter(([, l]) => l.length).map(([title, l]) => (
         <View key={title} style={{ gap: 8 }}>
