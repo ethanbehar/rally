@@ -615,3 +615,32 @@ built-in drawn scenes; RPI's traditions written up.
   unreachable location and notification steps are gone, and the week's "add a block" button says "classes".
 - Not checked on a phone or in a browser: Playwright's browser download was blocked in this session, so none of the
   Dec 11 screens have screenshots yet.
+
+## Dec 11 · overnight pass, round two (migration 287)
+- Accessibility: labels on icon-only buttons and `hitSlop` on small tap targets across the app.
+- 287 `analytics_schools(days)` (admins only): every school side by side (people, new, active, week-2 return, events,
+  turnout, active orgs). Admin → usage shows a "schools" section when there's more than one school. The "hit an error"
+  tile says it counts all schools when one school is picked (`errors_overview` isn't per school).
+- More `PhotoHero` banners: alumni, albums, history, traditions, rep.
+- Two read-throughs for bugs, about 50 fixes in all:
+  - Confirm before: calling off a plan, leaving a task, ending a fundraiser, declining a bid (bid page and org page),
+    removing a listing, cancelling a booking, taking down a challenge, a wall drawing or a shoutout. Tapping the pinned
+    "going" pill on an event asks before switching to "just saved".
+  - One tap, one save: guards on posting (compose), org manage actions, event updates, giving, cash and miles entries,
+    borrow posts, launching a school and the waitlist email.
+  - Stale screens: lists refresh after joining, claiming, blocking, leaving an event pod, muting, liking a place and
+    starting a group.
+  - Account: the "unsaved changes" check compares cleaned Instagram/LinkedIn values, so it no longer nags after a save.
+  - Edit event: keeps the place name, allows events posted as an org, saves an empty place as null.
+  - Tasks: "rate again" only shows once you haven't rated, rating errors reset the stars, the not-yours message fits
+    the task's status.
+  - Chat: editing a message keeps its @mentions.
+  - Dates: "in N days" rounds across daylight saving; plan times show the date when far off or long past; money
+    due dates no longer shift a day west of UTC.
+  - Fundraisers: an existing fundraiser with no end keeps no end when edited; giving from your account asks for the
+    student ID first when needed.
+  - Waitlist: taking a spot carries over your waiver name and emergency contact.
+  - Map: pin actions show errors, "i'm going" undoes itself when the rsvp fails, the share sheet ticks the right option.
+  - Deals: "used N times" instead of "this month", since the count is all-time.
+  - Empty states for chats (no match, empty folder, no channels) and saved places.
+- Still not checked on a phone or in a browser (no Playwright browser in this session).
