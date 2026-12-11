@@ -154,7 +154,7 @@ export default function InterestPage() {
           {photo ? (
             <View style={{ alignSelf: "flex-start" }}>
               <Image source={{ uri: photo }} style={{ width: 96, height: 96, borderRadius: rad.md }} contentFit="cover" />
-              <Pressable accessibilityLabel="Remove photo" onPress={() => setPhoto(null)} style={{ position: "absolute", top: 4, right: 4, width: 24, height: 24, borderRadius: 12, backgroundColor: "rgba(30,20,15,0.6)", alignItems: "center", justifyContent: "center" }}><Icon name="close" size={11} color={fx.cream} stroke={2.6} /></Pressable>
+              <Pressable hitSlop={8} accessibilityLabel="Remove photo" onPress={() => setPhoto(null)} style={{ position: "absolute", top: 4, right: 4, width: 24, height: 24, borderRadius: 12, backgroundColor: "rgba(30,20,15,0.6)", alignItems: "center", justifyContent: "center" }}><Icon name="close" size={11} color={fx.cream} stroke={2.6} /></Pressable>
             </View>
           ) : null}
           <Row gap={8}>

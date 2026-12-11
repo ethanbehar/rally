@@ -77,7 +77,7 @@ export default function SignupSheetScreen() {
               <T size={14.5} weight="black" asis lines={1}>{r.full_name}</T>
               <T size={12} color={c.muted2} asis lines={1}>{[r.class_year ? `'${String(r.class_year).slice(2)}` : null, r.first_time ? "first time" : null, r.offered_until ? "offered a spot" : null].filter(Boolean).join(" · ") || r.email}</T>
             </View>
-            {d.trip || buses.length ? <Pressable onPress={() => setBusFor(r)} style={{ height: 28, paddingHorizontal: 10, borderRadius: 14, justifyContent: "center", backgroundColor: r.bus ? c.blue : c.soft }}><T size={12} weight="bold">{r.bus ?? "+ bus"}</T></Pressable> : null}
+            {d.trip || buses.length ? <Pressable hitSlop={8} onPress={() => setBusFor(r)} style={{ height: 28, paddingHorizontal: 10, borderRadius: 14, justifyContent: "center", backgroundColor: r.bus ? c.blue : c.soft }}><T size={12} weight="bold">{r.bus ?? "+ bus"}</T></Pressable> : null}
           </Row>
           <Row gap={6} style={{ flexWrap: "wrap" }}>
             {d.waiver ? <View style={{ height: 22, paddingHorizontal: 8, borderRadius: 11, justifyContent: "center", backgroundColor: r.waiver_at ? c.sage : c.pink }}><T size={11.5} weight="bold" color={r.waiver_at ? c.sageInk : c.pinkInk}>{r.waiver_at ? `waiver · ${r.waiver_name}` : "no waiver"}</T></View> : null}

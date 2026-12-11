@@ -376,7 +376,7 @@ export function Section({ title, sub, pages, top, summary, icon }: { title: stri
       {shown.length > 1 ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
           {shown.map((p, i) => (
-            <Pressable key={p.key} onPress={() => { setAt(i); ref.current?.scrollTo({ x: i * (w + 10), animated: true }); }} style={{ height: 28, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center", backgroundColor: i === at ? c.ink : c.soft }}>
+            <Pressable hitSlop={8} key={p.key} onPress={() => { setAt(i); ref.current?.scrollTo({ x: i * (w + 10), animated: true }); }} style={{ height: 28, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center", backgroundColor: i === at ? c.ink : c.soft }}>
               <T size={12.5} weight="bold" color={i === at ? c.bg : c.ink}>{p.label}</T>
             </Pressable>
           ))}

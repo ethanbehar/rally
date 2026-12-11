@@ -136,7 +136,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
           <Icon name="chevron" size={13} color={c.muted2} stroke={2.6} />
         </Pressable>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 2, paddingTop: 2 }}>
-          <Pressable accessibilityLabel={`${members.length} members`} onPress={() => setPeople(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 6, height: 26, borderRadius: rad.sm, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
+          <Pressable hitSlop={8} accessibilityLabel={`${members.length} members`} onPress={() => setPeople(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 6, height: 26, borderRadius: rad.sm, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
             <Faces names={members.slice(0, 3).map((m) => m.user.full_name)} paths={members.slice(0, 3).map((m) => m.user.avatar_path)} size={18} />
             <T size={12.5} color={c.muted2}>{members.length} member{members.length === 1 ? "" : "s"}</T>
           </Pressable>

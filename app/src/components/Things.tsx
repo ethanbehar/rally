@@ -163,7 +163,7 @@ export function ChallengeBadges({ userId }: { userId: string }) {
       <T size={13} weight="black" color={c.muted2}>challenges finished</T>
       <Row gap={6} style={{ flexWrap: "wrap" }}>
         {done.slice(0, 8).map((d) => (
-          <Pressable key={d.id} onPress={() => router.push(`/challenge/${d.id}` as never)} style={{ flexDirection: "row", alignItems: "center", gap: 5, height: 28, paddingHorizontal: 10, borderRadius: 14, backgroundColor: c.sage }}>
+          <Pressable hitSlop={8} key={d.id} onPress={() => router.push(`/challenge/${d.id}` as never)} style={{ flexDirection: "row", alignItems: "center", gap: 5, height: 28, paddingHorizontal: 10, borderRadius: 14, backgroundColor: c.sage }}>
             <Icon name="check" size={11} color={c.sageInk} stroke={3} /><T size={12.5} weight="bold" color={c.sageInk} asis>{d.title}</T>
           </Pressable>
         ))}

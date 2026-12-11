@@ -147,7 +147,7 @@ function ActivityCard({ a, lit }: { a: api.Activity; lit?: boolean }) {
       <View style={{ height: 150, backgroundColor: TOWN_FILL }}>
         {photo ? <Image source={{ uri: photo }} style={FILL} contentFit="cover" transition={200} /> : null}
         {a.cover ? (
-          <Pressable onPress={() => router.push(`/u/${a.cover!.by_id}`)} style={{ position: "absolute", left: 8, bottom: 8, height: 22, paddingHorizontal: 8, borderRadius: rad.sm, justifyContent: "center", backgroundColor: "rgba(20,14,10,0.5)" }}>
+          <Pressable hitSlop={8} onPress={() => router.push(`/u/${a.cover!.by_id}`)} style={{ position: "absolute", left: 8, bottom: 8, height: 22, paddingHorizontal: 8, borderRadius: rad.sm, justifyContent: "center", backgroundColor: "rgba(20,14,10,0.5)" }}>
             <T size={11} weight="bold" color={fx.cream} asis>photo by {a.cover.by}</T>
           </Pressable>
         ) : null}

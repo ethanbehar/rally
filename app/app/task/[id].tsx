@@ -163,7 +163,7 @@ export default function TaskScreen() {
     <View style={{ gap: 8 }}>
       {doer && t.status === "proof" ? (
         <Row>
-          <Pressable onPress={() => pickProof(true)} style={{ width: 56, height: 56, borderRadius: rad.md, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="camera" color={c.muted2} /></Pressable>
+          <Pressable accessibilityLabel="Take a photo" onPress={() => pickProof(true)} style={{ width: 56, height: 56, borderRadius: rad.md, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="camera" color={c.muted2} /></Pressable>
           <Pressable onPress={() => pickProof(false)} style={{ height: 56, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: c.soft, justifyContent: "center" }}><T size={13} weight="bold">{proof ? "photo added · change" : "choose a photo"}</T></Pressable>
         </Row>
       ) : null}

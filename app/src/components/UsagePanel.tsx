@@ -184,6 +184,8 @@ export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a m
   const GL = gLong.data ? everyDay(gLong.data.new_vs_back, (day) => ({ day, new: 0, back: 0 })) : undefined;
   const feat = useQuery({ queryKey: ["featureNumbers", days, school], queryFn: () => api.analyticsFeatures(Math.max(7, Number(days)), school) });
   const FN = feat.data;
+  const schools = useQuery({ queryKey: ["schoolNumbers", days], queryFn: () => api.analyticsSchools(Math.max(7, Number(days))), enabled: !mod });
+  const SC = schools.data;
   const errs = useQuery({ queryKey: ["errorsOverview", days], queryFn: () => api.errorsOverview(Math.max(1, Number(days))), enabled: !mod });
   const range = days === "1" ? "today" : `last ${days} days`;
   return (
@@ -489,6 +491,40 @@ export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a m
               </>
             );
           })() : null}
+
+          {!mod && SC && SC.length > 1 ? (
+            <Section icon="globe" summary={`${SC.length} schools · ${SC[0].short} most active`} title="schools" sub={`each school side by side, ${range === "today" ? "last 7 days" : range}`} pages={[
+              { key: "active", label: "who came", node: (
+                <View>
+                  {SC.map((s, i) => {
+                    const ch = s.active - s.active_before;
+                    return (
+                      <View key={s.id} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 40, borderTopWidth: i ? 1 : 0, borderTopColor: c.div }}>
+                        <T size={13} weight="bold" asis lines={1} style={{ flex: 1 }}>{s.short}</T>
+                        <T size={12} color={c.muted2}>{s.people} people · +{s.new}</T>
+                        <T size={12.5} weight="black" style={{ width: 44, textAlign: "right" }}>{s.active}</T>
+                        <T size={11.5} weight="bold" color={ch > 0 ? c.pinkInk : c.muted2} style={{ width: 36, textAlign: "right" }}>{ch > 0 ? `+${ch}` : ch}</T>
+                      </View>
+                    );
+                  })}
+                  <T size={11.5} color={c.muted2} style={{ marginTop: 4 }}>people · new · came · change from the period before</T>
+                </View>
+              ) },
+              { key: "health", label: "how it's going", node: (
+                <View>
+                  {SC.map((s, i) => (
+                    <View key={s.id} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 40, borderTopWidth: i ? 1 : 0, borderTopColor: c.div }}>
+                      <T size={13} weight="bold" asis lines={1} style={{ flex: 1 }}>{s.short}</T>
+                      <T size={12} color={c.muted2}>{s.back_w2 != null ? `${s.back_w2}% wk 2` : "wk 2 –"}</T>
+                      <T size={12} color={c.muted2}>{s.events} ev · {s.going ? `${Math.round((s.came / s.going) * 100)}%` : "–"}</T>
+                      <T size={12.5} weight="black" style={{ width: 44, textAlign: "right" }}>{s.active_orgs}/{s.orgs}</T>
+                    </View>
+                  ))}
+                  <T size={11.5} color={c.muted2} style={{ marginTop: 4 }}>back in their 2nd week · events and how many going turned up · orgs with events of all orgs</T>
+                </View>
+              ) },
+            ]} />
+          ) : null}
 
           {onContent ? <ContentSummary school={school} onOpen={onContent} /> : null}
 

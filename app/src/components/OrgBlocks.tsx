@@ -814,7 +814,7 @@ function LookSheet({ open, onClose, page, onSave }: { open: boolean; onClose: ()
         {banners.map((p, i) => (
           <View key={p} style={{ width: 120, height: 68, borderRadius: rad.sm, overflow: "hidden", backgroundColor: c.soft }}>
             <Image source={{ uri: media(p)! }} style={{ flex: 1 }} contentFit="cover" />
-            <Pressable accessibilityLabel="Remove this banner" onPress={() => setBanners(banners.filter((_, n) => n !== i))} style={{ position: "absolute", top: 4, right: 4, width: 22, height: 22, borderRadius: 11, backgroundColor: "rgba(24,16,12,0.55)", alignItems: "center", justifyContent: "center" }}><Icon name="close" size={10} color={CREAM} stroke={3} /></Pressable>
+            <Pressable hitSlop={8} accessibilityLabel="Remove this banner" onPress={() => setBanners(banners.filter((_, n) => n !== i))} style={{ position: "absolute", top: 4, right: 4, width: 22, height: 22, borderRadius: 11, backgroundColor: "rgba(24,16,12,0.55)", alignItems: "center", justifyContent: "center" }}><Icon name="close" size={10} color={CREAM} stroke={3} /></Pressable>
           </View>
         ))}
         {banners.length < 6 ? <Pressable accessibilityLabel="Add a banner picture" disabled={busy} onPress={async () => { const p = await up([16, 9]); if (p) setBanners([...banners, p]); }} style={{ width: 120, height: 68, borderRadius: rad.sm, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.edge, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={16} color={c.muted2} /></Pressable> : null}

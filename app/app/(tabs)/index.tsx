@@ -456,7 +456,7 @@ export default function Home() {
       {/* on a photo, the duck rides in along the bottom once (the drawn scenes already have their duck) */}
       {/* the duck rides on the + button now (and flies off when you post), not on the banner */}
       {!town && showField ? (
-        <Pressable accessibilityLabel={`${dweek!.prompt}: see every drawing`} onPress={() => router.push(`/draw?week=${dweek!.id}` as never)} style={{ position: "absolute", right: 12, top: insets.top + 54, height: 28, paddingHorizontal: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "rgba(255,253,246,0.85)" }}>
+        <Pressable hitSlop={8} accessibilityLabel={`${dweek!.prompt}: see every drawing`} onPress={() => router.push(`/draw?week=${dweek!.id}` as never)} style={{ position: "absolute", right: 12, top: insets.top + 54, height: 28, paddingHorizontal: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "rgba(255,253,246,0.85)" }}>
           <Icon name="edit" size={11} color={c.ink} /><T size={11.5} weight="bold" asis lines={1}>{dweek!.prompt}</T>
         </Pressable>
       ) : null}

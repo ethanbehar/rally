@@ -1958,6 +1958,10 @@ export type FeatureNumbers = {
 };
 /** Which features people use (and the period before), events from opened to turned up, and how healthy each org is. */
 export const analyticsFeatures = async (days: number, school: string | null) => check(await supabase.rpc("analytics_features", { days, school })) as FeatureNumbers;
+export type SchoolRow = { id: string; name: string; short: string; people: number; new: number; active: number; active_before: number;
+  back_w2: number | null; events: number; going: number; came: number; active_orgs: number; orgs: number };
+/** Admins: every school side by side (people, who came this period and the one before, week-2 return, events, turnout, active orgs). */
+export const analyticsSchools = async (days: number) => check(await supabase.rpc("analytics_schools", { days })) as SchoolRow[];
 export type EventHostStats = { opened: number; shared: number; link_opens: number; saved: number; going: number; came: number; going_week: { day: string; n: number }[] };
 /** An event's own numbers, for its hosts: opened, shared, saved, going, came. */
 export const eventHostStats = async (e: string) => check(await supabase.rpc("event_host_stats", { e })) as EventHostStats;
