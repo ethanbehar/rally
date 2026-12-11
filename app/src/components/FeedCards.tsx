@@ -204,12 +204,16 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
   const [at, setAt] = useState(0);
   const [w, setW] = useState(0);
   const strip = useRef<ScrollView>(null);
+  const tabsRef = useRef<ScrollView>(null);
+  const tabX = useRef<number[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const hostName = e.org?.name ?? e.host?.full_name ?? "rally";
   const goHost = () => (e.org ? peekOrg(e.org as any) : e.host && router.push(`/u/${e.host.id}`));
   const open = () => router.push(`/event/${e.id}`);
   const flyer = publicUrl("media", e.cover_path);
-  const slides = [...(flyer ? [{ kind: "flyer" as const }] : []), ...dates.map((d, i) => ({ kind: "date" as const, d, i }))];
+  // first a list of every date (quick to scan), then a slide per date, then the organiser's flyer if they added one
+  const slides = [{ kind: "list" as const }, ...dates.map((d, i) => ({ kind: "date" as const, d, i })), ...(flyer ? [{ kind: "flyer" as const }] : [])];
+  const go = (k: number) => { strip.current?.scrollTo({ x: k * (slideW + 8), animated: true }); setAt(k); tabsRef.current?.scrollTo({ x: Math.max(0, (tabX.current[k] ?? 0) - 40), animated: true }); };
   const slideW = Math.max(0, w - 46);
   const savedPaths = useSavedPaths(item.savedIds);
   const proof = proofLine(item.saved, item.total, "saved");
@@ -236,21 +240,68 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
         <View style={{ flex: 1 }} />
         <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityLabel="More" hitSlop={10} onPress={onMenu}><Icon name="more" size={18} color={c.muted2} stroke={3} /></Pressable>
       </Row>
+      {/* what it is: the series' name, then how many dates and where */}
+      <View style={{ paddingHorizontal: 12, gap: 2 }}>
+        <T size={19} weight="display" asis lines={2}>{e.title}</T>
+        <T size={13} weight="semi" color={c.muted2} asis lines={1}>{dates.length} dates{e.location_name ? ` · ${e.location_name}` : ""}</T>
+      </View>
+      {/* the dates are the tabs over the carousel: the one you're on is dark, tap one to jump there, swiping moves it
+          along. they replace the dots and the row of chips that used to sit at the bottom (Dec 11) */}
+      <ScrollView ref={tabsRef} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingHorizontal: 12 }}>
+        {slides.map((sl, k) => {
+          const on = at === k, going = sl.kind === "date" ? mine.data?.[sl.d.id] : null;
+          const label = sl.kind === "list" ? "all dates" : sl.kind === "flyer" ? "flyer" : new Date(sl.d.starts_at).toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase();
+          return (
+            <Pressable key={sl.kind === "date" ? sl.d.id : sl.kind} onLongPress={onMenu} delayLongPress={380} accessibilityRole="tab" accessibilityLabel={sl.kind === "list" ? "All dates" : sl.kind === "flyer" ? "The flyer" : `${sl.d.title}, ${dayPill(sl.d.starts_at)}`} accessibilityState={{ selected: on }}
+              onLayout={(ev) => { tabX.current[k] = ev.nativeEvent.layout.x; }}
+              onPress={() => go(k)}
+              style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 32, paddingHorizontal: 11, borderRadius: rad.sm, ...(on ? polishedInk(c) : polished(c)), ...(pressed && !on ? { backgroundColor: c.press } : null) })}>
+              {sl.kind === "list" ? <Icon name="cal" size={12} color={on ? c.bg : c.ink} stroke={2.6} /> : going ? <Icon name="check" size={11} color={on ? c.bg : c.roseInk} stroke={3} /> : null}
+              <T size={12.5} weight="bold" color={on ? c.bg : c.ink}>{label}</T>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
       {w ? (
         <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} snapToInterval={slideW + 8} decelerationRate="fast" scrollEventThrottle={32} style={SNAP_ROW as object}
-          onScroll={(ev) => setAt(Math.max(0, Math.min(slides.length - 1, Math.round(ev.nativeEvent.contentOffset.x / (slideW + 8)))))}
+          onScroll={(ev) => { const k = Math.max(0, Math.min(slides.length - 1, Math.round(ev.nativeEvent.contentOffset.x / (slideW + 8)))); if (k !== at) { setAt(k); tabsRef.current?.scrollTo({ x: Math.max(0, (tabX.current[k] ?? 0) - 40), animated: true }); } }}
           contentContainerStyle={{ paddingHorizontal: 12, gap: 8 }}>
-          {slides.map((sl, k) => sl.kind === "flyer" ? (
-            <Pressable onLongPress={onMenu} delayLongPress={380} key="flyer" onPress={open} style={{ ...(SNAP_ITEM as object), width: slideW, height: slideW * 1.05, borderRadius: rad.md, overflow: "hidden", ...clip, backgroundColor: PHOTO_BG }}>
-              <Image source={{ uri: flyer! }} style={{ flex: 1 }} contentFit="cover" transition={200} />
+          {slides.map((sl, k) => sl.kind === "list" ? (
+            // every date at a glance, like a little calendar: the day in a block, what it is, and whether you're going.
+            // tap one to jump to its slide
+            <View key="list" style={{ ...(SNAP_ITEM as object), width: slideW, height: slideW * 1.2, borderRadius: rad.md, overflow: "hidden", ...clip, backgroundColor: c.tanTint, padding: 10, gap: 6 }}>
+              {dates.slice(0, 6).map((d, i) => {
+                const dt = new Date(d.starts_at), going = mine.data?.[d.id];
+                return (
+                  <Pressable key={d.id} onLongPress={onMenu} delayLongPress={380} accessibilityRole="button" accessibilityLabel={`${d.title}, ${dayPill(d.starts_at)}`} onPress={() => go(1 + i)}
+                    style={({ pressed }) => ({ flex: 1, maxHeight: 76, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: pressed ? c.press : c.card })}>
+                    <View style={{ width: 46, alignItems: "center", paddingVertical: 4, borderRadius: rad.sm, backgroundColor: going ? c.pink : c.tanTint }}>
+                      <T size={10.5} weight="black" color={going ? c.pinkInk : c.muted2} style={{ letterSpacing: 0.6 }}>{dt.toLocaleDateString("en", { month: "short" }).toUpperCase()}</T>
+                      <T size={19} weight="display" color={going ? c.pinkInk : c.ink}>{dt.getDate()}</T>
+                    </View>
+                    <View style={{ flex: 1, gap: 1 }}>
+                      <T size={15} weight="black" asis lines={1}>{d.title}</T>
+                      <T size={12.5} color={c.muted2} asis lines={1}>{dt.toLocaleDateString("en", { weekday: "short" }).toLowerCase()} · {dt.toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" }).toLowerCase()}{d.note ? ` · ${d.note}` : ""}</T>
+                    </View>
+                    {going ? <Row gap={4}><Icon name="check" size={12} color={c.roseInk} stroke={3} /><T size={12} weight="bold" color={c.roseInk}>{going === "waitlist" ? "waitlist" : "going"}</T></Row> : <Icon name="chevron" size={12} color={c.muted2} stroke={2.6} />}
+                  </Pressable>
+                );
+              })}
+              {dates.length > 6 ? <T size={12.5} weight="bold" color={c.muted2} style={{ textAlign: "center" }}>+{dates.length - 6} more · swipe through</T> : null}
+            </View>
+          ) : sl.kind === "flyer" ? (
+            <Pressable onLongPress={onMenu} delayLongPress={380} key="flyer" onPress={open} style={{ ...(SNAP_ITEM as object), width: slideW, height: slideW * 1.2, borderRadius: rad.md, overflow: "hidden", ...clip, backgroundColor: PHOTO_BG }}>
+              {/* a flyer is usually words: the whole thing shows, over a soft blur of itself, instead of cropping it */}
+              <Image source={{ uri: flyer! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: 0.55 }} contentFit="cover" blurRadius={28} />
+              <Image source={{ uri: flyer! }} style={{ flex: 1 }} contentFit="contain" transition={200} />
             </Pressable>
           ) : (
-            <Pressable onLongPress={onMenu} delayLongPress={380} key={sl.d.id} onPress={open} style={{ ...(SNAP_ITEM as object), width: slideW, height: slideW * 1.05, borderRadius: rad.md, overflow: "hidden", ...clip, backgroundColor: PHOTO_BG }}>
+            <Pressable onLongPress={onMenu} delayLongPress={380} key={sl.d.id} onPress={open} style={{ ...(SNAP_ITEM as object), width: slideW, height: slideW * 1.2, borderRadius: rad.md, overflow: "hidden", ...clip, backgroundColor: PHOTO_BG }}>
               {sl.d.cover_path ? <Image source={{ uri: publicUrl("media", sl.d.cover_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} />
                 : <LinearGradient colors={washFor(sl.d.id)} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
               <LinearGradient colors={["rgba(30,20,15,0.3)", "rgba(30,20,15,0)", "rgba(30,20,15,0)", "rgba(30,20,15,0.78)"]} locations={[0, 0.2, 0.5, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
               <View style={{ flex: 1, padding: 12, justifyContent: "space-between" }}>
-                <View style={{ alignSelf: "flex-start", height: 26, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", backgroundColor: "rgba(30,20,15,0.4)" }}><T size={12} weight="bold" color={cream}>{sl.i + 1} of {dates.length}</T></View>
+                <View />
                 <View style={{ gap: 6 }}>
                   <View style={{ alignSelf: "flex-start", height: 26, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.pink }}><T size={12.5} weight="bold" color={c.pinkInk}>{dayPill(sl.d.starts_at)}</T></View>
                   <T size={20} weight="display" color={cream} asis lines={2}>{sl.d.title}</T>
@@ -268,7 +319,6 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
           ))}
         </ScrollView>
       ) : <View style={{ height: 300 }} />}
-      {slides.length > 1 ? <Row gap={5} style={{ justifyContent: "center" }}>{slides.map((_, k) => <View key={k} style={{ width: k === at ? 14 : 5, height: 5, borderRadius: 3, backgroundColor: k === at ? c.ink : "rgba(78,68,64,0.25)" }} />)}</Row> : null}
       <Row gap={8} style={{ paddingHorizontal: 12 }}>
         <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityRole="button" onPress={() => onSave(e, item.mine ? null : "saved")} style={({ pressed }) => [POST_BTN, { paddingHorizontal: 14, flexDirection: "row", gap: 7, ...(item.mine ? { backgroundColor: c.pink, borderColor: c.pink } : polished(c)), ...(pressed && !item.mine ? { backgroundColor: c.press } : null) }]}>
           <Icon name={item.mine ? "check" : "save"} size={14} color={c.ink} /><T size={13} weight="black">{item.mine ? "saved" : "save"}{item.total ? ` · ${item.total}` : ""}</T>
@@ -282,23 +332,6 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
         {proof ? <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityLabel="See who saved this" hitSlop={6} onTouchStart={(e) => e.stopPropagation()} onPressIn={(e) => e.stopPropagation?.()} onPress={() => setWho(true)} style={({ pressed }) => ({ alignSelf: "flex-start", marginHorizontal: -6, paddingHorizontal: 6, paddingVertical: 3, borderRadius: rad.sm, ...pol(c, pressed ? c.soft : "transparent"), transform: [{ scale: pressed ? 0.96 : 1 }] })}><Row gap={4}>{item.saved.length ? <Faces names={item.saved} paths={savedPaths} size={20} /> : null}<T size={13} weight="bold" color={c.muted2} asis>{proof}</T></Row></Pressable> : null}
         {e.description ? <Caption name={hostName} text={e.description} lines={2} named onComments={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} /> : null}
         <TalkLine talk={item.talk} onOpen={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} />
-      </View>
-      <View style={{ marginHorizontal: 12, gap: 6 }}>
-        {/* the dates are the carousel's slides, so here they're just a line of chips: tap one to jump to it (the rows
-            that used to sit here repeated the slides and made the card twice as long) */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 4 }}>
-          {dates.map((d, i) => {
-            const k = (flyer ? 1 : 0) + i, on = at === k, going = mine.data?.[d.id];
-            return (
-              <Pressable key={d.id} onLongPress={onMenu} delayLongPress={380} accessibilityRole="button" accessibilityLabel={`${d.title}, ${dayPill(d.starts_at)}`} accessibilityState={{ selected: on }}
-                onPress={() => { strip.current?.scrollTo({ x: k * (slideW + 8), animated: true }); setAt(k); }}
-                style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 32, paddingHorizontal: 10, borderRadius: rad.sm, ...(on ? polishedInk(c) : polished(c)), ...(pressed && !(on) ? { backgroundColor: c.press } : null) })}>
-                {going ? <Icon name="check" size={11} color={on ? c.bg : c.roseInk} stroke={3} /> : null}
-                <T size={12.5} weight="bold" color={on ? c.bg : c.ink}>{new Date(d.starts_at).toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase()}</T>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
       </View>
     </Pressable>
     <WhoSheet open={who} onClose={() => setWho(false)} event={e} savedIds={item.savedIds ?? []} total={item.total} />
