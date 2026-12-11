@@ -538,7 +538,7 @@ function EventForm({ frame, report, restore }: FormProps) {
   const firstOrg = officerOrgs[0]?.id as string | undefined;
   useEffect(() => { if (firstOrg && !picked.current) { picked.current = true; setHost(firstOrg); } }, [firstOrg]);
   const left = useQuery({ queryKey: ["personalEventsLeft"], queryFn: async () => ((await supabase.rpc("personal_events_left")).data ?? 2) as number });
-  const ep = useLocalSearchParams<{ org?: string; rush?: string }>();   // "+ add a rush event" from the rush dashboard
+  const ep = useLocalSearchParams<{ org?: string; rush?: string; tip?: string }>();   // "+ add a rush event" from the rush dashboard
   const [host, setHost] = useState<string | null>(ep.org ?? null);
   // opened from an org's board: that org hosts
   const orgParam = useLocalSearchParams<{ org?: string }>().org;
@@ -656,6 +656,8 @@ function EventForm({ frame, report, restore }: FormProps) {
       qc.invalidateQueries({ queryKey: ["feed"] });
       report({ title: "", body: "" });
       toast(later ? `scheduled · goes up ${dayLabel(later)} ${timeLabel(later)}` : "your event is up", { label: "open", onPress: () => router.push(`/event/${id}`) });
+      // written up from a tip: say who spotted it
+      if (ep.tip) api.tipClose(String(ep.tip), id).catch(() => {});
       afterPost();
     } catch (er) { toast(friendlyError(er)); } finally { setBusy(false); }
   };

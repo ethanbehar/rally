@@ -71,7 +71,7 @@ insert into public.tasks (id, school_id, poster_id, title, kind, pay_cents, from
 values ('11111111-0000-0000-0000-000000000001', public.my_school(), auth.uid(), 'return 2 books to Folsom', 'pickup', 800, 'BARH', 'Folsom Library');
 select pg_temp.expect_error($q$select public.claim_task('11111111-0000-0000-0000-000000000001')$q$, 'that is your task');
 select pg_temp.expect_error($q$update public.tasks set paid_held = true where id = '11111111-0000-0000-0000-000000000001'$q$, 'not allowed');
-select pg_temp.expect_error($q$insert into public.tasks (school_id, poster_id, title, pay_cents) values (public.my_school(), auth.uid(), 'cheap', 100)$q$, 'violates check');
+select pg_temp.expect_error($q$insert into public.tasks (school_id, poster_id, title, pay_cents, anywhere) values (public.my_school(), auth.uid(), 'cheap', 100, true)$q$, 'violates check');
 reset role;
 
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
@@ -117,8 +117,8 @@ reset role;
 
 -- auto-confirm path
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
-insert into public.tasks (id, school_id, poster_id, title, kind, pay_cents)
-values ('11111111-0000-0000-0000-000000000002', public.my_school(), auth.uid(), 'proofread my cover letter', 'service', 1500);
+insert into public.tasks (id, school_id, poster_id, title, kind, pay_cents, anywhere)
+values ('11111111-0000-0000-0000-000000000002', public.my_school(), auth.uid(), 'proofread my cover letter', 'service', 1500, true);
 reset role;
 update public.tasks set paid_held = true where id = '11111111-0000-0000-0000-000000000002';
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');

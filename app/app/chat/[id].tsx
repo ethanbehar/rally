@@ -74,9 +74,9 @@ export default function Chat() {
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
   // when i'd last read this chat before opening it now (opening it marks it read), for the "catch me up" line
-  const [since, setSince] = useState<string | null | undefined>(undefined);
+  // (the chat's own messages hook reads it from the server before marking the chat read)
+  const since = useQuery<string | null>({ queryKey: ["readBefore", id], queryFn: () => null as any, enabled: false, staleTime: Infinity }).data;
   const plansQ = usePlans();
-  useEffect(() => { if (since !== undefined || !all.data) return; setSince(all.data.find((x) => x.id === id)?.last_read_at ?? null); }, [all.data, id]);   // eslint-disable-line react-hooks/exhaustive-deps
   if (!th.data || !me.data) return <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}><Loading /></SafeAreaView>;
   const t = th.data;
   const people = t.members.map((m) => m.user);

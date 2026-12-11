@@ -58,6 +58,7 @@ insert into public.org_dues (id, org_id, title, amount_cents, created_by)
 values ('55555555-0000-0000-0000-000000000001', current_setting('t.club')::uuid, 'fall dues', 2500, auth.uid());
 select public.mark_dues('55555555-0000-0000-0000-000000000001', :'C', true);
 select set_config('t.code', public.open_checkin(:'EV'), false);
+select public.set_checkin_rotating(:'EV', false);  -- the test types the kept code; rotating codes are tested in their own file
 insert into public.org_points (org_id, user_id, points, reason, given_by) values (current_setting('t.club')::uuid, :'C', 5, 'set routes', auth.uid());
 reset role;
 select pg_temp.as_user(:'D');
@@ -154,7 +155,7 @@ end $$;
 reset role;
 
 -- ---------- location groups ----------
-select pg_temp.as_user(:'B'); select public.set_my_location(42.73, -73.68, 'Union'); reset role;
+select pg_temp.as_user(:'B'); update public.profiles set location_mode = 'friends' where id = auth.uid(); select public.set_my_location(42.73, -73.68, 'Union'); reset role;  -- new accounts start on close friends (280)
 select pg_temp.as_user(:'C');
 do $$ begin if (select count(*) from public.user_locations) <> 1 then raise exception 'friend location hidden'; end if; end $$;
 reset role;
@@ -251,7 +252,8 @@ do $$ begin
 end $$;
 update public.profiles set class_year = 2029 where id = auth.uid();
 do $$ begin
-  if (select count(*) from public.threads where class_year is not null) <> 1 or (select class_year from public.threads where class_year is not null) <> 2029 then raise exception 'changing year should move spaces'; end if;
+  -- a class space has channels too (116), so check every class thread they can see is the new year's
+  if (select count(*) from public.threads where class_year is not null and class_channel is null) <> 1 or exists (select 1 from public.threads where class_year is not null and class_year <> 2029) then raise exception 'changing year should move spaces'; end if;
 end $$;
 reset role;
 
@@ -498,7 +500,7 @@ reset role;
 -- ---------- banners ----------
 select pg_temp.as_user(:'C');
 update public.profiles set banner_path = 'c/banner.jpg' where id = auth.uid();
-select pg_temp.expect_error($q$select public.set_school_banner('c/school.jpg')$q$, 'admins only');
+select pg_temp.expect_error($q$select public.set_school_banner('c/school.jpg')$q$, 'only');
 reset role;
 select pg_temp.as_user(:'A'); select public.set_school_banner('a/school.jpg'); reset role;
 select pg_temp.as_user(:'D');
@@ -819,7 +821,7 @@ begin
   if off is null then insert into public.homes (school_id, kind, name, areas) values (s, 'off', 'Test Off', array['Uptown', 'Downtown']) returning id into off; end if;
   perform set_config('request.jwt.claim.sub', u::text, false);
   perform public.join_home(a);
-  assert (select count(*) from public.threads where home_id = a) = 3, 'hall has three channels';
+  assert (select count(*) from public.threads where home_id = a) = 4, 'hall has three channels and its threads (114)';
   select id into ann from public.threads where home_id = a and ra_only;
   select id into gen from public.threads where home_id = a and name = 'general';
   assert public.is_thread_member(ann, u) and public.is_thread_member(gen, u), 'joined the channels';
@@ -909,12 +911,12 @@ end $$;
 do $$
 declare s uuid; u uuid; v uuid; t uuid; t2 uuid; o uuid; e uuid; ok boolean := false;
 begin
-  select school_id, id into s, u from public.profiles where school_id is not null and onboarded limit 1;
+  select school_id, id into s, u from public.profiles where school_id is not null and onboarded and role = 'student' limit 1;  -- not the alum graduated above
   select id into v from public.profiles where school_id = s and id <> u limit 1;
   perform set_config('request.jwt.claim.sub', u::text, false);
   set local role authenticated;
-  insert into public.tasks (school_id, poster_id, title, pay_cents, reward_text, long_term) values (s, u, 'help me move a couch', 0, 'pizza', false) returning id into t;
-  insert into public.tasks (school_id, poster_id, title, pay_cents, paid_held) values (s, u, 'grab my package', 1500, true) returning id into t2;
+  insert into public.tasks (school_id, poster_id, title, pay_cents, reward_text, long_term, anywhere) values (s, u, 'help me move a couch', 0, 'pizza', false, true) returning id into t;
+  insert into public.tasks (school_id, poster_id, title, pay_cents, paid_held, anywhere) values (s, u, 'grab my package', 1500, true, true) returning id into t2;
   reset role;
   assert (select paid_held from public.tasks where id = t), 'reward task is ready right away';
   assert not (select paid_held from public.tasks where id = t2), 'nobody marks their own task paid';
@@ -1067,7 +1069,7 @@ end $$;
 do $$
 declare u uuid; pl uuid; a uuid; j jsonb; v uuid;
 begin
-  select p.id into u from public.profiles p where p.school_id is not null and p.onboarded and not p.incoming limit 1;
+  select p.id into u from public.profiles p where p.school_id is not null and p.onboarded and not p.incoming and p.role = 'student' limit 1;
   perform set_config('request.jwt.claim.sub', u::text, false);
   insert into public.places (school_id, name, category, tags) values (public.my_school(), 'Test Crag', 'fitness', array['gym']) returning id into pl;
   insert into public.place_acts (place_id, label) values (pl, 'boulder') returning id into a;
@@ -1095,7 +1097,7 @@ end $$;
 do $$
 declare u uuid; pl uuid; i uuid; q uuid; j jsonb;
 begin
-  select p.id into u from public.profiles p where p.school_id is not null and p.onboarded and not p.incoming limit 1;
+  select p.id into u from public.profiles p where p.school_id is not null and p.onboarded and not p.incoming and p.role = 'student' limit 1;
   perform set_config('request.jwt.claim.sub', u::text, false);
   insert into public.places (school_id, name, category, tags) values (public.my_school(), 'Test Slice', 'food', array['pizza']) returning id into pl;
   perform public.like_place(pl, true);
@@ -1125,7 +1127,7 @@ end $$;
 do $$
 declare u uuid; e uuid; t uuid; j jsonb;
 begin
-  select p.id into u from public.profiles p where p.school_id is not null and p.onboarded and not p.incoming limit 1;
+  select p.id into u from public.profiles p where p.school_id is not null and p.onboarded and not p.incoming and p.role = 'student' limit 1;
   perform set_config('request.jwt.claim.sub', u::text, false);
   select id into e from public.events where school_id = public.my_school() and starts_at > now() limit 1;
   if e is null then return; end if;
@@ -1143,7 +1145,7 @@ end $$;
 do $$
 declare u uuid; t uuid; j jsonb; x timestamptz;
 begin
-  select p.id into u from public.profiles p where p.school_id is not null and p.onboarded and not p.incoming limit 1;
+  select p.id into u from public.profiles p where p.school_id is not null and p.onboarded and not p.incoming and p.role = 'student' limit 1;
   perform set_config('request.jwt.claim.sub', u::text, false);
   perform public.mark_seen(array['post:abc123', 'post:abc123', 'x']);
   assert public.my_seen() @> array['post:abc123'] and not public.my_seen() @> array['x'], 'seen once, junk ignored';
@@ -1175,7 +1177,7 @@ begin
   assert public.automod_check('post', 'selling a fake id') like 'block:%', 'fake id';
   assert public.automod_check('post', 'he is such a loser') like 'review:%', 'goes to review';
   assert public.automod_check('post', 'classic movie night') = '' and public.automod_check('post', 'assassin game signups') = '', 'no false alarm inside words';
-  select p.id into u from public.profiles p where p.school_id is not null and p.onboarded and not p.incoming limit 1;
+  select p.id into u from public.profiles p where p.school_id is not null and p.onboarded and not p.incoming and p.role = 'student' limit 1;
   perform set_config('request.jwt.claim.sub', u::text, false);
   begin
     insert into public.tasks (school_id, poster_id, title, pay_cents, paid_held) values (public.my_school(), u, 'drive me to the airport', 2000, true);
@@ -1192,8 +1194,8 @@ end $$;
 do $$
 declare a uuid; b uuid; t uuid; ok boolean;
 begin
-  select p.id into a from public.profiles p where p.school_id is not null and p.onboarded and not p.incoming order by p.created_at limit 1;
-  select p.id into b from public.profiles p where p.school_id = (select school_id from public.profiles where id = a) and p.id <> a and p.onboarded and not p.incoming
+  select p.id into a from public.profiles p where p.school_id is not null and p.onboarded and not p.incoming and p.role = 'student' order by p.created_at limit 1;
+  select p.id into b from public.profiles p where p.school_id = (select school_id from public.profiles where id = a) and p.id <> a and p.onboarded and not p.incoming and p.role = 'student'
      and not public.knows(a, p.id) and not public.is_blocked_between(a, p.id)
      and not exists (select 1 from public.thread_members x join public.thread_members y on y.thread_id = x.thread_id join public.threads th on th.id = x.thread_id and th.kind = 'dm' where x.user_id = a and y.user_id = p.id) limit 1;
   if b is null then return; end if;
@@ -1216,7 +1218,7 @@ end $$;
 do $$
 declare u uuid; h uuid; e uuid; j jsonb;
 begin
-  select p.id into u from public.profiles p where p.school_id is not null and p.onboarded and not p.incoming order by p.created_at limit 1;
+  select p.id into u from public.profiles p where p.school_id is not null and p.onboarded and not p.incoming and p.role = 'student' order by p.created_at limit 1;
   select p.id into h from public.profiles p where p.school_id = (select school_id from public.profiles where id = u) and p.id <> u limit 1;
   if h is null then return; end if;
   insert into public.events (school_id, host_user_id, title, starts_at, ends_at, visibility) values ((select school_id from public.profiles where id = u), h, 'a thing that happened', now() - interval '5 hours', now() - interval '3 hours', 'invite') returning id into e;

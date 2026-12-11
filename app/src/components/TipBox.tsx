@@ -67,7 +67,7 @@ export function TipsPanel() {
   if (!(q.data ?? []).length) return <Empty quiet title="no tips waiting" sub="what students pass along from 'heard about something?' shows up here" />;
   return (
     <View style={{ gap: 10 }}>
-      <T size={13} color={c.muted2}>post the event first (the composer, or "add events"), then credit it here so it says who spotted it.</T>
+      <T size={13} color={c.muted2}>"write up" starts the event with the tip filled in and credits them when it posts. already posted? tap credit.</T>
       {(q.data ?? []).map((t) => (
         <Card key={t.id} style={{ gap: 10 }}>
           <Row gap={8}><Avatar name={t.by ?? "?"} path={t.avatar_path} id={t.user_id} size={26} /><T size={13} weight="bold" asis style={{ flex: 1 }}>{t.by ?? "someone"}</T><T size={12} color={c.muted2}>{ago(t.created_at)}</T></Row>
@@ -76,7 +76,12 @@ export function TipsPanel() {
           {t.link ? <Pressable onPress={() => Linking.openURL(t.link!)}><T size={13} weight="bold" asis lines={1} style={{ textDecorationLine: "underline" }}>{t.link}</T></Pressable> : null}
           <Row gap={8}>
             <Button small kind="outline" label="dismiss" style={{ flex: 1 }} onPress={() => close(t)} />
-            <Button small kind="soft" icon="plus" label="write up" style={{ flex: 1 }} onPress={() => router.push("/compose?kind=event")} />
+            <Button small kind="soft" icon="plus" label="write up" style={{ flex: 1 }} onPress={() => {
+              // the tip's words come along, and posting it credits whoever spotted it
+              const first = t.body.split("\n")[0].trim().slice(0, 80);
+              const body = [t.body.trim(), t.link ?? ""].filter(Boolean).join("\n\n");
+              router.push(`/compose?kind=event&title=${encodeURIComponent(first)}&body=${encodeURIComponent(body)}&tip=${t.id}`);
+            }} />
             <Button small icon="check" label="credit" style={{ flex: 1 }} onPress={() => setCredit(t)} />
           </Row>
         </Card>

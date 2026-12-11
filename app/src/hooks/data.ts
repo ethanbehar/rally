@@ -125,15 +125,19 @@ export function useMessages(threadId: string | null | undefined, read = true) {
       .on("postgres_changes", { event: "*", schema: "public", table: "checklist_items" }, () => qc.invalidateQueries({ queryKey: ["checklist"] }))
       .subscribe();
     let timer: ReturnType<typeof setTimeout> | null = null;
+    // when i'd last read this chat before this open, kept for the "catch me up" line. Read from the server before the
+    // first mark, so it's right however the chat was opened (from a notification the chat list may not be loaded yet).
+    let before: Promise<unknown> | null = null;
     function seen() {
       qc.setQueryData<api.ThreadRow[]>(["threads"], (old) => old?.map((t) => (t.id === threadId ? { ...t, unread: false } : t)));
+      if (!before) before = api.myLastRead(threadId!).then((v) => qc.setQueryData(["readBefore", threadId], v ?? null)).catch(() => qc.setQueryData(["readBefore", threadId], null));
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => {
-        api.markRead(threadId!).then(() => { qc.invalidateQueries({ queryKey: ["notifications"] }); qc.invalidateQueries({ queryKey: ["threads"] }); }).catch(() => {});
+        before!.then(() => api.markRead(threadId!)).then(() => { qc.invalidateQueries({ queryKey: ["notifications"] }); qc.invalidateQueries({ queryKey: ["threads"] }); }).catch(() => {});
       }, 250);
     }
     if (read) seen();
-    return () => { if (timer) clearTimeout(timer); supabase.removeChannel(ch); };
+    return () => { if (timer) clearTimeout(timer); supabase.removeChannel(ch); if (read) qc.removeQueries({ queryKey: ["readBefore", threadId] }); };
   }, [threadId, qc, read]);
   return q;
 }

@@ -727,6 +727,8 @@ export const startDm = async (other: string, aboutTask?: string) => check(await 
 export const acceptRequest = async (threadId: string) => check(await supabase.rpc("accept_request", { t: threadId }));
 export const declineRequest = async (threadId: string) => check(await supabase.rpc("decline_request", { t: threadId }));
 export const markRead = async (t: string) => check(await supabase.rpc("mark_read", { t }));
+/** When i last read a chat (before opening it now marks it read). */
+export const myLastRead = async (t: string) => { const { data } = await supabase.from("thread_members").select("last_read_at").eq("thread_id", t).eq("user_id", await uid()).maybeSingle(); return ((data as any)?.last_read_at ?? null) as string | null; };
 export const groupInviteCode = async (t: string) => check(await supabase.rpc("group_invite_code", { t })) as string;
 export const resetGroupLink = async (t: string) => check(await supabase.rpc("reset_group_link", { t })) as string;
 export const joinGroup = async (code: string) => check(await supabase.rpc("join_group", { code })) as string;
