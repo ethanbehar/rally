@@ -219,6 +219,7 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
   const goingCount = dates.filter((d) => mine.data?.[d.id]).length;
   const go = (k: number) => { strip.current?.scrollTo({ x: k * (slideW + 8), animated: true }); setAt(k); tabsRef.current?.scrollTo({ x: Math.max(0, (tabX.current[k] ?? 0) - 40), animated: true }); };
   const slideW = Math.max(0, w - 46);
+  const counts = useDateCounts(e.id);
   const savedPaths = useSavedPaths(item.savedIds);
   const proof = proofLine(item.saved, item.total, "saved");
   const sign = async (d: api.EventDate) => {
@@ -280,20 +281,7 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
                     <T size={24} weight="display" color={cream} asis lines={2}>{e.title}</T>
                     {next ? <T size={13.5} weight="semi" color={cream} asis lines={1}>next up · {next.title} · {new Date(next.starts_at).toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" }).toLowerCase()}</T> : null}
                   </View>
-                  <Row gap={6}>
-                    {dates.slice(0, 5).map((d, i) => {
-                      const dt = new Date(d.starts_at), going = mine.data?.[d.id], past = new Date(d.starts_at).getTime() < Date.now();
-                      return (
-                        <Pressable key={d.id} onLongPress={onMenu} delayLongPress={380} accessibilityRole="button" accessibilityLabel={`${d.title}, ${dayPill(d.starts_at)}`} onPress={() => go(1 + i)}
-                          style={({ pressed }) => ({ flex: 1, maxWidth: 64, alignItems: "center", paddingVertical: 6, borderRadius: rad.sm, opacity: past ? 0.5 : 1, ...(GLASS as object), height: undefined, ...(going ? { backgroundColor: "rgba(245,184,189,0.55)" } : pressed ? { backgroundColor: "rgba(255,253,246,0.32)" } : null) })}>
-                          <T size={10} weight="black" color={cream} style={{ letterSpacing: 0.6 }}>{dt.toLocaleDateString("en", { month: "short" }).toUpperCase()}</T>
-                          <T size={18} weight="display" color={cream}>{dt.getDate()}</T>
-                          {going ? <Icon name="check" size={10} color={cream} stroke={3.2} /> : <View style={{ height: 10 }} />}
-                        </Pressable>
-                      );
-                    })}
-                    {dates.length > 5 ? <View style={{ justifyContent: "center", paddingHorizontal: 4 }}><T size={13} weight="bold" color={cream}>+{dates.length - 5}</T></View> : null}
-                  </Row>
+                  <MiniCal dates={dates} mine={mine.data as any} onPick={(i) => go(1 + i)} />
                 </View>
               </View>
             </View>
@@ -305,20 +293,27 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
             </Pressable>
           ) : (
             <Pressable onLongPress={onMenu} delayLongPress={380} key={sl.d.id} onPress={open} style={{ ...(SNAP_ITEM as object), width: slideW, height: slideW * 1.2, borderRadius: rad.md, overflow: "hidden", ...clip, backgroundColor: PHOTO_BG }}>
-              {sl.d.cover_path ? <Image source={{ uri: publicUrl("media", sl.d.cover_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} />
+              {sl.d.cover_path && api.dateShown(sl.d) ? <Image source={{ uri: publicUrl("media", sl.d.cover_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} />
                 : <LinearGradient colors={washFor(sl.d.id)} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
               <LinearGradient colors={["rgba(30,20,15,0.3)", "rgba(30,20,15,0)", "rgba(30,20,15,0)", "rgba(30,20,15,0.78)"]} locations={[0, 0.2, 0.5, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+              {!api.dateShown(sl.d) ? <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(60,48,42,0.55)" }} /> : null}
               <View style={{ flex: 1, padding: 12, justifyContent: "space-between" }}>
-                <View />
+                {spotsLine(sl.d, counts.data?.[sl.d.id]) && api.dateShown(sl.d) ? <View style={{ alignSelf: "flex-start" }}><GlassTag label={spotsLine(sl.d, counts.data?.[sl.d.id])!} /></View> : <View />}
                 <View style={{ gap: 6 }}>
                   <View style={{ alignSelf: "flex-start", height: 26, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.pink }}><T size={12.5} weight="bold" color={c.pinkInk}>{dayPill(sl.d.starts_at)}</T></View>
-                  <T size={20} weight="display" color={cream} asis lines={2}>{sl.d.title}</T>
-                  {sl.d.note ? <T size={14} weight="semi" color={cream} asis lines={1}>{sl.d.note}</T> : null}
+                  <T size={20} weight="display" color={cream} asis lines={2}>{api.dateShown(sl.d) ? sl.d.title : "details soon"}</T>
+                  {api.dateShown(sl.d) && sl.d.note ? <T size={14} weight="semi" color={cream} asis lines={1}>{sl.d.note}</T> : null}
                   <Row gap={8} style={{ marginTop: 4, justifyContent: "space-between" }}>
+                    {(() => { const st = api.dateSignup(sl.d); return st.state === "open" || mine.data?.[sl.d.id] ? (
                     <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityRole="button" disabled={busy === sl.d.id} onPress={() => sign(sl.d)} style={({ pressed }) => [GLASS, { flexDirection: "row", gap: 6, paddingHorizontal: 14, opacity: pressed || busy === sl.d.id ? 0.7 : 1 }, mine.data?.[sl.d.id] ? { backgroundColor: "rgba(245,184,189,0.55)" } : null]}>
-                      <Icon name={mine.data?.[sl.d.id] ? "check" : "plus"} size={14} color={cream} stroke={2.6} />
-                      <T size={13} weight="bold" color={cream}>{mine.data?.[sl.d.id] === "waitlist" ? "on the waitlist" : mine.data?.[sl.d.id] ? "going" : "i'm going"}</T>
-                    </Pressable>
+                        <Icon name={mine.data?.[sl.d.id] ? "check" : "plus"} size={14} color={cream} stroke={2.6} />
+                        <T size={13} weight="bold" color={cream}>{mine.data?.[sl.d.id] === "waitlist" ? "on the waitlist" : mine.data?.[sl.d.id] ? "going" : "i'm going"}</T>
+                      </Pressable>
+                    ) : (
+                      <View style={[GLASS, { flexDirection: "row", gap: 6, paddingHorizontal: 14, opacity: 0.85 }]}>
+                        <Icon name="clock" size={13} color={cream} /><T size={13} weight="bold" color={cream}>{st.state === "soon" ? opensLabel(st.at) : st.state === "hidden" ? "announced soon" : "sign-ups closed"}</T>
+                      </View>
+                    ); })()}
                     <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityLabel="Send to friends" onPress={() => (onShare ? onShare() : open())} style={[GLASS, { width: 36 }]}><Icon name="send" size={16} color={cream} /></Pressable>
                   </Row>
                 </View>
@@ -344,6 +339,138 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
     </Pressable>
     <WhoSheet open={who} onClose={() => setWho(false)} event={e} savedIds={item.savedIds ?? []} total={item.total} />
     </>
+  );
+}
+
+/** How many are going / waiting for each date of a series, kept fresh for a minute. */
+export const useDateCounts = (eventId: string, on = true) => useQuery({ queryKey: ["dateCounts", eventId], queryFn: () => api.dateCounts(eventId), enabled: on, staleTime: 60_000 });
+/** The line under a date: seats when they're getting scarce, otherwise how many are going. Showing "38 spots left" when
+ *  hardly anyone has signed up would put people off, so the count of seats only shows once 10 or fewer are left. */
+export function spotsLine(d: api.EventDate, n?: { going: number; waitlist: number }) {
+  const going = n?.going ?? 0, wait = n?.waitlist ?? 0;
+  if (d.capacity) {
+    const left = d.capacity - going;
+    if (left <= 0) return wait ? `full · ${wait} on the waitlist` : "full · join the waitlist";
+    if (left <= 10) return `${left} ${left === 1 ? "spot" : "spots"} left`;
+  }
+  return going ? `${going} going` : null;
+}
+const opensLabel = (at: string) => `sign-ups open ${new Date(at).toLocaleDateString("en", { weekday: "short" }).toLowerCase()} ${new Date(at).toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" }).toLowerCase().replace(":00", "")}`;
+
+/** A little month calendar on a photo, for a series: its dates are marked (pink with a check if you're going), tap
+ *  one to jump to its slide; the arrows step between the months that have dates. (Dec 11) */
+function MiniCal({ dates, mine, onPick }: { dates: api.EventDate[]; mine?: Record<string, string>; onPick: (i: number) => void }) {
+  const c = useColors();
+  const key = (d: Date) => d.getFullYear() * 12 + d.getMonth();
+  const months = [...new Set(dates.map((d) => key(new Date(d.starts_at))))].sort((a, b) => a - b);
+  const nextIdx = Math.max(0, months.indexOf(key(new Date((dates.find((d) => new Date(d.starts_at).getTime() > Date.now()) ?? dates[0]).starts_at))));
+  const [m, setM] = useState(nextIdx);
+  const mk = months[Math.min(m, months.length - 1)], y = Math.floor(mk / 12), mo = mk % 12;
+  const first = new Date(y, mo, 1).getDay(), days = new Date(y, mo + 1, 0).getDate();
+  const byDay = new Map<number, { d: api.EventDate; i: number }>();
+  dates.forEach((d, i) => { const t = new Date(d.starts_at); if (key(t) === mk) byDay.set(t.getDate(), { d, i }); });
+  const today = new Date(), isThisMonth = key(today) === mk;
+  const cells: (number | null)[] = [...Array(first).fill(null), ...Array.from({ length: days }, (_, k) => k + 1)];
+  while (cells.length % 7) cells.push(null);
+  const arrow = (dir: -1 | 1) => {
+    const off = dir < 0 ? m <= 0 : m >= months.length - 1;
+    return (
+      <Pressable accessibilityLabel={dir < 0 ? "Earlier month" : "Later month"} hitSlop={8} disabled={off} onPress={() => setM(m + dir)} style={{ width: 24, height: 24, alignItems: "center", justifyContent: "center", opacity: off ? 0.3 : 1 }}>
+        <View style={{ transform: [{ rotate: dir < 0 ? "180deg" : "0deg" }] }}><Icon name="chevron" size={12} color={cream} stroke={2.8} /></View>
+      </Pressable>
+    );
+  };
+  return (
+    <View style={[GLASS as object, { height: "auto", alignItems: "stretch", justifyContent: "flex-start", padding: 8, gap: 3 }]}>
+      <Row gap={4} style={{ justifyContent: "space-between" }}>
+        {arrow(-1)}
+        <T size={12.5} weight="black" color={cream}>{new Date(y, mo, 1).toLocaleDateString("en", { month: "long" }).toLowerCase()}{y !== today.getFullYear() ? ` ${y}` : ""} · {byDay.size} {byDay.size === 1 ? "date" : "dates"}</T>
+        {arrow(1)}
+      </Row>
+      <Row>{["s", "m", "t", "w", "t", "f", "s"].map((l, k) => <View key={k} style={{ flex: 1, alignItems: "center" }}><T size={9.5} weight="black" color={cream} style={{ opacity: 0.7 }}>{l}</T></View>)}</Row>
+      {Array.from({ length: cells.length / 7 }, (_, r) => (
+        <Row key={r}>
+          {cells.slice(r * 7, r * 7 + 7).map((n, k) => {
+            const hit = n ? byDay.get(n) : undefined, going = hit && mine?.[hit.d.id], past = hit && new Date(hit.d.starts_at).getTime() < Date.now() - 3 * 3600e3;
+            const isToday = isThisMonth && n === today.getDate();
+            return (
+              <View key={k} style={{ flex: 1, alignItems: "center" }}>
+                {n ? (
+                  <Pressable disabled={!hit} accessibilityRole={hit ? "button" : undefined} accessibilityLabel={hit ? `${hit.d.title}, ${dayPill(hit.d.starts_at)}` : undefined} onPress={() => hit && onPick(hit.i)}
+                    style={{ width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", opacity: past ? 0.45 : 1,
+                      backgroundColor: going ? c.pink : hit ? "rgba(255,253,246,0.92)" : "transparent", borderWidth: isToday && !hit ? 1 : 0, borderColor: cream }}>
+                    <T size={10.5} weight={hit ? "black" : "semi"} color={going ? c.pinkInk : hit ? fx.ink : cream}>{n}</T>
+                  </Pressable>
+                ) : <View style={{ width: 22, height: 22 }} />}
+              </View>
+            );
+          })}
+        </Row>
+      ))}
+    </View>
+  );
+}
+
+/** One date of a series as its own post, a few days before it (the series post still runs too). Same look as a date
+ *  slide in the series card: the photo, the day, the name, seats, and "i'm going" right on it. (Dec 11) */
+export function DateCard({ event: e, date: d }: { event: EventRow; date: api.EventDate }) {
+  const c = useColors();
+  const toast = useToast();
+  const qc = useQueryClient();
+  const mine = useMyDateRsvps();
+  const counts = useDateCounts(e.id);
+  const [busy, setBusy] = useState(false);
+  const dates = api.sortedDates(e), idx = dates.findIndex((x) => x.id === d.id);
+  const hostName = e.org?.name ?? e.host?.full_name ?? "rally";
+  const goHost = () => (e.org ? peekOrg(e.org as any) : e.host && router.push(`/u/${e.host.id}`));
+  const open = () => router.push(`/event/${e.id}`);
+  const st = api.dateSignup(d), me = mine.data?.[d.id], line = spotsLine(d, counts.data?.[d.id]);
+  const sign = async () => {
+    setBusy(true);
+    try {
+      const r = await api.dateRsvp(d.id, !me);
+      await Promise.all([qc.invalidateQueries({ queryKey: ["myDateRsvps"] }), qc.invalidateQueries({ queryKey: ["dateCounts", e.id] }), qc.invalidateQueries({ queryKey: ["myWeek"] })]);
+      toast(r === "going" ? `you're going to ${d.title}` : r === "waitlist" ? "that one's full · you're on the waitlist" : `you're out of ${d.title}`);
+    } catch (er) { toast(friendlyError(er)); } finally { setBusy(false); }
+  };
+  return (
+    <Pressable onPress={open} style={{ borderRadius: rad.md, overflow: "hidden", ...clip, ...cardFill(c), borderWidth: 0 }}>
+      <View style={{ width: "100%", aspectRatio: 5 / 6, backgroundColor: PHOTO_BG }}>
+        {d.cover_path ? <Image source={{ uri: publicUrl("media", d.cover_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} />
+          : <LinearGradient colors={washFor(d.id)} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
+        <LinearGradient colors={["rgba(30,20,15,0.45)", "rgba(30,20,15,0)", "rgba(30,20,15,0.1)", "rgba(30,20,15,0.85)"]} locations={[0, 0.25, 0.5, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+        <View style={{ flex: 1, padding: 14, justifyContent: "space-between" }}>
+          <Row gap={8}>
+            <Pressable onPress={goHost}><Avatar name={hostName} path={e.org?.logo_path ?? e.host?.avatar_path} size={30} square={!!e.org} bg={(e.org as any)?.color} /></Pressable>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <T size={13.5} weight="black" color={cream} asis lines={1} onPress={goHost}>{hostName}</T>
+              <T size={11.5} weight="semi" color={cream} asis lines={1} style={{ opacity: 0.85 }}>{idx + 1} of {dates.length} · {e.title}</T>
+            </View>
+          </Row>
+          <View style={{ gap: 6 }}>
+            <Row gap={6}>
+              <View style={{ height: 26, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.pink }}><T size={12.5} weight="bold" color={c.pinkInk}>{dayPill(d.starts_at)}</T></View>
+              {line ? <GlassTag label={line} /> : null}
+            </Row>
+            <T size={24} weight="display" color={cream} asis lines={2}>{d.title}</T>
+            {d.note ? <T size={14} weight="semi" color={cream} asis lines={1}>{d.note}</T> : null}
+            <Row gap={8} style={{ marginTop: 4, justifyContent: "space-between" }}>
+              {st.state === "open" || me ? (
+                <Pressable accessibilityRole="button" disabled={busy} onPress={sign} style={({ pressed }) => [GLASS, { flexDirection: "row", gap: 6, paddingHorizontal: 14, opacity: pressed || busy ? 0.7 : 1 }, me ? { backgroundColor: "rgba(245,184,189,0.55)" } : null]}>
+                  <Icon name={me ? "check" : "plus"} size={14} color={cream} stroke={2.6} />
+                  <T size={13} weight="bold" color={cream}>{me === "waitlist" ? "on the waitlist" : me ? "going" : "i'm going"}</T>
+                </Pressable>
+              ) : (
+                <View style={[GLASS, { flexDirection: "row", gap: 6, paddingHorizontal: 14, opacity: 0.85 }]}>
+                  <Icon name="clock" size={13} color={cream} /><T size={13} weight="bold" color={cream}>{st.state === "soon" ? opensLabel(st.at) : "sign-ups closed"}</T>
+                </View>
+              )}
+              <Pressable accessibilityLabel="Comments" onPress={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} style={[GLASS, { width: 44, marginLeft: "auto" }]}><Icon name="chat" size={17} color={cream} /></Pressable>
+            </Row>
+          </View>
+        </View>
+      </View>
+    </Pressable>
   );
 }
 

@@ -350,6 +350,8 @@ export type FeedItem =
   | { type: "post"; at: string; post: any; talk?: Talk; trending?: boolean }
   | { type: "update"; at: string; update: any }
   | { type: "listing"; at: string; listing: Listing }
+  /** one date of a series, posted on its own as it gets close (on top of the series post) */
+  | { type: "date"; at: string; event: EventRow; date: EventDate }
   | { type: "caught"; at: string };
 
 // ---- what you've seen. read once when the app opens and again when you pull to refresh, so the feed doesn't
@@ -373,6 +375,7 @@ export function seenKey(i: FeedItem): string {
   if (i.type === "task") return `task:${i.task.id}`;
   if (i.type === "post") return `post:${i.post.id}`;
   if (i.type === "listing") return `listing:${i.listing.id}`;
+  if (i.type === "date") return `date:${i.date.id}`;
   return "";
 }
 type Gate = { on: boolean; people: number; need: number; orgs: string[]; wide: string[] };
@@ -519,6 +522,18 @@ export async function feed(): Promise<FeedItem[]> {
     const b = byEvent.get(e.id) ?? { saved: [], savedIds: [], total: 0, mine: null };
     const at = eventAt(e, !!b.mine);
     (at ? fresh : resting).push({ type: "event", at: at ?? e.created_at, event: e, ...b, talk: talk.get("event:" + e.id) });
+  }
+  // a series isn't penalised for being one post: as each of its dates gets close (5 days out), that date goes out as
+  // its own post too, once it's announced (Dec 11)
+  for (const e of (ev.data ?? []) as EventRow[]) {
+    if ((e.dates?.length ?? 0) < 2) continue;
+    for (const d of e.dates!) {
+      const st = new Date(d.starts_at).getTime(), until = st - now;
+      if (until < -2 * H || until > 5 * 24 * H || !dateShown(d)) continue;
+      const made = Math.max(new Date(e.created_at).getTime(), d.announce_at ? new Date(d.announce_at).getTime() : 0);
+      const at = until <= 18 * H ? Math.max(made, now - 1 * H) : Math.max(made, st - 5 * 24 * H);
+      fresh.push({ type: "date", at: new Date(at).toISOString(), event: e, date: d });
+    }
   }
   for (const t of ((tasks.data ?? []) as Task[]).filter((t: any) => t.poster)) {
     if (t.expires_at && new Date(t.expires_at).getTime() < now) continue;   // past its time: it has come down

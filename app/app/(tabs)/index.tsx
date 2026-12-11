@@ -22,7 +22,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PhotoWeekSheet, PotwPair } from "@/components/PhotoWeekSheet";
 import { FundBoostCard } from "@/components/FundBoostCard";
 import { useChallengeToday } from "@/components/Things";
-import { CheckInCard, EventCard, PostCard, TaskCard, TasteCard, UpdateCard, FromRally, washFor, taskBigness, ListingCard } from "@/components/FeedCards";
+import { CheckInCard, EventCard, PostCard, TaskCard, TasteCard, UpdateCard, FromRally, washFor, taskBigness, ListingCard, DateCard } from "@/components/FeedCards";
 import { useHereQuiet } from "@/hooks/useHereQuiet";
 import { TodayCard, TodayStrip } from "@/components/TodayStrip";
 import { ShoutoutCard } from "@/components/ShoutoutCard";
@@ -111,7 +111,7 @@ export default function Home() {
   // something counts as seen once most of it has sat on screen for a moment
   const viewCfg = useRef({ itemVisiblePercentThreshold: 55, minimumViewTime: 700 }).current;
   const onViewable = useRef(({ viewableItems }: { viewableItems: { item: RowItem }[] }) => {
-    for (const v of viewableItems) { const i = v.item as any; if (i && (i.type === "event" || i.type === "task" || i.type === "post")) api.markSeen(api.seenKey(i)); }
+    for (const v of viewableItems) { const i = v.item as any; if (i && (i.type === "event" || i.type === "task" || i.type === "post" || i.type === "date")) api.markSeen(api.seenKey(i)); }
   }).current;
   const scrollY = useRef(new Animated.Value(0)).current;
   const [menu, setMenu] = useState<{ kind: "event" | "task" | "post"; id: string; title: string; link: string; event?: CalEvent; owner?: { key: string; name: string; userId?: string }; /** theirs to change */ mine?: boolean } | null>(null);
@@ -261,7 +261,7 @@ export default function Home() {
         <View style={{ borderRadius: rad.lg, ...cardFill(c), borderWidth: 1, padding: 14, gap: 10 }}>
           <Pressable onPress={() => router.push("/drop")} style={{ gap: 6, paddingRight: 54 }}>
             <Row gap={8}>
-              <View style={{ height: 24, paddingHorizontal: 9, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.butterInk }}><T size={12} weight="black" color={c.butter}>{photoDay || voteDay ? "photo of the week" : "daily drop"}</T></View>
+              <View style={{ height: 24, paddingHorizontal: 9, borderRadius: rad.sm, justifyContent: "center", backgroundColor: "#D89D3F" }}><T size={12} weight="black" color="#FFF8EC">{photoDay || voteDay ? "photo of the week" : "daily drop"}</T></View>
               <T size={12} weight="bold" color={c.butterInk} style={{ opacity: 0.8 }}>{photoDay ? "open till friday night" : voteDay ? "voting all weekend" : `new one in ${hoursLeft}h`}</T>
             </Row>
             <T size={22} weight="display" asis style={{ lineHeight: 26 }}>{d.prompt}</T>
@@ -417,6 +417,9 @@ export default function Home() {
     .forEach((x, n) => rows.splice(Math.min(n ? 11 : 6, rows.length), 0, { type: "shout", s: x }));
   // nothing goes on the page until the feed itself is here: no extra cards, no "all caught up", then everything at once
   const shown: RowItem[] = feed.data ? rows : [];
+  // the line at the very bottom is picked once and kept while you're on home, so pulling past the end or a refresh
+  // doesn't swap it under you
+  const [endQuote] = useState(() => quoteFor("caught-up"));
   // one big task card per screenful: the first task that qualifies (close and soon), then none for the next six rows
   // two sizes of photo event: the full poster for what's getting attention or matters to you (trending, friends on
   // it, yours, today or tomorrow, lots saved, an org you're in or follow); a shorter photo for the rest, and only
@@ -627,20 +630,21 @@ export default function Home() {
         style={pull.listStyle}
         // the feed is at most a few dozen cards: render them all ahead of time, so scrolling to the bottom never
         // shows the list's blank placeholder space for cards it hasn't drawn yet
-        initialNumToRender={14} maxToRenderPerBatch={20} windowSize={61}
+        initialNumToRender={60} maxToRenderPerBatch={30} windowSize={61}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: false, listener: (e: any) => { pull.onScroll(e); onNavScroll(e); depth.current = e.nativeEvent.contentOffset.y; if (depth.current < 200 && fresh) setFresh(false); } })}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}
         data={town ? [] : shown}
         viewabilityConfig={viewCfg} onViewableItemsChanged={onViewable}
-        keyExtractor={(i) => i.type + ":" + ("event" in i ? i.event.id : "task" in i ? i.task.id : "post" in i ? i.post.id : "update" in i ? i.update.id : "s" in i ? i.s.id : "")}
+        keyExtractor={(i) => i.type + ":" + ("date" in i ? i.date.id : "event" in i ? i.event.id : "task" in i ? i.task.id : "post" in i ? i.post.id : "update" in i ? i.update.id : "s" in i ? i.s.id : "")}
         ListFooterComponent={
           <View style={{ backgroundColor: c.bg, paddingHorizontal: 14, paddingBottom: 130, gap: 12 }}>
             {/* after the last card (or instead of one, on a quiet day): pass along what you've heard */}
-            {!town && shown.length && !feed.isFetching ? (
+            {/* stays put while the feed refreshes (it used to vanish for a moment and come back with a new quote, Dec 11) */}
+            {!town && shown.length ? (
               // the duck pokes in sideways from the card's right edge, its neck running off the side
               <View style={{ gap: 4, paddingVertical: 18, paddingLeft: 16, paddingRight: 96, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>
-                {(() => { const q = quoteFor("caught-up"); return (<>
+                {(() => { const q = endQuote; return (<>
                   {/* "get this bread" comes with the duck eating its toast */}
                   <Image source={q === "get this bread." ? POSES.toast : POSES.flat} style={q === "get this bread." ? { position: "absolute", right: 4, bottom: -6, width: 96, height: 96 } : { position: "absolute", right: -1, top: "50%", marginTop: -46, width: 92, height: 92 }} contentFit="contain" />
                   <T size={16} weight="bold">you're all caught up</T>
@@ -699,6 +703,7 @@ export default function Home() {
                <TaskCard task={item.task} bigOK={bigTasks.has(item.task.id)} onMenu={() => setMenu({ kind: "task", id: item.task.id, title: item.task.title, link: `/task/${item.task.id}`, owner: item.task.poster_id === me.data?.id ? undefined : ownerOf(item), mine: item.task.poster_id === me.data?.id && item.task.status === "open" })} />
              </View> :
              item.type === "post" ? <PostCard post={item.post} talk={item.talk} onShare={() => setSharing({ title: item.post.title ?? "this post", link: `/post/${item.post.id}` })} onMenu={() => setMenu({ kind: "post", id: item.post.id, title: item.post.title ?? "this post", link: `/post/${item.post.id}`, owner: ownerOf(item), mine: !!me.data && item.post.author_id === me.data.id })} /> :
+             item.type === "date" ? <DateCard event={item.event} date={item.date} /> :
              item.type === "listing" ? <ListingCard l={item.listing} /> :
              // an update is about an event, so holding it gives that event's menu
              <UpdateCard update={item.update} onMenu={item.update.event ? () => { const ev = item.update.event as any; setMenu({ kind: "event", id: item.update.event_id, title: ev.title, link: `/event/${item.update.event_id}`, event: ev, owner: ev.org_id ? { key: "org:" + ev.org_id, name: ev.org?.name ?? "this org" } : undefined }); } : undefined} />}
