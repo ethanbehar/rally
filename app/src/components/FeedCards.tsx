@@ -1,4 +1,5 @@
 import { SpottedBy } from "./TipBox";
+import { cardFill } from "@/lib/frost";
 import { frost } from "@/lib/frost";
 import { trackItem } from "@/lib/signals";
 import { EventCover } from "@/components/EventCover";
@@ -103,7 +104,7 @@ function WhoSheet({ open, onClose, event, savedIds, total }: { open: boolean; on
   const group = (label: string, list: typeof all, tag?: string | ((id: string) => string)) => (
     <View style={{ gap: 7 }}>
       <Row gap={6} style={{ alignItems: "baseline" }}><T size={15} weight="black" asis>{label}</T><T size={13} weight="bold" color={c.muted2}>{list.length}</T></Row>
-      <View style={{ borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
+      <View style={{ borderRadius: rad.lg, ...cardFill(c), borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
         {list.map((f, i) => (
           <Pressable key={f.id} unstable_pressDelay={0} onPress={() => { onClose(); router.push(`/u/${f.id}`); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, minHeight: 54, paddingHorizontal: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.soft : "transparent" })}>
             <Avatar name={f.full_name} path={f.avatar_path} id={f.id} size={36} />
@@ -223,7 +224,7 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
   };
   return (
     <>
-    <Pressable onPress={open} onLongPress={onMenu} delayLongPress={380} onLayout={(ev) => setW(ev.nativeEvent.layout.width)} style={{ borderRadius: rad.md, overflow: "hidden", paddingTop: 12, paddingBottom: 14, gap: 10, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
+    <Pressable onPress={open} onLongPress={onMenu} delayLongPress={380} onLayout={(ev) => setW(ev.nativeEvent.layout.width)} style={{ borderRadius: rad.md, overflow: "hidden", paddingTop: 12, paddingBottom: 14, gap: 10, ...cardFill(c), borderWidth: 1, borderColor: c.div }}>
       {/* a cream card like the other cards; the flyer carousel and the dated rows carry the colour */}
       <Row gap={7} style={{ paddingHorizontal: 12 }}>
         <Pressable onLongPress={onMenu} delayLongPress={380} onPress={goHost}><Avatar name={hostName} path={e.org?.logo_path ?? e.host?.avatar_path} size={34} square={!!e.org} bg={(e.org as any)?.color} /></Pressable>
@@ -359,7 +360,7 @@ function OneEventCard({ item, onSave, onMenu, onShare, pod, compact }: { pod?: {
   const glass = { height: 36, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,253,246,0.18)", borderWidth: 1, borderColor: "rgba(255,253,246,0.34)", ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) } as const;
   return (
     <>
-    <Bounce scale={0.99} onPress={() => router.push(`/event/${e.id}`)} onLongPress={onMenu} style={{ borderRadius: rad.md, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
+    <Bounce scale={0.99} onPress={() => router.push(`/event/${e.id}`)} onLongPress={onMenu} style={{ borderRadius: rad.md, overflow: "hidden", ...cardFill(c), borderWidth: 1, borderColor: c.div }}>
       {/* with a photo it's a tall poster; without one it's a short card on the host's colors, sized to what's on it.
           who saved it, the caption and the first comment sit on the picture too, under the buttons: no white strip */}
       <View style={{ minHeight: uri ? (compact ? 300 : 470) : undefined, backgroundColor: PHOTO_BG }}>
@@ -404,7 +405,7 @@ function OneEventCard({ item, onSave, onMenu, onShare, pod, compact }: { pod?: {
         </View>
       </View>
       {/* under the picture, as before: who saved it, going together, the caption, the first comment */}
-      {foot ? <View style={{ paddingHorizontal: 14, paddingTop: 11, paddingBottom: 13, gap: 8, backgroundColor: c.card }}>
+      {foot ? <View style={{ paddingHorizontal: 14, paddingTop: 11, paddingBottom: 13, gap: 8, ...cardFill(c) }}>
         <SpottedBy event={e} />
         {proof ? <Pressable accessibilityLabel="See who saved this" hitSlop={6} onTouchStart={(e) => e.stopPropagation()} onPressIn={(e) => e.stopPropagation?.()} onPress={() => setWho(true)} style={({ pressed }) => ({ alignSelf: "flex-start", marginHorizontal: -6, paddingHorizontal: 6, paddingVertical: 3, borderRadius: rad.sm, backgroundColor: pressed ? c.soft : "transparent", transform: [{ scale: pressed ? 0.96 : 1 }] })}><Row gap={4}>{item.saved.length ? <Faces names={item.saved} paths={savedPaths} size={20} /> : null}<T size={13} weight="bold" asis>{proof}</T></Row></Pressable> : null}
         {pod && pod.people > 0 ? (
@@ -590,7 +591,7 @@ export function PostCard({ post, onMenu, here, talk, onShare }: { post: any; onM
         </View>
       </View>
       {/* the words go in a white strip under the photos, like the strip under an event card; the photos stay clean */}
-      <View style={{ paddingHorizontal: 14, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: c.card }}>
+      <View style={{ paddingHorizontal: 14, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 10, ...cardFill(c) }}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <T size={12} weight="bold" color={c.roseInk}>recap</T>
           <T size={16} weight="black" asis lines={2} style={{ lineHeight: 20 }}>{post.title ?? "photos from the event"}</T>
@@ -605,13 +606,8 @@ export function PostCard({ post, onMenu, here, talk, onShare }: { post: any; onM
       </View>
     </Card>
   );
-  // a post with no photo sits in the same frame as a task: a coloured backdrop by what kind of post it is, with the
-  // words on a frosted card inside it, so a feed of text posts isn't a stack of plain white cards
-  const framed = !img && photos.length <= 1;
-  const frameTint = post.tag === "ask" || post.tag === "looking" ? c.blue : post.tag === "headsup" ? c.butter : post.tag === "opportunity" ? c.sage : post.org ? c.pink : c.tan;
   return (
-    <Card style={framed ? [ART, { padding: 6, paddingVertical: 6, paddingHorizontal: 6, backgroundColor: frameTint, borderColor: frameTint }] : ART} onLongPress={onMenu} onPress={here && !(post.kind === "recap" && post.event_id) && !isNewOrg ? undefined : () => (trackItem(`post:${post.id}`, "open", "feed"), isNewOrg && post.org ? router.push(`/org/${post.org.id}`) : post.kind === "recap" && post.event_id ? router.push(`/recap/${post.event_id}`) : post.interest ? router.push(`/interest/${encodeURIComponent(post.interest)}` as never) : router.push(`/post/${post.id}` as never))}>
-      <Framed on={framed}>
+    <Card style={ART} onLongPress={onMenu} onPress={here && !(post.kind === "recap" && post.event_id) && !isNewOrg ? undefined : () => (trackItem(`post:${post.id}`, "open", "feed"), isNewOrg && post.org ? router.push(`/org/${post.org.id}`) : post.kind === "recap" && post.event_id ? router.push(`/recap/${post.event_id}`) : post.interest ? router.push(`/interest/${encodeURIComponent(post.interest)}` as never) : router.push(`/post/${post.id}` as never))}>
       {/* trending: a small tag on the photo's corner (or above the words when there's no photo); the counts are
           already on the buttons, so it just says so */}
       {hot && !img && photos.length <= 1 ? <TrendTag line="trending" /> : null}
@@ -663,7 +659,6 @@ export function PostCard({ post, onMenu, here, talk, onShare }: { post: any; onM
           {onShare ? <Pressable accessibilityLabel="Send to friends" hitSlop={6} onPress={onShare} style={({ pressed }) => [POST_BTN, { width: 38, backgroundColor: pressed ? c.press : "transparent", borderColor: c.line }]}><Icon name="send" size={15} color={c.ink} /></Pressable> : null}
         </Row>
       )}
-      </Framed>
     </Card>
   );
 }
@@ -696,12 +691,6 @@ export function UpdateCard({ update, onMenu }: { update: any; onMenu?: () => voi
 
 /** "still going?" check-in for something you saved that starts soon. */
 const ART = { borderRadius: rad.md, paddingVertical: 13, paddingHorizontal: 14 } as const;
-/** The inner frosted card of a framed feed card (see PostCard): the words sit on it, the colour shows round the edge. */
-function Framed({ on, children }: { on: boolean; children: React.ReactNode }) {
-  const c = useColors();
-  if (!on) return <>{children}</>;
-  return <View style={{ borderRadius: rad.md - 2, paddingVertical: 12, paddingHorizontal: 12, gap: 10, backgroundColor: c.bg + "d9", borderWidth: 1, borderColor: "rgba(255,255,255,0.7)" }}>{children}</View>;
-}
 
 export function CheckInCard({ e, onAnswer, onMenu }: { e: EventRow; onAnswer: (going: boolean) => void; onMenu?: () => void }) {
   const c = useColors();
@@ -711,7 +700,7 @@ export function CheckInCard({ e, onAnswer, onMenu }: { e: EventRow; onAnswer: (g
   // a quick check before something you saved starts: who's putting it on, when, and one tap. hold it for more.
   // slim, like the other cards in the today strip
   return (
-    <Bounce scale={0.99} onPress={() => router.push(`/event/${e.id}`)} onLongPress={onMenu} style={{ paddingVertical: 11, paddingHorizontal: 10, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, justifyContent: "center" }}>
+    <Bounce scale={0.99} onPress={() => router.push(`/event/${e.id}`)} onLongPress={onMenu} style={{ paddingVertical: 11, paddingHorizontal: 10, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, ...cardFill(c), justifyContent: "center" }}>
       <Row gap={9}>
         <View style={{ width: 42, height: 42, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.soft }}>
           {e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : <OrgBanner org={(e.org as any) ?? null} />}
@@ -754,7 +743,7 @@ export function TasteCard({ onDone }: { onDone: (picked: string[]) => void }) {
   const c = useColors();
   const [on, setOn] = useState<string[]>([]);
   return (
-    <Bounce scale={0.99} onPress={() => {}} style={{ padding: 14, gap: 10, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
+    <Bounce scale={0.99} onPress={() => {}} style={{ padding: 14, gap: 10, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, ...cardFill(c) }}>
       <View style={{ gap: 4 }}>
         <FromRally />
         <T size={15} weight="display">quick question</T>

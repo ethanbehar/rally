@@ -1,5 +1,6 @@
 // A club fundraiser a campus mod boosted for 48 hours: one card in the home feed, clearly the club's ask.
 import { useQuery } from "@tanstack/react-query";
+import { cardFill } from "@/lib/frost";
 import { router } from "expo-router";
 import { Pressable, View } from "react-native";
 import { Avatar, Row, T } from "@/components/ui";
@@ -15,7 +16,7 @@ export function FundBoostCard() {
   if (!f || !f.org) return null;
   const pct = Math.min(1, f.raised_cents / f.goal_cents);
   return (
-    <Pressable accessibilityRole="button" onPress={() => router.push(`/fund/${f.id}` as never)} style={({ pressed }) => ({ padding: 14, gap: 8, borderRadius: rad.xl, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
+    <Pressable accessibilityRole="button" onPress={() => router.push(`/fund/${f.id}` as never)} style={({ pressed }) => ({ padding: 14, gap: 8, borderRadius: rad.xl, ...(pressed ? { backgroundColor: c.press } : cardFill(c)), borderWidth: 1, borderColor: c.div })}>
       <Row gap={8}>
         <Avatar name={f.org.name} path={f.org.logo_path} id={f.org.id} size={28} square bg={f.org.color ?? undefined} />
         <T size={13} weight="bold" color={c.muted2} asis lines={1} style={{ flex: 1 }}>{f.org.name} is raising money</T>

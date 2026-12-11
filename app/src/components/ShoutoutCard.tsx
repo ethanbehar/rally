@@ -1,5 +1,6 @@
 // A shoutout in the home feed: a public thank-you, posted from the post menu's "post" tab. Tap it for all of them.
 import { useQueryClient } from "@tanstack/react-query";
+import { cardFill } from "@/lib/frost";
 import { router } from "expo-router";
 import { Pressable, View } from "react-native";
 import { Icon } from "@/components/Icon";
@@ -19,7 +20,7 @@ export function ShoutoutCard({ s }: { s: api.Shoutout }) {
   };
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`Shoutout to ${s.to_name}`} onPress={() => router.push("/shoutouts" as never)}
-      style={({ pressed }) => ({ padding: 14, gap: 8, borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
+      style={({ pressed }) => ({ padding: 14, gap: 8, borderRadius: rad.lg, ...(pressed ? { backgroundColor: c.press } : cardFill(c)), borderWidth: 1, borderColor: c.div })}>
       <View style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, height: 24, paddingHorizontal: 9, borderRadius: rad.sm, backgroundColor: c.pink }}><Icon name="heart" size={12} color={c.pinkInk} solid /><T size={12} weight="black" color={c.pinkInk}>shoutout</T></View>
       <View>
         <T size={18} weight="display" asis>{s.to_name}</T>
