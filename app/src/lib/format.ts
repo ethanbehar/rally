@@ -72,8 +72,11 @@ export function orgWord(o?: { kind?: string | null; category?: string | null } |
 /** Move-out swap is seasonal: it shows from six weeks before move-out (mid april) and move-in (mid august) until each ends. */
 export function swapSoon(now = new Date()): boolean {
   const y = now.getFullYear(), t = now.getTime(), D = 864e5;
-  const wins: [number, number][] = [[new Date(y, 3, 20).getTime(), new Date(y, 4, 15, 23, 59).getTime()], [new Date(y, 7, 15).getTime(), new Date(y, 8, 10, 23, 59).getTime()]];
-  return wins.some(([a, b]) => t >= a - 42 * D && t <= b);
+  // spring move-out and fall move-in (from six weeks before), plus the end of fall semester: December grads, study
+  // abroad and spring sublets move out over winter break too (Dec 11: Ethan missed the button in December)
+  const wins: [number, number][] = [[new Date(y, 3, 20).getTime() - 42 * D, new Date(y, 4, 15, 23, 59).getTime()], [new Date(y, 7, 15).getTime() - 42 * D, new Date(y, 8, 10, 23, 59).getTime()],
+    [new Date(y, 10, 15).getTime(), new Date(y, 11, 31, 23, 59).getTime()], [new Date(y, 0, 1).getTime(), new Date(y, 0, 25, 23, 59).getTime()]];
+  return wins.some(([a, b]) => t >= a && t <= b);
 }
 
 /** A count that fits a small button: 999, 1.2k, 12k, 1.2m. */
