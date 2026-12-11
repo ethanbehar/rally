@@ -38,3 +38,7 @@ export const pol = (c: { bg: string; soft: string; ink?: string }, bg: string) =
  *  layer), so the photo's square corners poke out. A mask makes it clip properly. Put this next to overflow: hidden
  *  on anything round that holds a photo. (Dec 11) */
 export const clip = (Platform.OS === "web" ? { WebkitMaskImage: "-webkit-radial-gradient(white, black)", isolation: "isolate" } : {}) as object;
+
+/** A button sitting on a photo: the frosted glass from the event image cards (see-through cream, light rim, blur).
+ *  Every button on a picture uses this, so they all match (Dec 11). */
+export const glassBtn = { backgroundColor: "rgba(255,253,246,0.18)", borderWidth: 1, borderColor: "rgba(255,253,246,0.34)", ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) } as object;

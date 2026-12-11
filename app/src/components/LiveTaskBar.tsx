@@ -1,3 +1,4 @@
+import { glassBtn } from "@/lib/frost";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
@@ -54,7 +55,7 @@ export function LiveTaskBar() {
           <T size={14.5} weight="black" color={c.bg} asis lines={1}>{unread ? `new message from ${firstName(other?.full_name)}` : v.status}</T>
         </View>
         <T size={17} weight="display" color="#b9e6c9">{pay}</T>
-        <Pressable accessibilityLabel="Make it smaller" hitSlop={10} onPress={(e) => { e.stopPropagation?.(); tuck(true); }} style={{ width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,253,246,0.12)" }}>
+        <Pressable accessibilityLabel="Make it smaller" hitSlop={10} onPress={(e) => { e.stopPropagation?.(); tuck(true); }} style={{ width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", ...glassBtn }}>
           <View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={13} color={c.bg} stroke={2.6} /></View>
         </Pressable>
       </View>

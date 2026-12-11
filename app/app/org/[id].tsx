@@ -1,4 +1,4 @@
-import { pol } from "@/lib/frost";
+import { glassBtn, pol } from "@/lib/frost";
 import { shareUrl } from "@/lib/shareUrl";
 import { OrgNotifySheet, OrgRoles, RenewBanner } from "@/components/OrgExtras";
 import { OrgFunds } from "@/components/FundBoostCard";
@@ -152,8 +152,8 @@ export default function OrgScreen() {
       </View>
     } over={
         <Row style={{ position: "absolute", top: 18, left: 14, right: 14, justifyContent: "space-between" }}>
-          <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/campus"))} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(30,20,15,0.28)", alignItems: "center", justifyContent: "center" }}><Icon name="back" size={19} color={fx.creamWarm} /></Pressable>
-          <Pressable accessibilityLabel="Report" onPress={() => setRep(true)} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(30,20,15,0.28)", alignItems: "center", justifyContent: "center" }}><Icon name="flag" size={17} color={fx.creamWarm} /></Pressable>
+          <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/campus"))} style={{ width: 40, height: 40, borderRadius: 20, ...glassBtn, alignItems: "center", justifyContent: "center" }}><Icon name="back" size={19} color={fx.creamWarm} /></Pressable>
+          <Pressable accessibilityLabel="Report" onPress={() => setRep(true)} style={{ width: 40, height: 40, borderRadius: 20, ...glassBtn, alignItems: "center", justifyContent: "center" }}><Icon name="flag" size={17} color={fx.creamWarm} /></Pressable>
         </Row>
     }>
       {/* like an event card: the org's name in cream right on its banner (or its colour), shaded from below */}

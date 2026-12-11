@@ -1,5 +1,5 @@
 import { SpottedBy } from "./TipBox";
-import { cardFill, polished, pol, clip, polishedInk } from "@/lib/frost";
+import { cardFill, polished, pol, clip, polishedInk, glassBtn } from "@/lib/frost";
 import { frost } from "@/lib/frost";
 import { trackItem } from "@/lib/signals";
 import { EventCover } from "@/components/EventCover";
@@ -213,6 +213,10 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
   const flyer = publicUrl("media", e.cover_path);
   // first a list of every date (quick to scan), then a slide per date, then the organiser's flyer if they added one
   const slides = [{ kind: "list" as const }, ...dates.map((d, i) => ({ kind: "date" as const, d, i })), ...(flyer ? [{ kind: "flyer" as const }] : [])];
+  const upcoming = dates.filter((d) => new Date(d.starts_at).getTime() > Date.now());
+  const next = upcoming[0] ?? null;
+  const heroPath = (next?.cover_path ?? upcoming.find((d) => d.cover_path)?.cover_path ?? dates.find((d) => d.cover_path)?.cover_path) || null;
+  const goingCount = dates.filter((d) => mine.data?.[d.id]).length;
   const go = (k: number) => { strip.current?.scrollTo({ x: k * (slideW + 8), animated: true }); setAt(k); tabsRef.current?.scrollTo({ x: Math.max(0, (tabX.current[k] ?? 0) - 40), animated: true }); };
   const slideW = Math.max(0, w - 46);
   const savedPaths = useSavedPaths(item.savedIds);
@@ -240,23 +244,18 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
         <View style={{ flex: 1 }} />
         <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityLabel="More" hitSlop={10} onPress={onMenu}><Icon name="more" size={18} color={c.muted2} stroke={3} /></Pressable>
       </Row>
-      {/* what it is: the series' name, then how many dates and where */}
-      <View style={{ paddingHorizontal: 12, gap: 2 }}>
-        <T size={19} weight="display" asis lines={2}>{e.title}</T>
-        <T size={13} weight="semi" color={c.muted2} asis lines={1}>{dates.length} dates{e.location_name ? ` · ${e.location_name}` : ""}</T>
-      </View>
       {/* the dates are the tabs over the carousel: the one you're on is dark, tap one to jump there, swiping moves it
           along. they replace the dots and the row of chips that used to sit at the bottom (Dec 11) */}
       <ScrollView ref={tabsRef} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingHorizontal: 12 }}>
         {slides.map((sl, k) => {
           const on = at === k, going = sl.kind === "date" ? mine.data?.[sl.d.id] : null;
-          const label = sl.kind === "list" ? "all dates" : sl.kind === "flyer" ? "flyer" : new Date(sl.d.starts_at).toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase();
+          const label = sl.kind === "list" ? "overview" : sl.kind === "flyer" ? "flyer" : new Date(sl.d.starts_at).toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase();
           return (
-            <Pressable key={sl.kind === "date" ? sl.d.id : sl.kind} onLongPress={onMenu} delayLongPress={380} accessibilityRole="tab" accessibilityLabel={sl.kind === "list" ? "All dates" : sl.kind === "flyer" ? "The flyer" : `${sl.d.title}, ${dayPill(sl.d.starts_at)}`} accessibilityState={{ selected: on }}
+            <Pressable key={sl.kind === "date" ? sl.d.id : sl.kind} onLongPress={onMenu} delayLongPress={380} accessibilityRole="tab" accessibilityLabel={sl.kind === "list" ? "Overview" : sl.kind === "flyer" ? "The flyer" : `${sl.d.title}, ${dayPill(sl.d.starts_at)}`} accessibilityState={{ selected: on }}
               onLayout={(ev) => { tabX.current[k] = ev.nativeEvent.layout.x; }}
               onPress={() => go(k)}
               style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 32, paddingHorizontal: 11, borderRadius: rad.sm, ...(on ? polishedInk(c) : polished(c)), ...(pressed && !on ? { backgroundColor: c.press } : null) })}>
-              {sl.kind === "list" ? <Icon name="cal" size={12} color={on ? c.bg : c.ink} stroke={2.6} /> : going ? <Icon name="check" size={11} color={on ? c.bg : c.roseInk} stroke={3} /> : null}
+              {sl.kind === "list" ? <Icon name="star" size={12} color={on ? c.bg : c.ink} stroke={2.6} /> : going ? <Icon name="check" size={11} color={on ? c.bg : c.roseInk} stroke={3} /> : null}
               <T size={12.5} weight="bold" color={on ? c.bg : c.ink}>{label}</T>
             </Pressable>
           );
@@ -267,27 +266,36 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
           onScroll={(ev) => { const k = Math.max(0, Math.min(slides.length - 1, Math.round(ev.nativeEvent.contentOffset.x / (slideW + 8)))); if (k !== at) { setAt(k); tabsRef.current?.scrollTo({ x: Math.max(0, (tabX.current[k] ?? 0) - 40), animated: true }); } }}
           contentContainerStyle={{ paddingHorizontal: 12, gap: 8 }}>
           {slides.map((sl, k) => sl.kind === "list" ? (
-            // every date at a glance, like a little calendar: the day in a block, what it is, and whether you're going.
-            // tap one to jump to its slide
-            <View key="list" style={{ ...(SNAP_ITEM as object), width: slideW, height: slideW * 1.2, borderRadius: rad.md, overflow: "hidden", ...clip, backgroundColor: c.tanTint, padding: 10, gap: 6 }}>
-              {dates.slice(0, 6).map((d, i) => {
-                const dt = new Date(d.starts_at), going = mine.data?.[d.id];
-                return (
-                  <Pressable key={d.id} onLongPress={onMenu} delayLongPress={380} accessibilityRole="button" accessibilityLabel={`${d.title}, ${dayPill(d.starts_at)}`} onPress={() => go(1 + i)}
-                    style={({ pressed }) => ({ flex: 1, maxHeight: 76, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: pressed ? c.press : c.card })}>
-                    <View style={{ width: 46, alignItems: "center", paddingVertical: 4, borderRadius: rad.sm, backgroundColor: going ? c.pink : c.tanTint }}>
-                      <T size={10.5} weight="black" color={going ? c.pinkInk : c.muted2} style={{ letterSpacing: 0.6 }}>{dt.toLocaleDateString("en", { month: "short" }).toUpperCase()}</T>
-                      <T size={19} weight="display" color={going ? c.pinkInk : c.ink}>{dt.getDate()}</T>
-                    </View>
-                    <View style={{ flex: 1, gap: 1 }}>
-                      <T size={15} weight="black" asis lines={1}>{d.title}</T>
-                      <T size={12.5} color={c.muted2} asis lines={1}>{dt.toLocaleDateString("en", { weekday: "short" }).toLowerCase()} · {dt.toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" }).toLowerCase()}{d.note ? ` · ${d.note}` : ""}</T>
-                    </View>
-                    {going ? <Row gap={4}><Icon name="check" size={12} color={c.roseInk} stroke={3} /><T size={12} weight="bold" color={c.roseInk}>{going === "waitlist" ? "waitlist" : "going"}</T></Row> : <Icon name="chevron" size={12} color={c.muted2} stroke={2.6} />}
-                  </Pressable>
-                );
-              })}
-              {dates.length > 6 ? <T size={12.5} weight="bold" color={c.muted2} style={{ textAlign: "center" }}>+{dates.length - 6} more · swipe through</T> : null}
+            // the opening slide is a picture, like every other event: the next trip's photo, the series' name over it, and
+            // every date as a little calendar block along the bottom (tap one to jump to it). photo first so it stops
+            // the scroll; the dates right on it so you can still scan them at a glance (Dec 11)
+            <View key="list" style={{ ...(SNAP_ITEM as object), width: slideW, height: slideW * 1.2, borderRadius: rad.md, overflow: "hidden", ...clip, backgroundColor: PHOTO_BG }}>
+              {heroPath ? <Image source={{ uri: publicUrl("media", heroPath)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} />
+                : <LinearGradient colors={washFor(e.id)} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
+              <LinearGradient colors={["rgba(30,20,15,0.25)", "rgba(30,20,15,0)", "rgba(30,20,15,0.15)", "rgba(30,20,15,0.85)"]} locations={[0, 0.25, 0.5, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+              <View style={{ flex: 1, padding: 12, justifyContent: "space-between" }}>
+                <Row gap={6}><GlassTag label={`${dates.length} dates`} />{goingCount ? <GlassTag label={`you're going to ${goingCount}`} /> : null}</Row>
+                <View style={{ gap: 8 }}>
+                  <View style={{ gap: 2 }}>
+                    <T size={24} weight="display" color={cream} asis lines={2}>{e.title}</T>
+                    {next ? <T size={13.5} weight="semi" color={cream} asis lines={1}>next up · {next.title} · {new Date(next.starts_at).toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" }).toLowerCase()}</T> : null}
+                  </View>
+                  <Row gap={6}>
+                    {dates.slice(0, 5).map((d, i) => {
+                      const dt = new Date(d.starts_at), going = mine.data?.[d.id], past = new Date(d.starts_at).getTime() < Date.now();
+                      return (
+                        <Pressable key={d.id} onLongPress={onMenu} delayLongPress={380} accessibilityRole="button" accessibilityLabel={`${d.title}, ${dayPill(d.starts_at)}`} onPress={() => go(1 + i)}
+                          style={({ pressed }) => ({ flex: 1, maxWidth: 64, alignItems: "center", paddingVertical: 6, borderRadius: rad.sm, opacity: past ? 0.5 : 1, ...(GLASS as object), height: undefined, ...(going ? { backgroundColor: "rgba(245,184,189,0.55)" } : pressed ? { backgroundColor: "rgba(255,253,246,0.32)" } : null) })}>
+                          <T size={10} weight="black" color={cream} style={{ letterSpacing: 0.6 }}>{dt.toLocaleDateString("en", { month: "short" }).toUpperCase()}</T>
+                          <T size={18} weight="display" color={cream}>{dt.getDate()}</T>
+                          {going ? <Icon name="check" size={10} color={cream} stroke={3.2} /> : <View style={{ height: 10 }} />}
+                        </Pressable>
+                      );
+                    })}
+                    {dates.length > 5 ? <View style={{ justifyContent: "center", paddingHorizontal: 4 }}><T size={13} weight="bold" color={cream}>+{dates.length - 5}</T></View> : null}
+                  </Row>
+                </View>
+              </View>
             </View>
           ) : sl.kind === "flyer" ? (
             <Pressable onLongPress={onMenu} delayLongPress={380} key="flyer" onPress={open} style={{ ...(SNAP_ITEM as object), width: slideW, height: slideW * 1.2, borderRadius: rad.md, overflow: "hidden", ...clip, backgroundColor: PHOTO_BG }}>
@@ -306,12 +314,12 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
                   <View style={{ alignSelf: "flex-start", height: 26, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.pink }}><T size={12.5} weight="bold" color={c.pinkInk}>{dayPill(sl.d.starts_at)}</T></View>
                   <T size={20} weight="display" color={cream} asis lines={2}>{sl.d.title}</T>
                   {sl.d.note ? <T size={14} weight="semi" color={cream} asis lines={1}>{sl.d.note}</T> : null}
-                  <Row gap={8} style={{ marginTop: 4 }}>
-                    <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityRole="button" disabled={busy === sl.d.id} onPress={() => sign(sl.d)} style={({ pressed }) => ({ flex: 1, height: 42, borderRadius: rad.md, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6, backgroundColor: mine.data?.[sl.d.id] ? "rgba(245,184,189,0.92)" : fx.cream, opacity: pressed || busy === sl.d.id ? 0.7 : 1 })}>
-                      {mine.data?.[sl.d.id] ? <Icon name="check" size={14} color={fx.ink} stroke={2.8} /> : null}
-                      <T size={14} weight="bold" color={fx.ink}>{mine.data?.[sl.d.id] === "waitlist" ? "on the waitlist" : mine.data?.[sl.d.id] ? "going" : "i'm going"}</T>
+                  <Row gap={8} style={{ marginTop: 4, justifyContent: "space-between" }}>
+                    <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityRole="button" disabled={busy === sl.d.id} onPress={() => sign(sl.d)} style={({ pressed }) => [GLASS, { flexDirection: "row", gap: 6, paddingHorizontal: 14, opacity: pressed || busy === sl.d.id ? 0.7 : 1 }, mine.data?.[sl.d.id] ? { backgroundColor: "rgba(245,184,189,0.55)" } : null]}>
+                      <Icon name={mine.data?.[sl.d.id] ? "check" : "plus"} size={14} color={cream} stroke={2.6} />
+                      <T size={13} weight="bold" color={cream}>{mine.data?.[sl.d.id] === "waitlist" ? "on the waitlist" : mine.data?.[sl.d.id] ? "going" : "i'm going"}</T>
                     </Pressable>
-                    <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityLabel="Send to friends" onPress={() => (onShare ? onShare() : open())} style={{ width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,253,246,0.22)" }}><Icon name="send" size={16} color={cream} /></Pressable>
+                    <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityLabel="Send to friends" onPress={() => (onShare ? onShare() : open())} style={[GLASS, { width: 36 }]}><Icon name="send" size={16} color={cream} /></Pressable>
                   </Row>
                 </View>
               </View>

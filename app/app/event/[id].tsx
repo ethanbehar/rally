@@ -1,5 +1,5 @@
 import { SpottedBy } from "@/components/TipBox";
-import { polished, pol } from "@/lib/frost";
+import { polished, pol, glassBtn } from "@/lib/frost";
 import { saveQR } from "@/lib/qrFile";
 import { openPhoto } from "@/components/PhotoViewer";
 import { EventCover } from "@/components/EventCover";
@@ -160,7 +160,7 @@ export default function EventScreen() {
               <Row gap={9}><Avatar name={host} path={e.org?.logo_path ?? e.host?.avatar_path} square={!!e.org} size={32} /><T size={15} weight="bold" color={fx.creamWarm} asis style={{ flexShrink: 1 }} lines={1}>{host}</T><Icon name="chevron" size={12} color={fx.creamWarm} /></Row>
             </Pressable>
             {/* sending lives at the bottom of the card; report and the rarer things sit behind the dots */}
-            <Pressable accessibilityLabel="More" hitSlop={8} onPress={() => setMore(true)} style={{ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,253,246,0.22)" }}><Icon name="more" size={18} color={fx.creamWarm} stroke={3} /></Pressable>
+            <Pressable accessibilityLabel="More" hitSlop={8} onPress={() => setMore(true)} style={{ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", ...glassBtn }}><Icon name="more" size={18} color={fx.creamWarm} stroke={3} /></Pressable>
           </Row>
           {e.free_note ? <View style={{ position: "absolute", left: 14, bottom: 14, paddingHorizontal: 9, paddingVertical: 4, borderRadius: rad.sm, backgroundColor: c.butter }}><T size={12} weight="bold" color={c.butterInk}>{e.free_note}</T></View> : null}
         </>

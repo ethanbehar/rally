@@ -1,3 +1,4 @@
+import { glassBtn } from "@/lib/frost";
 // A full-screen photo viewer you swipe through, like a phone's photo app: one photo per page, side to side, with
 // who added it and "3 of 40" at the top and whatever the album offers along the bottom. Arrow keys work on a laptop.
 import { useSwipeAway } from "@/hooks/useSwipeAway";
@@ -53,8 +54,8 @@ export function PhotoSwiper({ photos, at, onAt, onClose, actions }: { photos: Sw
         {/* on a laptop there's no swiping: arrows at the sides */}
         {Platform.OS === "web" && width > 700 && open ? (
           <>
-            {shown > 0 ? <Pressable accessibilityLabel="Previous photo" onPress={() => go(shown - 1)} style={{ position: "absolute", left: 16, top: height / 2 - 24, width: 48, height: 48, borderRadius: 24, backgroundColor: "rgba(255,253,246,0.16)", alignItems: "center", justifyContent: "center" }}><View style={{ transform: [{ rotate: "180deg" }] }}><Icon name="chevron" size={18} color={fx.cream} stroke={2.6} /></View></Pressable> : null}
-            {shown < photos.length - 1 ? <Pressable accessibilityLabel="Next photo" onPress={() => go(shown + 1)} style={{ position: "absolute", right: 16, top: height / 2 - 24, width: 48, height: 48, borderRadius: 24, backgroundColor: "rgba(255,253,246,0.16)", alignItems: "center", justifyContent: "center" }}><Icon name="chevron" size={18} color={fx.cream} stroke={2.6} /></Pressable> : null}
+            {shown > 0 ? <Pressable accessibilityLabel="Previous photo" onPress={() => go(shown - 1)} style={{ position: "absolute", left: 16, top: height / 2 - 24, width: 48, height: 48, borderRadius: 24, ...glassBtn, alignItems: "center", justifyContent: "center" }}><View style={{ transform: [{ rotate: "180deg" }] }}><Icon name="chevron" size={18} color={fx.cream} stroke={2.6} /></View></Pressable> : null}
+            {shown < photos.length - 1 ? <Pressable accessibilityLabel="Next photo" onPress={() => go(shown + 1)} style={{ position: "absolute", right: 16, top: height / 2 - 24, width: 48, height: 48, borderRadius: 24, ...glassBtn, alignItems: "center", justifyContent: "center" }}><Icon name="chevron" size={18} color={fx.cream} stroke={2.6} /></Pressable> : null}
           </>
         ) : null}
         <Row style={{ position: "absolute", top: 44, left: 16, right: 16 }}>
@@ -62,7 +63,7 @@ export function PhotoSwiper({ photos, at, onAt, onClose, actions }: { photos: Sw
             {cur?.by ? <><Avatar name={cur.by} path={cur.byPath} size={28} /><T size={13.5} weight="bold" color={fx.cream} asis>{cur.by.split(" ")[0]}</T></> : null}
             <T size={12.5} color="rgba(255,253,246,0.6)">{Math.min(shown, photos.length - 1) + 1} of {photos.length}</T>
           </Row>
-          <Pressable accessibilityLabel="Close photo" hitSlop={12} onPress={onClose} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,253,246,0.18)", alignItems: "center", justifyContent: "center" }}><Icon name="close" size={14} color={fx.cream} stroke={2.6} /></Pressable>
+          <Pressable accessibilityLabel="Close photo" hitSlop={12} onPress={onClose} style={{ width: 40, height: 40, borderRadius: 20, ...glassBtn, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={14} color={fx.cream} stroke={2.6} /></Pressable>
         </Row>
         <View style={{ position: "absolute", left: 16, right: 16, bottom: 34, gap: 10 }}>
           {cur?.caption ? <T size={14} color={fx.cream} asis center>{cur.caption}</T> : null}
