@@ -758,6 +758,7 @@ export function PostCard({ post, onMenu, here, talk, onShare }: { post: any; onM
             </View>
           ))}
         </View>
+        {(post as any).went ? <View style={{ position: "absolute", left: 12, bottom: 12, flexDirection: "row", alignItems: "center", gap: 5, height: 26, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: c.pink }}><Icon name="check" size={12} color={c.pinkInk} stroke={3} /><T size={12.5} weight="black" color={c.pinkInk}>you were there</T></View> : null}
         {/* who posted it, over the top of the photos like the club on an event card */}
         <LinearGradient pointerEvents="box-none" colors={["rgba(25,16,12,0.55)", "rgba(25,16,12,0)"]} style={{ position: "absolute", left: 0, right: 0, top: 0, height: 74, paddingHorizontal: 12, paddingTop: 10 }}>
           <Pressable accessibilityRole="button" accessibilityLabel={name} onPress={() => (post.org ? peekOrg(post.org) : post.author && router.push(`/u/${post.author.id}`))} style={{ flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start" }}>
@@ -770,16 +771,20 @@ export function PostCard({ post, onMenu, here, talk, onShare }: { post: any; onM
       {/* the words go in a white strip under the photos, like the strip under an event card; the photos stay clean */}
       <View style={{ paddingHorizontal: 14, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: c.card }}>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <T size={12} weight="bold" color={c.roseInk}>recap</T>
+          <T size={12} weight="bold" color={c.roseInk}>{(post as any).went ? "your recap" : "recap"}</T>
           <T size={16} weight="black" asis lines={2} style={{ lineHeight: 20 }}>{post.title ?? "photos from the event"}</T>
           {/* a look back: who put it on, the day it happened (not when the album went up), how many photos */}
           <T size={12.5} color={c.muted2} asis lines={1}>{name} · {wentOn((post as any).event?.starts_at ?? post.created_at)} · {photos.length} photos</T>
         </View>
-        {post.org ? (
-          <Pressable accessibilityLabel={remind ? `Following ${post.org.name}` : `Follow ${post.org.name} for the next one`} accessibilityState={{ selected: remind }} hitSlop={6} onPress={async () => { const next = !remind; setRemind(next); try { await api.followOrg(post.org!.id, next); } catch { setRemind(!next); } }} style={({ pressed }) => ({ height: 36, paddingHorizontal: 14, borderRadius: rad.sm, ...pol(c, remind ? c.ink : pressed ? c.press : c.soft), justifyContent: "center" })}>
-            <T size={13.5} weight="black" color={remind ? c.bg : c.ink}>{remind ? "following" : "follow"}</T>
-          </Pressable>
-        ) : null}
+        {/* the action is the photos themselves: see them all (or add yours, if you were there). following the club
+            lives on its page, so every recap isn't asking you to follow someone (Dec 11) */}
+        <Pressable accessibilityRole="button" accessibilityLabel={(post as any).went ? "Add your photos" : `See all ${photos.length} photos`} hitSlop={6}
+          onPress={() => (post.event_id ? router.push(`/recap/${post.event_id}` as never) : router.push(`/post/${post.id}` as never))}
+          style={({ pressed }) => ({ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, ...pol(c, pressed ? c.press : c.soft) })}>
+          {(post as any).went ? <Icon name="plus" size={13} color={c.ink} stroke={2.6} /> : null}
+          <T size={13} weight="black">{(post as any).went ? "add yours" : "see all"}</T>
+          {(post as any).went ? null : <Icon name="chevron" size={12} color={c.ink} stroke={2.6} />}
+        </Pressable>
       </View>
     </Card>
   );

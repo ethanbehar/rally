@@ -543,6 +543,13 @@ export async function feed(): Promise<FeedItem[]> {
     const at = due != null && due - now <= 18 * H && due > now ? Math.max(made, now - 1 * H) : Math.max(made, now - 20 * H);
     fresh.push({ type: "task", at: new Date(at).toISOString(), task: t });
   }
+  // recaps of events you went to (going, or checked in): they're yours, so they rank higher and say so on the card
+  const recapIds = [...new Set(((posts.data ?? []) as any[]).filter((p) => p.kind === "recap" && p.event_id).map((p) => p.event_id as string))];
+  if (recapIds.length) {
+    const went = new Set((((await supabase.from("event_rsvps").select("event_id, status, checked_in_at").eq("user_id", me_).in("event_id", recapIds)).data ?? []) as any[])
+      .filter((r) => r.status === "going" || r.checked_in_at).map((r) => r.event_id as string));
+    for (const p of (posts.data ?? []) as any[]) if (p.kind === "recap" && went.has(p.event_id)) p.went = true;
+  }
   // an ordinary post has a week in the feed; after that it lives on the org or the person's page
   // a PSA is news for now: it leaves the feed after two days (it stays on its page and on the poster's profile)
   for (const p of (posts.data ?? []).filter((p: any) => (p.author || p.org) && (!p.interest || mySaid.includes(p.interest) || p.author_id === me_) && !(p.tag === "headsup" && now - new Date(p.created_at).getTime() > 48 * H)) as any[]) (now - new Date(p.created_at).getTime() < 7 * 24 * H ? fresh : resting).push({ type: "post", at: p.created_at, post: p, talk: talk.get("post:" + p.id) });
@@ -562,7 +569,11 @@ export async function feed(): Promise<FeedItem[]> {
     }
     if (i.type === "post") {
       const p = i.post, k = `post:${p.id}`;
-      return 12 * sc.org(p.org_id) + 10 * sc.person(p.author_id) + 6 * sc.cat(p.org?.category) + 18 * sc.trending(k) + 6 * Math.min(3, sc.friends(k)) + 3 * sc.type("post") - 8 * sc.ignored(p.org_id);
+      // a post about one of your interests, and a recap (a lot more if you were there), count as yours too (Dec 11:
+      // recaps and interest posts all sat at the bottom, under every event that had come back round)
+      const said = p.interest && mySaid.includes(p.interest) ? 10 : 0;
+      const recap = p.kind === "recap" ? ((p as any).went ? 24 : 8) : 0;
+      return 12 * sc.org(p.org_id) + 10 * sc.person(p.author_id) + 6 * sc.cat(p.org?.category) + 18 * sc.trending(k) + 6 * Math.min(3, sc.friends(k)) + 3 * sc.type("post") - 8 * sc.ignored(p.org_id) + said + recap;
     }
     if (i.type === "task") {
       // tasks don't collect upvotes or friends, so they used to sink under every event and post. what matters for a
@@ -589,7 +600,20 @@ export async function feed(): Promise<FeedItem[]> {
     }
     return out;
   };
-  let list = spread(fresh.filter(reaches).sort(byRank));
+  // a feed that's all events in a row reads like a calendar: after three events, the next thing that isn't one (a post,
+  // a recap, a task) moves up, as long as it's within the next six
+  const mix = (xs: FeedItem[]) => {
+    const out = [...xs];
+    let run = 0;
+    for (let n = 0; n < out.length; n++) {
+      run = out[n].type === "event" ? run + 1 : 0;
+      if (run < 3 || n + 1 >= out.length || out[n + 1].type !== "event") continue;
+      const j = out.findIndex((x, m) => m > n + 1 && m <= n + 7 && x.type !== "event");
+      if (j > 0) { out.splice(n + 1, 0, out.splice(j, 1)[0]); run = 0; }
+    }
+    return out;
+  };
+  let list = mix(spread(fresh.filter(reaches).sort(byRank)));
   // a quiet campus still gets a full feed: older things fill in underneath rather than leaving it bare
   if (list.length < 10) list = [...list, ...resting.filter(reaches).sort(byRank).slice(0, 14 - list.length)];
   // ---- new to you first, then a line, then what you've already scrolled past
