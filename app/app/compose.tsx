@@ -1114,6 +1114,7 @@ function PostForm({ frame, report, restore, setKind }: FormProps) {
   const [where, setWhere] = useState("");
   const [price, setPrice] = useState("");
   const [minutes, setMinutes] = useState("");
+  const [trade, setTrade] = useState<string | null>(null);   // sell: what you would take in trade, instead of (or as well as) money
   const [photo, setPhoto] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [interest, setInterest] = useState<string | null>(null);
@@ -1130,7 +1131,7 @@ function PostForm({ frame, report, restore, setKind }: FormProps) {
   const schoolName = (school.data as any)?.short_name ?? "your school";
   const shout = type === "shoutout";
   const free = /\bfree\b/i.test(`${title} ${body}`);
-  const ready = shout ? title.trim().length >= 2 && body.trim().length >= 4 : type === "place" || type === "deal" ? title.trim().length >= 2 && body.trim().length >= 3 : type === "sell" ? title.trim().length >= 3 && price.trim() !== "" : title.trim().length >= 3;
+  const ready = shout ? title.trim().length >= 2 && body.trim().length >= 4 : type === "place" || type === "deal" ? title.trim().length >= 2 && body.trim().length >= 3 : type === "sell" ? title.trim().length >= 3 && (price.trim() !== "" || !!trade?.trim()) : title.trim().length >= 3;
   const done = (msg: string, link?: string) => { report({ title: "", body: "" }); toast(msg, link ? { label: "open", onPress: () => router.push(link as never) } : undefined); afterPost(); };
   // one post per tap: the checks before posting take a moment, and a second tap in that moment would post twice
   const going = useRef(false);
@@ -1146,7 +1147,7 @@ function PostForm({ frame, report, restore, setKind }: FormProps) {
         done("posted · it's on home", "/shoutouts");
       } else if (type === "sell") {
         const photo_paths = photo ? [await uploadImage("media", photo, "listings")] : [];
-        await api.createListing({ kind: "item", title: title.trim(), price_cents: Math.round(Number(price || 0) * 100), category: "other", description: body.trim() || undefined, location_name: where.trim() || undefined, photo_paths });
+        await api.createListing({ kind: "item", title: title.trim(), price_cents: Math.round(Number(price || 0) * 100), trade_for: trade?.trim() || null, category: "other", description: body.trim() || undefined, location_name: where.trim() || undefined, photo_paths });
         qc.invalidateQueries({ queryKey: ["listings"] });
         done("listed · it's on the market", "/market");
       } else if (type === "service") {
@@ -1202,8 +1203,19 @@ function PostForm({ frame, report, restore, setKind }: FormProps) {
             <Hair />
             <View style={{ flexDirection: "row" }}>
               <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Price in dollars" value={price} onChangeText={(v) => { priceTyped.current = true; setPrice(v.replace(/[^0-9.]/g, "").slice(0, 7)); }} keyboardType="decimal-pad" placeholder={type === "sell" ? "price $ (0 if free)" : "price $"} placeholderTextColor={c.ph} style={[...input(46), { flex: 1 }]} />
+              {type === "sell" ? (
+                <Pressable accessibilityRole="switch" accessibilityState={{ checked: trade !== null }} onPress={() => setTrade(trade === null ? "" : null)} style={{ paddingHorizontal: 16, justifyContent: "center", borderLeftWidth: 1, borderLeftColor: c.div }}>
+                  <T size={13.5} weight="bold" color={c.roseInk}>{trade === null ? "or trade" : "no trade"}</T>
+                </Pressable>
+              ) : null}
               {type === "service" ? <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Minutes" value={minutes} onChangeText={(v) => setMinutes(v.replace(/\D/g, "").slice(0, 3))} keyboardType="number-pad" placeholder="how long · minutes" placeholderTextColor={c.ph} style={[...input(46), { flex: 1, borderLeftWidth: 1, borderLeftColor: c.div }]} /> : null}
             </View>
+            {type === "sell" && trade !== null ? (
+              <>
+                <Hair />
+                <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="What you would trade for" value={trade} onChangeText={(v) => setTrade(v.slice(0, 80))} placeholder="what would you take? e.g. a desk lamp" placeholderTextColor={c.ph} style={input(46)} />
+              </>
+            ) : null}
           </>
         ) : null}
         <Hair />
@@ -1289,7 +1301,7 @@ function PostForm({ frame, report, restore, setKind }: FormProps) {
       </Sheet>
     </>
   );
-  return <>{frame(body_, { onBlocked: () => toast(type === "sell" && title.trim().length >= 3 ? "add a price (0 if it's free)" : shout ? "say who, and what they did" : "say a bit more first"), label, ready, busy, onPost: post, scheduled: false, onSchedule: () => toast("posts go up right away") })}</>;
+  return <>{frame(body_, { onBlocked: () => toast(type === "sell" && title.trim().length >= 3 ? "add a price (0 if it's free), or what you'd trade for" : shout ? "say who, and what they did" : "say a bit more first"), label, ready, busy, onPost: post, scheduled: false, onSchedule: () => toast("posts go up right away") })}</>;
 }
 
 /** The plan tab: the same form as home's "make a plan", in the post menu's frame. Plans go out right away. */

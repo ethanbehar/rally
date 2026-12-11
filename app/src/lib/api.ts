@@ -342,6 +342,7 @@ export type FeedItem =
   | { type: "task"; at: string; task: Task }
   | { type: "post"; at: string; post: any; talk?: Talk; trending?: boolean }
   | { type: "update"; at: string; update: any }
+  | { type: "listing"; at: string; listing: Listing }
   | { type: "caught"; at: string };
 
 // ---- what you've seen. read once when the app opens and again when you pull to refresh, so the feed doesn't
@@ -364,6 +365,7 @@ export function seenKey(i: FeedItem): string {
   if (i.type === "event") { const h = (new Date(i.event.starts_at).getTime() - Date.now()) / 3600e3; return `event:${i.event.id}${h <= 18 ? ":today" : h <= 72 ? ":soon" : ""}`; }
   if (i.type === "task") return `task:${i.task.id}`;
   if (i.type === "post") return `post:${i.post.id}`;
+  if (i.type === "listing") return `listing:${i.listing.id}`;
   return "";
 }
 type Gate = { on: boolean; people: number; need: number; orgs: string[]; wide: string[] };
@@ -388,7 +390,7 @@ export function eventOver(e: { starts_at: string; ends_at?: string | null; dates
 
 export async function feed(): Promise<FeedItem[]> {
   const me_ = await uid();
-  const [ev, tasks, posts, updates, rsvps, fr] = await Promise.all([
+  const [ev, tasks, posts, updates, rsvps, fr, sells] = await Promise.all([
     supabase.from("events").select(`*, org:orgs(${orgCard}), host:profiles!events_host_user_id_fkey(${card}), dates:event_dates(*)`)
       .gte("starts_at", new Date(Date.now() - 12 * 3600e3).toISOString()).neq("status", "cancelled").order("starts_at").limit(60),
     supabase.from("tasks").select(`*, poster:profiles!tasks_poster_id_fkey(${card})`).eq("status", "open").order("created_at", { ascending: false }).limit(30),
@@ -396,6 +398,9 @@ export async function feed(): Promise<FeedItem[]> {
     supabase.from("event_updates").select(`*, event:events(id, title, starts_at, location_name, cover_path, org:orgs(${orgCard}))`).order("created_at", { ascending: false }).limit(20),
     supabase.from("event_rsvps").select("event_id, user_id, status"),
     friends(),
+    // things for sale or trade from the last five days: they go in the feed like any post, so selling works all year
+    // without a market tab that has to look full
+    supabase.from("listings").select(`*, seller:profiles!listings_seller_id_fkey(${card}, verified)`).eq("kind", "item").eq("status", "active").gte("created_at", new Date(Date.now() - 5 * 864e5).toISOString()).order("created_at", { ascending: false }).limit(8),
   ]);
   if (!seenSnap) { try { seenSnap = new Set(((await supabase.rpc("my_seen")).data ?? []) as string[]); } catch { seenSnap = new Set(); } }
   const seen = seenSnap;
@@ -505,6 +510,7 @@ export async function feed(): Promise<FeedItem[]> {
   // a PSA is news for now: it leaves the feed after two days (it stays on its page and on the poster's profile)
   for (const p of (posts.data ?? []).filter((p: any) => (p.author || p.org) && (!p.interest || mySaid.includes(p.interest) || p.author_id === me_) && !(p.tag === "headsup" && now - new Date(p.created_at).getTime() > 48 * H)) as any[]) (now - new Date(p.created_at).getTime() < 7 * 24 * H ? fresh : resting).push({ type: "post", at: p.created_at, post: p, talk: talk.get("post:" + p.id) });
   for (const u of (updates.data ?? []).filter((u: any) => u.event && mySaved.has(u.event_id)) as any[]) fresh.push({ type: "update", at: u.created_at, update: u });
+  for (const l of ((sells as any).data ?? []) as Listing[]) if (l.seller) fresh.push({ type: "listing", at: l.created_at, listing: l });
   // ---- your order. everything starts at its time (when it was posted, or when an event comes back round) and is
   // moved up by hours for what makes it yours: the org and the person behind it, friends on it, it trending, the kind
   // of thing you use most. orgs you always scroll past drift down a little. nothing is hidden by this.
@@ -1098,14 +1104,14 @@ export async function addStudySpot(a: { name: string; building?: string; vibe: S
 export const LISTING_CATEGORIES = { item: ["furniture", "electronics", "books", "kitchen", "clothes", "bike", "other"], sublet: ["room", "apartment"] } as const;
 export type Listing = {
   id: string; seller_id: string; kind: "item" | "sublet"; title: string; description: string | null; price_cents: number; category: string;
-  photo_paths: string[]; location_name: string | null; available_from: string | null; available_to: string | null; status: "active" | "gone"; created_at: string; reserved_by?: string | null; video_url?: string | null; landlord_id?: string | null; lat?: number | null; lng?: number | null;
+  photo_paths: string[]; location_name: string | null; available_from: string | null; available_to: string | null; status: "active" | "gone"; created_at: string; /** what they would take in trade */ trade_for?: string | null; reserved_by?: string | null; video_url?: string | null; landlord_id?: string | null; lat?: number | null; lng?: number | null;
   seller?: Pick<Profile, "id" | "full_name" | "avatar_path"> & { verified?: boolean };
 };
 export async function listings(kind: Listing["kind"]): Promise<Listing[]> {
   const r = await supabase.from("listings").select(`*, seller:profiles!listings_seller_id_fkey(${card}, verified)`).eq("kind", kind).order("created_at", { ascending: false }).limit(100);
   return r.error ? [] : (r.data as Listing[]);
 }
-export async function createListing(a: Pick<Listing, "kind" | "title" | "price_cents" | "category"> & { description?: string; photo_paths?: string[]; location_name?: string; available_from?: string | null; available_to?: string | null; video_url?: string | null; landlord_id?: string | null; lat?: number | null; lng?: number | null }) {
+export async function createListing(a: Pick<Listing, "kind" | "title" | "price_cents" | "category"> & { trade_for?: string | null; description?: string; photo_paths?: string[]; location_name?: string; available_from?: string | null; available_to?: string | null; video_url?: string | null; landlord_id?: string | null; lat?: number | null; lng?: number | null }) {
   const me_ = check(await supabase.from("profiles").select("school_id").eq("id", await uid()).single()) as { school_id: string };
   check(await supabase.from("listings").insert({ ...a, school_id: me_.school_id }));
 }

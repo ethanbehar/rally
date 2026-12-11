@@ -339,7 +339,7 @@ export default function Campus() {
   const results = (t: string): SearchSection[] => [
     // the smaller pages: found by searching for them rather than a row of links nobody taps
     { title: "pages", items: (([["study spots", "/study", "cap"], ["opportunities", "/opportunities", "star"], ["find people", "#people", "people"], ["move-out swap", "/market?kind=item", "box"], ["start an org", "/org/new", "plus"], ["campus guide", "/guide", "map"]] as const)
-      .filter(([l]) => !pages.data || !({ "study spots": !pages.data.study, opportunities: !pages.data.opportunities, "move-out swap": !pages.data.items && !swapSoon() } as Record<string, boolean>)[l])
+      .filter(([l]) => !pages.data || !({ "study spots": !pages.data.study, opportunities: !pages.data.opportunities, "move-out swap": (pages.data.items ?? 0) < 8 && !swapSoon() } as Record<string, boolean>)[l])
       .filter(([l]) => l.includes(t.trim().toLowerCase()) || t.trim().length > 2 && l.split(" ").some((w) => w.startsWith(t.trim().toLowerCase())))
       .map(([l, to, icon]) => ({ key: "p" + l, title: l, sub: "", icon: icon as IconName, onPress: () => (to === "#people" ? setSeg("people") : router.push(to as never)) }))) },
     { title: "interests", items: searchInterests(t).slice(0, 3).map((x) => ({ key: "i" + x, title: x, sub: "people into it, and its board", icon: "star" as const, onPress: () => router.push(`/interest/${encodeURIComponent(x)}` as never) })) },

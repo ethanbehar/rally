@@ -589,14 +589,17 @@ export function PostCard({ post, onMenu, here, talk, onShare }: { post: any; onM
             </View>
           ))}
         </View>
+        {/* who posted it, over the top of the photos like the club on an event card */}
+        <LinearGradient pointerEvents="box-none" colors={["rgba(25,16,12,0.55)", "rgba(25,16,12,0)"]} style={{ position: "absolute", left: 0, right: 0, top: 0, height: 74, paddingHorizontal: 12, paddingTop: 10 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={name} onPress={() => (post.org ? peekOrg(post.org) : post.author && router.push(`/u/${post.author.id}`))} style={{ flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start" }}>
+            <Avatar name={name} path={post.org?.logo_path ?? post.author?.avatar_path} id={post.org?.id ?? post.author?.id} size={28} square={isOrg} />
+            <T size={14} weight="black" color={fx.creamWarm} asis lines={1}>{name}</T>
+            <T size={12.5} color="rgba(255,248,236,0.8)">· {ago(post.created_at)}</T>
+          </Pressable>
+        </LinearGradient>
       </View>
       {/* the words go in a white strip under the photos, like the strip under an event card; the photos stay clean */}
-      {/* who posted it, the same author line as any post */}
-      <View style={{ paddingHorizontal: 14, paddingTop: 12, backgroundColor: c.card }}>
-        <Author name={name} path={post.org?.logo_path ?? post.author?.avatar_path} square={isOrg} verified={post.org?.kind === "official"} at={post.created_at}
-          onPress={() => (post.org ? peekOrg(post.org) : post.author && router.push(`/u/${post.author.id}`))} />
-      </View>
-      <View style={{ paddingHorizontal: 14, paddingTop: 8, paddingBottom: 12, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: c.card }}>
+      <View style={{ paddingHorizontal: 14, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: c.card }}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <T size={12} weight="bold" color={c.roseInk}>recap</T>
           <T size={16} weight="black" asis lines={2} style={{ lineHeight: 20 }}>{post.title ?? "photos from the event"}</T>
@@ -769,3 +772,26 @@ export function TasteCard({ onDone }: { onDone: (picked: string[]) => void }) {
 }
 
 export const firstOf = firstName;
+
+/** Something for sale or trade, in the feed (Dec 11): selling works all year without a market tab that has to look
+ *  full. The author line, the photo if there is one, what it is and the price (or what they'd trade for). */
+export function ListingCard({ l, onMenu }: { l: api.Listing; onMenu?: () => void }) {
+  const c = useColors();
+  const price = l.trade_for ? (l.price_cents ? `$${Math.round(l.price_cents / 100)} or trade` : `trade for ${l.trade_for}`) : l.price_cents ? `$${(l.price_cents / 100).toFixed(l.price_cents % 100 ? 2 : 0)}` : "free";
+  const open = () => router.push(`/market?kind=item&open=${l.id}` as never);
+  return (
+    <Card style={l.photo_paths[0] ? [ART, { borderWidth: 0 }] : ART} onPress={open} onLongPress={onMenu}>
+      {l.photo_paths[0] ? <Cover path={l.photo_paths[0]} h={180} /> : null}
+      <Author name={l.seller?.full_name ?? "someone"} path={l.seller?.avatar_path} at={l.created_at} onPress={l.seller ? () => router.push(`/u/${l.seller!.id}`) : undefined} />
+      <View style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, height: 24, paddingHorizontal: 9, borderRadius: rad.sm, backgroundColor: c.blue }}>
+        <Icon name="box" size={12} color={c.blueInk} /><T size={12} weight="black" color={c.blueInk}>{l.trade_for && !l.price_cents ? "trade" : "for sale"}</T>
+      </View>
+      <T size={17} weight="black" asis lines={2}>{l.title}</T>
+      {l.description ? <T size={14} color={c.muted2} asis lines={2}>{l.description}</T> : null}
+      <Row gap={8}>
+        <T size={15} weight="black" style={{ flex: 1 }} asis>{price}{l.location_name ? <T size={13} weight="body" color={c.muted2} asis>{`  ·  ${l.location_name}`}</T> : null}</T>
+        <T size={13} weight="bold" color={c.roseInk}>see it ›</T>
+      </Row>
+    </Card>
+  );
+}

@@ -4,7 +4,7 @@ import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Alert, Linking, Pressable, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { ReportSheet } from "@/components/ReportSheet";
@@ -18,7 +18,7 @@ import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
 import { useColors, rad, fx } from "@/lib/theme";
 import { BorrowList } from "./borrow";
 
-const money = (cents: number, kind: api.Listing["kind"]) => (cents ? `$${(cents / 100).toFixed(cents % 100 ? 2 : 0)}${kind === "sublet" ? "/mo" : ""}` : "free");
+const money = (cents: number, kind: api.Listing["kind"], trade?: string | null) => (trade ? (cents ? `$${(cents / 100).toFixed(cents % 100 ? 2 : 0)} or trade` : `trade · ${trade}`) : cents ? `$${(cents / 100).toFixed(cents % 100 ? 2 : 0)}${kind === "sublet" ? "/mo" : ""}` : "free");
 const day = (d: string | null) => (d ? new Date(d + "T12:00:00").toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase() : "");
 
 /** Move-out swap (things) and housing (sublets and rooms). Students deal with each other directly. */
@@ -28,7 +28,7 @@ export default function Market() {
   const toast = useToast();
   const qc = useQueryClient();
   const me = useMe();
-  const params = useLocalSearchParams<{ kind?: api.Listing["kind"]; add?: string }>();
+  const params = useLocalSearchParams<{ kind?: api.Listing["kind"]; add?: string; open?: string }>();
   // the marketplace: things (move-out swap), housing, and borrowing & lending, one page with three tabs
   const [tab, setTab] = useState<api.Listing["kind"] | "borrow">(params.kind === "sublet" ? "sublet" : (params.kind as string) === "borrow" ? "borrow" : "item");
   const kind: api.Listing["kind"] = tab === "borrow" ? "item" : tab;
@@ -36,6 +36,9 @@ export default function Market() {
   const [lend, setLend] = useState(false);
   const q = useListings(kind);
   const [open, setOpen] = useState<api.Listing | null>(null);
+  // from a listing in the home feed: open it as soon as the list has it
+  const opened = useRef(false);
+  useEffect(() => { if (opened.current || !params.open || !q.data) return; const l = q.data.find((x) => x.id === params.open); if (l) { opened.current = true; setOpen(l); } }, [q.data, params.open]);
   const [rep, setRep] = useState<api.Listing | null>(null);
   const [add, setAdd] = useState(params.add === "1");
   const [f, setF] = useState({ title: "", price: "", category: "other", description: "", where: "", from: "", to: "", video: "", landlord: "" });
@@ -107,7 +110,7 @@ export default function Market() {
                   {uri ? <Image source={{ uri }} style={{ width: "100%", height: "100%" }} contentFit="cover" /> : <Icon name={kind === "item" ? "box" : "home"} size={26} color={c.muted} />}
                 </View>
                 <View style={{ padding: 10, gap: 1 }}>
-                  <T size={16} weight="display" color={c.money}>{l.status === "gone" ? "gone" : money(l.price_cents, l.kind)}</T>
+                  <T size={16} weight="display" color={c.money}>{l.status === "gone" ? "gone" : money(l.price_cents, l.kind, l.trade_for)}</T>
                   <T size={14} weight="black" asis lines={1}>{l.title}</T>
                   <T size={12} color={c.muted2} asis lines={1}>{kind === "sublet" && l.available_from ? `${day(l.available_from)}${l.available_to ? " – " + day(l.available_to) : ""}` : l.location_name ?? l.category}</T>
                 </View>
@@ -117,7 +120,7 @@ export default function Market() {
         </View>
       )}
 
-      <Sheet open={!!open} onClose={() => setOpen(null)} title={open?.title} sub={open ? `${money(open.price_cents, open.kind)} · ${open.category} · ${ago(open.created_at)} ago` : undefined}>
+      <Sheet open={!!open} onClose={() => setOpen(null)} title={open?.title} sub={open ? `${money(open.price_cents, open.kind, open.trade_for)} · ${open.category} · ${ago(open.created_at)} ago` : undefined}>
         {open ? (
           <>
             {open.photo_paths[0] ? <Image source={{ uri: publicUrl("media", open.photo_paths[0])! }} style={{ width: "100%", aspectRatio: 4 / 3, borderRadius: rad.md }} contentFit="cover" /> : null}

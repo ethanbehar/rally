@@ -656,3 +656,7 @@ built-in drawn scenes; RPI's traditions written up.
   `is_on_campus(school, lat, lng)` (school middle or any `schools.areas`, ≥1.5 km), `set_my_location` drops your spot
   while away when it's off, `set_share_off_campus`. Opening the map updates your spot only while you share. Native
   background updates: 150 m between updates, batched up to 5 min, paused when still. A battery line explains it.
+- Selling (Dec 11): the post tab's sell type has "or trade" (migration 289: `listings.trade_for`); active item listings
+  from the last 5 days show in the home feed (`FeedItem` "listing", `ListingCard`, opens /market?open=id). The campus
+  page lists the swap only with 8+ active items or in season (`page_counts.items` now counts active only). The swap
+  button on home also shows Nov 15 to Jan 25. Recap cards: the author line sits over the top of the photos.
