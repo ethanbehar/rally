@@ -34,7 +34,7 @@ export function CloseFriendChip({ userId, name, height = 30 }: { userId: string;
         <Icon name="star" size={12} color={close ? c.sageInk : c.muted2} solid={close} />
         <T size={12.5} weight="bold" color={close ? c.sageInk : c.ink}>{close ? (inLists.length === 1 && inLists[0].name !== "close friends" ? inLists[0].name : "close friend") : "close friend?"}</T>
       </Pressable>
-      <Sheet open={open} onClose={() => setOpen(false)} title={`${first} in your close friends`} sub="only you see this · on close friends mode, only the lists you pick see you on the map">
+      <Sheet open={open} onClose={() => setOpen(false)} title={`which of your lists is ${first} in?`} sub={`only you see your lists · ${first} isn't told`}>
         <View style={{ gap: 8 }}>
           {lists.map((g) => {
             const on = g.members.some((m) => m.user_id === userId);
@@ -47,6 +47,7 @@ export function CloseFriendChip({ userId, name, height = 30 }: { userId: string;
               </Pressable>
             );
           })}
+          <T size={12.5} color={c.muted2} asis>if you share your location with only some lists, these decide who sees you on the map.</T>
           <Button kind="soft" label="manage your lists" onPress={() => { setOpen(false); router.push("/location-groups" as never); }} />
         </View>
       </Sheet>

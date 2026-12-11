@@ -644,3 +644,10 @@ built-in drawn scenes; RPI's traditions written up.
   - Deals: "used N times" instead of "this month", since the count is all-time.
   - Empty states for chats (no match, empty folder, no channels) and saved places.
 - Still not checked on a phone or in a browser (no Playwright browser in this session).
+- Dec 11: popups (`Sheet`, `SheetScreen`) use `glassCard(c)`, the frosted cream of the home and map cards. With the
+  keyboard up on the web app, a `Sheet` sits on top of the keyboard (`useVisibleArea`) and the composer's top stays
+  below the status bar. The plan box no longer opens the keyboard on its own when you switch tabs.
+- Location on the web never reads on its own (iOS re-asks at every launch of a home-screen app): `currentSpot({ quiet:
+  true })` / `useHereQuiet` use the last spot you shared (`lastSpot`, localStorage) instead; only a tap asks.
+- Map: "back to campus" pill when the middle of the map is ~1.5 km off campus (schools with several campuses keep
+  their own row of areas there instead). Close-friend sheet reads "which of your lists is X in?".

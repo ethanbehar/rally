@@ -235,6 +235,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
   const onMoved = (r: { latitude: number; longitude: number; latitudeDelta?: number; longitudeDelta?: number }, moving?: boolean) => {
     // while your finger is still dragging only the focus follows; the zoom-dependent grouping waits until you let go
     if (r.longitudeDelta && !moving) setSpan(r.longitudeDelta);
+    if (!moving) setCentre({ lat: r.latitude, lng: r.longitude });
     if (!openRef.current) return;
     if (Date.now() - flying.current < 1200) return;
     const reach = Math.max(0.0004, (r.longitudeDelta ?? 0.008) * 0.16);
@@ -252,7 +253,8 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
   };
   // the map stays on campus and the town around it. friends sharing from further away are counted on a chip;
   // tapping it lifts the limit and fits them in, and "back to campus" brings you home.
-  const [span, setSpan] = useState(0.008);   // how much of the map shows, side to side (degrees)
+  const [span, setSpan] = useState(0.008);
+  const [centre, setCentre] = useState<{ lat: number; lng: number } | null>(null);   // the middle of the map once you stop moving it   // how much of the map shows, side to side (degrees)
   const [away, setAway] = useState(false);
   const [awayAt, setAwayAt] = useState<{ latitude: number; longitude: number } | null>(null);   // jumped to a friend far away: the map stays around them
   // "off campus" is past the edge of campus and of every one of its areas (a spread-out school has a wider edge)
@@ -479,6 +481,16 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
             </Pressable>
           ))}
         </ScrollView>
+      ) : null}
+      {/* wandered off campus (looking at housing in town): one tap back. a school with several campuses has its own
+          row of them up here instead */}
+      {!campus.areas.length && !away && !awayAt && centre && Math.hypot((centre.lat - CAMPUS.latitude) * 1.36, centre.lng - CAMPUS.longitude) > 0.016 ? (
+        <View pointerEvents="box-none" style={{ position: "absolute", left: 68, right: 68, top: insets.top + 17, alignItems: "center" }}>
+          <Pressable accessibilityRole="button" onPress={() => { flying.current = Date.now(); map.current?.animateToRegion?.({ ...CAMPUS, latitudeDelta: SPAN, longitudeDelta: SPAN }, 450); }}
+            style={[{ height: 36, paddingHorizontal: 14, borderRadius: 18, flexDirection: "row", alignItems: "center", gap: 6 }, glass]}>
+            <Icon name="back" size={12} color={fx.inkDark} stroke={2.6} /><T size={13} weight="bold" color={fx.inkDark}>back to campus</T>
+          </Pressable>
+        </View>
       ) : null}
       <Pressable accessibilityLabel="Add" onPress={() => setPlus(true)} style={[round, { position: "absolute", right: 14, top: insets.top + 12 }]}><Icon name="plus" size={20} color={fx.inkDark} /></Pressable>
       <View style={[{ position: "absolute", right: 14, top: insets.top + 70, width: 46, borderRadius: 23, overflow: "hidden" }, glass]}>

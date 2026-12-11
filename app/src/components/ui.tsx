@@ -13,6 +13,7 @@ import { initials as initialsOf } from "@/lib/format";
 import { publicUrl } from "@/lib/supabase";
 import { LinearGradient } from "expo-linear-gradient";
 import { quoteFor } from "@/lib/quotes";
+import { useVisibleArea } from "@/lib/keyboard";
 import { ease, fonts, heroGradient, pastelFor, inkOn, colorKey, shadow, useColors, rad, fx, snap, isDark } from "@/lib/theme";
 import { Icon, type IconName } from "./Icon";
 import { useQuery } from "@tanstack/react-query";
@@ -840,6 +841,9 @@ export function OfficialTag() {
 export function Sheet({ more, onMore, open, onClose, children, title, sub, max = "92%", footer, under }: { /** dots in the corner instead of the x, opening a small menu right beside them (the popup's own contents stay put) */ more?: { label: string; icon?: IconName; onPress: () => void; danger?: boolean }[]; /** dots in the corner instead of the x: opens the rest of what you can do (the popup still closes by dragging down or tapping outside) */ onMore?: () => void; open: boolean; onClose: () => void; children: ReactNode; title?: string; sub?: string; max?: `${number}%`; /** drawn behind the top of the card, edge to edge (a banner) */ under?: ReactNode; /** stays put under the scrolling part (a comment box) */ footer?: ReactNode }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
+  // with the keyboard up on the web app, the popup rides on top of it like a native sheet: its bottom on the keyboard,
+  // its top never under the status bar
+  const kb = useVisibleArea();
   // the backdrop fades while the sheet itself springs up from the bottom
   const up = useRef(new Animated.Value(0)).current;
   const drag = useDragDown(onClose);
@@ -859,10 +863,10 @@ export function Sheet({ more, onMore, open, onClose, children, title, sub, max =
     <Modal visible={open || shown} transparent animationType="none" onRequestClose={onClose}>
       {/* a popup's touches end here: they never reach the page underneath (its pull to refresh, its swipes) */}
       <View style={{ flex: 1 }} onTouchStart={(e) => e.stopPropagation()} onTouchMove={(e) => e.stopPropagation()} onTouchEnd={(e) => e.stopPropagation()}>
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, justifyContent: "flex-end" }}>
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={kb ? { position: "absolute", left: 0, right: 0, top: kb.top, height: kb.height, justifyContent: "flex-end" } : { flex: 1, justifyContent: "flex-end" }}>
         <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.scrim, opacity: up }}><Pressable accessibilityLabel="Close" onPress={onClose} style={{ flex: 1 }} /></Animated.View>
         {/* every popup floats: a rounded card clear of the bottom and the sides, the way the post composer sits */}
-        <Animated.View ref={drag.card} style={{ backgroundColor: c.bg, ...glassCard(c), ...floatCorners(insets.bottom), marginHorizontal: 8, marginBottom: floatGap(insets.bottom), paddingTop: 10, paddingHorizontal: 14, paddingBottom: 16 + (insets.bottom > 0 ? 10 : 0), gap: 12, maxHeight: max, overflow: "hidden", shadowColor: fx.shadow, shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, transform: [{ translateY: Animated.add(up.interpolate({ inputRange: [0, 1], outputRange: [680, 0] }), drag.y) }] }}>
+        <Animated.View ref={drag.card} style={{ backgroundColor: c.bg, ...glassCard(c), ...floatCorners(insets.bottom), marginHorizontal: 8, marginBottom: kb ? 6 : floatGap(insets.bottom), paddingTop: 10, paddingHorizontal: 14, paddingBottom: kb ? 12 : 16 + (insets.bottom > 0 ? 10 : 0), gap: 12, maxHeight: kb ? kb.height - insets.top - 14 : max, overflow: "hidden", shadowColor: fx.shadow, shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, transform: [{ translateY: Animated.add(up.interpolate({ inputRange: [0, 1], outputRange: [680, 0] }), drag.y) }] }}>
           {under ? <Animated.View pointerEvents="none" style={[{ position: "absolute", top: 0, left: 0, right: 0 }, underMove(sy, 110)]}>{under}</Animated.View> : null}
           {/* the handle and title are the grab area: drag down to dismiss */}
           <View {...drag.handlers} style={{ gap: 12, marginTop: -10, paddingTop: 10, marginHorizontal: -14, paddingHorizontal: 14 }}>

@@ -130,7 +130,7 @@ export function usePlanForm({ open, onDone, fromChat, start }: { open: boolean; 
   const chip = (on: boolean) => ({ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center" as const, backgroundColor: on ? c.ink : c.soft });
   const body = (
     <>
-      <Field value={what} onChangeText={setWhat} placeholder="tacos friday 7, gym in 20, dinner?" maxLength={80} autoFocus={open} />
+      <Field value={what} onChangeText={setWhat} placeholder="tacos friday 7, gym in 20, dinner?" maxLength={80} />
       {!titleAt && !what.trim() ? <T size={12.5} color={c.muted2}>put a time in, like “fri 7”, and we’ll set it</T> : null}
       {titleAt ? <T size={12.5} weight="bold" color={c.muted2} asis>{planWhen(titleAt.toISOString())}{titleAt.toDateString() !== new Date().toDateString() ? ` · ${titleAt.toLocaleDateString("en-US", { month: "short", day: "numeric" }).toLowerCase()}` : ""} · from what you typed</T> : null}
       {extra.place ? <Field value={place} onChangeText={setPlace} placeholder="where, or where to meet" maxLength={80} autoFocus /> : null}

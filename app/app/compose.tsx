@@ -153,7 +153,7 @@ export default function Compose() {
           // keyboard up (phone web): the card fills exactly the part of the screen you can see, the tabs stay at the
           // top, and its bottom runs flat and full width into the keyboard, like a native sheet, instead of floating
           // with rounded corners over a strip of the feed. only the middle scrolls
-          ...(seen ? { top: seen.top + 6, height: seen.height - 6, left: 0, right: 0, borderBottomLeftRadius: 0, borderBottomRightRadius: 0, paddingBottom: 8 } : null),
+          ...(seen ? { top: seen.top + insets.top + 4, height: seen.height - insets.top - 4, left: 0, right: 0, borderBottomLeftRadius: 0, borderBottomRightRadius: 0, paddingBottom: 8 } : null),
           shadowColor: fx.shadow, shadowOpacity: 0.28, shadowRadius: 50, shadowOffset: { width: 0, height: 20 },
           opacity: rise, transform: [{ translateY: drag.y }, { translateX: drag.x }, { translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [60, 0] }) }, { scale: rise.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }] }}>
         <View {...drag.head(() => inTabs.current)} {...({ onTouchStartCapture: () => { inTabs.current = false; } } as object)} style={{ gap: 10 }}>
