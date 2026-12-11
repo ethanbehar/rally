@@ -1,5 +1,6 @@
 // Regular spots: you say where you're a regular, and see who else said the same place. Nothing here comes from
 // your location: only what you add yourself, and only people who picked that place too can see you on it.
+import { PhotoHero } from "@/components/PhotoHero";
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -19,7 +20,7 @@ export default function Regulars() {
   const have = new Set((mine.data ?? []).map((s) => s.place.toLowerCase()));
   const more = (pop.data ?? []).filter((p) => !have.has(p.place.toLowerCase()));
   return (
-    <Screen title="regular spots">
+    <Screen hero={<PhotoHero photo="cheesecake.jpg" title="regular spots" />}>
       <T size={14} color={c.muted2}>add a spot. see who else is a regular. only you add places, never your location.</T>
       <Row gap={8}>
         <View style={{ flex: 1 }}><Field value={place} onChangeText={setPlace} placeholder="a cafe, a library floor, the gym" maxLength={60} /></View>

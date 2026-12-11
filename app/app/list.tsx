@@ -1,6 +1,7 @@
 // Your list: everything you want to do here that has no date. Events with a date go on your calendar; this is the
 // rest. Cross things off as you do them (they get stamped on your passport). It keeps itself fresh: crossed-off
 // things drop away after two weeks, and anything that's sat for two months asks if you still want it.
+import { GLASS, PhotoHero } from "@/components/PhotoHero";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -90,7 +91,7 @@ function List() {
   };
 
   return (
-    <Screen title="your list" right={<Pressable accessibilityLabel="Your passport" onPress={() => router.push("/passport")} hitSlop={8} style={{ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: c.soft, justifyContent: "center" }}><T size={13} weight="bold">passport</T></Pressable>}>
+    <Screen hero={<PhotoHero photo="ev/hike.jpg" title="your list" right={<Pressable accessibilityLabel="Your passport" onPress={() => router.push("/passport")} hitSlop={8} style={{ height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: GLASS, justifyContent: "center" }}><T size={13} weight="bold" color={c.ink}>passport</T></Pressable>} />}>
       <T size={13.5} color={c.muted2} style={{ marginTop: -6 }}>things to do around here. cross them off.</T>
       <View style={{ gap: 6 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, paddingLeft: 14, paddingRight: 6, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1.5, borderColor: text ? c.ink : c.line }}>

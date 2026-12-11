@@ -1,3 +1,4 @@
+import { PhotoHero } from "@/components/PhotoHero";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Alert, Pressable, View } from "react-native";
@@ -17,7 +18,7 @@ export default function Guide() {
   const [reply, setReply] = useState("");
   const rows = (q.data ?? []).filter((r) => (tab === "open" ? !r.answer : !!r.answer));
   return (
-    <Screen title="campus guide">
+    <Screen hero={<PhotoHero photo="river.jpg" title="campus guide" />}>
       <T size={14} color={c.muted2}>answer visitors' questions. shows your first name.</T>
       <Segmented look="tabs" options={[["open", "waiting"], ["answered", "answered"]]} value={tab} onChange={(v) => setTab(v as "open" | "answered")} />
       {q.isLoading ? <Loading /> : !rows.length ? <Empty title={tab === "open" ? "no questions waiting" : "nothing answered yet"} sub={tab === "open" ? "new ones show up here" : undefined} /> : rows.map((r) => (

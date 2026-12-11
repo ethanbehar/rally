@@ -1,4 +1,5 @@
 // Borrow and lend: "anyone have a ladder?" Free, between students. Answering opens a chat with them.
+import { PhotoHero } from "@/components/PhotoHero";
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -13,7 +14,7 @@ export default function BorrowPage() {
   const c = useColors();
   const [open, setOpen] = useState(false);
   return (
-    <Screen title="borrow & lend" right={<Pressable accessibilityLabel="Post" onPress={() => setOpen(true)} style={{ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: c.ink, justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>post</T></Pressable>}>
+    <Screen hero={<PhotoHero photo="ev/gear.jpg" title="borrow & lend" right={<Pressable accessibilityLabel="Post" onPress={() => setOpen(true)} style={{ height: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: c.ink, justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>post</T></Pressable>} />}>
       <BorrowList open={open} setOpen={setOpen} />
     </Screen>
   );

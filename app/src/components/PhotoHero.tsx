@@ -8,6 +8,9 @@ import { Icon } from "./Icon";
 import { T } from "./ui";
 import { useColors } from "@/lib/theme";
 
+/** The see-through cream of the round buttons over a photo (back, and any button a page puts at the top right). */
+export const GLASS = "rgba(255,253,246,0.9)";
+
 /** One of the real photos that ship with the app (public/demo), as an address that works on the web and on a phone. */
 export const demoPhoto = (path: string) => (Platform.OS === "web" ? "/demo/" : "https://rallyu.app/demo/") + path;
 
@@ -23,7 +26,7 @@ export function PhotoHero({ photo, title, sub, right, height = 140 }: { photo: s
       <LinearGradient pointerEvents="none" colors={["rgba(30,20,15,0.3)", "rgba(30,20,15,0.05)", "rgba(30,20,15,0.7)"]} locations={[0, 0.35, 1]} style={fill} />
       <View style={{ flex: 1, paddingTop: insets.top + 6, paddingHorizontal: 14, paddingBottom: 14, justifyContent: "space-between" }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,253,246,0.9)", opacity: pressed ? 0.8 : 1 })}>
+          <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: GLASS, opacity: pressed ? 0.8 : 1 })}>
             <Icon name="back" size={16} color={c.ink} />
           </Pressable>
           <View style={{ flex: 1 }} />

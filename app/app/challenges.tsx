@@ -1,4 +1,5 @@
 // Every challenge: the ones you're in, what's new to join, club challenges, crawls, and the ones you finished.
+import { GLASS, PhotoHero } from "@/components/PhotoHero";
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { Pressable, View, useWindowDimensions } from "react-native";
@@ -23,7 +24,7 @@ export default function Challenges() {
     ["finished", all.filter((x) => x.done_at)],
   ];
   return (
-    <Screen title="challenges" right={canMod ? <Pressable hitSlop={8} onPress={() => router.push("/challenge/new" as never)}><T size={14} weight="bold" color={c.roseInk}>+ new</T></Pressable> : undefined}>
+    <Screen hero={<PhotoHero photo="ev/nightrun.jpg" title="challenges" right={canMod ? <Pressable hitSlop={8} onPress={() => router.push("/challenge/new" as never)} style={{ height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: GLASS, justifyContent: "center" }}><T size={13} weight="bold" color={c.roseInk}>+ new</T></Pressable> : undefined} />}>
       <T size={13.5} color={c.muted2}>goals to join: tap once a day, log as you go, or let your posts count. clubs can run their own.</T>
       <QuestBanner />
       {q.isLoading ? <Loading /> : groups.filter(([, l]) => l.length).map(([title, l]) => (

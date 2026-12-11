@@ -1,4 +1,5 @@
 // Moment albums: one shared album for a day everyone had (first snow, move-in, finals week). Everyone adds to it.
+import { PhotoHero } from "@/components/PhotoHero";
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { router } from "expo-router";
@@ -12,7 +13,7 @@ export default function Moments() {
   const c = useColors();
   const q = useQuery({ queryKey: ["moments"], queryFn: api.momentsList });
   return (
-    <Screen title="moments">
+    <Screen hero={<PhotoHero photo="leaves.jpg" title="moments" />}>
       <T size={14} color={c.muted2}>one album for the days everyone here had. add your photos while it's open.</T>
       {q.isLoading ? <Loading /> : !(q.data ?? []).length ? <Empty title="no albums yet" sub="the first snow, move-in day and finals week each get one" /> : (q.data ?? []).map((m) => (
         <Pressable key={m.id} accessibilityLabel={m.title} onPress={() => router.push(`/moment/${m.id}` as never)} style={({ pressed }) => ({ borderRadius: rad.lg, overflow: "hidden", backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.edge })}>

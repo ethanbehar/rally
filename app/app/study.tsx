@@ -1,3 +1,4 @@
+import { PhotoHero } from "@/components/PhotoHero";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
@@ -31,7 +32,7 @@ export default function Study() {
   const spots = [...(q.data?.spots ?? [])].sort((a, b) => b.friends.length - a.friends.length || b.people - a.people);
 
   return (
-    <Screen title="study spots">
+    <Screen hero={<PhotoHero photo="ev/news2.jpg" title="study spots" />}>
       {mine && mySpot ? (
         <Card>
           <Row><Icon name="check" color={c.money} /><View style={{ flex: 1 }}><T size={15} weight="black" asis>you're at {mySpot.name}</T><T size={12.5} color={c.muted2}>friends can see this until {clock(new Date(mine.until))}</T></View></Row>
