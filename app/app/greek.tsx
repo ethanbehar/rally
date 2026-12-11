@@ -173,7 +173,7 @@ export default function Greek() {
       <Sheet open={quiz} onClose={() => setQuiz(false)} title={step >= QUIZ.length ? "your matches are sorted" : QUIZ[step].q}>
         {step >= QUIZ.length ? (
           <>
-            <T size={14} color={c.muted2}>the chapters are now in order of how well each one's own description fits your answers. it's a starting point; going to rush tells you far more.</T>
+            <T size={14} color={c.muted2}>chapters are now sorted by how well they fit your answers. it's a start · rush tells you far more.</T>
             <Button label="see my matches" onPress={() => setQuiz(false)} />
           </>
         ) : QUIZ[step].a.map(([label, w]) => (
@@ -194,7 +194,7 @@ function CouncilsEditor({ councils, onClose }: { councils: api.GreekCouncil[]; o
   const [busy, setBusy] = useState(false);
   const set = (i: number, p: Partial<api.GreekCouncil>) => setList(list.map((x, j) => (j === i ? { ...x, ...p } : x)));
   return (
-    <Sheet open onClose={onClose} title="how recruitment works here" sub="shown to everyone looking at greek life · formal recruitment still runs in each council's own system">
+    <Sheet open onClose={onClose} title="how recruitment works here" sub="everyone sees this · recruitment still runs through each council">
       <View style={{ gap: 16 }}>
         {list.map((k, i) => (
           <View key={i} style={{ gap: 8, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: c.div }}>

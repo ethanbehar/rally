@@ -40,7 +40,7 @@ export default function LocationGroups() {
       <T size={13} color={c.muted2}>{mode === "off" ? "nobody sees you, and you won't see friends on the map." : mode === "groups" ? "only the groups switched on below see you." : "all your friends see you. switch to groups only to narrow it to the groups below."}</T>
       <T size={13} weight="black" color={c.muted2} style={{ marginTop: 6 }}>your groups</T>
       <T size={12.5} color={c.muted2} style={{ marginTop: -8 }}>a group named "close friends" is also the row of people at the top of your page. nobody is told which groups they're in.</T>
-      {groups.isLoading ? <Loading /> : !(groups.data ?? []).length ? <Empty title="no lists yet" sub="private lists of who can see you on close friends mode. for a group, turn on location in its group chat" /> : (groups.data ?? []).map((g) => (
+      {groups.isLoading ? <Loading /> : !(groups.data ?? []).length ? <Empty title="no lists yet" sub="who sees you on close friends mode · for a group, turn on location in its chat" /> : (groups.data ?? []).map((g) => (
         <Card key={g.id} onPress={() => start(g)}>
           <Row>
             <View style={{ flex: 1, gap: 5 }}>

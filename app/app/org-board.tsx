@@ -56,7 +56,7 @@ export default function OrgBoard() {
         ))}
       </Row>
       {q.isLoading ? <Loading /> : !rows.length ? (
-        <Empty quiet title="nothing on the board yet" sub="an org gets on it by holding an event this month, checking people in, or bringing in new members" />
+        <Empty quiet title="nothing on the board yet" sub="hold events, check people in or bring in new members this month to get on it" />
       ) : (
         <View style={{ gap: 8 }}>
           <Race rows={rows.slice(0, 5)} />

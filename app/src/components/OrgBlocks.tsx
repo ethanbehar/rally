@@ -251,7 +251,7 @@ function OrderSheet({ open, now, onClose, onUse }: { open: boolean; now: PageSec
   const list = view === "new" ? next : now;
   const name = (b: PageSection) => b.title || BLOCKS[b.kind].add;
   return (
-    <Sheet open={open} onClose={onClose} title="a suggested order" sub="people opening a club page look for how to join and your links first, then what's coming up and when you meet, then what you're about">
+    <Sheet open={open} onClose={onClose} title="a suggested order" sub="people look for how to join and your links first, then what's coming up, then what you're about">
       <Segmented options={[["new", "suggested"], ["now", "what you have"]]} value={view} onChange={setView} />
       <View style={{ borderRadius: rad.lg, backgroundColor: c.card, overflow: "hidden" }}>
         {list.map((b, i) => {

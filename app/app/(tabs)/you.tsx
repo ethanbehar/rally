@@ -245,7 +245,7 @@ export default function You() {
         <WeekRows weekStart={weekStart} offset={wkOff} today={today} classesOn={classesOn} itemsOn={itemsOn} onDay={setDay} />
         <Row gap={8}>
           <Pressable onPress={() => setExp(true)} style={({ pressed }) => [outBtn, { opacity: pressed ? 0.6 : 1 }]}><Icon name="cal" size={15} color={c.ink} /><T size={13} weight="bold">sync</T></Pressable>
-          <Pressable onPress={() => router.push("/schedule")} style={({ pressed }) => [outBtn, { opacity: pressed ? 0.6 : 1 }]}><Icon name="plus" size={15} color={c.ink} stroke={2.4} /><T size={13} weight="bold">add a block</T></Pressable>
+          <Pressable onPress={() => router.push("/schedule")} style={({ pressed }) => [outBtn, { opacity: pressed ? 0.6 : 1 }]}><Icon name="plus" size={15} color={c.ink} stroke={2.4} /><T size={13} weight="bold">classes</T></Pressable>
           {/* a picture of your open times this week, without what you're doing, to send to friends */}
           <Pressable onPress={() => router.push("/schedule?share=1" as never)} style={({ pressed }) => [outBtn, { opacity: pressed ? 0.6 : 1 }]}><Icon name="share" size={15} color={c.ink} /><T size={13} weight="bold">free times</T></Pressable>
         </Row>
@@ -294,13 +294,13 @@ export default function You() {
       </View>
     </ScrollView>
       <DaySheet day={day} setDay={setDay} today={today} classesOn={classesOn} itemsOn={itemsOn} />
-      <Sheet open={exp} onClose={() => setExp(false)} title="sync" sub="your saved events and tasks, in the calendar you already use. it stays up to date by itself.">
+      <Sheet open={exp} onClose={() => setExp(false)} title="sync" sub="your saved events and tasks in the calendar you already use. it keeps itself up to date.">
         <Opt c={c} icon="cal" title="apple calendar" sub="opens calendar to subscribe" onPress={() => { setExp(false); subscribe("apple"); }} />
         <Opt c={c} icon="cal" title="google calendar" sub="opens google calendar to add it" onPress={() => { setExp(false); subscribe("google"); }} />
         <Opt c={c} icon="download" title="download a file" sub="a one-time copy for any other calendar. it won't update itself." onPress={() => { setExp(false); exportWeeks((week.data ?? []) as api.WeekItem[]).then((ok) => toast(ok ? "calendar file ready · open it to add the events" : "nothing saved to export yet")); }} />
         {canLinkCalendar ? (calOn
           ? <Opt c={c} icon="close" title="stop keeping my phone's calendar in step" sub="rally stops adding events to it and forgets your busy times" onPress={() => { setExp(false); unlinkCalendar().then(() => { setCalOn(false); qc.invalidateQueries({ queryKey: ["classBlocks"] }); toast("calendar unlinked"); }); }} />
-          : <Opt c={c} icon="cal" title="keep my phone's calendar in step" sub="events you save here show up there on their own, and the times you're busy there show on your week here" onPress={() => { setExp(false); linkCalendar().then(async (ok) => {
+          : <Opt c={c} icon="cal" title="keep my phone's calendar in step" sub="saved events show up there, and your busy times there show on your week here" onPress={() => { setExp(false); linkCalendar().then(async (ok) => {
               if (!ok) { toast("rally needs permission to use your calendar"); return; }
               setCalOn(true);
               await syncOut((week.data ?? []) as api.WeekItem[]).catch(() => {});

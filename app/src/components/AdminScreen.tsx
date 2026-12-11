@@ -471,7 +471,7 @@ export default function Admin() {
           catch (e) { toast(friendlyError(e)); }
         }} />
       </Sheet>
-      <Sheet open={!!launch} onClose={() => setLaunch(null)} title="open this school" sub="everyone with this school's email can sign in from now on. everyone on the list gets an email that it's open, and the person who started the list and the top referrers become founding members.">
+      <Sheet open={!!launch} onClose={() => setLaunch(null)} title="open this school" sub="anyone with this school's email can sign in now. the list gets an email, and whoever started it and the top referrers become founding members.">
         <Field value={launch?.name ?? ""} onChangeText={(v) => setLaunch(launch && { ...launch, name: v })} placeholder="full name" />
         <Field value={launch?.short ?? ""} onChangeText={(v) => setLaunch(launch && { ...launch, short: v })} placeholder="short name · e.g. Cornell" maxLength={20} />
         <Field value={launch?.city ?? ""} onChangeText={(v) => setLaunch(launch && { ...launch, city: v })} placeholder="town (found for you if blank)" />

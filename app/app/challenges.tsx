@@ -24,7 +24,7 @@ export default function Challenges() {
   ];
   return (
     <Screen title="challenges" right={canMod ? <Pressable hitSlop={8} onPress={() => router.push("/challenge/new" as never)}><T size={14} weight="bold" color={c.roseInk}>+ new</T></Pressable> : undefined}>
-      <T size={13.5} color={c.muted2}>goals you join: some you tap once a day, some you log (miles), some count themselves from what you post. clubs can run their own from their page.</T>
+      <T size={13.5} color={c.muted2}>goals to join: tap once a day, log as you go, or let your posts count. clubs can run their own.</T>
       <QuestBanner />
       {q.isLoading ? <Loading /> : groups.filter(([, l]) => l.length).map(([title, l]) => (
         <View key={title} style={{ gap: 8 }}>

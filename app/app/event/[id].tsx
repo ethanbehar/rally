@@ -548,7 +548,7 @@ export default function EventScreen() {
       </Sheet>
       {/* the same small send sheet as everywhere else: recent people and group chats, search, and one button for other apps */}
       <ShareSheet item={shareOpen ? { title: e.title, link: `/event/${e.id}`, eventId: e.id, outside: link } : null} onClose={() => setShareOpen(false)} />
-      <Sheet open={upd} onClose={() => setUpd(false)} title="post an update" sub="everyone who saved this or is going gets it, and it shows on the event and in your org's chat while it's on">
+      <Sheet open={upd} onClose={() => setUpd(false)} title="post an update" sub="goes to everyone saved or going, and shows on the event and in your org's chat">
         <Field value={updText} onChangeText={setUpdText} placeholder="e.g. we moved to the '86 field" multiline maxLength={500} />
         <Button label="post update" onPress={async () => { try { await api.postEventUpdate(e.id, updText.trim()); setUpd(false); setUpdText(""); toast("update posted"); } catch (er) { toast(friendlyError(er)); } }} disabled={!updText.trim()} />
       </Sheet>

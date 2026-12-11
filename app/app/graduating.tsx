@@ -116,7 +116,7 @@ export default function Graduating() {
         {label("back in")}
         {pickRow<1 | 8>([[1, "spring"], [8, "fall"]], st.bm, (bm) => set({ bm }))}
         {pickRow(years(now, 4), st.by, (by) => set({ by }))}
-        <T size={12} color={c.muted2}>your account, friends, orgs and class stay put. rally won't ask about graduating till you're back, then checks your date with you. if it moved, change it above.</T>
+        <T size={12} color={c.muted2}>your account, friends, orgs and class stay put. when you're back, rally checks your date with you.</T>
       </>)}
     </Screen>
   );

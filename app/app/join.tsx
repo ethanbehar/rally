@@ -159,7 +159,7 @@ export default function Join() {
         <T size={13} weight="bold" color={c.muted2} center onPress={() => router.push("/sign-in")}>already at a school on rally? sign in</T>
       </View>
 
-      <Sheet open={repOpen} onClose={() => setRepOpen(false)} title={`campus rep at ${short}`} sub="reps help us open their school: pick the first clubs, spread the word, tell us what's broken. it looks good on a resume and you get to shape it.">
+      <Sheet open={repOpen} onClose={() => setRepOpen(false)} title={`campus rep at ${short}`} sub="pick the first clubs, spread the word, tell us what's broken. good on a resume, too.">
         <Field value={repNote} onChangeText={setRepNote} placeholder="why you? clubs you're in, people you know, anything" maxLength={400} multiline />
         <Button label="put my name in" disabled={repNote.trim().length < 10} onPress={async () => {
           const { error } = await supabase.rpc("waitlist_rep", { e: email.trim().toLowerCase(), note: repNote.trim() });

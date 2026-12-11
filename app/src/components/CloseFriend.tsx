@@ -34,7 +34,7 @@ export function CloseFriendChip({ userId, name, height = 30 }: { userId: string;
         <Icon name="star" size={12} color={close ? c.sageInk : c.muted2} solid={close} />
         <T size={12.5} weight="bold" color={close ? c.sageInk : c.ink}>{close ? (inLists.length === 1 && inLists[0].name !== "close friends" ? inLists[0].name : "close friend") : "close friend?"}</T>
       </Pressable>
-      <Sheet open={open} onClose={() => setOpen(false)} title={`${first} in your close friends`} sub="only you see this. on close friends mode, the lists you pick are who can see you on the map">
+      <Sheet open={open} onClose={() => setOpen(false)} title={`${first} in your close friends`} sub="only you see this · on close friends mode, only the lists you pick see you on the map">
         <View style={{ gap: 8 }}>
           {lists.map((g) => {
             const on = g.members.some((m) => m.user_id === userId);

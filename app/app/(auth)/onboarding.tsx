@@ -8,8 +8,6 @@ import { Avatar, Button, Field, Row, Screen, T, useToast } from "@/components/ui
 import { useOrgs, useSuggestions } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { hashPhone } from "@/lib/contacts";
-import { registerForPush } from "@/lib/push";
-import { askForLocation } from "@/lib/location";
 import { shortName } from "@/lib/names";
 import { friendlyError, uploadImage } from "@/lib/supabase";
 import { useColors, rad } from "@/lib/theme";
@@ -60,12 +58,6 @@ export default function Onboarding() {
         if (phone.trim()) { const h = await hashPhone(phone); if (!h) { toast("that doesn't look like a phone number"); return; } await api.setPhone(h).catch(() => {}); }
       }
       if (step === 2) await Promise.all(Object.keys(joined).filter((k) => joined[k]).map((id) => api.joinOrg(id)));
-      if (step === 3) await askForLocation().catch(() => {});
-      if (step === 4) {
-        await registerForPush().catch(() => {});
-        setStep(5);   // last: the wall
-        return;
-      }
       // nobody to add or nothing to join yet (a brand-new campus): don't show an empty page
       let n = step + 1;
       if (n === 1 && !sugg.data?.length) n = 2;
@@ -175,43 +167,16 @@ export default function Onboarding() {
         </View>
       )}
 
-      {step === 4 && (
-        <View style={{ gap: 12 }}>
-          <T size={28} weight="display">don't miss the good stuff</T>
-          <T size={14} color={c.muted2}>we only ping you for things that are yours. you can pick exactly which kinds in settings.</T>
-          <View style={{ padding: 14, borderRadius: rad.lg, backgroundColor: c.card, gap: 8 }}>
-            <Row><Icon name="chat" color={c.rose} /><T size={14} weight="bold">messages and replies</T></Row>
-            <Row><Icon name="dollar" color={c.rose} /><T size={14} weight="bold">someone claims or finishes your task</T></Row>
-            <Row><Icon name="cal" color={c.rose} /><T size={14} weight="bold">changes to events you saved</T></Row>
-          </View>
-        </View>
-      )}
-
-      {step === 3 && (
-        <View style={{ gap: 12 }}>
-          <T size={28} weight="display">see what's around you</T>
-          <T size={14} color={c.muted2}>who sees what:</T>
-          <View style={{ padding: 14, borderRadius: rad.lg, backgroundColor: c.card, gap: 10 }}>
-            <Row style={{ alignItems: "flex-start" }}><Icon name="people" color={c.rose} /><View style={{ flex: 1 }}><T size={14} weight="bold">only friends see where you are</T></View></Row>
-            <Row style={{ alignItems: "flex-start" }}><Icon name="eye" color={c.rose} /><View style={{ flex: 1 }}><T size={14} weight="bold">hide anytime</T></View></Row>
-            <Row style={{ alignItems: "flex-start" }}><Icon name="chat" color={c.rose} /><View style={{ flex: 1 }}><T size={14} weight="bold">strangers land in requests</T></View></Row>
-          </View>
-        </View>
-      )}
-
       {step === 5 && (
         <View style={{ gap: 12 }}>
           <T size={28} weight="display">draw on the wall</T>
           <T size={14} color={c.muted2}>one small drawing from everyone at your school. or skip it and draw one later.</T>
           <MarkMaker week={null} label="add it and go to rally" onDone={finish} />
           <Button kind="soft" label="skip, i'll draw later" onPress={finish} />
-          <T size={12} color={c.muted2} center>the wall is on the campus page whenever you want to add one.</T>
         </View>
       )}
 
-      {step === 5 ? null : <Button label={step === 4 ? "turn on notifications" : step === 3 ? "turn on location" : step === 1 && !addedAny ? "skip" : step === 2 && !Object.values(joined).some(Boolean) ? "skip" : "continue"} onPress={next} loading={busy} disabled={!canNext} />}
-      {step === 3 ? <T size={13} weight="bold" color={c.muted2} center onPress={() => setStep(4)}>not now</T> : null}
-      {step === 4 ? <T size={13} weight="bold" color={c.muted2} center onPress={() => setStep(5)}>not now</T> : null}
+      {step === 5 ? null : <Button label={step === 1 && !addedAny ? "skip" : step === 2 && !Object.values(joined).some(Boolean) ? "skip" : "continue"} onPress={next} loading={busy} disabled={!canNext} />}
     </Screen>
   );
 }

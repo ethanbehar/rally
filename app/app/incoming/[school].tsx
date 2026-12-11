@@ -50,7 +50,7 @@ export default function JoinIncoming() {
             </Pressable>
             {err ? <T size={13.5} color={c.roseInk}>{err}</T> : null}
             <Button label="ask to join" loading={busy} disabled={name.trim().length < 2 || !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email.trim()) || !letter} onPress={send} />
-            <T size={12.5} color={c.muted2}>until your school email works you'll only see your class's space. once classes start, sign in with your school email and everything opens up.</T>
+            <T size={12.5} color={c.muted2}>for now you'll see your class's space. once your school email works, sign in with it and everything opens up.</T>
           </>
         )}
       </View>
