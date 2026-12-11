@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // Small org pieces: roles members pick for themselves, the "renew your membership" banner, and how an officer
 // hears about the org's activity (now, a 6 pm summary, or everything).
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -21,7 +22,7 @@ export function OrgRoles({ orgId, member }: { orgId: string; member: boolean }) 
       <Row gap={6} style={{ flexWrap: "wrap" }}>
         {roles.map((r) => (
           <Pressable key={r.id} accessibilityRole="checkbox" accessibilityState={{ checked: r.mine }} onPress={async () => { try { await api.orgRolePick(r.id, !r.mine); q.refetch(); if (!r.mine && r.chat) toast(`you're in the ${r.name} chat`); } catch (e) { toast(friendlyError(e)); } }}
-            style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: r.mine ? c.ink : c.soft }}>
+            style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 17, ...pol(c, r.mine ? c.ink : c.soft)}}>
             {r.mine ? <Icon name="check" size={12} color={c.bg} stroke={2.8} /> : null}
             <T size={13.5} weight="bold" color={r.mine ? c.bg : c.ink}>{r.name}</T>
             {r.chat ? <Icon name="chat" size={12} color={r.mine ? c.bg : c.muted2} /> : null}

@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // Greek life, for someone thinking about rushing: how recruitment works here (each council's own way and dates),
 // your rush list (the chapters you're talking to and where you stand), the rush calendar across every chapter,
 // and the chapters themselves with the facts people compare. Plus the three-question quiz and rush reminders.
@@ -89,7 +90,7 @@ export default function Greek() {
       </View>
     }>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 6 }}>
-        {KINDS.map(([k, label]) => <Pressable key={k} accessibilityState={{ selected: kind === k }} onPress={() => setKind(k)} style={{ height: 34, paddingHorizontal: 13, borderRadius: 17, justifyContent: "center", backgroundColor: kind === k ? c.ink : c.soft }}><T size={13} weight="bold" color={kind === k ? c.bg : c.ink}>{label}</T></Pressable>)}
+        {KINDS.map(([k, label]) => <Pressable key={k} accessibilityState={{ selected: kind === k }} onPress={() => setKind(k)} style={{ height: 34, paddingHorizontal: 13, borderRadius: 17, justifyContent: "center", ...pol(c, kind === k ? c.ink : c.soft)}}><T size={13} weight="bold" color={kind === k ? c.bg : c.ink}>{label}</T></Pressable>)}
       </ScrollView>
 
       {/* how recruitment works here: each council's own way, dates and sign-up */}
@@ -107,7 +108,7 @@ export default function Greek() {
 
       <Row gap={8}>
         <Pressable accessibilityLabel="Rush quiz" onPress={() => { setStep(0); setWords(""); setQuiz(true); }} style={({ pressed }) => ({ flex: 1, padding: 14, borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.pink, gap: 2 })}><T size={15} weight="black">help me find my fit</T><T size={12.5} color={c.pinkInk}>three questions, then your matches</T></Pressable>
-        <Pressable accessibilityLabel="Rush reminders" accessibilityState={{ selected: remind }} onPress={async () => { const n = !remind; setRemind(n); try { await api.updateMe({ privacy: { ...((me.data as any)?.privacy ?? {}), rush_remind: n } } as never); me.refetch(); toast(n ? "you'll get a notification when a chapter posts a rush event" : "reminders off"); } catch (e) { setRemind(!n); toast(friendlyError(e)); } }} style={({ pressed }) => ({ flex: 1, padding: 14, borderRadius: rad.lg, backgroundColor: pressed ? c.press : remind ? c.blue : c.soft, gap: 2 })}><T size={15} weight="black">{remind ? "reminders on" : "remind me"}</T><T size={12.5} color={c.muted2}>when rush events go up</T></Pressable>
+        <Pressable accessibilityLabel="Rush reminders" accessibilityState={{ selected: remind }} onPress={async () => { const n = !remind; setRemind(n); try { await api.updateMe({ privacy: { ...((me.data as any)?.privacy ?? {}), rush_remind: n } } as never); me.refetch(); toast(n ? "you'll get a notification when a chapter posts a rush event" : "reminders off"); } catch (e) { setRemind(!n); toast(friendlyError(e)); } }} style={({ pressed }) => ({ flex: 1, padding: 14, borderRadius: rad.lg, ...pol(c, pressed ? c.press : remind ? c.blue : c.soft), gap: 2 })}><T size={15} weight="black">{remind ? "reminders on" : "remind me"}</T><T size={12.5} color={c.muted2}>when rush events go up</T></Pressable>
       </Row>
 
       {/* your rush list: the chapters you're talking to */}
@@ -200,7 +201,7 @@ function CouncilsEditor({ councils, onClose }: { councils: api.GreekCouncil[]; o
           <View key={i} style={{ gap: 8, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: c.div }}>
             <Row gap={8}><View style={{ flex: 1 }}><Field label="council" value={k.name} onChangeText={(v) => set(i, { name: v })} maxLength={60} /></View>
               <Pressable accessibilityLabel="Remove" hitSlop={8} onPress={() => setList(list.filter((_, j) => j !== i))}><Icon name="close" size={14} color={c.muted2} /></Pressable></Row>
-            <Row gap={6}>{(["sororities", "fraternities", "all"] as const).map((f) => <Pressable key={f} onPress={() => set(i, { for: f })} style={{ height: 30, paddingHorizontal: 11, borderRadius: 15, justifyContent: "center", backgroundColor: k.for === f ? c.ink : c.soft }}><T size={12.5} weight="bold" color={k.for === f ? c.bg : c.ink}>{f === "all" ? "everyone" : f}</T></Pressable>)}</Row>
+            <Row gap={6}>{(["sororities", "fraternities", "all"] as const).map((f) => <Pressable key={f} onPress={() => set(i, { for: f })} style={{ height: 30, paddingHorizontal: 11, borderRadius: 15, justifyContent: "center", ...pol(c, k.for === f ? c.ink : c.soft)}}><T size={12.5} weight="bold" color={k.for === f ? c.bg : c.ink}>{f === "all" ? "everyone" : f}</T></Pressable>)}</Row>
             <Field label="how it works" value={k.about} onChangeText={(v) => set(i, { about: v })} multiline maxLength={400} placeholder="register once and visit every chapter; bids come through the council" />
             <Field label="dates" value={k.dates} onChangeText={(v) => set(i, { dates: v })} maxLength={60} placeholder="jan 16 – 24" />
             <Field label="their sign-up or info page" value={k.url ?? ""} onChangeText={(v) => set(i, { url: v })} autoCapitalize="none" maxLength={300} placeholder="https://" />

@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // "Reorder channels" for officers: the org's channels and categories as one list. Drag a channel by its handle to
 // move it, including up or down past a category's name to put it in that category; categories move with the arrows
 // beside them (taking their channels along). Nothing changes for anyone until you tap done.
@@ -91,8 +92,8 @@ export function ReorderSheet({ orgId, open, onClose }: { orgId: string | null; o
                     <T size={13.5} weight="bold" color={c.muted2} asis style={{ flex: 1 }}>{it.name ?? "top (no category)"}</T>
                     {it.name ? (
                       <>
-                        <Pressable accessibilityLabel={`Move ${it.name} up`} disabled={k <= 1} hitSlop={6} onPress={() => moveCat(i, -1)} style={{ width: 32, height: 32, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: c.soft, opacity: k <= 1 ? 0.35 : 1 }}><View style={{ transform: [{ rotate: "-90deg" }] }}><Icon name="chevron" size={12} color={c.ink} stroke={2.6} /></View></Pressable>
-                        <Pressable accessibilityLabel={`Move ${it.name} down`} disabled={k >= catCount} hitSlop={6} onPress={() => moveCat(i, 1)} style={{ width: 32, height: 32, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: c.soft, opacity: k >= catCount ? 0.35 : 1 }}><View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={12} color={c.ink} stroke={2.6} /></View></Pressable>
+                        <Pressable accessibilityLabel={`Move ${it.name} up`} disabled={k <= 1} hitSlop={6} onPress={() => moveCat(i, -1)} style={{ width: 32, height: 32, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...pol(c, c.soft), opacity: k <= 1 ? 0.35 : 1 }}><View style={{ transform: [{ rotate: "-90deg" }] }}><Icon name="chevron" size={12} color={c.ink} stroke={2.6} /></View></Pressable>
+                        <Pressable accessibilityLabel={`Move ${it.name} down`} disabled={k >= catCount} hitSlop={6} onPress={() => moveCat(i, 1)} style={{ width: 32, height: 32, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...pol(c, c.soft), opacity: k >= catCount ? 0.35 : 1 }}><View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={12} color={c.ink} stroke={2.6} /></View></Pressable>
                       </>
                     ) : null}
                   </Row>

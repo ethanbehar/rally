@@ -1,7 +1,7 @@
 // "when": a day from a two-week calendar (more weeks on tap) and a time on three small wheels, in a popup.
 // Events lead with picking a date, since an event starting this second is rare; tasks lead with "now".
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { polished } from "@/lib/frost";
+import { polished, pol } from "@/lib/frost";
 import { Animated, Easing, PanResponder, Platform, Pressable, ScrollView, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { tap as tick } from "@/lib/haptics";
@@ -65,7 +65,7 @@ export function WhenField({ value, onChange, event, rough, suggest, note }: { va
             const on = k === key;
             return (
               <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={k === "at" ? (at ? "Change the date and time" : "Pick a date and time") : label} onPress={() => pick(k)}
-                style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: rad.md, backgroundColor: on ? tint?.bg ?? c.ink : pressed ? c.press : c.soft,
+                style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: rad.md, ...pol(c, on ? tint?.bg ?? c.ink : pressed ? c.press : c.soft),
                   alignItems: "center", justifyContent: "center", paddingHorizontal: 4, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
                 {k === "at" && at ? (
                   <View style={{ alignItems: "center", minWidth: 0 }}>
@@ -96,7 +96,7 @@ export function WhenField({ value, onChange, event, rough, suggest, note }: { va
           <View style={{ gap: 8 }}>
             <View style={{ flexDirection: "row", gap: 6 }}>
               <Pressable accessibilityRole="button" accessibilityLabel={at ? "Change the date and time" : "Pick a date and time"} accessibilityState={{ selected: !!at }} onPress={() => { tick(); pickAt(); }}
-                style={({ pressed }) => ({ flex: 3, height: 44, borderRadius: rad.md, backgroundColor: at ? tint?.bg ?? c.ink : pressed ? c.press : c.soft, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: 8, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+                style={({ pressed }) => ({ flex: 3, height: 44, borderRadius: rad.md, ...pol(c, at ? tint?.bg ?? c.ink : pressed ? c.press : c.soft), flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: 8, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
                 <Icon name="cal" size={14} color={at ? tint?.ink ?? c.bg : c.ink} />
                 <T size={13.5} weight="semi" color={at ? tint?.ink ?? c.bg : c.ink} lines={1}>{at ? `${dayLabel(at)} · ${sub}` : "pick a date"}</T>
               </Pressable>
@@ -115,7 +115,7 @@ export function WhenField({ value, onChange, event, rough, suggest, note }: { va
           {event ? null : nowBtn}
           <Animated.View style={{ width: w.interpolate({ inputRange: [0, 1], outputRange: [event ? 150 : 48, event && value.end ? 150 : 132] }), height: 48 }}>
             <Pressable accessibilityLabel={at ? "Change the date and time" : "Pick a date and time"} accessibilityState={{ selected: later }} onPress={pickAt}
-              style={{ flex: 1, borderRadius: rad.md, borderWidth: 1.5, borderColor: later || event ? tint?.ink ?? c.ink : c.edge, backgroundColor: later || event ? tint?.bg ?? c.soft : "transparent", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 8, overflow: "hidden" }}>
+              style={{ flex: 1, borderRadius: rad.md, borderWidth: 1.5, borderColor: later || event ? tint?.ink ?? c.ink : c.edge, ...pol(c, later || event ? tint?.bg ?? c.soft : "transparent"), flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 8, overflow: "hidden" }}>
               <Icon name="cal" size={16} color={tint?.ink ?? c.ink} />
               {at ? (
                 <View style={{ minWidth: 0 }}>

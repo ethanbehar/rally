@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // Your own mark on a friend: whether they're one of your close friends (in any of your lists), shown only to you,
 // on their profile and their map card. Tap to change which of your lists they're in. They're never notified, though
 // on close friends mode, seeing you on the map is how they'd guess.
@@ -30,7 +31,7 @@ export function CloseFriendChip({ userId, name, height = 30 }: { userId: string;
   return (
     <>
       <Pressable accessibilityRole="button" accessibilityLabel={close ? `${first} is a close friend. Change lists` : `Add ${first} to close friends`} onPress={() => (!lists.length ? quickAdd() : setOpen(true))}
-        style={({ pressed }) => ({ height, paddingHorizontal: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: close ? c.sage : pressed ? c.press : c.soft })}>
+        style={({ pressed }) => ({ height, paddingHorizontal: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, ...pol(c, close ? c.sage : pressed ? c.press : c.soft)})}>
         <Icon name="star" size={12} color={close ? c.sageInk : c.muted2} solid={close} />
         <T size={12.5} weight="bold" color={close ? c.sageInk : c.ink}>{close ? (inLists.length === 1 && inLists[0].name !== "close friends" ? inLists[0].name : "close friend") : "close friend?"}</T>
       </Pressable>

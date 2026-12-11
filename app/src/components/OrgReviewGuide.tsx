@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // How to decide on a new org, for moderators and admins: the same answer every time, whoever is reviewing.
 // The rules are written to leave as little to taste as possible. Change the words here and everyone sees them.
 import { useState } from "react";
@@ -46,7 +47,7 @@ export function OrgReviewGuide() {
   return (
     <Card style={{ gap: 12 }}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-        <View style={{ width: 34, height: 34, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="list" size={16} color={c.ink} /></View>
+        <View style={{ width: 34, height: 34, borderRadius: rad.sm, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="list" size={16} color={c.ink} /></View>
         <View style={{ flex: 1 }}>
           <T size={15} weight="black">how to decide</T>
           <T size={12.5} color={c.muted2}>approve when all three are true. the school recognising it is not one of them.</T>

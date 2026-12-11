@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // The button beside the bell: everything you have out right now (tasks waiting on someone, events you're putting
 // on, pins still up, this week's posts), one tap from anywhere on home. Saved events are on your calendar instead.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -52,7 +53,7 @@ function TaskOut({ t, go, done }: { t: OutTask; go: (to: string) => void; done: 
               const on = t.when_hint === k;
               return (
                 <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: on }} disabled={busy} onPress={() => run(() => api.extendTask(t.id, k), `it's up ${k === "week" ? "through this week" : k === "anytime" ? "for two weeks" : "through " + label}`)}
-                  style={({ pressed }) => ({ flex: 1, height: 32, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.sage : pressed ? c.press : c.soft })}>
+                  style={({ pressed }) => ({ flex: 1, height: 32, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...pol(c, on ? c.sage : pressed ? c.press : c.soft)})}>
                   <T size={12} weight={on ? "semi" : "body"} color={on ? c.sageInk : c.ink} lines={1}>{label}</T>
                 </Pressable>
               );

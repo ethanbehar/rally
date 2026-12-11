@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // Paying a club for dues or a ticket, the ways the club takes: charged to your student account (the bursar at RPI),
 // venmo, or cash in person. Pick one; the sheet then says where it stands, and you can change your mind until an
 // officer has confirmed it or it's gone out on the school's sheet.
@@ -66,7 +67,7 @@ export function PaySheet({ target, onClose, onDone }: { target: PayFor; onClose:
             return (
               <View key={m} style={{ borderRadius: rad.md, borderWidth: on ? 1.5 : 1, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.card : "transparent", overflow: "hidden" }}>
                 <Pressable accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => setPick(m)} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 12 }}>
-                  <View style={{ width: 36, height: 36, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={d.icon} size={17} color={c.ink} /></View>
+                  <View style={{ width: 36, height: 36, borderRadius: rad.sm, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name={d.icon} size={17} color={c.ink} /></View>
                   <View style={{ flex: 1, minWidth: 0 }}><T size={15} weight="bold" asis>{d.title}</T><T size={12.5} color={c.muted2}>{d.sub}</T></View>
                   <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: on ? c.ink : c.grey2, alignItems: "center", justifyContent: "center" }}>{on ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: c.ink }} /> : null}</View>
                 </Pressable>

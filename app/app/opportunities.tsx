@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 import * as Linking from "expo-linking";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -76,8 +77,8 @@ export default function Opportunities() {
               <T size={17} weight="display" asis>{o.title}</T>
               <T size={13} color={c.muted2} asis>{o.who}{o.closes_at ? ` · closes ${new Date(o.closes_at + "T12:00:00").toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase()}` : ""}</T>
             </View>
-            <Pressable accessibilityLabel="Send to friends" hitSlop={10} onPress={() => setSharing({ title: `${o.title} · ${o.who}`, link: "/opportunities" })} style={{ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: c.soft, marginRight: 6 }}><Icon name="send" size={16} color={c.ink} /></Pressable>
-            <Pressable accessibilityLabel={o.saved ? "Remove from saved" : "Save"} hitSlop={10} onPress={async () => { try { await api.saveOpportunity(o.id, !o.saved); refresh(); } catch (e) { toast(friendlyError(e)); } }} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: o.saved ? c.ink : c.soft, alignItems: "center", justifyContent: "center" }}>
+            <Pressable accessibilityLabel="Send to friends" hitSlop={10} onPress={() => setSharing({ title: `${o.title} · ${o.who}`, link: "/opportunities" })} style={{ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", ...pol(c, c.soft), marginRight: 6 }}><Icon name="send" size={16} color={c.ink} /></Pressable>
+            <Pressable accessibilityLabel={o.saved ? "Remove from saved" : "Save"} hitSlop={10} onPress={async () => { try { await api.saveOpportunity(o.id, !o.saved); refresh(); } catch (e) { toast(friendlyError(e)); } }} style={{ width: 40, height: 40, borderRadius: 20, ...pol(c, o.saved ? c.ink : c.soft), alignItems: "center", justifyContent: "center" }}>
               <Icon name="save" size={17} color={o.saved ? c.bg : c.ink} />
             </Pressable>
           </Row>
@@ -97,7 +98,7 @@ export default function Opportunities() {
         {officerOrgs.length ? (
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
             {[...(admin.data ? [{ id: null, name: "not an org" }] : []), ...officerOrgs].map((o: any) => (
-              <Pressable key={o.id ?? "none"} onPress={() => setF({ ...f, org: o.id, who: o.id ? o.name : f.who })} style={{ minHeight: 38, paddingHorizontal: 13, borderRadius: rad.xl, justifyContent: "center", backgroundColor: f.org === o.id ? c.ink : c.soft }}><T size={13} weight="bold" asis color={f.org === o.id ? c.bg : c.ink}>{o.name}</T></Pressable>
+              <Pressable key={o.id ?? "none"} onPress={() => setF({ ...f, org: o.id, who: o.id ? o.name : f.who })} style={{ minHeight: 38, paddingHorizontal: 13, borderRadius: rad.xl, justifyContent: "center", ...pol(c, f.org === o.id ? c.ink : c.soft)}}><T size={13} weight="bold" asis color={f.org === o.id ? c.bg : c.ink}>{o.name}</T></Pressable>
             ))}
           </View>
         ) : null}

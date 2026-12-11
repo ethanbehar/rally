@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -131,7 +132,7 @@ export default function Applications() {
           {list.map((a, n) => {
             const on = picked.includes(a.id);
             return (
-              <Pressable key={a.id} onPress={() => setOpen(a)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderTopWidth: n ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : on ? c.soft : "transparent" })}>
+              <Pressable key={a.id} onPress={() => setOpen(a)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderTopWidth: n ? 1 : 0, borderTopColor: c.div, ...pol(c, pressed ? c.press : on ? c.soft : "transparent")})}>
                 <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={`Select ${a.full_name}`} hitSlop={10} onPress={() => setPicked(on ? picked.filter((x) => x !== a.id) : [...picked, a.id])}
                   style={{ width: 24, height: 24, borderRadius: 7, borderWidth: 2, borderColor: on ? c.ink : c.edge, backgroundColor: on ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>
                   {on ? <Icon name="check" size={13} color={c.bg} stroke={3} /> : null}
@@ -204,7 +205,7 @@ function AppSheet({ app, cycle, onClose, onChanged }: { app: api.BoardApp | null
             <Row gap={6}>
               {[1, 2, 3, 4, 5].map((n) => (
                 <Pressable key={n} accessibilityLabel={`Score ${n}`} accessibilityState={{ selected: myScore === n }} onPress={() => setScore(myScore === n ? null : n)}
-                  style={{ flex: 1, height: 44, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: myScore && n <= myScore ? c.ink : c.soft }}>
+                  style={{ flex: 1, height: 44, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...pol(c, myScore && n <= myScore ? c.ink : c.soft)}}>
                   <T size={16} weight="black" color={myScore && n <= myScore ? c.bg : c.ink}>{n}</T>
                 </Pressable>
               ))}

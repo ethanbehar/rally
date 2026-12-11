@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // "set up money" for a club: what it collects, how people pay (student account, venmo, cash), and dues.
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
@@ -41,7 +42,7 @@ export function MoneySetup({ org, open, onClose, onDone, start = ["tickets"] }: 
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
   const btn = (label: string, onPress: () => void, dark?: boolean, off?: boolean) => (
-    <Pressable disabled={off} onPress={onPress} style={{ flex: dark ? 1 : undefined, height: 48, paddingHorizontal: 18, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: dark ? (off ? c.soft : c.ink) : c.soft }}>
+    <Pressable disabled={off} onPress={onPress} style={{ flex: dark ? 1 : undefined, height: 48, paddingHorizontal: 18, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...pol(c, dark ? (off ? c.soft : c.ink) : c.soft)}}>
       <T size={14} weight="semi" color={dark ? (off ? c.faint : c.bg) : c.ink}>{label}</T>
     </Pressable>
   );
@@ -96,9 +97,9 @@ export function MoneySetup({ org, open, onClose, onDone, start = ["tickets"] }: 
           <View style={{ padding: 14, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 12 }}>
             <View style={{ flexDirection: "row", alignItems: "center" }}>
               <T size={14} weight="body" style={{ flex: 1 }}>dues</T>
-              <Pressable accessibilityLabel="Less" onPress={() => setDues(Math.max(5, dues - 5))} style={{ width: 30, height: 30, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><T size={16} weight="semi">−</T></Pressable>
+              <Pressable accessibilityLabel="Less" onPress={() => setDues(Math.max(5, dues - 5))} style={{ width: 30, height: 30, borderRadius: rad.sm, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><T size={16} weight="semi">−</T></Pressable>
               <T size={22} weight="display" color={c.money} style={{ minWidth: 70, textAlign: "center" }}>${dues}</T>
-              <Pressable accessibilityLabel="More" onPress={() => setDues(Math.min(500, dues + 5))} style={{ width: 30, height: 30, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><T size={16} weight="semi">+</T></Pressable>
+              <Pressable accessibilityLabel="More" onPress={() => setDues(Math.min(500, dues + 5))} style={{ width: 30, height: 30, borderRadius: rad.sm, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><T size={16} weight="semi">+</T></Pressable>
             </View>
             <Slide options={[["semester", "per semester"], ["year", "per year"]] as const} value={per} onChange={setPer} />
           </View>

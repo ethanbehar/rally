@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // "your money": the balance, what moved in and out, and the ways to use it (the prototype's money page).
 import { router } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
@@ -40,7 +41,7 @@ export default function Money() {
         <Pressable accessibilityRole="button" onPress={() => router.push(`/campus?seg=tasks&t=${Date.now()}`)} style={({ pressed }) => [btn, { borderColor: c.line, backgroundColor: pressed ? c.press : c.card }]}><T size={14} weight="bold">view tasks</T></Pressable>
       </Row>
       <Pressable onPress={() => router.push("/cash-out")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.warm : c.card })}>
-        <View style={{ width: 38, height: 38, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="bank" size={17} color={c.ink} /></View>
+        <View style={{ width: 38, height: 38, borderRadius: rad.sm, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="bank" size={17} color={c.ink} /></View>
         <View style={{ flex: 1 }}><T size={14.5} weight="bold">{me.data?.verified ? "your bank" : "get verified to cash out"}</T><T size={12} color={c.muted2}>{me.data?.verified ? "where cashing out goes" : "a quick id check, once"}</T></View>
         <T size={13} weight="bold" color={c.muted2}>{me.data?.verified ? "change" : "start"}</T>
       </Pressable>

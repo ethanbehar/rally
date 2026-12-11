@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 import { Image } from "expo-image";
 import { openVideo } from "@/components/PhotoViewer";
 import * as ImagePicker from "expo-image-picker";
@@ -76,10 +77,10 @@ export default function Market() {
       {kind === "sublet" ? (
         <>
           <Row gap={8}>
-            <Pressable accessibilityLabel="Housing alerts" accessibilityState={{ selected: !!alert.data }} onPress={async () => { try { await api.setHousingAlert(!alert.data, null); await alert.refetch(); toast(alert.data ? "alerts off" : "we'll tell you when a place is listed"); } catch (e) { toast(friendlyError(e)); } }} style={{ flex: 1, height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: alert.data ? c.blue : c.soft }}><T size={13} weight="bold">{alert.data ? "alerts on" : "alert me to new places"}</T></Pressable>
-            <Pressable accessibilityLabel="Saved places" accessibilityState={{ selected: savedOnly }} onPress={() => setSavedOnly(!savedOnly)} style={{ height: 40, paddingHorizontal: 14, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: savedOnly ? c.ink : c.soft }}><T size={13} weight="bold" color={savedOnly ? c.bg : c.ink}>saved</T></Pressable>
-            <Pressable accessibilityLabel="Housing view" accessibilityState={{ selected: mapOn }} onPress={() => setMapOn(!mapOn)} style={{ height: 40, paddingHorizontal: 14, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: mapOn ? c.ink : c.soft }}><T size={13} weight="bold" color={mapOn ? c.bg : c.ink}>map</T></Pressable>
-            <Pressable accessibilityLabel="Landlord reviews" onPress={() => router.push("/housing?tab=landlords" as never)} style={{ height: 40, paddingHorizontal: 14, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: c.soft }}><T size={13} weight="bold">landlords</T></Pressable>
+            <Pressable accessibilityLabel="Housing alerts" accessibilityState={{ selected: !!alert.data }} onPress={async () => { try { await api.setHousingAlert(!alert.data, null); await alert.refetch(); toast(alert.data ? "alerts off" : "we'll tell you when a place is listed"); } catch (e) { toast(friendlyError(e)); } }} style={{ flex: 1, height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...pol(c, alert.data ? c.blue : c.soft)}}><T size={13} weight="bold">{alert.data ? "alerts on" : "alert me to new places"}</T></Pressable>
+            <Pressable accessibilityLabel="Saved places" accessibilityState={{ selected: savedOnly }} onPress={() => setSavedOnly(!savedOnly)} style={{ height: 40, paddingHorizontal: 14, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...pol(c, savedOnly ? c.ink : c.soft)}}><T size={13} weight="bold" color={savedOnly ? c.bg : c.ink}>saved</T></Pressable>
+            <Pressable accessibilityLabel="Housing view" accessibilityState={{ selected: mapOn }} onPress={() => setMapOn(!mapOn)} style={{ height: 40, paddingHorizontal: 14, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...pol(c, mapOn ? c.ink : c.soft)}}><T size={13} weight="bold" color={mapOn ? c.bg : c.ink}>map</T></Pressable>
+            <Pressable accessibilityLabel="Landlord reviews" onPress={() => router.push("/housing?tab=landlords" as never)} style={{ height: 40, paddingHorizontal: 14, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...pol(c, c.soft)}}><T size={13} weight="bold">landlords</T></Pressable>
           </Row>
         </>
       ) : null}
@@ -106,7 +107,7 @@ export default function Market() {
             const uri = publicUrl("media", l.photo_paths[0]);
             return (
               <Pressable key={l.id} onPress={() => setOpen(l)} style={{ width: "48%", flexGrow: 1, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div, opacity: l.status === "gone" ? 0.55 : 1 }}>
-                <View style={{ height: 120, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}>
+                <View style={{ height: 120, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}>
                   {uri ? <Image source={{ uri }} style={{ width: "100%", height: "100%" }} contentFit="cover" /> : <Icon name={kind === "item" ? "box" : "home"} size={26} color={c.muted} />}
                 </View>
                 <View style={{ padding: 10, gap: 1 }}>
@@ -169,7 +170,7 @@ export default function Market() {
               <View style={{ gap: 6 }}>
                 <T size={13} weight="black" color={c.muted2}>landlord · optional</T>
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-                  {(lords.data ?? []).slice(0, 12).map((l) => <Pressable key={l.id} onPress={() => setF({ ...f, landlord: f.landlord === l.id ? "" : l.id })} style={{ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", backgroundColor: f.landlord === l.id ? c.ink : c.soft }}><T size={13} weight="bold" color={f.landlord === l.id ? c.bg : c.ink} asis>{l.name}</T></Pressable>)}
+                  {(lords.data ?? []).slice(0, 12).map((l) => <Pressable key={l.id} onPress={() => setF({ ...f, landlord: f.landlord === l.id ? "" : l.id })} style={{ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", ...pol(c, f.landlord === l.id ? c.ink : c.soft)}}><T size={13} weight="bold" color={f.landlord === l.id ? c.bg : c.ink} asis>{l.name}</T></Pressable>)}
                 </View>
               </View>
             ) : null}
@@ -177,7 +178,7 @@ export default function Market() {
         ) : null}
         <Field value={f.price} onChangeText={(v) => setF({ ...f, price: v.replace(/[^0-9.]/g, "") })} keyboardType="decimal-pad" placeholder={kind === "item" ? "price in dollars · 0 for free" : "rent per month in dollars"} />
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-          {cats.map((x) => <Pressable key={x} onPress={() => setF({ ...f, category: x })} style={{ minHeight: 38, paddingHorizontal: 13, borderRadius: rad.xl, justifyContent: "center", backgroundColor: f.category === x ? c.ink : c.soft }}><T size={13} weight="bold" color={f.category === x ? c.bg : c.ink}>{x}</T></Pressable>)}
+          {cats.map((x) => <Pressable key={x} onPress={() => setF({ ...f, category: x })} style={{ minHeight: 38, paddingHorizontal: 13, borderRadius: rad.xl, justifyContent: "center", ...pol(c, f.category === x ? c.ink : c.soft)}}><T size={13} weight="bold" color={f.category === x ? c.bg : c.ink}>{x}</T></Pressable>)}
         </View>
         {kind === "sublet" ? <Row><View style={{ flex: 1 }}><Field label="from" value={f.from} onChangeText={(v) => setF({ ...f, from: v })} placeholder="2027-05-20" /></View><View style={{ flex: 1 }}><Field label="to" value={f.to} onChangeText={(v) => setF({ ...f, to: v })} placeholder="2027-08-15" /></View></Row> : null}
         <Field value={f.where} onChangeText={(v) => setF({ ...f, where: v })} placeholder={kind === "item" ? "pickup spot · optional" : "street or neighborhood"} maxLength={60} />

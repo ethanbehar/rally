@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
@@ -72,7 +73,7 @@ export default function OrgNews() {
       {!active ? <T size={14} color={c.muted2}>your org is still waiting to be approved. once it is, come back here to ask for news access.</T> : have ? (
         <>
           <Row gap={8}><View style={{ paddingHorizontal: 9, height: 24, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.pink }}><T size={12} weight="bold" color={c.pinkInk}>{api.newsCatLabel(have)}</T></View><T size={12.5} color={c.muted2}>your posts carry this label</T></Row>
-          <Pressable accessibilityLabel="Photo" onPress={async () => { const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.85 }); if (!r.canceled) setPhoto(r.assets[0].uri); }} style={{ height: photo ? 170 : 58, borderRadius: rad.md, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: c.soft }}>
+          <Pressable accessibilityLabel="Photo" onPress={async () => { const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.85 }); if (!r.canceled) setPhoto(r.assets[0].uri); }} style={{ height: photo ? 170 : 58, borderRadius: rad.md, overflow: "hidden", alignItems: "center", justifyContent: "center", ...pol(c, c.soft)}}>
             {photo ? <Image source={{ uri: photo }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : <Row gap={8}><Icon name="camera" size={18} color={c.muted2} /><T size={13.5} weight="bold" color={c.muted2}>add a photo · optional</T></Row>}
           </Pressable>
           <Field value={head} onChangeText={setHead} placeholder="headline · e.g. we took first at regionals" maxLength={90} />

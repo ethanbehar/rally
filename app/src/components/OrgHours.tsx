@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // An org's weekly hours: the standing times something is open (tuning hours, pool hours, the darkroom), not events to
 // say you're going to. Two kinds: the same every week (a week can be off), or changing week to week (officers set each
 // week, or say there are none). On the org page with "open now"; officers manage them here; they're in members' week.
@@ -103,7 +104,7 @@ export function OrgHoursSection({ orgId, canEdit, label = "every week", onColor 
       {list.map((h) => { const open = openNow(h); const next = h.kind === "varies" ? weekFor(h, 1) : null; return (
         <Pressable key={h.id} disabled={!canEdit} onPress={() => setMenu(h)}
           style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.card })}>
-          <View style={{ width: 36, height: 36, borderRadius: rad.sm, backgroundColor: open ? c.sage : c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="clock" size={16} color={open ? c.sageInk : c.ink} /></View>
+          <View style={{ width: 36, height: 36, borderRadius: rad.sm, ...pol(c, open ? c.sage : c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="clock" size={16} color={open ? c.sageInk : c.ink} /></View>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Row gap={6}><T size={15} weight="black" asis lines={1} style={{ flexShrink: 1 }}>{h.title}</T>{open ? <View style={{ paddingHorizontal: 7, height: 19, borderRadius: 6, backgroundColor: c.sage, justifyContent: "center" }}><T size={10.5} weight="black" color={c.sageInk}>open now</T></View> : null}</Row>
             <T size={12.5} color={c.muted2} asis lines={2}>{lineFor(h)}{h.place ? " · " + h.place : ""}</T>
@@ -168,7 +169,7 @@ export function OrgHoursSection({ orgId, canEdit, label = "every week", onColor 
                 <Row gap={6}>
                   {LETTER.map((l, i) => { const on = form.days.includes(i); return (
                     <Pressable key={i} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={DAYS[i]} onPress={() => setForm({ ...form, days: on ? form.days.filter((d) => d !== i) : [...form.days, i] })}
-                      style={{ flex: 1, height: 40, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.ink : c.soft }}><T size={14} weight="black" color={on ? c.bg : c.ink}>{l}</T></Pressable>
+                      style={{ flex: 1, height: 40, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...pol(c, on ? c.ink : c.soft)}}><T size={14} weight="black" color={on ? c.bg : c.ink}>{l}</T></Pressable>
                   ); })}
                 </Row>
                 <Row gap={8}>

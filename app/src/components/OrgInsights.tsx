@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // Club numbers for officers, as pictures: who your members are, who's interested, who actually shows up, and what works.
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
@@ -61,7 +62,7 @@ export function OrgInsightsView({ orgId, onAnnounce }: { orgId: string; onAnnoun
         {past.length ? past.slice(0, 8).map((e) => (
           <Pressable key={e.id} onPress={() => router.push(`/event/${e.id}`)} style={{ gap: 5 }}>
             <Row gap={10}>
-              <View style={{ width: 36, height: 36, borderRadius: rad.sm, overflow: "hidden", backgroundColor: c.soft }}>{e.cover ? <Image source={{ uri: publicUrl("media", e.cover)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View>
+              <View style={{ width: 36, height: 36, borderRadius: rad.sm, overflow: "hidden", ...pol(c, c.soft)}}>{e.cover ? <Image source={{ uri: publicUrl("media", e.cover)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View>
               <View style={{ flex: 1 }}><T size={13.5} weight="bold" asis lines={1}>{e.title}</T><T size={11.5} color={c.muted2}>{new Date(e.at).toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" }).toLowerCase()}{e.new ? ` · ${e.new} non-members came` : ""}</T></View>
               <T size={13} weight="black">{e.came}<T size={12} color={c.muted2}>/{e.going}</T></T>
             </Row>

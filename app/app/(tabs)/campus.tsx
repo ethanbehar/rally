@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 import { OrgListCard } from "@/components/OrgListCard";
 import { rankBy, scorer, signals } from "@/lib/signals";
 import { LINES } from "@/lib/duck";
@@ -55,7 +56,7 @@ function WallTile({ height }: { height: number }) {
     <Pressable accessibilityRole="button" accessibilityLabel="The wall" onPress={() => router.push("/wall" as never)}
       style={({ pressed }) => ({ height, borderRadius: rad.lg, padding: 12, paddingTop: 9, justifyContent: "space-between", backgroundColor: c.card, borderWidth: 1, borderColor: c.div, opacity: pressed ? 0.9 : 1 })}>
       <Row gap={7}>
-        <View style={{ width: 22, height: 22, borderRadius: 7, alignItems: "center", justifyContent: "center", backgroundColor: c.soft }}><Icon name="edit" size={12} color={c.ink} /></View>
+        <View style={{ width: 22, height: 22, borderRadius: 7, alignItems: "center", justifyContent: "center", ...pol(c, c.soft)}}><Icon name="edit" size={12} color={c.ink} /></View>
         <T size={14} weight="black">the wall</T>
         <View style={{ flex: 1 }} />
         <Icon name="chevron" size={12} color={c.muted2} stroke={2.6} />
@@ -698,10 +699,10 @@ export default function Campus() {
           <View style={{ paddingHorizontal: 12, paddingTop: 2 }}>
             {/* the other two halves of "around town": what you want to do, and where you've been */}
             <Row gap={8} style={{ marginTop: 10 }}>
-              <Pressable accessibilityRole="button" onPress={() => router.push("/list")} style={({ pressed }) => ({ flex: 1, height: 38, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: pressed ? c.line : c.soft })}><Icon name="save" size={14} color={c.ink} /><T size={13} weight="bold">my list</T></Pressable>
-              <Pressable accessibilityRole="button" onPress={() => router.push("/passport")} style={({ pressed }) => ({ flex: 1, height: 38, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: pressed ? c.line : c.soft })}><Icon name="check" size={14} color={c.ink} /><T size={13} weight="bold">been</T></Pressable>
+              <Pressable accessibilityRole="button" onPress={() => router.push("/list")} style={({ pressed }) => ({ flex: 1, height: 38, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, ...pol(c, pressed ? c.line : c.soft)})}><Icon name="save" size={14} color={c.ink} /><T size={13} weight="bold">my list</T></Pressable>
+              <Pressable accessibilityRole="button" onPress={() => router.push("/passport")} style={({ pressed }) => ({ flex: 1, height: 38, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, ...pol(c, pressed ? c.line : c.soft)})}><Icon name="check" size={14} color={c.ink} /><T size={13} weight="bold">been</T></Pressable>
               {/* checking in moved here from the header, which is now "add one" like every category */}
-              <Pressable accessibilityRole="button" onPress={() => openCheckIn()} style={({ pressed }) => ({ flex: 1, height: 38, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: pressed ? c.line : c.soft })}><Icon name="pin" size={14} color={c.ink} /><T size={13} weight="bold">i went</T></Pressable>
+              <Pressable accessibilityRole="button" onPress={() => openCheckIn()} style={({ pressed }) => ({ flex: 1, height: 38, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, ...pol(c, pressed ? c.line : c.soft)})}><Icon name="pin" size={14} color={c.ink} /><T size={13} weight="bold">i went</T></Pressable>
             </Row>
           </View>
           {townView === "traditions" ? <TraditionsList /> : listSeg === "activities" || townView === "things"

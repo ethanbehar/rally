@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // "submit photo of the week" from the home page: the theme, pick a photo, crop it to the banner's shape, send it in.
 import * as ImagePicker from "expo-image-picker";
 import { useEffect, useRef, useState } from "react";
@@ -135,7 +136,7 @@ export function PhotoWeekSheet({ open, onClose, theme, onSent }: { open: boolean
           <T size={12} color={c.muted2}>one photo each · a new one replaces yours · make sure everyone in it is cool with it</T>
         </>
       )}
-      <Pressable accessibilityRole="button" disabled={!uri || busy} onPress={send} style={({ pressed }) => ({ height: 50, borderRadius: rad.md, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: uri ? c.ink : c.soft, transform: [{ scale: pressed ? 0.98 : 1 }], opacity: busy ? 0.8 : 1 })}>
+      <Pressable accessibilityRole="button" disabled={!uri || busy} onPress={send} style={({ pressed }) => ({ height: 50, borderRadius: rad.md, overflow: "hidden", alignItems: "center", justifyContent: "center", ...pol(c, uri ? c.ink : c.soft), transform: [{ scale: pressed ? 0.98 : 1 }], opacity: busy ? 0.8 : 1 })}>
         <T size={15} weight="bold" color={uri ? c.bg : c.faint}>{busy ? "sending…" : st.data?.entered ? "swap it in" : "send it in"}</T>
       </Pressable>
     </Sheet>
@@ -165,7 +166,7 @@ export function PotwPair({ pair, onDone, height = 150 }: { pair: api.PotwPairIte
     return (
       <Pressable accessibilityLabel={`Pick photo ${letter}`} accessibilityState={{ selected: mine }} onPress={() => choose(me.id, other.id)} onLongPress={() => flag(me.id)}
         style={({ pressed }) => ({ flex: 1, padding: 5, borderRadius: 4, backgroundColor: fx.cream, borderWidth: 2, borderColor: mine ? c.rose : "transparent", opacity: picked && !mine ? 0.45 : 1, transform: [{ rotate: `${tilt}deg` }, { scale: pressed || mine ? 0.97 : 1 }], shadowColor: "#3a2a20", shadowOpacity: 0.14, shadowRadius: 5, shadowOffset: { width: 0, height: 3 }, elevation: 2 })}>
-        <View style={{ height, borderRadius: 2, overflow: "hidden", backgroundColor: c.soft }}>
+        <View style={{ height, borderRadius: 2, overflow: "hidden", ...pol(c, c.soft)}}>
           <Image source={{ uri: publicUrl("media", me.image_path)! }} style={{ width: "100%", height: "100%" }} resizeMode="cover" />
           {mine ? (
             <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: "rgba(200,135,139,0.25)", alignItems: "center", justifyContent: "center" }}>

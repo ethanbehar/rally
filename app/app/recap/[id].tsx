@@ -7,7 +7,7 @@ import { PhotoSwiper, SwipeButton } from "@/components/PhotoSwiper";
 import { Icon } from "@/components/Icon";
 import { EventCover } from "@/components/EventCover";
 import { GradTile } from "@/components/GradTile";
-import { frost } from "@/lib/frost";
+import { frost, pol } from "@/lib/frost";
 import { ShareSheet, type Shareable } from "@/components/ShareSheet";
 import { Avatar, Button, Field, Loading, Row, Screen, Sheet, T, useToast } from "@/components/ui";
 import { useEvent, useMe } from "@/hooks/data";
@@ -54,7 +54,7 @@ export default function Recap() {
   return (
     <Screen title={title} right={<Pressable accessibilityLabel="Share album" hitSlop={8} onPress={() => setSharing({ title: `${title} · photos`, link: `/recap/${id}` })}><Icon name="share" size={19} color={c.ink} /></Pressable>}>
       {/* the new style: the first photo big under a frosted card with when, who put it on, and who added photos */}
-      <View style={{ height: photos.length ? 300 : 170, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.soft }}>
+      <View style={{ height: photos.length ? 300 : 170, borderRadius: rad.lg, overflow: "hidden", ...pol(c, c.soft)}}>
         {photos.length ? (
           <Pressable accessibilityLabel="Open the first photo" onPress={() => setAt(0)} style={{ flex: 1 }}>
             <Image source={{ uri: publicUrl("media", photos[0].path)! }} style={{ flex: 1 }} contentFit="cover" transition={150} />
@@ -89,7 +89,7 @@ export default function Recap() {
             const on = ((e as any)?.album_who ?? "everyone") === w;
             return (
               <Pressable key={w} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={async () => { if (on) return; try { await api.eventAlbumWho(id, w); qc.invalidateQueries({ queryKey: ["event", id] }); toast(w === "went" ? "only people who went see these now" : "everyone can see these now"); } catch (er) { toast(friendlyError(er)); } }}
-                style={{ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center", backgroundColor: on ? c.ink : c.soft }}>
+                style={{ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center", ...pol(c, on ? c.ink : c.soft)}}>
                 <T size={12.5} weight="bold" color={on ? c.bg : c.ink}>{w === "went" ? "people who went" : "everyone"}</T>
               </Pressable>
             );
@@ -105,7 +105,7 @@ export default function Recap() {
         // the rest in a tight grid like a camera roll (the first is the big one up top)
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 3, borderRadius: rad.lg, overflow: "hidden" }}>
           {photos.slice(1).map((p, j) => { const i = j + 1; return (
-            <Pressable key={p.path + i} accessibilityLabel={`Photo ${i + 1}`} onPress={() => setAt(i)} style={({ pressed }) => ({ width: sq, height: sq, backgroundColor: c.soft, opacity: pressed ? 0.85 : 1 })}>
+            <Pressable key={p.path + i} accessibilityLabel={`Photo ${i + 1}`} onPress={() => setAt(i)} style={({ pressed }) => ({ width: sq, height: sq, ...pol(c, c.soft), opacity: pressed ? 0.85 : 1 })}>
               <Image source={{ uri: publicUrl("media", p.path)! }} style={{ flex: 1 }} contentFit="cover" transition={150} />
             </Pressable>
           ); })}

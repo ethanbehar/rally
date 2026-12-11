@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 import { taskPay, roughWhen } from "@/lib/taskFlow";
 import { YourStuffList } from "@/components/YourStuff";
 import { HINTS } from "@/components/compose/When";
@@ -165,7 +166,7 @@ export default function TaskScreen() {
       {doer && t.status === "proof" ? (
         <Row>
           <Pressable accessibilityLabel="Take a photo" onPress={() => pickProof(true)} style={{ width: 56, height: 56, borderRadius: rad.md, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="camera" color={c.muted2} /></Pressable>
-          <Pressable onPress={() => pickProof(false)} style={{ height: 56, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: c.soft, justifyContent: "center" }}><T size={13} weight="bold">{proof ? "photo added · change" : "choose a photo"}</T></Pressable>
+          <Pressable onPress={() => pickProof(false)} style={{ height: 56, paddingHorizontal: 12, borderRadius: rad.md, ...pol(c, c.soft), justifyContent: "center" }}><T size={13} weight="bold">{proof ? "photo added · change" : "choose a photo"}</T></Pressable>
         </Row>
       ) : null}
       {poster && t.status === "review" ? (

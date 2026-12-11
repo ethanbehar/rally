@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // The two-week calendar on your profile and the day sheet it opens (the prototype's "you" calendar).
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
@@ -260,7 +261,7 @@ export function DaySheet({ day, setDay, today, classesOn, itemsOn }: Lookups & {
       </Row>
       <Row style={{ justifyContent: "space-between", marginTop: 2 }}>
         <T size={12.5} weight="black" color={c.muted2} style={{ flex: 1 }}>{rows.length ? `${blocks ? `${blocks} ${blocks === 1 ? "block" : "blocks"} busy` : `${rows.length} ${rows.length === 1 ? "thing" : "things"} on`} · rest of the day is free` : "nothing on · the whole day is free"}</T>
-        <Pressable onPress={() => go("/schedule")} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 11, borderRadius: rad.sm, backgroundColor: c.soft }}><Icon name="edit" size={12} color={c.ink} /><T size={12.5} weight="black">edit schedule</T></Pressable>
+        <Pressable onPress={() => go("/schedule")} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 11, borderRadius: rad.sm, ...pol(c, c.soft)}}><Icon name="edit" size={12} color={c.ink} /><T size={12.5} weight="black">edit schedule</T></Pressable>
       </Row>
       {rows.map((r) => (
         <Row key={r.key} gap={8} style={{ alignItems: "flex-start" }}>

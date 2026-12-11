@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // Borrow and lend: "anyone have a ladder?" Free, between students. Answering opens a chat with them.
 import { PhotoHero } from "@/components/PhotoHero";
 import { useQuery } from "@tanstack/react-query";
@@ -35,7 +36,7 @@ export function BorrowList({ open, setOpen }: { open: boolean; setOpen: (v: bool
   return (
     <>
       <T size={14} color={c.muted2}>borrow or lend. free. meet somewhere public.</T>
-      <Row gap={6}>{(["all", "need", "have"] as const).map((k) => <Pressable key={k} accessibilityState={{ selected: show === k }} onPress={() => setShow(k)} style={{ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", backgroundColor: show === k ? c.ink : c.soft }}><T size={13} weight="bold" color={show === k ? c.bg : c.ink}>{k === "all" ? "all" : k === "need" ? "looking for" : "can lend"}</T></Pressable>)}</Row>
+      <Row gap={6}>{(["all", "need", "have"] as const).map((k) => <Pressable key={k} accessibilityState={{ selected: show === k }} onPress={() => setShow(k)} style={{ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", ...pol(c, show === k ? c.ink : c.soft)}}><T size={13} weight="bold" color={show === k ? c.bg : c.ink}>{k === "all" ? "all" : k === "need" ? "looking for" : "can lend"}</T></Pressable>)}</Row>
       {q.isLoading ? <Loading /> : !rows.length ? <Empty title="nothing here yet" sub="ask for what you need, or offer what's sitting in your closet" action="post" onAction={() => setOpen(true)} /> : rows.map((b) => (
         <Row key={b.id} gap={10} style={{ padding: 12, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge }}>
           <Avatar name={b.full_name} path={b.avatar_path} id={b.user_id} size={38} />
@@ -49,7 +50,7 @@ export function BorrowList({ open, setOpen }: { open: boolean; setOpen: (v: bool
         </Row>
       ))}
       <Sheet open={open} onClose={() => setOpen(false)} title="borrow & lend">
-        <Row gap={6}>{(["need", "have"] as const).map((k) => <Pressable key={k} accessibilityState={{ selected: kind === k }} onPress={() => setKind(k)} style={{ flex: 1, height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: kind === k ? c.ink : c.soft }}><T size={13.5} weight="bold" color={kind === k ? c.bg : c.ink}>{k === "need" ? "i'm looking for" : "i can lend"}</T></Pressable>)}</Row>
+        <Row gap={6}>{(["need", "have"] as const).map((k) => <Pressable key={k} accessibilityState={{ selected: kind === k }} onPress={() => setKind(k)} style={{ flex: 1, height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...pol(c, kind === k ? c.ink : c.soft)}}><T size={13.5} weight="bold" color={kind === k ? c.bg : c.ink}>{k === "need" ? "i'm looking for" : "i can lend"}</T></Pressable>)}</Row>
         <Field value={what} onChangeText={setWhat} placeholder={kind === "need" ? "a ladder, a calculator, a drill" : "what you can lend"} maxLength={80} />
         <Field value={note} onChangeText={setNote} placeholder="when, and for how long (optional)" maxLength={200} />
         <Button label="post it" loading={busy} disabled={busy} onPress={post} />

@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // For Rally's team: make an egg hunt, add its eggs (each a QR sticker with a note of where it's hidden), print the
 // stickers, turn it on, and see who's found how many. The first to find them all is flagged here and on home.
 import { PersonRide } from "@/components/GooseRide";
@@ -52,7 +53,7 @@ function Hunts() {
             <Field value={form.blurb} onChangeText={(v) => setForm({ ...form, blurb: v })} maxLength={240} placeholder="a line for students (optional) · hint: none are inside dorms" />
             <T size={13} weight="bold" color={c.muted2}>runs for</T>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-              {LENGTHS.map(([l, d]) => { const on = form.days === d; return <Pressable key={l} onPress={() => setForm({ ...form, days: d })} style={{ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", backgroundColor: on ? c.ink : c.soft }}><T size={13} weight="bold" color={on ? c.bg : c.ink}>{l}</T></Pressable>; })}
+              {LENGTHS.map(([l, d]) => { const on = form.days === d; return <Pressable key={l} onPress={() => setForm({ ...form, days: d })} style={{ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", ...pol(c, on ? c.ink : c.soft)}}><T size={13} weight="bold" color={on ? c.bg : c.ink}>{l}</T></Pressable>; })}
             </View>
             <Button label="save" disabled={form.title.trim().length < 2 || form.prize.trim().length < 2} onPress={save} />
           </>

@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // The pieces the housing pages share: a score badge, the category bars, tag chips, one review, and the two sheets
 // (rate a place you lived in, add a place). Reviews are set questions so they stay about the place: what it scored,
 // what rent was, when you lived there. Readers never see who wrote one.
@@ -102,7 +103,7 @@ function Five({ label, v, set }: { label: string; v: number | null; set: (n: num
           const on = v != null && n <= v;
           return (
             <Pressable key={n} accessibilityRole="button" accessibilityLabel={`${label} ${n}`} accessibilityState={{ selected: v === n }} onPress={() => set(n)}
-              style={{ flex: 1, height: 34, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.ink : c.soft }}>
+              style={{ flex: 1, height: 34, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...pol(c, on ? c.ink : c.soft)}}>
               <T size={13} weight="black" color={on ? c.bg : c.muted2}>{n}</T>
             </Pressable>
           );
@@ -216,7 +217,7 @@ export function AddPlaceSheet({ open, onClose, landlords }: { open: boolean; onC
         <Field label="landlord or company" value={f.landlord} onChangeText={(v) => setF({ ...f, landlord: v })} placeholder="who you pay rent to" maxLength={60} />
         {match.length && !match.some((l) => l.name.toLowerCase() === f.landlord.trim().toLowerCase()) ? (
           <Row gap={6} style={{ flexWrap: "wrap", marginTop: -4 }}>
-            {match.map((l) => <Pressable key={l.id} onPress={() => setF({ ...f, landlord: l.name })} style={{ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.soft }}><T size={12.5} weight="bold" asis>{l.name}</T></Pressable>)}
+            {match.map((l) => <Pressable key={l.id} onPress={() => setF({ ...f, landlord: l.name })} style={{ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", ...pol(c, c.soft)}}><T size={12.5} weight="bold" asis>{l.name}</T></Pressable>)}
           </Row>
         ) : null}
         {photo ? (

@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { BulkInviteSheet } from "@/components/BulkInvite";
@@ -37,7 +38,7 @@ export default function OrgSetup() {
       <View style={{ gap: 10 }}>
         {steps.map((s, i) => (
           <Pressable key={s.key} onPress={s.go} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: rad.lg, backgroundColor: pressed ? c.press : s.key === "dues" && !s.done ? c.butter : c.card, borderWidth: 1, borderColor: c.div })}>
-            <View style={{ width: 42, height: 42, borderRadius: rad.md, backgroundColor: s.done ? c.ink : c.soft, alignItems: "center", justifyContent: "center" }}>{s.done ? <Icon name="check" size={18} color={c.bg} stroke={3} /> : <Icon name={s.icon} size={18} color={c.ink} />}</View>
+            <View style={{ width: 42, height: 42, borderRadius: rad.md, ...pol(c, s.done ? c.ink : c.soft), alignItems: "center", justifyContent: "center" }}>{s.done ? <Icon name="check" size={18} color={c.bg} stroke={3} /> : <Icon name={s.icon} size={18} color={c.ink} />}</View>
             <View style={{ flex: 1, gap: 2 }}>
               <T size={15.5} weight="black" style={s.done ? { textDecorationLine: "line-through", opacity: 0.55 } : undefined}>{i + 1}. {s.title}</T>
               <T size={12.5} color={c.muted2}>{s.sub}</T>

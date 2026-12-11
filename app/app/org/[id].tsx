@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 import { shareUrl } from "@/lib/shareUrl";
 import { OrgNotifySheet, OrgRoles, RenewBanner } from "@/components/OrgExtras";
 import { OrgFunds } from "@/components/FundBoostCard";
@@ -218,7 +219,7 @@ export default function OrgScreen() {
             <T size={19} weight="display">lately</T>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
               {past.map((ev) => (
-                <Pressable key={ev.id} accessibilityLabel={ev.title} onPress={() => router.push(`/event/${ev.id}`)} style={({ pressed }) => ({ width: 140, height: 176, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.soft, opacity: pressed ? 0.88 : 1 })}>
+                <Pressable key={ev.id} accessibilityLabel={ev.title} onPress={() => router.push(`/event/${ev.id}`)} style={({ pressed }) => ({ width: 140, height: 176, borderRadius: rad.lg, overflow: "hidden", ...pol(c, c.soft), opacity: pressed ? 0.88 : 1 })}>
                   <EventCover e={{ ...ev, org: o }} />
                   <LinearGradient pointerEvents="none" colors={["rgba(30,20,15,0)", "rgba(30,20,15,0.72)"]} locations={[0.4, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
                   <View style={{ position: "absolute", left: 10, right: 10, bottom: 10, gap: 1 }}>
@@ -265,9 +266,9 @@ export default function OrgScreen() {
       {pg.video_path ? <Clip uri={publicUrl("media", pg.video_path)!} /> : null}
       {pg.video_url ? <Pressable accessibilityLabel="About-us video" onPress={() => openVideo(pg.video_url)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.lg, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}><View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.pink, alignItems: "center", justifyContent: "center" }}><View style={{ marginLeft: 3 }}><Icon name="chevron" size={16} color={c.ink} stroke={3} /></View></View><View style={{ flex: 1 }}><T size={15} weight="black">watch our video</T><T size={12.5} color={c.muted2}>a quick look at what we do</T></View></Pressable> : null}
       {pg.instagram ? <View style={{ flexDirection: "row" }}><IgChip handle={pg.instagram} height={36} /></View> : null}
-      {pg.gallery?.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>{pg.gallery.map((g, gi) => <Pressable key={g} accessibilityLabel={`Photo ${gi + 1}`} onPress={() => openPhoto(pg.gallery!.map((x) => publicUrl("media", x)!), gi)}><Image source={{ uri: publicUrl("media", g)! }} style={{ width: 150, height: 150, borderRadius: rad.lg, backgroundColor: c.soft }} contentFit="cover" /></Pressable>)}</ScrollView> : null}
+      {pg.gallery?.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>{pg.gallery.map((g, gi) => <Pressable key={g} accessibilityLabel={`Photo ${gi + 1}`} onPress={() => openPhoto(pg.gallery!.map((x) => publicUrl("media", x)!), gi)}><Image source={{ uri: publicUrl("media", g)! }} style={{ width: 150, height: 150, borderRadius: rad.lg, ...pol(c, c.soft)}} contentFit="cover" /></Pressable>)}</ScrollView> : null}
       {!officers.length ? (
-        <View style={{ padding: 14, borderRadius: rad.lg, backgroundColor: c.soft, gap: 8 }}>
+        <View style={{ padding: 14, borderRadius: rad.lg, ...pol(c, c.soft), gap: 8 }}>
           <T size={15} weight="black">do you run this org?</T>
           <T size={13} color={c.muted2}>the union listed it but nobody has claimed it yet. enter the code they gave you to take it over.</T>
           {admin.data ? <Button small kind="outline" label="admin · set this as the claim code" disabled={claim.trim().length < 4} onPress={async () => { try { await api.setOrgClaimCode(o.id, claim); toast(`code set · give "${claim.trim()}" to the person who runs it`); setClaim(""); } catch (e) { toast(friendlyError(e)); } }} /> : null}

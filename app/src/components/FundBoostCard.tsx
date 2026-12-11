@@ -2,7 +2,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Author } from "@/components/FeedCards";
 import { Icon } from "@/components/Icon";
-import { cardFill } from "@/lib/frost";
+import { cardFill, pol } from "@/lib/frost";
 import { router } from "expo-router";
 import { Pressable, View } from "react-native";
 import { Avatar, Row, T } from "@/components/ui";
@@ -43,7 +43,7 @@ export function OrgFunds({ orgId, officer }: { orgId: string; officer: boolean }
         return (
           <Pressable key={f.id} onPress={() => router.push(`/fund/${f.id}` as never)} style={({ pressed }) => ({ padding: 12, gap: 6, borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
             <Row><T size={15} weight="black" asis lines={1} style={{ flex: 1 }}>{f.title}</T><T size={12.5} weight="bold" color={c.roseInk}>give ›</T></Row>
-            <View style={{ height: 8, borderRadius: 4, backgroundColor: c.soft, overflow: "hidden" }}><View style={{ width: `${Math.max(3, pct * 100)}%`, height: "100%", backgroundColor: c.sageInk }} /></View>
+            <View style={{ height: 8, borderRadius: 4, ...pol(c, c.soft), overflow: "hidden" }}><View style={{ width: `${Math.max(3, pct * 100)}%`, height: "100%", backgroundColor: c.sageInk }} /></View>
             <T size={12.5} weight="bold" color={c.muted2}>{usd(f.raised_cents)} of {usd(f.goal_cents)}</T>
           </Pressable>
         );

@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // A club's fundraiser: what it's for, the goal and how close it is, who's given, and a way to give through the
 // club's own ways to pay. Officers confirm Venmo and link gifts here, log cash, and can ask a campus mod for
 // 48 hours at the top of everyone's home (it can't be bought). /fund/new?org= starts one.
@@ -161,12 +162,12 @@ function GiveSheet({ f, onClose }: { f: api.FundPage; onClose: () => void }) {
     <Sheet open onClose={onClose} title={`give to ${f.title}`} sub={f.cause ?? f.org.name}>
       <View style={{ gap: 12 }}>
         <Row gap={6} style={{ flexWrap: "wrap" }}>
-          {[500, 1000, 2000, 5000].map((a) => <Pressable key={a} onPress={() => { setAmt(a); setOther(""); }} style={{ flex: 1, minWidth: 64, height: 46, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: !other && amt === a ? c.ink : c.soft }}><T size={16} weight="black" color={!other && amt === a ? c.bg : c.ink}>{dollars(a)}</T></Pressable>)}
+          {[500, 1000, 2000, 5000].map((a) => <Pressable key={a} onPress={() => { setAmt(a); setOther(""); }} style={{ flex: 1, minWidth: 64, height: 46, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...pol(c, !other && amt === a ? c.ink : c.soft)}}><T size={16} weight="black" color={!other && amt === a ? c.bg : c.ink}>{dollars(a)}</T></Pressable>)}
         </Row>
         <Field value={other} onChangeText={setOther} keyboardType="decimal-pad" placeholder="another amount" maxLength={7} />
         <T size={13} weight="bold" color={c.muted2}>how</T>
         <Row gap={6} style={{ flexWrap: "wrap" }}>
-          {f.methods.map((m) => <Pressable key={m} onPress={() => setWay(m)} style={{ height: 36, paddingHorizontal: 13, borderRadius: 18, justifyContent: "center", backgroundColor: way === m ? c.ink : c.soft }}><T size={13.5} weight="bold" color={way === m ? c.bg : c.ink}>{m === "account" ? f.acct_label ?? WAYS.account : m === "link" ? f.org.link_label ?? WAYS.link : WAYS[m]}</T></Pressable>)}
+          {f.methods.map((m) => <Pressable key={m} onPress={() => setWay(m)} style={{ height: 36, paddingHorizontal: 13, borderRadius: 18, justifyContent: "center", ...pol(c, way === m ? c.ink : c.soft)}}><T size={13.5} weight="bold" color={way === m ? c.bg : c.ink}>{m === "account" ? f.acct_label ?? WAYS.account : m === "link" ? f.org.link_label ?? WAYS.link : WAYS[m]}</T></Pressable>)}
         </Row>
         {way === "account" ? (
           <View style={{ gap: 4 }}>
@@ -220,8 +221,8 @@ function FundForm({ orgId, existing, onDone }: { orgId: string; existing?: api.F
         <View style={{ gap: 6 }}>
           <T size={13} weight="bold" color={c.muted2}>tie it to an event (its tickets count toward the goal)</T>
           <Row gap={6} style={{ flexWrap: "wrap" }}>
-            <Pressable onPress={() => setF({ ...f, event: null })} style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, justifyContent: "center", backgroundColor: !f.event ? c.ink : c.soft }}><T size={13} weight="bold" color={!f.event ? c.bg : c.ink}>none</T></Pressable>
-            {upcoming.slice(0, 6).map((e) => <Pressable key={e.id} onPress={() => setF({ ...f, event: e.id })} style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, justifyContent: "center", backgroundColor: f.event === e.id ? c.ink : c.soft }}><T size={13} weight="bold" asis lines={1} color={f.event === e.id ? c.bg : c.ink}>{e.title}</T></Pressable>)}
+            <Pressable onPress={() => setF({ ...f, event: null })} style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, justifyContent: "center", ...pol(c, !f.event ? c.ink : c.soft)}}><T size={13} weight="bold" color={!f.event ? c.bg : c.ink}>none</T></Pressable>
+            {upcoming.slice(0, 6).map((e) => <Pressable key={e.id} onPress={() => setF({ ...f, event: e.id })} style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, justifyContent: "center", ...pol(c, f.event === e.id ? c.ink : c.soft)}}><T size={13} weight="bold" asis lines={1} color={f.event === e.id ? c.bg : c.ink}>{e.title}</T></Pressable>)}
           </Row>
         </View>
       ) : null}

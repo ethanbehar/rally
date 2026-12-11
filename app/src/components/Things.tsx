@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // Things to do around town, as one big catalog: "skiing", "thrifting", "stargazing", each with the places you can
 // do it under it, ranked by what people actually post. Challenges ride along the top: goals you join, Strava-style.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -113,7 +114,7 @@ export function ThingsCatalog() {
         <TextInput value={q} onChangeText={setQ} placeholder={`search ${all.length} things to do`} placeholderTextColor={c.muted2} style={{ flex: 1, fontSize: 15, color: c.ink, height: 42 }} accessibilityLabel="Search things to do" />
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -12 }} contentContainerStyle={{ paddingHorizontal: 12, gap: 6 }}>
-        {CATS.map(([k, l]) => <Pressable key={k} accessibilityState={{ selected: cat === k }} onPress={() => setCat(k)} style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, justifyContent: "center", backgroundColor: cat === k ? c.ink : c.soft }}><T size={13} weight="bold" color={cat === k ? c.bg : c.ink}>{l}</T></Pressable>)}
+        {CATS.map(([k, l]) => <Pressable key={k} accessibilityState={{ selected: cat === k }} onPress={() => setCat(k)} style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, justifyContent: "center", ...pol(c, cat === k ? c.ink : c.soft)}}><T size={13} weight="bold" color={cat === k ? c.bg : c.ink}>{l}</T></Pressable>)}
       </ScrollView>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
         {list.map((t) => <ThingCard key={t.id} t={t} w={cardW} />)}
@@ -140,7 +141,7 @@ function AddThing({ initial, onClose }: { initial: string; onClose: () => void }
     <Sheet open onClose={onClose} title="add something to do" sub="an activity, not a place · places where you can do it show up under it">
       <View style={{ gap: 12 }}>
         <Field label="what is it" value={name} onChangeText={setName} maxLength={24} placeholder="skiing, thrifting, a sunrise hike" />
-        <Row gap={6} style={{ flexWrap: "wrap" }}>{(CATS.slice(2) as [api.ThingCat, string][]).concat([["seasonal", "seasonal"]]).map(([k, l]) => <Pressable key={k} onPress={() => setCat(k)} style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, justifyContent: "center", backgroundColor: cat === k ? c.ink : c.soft }}><T size={13} weight="bold" color={cat === k ? c.bg : c.ink}>{l}</T></Pressable>)}</Row>
+        <Row gap={6} style={{ flexWrap: "wrap" }}>{(CATS.slice(2) as [api.ThingCat, string][]).concat([["seasonal", "seasonal"]]).map(([k, l]) => <Pressable key={k} onPress={() => setCat(k)} style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, justifyContent: "center", ...pol(c, cat === k ? c.ink : c.soft)}}><T size={13} weight="bold" color={cat === k ? c.bg : c.ink}>{l}</T></Pressable>)}</Row>
         <Field label="a line about it (optional)" value={blurb} onChangeText={setBlurb} maxLength={140} placeholder="what to bring, when it's best" />
         <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: anywhere }} onPress={() => setAnywhere(!anywhere)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 40 }}>
           <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: anywhere ? c.ink : c.line, backgroundColor: anywhere ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{anywhere ? <Icon name="check" size={13} color={c.bg} stroke={3} /> : null}</View>

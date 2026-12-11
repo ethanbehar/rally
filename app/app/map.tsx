@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 import { found as foundIn } from "@/lib/fold";
 import { CloseFriendChip } from "@/components/CloseFriend";
 import { lineFor } from "@/lib/duck";
@@ -604,7 +605,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
         <ScrollView scrollEnabled={full} onScroll={(e) => { scrollTop.current = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={16} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 14, paddingBottom: 40 + FOOT, gap: 12 }}>
           {!q.trim() && rec.recent.length ? (
             <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
-              {rec.recent.map((r) => <Pressable hitSlop={8} key={r} accessibilityLabel={`Search ${r}`} onPress={() => { setQ(r); snap(true); }} style={{ height: 28, paddingHorizontal: 11, borderRadius: rad.sm, backgroundColor: c.soft, justifyContent: "center" }}><T size={12.5} weight="bold" asis>{r}</T></Pressable>)}
+              {rec.recent.map((r) => <Pressable hitSlop={8} key={r} accessibilityLabel={`Search ${r}`} onPress={() => { setQ(r); snap(true); }} style={{ height: 28, paddingHorizontal: 11, borderRadius: rad.sm, ...pol(c, c.soft), justifyContent: "center" }}><T size={12.5} weight="bold" asis>{r}</T></Pressable>)}
               <Pressable accessibilityLabel="Clear recent searches" hitSlop={8} onPress={rec.clear} style={{ paddingHorizontal: 6 }}><T size={12} weight="bold" color={c.muted2}>clear</T></Pressable>
             </View>
           ) : null}
@@ -690,7 +691,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
                 return (
                   <Row gap={8}>
                     <T size={13} weight="bold" color={c.muted2} style={{ flex: 1 }}>{i + 1} of {here.length} tasks here</T>
-                    <Pressable accessibilityLabel="Previous task here" onPress={() => go(-1)} style={{ width: 36, height: 32, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="back" size={14} color={c.ink} /></Pressable>
+                    <Pressable accessibilityLabel="Previous task here" onPress={() => go(-1)} style={{ width: 36, height: 32, borderRadius: rad.sm, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="back" size={14} color={c.ink} /></Pressable>
                     <Pressable accessibilityLabel="Next task here" onPress={() => go(1)} style={{ height: 32, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: c.ink, flexDirection: "row", alignItems: "center", gap: 6 }}><T size={13} weight="bold" color={c.bg}>next</T><Icon name="chevron" size={12} color={c.bg} /></Pressable>
                   </Row>
                 );
@@ -716,7 +717,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
                 <Pressable key={e.id} onPress={() => openEvent(e)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: rad.xl, backgroundColor: pressed ? c.warm : c.card })}>
                   <View style={{ width: 54, height: 54, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.pink }}>{e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View>
                   <View style={{ flex: 1 }}><T size={15.5} weight="bold" asis lines={1}>{e.title}</T><T size={13} color={c.muted2} asis lines={2}>{short(e.starts_at)} · {e.location_name ?? "on campus"}{e.org?.name ? " · " + e.org.name : ""}</T></View>
-                  <Pressable accessibilityLabel="I'm going" onPress={async () => { if (going[e.id]) return; setGoing({ ...going, [e.id]: true }); try { await api.rsvp(e.id, "going"); firstDuck("going"); feed.refetch(); } catch (er) { setGoing((g) => ({ ...g, [e.id]: false })); toast(friendlyError(er)); } }} style={{ height: 40, paddingHorizontal: 14, borderRadius: rad.md, justifyContent: "center", backgroundColor: going[e.id] ? c.ink : c.soft }}><T size={13} weight="bold" color={going[e.id] ? c.bg : c.ink}>{going[e.id] ? "going" : "i'm going"}</T></Pressable>
+                  <Pressable accessibilityLabel="I'm going" onPress={async () => { if (going[e.id]) return; setGoing({ ...going, [e.id]: true }); try { await api.rsvp(e.id, "going"); firstDuck("going"); feed.refetch(); } catch (er) { setGoing((g) => ({ ...g, [e.id]: false })); toast(friendlyError(er)); } }} style={{ height: 40, paddingHorizontal: 14, borderRadius: rad.md, justifyContent: "center", ...pol(c, going[e.id] ? c.ink : c.soft)}}><T size={13} weight="bold" color={going[e.id] ? c.bg : c.ink}>{going[e.id] ? "going" : "i'm going"}</T></Pressable>
                 </Pressable>
               ))}
               {!today.length ? <T size={14} color={c.muted2}>nothing on the calendar today yet</T> : null}
@@ -760,7 +761,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
                     ))}
                     {shown.length > ROW_MAX ? (
                       <Pressable accessibilityLabel="See everyone who's out" onPress={() => { setAllOut(true); snap(true); }} style={{ width: 70, alignItems: "center", gap: 2 }}>
-                        <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><T size={16} weight="black">+{shown.length - ROW_MAX}</T></View>
+                        <View style={{ width: 64, height: 64, borderRadius: 32, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><T size={16} weight="black">+{shown.length - ROW_MAX}</T></View>
                         <T size={13} weight="bold" lines={1}>see all</T>
                       </Pressable>
                     ) : null}
@@ -796,7 +797,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
       <Sheet open={layerOpen} onClose={() => setLayerOpen(false)} title="on the map" sub="pick what shows up. your friends still see you either way.">
         {([["friends", "friends", "people", "where your friends are right now"], ["events", "events", "cal", "what's on today"], ["tasks", "tasks", "dollar", "paid help wanted nearby"], ["pins", "pins", "pin", "lost and found, free stuff, notes"]] as const).map(([k, name, icon, sub]) => (
           <Pressable key={k} accessibilityRole="switch" accessibilityState={{ checked: layers[k] }} onPress={() => flip(k)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
-            <View style={{ width: 36, height: 36, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={17} color={c.ink} /></View>
+            <View style={{ width: 36, height: 36, borderRadius: rad.sm, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={17} color={c.ink} /></View>
             <View style={{ flex: 1 }}><T size={15} weight="bold">{name}</T><T size={12.5} color={c.muted2}>{sub}</T></View>
             <View style={{ width: 46, height: 28, borderRadius: 14, padding: 3, backgroundColor: layers[k] ? c.ink : c.line, alignItems: layers[k] ? "flex-end" : "flex-start" }}><View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: fx.cream }} /></View>
           </Pressable>
@@ -835,8 +836,8 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
           const radio = (on: boolean) => <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: on ? 0 : 1.5, borderColor: c.grey1, backgroundColor: on ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{on ? <Icon name="check" size={12} color={c.bg} stroke={3} /> : null}</View>;
           const row = (key: string, icon: IconName, title: string, sub: string, on: boolean, go: () => void, last = false) => (
             <Pressable key={key} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={go}
-              style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 11, paddingHorizontal: 12, backgroundColor: pressed ? c.press : on ? c.soft : "transparent", borderBottomWidth: last ? 0 : 1, borderBottomColor: c.div })}>
-              <View style={{ width: 36, height: 36, borderRadius: rad.md, backgroundColor: on ? c.ink : c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={17} color={on ? c.bg : c.ink} /></View>
+              style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 11, paddingHorizontal: 12, ...pol(c, pressed ? c.press : on ? c.soft : "transparent"), borderBottomWidth: last ? 0 : 1, borderBottomColor: c.div })}>
+              <View style={{ width: 36, height: 36, borderRadius: rad.md, ...pol(c, on ? c.ink : c.soft), alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={17} color={on ? c.bg : c.ink} /></View>
               <View style={{ flex: 1 }}><T size={15} weight="bold">{title}</T><T size={12.5} color={c.muted2}>{sub}</T></View>
               {radio(on)}
             </Pressable>

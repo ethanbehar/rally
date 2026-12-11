@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { Pressable, ScrollView, View, useWindowDimensions } from "react-native";
@@ -53,7 +54,7 @@ function Organize() {
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ padding: 20, gap: 16, alignItems: "center", paddingBottom: 80 }}>
       <View style={{ width: "100%", maxWidth: 1240, gap: 16 }}>
         <Row>
-          <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace(`/org/${id}`))} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="back" size={18} color={c.ink} /></Pressable>
+          <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace(`/org/${id}`))} style={{ width: 40, height: 40, borderRadius: 20, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="back" size={18} color={c.ink} /></Pressable>
           <Avatar name={o.name} path={o.logo_path} id={o.id} size={48} square bg={o.color} />
           <View style={{ flex: 1 }}><Row gap={6}><T size={26} weight="display" asis>{o.name}</T>{o.kind === "official" ? <OfficialTag /> : null}</Row><T size={13} color={c.muted2}>organizer dashboard{o.status === "pending" ? " · in review" : ""}</T></View>
           <Button small icon="plus" label="new event" onPress={() => router.push("/compose?kind=event")} />
@@ -79,7 +80,7 @@ function Organize() {
           {panel("attendance", "check", ["all", `/org/manage/${id}`], past.length ? past.map((a) => (
             <Pressable key={a.event_id} onPress={() => router.push(`/event/${a.event_id}`)}>
               <Row><T size={14} weight="bold" asis lines={1} style={{ flex: 1 }}>{a.title}</T><T size={13} weight="black" color={c.muted2}>{a.checked_in} in · {a.going} going</T></Row>
-              <View style={{ height: 6, borderRadius: 3, backgroundColor: c.soft, marginTop: 4, overflow: "hidden" }}><View style={{ height: 6, width: `${a.going ? Math.min(100, (a.checked_in / a.going) * 100) : a.checked_in ? 100 : 0}%`, backgroundColor: c.money }} /></View>
+              <View style={{ height: 6, borderRadius: 3, ...pol(c, c.soft), marginTop: 4, overflow: "hidden" }}><View style={{ height: 6, width: `${a.going ? Math.min(100, (a.checked_in / a.going) * 100) : a.checked_in ? 100 : 0}%`, backgroundColor: c.money }} /></View>
             </Pressable>
           )) : none("open check-in at an event to take attendance"))}
           {panel("members", "social", ["manage", `/org/manage/${id}`], members.slice(0, 12).map((m) => (

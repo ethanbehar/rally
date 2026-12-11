@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -63,10 +64,10 @@ export default function ServiceScreen() {
       </Pressable>
       <T size={14} weight="black" color={c.money}>{price(s.price_cents)}{s.duration_min ? ` · ${s.duration_min} min` : ""}{s.location_name ? " · " : ""}<T size={14} color={c.muted2} asis>{s.location_name ?? ""}</T></T>
       {(sx.tags ?? []).length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{(sx.tags as string[]).map((t) => <View key={t} style={{ paddingHorizontal: 10, height: 26, borderRadius: rad.sm, backgroundColor: c.soft, justifyContent: "center" }}><T size={12.5} weight="bold" asis>{t}</T></View>)}</View> : null}
-      {(sx.photo_paths ?? []).length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>{(sx.photo_paths as string[]).map((ph) => <Pressable key={ph} accessibilityLabel={mine ? "Remove photo" : "Photo"} onLongPress={() => mine && run(() => api.updateServiceDetails(s.id, { photo_paths: (sx.photo_paths as string[]).filter((x) => x !== ph) }), "photo removed")}><Image source={{ uri: publicUrl("media", ph)! }} style={{ width: 140, height: 140, borderRadius: rad.lg, backgroundColor: c.soft }} contentFit="cover" /></Pressable>)}</ScrollView> : null}
+      {(sx.photo_paths ?? []).length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>{(sx.photo_paths as string[]).map((ph) => <Pressable key={ph} accessibilityLabel={mine ? "Remove photo" : "Photo"} onLongPress={() => mine && run(() => api.updateServiceDetails(s.id, { photo_paths: (sx.photo_paths as string[]).filter((x) => x !== ph) }), "photo removed")}><Image source={{ uri: publicUrl("media", ph)! }} style={{ width: 140, height: 140, borderRadius: rad.lg, ...pol(c, c.soft)}} contentFit="cover" /></Pressable>)}</ScrollView> : null}
       {sx.link ? <Button small kind="soft" label="see more of their work" onPress={() => Linking.openURL(sx.link).catch(() => {})} /> : null}
       {mine ? (
-        <View style={{ gap: 8, padding: 12, borderRadius: rad.lg, backgroundColor: c.soft }}>
+        <View style={{ gap: 8, padding: 12, borderRadius: rad.lg, ...pol(c, c.soft)}}>
           <T size={13} weight="black" color={c.muted2}>your page</T>
           <Field value={tagText} onChangeText={setTagText} maxLength={90} autoCapitalize="none" placeholder="tags, separated by commas · e.g. calc, physics" />
           <Field value={linkText} onChangeText={setLinkText} maxLength={200} autoCapitalize="none" placeholder="a link to your work · optional" />
@@ -127,7 +128,7 @@ export default function ServiceScreen() {
       <Sheet open={addOpen} onClose={() => setAddOpen(false)} title="add times" sub="tap an hour to open it · tap again on the page to remove">
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
           {days.map(([label], i) => (
-            <Pressable key={label} onPress={() => setDay(i)} style={{ minHeight: 36, paddingHorizontal: 12, borderRadius: rad.lg, justifyContent: "center", backgroundColor: day === i ? c.ink : c.soft }}>
+            <Pressable key={label} onPress={() => setDay(i)} style={{ minHeight: 36, paddingHorizontal: 12, borderRadius: rad.lg, justifyContent: "center", ...pol(c, day === i ? c.ink : c.soft)}}>
               <T size={13} weight="black" color={day === i ? c.bg : c.ink}>{label}</T>
             </Pressable>
           ))}

@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // One thing to do ("skiing"): what people posted doing it, the places around here where you can, who's done it,
 // and challenges that count it. "I did this" posts a photo (at a place, or anywhere for things that need none).
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -71,7 +72,7 @@ export default function ThingScreen() {
             const pic = publicUrl("media", p.cover?.path ?? p.image_path);
             return (
               <Pressable key={p.id} accessibilityHint="Opens directions" onPress={() => p.lat != null && p.lng != null ? Linking.openURL(Platform.OS === "ios" ? `https://maps.apple.com/?daddr=${p.lat},${p.lng}&q=${encodeURIComponent(p.name)}` : `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`).catch(() => {}) : toast(`${p.name}${p.area ? ` · ${p.area}` : ""}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 8, borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
-                <View style={{ width: 64, height: 64, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.soft }}>{pic ? <Image source={{ uri: pic }} style={{ width: 64, height: 64 }} contentFit="cover" /> : null}</View>
+                <View style={{ width: 64, height: 64, borderRadius: rad.md, overflow: "hidden", ...pol(c, c.soft)}}>{pic ? <Image source={{ uri: pic }} style={{ width: 64, height: 64 }} contentFit="cover" /> : null}</View>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <T size={15} weight="black" asis lines={1}>{p.name}</T>
                   <T size={12.5} color={c.muted2} asis lines={1}>{[p.area, p.went ? `${p.went} went` : null, p.when_text].filter(Boolean).join(" · ")}</T>
@@ -88,7 +89,7 @@ export default function ThingScreen() {
       {t.photos.length ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4 }}>
           {t.photos.map((ph) => (
-            <Pressable key={ph.id} onPress={() => router.push(`/u/${ph.by.id}` as never)} style={{ width: tile, height: tile * 1.25, borderRadius: rad.sm, overflow: "hidden", backgroundColor: c.soft }}>
+            <Pressable key={ph.id} onPress={() => router.push(`/u/${ph.by.id}` as never)} style={{ width: tile, height: tile * 1.25, borderRadius: rad.sm, overflow: "hidden", ...pol(c, c.soft)}}>
               <Image source={{ uri: publicUrl("media", ph.image_path)! }} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={150} />
               <LinearGradient colors={["rgba(20,14,10,0)", "rgba(20,14,10,0.6)"]} locations={[0.6, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
               <View style={{ position: "absolute", left: 6, right: 6, bottom: 5 }}>
@@ -127,15 +128,15 @@ function DidIt({ t, onClose, onDone }: { t: api.ThingPage; onClose: () => void; 
     <Sheet open onClose={onClose} title={`you did ${t.name}`}>
       <View style={{ gap: 12 }}>
         <Pressable accessibilityLabel="Add a photo" onPress={async () => { const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.85 }); if (!r.canceled) setPhoto(r.assets[0].uri); }}
-          style={{ height: 170, borderRadius: rad.lg, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: c.soft }}>
+          style={{ height: 170, borderRadius: rad.lg, overflow: "hidden", alignItems: "center", justifyContent: "center", ...pol(c, c.soft)}}>
           {photo ? <Image source={{ uri: photo }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : <><Icon name="camera" size={22} color={c.muted2} /><T size={14} weight="bold" color={c.muted2}>add a photo</T></>}
         </Pressable>
         {t.places.length ? (
           <View style={{ gap: 6 }}>
             <T size={13} weight="bold" color={c.muted2}>where</T>
             <Row gap={6} style={{ flexWrap: "wrap" }}>
-              {t.places.slice(0, 6).map((p) => <Pressable key={p.id} onPress={() => setPlace(p.id)} style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, justifyContent: "center", backgroundColor: place === p.id ? c.ink : c.soft }}><T size={13} weight="bold" color={place === p.id ? c.bg : c.ink} asis>{p.name}</T></Pressable>)}
-              <Pressable onPress={() => setPlace(null)} style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, justifyContent: "center", backgroundColor: !place ? c.ink : c.soft }}><T size={13} weight="bold" color={!place ? c.bg : c.ink}>somewhere else</T></Pressable>
+              {t.places.slice(0, 6).map((p) => <Pressable key={p.id} onPress={() => setPlace(p.id)} style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, justifyContent: "center", ...pol(c, place === p.id ? c.ink : c.soft)}}><T size={13} weight="bold" color={place === p.id ? c.bg : c.ink} asis>{p.name}</T></Pressable>)}
+              <Pressable onPress={() => setPlace(null)} style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, justifyContent: "center", ...pol(c, !place ? c.ink : c.soft)}}><T size={13} weight="bold" color={!place ? c.bg : c.ink}>somewhere else</T></Pressable>
             </Row>
           </View>
         ) : null}

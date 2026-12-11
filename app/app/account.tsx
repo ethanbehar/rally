@@ -1,7 +1,7 @@
 // Everything about you in one place, split by who can see it: what's on your profile, and what stays with you
 // (or your school). Replaces the old "edit profile" popup, the separate name popup and the where-you-live page.
 import { BANNER_SCENES, ProfileBanner, bannerSource } from "@/components/ProfileBanner";
-import { polished } from "@/lib/frost";
+import { polished, pol } from "@/lib/frost";
 import { GOOSE_SCENES } from "@/components/ui";
 import { RidePicker } from "@/components/RidePicker";
 import { Image } from "expo-image";
@@ -150,7 +150,7 @@ export default function Account() {
           {/* save sits here all the time, in the dots' old spot: beige and greyed out until there's something to save */}
           {(() => { const can = dirty && !busy && !igBad && !liBad && !mailBad && !songBad; return (
             <Pressable accessibilityRole="button" accessibilityLabel="Save" accessibilityState={{ disabled: !can }} disabled={!can} onPress={saveAll}
-              style={({ pressed }) => ({ height: 34, paddingHorizontal: 16, borderRadius: rad.md, justifyContent: "center", flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: can ? (pressed ? fx.inkDeep : c.ink) : c.soft })}>
+              style={({ pressed }) => ({ height: 34, paddingHorizontal: 16, borderRadius: rad.md, justifyContent: "center", flexDirection: "row", alignItems: "center", gap: 5, ...pol(c, can ? (pressed ? fx.inkDeep : c.ink) : c.soft)})}>
               {!dirty && savedAt ? <Icon name="check" size={12} color={c.muted2} stroke={2.6} /> : null}
               <T size={13.5} weight="bold" color={can ? c.bg : c.muted2}>{busy ? "saving…" : !dirty && savedAt ? "saved" : "save"}</T>
             </Pressable>
@@ -159,7 +159,7 @@ export default function Account() {
       }>
       {/* the banner with your photo on it, the way it looks on your profile. each has its own camera */}
       <View>
-        <Pressable accessibilityLabel="Change your banner" onPress={() => setBannerOpen(true)} style={{ height: 132, overflow: "hidden", backgroundColor: c.soft }}>
+        <Pressable accessibilityLabel="Change your banner" onPress={() => setBannerOpen(true)} style={{ height: 132, overflow: "hidden", ...pol(c, c.soft)}}>
           <ProfileBanner path={p.banner_path} name={p.full_name} />
           <View style={{ position: "absolute", right: 10, bottom: 10, height: 30, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: "rgba(30,20,15,0.55)", flexDirection: "row", alignItems: "center", gap: 6 }}>
             <Icon name="camera" size={13} color={fx.cream} /><T size={12} weight="bold" color={fx.cream}>{photoBusy === "banner" ? "saving…" : "banner"}</T>
@@ -200,7 +200,7 @@ export default function Account() {
               </Row>
             </>
           ) : (
-            <Pressable accessibilityLabel="Change your name" disabled={daysLeft > 0} onPress={() => setNameOpen(true)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingHorizontal: 14, borderRadius: rad.md, backgroundColor: c.soft }}>
+            <Pressable accessibilityLabel="Change your name" disabled={daysLeft > 0} onPress={() => setNameOpen(true)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingHorizontal: 14, borderRadius: rad.md, ...pol(c, c.soft)}}>
               <Icon name="lock" size={14} color={c.muted2} />
               <T size={16} weight="semi" asis style={{ flex: 1 }}>{p.full_name}</T>
               <T size={12.5} weight="bold" color={c.muted2}>{daysLeft > 0 ? `locked ${daysLeft}d` : "change"}</T>
@@ -326,7 +326,7 @@ export default function Account() {
           <T size={13} weight="bold" color={c.muted2}>where you live</T>
           {!homeOpen ? (
             <Pressable onPress={() => { if (locked) { toast(`you can switch once a month · next on ${locked}`); return; } setHomeOpen(true); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 12, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.line, backgroundColor: pressed ? c.press : c.card })}>
-              <View style={{ width: 34, height: 34, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={mine?.kind === "off" ? "pin" : "home"} size={16} color={mine ? c.ink : c.muted2} /></View>
+              <View style={{ width: 34, height: 34, borderRadius: rad.sm, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name={mine?.kind === "off" ? "pin" : "home"} size={16} color={mine ? c.ink : c.muted2} /></View>
               <View style={{ flex: 1 }}>
                 <T size={15} weight="bold" asis lines={1} color={mine ? c.ink : c.muted2}>{mine ? (mine.kind === "off" ? (mine.area ?? "off campus") : mine.name) : "add your hall or area"}</T>
                 {mine ? <T size={12} color={c.muted2}>{mine.kind === "off" ? "off campus" : "on campus"}</T> : null}
@@ -341,7 +341,7 @@ export default function Account() {
         <View style={{ height: 1, backgroundColor: c.div }} />
         {/* the verified check */}
         <Pressable onPress={() => router.push("/verify")} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-          <View style={{ width: 38, height: 38, borderRadius: rad.md, backgroundColor: p.verified ? c.blue : c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="check" size={17} color={c.ink} stroke={2.6} /></View>
+          <View style={{ width: 38, height: 38, borderRadius: rad.md, ...pol(c, p.verified ? c.blue : c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="check" size={17} color={c.ink} stroke={2.6} /></View>
           <View style={{ flex: 1 }}><T size={15} weight="bold">{p.verified ? "you're verified" : "get the verified check"}</T>{p.verified ? null : <T size={12.5} color={c.muted2}>your id and a selfie, about 30 seconds. needed to cash out.</T>}</View>
           <Icon name="chevron" size={13} color={c.muted} />
         </Pressable>
@@ -435,7 +435,7 @@ function AlbumPick({ value, mine, bad, onPick, onMine }: { value: string; mine: 
       {bad ? <T size={12} color={c.danger}>that's not an album link. paste an album from spotify, apple music, youtube music or soundcloud</T> : null}
       {!paste ? (res.data ?? []).slice(0, 6).map((a) => (
         <Pressable key={a.url} onPress={() => onPick(a.url)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 6, borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent" })}>
-          {a.art ? <Image source={{ uri: a.art }} style={{ width: 44, height: 44, borderRadius: 6 }} contentFit="cover" /> : <View style={{ width: 44, height: 44, borderRadius: 6, backgroundColor: c.soft }} />}
+          {a.art ? <Image source={{ uri: a.art }} style={{ width: 44, height: 44, borderRadius: 6 }} contentFit="cover" /> : <View style={{ width: 44, height: 44, borderRadius: 6, ...pol(c, c.soft)}} />}
           <View style={{ flex: 1 }}><T size={14} weight="bold" asis lines={1}>{a.title}</T><T size={12.5} color={c.muted2} asis lines={1}>{a.artist}{a.year ? ` · ${a.year}` : ""}</T></View>
         </Pressable>
       )) : null}

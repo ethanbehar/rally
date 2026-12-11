@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // Housing's roommates tab: a group that needs one more, people forming a group to go find a place, and someone on
 // their own looking to join one. Every post says when, about what rent, and how you live; replies go to a DM.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -53,7 +54,7 @@ export function RoommatesTab() {
       </Pressable>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 6 }}>
         {([["all", `all${all.length ? ` · ${all.length}` : ""}`], ...KINDS.map((k) => [k.k, k.label])] as ["all" | api.RoommateKind, string][]).map(([k, label]) => (
-          <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: filter === k }} onPress={() => setFilter(k)} style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, justifyContent: "center", backgroundColor: filter === k ? c.ink : c.soft }}>
+          <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: filter === k }} onPress={() => setFilter(k)} style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, justifyContent: "center", ...pol(c, filter === k ? c.ink : c.soft)}}>
             <T size={13} weight="bold" color={filter === k ? c.bg : c.ink}>{label}</T>
           </Pressable>
         ))}
@@ -66,7 +67,7 @@ export function RoommatesTab() {
           <View key={r.id} style={{ borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
             {/* the place, when there is one, as the picture across the top */}
             {r.place ? (
-              <Pressable onPress={() => router.push(`/housing/place/${r.place!.id}` as never)} style={{ height: 110, backgroundColor: c.soft }}>
+              <Pressable onPress={() => router.push(`/housing/place/${r.place!.id}` as never)} style={{ height: 110, ...pol(c, c.soft)}}>
                 {publicUrl("media", r.place.photo) ? <Image source={{ uri: publicUrl("media", r.place.photo)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} /> : <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><Icon name="home" size={28} color={c.muted2} /></View>}
                 <View style={{ position: "absolute", left: 10, bottom: 10, flexDirection: "row", alignItems: "center", gap: 6, height: 28, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: "rgba(255,253,246,0.94)" }}>
                   <Icon name="pin" size={12} color={c.ink} /><T size={12.5} weight="black" asis lines={1}>{r.place.name}</T>{r.place.stars != null ? <T size={12.5} weight="black" color={c.butterInk}>★ {Number(r.place.stars).toFixed(1)}</T> : null}
@@ -91,7 +92,7 @@ export function RoommatesTab() {
               {r.mine ? <Button kind="soft" icon="check" label="found someone · close it" onPress={() => close(r, false)} />
                 : <Row gap={8}>
                     <View style={{ flex: 1 }}><Button icon="dm" label={`message ${r.by.full_name.split(" ")[0]}`} onPress={() => message(r)} /></View>
-                    {canMod ? <Pressable accessibilityLabel="Take down, mods only" onPress={() => close(r, true)} style={{ height: 44, paddingHorizontal: 10, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: c.soft }}><Icon name="trash" size={14} color={c.ink} /><ModOnly /></Pressable> : null}
+                    {canMod ? <Pressable accessibilityLabel="Take down, mods only" onPress={() => close(r, true)} style={{ height: 44, paddingHorizontal: 10, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 6, ...pol(c, c.soft)}}><Icon name="trash" size={14} color={c.ink} /><ModOnly /></Pressable> : null}
                   </Row>}
             </View>
           </View>
@@ -141,9 +142,9 @@ function PostSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
         {f.kind !== "looking" ? (
           <Row gap={10}>
             <T size={14} weight="bold" style={{ flex: 1 }}>{f.kind === "need" ? "rooms to fill" : "people you need"}</T>
-            <Pressable accessibilityLabel="Fewer" onPress={() => setF({ ...f, spots: Math.max(1, f.spots - 1) })} style={{ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: c.soft }}><T size={18} weight="black">–</T></Pressable>
+            <Pressable accessibilityLabel="Fewer" onPress={() => setF({ ...f, spots: Math.max(1, f.spots - 1) })} style={{ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", ...pol(c, c.soft)}}><T size={18} weight="black">–</T></Pressable>
             <T size={18} weight="display" style={{ width: 24, textAlign: "center" }}>{f.spots}</T>
-            <Pressable accessibilityLabel="More" onPress={() => setF({ ...f, spots: Math.min(6, f.spots + 1) })} style={{ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: c.soft }}><Icon name="plus" size={14} color={c.ink} stroke={2.6} /></Pressable>
+            <Pressable accessibilityLabel="More" onPress={() => setF({ ...f, spots: Math.min(6, f.spots + 1) })} style={{ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", ...pol(c, c.soft)}}><Icon name="plus" size={14} color={c.ink} stroke={2.6} /></Pressable>
           </Row>
         ) : null}
         <View style={{ gap: 6 }}>

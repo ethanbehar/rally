@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 import { PlanSheet, usePlans } from "@/components/Plans";
 import { DuckSays } from "@/components/DuckSays";
 import { useSpaceMods } from "@/components/SpaceMods";
@@ -173,7 +174,7 @@ export default function Chat() {
           </View>
         }
         top={<>{aboutCard}{(t as any).fades_at ? (
-          <Pressable accessibilityRole="button" onPress={async () => { try { await api.chatKeep(t.id); th.refetch(); qc.invalidateQueries({ queryKey: ["threads"] }); toast("kept · it's a regular group chat now"); } catch (e) { toast(friendlyError(e)); } }} style={{ marginHorizontal: 12, marginTop: 6, flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 8, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: c.soft }}>
+          <Pressable accessibilityRole="button" onPress={async () => { try { await api.chatKeep(t.id); th.refetch(); qc.invalidateQueries({ queryKey: ["threads"] }); toast("kept · it's a regular group chat now"); } catch (e) { toast(friendlyError(e)); } }} style={{ marginHorizontal: 12, marginTop: 6, flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 8, paddingHorizontal: 12, borderRadius: rad.md, ...pol(c, c.soft)}}>
             <Icon name="clock" size={13} color={c.muted2} />
             <T size={12.5} color={c.muted2} style={{ flex: 1 }} asis>this plan's chat leaves your messages {new Date((t as any).fades_at) < new Date() ? "now" : new Date((t as any).fades_at).toLocaleDateString("en-US", { weekday: "long" }).toLowerCase()}, unless you keep talking</T>
             <T size={12.5} weight="bold" color={c.roseInk}>keep it</T>
@@ -211,7 +212,7 @@ export default function Chat() {
               {siblings.map((x) => {
                 const on = x.id === t.id;
                 return (
-                  <Pressable key={x.id} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { setSw(false); if (!on) router.replace(`/chat/${x.id}` as never); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 46, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: on ? c.soft : pressed ? c.press : "transparent" })}>
+                  <Pressable key={x.id} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { setSw(false); if (!on) router.replace(`/chat/${x.id}` as never); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 46, paddingHorizontal: 12, borderRadius: rad.md, ...pol(c, on ? c.soft : pressed ? c.press : "transparent")})}>
                     {(x as any).officers_only ? <Icon name="lock" size={15} color={c.muted} /> : (x as any).forum ? <Icon name="chat" size={15} color={c.muted} /> : <T size={18} color={c.muted} style={{ width: 16, textAlign: "center", marginTop: -1 }}>#</T>}
                     <T size={15.5} weight={x.unread && !on ? "black" : "semi"} asis lines={1} style={{ flex: 1 }}>{x.name ?? "general"}</T>
                     {x.unread && !on ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.alert }} /> : null}

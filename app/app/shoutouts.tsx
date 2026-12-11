@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // Shoutouts: a public thank-you to someone on campus, a dining hall worker, a TA, whoever helped you move.
 import { PhotoHero } from "@/components/PhotoHero";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -45,7 +46,7 @@ export default function Shoutouts() {
             <T size={12.5} color={c.muted2} asis style={{ flex: 1 }}>from {s.mine ? "you" : s.from_name} · {ago(s.created_at)}</T>
             {!s.mine && mod ? <ModOnly label="mods" /> : null}
             {s.mine || mod ? <T size={12.5} weight="bold" color={c.muted2} onPress={() => Alert.alert("remove this shoutout?", undefined, [{ text: "keep it", style: "cancel" }, { text: "remove", style: "destructive", onPress: async () => { try { await api.shoutoutRemove(s.id); q.refetch(); toast("removed"); } catch (e) { toast(friendlyError(e)); } } }])}>remove</T> : <T size={12.5} weight="bold" color={c.muted2} onPress={() => setRep({ id: s.id, name: s.from_name })}>report</T>}
-            <Pressable accessibilityLabel={s.hearted ? "Take back your heart" : "Heart this"} hitSlop={8} onPress={() => heart(s)} style={{ flexDirection: "row", alignItems: "center", gap: 4, height: 30, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: s.hearted ? c.pinkTint : c.soft }}>
+            <Pressable accessibilityLabel={s.hearted ? "Take back your heart" : "Heart this"} hitSlop={8} onPress={() => heart(s)} style={{ flexDirection: "row", alignItems: "center", gap: 4, height: 30, paddingHorizontal: 10, borderRadius: rad.sm, ...pol(c, s.hearted ? c.pinkTint : c.soft)}}>
               <Icon name="heart" size={13} color={s.hearted ? c.alert : c.ink} solid={s.hearted} /><T size={12.5} weight="bold">{s.hearts}</T>
             </Pressable>
           </Row>

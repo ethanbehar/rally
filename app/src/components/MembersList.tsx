@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // Who's in an org or a space, the same everywhere it's shown.
 //   · not a member: the friends of yours who are in it, and how many others there are
 //   · a member: everyone, friends first, officers named. a big list shows the first thirty and a search box
@@ -48,7 +49,7 @@ export function MembersList({ members, isMember, isOfficer, onGo, word = "member
         <T size={15} weight="bold" asis lines={1} style={{ flex: 1 }}>{m.user.full_name}</T>
         {tag ? <T size={12} weight="bold" color={c.muted2}>{tag}</T> : null}
         {addable ? (
-          <Pressable accessibilityLabel={`Add ${m.user.full_name}`} disabled={asked[m.user.id]} hitSlop={6} onPress={() => add(m.user.id)} style={{ height: 30, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: asked[m.user.id] ? c.soft : c.ink, justifyContent: "center" }}>
+          <Pressable accessibilityLabel={`Add ${m.user.full_name}`} disabled={asked[m.user.id]} hitSlop={6} onPress={() => add(m.user.id)} style={{ height: 30, paddingHorizontal: 12, borderRadius: rad.sm, ...pol(c, asked[m.user.id] ? c.soft : c.ink), justifyContent: "center" }}>
             <T size={12.5} weight="bold" color={asked[m.user.id] ? c.muted2 : c.bg}>{asked[m.user.id] ? "sent" : "add"}</T>
           </Pressable>
         ) : null}

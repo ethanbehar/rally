@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { trackItem } from "@/lib/signals";
@@ -32,7 +33,7 @@ export default function PostScreen() {
           <T size={13} weight="black" color={c.muted2}>all {photos.length} photos</T>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4 }}>
             {photos.map((ph, i) => (
-              <Pressable key={ph} accessibilityLabel={`Photo ${i + 1}`} onPress={() => setAt(i)} style={{ width: "32.4%", aspectRatio: 1, borderRadius: rad.sm, overflow: "hidden", backgroundColor: c.soft }}>
+              <Pressable key={ph} accessibilityLabel={`Photo ${i + 1}`} onPress={() => setAt(i)} style={{ width: "32.4%", aspectRatio: 1, borderRadius: rad.sm, overflow: "hidden", ...pol(c, c.soft)}}>
                 <Image source={{ uri: publicUrl("media", ph)! }} style={{ flex: 1 }} contentFit="cover" />
               </Pressable>
             ))}

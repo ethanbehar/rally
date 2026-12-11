@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -89,7 +90,7 @@ export default function Town() {
                   <T size={12.5} color={c.muted2} asis lines={1}>{[p.area, p.blurb].filter(Boolean).join(" · ")}</T>
                   {proof(p) ? <T size={12} weight="bold" color={c.roseInk} asis lines={1}>{proof(p)}{p.recs ? ` · on ${p.recs} ${p.recs === 1 ? "profile" : "profiles"}` : ""}</T> : null}
                 </View>
-                <Pressable accessibilityLabel={p.liked ? "Take back thumbs up" : "Thumbs up"} accessibilityState={{ selected: p.liked }} hitSlop={6} onPress={() => thumb(p)} style={({ pressed }) => ({ height: 36, minWidth: 52, paddingHorizontal: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, backgroundColor: p.liked ? c.pink : pressed ? c.press : c.soft })}>
+                <Pressable accessibilityLabel={p.liked ? "Take back thumbs up" : "Thumbs up"} accessibilityState={{ selected: p.liked }} hitSlop={6} onPress={() => thumb(p)} style={({ pressed }) => ({ height: 36, minWidth: 52, paddingHorizontal: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, ...pol(c, p.liked ? c.pink : pressed ? c.press : c.soft)})}>
                   <Icon name="thumb" size={15} color={p.liked ? c.roseInk : c.ink} fill={p.liked ? c.roseInk : undefined} />{p.likes ? <T size={13} weight="bold" color={p.liked ? c.roseInk : c.ink}>{p.likes}</T> : null}
                 </Pressable>
               </Row>
@@ -114,7 +115,7 @@ export default function Town() {
       <Row style={{ justifyContent: "space-between", marginTop: 4 }}><T size={13} weight="black" color={c.muted2}>visits</T><Pressable hitSlop={10} onPress={() => setAdd(true)}><Row gap={5}><Icon name="camera" size={14} color={c.ink} /><T size={13} weight="bold">post a visit</T></Row></Pressable></Row>
       {q.isLoading ? <Loading /> : !rows.length ? shown.length ? <T size={13} color={c.muted2}>no visits here yet. been somewhere good? post it.</T> : <Empty title={savedOnly ? "nothing here yet" : "no visits yet"} sub="been somewhere good? post it so the next student finds it" /> : rows.map((v) => (
         <View key={v.id} style={{ borderRadius: rad.xl, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
-          {v.image_path ? <Image source={{ uri: publicUrl("media", v.image_path)! }} style={{ height: 190, backgroundColor: c.soft }} contentFit="cover" /> : null}
+          {v.image_path ? <Image source={{ uri: publicUrl("media", v.image_path)! }} style={{ height: 190, ...pol(c, c.soft)}} contentFit="cover" /> : null}
           <View style={{ padding: 12, gap: 6 }}>
             <Row>
               <View style={{ flex: 1 }}><T size={17} weight="display" asis>{v.place}</T><T size={12} weight="bold" color={c.roseInk}>{CATS.find((x) => x[0] === v.category)?.[1] ?? v.category}</T></View>
@@ -130,7 +131,7 @@ export default function Town() {
         </View>
       ))}
       <Sheet open={add} onClose={() => setAdd(false)} title="post a visit">
-        <Pressable accessibilityLabel="Photo" onPress={async () => { const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.85 }); if (!r.canceled) setPhoto(r.assets[0].uri); }} style={{ height: 130, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.soft, alignItems: "center", justifyContent: "center", borderWidth: photo ? 0 : 1.5, borderStyle: "dashed", borderColor: c.line }}>
+        <Pressable accessibilityLabel="Photo" onPress={async () => { const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.85 }); if (!r.canceled) setPhoto(r.assets[0].uri); }} style={{ height: 130, borderRadius: rad.lg, overflow: "hidden", ...pol(c, c.soft), alignItems: "center", justifyContent: "center", borderWidth: photo ? 0 : 1.5, borderStyle: "dashed", borderColor: c.line }}>
           {photo ? <Image source={{ uri: photo }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : <><Icon name="camera" size={22} color={c.muted2} /><T size={13} color={c.muted2}>add a photo · optional</T></>}
         </Pressable>
         <Field value={f.place} onChangeText={(v) => setF({ ...f, place: v })} placeholder="where? · e.g. Dinosaur Bar-B-Que" maxLength={60} autoCapitalize="words" />

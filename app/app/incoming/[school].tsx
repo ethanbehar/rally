@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 import * as ImagePicker from "expo-image-picker";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
@@ -31,7 +32,7 @@ export default function JoinIncoming() {
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ alignItems: "center", padding: 20, paddingTop: 56, paddingBottom: 80 }} keyboardShouldPersistTaps="handled">
       <View style={{ width: "100%", maxWidth: 520, gap: 14 }}>
-        <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace(`/visit/${school}`))} style={{ width: 40, height: 40, borderRadius: rad.md, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="back" size={17} color={c.ink} /></Pressable>
+        <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace(`/visit/${school}`))} style={{ width: 40, height: 40, borderRadius: rad.md, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="back" size={17} color={c.ink} /></Pressable>
         {done ? (
           <>
             <T size={32} weight="display">you're on the list</T>

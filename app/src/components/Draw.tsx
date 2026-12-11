@@ -1,7 +1,7 @@
 // Drawing with a finger, and showing a drawing. A drawing is its strokes (colour, width, points on a 0–1000
 // square), so it's small, sharp at any size, and the same component draws it on a phone and in a browser.
 import { useRef, useState } from "react";
-import { polished } from "@/lib/frost";
+import { polished, pol } from "@/lib/frost";
 import { Platform, Pressable, View, type GestureResponderEvent } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import { Icon, type IconName } from "@/components/Icon";
@@ -136,7 +136,7 @@ export function RidePick({ value, onChange, me }: { value: string; onChange: (v:
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "center" }}>
         {RIDES.map((r) => (
           <Pressable key={r} accessibilityLabel={RIDE_LABEL[r]} accessibilityState={{ selected: cur.ride === r }} onPress={() => set(r, cur.who)}
-            style={({ pressed }) => ({ width: 96, paddingVertical: 6, borderRadius: rad.md, alignItems: "center", gap: 2, backgroundColor: cur.ride === r ? c.soft : pressed ? c.press : "transparent", borderWidth: 1.5, borderColor: cur.ride === r ? c.ink : "transparent" })}>
+            style={({ pressed }) => ({ width: 96, paddingVertical: 6, borderRadius: rad.md, alignItems: "center", gap: 2, ...pol(c, cur.ride === r ? c.soft : pressed ? c.press : "transparent"), borderWidth: 1.5, borderColor: cur.ride === r ? c.ink : "transparent" })}>
             <GooseRide ride={r} height={40} play={false} />
             <T size={12} weight={cur.ride === r ? "bold" : "body"} color={cur.ride === r ? c.ink : c.muted2}>{RIDE_LABEL[r]}</T>
           </Pressable>

@@ -1,7 +1,7 @@
 // The posting menu: a card that rises from the + button with four tabs (event, task, plan, post).
 // Built to the prototype's composer row for row; see src/components/compose for the pieces.
 import { usePlanForm } from "@/components/Plans";
-import { polished } from "@/lib/frost";
+import { polished, pol } from "@/lib/frost";
 import { SuggestSheet } from "@/components/SuggestSheet";
 import { rulesOk } from "@/components/RulesCheck";
 import { announcePosted } from "@/lib/posted";
@@ -123,7 +123,7 @@ export default function Compose() {
       {bar.note ? <T size={12} weight="body" color={c.muted2} asis center style={{ marginBottom: -4 }}>{bar.note}</T> : null}
       <View style={{ flexDirection: "row", gap: 8 }}>
         <Pressable accessibilityLabel={`Drafts${drafts.length ? `, ${drafts.length}` : ""}`} onPress={() => setShowDrafts(!showDrafts)}
-          style={{ width: 52, height: 52, borderRadius: rad.lg, backgroundColor: showDrafts ? c.soft : c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}>
+          style={{ width: 52, height: 52, borderRadius: rad.lg, ...pol(c, showDrafts ? c.soft : c.card), borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}>
           <Icon name="folder" size={19} color={c.muted2} />
           {drafts.length ? <View style={{ position: "absolute", top: 5, right: 6, minWidth: 16, height: 16, paddingHorizontal: 4, borderRadius: 8, backgroundColor: c.alert, alignItems: "center", justifyContent: "center" }}><T size={10} weight="semi" color={fx.white} style={{ lineHeight: 12 }}>{drafts.length}</T></View> : null}
         </Pressable>
@@ -196,7 +196,7 @@ function DraftList({ drafts, kind, onBack, onPick, onDelete }: { drafts: Draft[]
   const c = useColors();
   return (
     <>
-      <Pressable onPress={onBack} style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, height: 40, paddingLeft: 10, paddingRight: 14, borderRadius: rad.md, backgroundColor: c.soft }}>
+      <Pressable onPress={onBack} style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, height: 40, paddingLeft: 10, paddingRight: 14, borderRadius: rad.md, ...pol(c, c.soft)}}>
         <Icon name="back" size={14} color={c.ink} /><T size={14} weight="semi">back to your post</T>
       </Pressable>
       {!drafts.length ? <T size={13.5} color={c.muted2} center style={{ paddingVertical: 24 }}>no drafts · closing a post you started keeps it here</T> : null}
@@ -708,7 +708,7 @@ function EventForm({ frame, report, restore }: FormProps) {
               const on = hl.includes(h);
               return (
                 <Pressable key={h} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => (on ? setHl(hl.filter((x) => x !== h)) : hl.length < 3 ? setHl([...hl, h]) : toast("three is plenty · take one off first"))}
-                  style={{ height: 30, paddingLeft: 7, paddingRight: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1.5, borderColor: c.edge, backgroundColor: on ? c.soft : "transparent" }}>
+                  style={{ height: 30, paddingLeft: 7, paddingRight: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1.5, borderColor: c.edge, ...pol(c, on ? c.soft : "transparent")}}>
                   <Tick on={on} />
                   <T size={13} weight="semi" color={on ? c.ink : c.muted2}>{h}</T>
                 </Pressable>
@@ -884,7 +884,7 @@ function EventForm({ frame, report, restore }: FormProps) {
               {hostOrg ? (
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
                   <Pressable onPress={() => setInvMembers(!invMembers)} style={{ minHeight: 34, paddingLeft: 4, paddingRight: 12, borderRadius: 999, borderWidth: 1.5, borderColor: invMembers ? c.rose : c.line, backgroundColor: invMembers ? c.pink : "transparent", flexDirection: "row", alignItems: "center", gap: 6 }}>
-                    <View style={{ width: 26, height: 26, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><T size={9} weight="semi">ALL</T></View>
+                    <View style={{ width: 26, height: 26, borderRadius: rad.sm, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><T size={9} weight="semi">ALL</T></View>
                     <T size={12} weight="semi" asis>all members of {hostOrg.name}</T>
                   </Pressable>
                 </View>
@@ -1012,7 +1012,7 @@ function EventForm({ frame, report, restore }: FormProps) {
                 <View key={id} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}>
                   <Avatar name={o.name} path={o.logo_path} id={o.id} size={32} square bg={o.color} />
                   <T size={14} weight="body" asis lines={1} style={{ flex: 1 }}>{o.name}</T>
-                  <Pressable accessibilityLabel={`Remove ${o.name}`} onPress={() => setCo(co.filter((x) => x !== id))} style={{ width: 32, height: 32, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={11} color={c.muted2} stroke={2.6} /></Pressable>
+                  <Pressable accessibilityLabel={`Remove ${o.name}`} onPress={() => setCo(co.filter((x) => x !== id))} style={{ width: 32, height: 32, borderRadius: rad.sm, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="close" size={11} color={c.muted2} stroke={2.6} /></Pressable>
                 </View>
               ) : null; })}
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, borderBottomWidth: 1, borderBottomColor: c.div }}>
@@ -1042,7 +1042,7 @@ function EventForm({ frame, report, restore }: FormProps) {
       <Sheet open={laterOpen} onClose={() => setLaterOpen(false)} title="post it later" sub="only you and your officers see it until then">
         <DatePick value={later ?? new Date(Date.now() + 86400e3)} onChange={setLater} onClose={() => setLaterOpen(false)} />
         <View style={{ flexDirection: "row", gap: 8 }}>
-          {later ? <Pressable onPress={() => { setLater(null); setLaterOpen(false); }} style={{ height: 48, paddingHorizontal: 18, borderRadius: rad.md, backgroundColor: c.soft, justifyContent: "center" }}><T size={14} weight="semi">post now instead</T></Pressable> : null}
+          {later ? <Pressable onPress={() => { setLater(null); setLaterOpen(false); }} style={{ height: 48, paddingHorizontal: 18, borderRadius: rad.md, ...pol(c, c.soft), justifyContent: "center" }}><T size={14} weight="semi">post now instead</T></Pressable> : null}
           <Pressable onPress={() => { if (!later) setLater(new Date(Date.now() + 86400e3)); setLaterOpen(false); }} style={{ flex: 1, height: 48, borderRadius: rad.md, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><T size={14} weight="semi" color={c.bg}>done</T></Pressable>
         </View>
       </Sheet>

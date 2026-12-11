@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // The local side of Rally (the town around your school): the feed of visits and regulars on home, the explore page
 // of places with things to do, the "i went" check-in, and "post to <town>".
 import { PersonRide } from "@/components/GooseRide";
@@ -264,7 +265,7 @@ export function TownFeed() {
           </Row>
           <Row gap={6} style={{ flexWrap: "wrap" }}>
             <Pressable onPress={() => { const p = (places.data ?? []).find((x) => x.id === r.v.place_id); if (p) setWent(p); }} style={{ height: 32, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="pin" size={13} color={c.ink} /><T size={13.5} weight="bold" asis>{r.v.place}</T></Pressable>
-            {r.v.activity ? <View style={{ height: 32, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.soft }}><T size={13} weight="semi" asis>{r.v.activity}</T></View> : null}
+            {r.v.activity ? <View style={{ height: 32, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", ...pol(c, c.soft)}}><T size={13} weight="semi" asis>{r.v.activity}</T></View> : null}
           </Row>
           {r.v.caption ? <T size={14.5} asis>{r.v.caption}</T> : null}
           {pic(r.v.image_path) ? <Image source={{ uri: pic(r.v.image_path)! }} style={{ height: 210, borderRadius: rad.md, backgroundColor: c.soft }} contentFit="cover" /> : null}

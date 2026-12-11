@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as ImagePicker from "expo-image-picker";
@@ -56,7 +57,7 @@ export default function HomeSpace() {
         </Pressable>
       ))}
       {off && mine?.id !== off.id && (!find.trim() || "off campus".includes(find.trim().toLowerCase())) ? (
-        <Pressable disabled={busy} onPress={() => setAreaFor(off)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: pressed ? c.warm : c.soft })}>
+        <Pressable disabled={busy} onPress={() => setAreaFor(off)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, paddingHorizontal: 12, borderRadius: rad.md, ...pol(c, pressed ? c.warm : c.soft)})}>
           <Icon name="pin" size={17} color={c.muted2} />
           <View style={{ flex: 1 }}><T size={15.5} weight="bold">off campus</T><T size={12} color={c.muted2}>pick your neighborhood · {off.people} here</T></View>
           <Icon name="chevron" size={13} color={c.muted} />
@@ -96,7 +97,7 @@ export default function HomeSpace() {
         {mine.channels.map((ch) => {
           const home = mine.kind === "off" && ch.name === mine.area;
           return (
-            <Pressable key={ch.id} onPress={() => router.push(`/chat/${ch.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 48, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: pressed ? c.soft : "transparent" })}>
+            <Pressable key={ch.id} onPress={() => router.push(`/chat/${ch.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 48, paddingHorizontal: 12, borderRadius: rad.md, ...pol(c, pressed ? c.soft : "transparent")})}>
               <View style={{ width: 18, alignItems: "center" }}><Icon name={ch.ra_only ? "megaphone" : home ? "home" : "chat"} size={16} color={c.muted2} /></View>
               <T size={15.5} weight={ch.unread ? "black" : "regular"} asis={mine.kind === "off" && ch.name !== "general"} style={{ flex: 1 }}>{ch.name}</T>
               {ch.ra_only ? <T size={12} color={c.muted2}>from your ra</T> : home ? <T size={12} color={c.muted2}>your area</T> : null}

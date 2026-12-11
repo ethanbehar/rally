@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 import { schoolKey } from "@/lib/schoolKey";
 import { PageHead } from "@/components/site/PageHead";
 import { Image } from "expo-image";
@@ -170,7 +171,7 @@ export default function Visit() {
           {others.length && cmp.every((x) => x.data) ? (
             <View style={{ flexDirection: "row", gap: 8 }}>
               {cmp.map((x) => x.data!).map((d2) => (
-                <Pressable key={d2.key} onPress={() => d2.key !== me && router.replace(`/visit/${d2.key}`)} style={{ flex: 1, minWidth: 0, gap: 9, padding: 12, borderRadius: rad.lg, backgroundColor: d2.key === me ? c.soft : c.card, borderWidth: 1, borderColor: c.div }}>
+                <Pressable key={d2.key} onPress={() => d2.key !== me && router.replace(`/visit/${d2.key}`)} style={{ flex: 1, minWidth: 0, gap: 9, padding: 12, borderRadius: rad.lg, ...pol(c, d2.key === me ? c.soft : c.card), borderWidth: 1, borderColor: c.div }}>
                   <View><T size={16} weight="black" asis lines={1}>{d2.name}</T>{d2.city ? <T size={11.5} color={c.muted2} asis lines={1}>{d2.city}</T> : null}</View>
                   {([["this week", `${d2.week} event${d2.week === 1 ? "" : "s"}`], ["clubs on rally", String(d2.orgs)], ["big on", d2.kinds.join(", ") || "–"]] as [string, string][]).map(([l, v]) => (
                     <View key={l}><T size={11} weight="bold" color={c.muted2}>{l}</T><T size={13.5} weight="bold" asis lines={2}>{v}</T></View>

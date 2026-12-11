@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 import { shareUrl } from "@/lib/shareUrl";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
@@ -51,7 +52,7 @@ export default function Flyer() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <Row style={{ padding: 10 }}>
-        <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace(`/event/${e.id}`))} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="back" size={18} color={c.ink} /></Pressable>
+        <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace(`/event/${e.id}`))} style={{ width: 40, height: 40, borderRadius: 20, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="back" size={18} color={c.ink} /></Pressable>
         <T size={20} weight="display" style={{ flex: 1 }}>flyer</T>
       </Row>
       <View style={{ flex: 1, paddingHorizontal: 20, justifyContent: "center" }}>
@@ -80,19 +81,19 @@ export default function Flyer() {
               <LinearGradient colors={x.wash} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1 }} />
             </Pressable>
           ))}
-          {e.cover_path ? <Pressable accessibilityLabel="Use the event photo" onPress={() => setPhoto(!photo)} style={{ width: 54, height: 44, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: photo ? c.ink : c.soft }}><Icon name="camera" size={18} color={photo ? c.bg : c.ink} /></Pressable> : null}
+          {e.cover_path ? <Pressable accessibilityLabel="Use the event photo" onPress={() => setPhoto(!photo)} style={{ width: 54, height: 44, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...pol(c, photo ? c.ink : c.soft)}}><Icon name="camera" size={18} color={photo ? c.bg : c.ink} /></Pressable> : null}
         </Row>
         <Row gap={6}>
-          {FONTS.map(([name], i) => <Pressable key={name} accessibilityLabel={`Font ${name}`} accessibilityState={{ selected: font === i }} onPress={() => setFont(i)} style={{ flex: 1, height: 36, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: font === i ? c.ink : c.soft }}><T size={13} weight="bold" color={font === i ? c.bg : c.ink} style={{ fontFamily: FONTS[i][1] }}>{name}</T></Pressable>)}
-          <Pressable accessibilityLabel="Smaller" onPress={() => setBump(Math.max(-3, bump - 1))} style={{ width: 36, height: 36, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: c.soft }}><T size={12} weight="bold">A</T></Pressable>
-          <Pressable accessibilityLabel="Bigger" onPress={() => setBump(Math.min(4, bump + 1))} style={{ width: 36, height: 36, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: c.soft }}><T size={17} weight="bold">A</T></Pressable>
+          {FONTS.map(([name], i) => <Pressable key={name} accessibilityLabel={`Font ${name}`} accessibilityState={{ selected: font === i }} onPress={() => setFont(i)} style={{ flex: 1, height: 36, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...pol(c, font === i ? c.ink : c.soft)}}><T size={13} weight="bold" color={font === i ? c.bg : c.ink} style={{ fontFamily: FONTS[i][1] }}>{name}</T></Pressable>)}
+          <Pressable accessibilityLabel="Smaller" onPress={() => setBump(Math.max(-3, bump - 1))} style={{ width: 36, height: 36, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...pol(c, c.soft)}}><T size={12} weight="bold">A</T></Pressable>
+          <Pressable accessibilityLabel="Bigger" onPress={() => setBump(Math.min(4, bump + 1))} style={{ width: 36, height: 36, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...pol(c, c.soft)}}><T size={17} weight="bold">A</T></Pressable>
         </Row>
         <Row gap={6}>
-          {(["left", "center", "right"] as const).map((a) => <Pressable key={a} accessibilityLabel={`Align ${a}`} accessibilityState={{ selected: align === a }} onPress={() => setAlign(a)} style={{ flex: 1, height: 36, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: align === a ? c.ink : c.soft }}><T size={12.5} weight="bold" color={align === a ? c.bg : c.ink}>{a}</T></Pressable>)}
-          <Pressable accessibilityLabel="Main text color" onPress={() => setDark(dark === null ? !(ink === fx.ink) : !dark)} style={{ flex: 1, height: 36, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: c.soft }}><T size={12.5} weight="bold">{ink === fx.ink ? "dark text" : "light text"}</T></Pressable>
-          <Pressable accessibilityLabel="QR code" accessibilityState={{ selected: qr }} onPress={() => setQr(!qr)} style={{ flex: 1, height: 36, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: qr ? c.ink : c.soft }}><T size={12.5} weight="bold" color={qr ? c.bg : c.ink}>qr code</T></Pressable>
+          {(["left", "center", "right"] as const).map((a) => <Pressable key={a} accessibilityLabel={`Align ${a}`} accessibilityState={{ selected: align === a }} onPress={() => setAlign(a)} style={{ flex: 1, height: 36, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...pol(c, align === a ? c.ink : c.soft)}}><T size={12.5} weight="bold" color={align === a ? c.bg : c.ink}>{a}</T></Pressable>)}
+          <Pressable accessibilityLabel="Main text color" onPress={() => setDark(dark === null ? !(ink === fx.ink) : !dark)} style={{ flex: 1, height: 36, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...pol(c, c.soft)}}><T size={12.5} weight="bold">{ink === fx.ink ? "dark text" : "light text"}</T></Pressable>
+          <Pressable accessibilityLabel="QR code" accessibilityState={{ selected: qr }} onPress={() => setQr(!qr)} style={{ flex: 1, height: 36, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...pol(c, qr ? c.ink : c.soft)}}><T size={12.5} weight="bold" color={qr ? c.bg : c.ink}>qr code</T></Pressable>
         </Row>
-        <View style={{ height: 44, borderRadius: rad.md, backgroundColor: c.soft, justifyContent: "center", paddingHorizontal: 12 }}>
+        <View style={{ height: 44, borderRadius: rad.md, ...pol(c, c.soft), justifyContent: "center", paddingHorizontal: 12 }}>
           <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Tagline" value={tagline} onChangeText={setTagline} placeholder="add a line · e.g. free pizza, bring a friend" placeholderTextColor={c.ph} maxLength={50} style={{ fontSize: 16, color: c.ink }} />
         </View>
         <Button icon="share" label="share the link" onPress={() => shareUrl(`https://${link}`).catch(() => {})} />

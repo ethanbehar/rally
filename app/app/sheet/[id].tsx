@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // The host's sign-up sheet for an event: everyone in, then the waitlist, with whether they signed the waiver, paid,
 // came, and which bus they're on. Settings for the waiver and the trip (buses, who gets the trip sheet), a CSV,
 // and the trip sheet sent to campus safety.
@@ -64,7 +65,7 @@ export default function SignupSheetScreen() {
       </Row>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
         {([["in", `in · ${inn.length}`], ["wait", `waitlist · ${wait.length}`], ...(d.waiver ? [["nowaiver", `no waiver · ${groups.nowaiver.length}`]] : []), ...(d.ticket_cents ? [["unpaid", `unpaid · ${groups.unpaid.length}`]] : [])] as [Filter, string][]).map(([k, l]) => (
-          <Pressable key={k} onPress={() => setFilter(k)} style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, justifyContent: "center", backgroundColor: filter === k ? c.ink : c.soft }}><T size={13} weight="bold" color={filter === k ? c.bg : c.ink}>{l}</T></Pressable>
+          <Pressable key={k} onPress={() => setFilter(k)} style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, justifyContent: "center", ...pol(c, filter === k ? c.ink : c.soft)}}><T size={13} weight="bold" color={filter === k ? c.bg : c.ink}>{l}</T></Pressable>
         ))}
       </ScrollView>
       {filter === "wait" && wait.length ? <T size={12} color={c.muted2}>when someone drops, the next person is offered the spot and has 12 hours to take it, then it moves on.</T> : null}
@@ -77,7 +78,7 @@ export default function SignupSheetScreen() {
               <T size={14.5} weight="black" asis lines={1}>{r.full_name}</T>
               <T size={12} color={c.muted2} asis lines={1}>{[r.class_year ? `'${String(r.class_year).slice(2)}` : null, r.first_time ? "first time" : null, r.offered_until ? "offered a spot" : null].filter(Boolean).join(" · ") || r.email}</T>
             </View>
-            {d.trip || buses.length ? <Pressable hitSlop={8} onPress={() => setBusFor(r)} style={{ height: 28, paddingHorizontal: 10, borderRadius: 14, justifyContent: "center", backgroundColor: r.bus ? c.blue : c.soft }}><T size={12} weight="bold">{r.bus ?? "+ bus"}</T></Pressable> : null}
+            {d.trip || buses.length ? <Pressable hitSlop={8} onPress={() => setBusFor(r)} style={{ height: 28, paddingHorizontal: 10, borderRadius: 14, justifyContent: "center", ...pol(c, r.bus ? c.blue : c.soft)}}><T size={12} weight="bold">{r.bus ?? "+ bus"}</T></Pressable> : null}
           </Row>
           <Row gap={6} style={{ flexWrap: "wrap" }}>
             {d.waiver ? <View style={{ height: 22, paddingHorizontal: 8, borderRadius: 11, justifyContent: "center", backgroundColor: r.waiver_at ? c.sage : c.pink }}><T size={11.5} weight="bold" color={r.waiver_at ? c.sageInk : c.pinkInk}>{r.waiver_at ? `waiver · ${r.waiver_name}` : "no waiver"}</T></View> : null}

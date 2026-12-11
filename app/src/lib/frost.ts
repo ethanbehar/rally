@@ -21,3 +21,6 @@ export const polished = (c: { bg: string }) => c.bg !== "#faf6ee"
   : Platform.OS === "web"
     ? ({ backgroundColor: "rgba(255,255,255,0.62)", borderWidth: 1, borderColor: "rgba(255,255,255,0.95)", boxShadow: "0 0 0 0.5px rgba(78,68,64,0.14), 0 2px 6px rgba(78,68,64,0.08), inset 0 1px 0 rgba(255,255,255,0.9)" } as object)
     : { backgroundColor: "#FFFDF8", borderWidth: 1, borderColor: "rgba(78,68,64,0.12)", shadowColor: "#4E4440", shadowOpacity: 0.08, shadowRadius: 5, shadowOffset: { width: 0, height: 2 } };
+/** A tappable surface's fill: the polished pane where it used to be flat beige (c.soft), otherwise the colour given
+ *  (picked = ink, pressed = press, and so on). The 1px clear border keeps picked and unpicked the same size. (Dec 11) */
+export const pol = (c: { bg: string; soft: string }, bg: string) => bg === c.soft ? polished(c) : { backgroundColor: bg, borderWidth: 1, borderColor: "transparent" };

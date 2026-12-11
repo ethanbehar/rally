@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // Someone's profile, as the prototype's preview: banner and photo, what they're about, then what you share with
 // them (friends, clubs, classes, events you both went to) and the roles they hold.
 import { shareUrl } from "@/lib/shareUrl";
@@ -147,7 +148,7 @@ export default function ProfileScreen() {
               {ints.map((x) => {
                 const both = !isMe && shared.includes(x);
                 return (
-                  <Pressable key={x} onPress={() => router.push(`/interest/${encodeURIComponent(x)}` as never)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center", backgroundColor: both ? c.pink : c.soft, opacity: pressed ? 0.75 : 1 })}>
+                  <Pressable key={x} onPress={() => router.push(`/interest/${encodeURIComponent(x)}` as never)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center", ...pol(c, both ? c.pink : c.soft), opacity: pressed ? 0.75 : 1 })}>
                     <T size={13} weight="bold" color={both ? c.pinkInk : c.ink}>{x}</T>
                   </Pressable>
                 );
@@ -184,7 +185,7 @@ export default function ProfileScreen() {
               </Pressable>
             </>
           ) : state === "sent" ? (
-            <Pressable accessibilityLabel={armed ? "Take the request back" : "Requested"} disabled={frBusy} onPress={() => (armed ? (arm(false), friendDo(() => api.removeFriend(u.id), "request taken back")) : arm(true))} style={({ pressed }) => ({ ...slim, flex: 1, zIndex: 3, backgroundColor: armed ? c.danger : pressed ? c.line : c.soft })}>
+            <Pressable accessibilityLabel={armed ? "Take the request back" : "Requested"} disabled={frBusy} onPress={() => (armed ? (arm(false), friendDo(() => api.removeFriend(u.id), "request taken back")) : arm(true))} style={({ pressed }) => ({ ...slim, flex: 1, zIndex: 3, ...pol(c, armed ? c.danger : pressed ? c.line : c.soft)})}>
               <Icon name={armed ? "close" : "clock"} size={14} color={armed ? fx.cream : c.muted2} /><T size={13} weight="bold" color={armed ? fx.cream : c.muted2}>{armed ? "take it back" : "requested"}</T>
             </Pressable>
           ) : (
@@ -269,7 +270,7 @@ export default function ProfileScreen() {
           ))}
         </View>
       ) : null}
-      {!isMe && note.data?.note ? <Pressable onPress={() => { setNick(note.data?.nickname ?? ""); setMemo(note.data?.note ?? ""); setNoteOpen(true); }} style={{ padding: 12, borderRadius: rad.md, backgroundColor: c.soft }}><T size={11.5} weight="bold" color={c.muted2}>your note · only you see this</T><T size={14} asis>{note.data.note}</T></Pressable> : null}
+      {!isMe && note.data?.note ? <Pressable onPress={() => { setNick(note.data?.nickname ?? ""); setMemo(note.data?.note ?? ""); setNoteOpen(true); }} style={{ padding: 12, borderRadius: rad.md, ...pol(c, c.soft)}}><T size={11.5} weight="bold" color={c.muted2}>your note · only you see this</T><T size={14} asis>{note.data.note}</T></Pressable> : null}
       <BucketCard userId={u.id} own={isMe} boxed />
       </View>
       <Sheet open={all} onClose={() => setAll(false)}>

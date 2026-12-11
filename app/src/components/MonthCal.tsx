@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // A month of an org's events, like a club's calendar on its website: a dot on every day something's on, tap a day
 // to see what, arrows to move between months. Past days are faded; today is ringed.
 import { Image } from "expo-image";
@@ -39,8 +40,8 @@ export function MonthCal({ events, accent, onColor }: { events: Ev[]; accent?: s
         <Row gap={8}>
           <T size={17} weight="display" color={ink} style={{ flex: 1 }}>{m.toLocaleDateString("en", { month: "long", year: m.getFullYear() === today.getFullYear() ? undefined : "numeric" }).toLowerCase()}</T>
           <T size={12.5} weight="bold" color={onColor ? "rgba(255,253,246,0.75)" : c.muted2}>{inMonth.length ? `${inMonth.length} on` : "nothing on"}</T>
-          <Pressable accessibilityLabel="Previous month" onPress={() => move(-1)} hitSlop={6} style={{ width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", backgroundColor: onColor ? "rgba(255,253,246,0.18)" : c.soft }}><Icon name="back" size={13} color={ink} /></Pressable>
-          <Pressable accessibilityLabel="Next month" onPress={() => move(1)} hitSlop={6} style={{ width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", backgroundColor: onColor ? "rgba(255,253,246,0.18)" : c.soft }}><Icon name="chevron" size={13} color={ink} /></Pressable>
+          <Pressable accessibilityLabel="Previous month" onPress={() => move(-1)} hitSlop={6} style={{ width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", ...pol(c, onColor ? "rgba(255,253,246,0.18)" : c.soft)}}><Icon name="back" size={13} color={ink} /></Pressable>
+          <Pressable accessibilityLabel="Next month" onPress={() => move(1)} hitSlop={6} style={{ width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", ...pol(c, onColor ? "rgba(255,253,246,0.18)" : c.soft)}}><Icon name="chevron" size={13} color={ink} /></Pressable>
         </Row>
         <View style={{ flexDirection: "row" }}>{["s", "m", "t", "w", "t", "f", "s"].map((d, i) => <T key={i} size={11.5} weight="bold" color={onColor ? "rgba(255,253,246,0.6)" : c.muted2} center style={{ flex: 1 }}>{d}</T>)}</View>
         <View style={{ flexDirection: "row", flexWrap: "wrap" }}>

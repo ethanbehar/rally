@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // Regular spots: you say where you're a regular, and see who else said the same place. Nothing here comes from
 // your location: only what you add yourself, and only people who picked that place too can see you on it.
 import { PhotoHero } from "@/components/PhotoHero";
@@ -27,7 +28,7 @@ export default function Regulars() {
       </Row>
       {more.length ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-          {more.map((p) => <Pressable key={p.place} onPress={() => set(p.place, true)} style={{ height: 32, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.soft }}><T size={13} weight="bold" asis>{p.place} · {p.n}</T></Pressable>)}
+          {more.map((p) => <Pressable key={p.place} onPress={() => set(p.place, true)} style={{ height: 32, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center", ...pol(c, c.soft)}}><T size={13} weight="bold" asis>{p.place} · {p.n}</T></Pressable>)}
         </View>
       ) : null}
       {mine.isLoading ? <Loading /> : !(mine.data ?? []).length ? <Empty title="no spots yet" sub="add one and see who else is always there" /> : (mine.data ?? []).map((s) => (

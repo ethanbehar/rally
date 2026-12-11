@@ -1,7 +1,7 @@
 // Admin: make, edit and delete quests. A quest is a title, a cover, how long it runs, and its stops (places).
 // Stops need to be on the map so people can check in at them; any that aren't can be found by address here.
 import { Image } from "expo-image";
-import { polished } from "@/lib/frost";
+import { polished, pol } from "@/lib/frost";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -118,7 +118,7 @@ function Editor({ id }: { id: string | null }) {
       <T size={13} weight="bold" color={c.muted2}>runs for · {f.ends_at ? `ends ${day(f.ends_at)}` : "no end date"}</T>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
         {LENGTHS.map(([l, d]) => { const on = d == null ? !f.ends_at : daysOut === d; return (
-          <Pressable key={l} onPress={() => setF({ ...f, ends_at: d == null ? null : new Date(new Date(f.starts_at ?? Date.now()).getTime() + d * 864e5).toISOString() })} style={{ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", backgroundColor: on ? c.ink : c.soft }}>
+          <Pressable key={l} onPress={() => setF({ ...f, ends_at: d == null ? null : new Date(new Date(f.starts_at ?? Date.now()).getTime() + d * 864e5).toISOString() })} style={{ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", ...pol(c, on ? c.ink : c.soft)}}>
             <T size={13} weight="bold" color={on ? c.bg : c.ink}>{l}</T>
           </Pressable>
         ); })}
@@ -224,11 +224,11 @@ function Schedule() {
       <Sheet open={settings} onClose={() => setSettings(false)} title="release settings">
         <T size={13} weight="bold" color={c.muted2}>how often</T>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-          {EVERY.map(([l, d]) => { const on = s.every_days === d; return <Pressable key={l} onPress={() => run(() => api.questScheduleSet({ every: d }))} style={{ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", backgroundColor: on ? c.ink : c.soft }}><T size={13} weight="bold" color={on ? c.bg : c.ink}>{l}</T></Pressable>; })}
+          {EVERY.map(([l, d]) => { const on = s.every_days === d; return <Pressable key={l} onPress={() => run(() => api.questScheduleSet({ every: d }))} style={{ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", ...pol(c, on ? c.ink : c.soft)}}><T size={13} weight="bold" color={on ? c.bg : c.ink}>{l}</T></Pressable>; })}
         </View>
         <T size={13} weight="bold" color={c.muted2}>hold until this many people were active in a week · now {s.active}</T>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-          {MINS.map((m) => { const on = s.min_active === m; return <Pressable key={m} onPress={() => run(() => api.questScheduleSet({ min: m }))} style={{ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", backgroundColor: on ? c.ink : c.soft }}><T size={13} weight="bold" color={on ? c.bg : c.ink}>{m ? String(m) : "don't hold"}</T></Pressable>; })}
+          {MINS.map((m) => { const on = s.min_active === m; return <Pressable key={m} onPress={() => run(() => api.questScheduleSet({ min: m }))} style={{ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", ...pol(c, on ? c.ink : c.soft)}}><T size={13} weight="bold" color={on ? c.bg : c.ink}>{m ? String(m) : "don't hold"}</T></Pressable>; })}
         </View>
         <Button kind={s.paused ? "ink" : "soft"} label={s.paused ? "turn releases back on" : "pause releases"} onPress={() => run(() => api.questScheduleSet({ paused: !s.paused }), s.paused ? "releases are on" : "paused")} />
       </Sheet>

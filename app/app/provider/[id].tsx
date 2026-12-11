@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // Someone's services page, like a small website of their own: their banner and what they do, every service they
 // offer, one calendar of open times across all of them (book straight from it), and what people said.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -85,7 +86,7 @@ export default function Provider() {
         </Row>
       ) : null}
       {p.about ? <T size={15} asis style={{ lineHeight: 21 }}>{p.about}</T> : p.mine ? <T size={13.5} color={c.muted2} onPress={() => setEditing(true)}>add a few words about what you do, so people know what they're booking ›</T> : null}
-      {p.links.length ? <Row gap={6} style={{ flexWrap: "wrap" }}>{p.links.map((l) => <Pressable key={l} onPress={() => Linking.openURL(l)} style={{ flexDirection: "row", alignItems: "center", gap: 5, height: 30, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: c.soft }}><Icon name="link" size={12} color={c.ink} /><T size={12.5} weight="bold" asis lines={1}>{l.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "").slice(0, 28)}</T></Pressable>)}</Row> : null}
+      {p.links.length ? <Row gap={6} style={{ flexWrap: "wrap" }}>{p.links.map((l) => <Pressable key={l} onPress={() => Linking.openURL(l)} style={{ flexDirection: "row", alignItems: "center", gap: 5, height: 30, paddingHorizontal: 10, borderRadius: rad.sm, ...pol(c, c.soft)}}><Icon name="link" size={12} color={c.ink} /><T size={12.5} weight="bold" asis lines={1}>{l.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "").slice(0, 28)}</T></Pressable>)}</Row> : null}
 
       {/* what they offer, picture first */}
       <T size={17} weight="display" style={{ marginTop: 4 }}>what {p.mine ? "you offer" : `${first} offers`}</T>
@@ -178,7 +179,7 @@ function EditPage({ open, onClose, page }: { open: boolean; onClose: () => void;
   return (
     <Sheet open={open} onClose={onClose} title="your services page" sub="what people see before they book you">
       <View style={{ gap: 12 }}>
-        <Pressable onPress={async () => { try { const u = await pickPhoto([16, 9]); if (u) setBanner(u); } catch (e) { toast(friendlyError(e)); } }} style={{ height: 110, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}>
+        <Pressable onPress={async () => { try { const u = await pickPhoto([16, 9]); if (u) setBanner(u); } catch (e) { toast(friendlyError(e)); } }} style={{ height: 110, borderRadius: rad.md, overflow: "hidden", ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}>
           {banner || publicUrl("media", page.banner_path) ? <Image source={{ uri: banner ?? publicUrl("media", page.banner_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : null}
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: "rgba(255,253,246,0.92)" }}><Icon name="camera" size={14} color={c.ink} /><T size={13} weight="bold">{banner || page.banner_path ? "change the banner" : "a banner: your work, or you"}</T></View>
         </Pressable>

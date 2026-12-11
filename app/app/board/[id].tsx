@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // An org's board, as in the prototype: officers post announcements (with a poll if they like), events, save the
 // dates and recaps; everyone reacts and votes. Opens over social like a chat, from a channel's "N new" or the
 // board line in the org.
@@ -152,7 +153,7 @@ function PostCard({ p, myId, role, focus, onReact, act }: { p: api.BoardPost; my
         <Pressable onPress={() => p.event_id && router.push(`/recap/${p.event_id}`)} style={{ flexDirection: "row", gap: 4, height: 150, borderRadius: rad.md, overflow: "hidden" }}>
           {p.image_paths.slice(0, 3).map((img, i) => (
             <View key={img} style={{ flex: i === 0 ? 2 : 1 }}>
-              <Image source={{ uri: publicUrl("media", img)! }} style={{ flex: 1, backgroundColor: c.soft }} contentFit="cover" />
+              <Image source={{ uri: publicUrl("media", img)! }} style={{ flex: 1, ...pol(c, c.soft)}} contentFit="cover" />
               {i === 2 && p.image_paths.length > 3 ? <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(30,20,15,0.45)", alignItems: "center", justifyContent: "center" }}><T size={18} weight="display" color={fx.cream}>+{p.image_paths.length - 3}</T></View> : null}
             </View>
           ))}
@@ -165,7 +166,7 @@ function PostCard({ p, myId, role, focus, onReact, act }: { p: api.BoardPost; my
             const picked = myVote === i;
             const show = myVote !== undefined;
             return (
-              <Pressable key={i} accessibilityRole="button" accessibilityLabel={`Vote for ${opt}`} onPress={() => act(() => api.votePostPoll(p.id, i))} style={({ pressed }) => ({ height: 46, borderRadius: rad.md, backgroundColor: c.soft, overflow: "hidden", justifyContent: "center", borderWidth: 1.5, borderColor: picked ? c.ink : "transparent", transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+              <Pressable key={i} accessibilityRole="button" accessibilityLabel={`Vote for ${opt}`} onPress={() => act(() => api.votePostPoll(p.id, i))} style={({ pressed }) => ({ height: 46, borderRadius: rad.md, ...pol(c, c.soft), overflow: "hidden", justifyContent: "center", borderWidth: 1.5, borderColor: picked ? c.ink : "transparent", transform: [{ scale: pressed ? 0.98 : 1 }] })}>
                 {show ? <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${votes.length ? (n / votes.length) * 100 : 0}%`, backgroundColor: picked ? c.pink : c.tan }} /> : null}
                 <Row style={{ paddingHorizontal: 14 }}><T size={15} weight="bold" asis style={{ flex: 1 }}>{opt}</T>{show ? <T size={13.5} weight="black" color={c.muted2}>{n}</T> : null}</Row>
               </Pressable>
@@ -209,13 +210,13 @@ function Composer({ orgId, step, setStep, done }: { orgId: string; step: "pick" 
   const go = async (fn: () => Promise<unknown>, ok: string) => { setBusy(true); try { await fn(); toast(ok); done(); } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); } };
   if (step === "pick") {
     const row = (k: string, icon: IconName, tint: "pink" | "tan" | "butter" | "blue", t: string, sub: string, onPress: () => void) => (
-      <Pressable key={k} onPress={onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, padding: 14, borderRadius: rad.lg, backgroundColor: pressed ? c.line : c.soft, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+      <Pressable key={k} onPress={onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, padding: 14, borderRadius: rad.lg, ...pol(c, pressed ? c.line : c.soft), transform: [{ scale: pressed ? 0.98 : 1 }] })}>
         <View style={{ width: 42, height: 42, borderRadius: rad.md, backgroundColor: c[tint], alignItems: "center", justifyContent: "center", shadowColor: fx.shadow, shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 2 } }}><Icon name={icon} size={18} color={c.ink} /></View>
         <View style={{ flex: 1 }}><T size={16} weight="black">{t}</T><T size={13.5} color={c.muted2}>{sub}</T></View>
       </Pressable>
     );
     return card(<>
-      <Row style={{ marginBottom: 4 }}><T size={16} weight="black" style={{ flex: 1 }}>what are you posting?</T><Pressable accessibilityLabel="Close" onPress={() => setStep(null)} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={14} color={c.ink} /></Pressable></Row>
+      <Row style={{ marginBottom: 4 }}><T size={16} weight="black" style={{ flex: 1 }}>what are you posting?</T><Pressable accessibilityLabel="Close" onPress={() => setStep(null)} style={{ width: 34, height: 34, borderRadius: 17, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="close" size={14} color={c.ink} /></Pressable></Row>
       {row("a", "megaphone", "pink", "announcement", "news or updates, add a poll if you want", () => setStep("announcement"))}
       {row("e", "cal", "tan", "event", "goes on the board and in home", () => { setStep(null); router.push(`/compose?kind=event&org=${orgId}` as never); })}
       {row("s", "check", "butter", "save the date", "heads up for something big, details later", () => setStep("save_date"))}
@@ -225,7 +226,7 @@ function Composer({ orgId, step, setStep, done }: { orgId: string; step: "pick" 
   if (step === "recap") return card(<>
     <T size={16} weight="black">which event?</T>
     {(past.data ?? []).map((e) => (
-      <Pressable key={e.id} disabled={busy} onPress={() => go(async () => { const n = await addPhotosTo(e.id, (k) => toast(`adding ${k} photo${k === 1 ? "" : "s"}`)); if (!n) throw new Error("no photos picked"); }, "recap posted")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: rad.md, backgroundColor: pressed ? c.line : c.soft })}>
+      <Pressable key={e.id} disabled={busy} onPress={() => go(async () => { const n = await addPhotosTo(e.id, (k) => toast(`adding ${k} photo${k === 1 ? "" : "s"}`)); if (!n) throw new Error("no photos picked"); }, "recap posted")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: rad.md, ...pol(c, pressed ? c.line : c.soft)})}>
         <View style={{ width: 40, height: 40, borderRadius: rad.sm, overflow: "hidden", backgroundColor: c.tan }}>{e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View>
         <View style={{ flex: 1 }}><T size={15} weight="bold" asis lines={1}>{e.title}</T><T size={12.5} color={c.muted2}>{new Date(e.starts_at).toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase()}</T></View>
         <Icon name="camera" size={16} color={c.muted2} />
@@ -275,7 +276,7 @@ function Composer({ orgId, step, setStep, done }: { orgId: string; step: "pick" 
     {label("who sees this")}
     <Row gap={8} style={{ flexWrap: "wrap" }}>
       {([["all", "everyone (followers too)"], ["members", "members only"], ["officers", "e-board"]] as const).map(([k, l]) => (
-        <Pressable key={k} onPress={() => setAud(k)} style={{ height: 40, paddingHorizontal: 14, borderRadius: rad.md, justifyContent: "center", backgroundColor: aud === k ? c.pink : c.soft, borderWidth: 1.5, borderColor: aud === k ? c.rose : "transparent" }}><T size={13.5} weight="bold" color={aud === k ? c.pinkInk : c.ink}>{l}</T></Pressable>
+        <Pressable key={k} onPress={() => setAud(k)} style={{ height: 40, paddingHorizontal: 14, borderRadius: rad.md, justifyContent: "center", ...pol(c, aud === k ? c.pink : c.soft), borderWidth: 1.5, borderColor: aud === k ? c.rose : "transparent" }}><T size={13.5} weight="bold" color={aud === k ? c.pinkInk : c.ink}>{l}</T></Pressable>
       ))}
     </Row>
     <Row gap={10} style={{ marginTop: 6 }}>

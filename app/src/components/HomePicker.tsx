@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // Where you live: one picker, used from your profile's settings and from the where-you-live space. On campus or off
 // (a sliding switch), then your hall (type to find it) or your neighborhood (off a map, or the list under it).
 // Nothing is saved until you tap done.
@@ -67,7 +68,7 @@ export function HomePicker({ onDone, onCancel, onRemove }: { onDone?: () => void
   const start = mine?.kind === "off" && mine.area && AREA_AT[mine.area] ? AREA_AT[mine.area] : [42.7335, -73.678];
   // one place per row: the name, and a tick on the one that's yours
   const place = (key: string, name: string, sub: string | null, on: boolean, onPress: () => void, last: boolean) => (
-    <Pressable key={key} disabled={busy} accessibilityState={{ selected: on }} onPress={onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 48, paddingHorizontal: 12, backgroundColor: on ? c.soft : pressed ? c.press : "transparent", borderBottomWidth: last ? 0 : 1, borderBottomColor: c.div })}>
+    <Pressable key={key} disabled={busy} accessibilityState={{ selected: on }} onPress={onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 48, paddingHorizontal: 12, ...pol(c, on ? c.soft : pressed ? c.press : "transparent"), borderBottomWidth: last ? 0 : 1, borderBottomColor: c.div })}>
       <Icon name={offCampus ? "pin" : "home"} size={15} color={on ? c.ink : c.muted2} />
       <View style={{ flex: 1 }}><T size={14.5} weight={on ? "bold" : "semi"} asis lines={1}>{name}</T>{sub ? <T size={11.5} color={c.muted2}>{sub}</T> : null}</View>
       {on ? <Icon name="check" size={15} color={c.ink} stroke={2.6} /> : null}
@@ -78,7 +79,7 @@ export function HomePicker({ onDone, onCancel, onRemove }: { onDone?: () => void
   const picked = !hallQ.trim() && hall ? all.find((h) => h.id === hall) : undefined;
   const shown = [...(picked ? [picked] : []), ...(hallQ.trim() ? halls : halls.slice(0, 6)).filter((h) => h.id !== picked?.id)].slice(0, 10);
   const slim = (label: string, onPress: () => void, kind: "plain" | "danger" | "main", disabled?: boolean) => (
-    <Pressable key={label} disabled={disabled || busy} onPress={onPress} style={({ pressed }) => ({ flex: 1, height: 38, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: kind === "main" ? c.ink : c.soft, opacity: disabled ? 0.45 : pressed ? 0.8 : 1 })}>
+    <Pressable key={label} disabled={disabled || busy} onPress={onPress} style={({ pressed }) => ({ flex: 1, height: 38, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...pol(c, kind === "main" ? c.ink : c.soft), opacity: disabled ? 0.45 : pressed ? 0.8 : 1 })}>
       <T size={13.5} weight="bold" color={kind === "main" ? c.bg : kind === "danger" ? c.danger : c.ink}>{label}</T>
     </Pressable>
   );

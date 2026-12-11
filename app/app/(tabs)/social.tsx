@@ -1,5 +1,5 @@
 import { found } from "@/lib/fold";
-import { polished } from "@/lib/frost";
+import { polished, pol } from "@/lib/frost";
 import { MaybeKnow } from "@/components/MaybeKnow";
 import { NewChat } from "@/components/NewChat";
 import { duckSticker } from "@/lib/duck";
@@ -630,7 +630,7 @@ export default function Social() {
             {!space && !q.trim() && !openFolder ? <View style={{ height: 1, backgroundColor: c.div, marginHorizontal: 12, marginVertical: 4 }} /> : null}
             {!space && (requests.length || waiting.length) ? (
               <Pressable onPress={() => setReqOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, padding: 10, borderRadius: rad.md, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
-                <View style={{ width: 43, height: 43, borderRadius: 22, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={19} color={c.muted2} /></View>
+                <View style={{ width: 43, height: 43, borderRadius: 22, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={19} color={c.muted2} /></View>
                 <View style={{ flex: 1 }}>
                   <T size={14.5} weight="black">message requests</T>
                   <T size={13} color={c.muted2} asis lines={1}>{requests.length ? <>{firstName(requests[0].members.find((m) => m.user.id !== myId)?.user.full_name)}{requests.length > 1 ? ` and ${requests.length - 1} other${requests.length > 2 ? "s" : ""}` : ""} want{requests.length > 1 ? "" : "s"} to message you</> : `${waiting.length} you sent ${waiting.length === 1 ? "hasn't" : "haven't"} been answered`}</T>
@@ -672,7 +672,7 @@ export default function Social() {
               <Button label="message a friend" onPress={() => setPicker(true)} />
               {cls.data ? <Button kind="soft" label={me.data?.class_year ? `class of '${String(me.data.class_year).slice(2)} chat` : "your class chat"} onPress={() => router.push("/class")} /> : null}
               {((orgs.data ?? []) as any[]).slice(0, 3).map((m) => (
-                <Pressable key={m.org.id} onPress={() => setSpace(m.org.id)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 52, paddingHorizontal: 10, borderRadius: rad.md, backgroundColor: pressed && !swiping ? c.press : c.soft })}>
+                <Pressable key={m.org.id} onPress={() => setSpace(m.org.id)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 52, paddingHorizontal: 10, borderRadius: rad.md, ...pol(c, pressed && !swiping ? c.press : c.soft)})}>
                   <Avatar name={m.org.name} path={m.org.logo_path} id={m.org.id} size={34} bg={m.org.color} />
                   <T size={15} weight="bold" asis lines={1} style={{ flex: 1 }}>{m.org.name}</T>
                   <T size={13} weight="bold" color={c.muted2}>channels</T>
@@ -743,7 +743,7 @@ export default function Social() {
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
               {folderNames.map((f) => {
                 const on = folderOf(menuFor) === f;
-                return <Pressable key={f} onPress={async () => { try { await api.setChatFolder(menuFor.id, on ? null : f); folders.refetch(); setMenuFor(null); } catch (e) { toast(friendlyError(e)); } }} style={{ minHeight: 40, paddingHorizontal: 14, borderRadius: rad.xl, justifyContent: "center", backgroundColor: on ? c.ink : c.soft }}><T size={13.5} weight="bold" color={on ? c.bg : c.ink} asis>{f}</T></Pressable>;
+                return <Pressable key={f} onPress={async () => { try { await api.setChatFolder(menuFor.id, on ? null : f); folders.refetch(); setMenuFor(null); } catch (e) { toast(friendlyError(e)); } }} style={{ minHeight: 40, paddingHorizontal: 14, borderRadius: rad.xl, justifyContent: "center", ...pol(c, on ? c.ink : c.soft)}}><T size={13.5} weight="bold" color={on ? c.bg : c.ink} asis>{f}</T></Pressable>;
               })}
             </View>
             <Row>
@@ -765,7 +765,7 @@ export default function Social() {
             ["start an org", "plus", () => router.push("/org/new")],
           ] as [string, any, () => void][]).map(([label, icon, run], i) => (
             <Pressable key={label} onPress={() => { setRailAdd(false); setTimeout(run, 220); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, minHeight: 64, paddingHorizontal: 4, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
-              <View style={{ width: 46, height: 46, borderRadius: rad.md, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={20} color={c.ink} /></View>
+              <View style={{ width: 46, height: 46, borderRadius: rad.md, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={20} color={c.ink} /></View>
               <T size={16.5} weight="semi" style={{ flex: 1 }}>{label}</T>
               <Icon name="chevron" size={13} color={c.muted} />
             </Pressable>
@@ -802,8 +802,8 @@ export default function Social() {
               <T size={15} weight="bold" asis lines={1}>{l.user?.full_name}</T>
               <T size={12.5} color={c.muted2} asis lines={1}>{whereText(l)} · {ago(l.updated_at)} ago</T>
             </View>
-            <Pressable accessibilityLabel={`Wave at ${l.user?.full_name}`} disabled={!!waved[l.user_id]} onPress={async () => { setWaved({ ...waved, [l.user_id]: true }); try { await api.sendMessage(await api.startDm(l.user_id), "waved at you"); toast("waved"); } catch (e) { toast(friendlyError(e)); } }} style={{ height: 34, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center", backgroundColor: waved[l.user_id] ? c.soft : c.pink }}><T size={13} weight="bold" color={waved[l.user_id] ? c.muted2 : c.pinkInk}>{waved[l.user_id] ? "waved" : "wave"}</T></Pressable>
-            <Pressable accessibilityLabel={`Message ${l.user?.full_name}`} onPress={async () => { try { const t = await api.startDm(l.user_id); setOutOpen(false); router.push(`/chat/${t}`); } catch (e) { toast(friendlyError(e)); } }} style={{ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: c.soft }}><Icon name="dm" size={16} color={c.ink} /></Pressable>
+            <Pressable accessibilityLabel={`Wave at ${l.user?.full_name}`} disabled={!!waved[l.user_id]} onPress={async () => { setWaved({ ...waved, [l.user_id]: true }); try { await api.sendMessage(await api.startDm(l.user_id), "waved at you"); toast("waved"); } catch (e) { toast(friendlyError(e)); } }} style={{ height: 34, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center", ...pol(c, waved[l.user_id] ? c.soft : c.pink)}}><T size={13} weight="bold" color={waved[l.user_id] ? c.muted2 : c.pinkInk}>{waved[l.user_id] ? "waved" : "wave"}</T></Pressable>
+            <Pressable accessibilityLabel={`Message ${l.user?.full_name}`} onPress={async () => { try { const t = await api.startDm(l.user_id); setOutOpen(false); router.push(`/chat/${t}`); } catch (e) { toast(friendlyError(e)); } }} style={{ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", ...pol(c, c.soft)}}><Icon name="dm" size={16} color={c.ink} /></Pressable>
           </View>
         ))}
         <Pressable onPress={() => { setOutOpen(false); drop.lower(); }} style={{ height: 46, borderRadius: rad.md, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><T size={14.5} weight="bold" color={c.bg}>see them on the map</T></Pressable>

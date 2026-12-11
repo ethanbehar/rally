@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // Small pieces shared by the three posting forms, drawn to the prototype's sizes (its z25 hairline, x8 rows, switches).
 import { createContext, useContext, useRef, useState, type ReactNode } from "react";
 import { Animated, Easing, Pressable, TextInput, View, type ViewStyle } from "react-native";
@@ -135,7 +136,7 @@ export function IconInput({ icon, value, onChangeText, placeholder, onX, onFocus
       <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel={label} value={value} onChangeText={onChangeText} onFocus={onFocus} onBlur={onBlur} placeholder={placeholder} placeholderTextColor={c.ph} maxLength={maxLength} autoCorrect={false}
         style={{ flex: 1, minWidth: 0, minHeight: 44, fontSize: 16, fontFamily: fonts.body, color: c.ink }} />
       <Left value={value} max={maxLength} />
-      {onX ? <Pressable hitSlop={8} accessibilityLabel={`Remove ${label}`} onPress={onX} style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: soft ? c.soft : c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={11} color={c.muted} stroke={2.6} /></Pressable> : null}
+      {onX ? <Pressable hitSlop={8} accessibilityLabel={`Remove ${label}`} onPress={onX} style={{ width: 28, height: 28, borderRadius: 14, ...pol(c, soft ? c.soft : c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="close" size={11} color={c.muted} stroke={2.6} /></Pressable> : null}
     </View>
   );
 }

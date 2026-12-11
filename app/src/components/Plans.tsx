@@ -1,7 +1,7 @@
 // Plans with friends: "heading to commons at 6, want to come?" You pick who to ask (each gets a notification that
 // opens the plan), a few seats, and whoever's in shares a chat. A group chat can make what it agreed on a plan.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { polished } from "@/lib/frost";
+import { polished, pol } from "@/lib/frost";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
@@ -208,9 +208,9 @@ export function usePlanForm({ open, onDone, fromChat, start }: { open: boolean; 
       {limit === null ? null : (
         <Row gap={10}>
           <View style={{ flex: 1 }}><T size={13} weight="bold" color={c.muted2}>room for, counting you</T></View>
-          <Pressable accessibilityLabel="Fewer" hitSlop={6} onPress={() => setLimit(limit <= 2 ? null : limit - 1)} style={{ width: 34, height: 34, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><T size={18} weight="bold">−</T></Pressable>
+          <Pressable accessibilityLabel="Fewer" hitSlop={6} onPress={() => setLimit(limit <= 2 ? null : limit - 1)} style={{ width: 34, height: 34, borderRadius: rad.sm, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><T size={18} weight="bold">−</T></Pressable>
           <T size={16} weight="black" style={{ width: 24, textAlign: "center" }}>{limit}</T>
-          <Pressable accessibilityLabel="More" hitSlop={6} onPress={() => setLimit(Math.min(50, limit + 1))} style={{ width: 34, height: 34, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><T size={18} weight="bold">+</T></Pressable>
+          <Pressable accessibilityLabel="More" hitSlop={6} onPress={() => setLimit(Math.min(50, limit + 1))} style={{ width: 34, height: 34, borderRadius: rad.sm, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><T size={18} weight="bold">+</T></Pressable>
           <T size={12.5} weight="bold" color={c.muted2} onPress={() => setLimit(null)}>no limit</T>
         </Row>
       )}
@@ -249,7 +249,7 @@ export function PlansRow() {
                   <T size={12.5} weight="bold" color={c.muted2} style={{ flex: 1 }}>{p.seats ? `${inn.length} of ${p.seats} in` : `${inn.length} in`}</T>
                   {p.me === "asked" || (!p.me && !p.mine) ? (
                     <>
-                      <Pressable accessibilityLabel="Can't make it" hitSlop={6} onPress={() => answer(p, false)} style={{ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.soft }}><T size={12.5} weight="bold">can't</T></Pressable>
+                      <Pressable accessibilityLabel="Can't make it" hitSlop={6} onPress={() => answer(p, false)} style={{ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", ...pol(c, c.soft)}}><T size={12.5} weight="bold">can't</T></Pressable>
                       <Pressable accessibilityLabel="I'm in" hitSlop={6} onPress={() => answer(p, true)} style={{ height: 30, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.ink }}><T size={12.5} weight="bold" color={c.bg}>i'm in</T></Pressable>
                     </>
                   ) : <T size={12.5} weight="bold" color={c.muted2}>{p.mine ? "" : "you're in"}</T>}

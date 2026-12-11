@@ -1,7 +1,7 @@
 // Event photo albums: a cover made from the first few photos, the org's folder of albums, and the strip of
 // photos on a past event's page.
 import { Image } from "expo-image";
-import { polished } from "@/lib/frost";
+import { polished, pol } from "@/lib/frost";
 import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -95,7 +95,7 @@ export function EventPhotos({ eventId, canAdd }: { eventId: string; canAdd: bool
       {photos.length ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
           {photos.slice(0, 12).map((p, i) => (
-            <Pressable key={p.path + i} onPress={() => router.push(`/recap/${eventId}?at=${i}` as never)}><Image source={img(p.path)} style={{ width: 86, height: 108, borderRadius: rad.md, backgroundColor: c.soft }} contentFit="cover" /></Pressable>
+            <Pressable key={p.path + i} onPress={() => router.push(`/recap/${eventId}?at=${i}` as never)}><Image source={img(p.path)} style={{ width: 86, height: 108, borderRadius: rad.md, ...pol(c, c.soft)}} contentFit="cover" /></Pressable>
           ))}
         </ScrollView>
       ) : <T size={13} color={c.muted2}>be the first to add yours · they go in the album for everyone who went</T>}

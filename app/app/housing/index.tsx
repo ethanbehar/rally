@@ -1,7 +1,7 @@
 // Housing, its own part of rally: places (every address students live at, rated), landlords (scored from the places
 // they run), and sublets. Places come first because that's the question people ask: "is this place okay?"
 import { useQuery } from "@tanstack/react-query";
-import { polished } from "@/lib/frost";
+import { polished, pol } from "@/lib/frost";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
@@ -53,7 +53,7 @@ export default function Housing() {
               <TextInput value={q} onChangeText={setQ} placeholder="an address, a street, a landlord" placeholderTextColor={c.ph} style={{ flex: 1, height: 44, fontSize: 15, color: c.ink }} accessibilityLabel="Search places" />
             </View>
             <Pressable accessibilityRole="button" accessibilityState={{ selected: map }} accessibilityLabel={map ? "Show the list" : "Show the map"} onPress={() => setMap(!map)}
-              style={{ width: 44, height: 44, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: map ? c.ink : c.soft }}>
+              style={{ width: 44, height: 44, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...pol(c, map ? c.ink : c.soft)}}>
               <Icon name={map ? "list" : "map"} size={18} color={map ? c.bg : c.ink} />
             </Pressable>
           </Row>

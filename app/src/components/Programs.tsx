@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // What you study, as a list: a double or triple major is several majors on one program; a bachelor's then a master's
 // (or a degree at another school before this one) is several programs. The first program you're in now is what the
 // rest of the app calls your major.
@@ -65,7 +66,7 @@ export function ProgramsEditor({ schoolName, major, year, month, grad, onSaved }
             {r.majors.length ? (
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
                 {r.majors.map((m) => (
-                  <Pressable key={m} accessibilityLabel={`Remove ${m}`} onPress={() => set(i, { majors: r.majors.filter((x) => x !== m) })} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 32, paddingLeft: 11, paddingRight: 8, borderRadius: rad.sm, backgroundColor: c.soft }}>
+                  <Pressable key={m} accessibilityLabel={`Remove ${m}`} onPress={() => set(i, { majors: r.majors.filter((x) => x !== m) })} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 32, paddingLeft: 11, paddingRight: 8, borderRadius: rad.sm, ...pol(c, c.soft)}}>
                     <T size={13.5} weight="bold" asis>{m}</T><Icon name="close" size={11} color={c.muted2} />
                   </Pressable>
                 ))}
@@ -74,7 +75,7 @@ export function ProgramsEditor({ schoolName, major, year, month, grad, onSaved }
             {r.majors.length < 3 ? (
               <Row gap={8} style={{ alignItems: "flex-end" }}>
                 <View style={{ flex: 1 }}><SuggestField label={r.majors.length ? "add another major" : "major"} value={draft[i] ?? ""} onChange={(v) => { if (MAJORS.includes(v)) addMajor(i, v); else setDraft({ ...draft, [i]: v.slice(0, 60) }); }} options={MAJORS.filter((m) => !r.majors.includes(m))} placeholder={r.majors.length ? "a second or third major" : "start typing · e.g. business analytics"} /></View>
-                {(draft[i] ?? "").trim() ? <Pressable accessibilityLabel="Add this major" onPress={() => addMajor(i)} style={{ height: 42, paddingHorizontal: 14, borderRadius: rad.md, backgroundColor: c.soft, justifyContent: "center" }}><T size={13.5} weight="bold">add</T></Pressable> : null}
+                {(draft[i] ?? "").trim() ? <Pressable accessibilityLabel="Add this major" onPress={() => addMajor(i)} style={{ height: 42, paddingHorizontal: 14, borderRadius: rad.md, ...pol(c, c.soft), justifyContent: "center" }}><T size={13.5} weight="bold">add</T></Pressable> : null}
               </Row>
             ) : null}
             {/* where: here unless you say otherwise (a degree you did, or are doing, somewhere else) */}

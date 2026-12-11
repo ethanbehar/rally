@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 import { OrgGoalEditor } from "@/components/LifePanel";
 import { LinkInBio } from "@/components/LinkInBio";
 import { igHandle } from "@/components/Instagram";
@@ -76,7 +77,7 @@ export default function OrgTools() {
       <Segmented look="tabs" options={[["page", "page"], ["inbox", waiting ? `inbox · ${waiting}` : "inbox"], ["announce", "announce"], ["channels", "channels"], ["insights", "insights"]]} value={tab} onChange={(v) => setTab(v as typeof tab)} />
       {tab === "page" ? (
         <>
-          <Pressable accessibilityLabel="Change banner" onPress={async () => { try { const p = await photo("org-banner"); if (p) await save({ ...page, banner_path: p }); } catch (e) { toast(friendlyError(e)); } }} style={{ height: 120, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}>
+          <Pressable accessibilityLabel="Change banner" onPress={async () => { try { const p = await photo("org-banner"); if (p) await save({ ...page, banner_path: p }); } catch (e) { toast(friendlyError(e)); } }} style={{ height: 120, borderRadius: rad.lg, overflow: "hidden", ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}>
             <OrgBanner org={o} banner={page.banner_path} />
             <View style={{ flexDirection: "row", alignItems: "center", gap: 7, height: 34, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: "rgba(255,253,246,0.9)" }}><Icon name="camera" size={15} color={fx.ink} /><T size={13} weight="bold" color={fx.ink}>{page.banner_path ? "change banner" : "add a banner"}</T></View>
           </Pressable>
@@ -125,7 +126,7 @@ export default function OrgTools() {
           <T size={13} weight="black" color={c.muted2} style={label}>gallery</T>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             {gallery.map((g) => (
-              <Pressable key={g} accessibilityLabel="Remove photo" onLongPress={() => setPage({ ...page, gallery: gallery.filter((x) => x !== g) })} style={{ width: "31%", aspectRatio: 1, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.soft }}><Image source={{ uri: publicUrl("media", g)! }} style={{ flex: 1 }} contentFit="cover" /></Pressable>
+              <Pressable key={g} accessibilityLabel="Remove photo" onLongPress={() => setPage({ ...page, gallery: gallery.filter((x) => x !== g) })} style={{ width: "31%", aspectRatio: 1, borderRadius: rad.md, overflow: "hidden", ...pol(c, c.soft)}}><Image source={{ uri: publicUrl("media", g)! }} style={{ flex: 1 }} contentFit="cover" /></Pressable>
             ))}
             {gallery.length < 9 ? <Pressable accessibilityLabel="Add gallery photo" onPress={async () => { try { const p = await photo("org-gallery"); if (p) setPage({ ...page, gallery: [...gallery, p] }); } catch (e) { toast(friendlyError(e)); } }} style={{ width: "31%", aspectRatio: 1, borderRadius: rad.md, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={20} color={c.muted2} /></Pressable> : null}
           </View>
@@ -167,7 +168,7 @@ export default function OrgTools() {
           <T size={13} color={c.muted2}>pick who's in it. give it an end date and it clears itself, for a trip or an event crew.</T>
           <Field value={rmName} onChangeText={setRmName} maxLength={24} autoCapitalize="none" placeholder="room name · e.g. spring-trip" />
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-            {((q.data?.members ?? []) as any[]).filter((m) => m.user.id !== me.data!.id).map((m) => { const on = !!rmWho[m.user.id]; return <Pressable key={m.user.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => setRmWho({ ...rmWho, [m.user.id]: !on })} style={{ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", backgroundColor: on ? c.ink : c.soft }}><T size={13} weight="bold" color={on ? c.bg : c.ink} asis>{m.user.full_name.split(" ")[0]}</T></Pressable>; })}
+            {((q.data?.members ?? []) as any[]).filter((m) => m.user.id !== me.data!.id).map((m) => { const on = !!rmWho[m.user.id]; return <Pressable key={m.user.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => setRmWho({ ...rmWho, [m.user.id]: !on })} style={{ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", ...pol(c, on ? c.ink : c.soft)}}><T size={13} weight="bold" color={on ? c.bg : c.ink} asis>{m.user.full_name.split(" ")[0]}</T></Pressable>; })}
           </View>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
             {([[0, "no end date"], [7, "ends in a week"], [30, "ends in a month"]] as const).map(([d, label]) => <Pressable key={d} accessibilityState={{ selected: rmDays === d }} onPress={() => setRmDays(d)} style={{ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", backgroundColor: rmDays === d ? c.ink : "transparent", borderWidth: 1, borderColor: rmDays === d ? c.ink : c.line }}><T size={13} weight="bold" color={rmDays === d ? c.bg : c.ink}>{label}</T></Pressable>)}

@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // What students said is missing at this school: places, deals (and deals that stopped working), ideas.
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -52,7 +53,7 @@ function Shot({ path }: { path: string }) {
   if (!u.data) return <T size={12} color={c.muted2}>screenshot attached{u.isLoading ? "" : " · admins can open it"}</T>;
   return (
     <Pressable accessibilityRole="link" accessibilityLabel="Open the screenshot" onPress={() => Linking.openURL(u.data!)}>
-      <Image source={{ uri: u.data }} style={{ width: 120, height: 200, borderRadius: 8, backgroundColor: c.soft }} contentFit="cover" />
+      <Image source={{ uri: u.data }} style={{ width: 120, height: 200, borderRadius: 8, ...pol(c, c.soft)}} contentFit="cover" />
     </Pressable>
   );
 }

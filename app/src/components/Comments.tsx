@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { polished } from "@/lib/frost";
+import { polished, pol } from "@/lib/frost";
 import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { useComments, useMe } from "@/hooks/data";
@@ -86,7 +86,7 @@ export function Comments({ type, id, quick, children }: { type: "event" | "post"
       {/* the same box as a chat's: soft pill, text, and the round dark arrow once there's something to send */}
       <Row gap={2} style={{ minHeight: 52, paddingVertical: 4, paddingLeft: 12, paddingRight: 7, borderRadius: 24, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge, shadowColor: fx.shadow, shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 3 }, alignItems: "center" }}>
         <TextInput maxFontSizeMultiplier={1.3} value={draft} onChangeText={setDraft} maxLength={1000} placeholder={replyTo ? "write a reply" : "add a comment"} placeholderTextColor={c.ph} multiline numberOfLines={1} style={{ flex: 1, minHeight: 42, maxHeight: 120, paddingHorizontal: 6, paddingTop: 10, paddingBottom: 10, lineHeight: 22, fontSize: 16, color: c.ink, fontFamily: fonts.body, textAlignVertical: "center" } as object} />
-        <Pressable accessibilityLabel="Send comment" hitSlop={8} onPress={send} style={{ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: draft.trim() ? c.ink : c.soft }}><View style={{ transform: [{ rotate: "180deg" }] }}><Icon name="back" size={16} color={draft.trim() ? c.bg : c.muted} stroke={2.4} /></View></Pressable>
+        <Pressable accessibilityLabel="Send comment" hitSlop={8} onPress={send} style={{ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", ...pol(c, draft.trim() ? c.ink : c.soft)}}><View style={{ transform: [{ rotate: "180deg" }] }}><Icon name="back" size={16} color={draft.trim() ? c.bg : c.muted} stroke={2.4} /></View></Pressable>
       </Row>
     </View>
   );

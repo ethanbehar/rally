@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { polished } from "@/lib/frost";
+import { polished, pol } from "@/lib/frost";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
@@ -89,7 +89,7 @@ export default function Drop() {
             // one to ten, tap a number
             <View style={{ flexDirection: "row", gap: 4 }}>
               {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
-                <Pressable key={n} accessibilityLabel={`${n} out of 10`} onPress={() => post(String(n))} style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: rad.sm, backgroundColor: pressed ? c.ink : c.soft, alignItems: "center", justifyContent: "center" })}>
+                <Pressable key={n} accessibilityLabel={`${n} out of 10`} onPress={() => post(String(n))} style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: rad.sm, ...pol(c, pressed ? c.ink : c.soft), alignItems: "center", justifyContent: "center" })}>
                   {({ pressed }) => <T size={15} weight="black" color={pressed ? c.bg : c.ink}>{n}</T>}
                 </Pressable>
               ))}
@@ -135,7 +135,7 @@ export default function Drop() {
           <TextInput maxFontSizeMultiplier={1.3} value={idea} onChangeText={setIdea} placeholder="the most underrated building on campus" placeholderTextColor={c.ph} maxLength={120} autoFocus style={{ minHeight: 44, borderRadius: rad.md, backgroundColor: c.bg, paddingHorizontal: 12, fontSize: 16, color: c.ink, fontFamily: fonts.body, outlineStyle: "none" } as object} />
           <View style={{ flexDirection: "row", gap: 8 }}>
             <Pressable onPress={() => { setIdeaOpen(false); setIdea(""); }} style={{ flex: 1, height: 42, borderRadius: rad.md, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }}><T size={14} weight="bold">cancel</T></Pressable>
-            <Pressable disabled={idea.trim().length < 3} onPress={async () => { try { await api.suggestDrop(idea); setIdea(""); setIdeaOpen(false); toast("sent to your school's moderators"); } catch (e) { toast(friendlyError(e)); } }} style={{ flex: 2, height: 42, borderRadius: rad.md, backgroundColor: idea.trim().length >= 3 ? c.ink : c.soft, alignItems: "center", justifyContent: "center" }}><T size={14} weight="bold" color={idea.trim().length >= 3 ? c.bg : c.muted2}>send it</T></Pressable>
+            <Pressable disabled={idea.trim().length < 3} onPress={async () => { try { await api.suggestDrop(idea); setIdea(""); setIdeaOpen(false); toast("sent to your school's moderators"); } catch (e) { toast(friendlyError(e)); } }} style={{ flex: 2, height: 42, borderRadius: rad.md, ...pol(c, idea.trim().length >= 3 ? c.ink : c.soft), alignItems: "center", justifyContent: "center" }}><T size={14} weight="bold" color={idea.trim().length >= 3 ? c.bg : c.muted2}>send it</T></Pressable>
           </View>
         </View>
       ) : (

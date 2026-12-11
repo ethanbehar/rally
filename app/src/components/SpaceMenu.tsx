@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // The admin dropdown under the school name: switch which school you're looking at, or over to the town community.
 import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -72,7 +73,7 @@ export function SpaceMenu({ open, onClose }: { open: boolean; onClose: () => voi
             );
           })}
           </ScrollView>
-          <Pressable onPress={() => { onClose(); if (!community) { setCommunityMode(true); toast(`switched to ${town}`); } }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 52, paddingHorizontal: 10, marginTop: 4, borderRadius: rad.md, backgroundColor: community ? c.soft : pressed ? c.press : "transparent", borderTopWidth: 1, borderTopColor: c.div })}>
+          <Pressable onPress={() => { onClose(); if (!community) { setCommunityMode(true); toast(`switched to ${town}`); } }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 52, paddingHorizontal: 10, marginTop: 4, borderRadius: rad.md, ...pol(c, community ? c.soft : pressed ? c.press : "transparent"), borderTopWidth: 1, borderTopColor: c.div })}>
             <CommunityBadge short={town} color={TOWN_COLOR} />
             <View style={{ flex: 1 }}><T size={15} weight="bold" asis>{town}</T><T size={12} color={c.muted2}>local community</T></View>
             {community ? <Icon name="check" size={16} color={c.roseInk} stroke={2.6} /> : null}

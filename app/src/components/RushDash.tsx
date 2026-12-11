@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // The rush chair's dashboard: everyone on the chapter's rush list, which rush nights each of them came to (a dot per
 // event: filled = came, ringed = said they're going), where they stand, and the buttons to move them along.
 // Above it: the numbers that matter this week, a few ways to stand out, and the chapter facts people compare.
@@ -92,7 +93,7 @@ export function RushDash({ org, titles }: { org: api.Org & { page?: api.OrgPage 
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
         {([["all", "everyone"], ["every", "came to all"], ["some", "came to 1+"], ["none", "haven't come"], ["invited", "invited"], ["bid", "bids"]] as [Filter, string][]).map(([k, label]) => (
-          <Pressable key={k} onPress={() => setFilter(k)} style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, justifyContent: "center", backgroundColor: filter === k ? c.ink : c.soft }}><T size={13} weight="bold" color={filter === k ? c.bg : c.ink}>{label} · {b.people.filter(groups[k]).length}</T></Pressable>
+          <Pressable key={k} onPress={() => setFilter(k)} style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, justifyContent: "center", ...pol(c, filter === k ? c.ink : c.soft)}}><T size={13} weight="bold" color={filter === k ? c.bg : c.ink}>{label} · {b.people.filter(groups[k]).length}</T></Pressable>
         ))}
       </ScrollView>
       <T size={12} color={c.muted2}>only people who tapped interested or checked in at a rush event show up here. dots are your rush events in order: filled came, ringed said they're going.</T>

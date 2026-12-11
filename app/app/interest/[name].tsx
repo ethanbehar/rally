@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // An interest's page: who's into it here, the orgs and events where it happens, and a board anyone at school can
 // post to ("anyone want to lift mornings?"). Nothing to join: picking the interest on your profile is what puts
 // its board posts in your feed.
@@ -76,7 +77,7 @@ export default function InterestPage() {
       <Row gap={10}>
         <Pressable accessibilityLabel="Back" hitSlop={8} onPress={back}><Icon name="back" size={19} color={c.ink} /></Pressable>
         <T size={17} weight="display" asis lines={1} style={{ flex: 1 }}>{name}</T>
-        <Pressable onPress={toggle} style={{ height: 30, paddingHorizontal: 12, borderRadius: 15, justifyContent: "center", backgroundColor: on ? c.soft : c.ink }}><T size={13} weight="bold" color={on ? c.ink : c.bg}>{on ? "into it" : "i'm into this"}</T></Pressable>
+        <Pressable onPress={toggle} style={{ height: 30, paddingHorizontal: 12, borderRadius: 15, justifyContent: "center", ...pol(c, on ? c.soft : c.ink)}}><T size={13} weight="bold" color={on ? c.ink : c.bg}>{on ? "into it" : "i'm into this"}</T></Pressable>
       </Row>
     } under={
       <View style={{ height: HEAD + 60, overflow: "hidden", backgroundColor: "#7E6A8E" }}>
@@ -159,9 +160,9 @@ export default function InterestPage() {
           ) : null}
           <Row gap={8}>
             {/* a photo with it, like posting from home */}
-            <Pressable accessibilityLabel="Add a photo" onPress={async () => { const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.8 }); if (!r.canceled) setPhoto(r.assets[0].uri); }} style={{ width: 34, height: 34, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={16} color={c.ink} /></Pressable>
+            <Pressable accessibilityLabel="Add a photo" onPress={async () => { const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.8 }); if (!r.canceled) setPhoto(r.assets[0].uri); }} style={{ width: 34, height: 34, borderRadius: rad.sm, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={16} color={c.ink} /></Pressable>
             <View style={{ flex: 1 }} />
-            <Pressable disabled={(!draft.trim() && !photo) || busy} onPress={post} style={({ pressed }) => ({ height: 34, paddingHorizontal: 16, borderRadius: rad.md, justifyContent: "center", backgroundColor: draft.trim() || photo ? c.ink : c.soft, opacity: pressed ? 0.85 : 1 })}>
+            <Pressable disabled={(!draft.trim() && !photo) || busy} onPress={post} style={({ pressed }) => ({ height: 34, paddingHorizontal: 16, borderRadius: rad.md, justifyContent: "center", ...pol(c, draft.trim() || photo ? c.ink : c.soft), opacity: pressed ? 0.85 : 1 })}>
               <T size={13.5} weight="bold" color={draft.trim() || photo ? c.bg : c.muted2}>{busy ? "posting…" : "post"}</T>
             </Pressable>
           </Row>

@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // Tapping a task opens this from the bottom: a strip of the map with where it is, who's asking, the pay, what's
 // involved, and the two things you'd do: claim it, or ask the poster something privately first.
 import { router } from "expo-router";
@@ -66,7 +67,7 @@ export function TaskPreviewHost() {
       </View>
       {t.details ? <T size={14.5} asis>{String(t.details).replace(/==|\*\*/g, "")}</T> : null}
       {mine ? (
-        <Pressable onPress={() => { close(); router.push(`/task/${t.id}`); }} style={{ height: 48, borderRadius: rad.md, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><T size={15} weight="bold">yours · open it</T></Pressable>
+        <Pressable onPress={() => { close(); router.push(`/task/${t.id}`); }} style={{ height: 48, borderRadius: rad.md, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><T size={15} weight="bold">yours · open it</T></Pressable>
       ) : (
         <Row gap={8}>
           <Pressable accessibilityRole="button" onPress={() => { close(); router.push(`/task/${t.id}?claim=1`); }} style={({ pressed }) => ({ flex: 1, height: 50, borderRadius: rad.md, backgroundColor: pressed ? fx.inkDeep : c.ink, alignItems: "center", justifyContent: "center" })}>

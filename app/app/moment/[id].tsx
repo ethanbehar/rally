@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // One moment album: everyone's photos in a tight grid like a camera roll, swipe through them full screen, and add
 // several of yours at once while it's open (30 each; it takes photos for two weeks).
 import { useQuery } from "@tanstack/react-query";
@@ -55,7 +56,7 @@ export default function MomentPage() {
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 2, borderRadius: rad.md, overflow: "hidden" }}>
           {all.map((p, i) => (
             <Pressable key={p.id} accessibilityLabel={`Photo by ${p.name}`} onPress={() => setAt(i)} style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
-              <Image source={{ uri: publicUrl("media", p.image_path)! }} style={{ width: cell, height: cell, backgroundColor: c.soft }} contentFit="cover" transition={120} recyclingKey={p.id} />
+              <Image source={{ uri: publicUrl("media", p.image_path)! }} style={{ width: cell, height: cell, ...pol(c, c.soft)}} contentFit="cover" transition={120} recyclingKey={p.id} />
             </Pressable>
           ))}
         </View>

@@ -1,5 +1,5 @@
 import { shareUrl } from "@/lib/shareUrl";
-import { polished } from "@/lib/frost";
+import { polished, pol } from "@/lib/frost";
 import { PersonRide } from "@/components/GooseRide";
 import { ProfileBanner } from "@/components/ProfileBanner";
 import { FoundingBadge } from "@/components/Founding";
@@ -49,7 +49,7 @@ async function exportWeeks(items: api.WeekItem[]) {
 function SoftButton({ label, icon, onPress, flex }: { label?: string; icon?: Parameters<typeof Icon>[0]["name"]; onPress: () => void; flex?: boolean }) {
   const c = useColors();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label ?? icon} onPress={onPress} style={({ pressed }) => ({ flex: flex ? 1 : undefined, minWidth: 36, height: 36, paddingHorizontal: label ? 14 : 0, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.7 : 1 })}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label ?? icon} onPress={onPress} style={({ pressed }) => ({ flex: flex ? 1 : undefined, minWidth: 36, height: 36, paddingHorizontal: label ? 14 : 0, borderRadius: rad.sm, ...pol(c, c.soft), alignItems: "center", justifyContent: "center", opacity: pressed ? 0.7 : 1 })}>
       {icon ? <Icon name={icon} size={17} color={c.ink} /> : <T size={14} weight="bold">{label}</T>}
     </Pressable>
   );
@@ -242,7 +242,7 @@ export default function You() {
         <View style={{ gap: 11, backgroundColor: c.bg, marginHorizontal: -16, paddingHorizontal: 16 }}>
           <LinearGradient pointerEvents="none" colors={[fade(c.bg, 0), c.bg]} style={{ position: "absolute", left: 0, right: 0, top: -36, height: 36 }} />
         <WeekStrip labels={weekLabels} at={wkOff} onAt={setWkOff} />
-        {wkOff ? <Pressable accessibilityLabel="Back to this week" onPress={() => setWkOff(0)} hitSlop={6} style={{ alignSelf: "center", marginTop: -8, height: 26, paddingHorizontal: 11, borderRadius: rad.sm, backgroundColor: c.soft, flexDirection: "row", alignItems: "center", gap: 5 }}><Icon name="back" size={10} color={c.ink} stroke={2.8} /><T size={12} weight="bold">back to this week</T></Pressable> : null}
+        {wkOff ? <Pressable accessibilityLabel="Back to this week" onPress={() => setWkOff(0)} hitSlop={6} style={{ alignSelf: "center", marginTop: -8, height: 26, paddingHorizontal: 11, borderRadius: rad.sm, ...pol(c, c.soft), flexDirection: "row", alignItems: "center", gap: 5 }}><Icon name="back" size={10} color={c.ink} stroke={2.8} /><T size={12} weight="bold">back to this week</T></Pressable> : null}
         <WeekRows weekStart={weekStart} offset={wkOff} today={today} classesOn={classesOn} itemsOn={itemsOn} onDay={setDay} />
         <Row gap={8}>
           <Pressable onPress={() => setExp(true)} style={({ pressed }) => [outBtn, { opacity: pressed ? 0.6 : 1 }]}><Icon name="cal" size={15} color={c.ink} /><T size={13} weight="bold">sync</T></Pressable>
@@ -322,7 +322,7 @@ export default function You() {
             <QR value={`https://${process.env.EXPO_PUBLIC_DOMAIN}/u/${me.data?.id}${passTok ? `?pass=${passTok}` : ""}`} size={230} />
             <T size={19} weight="display" asis>{me.data?.full_name}</T>
             <T size={13} color={c.muted2} style={{ textAlign: "center" }}>friends scan this to add you · hosts scan it to check you in · it changes every minute, so screenshots don't work</T>
-            <Pressable onPress={() => shareUrl(`https://${process.env.EXPO_PUBLIC_DOMAIN}/u/${me.data?.id}`).catch(() => {})} style={{ alignSelf: "stretch", height: 46, borderRadius: rad.md, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><T size={14.5} weight="bold">share my link</T></Pressable>
+            <Pressable onPress={() => shareUrl(`https://${process.env.EXPO_PUBLIC_DOMAIN}/u/${me.data?.id}`).catch(() => {})} style={{ alignSelf: "stretch", height: 46, borderRadius: rad.md, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><T size={14.5} weight="bold">share my link</T></Pressable>
           </View>
         ) : <Scanner on={pass && passTab === "scan"} onLink={(path) => { setPass(false); router.push(path as never); }} />}
       </Sheet>
@@ -333,7 +333,7 @@ export default function You() {
 function Opt({ c, icon, title, sub, onPress }: { c: ReturnType<typeof useColors>; icon: Parameters<typeof Icon>[0]["name"]; title: string; sub: string; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.press : c.card })}>
-      <View style={{ width: 38, height: 38, borderRadius: rad.md, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={17} color={c.ink} /></View>
+      <View style={{ width: 38, height: 38, borderRadius: rad.md, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={17} color={c.ink} /></View>
       <View style={{ flex: 1, gap: 2 }}><T size={14.5} weight="bold">{title}</T><T size={12.5} color={c.muted2} style={{ lineHeight: 17 }}>{sub}</T></View>
     </Pressable>
   );

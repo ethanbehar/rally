@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // The team's side of drawings: look at what's waiting (every drawing is seen by a person before it shows), and set
 // up drawing weeks: the prompt, the scene, and the four times that matter.
 import { useQuery } from "@tanstack/react-query";
@@ -48,9 +49,9 @@ export function DrawPanel({ isAdmin }: { isAdmin: boolean }) {
   const dateRow = (label: string, sub: string, k: "opens" | "closes" | "from" | "until") => (
     <Row gap={8}>
       <View style={{ flex: 1 }}><T size={14} weight="bold">{label}</T><T size={12} color={c.muted2}>{sub}</T></View>
-      <Pressable accessibilityLabel={`${label}: a day earlier`} hitSlop={6} onPress={() => setF((x) => x && { ...x, [k]: new Date(x[k].getTime() - DAY) })} style={{ width: 34, height: 34, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="back" size={13} color={c.ink} /></Pressable>
+      <Pressable accessibilityLabel={`${label}: a day earlier`} hitSlop={6} onPress={() => setF((x) => x && { ...x, [k]: new Date(x[k].getTime() - DAY) })} style={{ width: 34, height: 34, borderRadius: rad.sm, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="back" size={13} color={c.ink} /></Pressable>
       <T size={13.5} weight="bold" asis style={{ width: 96, textAlign: "center" }}>{f ? show(f[k].toISOString()) : ""}</T>
-      <Pressable accessibilityLabel={`${label}: a day later`} hitSlop={6} onPress={() => setF((x) => x && { ...x, [k]: new Date(x[k].getTime() + DAY) })} style={{ width: 34, height: 34, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="chevron" size={13} color={c.ink} /></Pressable>
+      <Pressable accessibilityLabel={`${label}: a day later`} hitSlop={6} onPress={() => setF((x) => x && { ...x, [k]: new Date(x[k].getTime() + DAY) })} style={{ width: 34, height: 34, borderRadius: rad.sm, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="chevron" size={13} color={c.ink} /></Pressable>
     </Row>
   );
   return (
@@ -94,7 +95,7 @@ export function DrawPanel({ isAdmin }: { isAdmin: boolean }) {
           <>
             {f.id ? null : (
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-                {STARTS.map((s) => <Pressable key={s.label} onPress={() => setF({ ...f, prompt: s.prompt, scene: s.scene, blurb: s.blurb })} style={{ height: 32, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center", backgroundColor: f.prompt === s.prompt ? c.ink : c.soft }}><T size={13} weight="bold" color={f.prompt === s.prompt ? c.bg : c.ink}>{s.label}</T></Pressable>)}
+                {STARTS.map((s) => <Pressable key={s.label} onPress={() => setF({ ...f, prompt: s.prompt, scene: s.scene, blurb: s.blurb })} style={{ height: 32, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center", ...pol(c, f.prompt === s.prompt ? c.ink : c.soft)}}><T size={13} weight="bold" color={f.prompt === s.prompt ? c.bg : c.ink}>{s.label}</T></Pressable>)}
               </View>
             )}
             <T size={13} weight="bold" color={c.muted2}>the prompt</T>
@@ -112,8 +113,8 @@ export function DrawPanel({ isAdmin }: { isAdmin: boolean }) {
             {dateRow("banner comes down", "end of that day", "until")}
             <T size={12} color={c.muted2}>for a holiday, put the banner up a few days before it. the banner can go up while drawing is still open.</T>
             <Row gap={8}>
-              <Pressable accessibilityRole="switch" accessibilityState={{ checked: f.live }} onPress={() => setF({ ...f, live: !f.live })} style={{ flex: 1, height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: f.live ? c.sage : c.soft }}><T size={13} weight="bold">{f.live ? "on" : "off (hidden)"}</T></Pressable>
-              {isAdmin ? <Pressable accessibilityRole="switch" accessibilityState={{ checked: f.every }} onPress={() => setF({ ...f, every: !f.every })} style={{ flex: 1, height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: f.every ? c.blue : c.soft }}><T size={13} weight="bold">{f.every ? "every school" : "this school only"}</T></Pressable> : null}
+              <Pressable accessibilityRole="switch" accessibilityState={{ checked: f.live }} onPress={() => setF({ ...f, live: !f.live })} style={{ flex: 1, height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...pol(c, f.live ? c.sage : c.soft)}}><T size={13} weight="bold">{f.live ? "on" : "off (hidden)"}</T></Pressable>
+              {isAdmin ? <Pressable accessibilityRole="switch" accessibilityState={{ checked: f.every }} onPress={() => setF({ ...f, every: !f.every })} style={{ flex: 1, height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...pol(c, f.every ? c.blue : c.soft)}}><T size={13} weight="bold">{f.every ? "every school" : "this school only"}</T></Pressable> : null}
             </Row>
             <Button label="save" loading={busy} onPress={save} />
           </>

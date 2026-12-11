@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // Moment albums: one shared album for a day everyone had (first snow, move-in, finals week). Everyone adds to it.
 import { PhotoHero } from "@/components/PhotoHero";
 import { useQuery } from "@tanstack/react-query";
@@ -16,7 +17,7 @@ export default function Moments() {
     <Screen hero={<PhotoHero photo="leaves.jpg" title="moments" sub="one album for each day everyone here had" />}>
       {q.isLoading ? <Loading /> : !(q.data ?? []).length ? <Empty title="no albums yet" sub="the first snow, move-in day and finals week each get one" /> : (q.data ?? []).map((m) => (
         <Pressable key={m.id} accessibilityLabel={m.title} onPress={() => router.push(`/moment/${m.id}` as never)} style={({ pressed }) => ({ borderRadius: rad.lg, overflow: "hidden", backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.edge })}>
-          <Row gap={2} style={{ height: 120, backgroundColor: c.soft }}>
+          <Row gap={2} style={{ height: 120, ...pol(c, c.soft)}}>
             {m.covers.length ? m.covers.map((p) => <Image key={p} source={{ uri: publicUrl("media", p)! }} style={{ flex: 1, height: 120 }} contentFit="cover" />) : <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><T size={13} color={c.muted2}>no photos yet. add the first</T></View>}
           </Row>
           <View style={{ padding: 12, gap: 2 }}>

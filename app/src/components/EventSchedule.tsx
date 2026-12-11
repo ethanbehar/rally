@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Image } from "expo-image";
@@ -48,7 +49,7 @@ export function EventSchedule({ event, focus }: { event: api.EventRow; /** a dat
                 {d.note ? <T size={13} color={c.muted2} asis lines={1}>{d.note}</T> : null}
               </View>
               {past ? null : (
-                <Pressable accessibilityRole="button" disabled={busy === d.id} onPress={() => sign(d)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", borderWidth: 1.5, borderColor: st ? c.ink : c.ink, backgroundColor: st === "going" ? c.ink : st === "waitlist" ? c.soft : "transparent", opacity: pressed || busy === d.id ? 0.6 : 1 })}>
+                <Pressable accessibilityRole="button" disabled={busy === d.id} onPress={() => sign(d)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", borderWidth: 1.5, borderColor: st ? c.ink : c.ink, ...pol(c, st === "going" ? c.ink : st === "waitlist" ? c.soft : "transparent"), opacity: pressed || busy === d.id ? 0.6 : 1 })}>
                   <T size={13} weight="bold" color={st === "going" ? c.bg : c.ink}>{st === "going" ? "going ✓" : st === "waitlist" ? "waitlist" : "i'm going"}</T>
                 </Pressable>
               )}

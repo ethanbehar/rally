@@ -58,11 +58,15 @@ def string_lights(c,y0,cols=(BUT,ROSE,BLUE,SAGE)):
         t=i/24; x=t*1700-20; seg=(x+20)%340/340; y=y0+70*4*seg*(1-seg)*0.75+8
         circle(c,x,y+14,13,cols[i%len(cols)],4)
 
+SHIFT={'awake':(-11,17),'waddle-1':(-24,-21),'waddle-2':(6,15),'shrug':(-31,-28),'hoodie':(-13,17),'party':(-15,61)}
+# scenes drawn with the duck on the left facing right, then mirrored so it faces left
+FLIP={'film','plants','beachsurf','rainy','fall'}
 class Duck:
     """Where the duck stands: s is its size, (x, y) the top left of the 400px pose. Points are given in the pose's own
     400px space and mapped onto the scene."""
     def __init__(s,pose='plain',x=520,y=330,size=820): s.pose,s.x,s.y,s.size=pose,x,y,size
-    def p(s,x,y): return (s.x+x*s.size/400, s.y+y*s.size/400)
+    def p(s,x,y):
+        dx,dy=SHIFT.get(s.pose,(0,0)); return (s.x+(x+dx)*s.size/400, s.y+(y+dy)*s.size/400)
     def k(s,v): return v*s.size/400
     # landmarks of the plain pose (400px): eye, beak tip, top of the head, back of the head, front of the neck
     @property
@@ -84,7 +88,7 @@ def bow(c,d,col=ROSE):
         c.new_path(); c.move_to(x,y); c.curve_to(x+sx*d.k(25),y-d.k(40),x+sx*d.k(60),y-d.k(30),x+sx*d.k(55),y); c.curve_to(x+sx*d.k(60),y+d.k(28),x+sx*d.k(25),y+d.k(32),x,y); fs(c,col,6)
     circle(c,x,y,d.k(13),col,6)
 def beanie(c,d,col=ORANGE):
-    x,y=d.top; c.new_path(); c.arc(x,y+d.k(30),d.k(92),math.pi*1.02,math.pi*1.98); c.close_path(); fs(c,col)
+    x,y=d.top; y+=d.k(14); c.new_path(); c.arc(x,y+d.k(30),d.k(92),math.pi*1.02,math.pi*1.98); c.close_path(); fs(c,col)
     rrect(c,x-d.k(98),y+d.k(18),d.k(196),d.k(34),d.k(14),CREAM if col!=CREAM else ROSE); circle(c,x,y-d.k(66),d.k(22),CREAM)
 def cap_mushroom(c,d):
     x,y=d.top; c.new_path(); c.arc(x,y+d.k(25),d.k(115),math.pi,2*math.pi); c.close_path(); fs(c,RED)
@@ -113,7 +117,7 @@ def cafe():
     for i,(t,y) in enumerate([('MATCHA',250),('LATTE',320),('CHAI',390)]):
         line(c,[(910,y),(1080,y)],CREAM,10); line(c,[(1330,y),(1420,y)],CREAM,10)
     for x in (900,1040,1180,1320,1440): plant(c,x,140,[ROSE,BUT,BLUE,SAGE,PEACH][x//300%5],0.45)
-    d=Duck(x=470,y=360,size=800)
+    d=Duck(x=300,y=300,size=620)
     def front(c):
         rect(c,-20,880,W+40,340,WOOD); line(c,[(0,880),(W,880)]); rect(c,-20,880,W+40,40,WOODD)
         bx,by=d.beak; x0=bx-70
@@ -132,14 +136,14 @@ def records():
     for i,(x,col) in enumerate([(140,BLUE),(330,BUT),(1180,SAGE),(1370,LIL)]):
         rect(c,x,180,170,170,col); circle(c,x+85,265,50,INK,6); circle(c,x+85,265,16,CREAM,4)
     string_lights(c,90)
-    d=Duck(x=500,y=340,size=800)
+    d=Duck(pose='awake',x=520,y=300,size=980)
     def front(c):
         headphones(c,d,ROSED)
-        for x0 in (60,1080):
+        for x0 in (60,):
             rect(c,x0,820,460,400,WOOD)
             for i in range(9): rrect(c,x0+20+i*48,700+(i%3)*14,40,140,6,[BLUE,ROSE,BUT,SAGE,LIL,PEACH][i%6],6)
             rect(c,x0,820,460,400,WOOD); line(c,[(x0,860),(x0+460,860)],WOODD,6)
-        for (x,y) in [(1260,560),(1360,480),(380,560)]:
+        for (x,y) in [(300,470),(430,400),(180,560)]:
             circle(c,x,y,13,INK,0); line(c,[(x+12,y),(x+12,y-55),(x+34,y-45)],INK,6)
     return s,d,front
 @scene
@@ -149,7 +153,7 @@ def film():
     for i,x in enumerate([140,400,1150,1420]):
         y=140+120*4*((x+20)/1640)*(1-(x+20)/1640)*0.9
         c.save(); c.translate(x,y); c.rotate([-0.12,0.08,-0.06,0.1][i]); rrect(c,-80,10,160,190,6,WHITE); rect(c,-62,28,124,124,[BLUE,PEACH,SAGE,ROSE][i],5); rect(c,-14,0,28,26,BUT,4); c.restore()
-    d=Duck(x=500,y=360,size=800)
+    d=Duck(x=150,y=330,size=700)
     def front(c):
         # the camera, held up on its strap
         bx,by=d.beak; cx,cy=bx+150,by+40
@@ -164,7 +168,7 @@ def picnic():
     ground(c,640,GRN,40)
     for x in (120,1450): 
         circle(c,x,420,150,SAGED); rect(c,x-20,520,40,170,BRN)
-    d=Duck(x=560,y=360,size=780)
+    d=Duck(pose='waddle-2',x=560,y=380,size=560)
     def front(c):
         c.save(); c.new_path(); c.move_to(80,900); c.line_to(1520,880); c.line_to(1600,1200); c.line_to(0,1200); c.close_path(); c.clip()
         c.set_source_rgb(*CREAM); c.paint()
@@ -186,7 +190,7 @@ def library():
         x=10; rr=random.Random(row)
         while x<W:
             w=rr.uniform(34,62); h=rr.uniform(130,185); rrect(c,x,y+190-h,w,h,5,rr.choice([hx('9C5B5F'),hx('6E7F5E'),hx('C9A46A'),hx('4E5D6E'),hx('B07D62'),hx('7A6A8C')]),5); x+=w+5
-    d=Duck(x=540,y=360,size=800)
+    d=Duck(pose='shrug',x=200,y=300,size=900)
     def front(c):
         glasses(c,d)
         rect(c,-20,900,W+40,320,WOOD); line(c,[(0,900),(W,900)])
@@ -198,8 +202,8 @@ def library():
 def plants():
     s,c=surf(); sky(c,hx('EEF2E6'))
     rect(c,180,140,520,500,SKY); line(c,[(440,140),(440,640)]); cloud(c,330,300,42)
-    for i,x in enumerate([1000,1200,1400]): plant(c,x,560,[ROSE,BUT,BLUE][i],0.9); rect(c,x-80,580,160,20,WOODD,5)
-    d=Duck(x=560,y=380,size=780)
+    for i,x in enumerate([1150,1310,1470]): plant(c,x,560,[ROSE,BUT,BLUE][i],0.9); rect(c,x-80,580,160,20,WOODD,5)
+    d=Duck(x=420,y=320,size=680)
     def front(c):
         ground(c,960,TAN)
         bx,by=d.beak
@@ -215,11 +219,11 @@ def forest():
     for i,x in enumerate(range(60,1700,230)):
         poly(c,[(x,640),(x+90,260+(i%3)*40),(x+180,640)],[SAGED,GRN,SAGE][i%3]); 
     ground(c,640,SAGED,30)
-    d=Duck(x=560,y=380,size=780)
+    d=Duck(pose='waddle-1',x=300,y=400,size=600)
     def front(c):
         cap_mushroom(c,d)
         ground(c,980,GRN,20)
-        for (x,h,r) in [(220,150,110),(400,90,70),(1250,140,105),(1430,80,62)]:
+        for (x,h,r) in [(220,150,110),(1000,90,70),(1250,140,105),(1430,80,62)]:
             y=1010; rrect(c,x-r*0.28,y-h,r*0.56,h+20,r*0.2,CREAM)
             c.new_path(); c.arc(x,y-h,r,math.pi,2*math.pi); c.close_path(); fs(c,RED)
             for (dx,dy,rr_) in [(-0.45,-0.35,0.16),(0.1,-0.6,0.13),(0.5,-0.3,0.14)]: circle(c,x+dx*r,y-h+dy*r,rr_*r,CREAM,0)
@@ -236,7 +240,7 @@ def disco():
     for i in range(-6,7):
         for j in range(-6,7): rrect(c,800+i*26-11,170+j*26-11,22,22,3,[WHITE,hx('C3C9D4'),hx('E9ECF2'),BLUE,ROSE][(i*3+j*5)%5],0)
     c.restore(); circle(c,800,170,r,None)
-    d=Duck(pose='party',x=480,y=380,size=800)
+    d=Duck(pose='party',x=350,y=330,size=900)
     def front(c):
         for i in range(0,W,160):
             for j,y in enumerate((1000,1100)): rect(c,i+(j*80),y,160,100,[hx('6A5A8C'),hx('8C6A8C'),hx('5A6A8C')][(i//160+j)%3],0)
@@ -250,7 +254,7 @@ def night():
     for i in range(140): circle(c,rr.uniform(0,W),rr.uniform(0,700),rr.uniform(1.6,3.4),(1,1,0.9),0)
     c.new_path(); c.arc(1250,280,120,0,2*math.pi); c.set_source_rgb(*BUT); c.fill(); c.new_path(); c.arc(1300,245,108,0,2*math.pi); c.set_source_rgb(*NIGHT2); c.fill()
     for (x,y) in [(260,220),(560,140),(980,260)]: star(c,x,y,24,BUT)
-    d=Duck(pose='plain',x=500,y=400,size=780)
+    d=Duck(pose='plain',x=150,y=400,size=600)
     def front(c):
         # the duck on a rooftop, in a sleep cap, mug of cocoa
         x,y=d.top; c.new_path(); c.move_to(x-d.k(95),y+d.k(30)); c.curve_to(x-d.k(60),y-d.k(80),x+d.k(70),y-d.k(80),x+d.k(140),y+d.k(70)); c.line_to(x+d.k(60),y+d.k(40)); c.close_path(); fs(c,BLUE)
@@ -273,7 +277,7 @@ def space():
     for clr,w in [(INK,8),(BUT,4)]:
         c.save(); c.translate(1350,300); c.rotate(-0.3); c.scale(1,0.28); c.new_path(); c.arc(0,0,180,0.05*math.pi,0.95*math.pi); c.restore(); c.set_source_rgb(*clr); c.set_line_width(w); c.stroke()
     circle(c,1480,820,40,LIL); circle(c,140,860,28,SAGE)
-    d=Duck(x=520,y=360,size=780)
+    d=Duck(x=200,y=300,size=1000)
     def front(c):
         helmet(c,d)
         for (x,y) in [(560,170),(1100,140),(1200,640)]: sparkle(c,x,y,26,BUT,0)
@@ -285,13 +289,13 @@ def hiking():
         poly(c,pts+[(W,H),(0,H)],col)
     for (x,y) in [(260,330),(800,280),(1360,360)]: poly(c,[(x,y),(x-50,y+60),(x-16,y+44),(x+12,y+66),(x+50,y+58)],WHITE,5)
     cloud(c,500,160,50); cloud(c,980,120,40)
-    d=Duck(x=520,y=380,size=780)
+    d=Duck(x=180,y=380,size=640)
     def front(c):
         straps(c,d)
         x,y=d.p(140,300); rrect(c,x-d.k(90),y,d.k(110),d.k(160),d.k(30),ROSED)
         beanie(c,d,BUT)
         ground(c,1000,GRN,20)
-        line(c,[(1180,1000),(1260,700)],BRN,12); 
+        bx,by=d.beak; line(c,[(bx+60,1010),(bx+130,by+60)],BRN,12)
     return s,d,front
 @scene
 def beachsurf():
@@ -301,7 +305,7 @@ def beachsurf():
         y=560+i*120; c.new_path(); c.move_to(0,y)
         for x in range(0,W+120,120): c.curve_to(x+30,y-40,x+90,y-40,x+120,y)
         c.line_to(W,H); c.line_to(0,H); c.close_path(); fs(c,col,6)
-    d=Duck(x=520,y=330,size=800)
+    d=Duck(x=100,y=320,size=900)
     def front(c):
         # the surfboard standing next to the duck, and a wave curling in front
         c.save(); c.translate(1400,740); c.rotate(0.15); c.new_path(); c.save(); c.scale(0.32,1); c.arc(0,0,330,0,2*math.pi); c.restore(); fs(c,ROSE); line(c,[(0,-320),(0,320)],CREAM,10); c.restore()
@@ -318,7 +322,7 @@ def concert():
         c.new_path(); c.move_to(x,0); c.line_to(x-260,1000); c.line_to(x+260,1000); c.close_path(); c.set_source_rgba(*col,0.22); c.fill()
         circle(c,x,30,34,col,6)
     rect(c,-20,700,W+40,60,hx('4A3F5C'),6)
-    d=Duck(x=500,y=380,size=780)
+    d=Duck(x=520,y=530,size=560)
     def front(c):
         # the crowd, and the duck's phone up filming
         for i in range(12):
@@ -337,35 +341,35 @@ def study():
     rr=random.Random(5)
     for i in range(14): circle(c,rr.uniform(180,620),rr.uniform(160,540),2.5,(1,1,0.9),0)
     string_lights(c,70,(BUT,PEACH))
-    d=Duck(pose='plain',x=560,y=380,size=780)
+    d=Duck(pose='plain',x=150,y=320,size=620)
     def front(c):
         glasses(c,d)
         rect(c,-20,900,W+40,320,WOOD); line(c,[(0,900),(W,900)])
         # the laptop glowing at the duck
-        c.new_path(); c.move_to(1000,880); c.line_to(1500,880); c.line_to(1460,560); c.line_to(1040,560); c.close_path(); fs(c,hx('D8DCE4'))
+        L=d.beak[0]+60; c.new_path(); c.move_to(L,880); c.line_to(L+500,880); c.line_to(L+460,560); c.line_to(L+40,560); c.close_path(); fs(c,hx('D8DCE4'))
         c.new_path(); c.move_to(1250,720); c.line_to(1000,700); c.line_to(1000,900); c.close_path()
         g=cairo.LinearGradient(1250,720,700,720); g.add_color_stop_rgba(0,1,0.95,0.7,0.0); g.add_color_stop_rgba(1,1,0.95,0.7,0.0)
-        rrect(c,960,880,580,24,8,hx('BFC5D1'))
-        circle(c,1250,720,26,ROSE,5)
-        rrect(c,260,780,110,120,18,CREAM); c.new_path(); c.arc(375,840,30,-math.pi/2,math.pi/2); c.set_source_rgb(*INK); c.set_line_width(9); c.stroke()
-        for i in range(2): c.new_path(); c.move_to(290+i*40,760); c.curve_to(280+i*40,730,310+i*40,710,295+i*40,680); c.set_source_rgba(1,1,1,0.6); c.set_line_width(5); c.stroke()
+        rrect(c,L-40,880,580,24,8,hx('BFC5D1'))
+        circle(c,L+250,720,26,ROSE,5)
+        rrect(c,1380,780,110,120,18,CREAM); c.new_path(); c.arc(1495,840,30,-math.pi/2,math.pi/2); c.set_source_rgb(*INK); c.set_line_width(9); c.stroke()
+        for i in range(2): c.new_path(); c.move_to(1410+i*40,760); c.curve_to(1400+i*40,730,1430+i*40,710,1415+i*40,680); c.set_source_rgba(1,1,1,0.6); c.set_line_width(5); c.stroke()
     return s,d,front
 @scene
 def garden():
     s,c=surf(); sky(c,SKY); cloud(c,320,200,60); cloud(c,1280,150,50)
     ground(c,620,SAGE,30)
-    d=Duck(x=540,y=360,size=800)
+    d=Duck(pose='waddle-1',x=0,y=300,size=950)
     def front(c):
         ground(c,940,GRN,25)
         rr=random.Random(8)
         for i in range(26):
             x=rr.uniform(0,W); y=rr.uniform(960,1180)
-            if 420<x<1150 and y<1050: continue
+            if x<950 and y<1080: continue
             col=rr.choice([WHITE,BUT,ROSE,LIL]); r=rr.uniform(26,38)
             for j in range(6):
                 a=j*math.pi/3; c.save(); c.translate(x+math.cos(a)*r*0.6,y+math.sin(a)*r*0.6); c.rotate(a); c.scale(1,0.6); c.new_path(); c.arc(0,0,r*0.55,0,2*math.pi); c.restore(); fs(c,col,5)
             circle(c,x,y,r*0.32,BUT if col!=BUT else PEACH,5)
-        for i,(x,y) in enumerate([(300,450),(1400,380),(1430,640),(200,750)]):
+        for i,(x,y) in enumerate([(1100,420),(1350,600),(1250,300),(1480,450)]):
             col=[ROSE,BLUE,LIL,BUT][i]
             for sx in (-1,1):
                 c.new_path(); c.move_to(x,y); c.curve_to(x+sx*60,y-60,x+sx*75,y+5,x+sx*6,y+8); fs(c,col,5)
@@ -379,9 +383,9 @@ def coquette():
     rr=random.Random(2)
     for i in range(14):
         x=rr.uniform(60,W-60); y=rr.uniform(60,700)
-        if 420<x<1150 and y>300: continue
+        if 100<x<850 and y>300: continue
         heart(c,x,y,rr.uniform(20,34),[ROSE,WHITE,ROSED][i%3],5)
-    d=Duck(x=520,y=360,size=800)
+    d=Duck(x=150,y=340,size=620)
     def front(c):
         bow(c,d,ROSE)
         rect(c,-20,920,W+40,300,WHITE); 
@@ -391,7 +395,7 @@ def coquette():
         x,y=1250,900
         poly(c,[(x-150,y),(x+150,y),(x+150,y-140),(x-150,y-60)],CREAM); line(c,[(x-150,y-35),(x+150,y-100)],ROSE,12)
         c.new_path(); c.move_to(x+40,y-150); c.curve_to(x+10,y-185,x+30,y-215,x+60,y-205); c.curve_to(x+90,y-215,x+110,y-185,x+80,y-150); c.close_path(); fs(c,RED,5)
-        for (cx_,cy_) in [(300,860),(380,880)]:
+        for (cx_,cy_) in [(900,860),(980,880)]:
             line(c,[(cx_,cy_-10),(cx_+40,cy_-90)],SAGED,6); circle(c,cx_,cy_,28,RED)
     return s,d,front
 @scene
@@ -400,11 +404,11 @@ def dorm():
     string_lights(c,80,(BUT,ROSE,PEACH))
     for i,(x,y,col) in enumerate([(160,220,BLUE),(360,260,PEACH),(1180,230,SAGE),(1380,200,ROSE)]):
         c.save(); c.translate(x,y); c.rotate([-0.08,0.06,-0.04,0.07][i]); rect(c,-80,-100,160,210,col,6); circle(c,0,-10,34,CREAM,5); c.restore()
-    d=Duck(pose='plain',x=520,y=380,size=780)
+    d=Duck(pose='hoodie',x=520,y=250,size=700)
     def front(c):
         rect(c,-20,930,W+40,300,hx('C9B8DA')); line(c,[(0,930),(W,930)])
         # lava lamp
-        x=1300; poly(c,[(x-60,930),(x+60,930),(x+40,860),(x-40,860)],INK,6)
+        x=1430; poly(c,[(x-60,930),(x+60,930),(x+40,860),(x-40,860)],INK,6)
         c.new_path(); c.move_to(x-38,860); c.curve_to(x-70,760,x-40,640,x-28,600); c.line_to(x+28,600); c.curve_to(x+40,640,x+70,760,x+38,860); c.close_path(); fs(c,BUT,7)
         for (dx,dy,r) in [(-10,800,26),(12,700,20),(-6,650,14)]: circle(c,x+dx,dy,r,ROSED,0)
         poly(c,[(x-28,600),(x+28,600),(x+16,560),(x-16,560)],INK,6)
@@ -417,7 +421,7 @@ def rainy():
     rr=random.Random(6)
     for i in range(120):
         x=rr.uniform(0,W); y=rr.uniform(260,H); line(c,[(x,y),(x-10,y+34)],BLUED,4)
-    d=Duck(x=520,y=420,size=780)
+    d=Duck(x=250,y=460,size=620)
     def front(c):
         x,y=d.top; 
         line(c,[(x-d.k(110),y-d.k(60)),(x-d.k(110),y+d.k(330)),(x-d.k(140),y+d.k(360))],INK,10)
@@ -433,7 +437,7 @@ def gaming():
     for (x,y,col) in [(300,300,ROSE),(400,330,BUT),(560,280,SAGE),(640,420,LIL)]: rect(c,x,y,40,40,col,0)
     rect(c,180,470,560,50,SAGE,0)
     c.new_path(); c.move_to(770,360); c.line_to(1700,700); c.line_to(1700,0); c.close_path(); c.set_source_rgba(0.6,0.8,0.85,0.08); c.fill()
-    d=Duck(x=560,y=380,size=780)
+    d=Duck(x=760,y=320,size=700)
     def front(c):
         headphones(c,d,BLUE)
         rect(c,-20,940,W+40,300,hx('4A3F5C')); line(c,[(0,940),(W,940)])
@@ -448,7 +452,7 @@ def pizza():
     rect(c,140,160,480,360,SKY); line(c,[(380,160),(380,520)]); 
     c.new_path(); c.arc(1200,300,170,0,2*math.pi); fs(c,hx('E9D9C4'))
     c.new_path(); c.arc(1200,300,170,0,2*math.pi); c.set_source_rgb(*INK); c.set_line_width(7); c.stroke()
-    d=Duck(x=520,y=370,size=790)
+    d=Duck(x=0,y=300,size=920)
     def front(c):
         rect(c,-20,920,W+40,300,ROSE); 
         for i in range(0,W,70): rect(c,i,920,35,300,hx('F2C4C7'),0)
@@ -469,8 +473,9 @@ def hoops():
     c.new_path(); c.move_to(1110,300); c.line_to(1230,300); c.set_source_rgb(*ORANGE); c.set_line_width(10); c.stroke()
     for i in range(5): line(c,[(1115+i*28,305),(1130+i*20,390)],WHITE,4)
     ground(c,800,hx('E3B98F'))
-    d=Duck(x=440,y=400,size=780)
+    d=Duck(pose='waddle-2',x=350,y=420,size=620)
     def front(c):
+        ground(c,1000,hx('E3B98F'))
         line(c,[(0,1000),(W,980)],WHITE,10); c.new_path(); c.arc(800,1200,300,math.pi,2*math.pi); c.set_source_rgb(1,1,1); c.set_line_width(10); c.stroke()
         bx,by=d.beak; x,y=bx+140,by-60
         circle(c,x,y,80,ORANGE); line(c,[(x-80,y),(x+80,y)]); line(c,[(x,y-80),(x,y+80)])
@@ -483,7 +488,7 @@ def fall():
     for i,x in enumerate((120,380,1180,1450)):
         circle(c,x,360,140,[ORANGE,RED,BUT,ORANGE][i]); rect(c,x-18,470,36,240,BRN)
     ground(c,680,hx('E3C49A'),30)
-    d=Duck(x=560,y=380,size=780)
+    d=Duck(x=420,y=300,size=960)
     def front(c):
         scarf(c,d,RED); beanie(c,d,ORANGE)
         ground(c,980,hx('D8B07E'),20)
@@ -495,7 +500,7 @@ def fall():
         rr=random.Random(4)
         for i in range(14):
             x=rr.uniform(0,W); y=rr.uniform(150,950)
-            if 450<x<1150 and y>380: continue
+            if 450<x<1400 and y>380: continue
             c.save(); c.translate(x,y); c.rotate(rr.uniform(0,6)); c.new_path(); c.move_to(0,-22); c.curve_to(18,-8,14,14,0,22); c.curve_to(-14,14,-18,-8,0,-22); c.restore(); fs(c,rr.choice([ORANGE,RED,BUT]),4)
     return s,d,front
 
@@ -511,6 +516,7 @@ def render(name):
     # cairo gives premultiplied alpha; undo it so soft edges stay clean
     a=np.array(fg).astype(np.float32); al=a[:,:,3:4]/255.0; a[:,:,:3]=np.where(al>0,a[:,:,:3]/np.maximum(al,1e-6),0); fg=Image.fromarray(np.clip(a,0,255).astype(np.uint8))
     bg.alpha_composite(fg)
+    if name in FLIP: bg=bg.transpose(Image.FLIP_LEFT_RIGHT)
     img=np.array(bg.convert('RGB')).astype(np.int16)+np.random.default_rng(1).normal(0,4.5,(H,W,1)).astype(np.int16)
     return Image.fromarray(np.clip(img,0,255).astype(np.uint8))
 def surf_draw():

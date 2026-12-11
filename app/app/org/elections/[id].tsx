@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -45,7 +46,7 @@ export default function Elections() {
               const won = !e.open && top > 0 && n === top;
               return (
                 <Pressable key={x.user_id} disabled={!e.open} accessibilityRole="button" accessibilityLabel={`Vote for ${x.user.full_name}`} onPress={() => run(() => api.castBallot(e.id, x.user_id))} style={{ borderRadius: rad.md, borderWidth: 1.5, borderColor: picked || won ? c.ink : c.line, overflow: "hidden" }}>
-                  {e.results ? <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${total ? (n / total) * 100 : 0}%`, backgroundColor: won ? c.blue : c.soft }} /> : null}
+                  {e.results ? <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${total ? (n / total) * 100 : 0}%`, ...pol(c, won ? c.blue : c.soft)}} /> : null}
                   <Row style={{ padding: 10 }}>
                     <Pressable onPress={() => router.push(`/u/${x.user_id}`)}><Avatar name={x.user.full_name} path={x.user.avatar_path} id={x.user.id} size={38} /></Pressable>
                     <View style={{ flex: 1 }}>

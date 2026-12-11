@@ -1,5 +1,5 @@
 import * as Clipboard from "expo-clipboard";
-import { polished } from "@/lib/frost";
+import { polished, pol } from "@/lib/frost";
 import { ShareSheet } from "./ShareSheet";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
@@ -129,7 +129,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
     <View>
       {/* the banner runs to the column's edges; the logo sits over its bottom edge */}
       <Pressable accessibilityLabel={`About ${o.name}`} onPress={() => setAbout(true)} onLongPress={holdOrg} delayLongPress={300}>
-        <View style={{ height: 104, marginLeft: -8, marginRight: -12, marginTop: -4, borderTopLeftRadius: rad.lg, borderTopRightRadius: rad.lg, overflow: "hidden", backgroundColor: c.soft }}><OrgBanner org={o} banner={page.banner_path} /></View>
+        <View style={{ height: 104, marginLeft: -8, marginRight: -12, marginTop: -4, borderTopLeftRadius: rad.lg, borderTopRightRadius: rad.lg, overflow: "hidden", ...pol(c, c.soft)}}><OrgBanner org={o} banner={page.banner_path} /></View>
         <View style={{ marginTop: -24, marginLeft: 12, alignSelf: "flex-start", borderRadius: Math.round(44 * 0.28) + 3, borderWidth: 3, borderColor: c.bg, backgroundColor: c.bg }}><Avatar name={o.name} path={o.logo_path} id={o.id} size={44} square bg={o.color} /></View>
         {/* the name (opens about the org) and the members line (opens who's in it) each light up under a finger */}
         <Pressable accessibilityLabel={`About ${o.name}`} onPress={() => setAbout(true)} onLongPress={holdOrg} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, alignSelf: "flex-start", maxWidth: "100%", marginTop: 4, marginHorizontal: 2, paddingHorizontal: 6, paddingVertical: 2, borderRadius: rad.sm, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
@@ -165,7 +165,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
       {live ? (
         <Pressable accessibilityLabel={`${live.now ? "Happening now" : "Starting soon"}: ${live.event.title}`} onPress={() => router.push(`/event/${live.event.id}`)}
           style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 4, marginTop: 10, padding: 10, borderRadius: rad.md, backgroundColor: live.now ? c.pinkTint : c.card, borderWidth: 1, borderColor: live.now ? c.rose : c.edge, shadowColor: fx.shadow, shadowOpacity: live.now ? 0 : 0.05, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, opacity: pressed && !swiping ? 0.85 : 1 })}>
-          <View style={{ width: 34, height: 34, borderRadius: rad.sm, backgroundColor: live.now ? c.rose : c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="cal" size={16} color={live.now ? fx.cream : c.ink} /></View>
+          <View style={{ width: 34, height: 34, borderRadius: rad.sm, ...pol(c, live.now ? c.rose : c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="cal" size={16} color={live.now ? fx.cream : c.ink} /></View>
           <View style={{ flex: 1, minWidth: 0 }}>
             <T size={12} weight="black" color={live.now ? c.roseInk : c.muted2}>{live.now ? "happening now" : `starts ${when(live.event.starts_at)}`}</T>
             <T size={14.5} weight="bold" asis lines={1}>{live.event.title}</T>

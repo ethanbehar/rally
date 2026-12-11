@@ -1,7 +1,7 @@
 // Two cards that sit at the top of home when they have something to say: the welcome for someone's first days
 // (who's already here, one thing to do), and the drawing week while it's open.
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { cardFill } from "@/lib/frost";
+import { cardFill, pol } from "@/lib/frost";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
@@ -132,7 +132,7 @@ export function WelcomeCard({ strip, onClose }: { strip?: boolean; onClose?: () 
                     <T size={13} weight="bold" asis lines={1}>{String(p.full_name).split(" ")[0]}</T>
                     <T size={11} color={c.muted2} asis lines={1} center>{p.why ?? " "}</T>
                   </View>
-                  <Pressable accessibilityLabel={`Add ${p.full_name}`} disabled={asked[p.id]} onPress={() => add(p.id)} style={{ height: 30, alignSelf: "stretch", borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: asked[p.id] ? c.soft : c.ink }}>
+                  <Pressable accessibilityLabel={`Add ${p.full_name}`} disabled={asked[p.id]} onPress={() => add(p.id)} style={{ height: 30, alignSelf: "stretch", borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...pol(c, asked[p.id] ? c.soft : c.ink)}}>
                     <T size={12.5} weight="bold" color={asked[p.id] ? c.muted2 : c.bg}>{asked[p.id] ? "requested" : "add"}</T>
                   </Pressable>
                 </View>

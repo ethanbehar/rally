@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // Starting a chat: search anyone at your school by name, friends first. Tap people to add them. One person opens your
 // chat with them (a message request if you're not friends yet); two or more start a group, which is friends only.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -69,7 +70,7 @@ export function NewChat({ onDone }: { onDone: () => void }) {
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6, minHeight: 48, paddingHorizontal: 10, paddingVertical: 6, borderRadius: rad.md, borderWidth: 1, borderColor: c.edge, backgroundColor: c.card }}>
         <T size={14} weight="bold" color={c.muted2}>to:</T>
         {picked.map((p) => (
-          <Pressable key={p.id} accessibilityLabel={`Remove ${p.full_name}`} onPress={() => toggle(p)} style={{ flexDirection: "row", alignItems: "center", gap: 5, height: 30, paddingLeft: 3, paddingRight: 9, borderRadius: rad.sm, backgroundColor: c.soft }}>
+          <Pressable key={p.id} accessibilityLabel={`Remove ${p.full_name}`} onPress={() => toggle(p)} style={{ flexDirection: "row", alignItems: "center", gap: 5, height: 30, paddingLeft: 3, paddingRight: 9, borderRadius: rad.sm, ...pol(c, c.soft)}}>
             <Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={24} /><T size={13} weight="bold" asis>{first(p.full_name)}</T><Icon name="close" size={9} color={c.muted2} stroke={2.6} />
           </Pressable>
         ))}

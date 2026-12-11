@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // One wish: the upvotes, who took it on (officials and candidates, labelled), and every update since.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
@@ -98,7 +99,7 @@ function UpdateSheet({ w, mod, onClose, onDone }: { w: api.WishPage; mod: boolea
       <View style={{ gap: 10 }}>
         <Field value={body} onChangeText={setBody} multiline maxLength={600} placeholder="what happened" />
         <T size={13} weight="bold" color={c.muted2}>change the status (optional)</T>
-        <Row gap={6} style={{ flexWrap: "wrap" }}>{STATUSES.filter((s) => mod || s === "in progress" || s === "done").map((s) => <Pressable key={s} onPress={() => setStatus(status === s ? null : s)} style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, justifyContent: "center", backgroundColor: status === s ? c.ink : c.soft }}><T size={13} weight="bold" color={status === s ? c.bg : c.ink}>{s}</T></Pressable>)}</Row>
+        <Row gap={6} style={{ flexWrap: "wrap" }}>{STATUSES.filter((s) => mod || s === "in progress" || s === "done").map((s) => <Pressable key={s} onPress={() => setStatus(status === s ? null : s)} style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, justifyContent: "center", ...pol(c, status === s ? c.ink : c.soft)}}><T size={13} weight="bold" color={status === s ? c.bg : c.ink}>{s}</T></Pressable>)}</Row>
         <Button label="post it" disabled={!body.trim()} onPress={async () => { try { await api.wishUpdate(w.id, body, status); onDone(); onClose(); } catch (e) { toast(friendlyError(e)); } }} />
         <View style={{ flexDirection: "row", gap: 6, alignItems: "center" }}><Icon name="bell" size={12} color={c.muted2} /><T size={12} color={c.muted2}>{w.votes} people get this</T></View>
       </View>

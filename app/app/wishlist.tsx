@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // The student wishlist: what students want fixed or added on campus, upvoted. Officials and candidates (campus mods
 // list them, with a label) can adopt a wish and post updates; mods move its status along. Rally takes no side:
 // any listed official or candidate can adopt anything, the same way.
@@ -53,7 +54,7 @@ export default function Wishlist() {
         </Pressable>
       ) : null}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 6 }}>
-        {([["top", "most wanted"], ["new", "new"], ["adopted", "taken on"], ["done", "done"]] as const).map(([k, l]) => <Pressable key={k} onPress={() => setSort(k)} style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, justifyContent: "center", backgroundColor: sort === k ? c.ink : c.soft }}><T size={13} weight="bold" color={sort === k ? c.bg : c.ink}>{l}</T></Pressable>)}
+        {([["top", "most wanted"], ["new", "new"], ["adopted", "taken on"], ["done", "done"]] as const).map(([k, l]) => <Pressable key={k} onPress={() => setSort(k)} style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, justifyContent: "center", ...pol(c, sort === k ? c.ink : c.soft)}}><T size={13} weight="bold" color={sort === k ? c.bg : c.ink}>{l}</T></Pressable>)}
         <View style={{ width: 1, backgroundColor: c.div, marginHorizontal: 4 }} />
         {WISH_CATS.map((k) => <Pressable key={k} onPress={() => setCat(cat === k ? null : k)} style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, justifyContent: "center", borderWidth: 1, borderColor: cat === k ? c.ink : c.div }}><T size={13} weight="bold">{k}</T></Pressable>)}
       </ScrollView>
@@ -61,7 +62,7 @@ export default function Wishlist() {
         const [bg, ink] = statusTone(w.status, c);
         return (
           <Pressable key={w.id} onPress={() => router.push(`/wish/${w.id}` as never)} style={({ pressed }) => ({ flexDirection: "row", gap: 12, padding: 12, borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
-            <Pressable accessibilityLabel={w.voted ? "Remove your upvote" : "Upvote"} onPress={() => vote(w)} hitSlop={6} style={{ width: 46, paddingVertical: 6, borderRadius: rad.md, alignItems: "center", gap: 1, backgroundColor: w.voted ? c.ink : c.soft }}>
+            <Pressable accessibilityLabel={w.voted ? "Remove your upvote" : "Upvote"} onPress={() => vote(w)} hitSlop={6} style={{ width: 46, paddingVertical: 6, borderRadius: rad.md, alignItems: "center", gap: 1, ...pol(c, w.voted ? c.ink : c.soft)}}>
               <View style={{ transform: [{ rotate: "-90deg" }] }}><Icon name="chevron" size={13} color={w.voted ? c.bg : c.ink} stroke={2.8} /></View>
               <T size={15} weight="black" color={w.voted ? c.bg : c.ink}>{w.votes}</T>
             </Pressable>
@@ -97,7 +98,7 @@ function WishForm({ onClose }: { onClose: () => void }) {
       <View style={{ gap: 12 }}>
         <Field label="the wish" value={title} onChangeText={setTitle} maxLength={100} placeholder="keep the library open 24 hours during finals" />
         <Field label="why (optional)" value={body} onChangeText={setBody} multiline maxLength={600} placeholder="what happens now, and what would be better" />
-        <Row gap={6} style={{ flexWrap: "wrap" }}>{WISH_CATS.map((k) => <Pressable key={k} onPress={() => setCat(k)} style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, justifyContent: "center", backgroundColor: cat === k ? c.ink : c.soft }}><T size={13} weight="bold" color={cat === k ? c.bg : c.ink}>{k}</T></Pressable>)}</Row>
+        <Row gap={6} style={{ flexWrap: "wrap" }}>{WISH_CATS.map((k) => <Pressable key={k} onPress={() => setCat(k)} style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, justifyContent: "center", ...pol(c, cat === k ? c.ink : c.soft)}}><T size={13} weight="bold" color={cat === k ? c.bg : c.ink}>{k}</T></Pressable>)}</Row>
         <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: anon }} onPress={() => setAnon(!anon)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 40 }}>
           <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: anon ? c.ink : c.line, backgroundColor: anon ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{anon ? <Icon name="check" size={13} color={c.bg} stroke={3} /> : null}</View>
           <T size={14.5} weight="semi" style={{ flex: 1 }}>post without my name (mods can still see who posted)</T>
@@ -193,8 +194,8 @@ function AskListed({ elections, onClose, onDone }: { elections: api.SchoolElecti
     <Sheet open onClose={onClose} title="ask to be listed" sub="once a mod checks, you can take wishes on and post updates to everyone who wants them">
       <View style={{ gap: 10 }}>
         <Row gap={6} style={{ flexWrap: "wrap" }}>
-          {elections.map((e) => <Pressable key={e.id} onPress={() => setPick(e.id)} style={{ height: 34, paddingHorizontal: 12, borderRadius: 17, justifyContent: "center", backgroundColor: pick === e.id ? c.ink : c.soft }}><T size={13} weight="bold" color={pick === e.id ? c.bg : c.ink}>running for {e.race}</T></Pressable>)}
-          <Pressable onPress={() => setPick(null)} style={{ height: 34, paddingHorizontal: 12, borderRadius: 17, justifyContent: "center", backgroundColor: pick === null ? c.ink : c.soft }}><T size={13} weight="bold" color={pick === null ? c.bg : c.ink}>i hold an office</T></Pressable>
+          {elections.map((e) => <Pressable key={e.id} onPress={() => setPick(e.id)} style={{ height: 34, paddingHorizontal: 12, borderRadius: 17, justifyContent: "center", ...pol(c, pick === e.id ? c.ink : c.soft)}}><T size={13} weight="bold" color={pick === e.id ? c.bg : c.ink}>running for {e.race}</T></Pressable>)}
+          <Pressable onPress={() => setPick(null)} style={{ height: 34, paddingHorizontal: 12, borderRadius: 17, justifyContent: "center", ...pol(c, pick === null ? c.ink : c.soft)}}><T size={13} weight="bold" color={pick === null ? c.bg : c.ink}>i hold an office</T></Pressable>
         </Row>
         {pick === null ? <Field value={office} onChangeText={setOffice} maxLength={40} placeholder="which one? Union president" /> : null}
         <Field value={note} onChangeText={setNote} multiline maxLength={300} placeholder="anything that helps a mod check (optional)" />

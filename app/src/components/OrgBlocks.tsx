@@ -17,7 +17,7 @@ import { logOrgClick, orgAlbums, orgCycle } from "@/lib/api";
 import { RoundSteps, dueLine } from "./Rounds";
 import { useQuery } from "@tanstack/react-query";
 import { accentOf, playerFor, suggestedOrder, countdownTo, daysUntil, socialOf, ACCENTS, BLOCKS, GROUPS, LOOKS, MAX_BLOCKS, MAX_INNER, MAX_TABS, blocksOn, cleanBlock, hasContent, linkFor, navTabs, newBlock, newId, pageOfItem, parentOf, tabsOf, youtubeThumb } from "@/lib/orgBlocks";
-import { frost, polished } from "@/lib/frost";
+import { frost, polished, pol } from "@/lib/frost";
 import { when } from "@/lib/format";
 import { pickPhoto } from "@/lib/pickPhoto";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
@@ -157,7 +157,7 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
 
       {editable ? (
         <Row gap={8}>
-          <Pressable accessibilityRole="button" accessibilityState={{ selected: editing }} onPress={() => setEditing(!editing)} style={({ pressed }) => ({ flex: 1, height: 46, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: editing ? c.ink : pressed ? c.press : c.soft })}>
+          <Pressable accessibilityRole="button" accessibilityState={{ selected: editing }} onPress={() => setEditing(!editing)} style={({ pressed }) => ({ flex: 1, height: 46, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, ...pol(c, editing ? c.ink : pressed ? c.press : c.soft)})}>
             <Icon name={editing ? "check" : "edit"} size={16} color={editing ? c.bg : c.ink} /><T size={15} weight="bold" color={editing ? c.bg : c.ink}>{editing ? "done editing" : "edit page"}</T>
           </Pressable>
           {editing ? <>
@@ -426,7 +426,7 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
           const src = pic(i.img);
           return (
             <Pressable key={n} disabled={!i.uid} onPress={() => i.uid && router.push(`/u/${i.uid}` as never)} style={({ pressed }) => ({ width: "48%", gap: 4, opacity: pressed ? 0.85 : 1 })}>
-              <View style={{ aspectRatio: 1, borderRadius: rad.lg, overflow: "hidden", backgroundColor: onColor ? tile : c.soft, alignItems: "center", justifyContent: "center" }}>
+              <View style={{ aspectRatio: 1, borderRadius: rad.lg, overflow: "hidden", ...pol(c, onColor ? tile : c.soft), alignItems: "center", justifyContent: "center" }}>
                 {src ? <Image source={{ uri: src }} style={{ width: "100%", height: "100%" }} contentFit="cover" /> : <Avatar name={i.a} size={72} />}
               </View>
               <T size={15} weight="black" asis lines={1} color={ink} style={{ marginTop: 4 }}>{i.a}</T>
@@ -487,7 +487,7 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
       const vh = Math.round((w || 300) * 0.56);
       if (playing && wide && playerFor(b.url)) return <View style={{ height: vh, borderRadius: rad.lg, overflow: "hidden", backgroundColor: "#000" }}><Player src={playerFor(b.url)!} width={w || 300} height={vh} /></View>;
       return (
-        <Pressable accessibilityRole="button" accessibilityLabel="Play the video" onPress={() => (wide && playerFor(b.url) ? setPlaying(true) : openVideo(b.url))} style={{ height: Math.round((w || 300) * 0.56), borderRadius: rad.lg, overflow: "hidden", backgroundColor: onColor ? tile : c.soft, alignItems: "center", justifyContent: "center" }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Play the video" onPress={() => (wide && playerFor(b.url) ? setPlaying(true) : openVideo(b.url))} style={{ height: Math.round((w || 300) * 0.56), borderRadius: rad.lg, overflow: "hidden", ...pol(c, onColor ? tile : c.soft), alignItems: "center", justifyContent: "center" }}>
           {thumb ? <Image source={{ uri: thumb }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : null}
           <View style={{ width: 58, height: 58, borderRadius: 29, backgroundColor: "rgba(24,16,12,0.55)", alignItems: "center", justifyContent: "center" }}><View style={{ marginLeft: 4, width: 0, height: 0, borderTopWidth: 11, borderBottomWidth: 11, borderLeftWidth: 18, borderTopColor: "transparent", borderBottomColor: "transparent", borderLeftColor: CREAM }} /></View>
         </Pressable>
@@ -590,7 +590,7 @@ function ApplyBlock({ orgId, canEdit, ink, sub, accent, onColor, onJoin }: { org
   const cy = q.data;
   const strong = onColor ? CREAM : accent;
   const btn = (label: string, go: () => void, soft?: boolean) => (
-    <Pressable accessibilityRole="button" onPress={go} style={({ pressed }) => ({ height: 48, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: soft ? (onColor ? "rgba(255,253,246,0.16)" : c.soft) : strong, opacity: pressed ? 0.88 : 1 })}>
+    <Pressable accessibilityRole="button" onPress={go} style={({ pressed }) => ({ height: 48, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...pol(c, soft ? (onColor ? "rgba(255,253,246,0.16)" : c.soft) : strong), opacity: pressed ? 0.88 : 1 })}>
       <T size={15} weight="bold" color={soft ? ink : onColor ? accent : CREAM}>{label}</T>
     </Pressable>
   );
@@ -630,7 +630,7 @@ function PastEvents({ orgId, ink, sub }: { orgId: string; ink: string; sub: stri
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}>
       {list.map((a) => (
         <Pressable key={a.event_id} accessibilityLabel={a.title} onPress={() => router.push(`/recap/${a.event_id}` as never)} style={({ pressed }) => ({ width: 150, gap: 6, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-          <View style={{ width: 150, height: 170, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.soft }}>
+          <View style={{ width: 150, height: 170, borderRadius: rad.md, overflow: "hidden", ...pol(c, c.soft)}}>
             <Image source={{ uri: media(a.photos[0])! }} style={{ flex: 1 }} contentFit="cover" />
             <View style={{ position: "absolute", right: 8, top: 8, paddingHorizontal: 7, height: 20, borderRadius: 10, justifyContent: "center", backgroundColor: "rgba(24,16,12,0.55)" }}><T size={11} weight="bold" color={CREAM}>{a.photos.length}</T></View>
           </View>

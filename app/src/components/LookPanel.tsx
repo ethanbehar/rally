@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // The team's side of the top of home: the school's own banner photos (one shows each day until there's a photo of
 // the week), which ride the goose takes along them, and (rally's team only) swapping any built-in goose scene.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -39,8 +40,8 @@ export function LookPanel({ isAdmin }: { isAdmin: boolean }) {
           <View style={{ flex: 1, gap: 4 }}>
             <T size={13} weight="bold" asis lines={1}>{b.credit ?? "no credit"}</T>
             <Row gap={6}>
-              <Pressable hitSlop={4} onPress={() => run(b.id, () => api.bannerSet(b.id, { active: !b.active }), b.active ? "hidden" : "showing again")} style={{ height: 28, paddingHorizontal: 9, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.soft }}><T size={12} weight="bold">{b.active ? "hide" : "show"}</T></Pressable>
-              {i > 0 ? <Pressable hitSlop={4} onPress={() => run(b.id, async () => { await api.bannerSet(b.id, { position: rows[i - 1].position }); await api.bannerSet(rows[i - 1].id, { position: b.position === rows[i - 1].position ? b.position + 1 : b.position }); }, "moved up")} style={{ height: 28, paddingHorizontal: 9, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.soft }}><T size={12} weight="bold">move up</T></Pressable> : null}
+              <Pressable hitSlop={4} onPress={() => run(b.id, () => api.bannerSet(b.id, { active: !b.active }), b.active ? "hidden" : "showing again")} style={{ height: 28, paddingHorizontal: 9, borderRadius: rad.sm, justifyContent: "center", ...pol(c, c.soft)}}><T size={12} weight="bold">{b.active ? "hide" : "show"}</T></Pressable>
+              {i > 0 ? <Pressable hitSlop={4} onPress={() => run(b.id, async () => { await api.bannerSet(b.id, { position: rows[i - 1].position }); await api.bannerSet(rows[i - 1].id, { position: b.position === rows[i - 1].position ? b.position + 1 : b.position }); }, "moved up")} style={{ height: 28, paddingHorizontal: 9, borderRadius: rad.sm, justifyContent: "center", ...pol(c, c.soft)}}><T size={12} weight="bold">move up</T></Pressable> : null}
               <Pressable hitSlop={4} onPress={() => run(b.id, () => api.bannerDelete(b.id), "removed")} style={{ height: 28, paddingHorizontal: 9, borderRadius: rad.sm, justifyContent: "center", borderWidth: 1, borderColor: c.edge }}><T size={12} weight="bold" color={c.danger}>remove</T></Pressable>
             </Row>
           </View>
@@ -80,7 +81,7 @@ export function LookPanel({ isAdmin }: { isAdmin: boolean }) {
                   <T size={14} weight="bold">{k}{swapped ? " · replaced" : ""}</T>
                   <T size={12} color={c.muted2}>{SCENE_USE[k]}</T>
                   <Row gap={6}>
-                    <Pressable hitSlop={4} onPress={async () => { const uri = await choose(true); if (!uri) return; await run("art" + k, async () => { await api.artSet(k, await uploadImage("media", uri, "art")); }, "replaced everywhere"); }} style={{ height: 28, paddingHorizontal: 9, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.soft }}><T size={12} weight="bold">{busy === "art" + k ? "uploading" : "replace"}</T></Pressable>
+                    <Pressable hitSlop={4} onPress={async () => { const uri = await choose(true); if (!uri) return; await run("art" + k, async () => { await api.artSet(k, await uploadImage("media", uri, "art")); }, "replaced everywhere"); }} style={{ height: 28, paddingHorizontal: 9, borderRadius: rad.sm, justifyContent: "center", ...pol(c, c.soft)}}><T size={12} weight="bold">{busy === "art" + k ? "uploading" : "replace"}</T></Pressable>
                     {swapped ? <Pressable hitSlop={4} onPress={() => run("art" + k, () => api.artSet(k, null), "back to the original")} style={{ height: 28, paddingHorizontal: 9, borderRadius: rad.sm, justifyContent: "center", borderWidth: 1, borderColor: c.edge }}><T size={12} weight="bold">use the original</T></Pressable> : null}
                   </Row>
                 </View>

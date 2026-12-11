@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // One quest: the stops (rate each one), the ranking everyone's scores add up to, and who's furthest along.
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
@@ -126,7 +127,7 @@ function Quest() {
               {(() => { const top = Math.max(1, ...d.picks.map((x) => x.n)); return d.picks.map((x) => (
                 <Pressable key={x.id} onPress={async () => { try { await api.questPick(d.quest.id, x.id); refresh(); } catch (e) { toast(friendlyError(e)); } }} style={{ gap: 3 }}>
                   <Row><T size={13.5} weight={d.my_pick === x.id ? "black" : "bold"} asis style={{ flex: 1 }}>{x.name}{d.my_pick === x.id ? " · your pick" : ""}</T><T size={12.5} weight="bold" color={c.muted2}>{x.n}</T></Row>
-                  <View style={{ height: 7, borderRadius: 4, backgroundColor: c.soft, overflow: "hidden" }}><View style={{ width: `${Math.max(2, (x.n / top) * 100)}%`, height: 7, borderRadius: 4, backgroundColor: d.my_pick === x.id ? c.rose : c.line }} /></View>
+                  <View style={{ height: 7, borderRadius: 4, ...pol(c, c.soft), overflow: "hidden" }}><View style={{ width: `${Math.max(2, (x.n / top) * 100)}%`, height: 7, borderRadius: 4, backgroundColor: d.my_pick === x.id ? c.rose : c.line }} /></View>
                 </Pressable>
               )); })()}
             </View>
@@ -171,7 +172,7 @@ function Quest() {
             {rating ? (
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7, justifyContent: "center" }}>
                 {Array.from({ length: 10 }, (_, k) => k + 1).map((n) => (
-                  <Pressable key={n} accessibilityState={{ selected: score === n }} onPress={() => setScore(n)} style={{ width: 52, height: 52, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: score === n ? c.ink : c.soft }}>
+                  <Pressable key={n} accessibilityState={{ selected: score === n }} onPress={() => setScore(n)} style={{ width: 52, height: 52, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...pol(c, score === n ? c.ink : c.soft)}}>
                     <T size={19} weight="display" color={score === n ? c.bg : c.ink}>{n}</T>
                   </Pressable>
                 ))}

@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // "open your mail" on the sign-in screen: one tap to the mail app you use, so you can grab the code and come back.
 // The first time it offers what your school's mail runs on (the server works that out for any school) and lets
 // you pick another; after that it remembers.
@@ -85,7 +86,7 @@ export function MailButton({ email, slim }: { email: string; slim?: boolean }) {
   return (
     <View style={{ gap: 8 }}>
       {/* a way out to your mail, not the next step: outlined in brown on a light fill, so solid brown stays "continue" */}
-      <Pressable accessibilityRole="button" onPress={() => open(main)} style={({ pressed }) => ({ height: 52, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.ink, backgroundColor: pressed ? c.line : c.soft, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 })}>
+      <Pressable accessibilityRole="button" onPress={() => open(main)} style={({ pressed }) => ({ height: 52, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.ink, ...pol(c, pressed ? c.line : c.soft), flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 })}>
         <T size={16} weight="bold">open {NAME[main]}</T>
         <Icon name="external" size={15} color={c.ink} stroke={2.2} />
       </Pressable>

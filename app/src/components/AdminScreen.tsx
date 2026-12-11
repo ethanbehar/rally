@@ -1,5 +1,5 @@
 import { FoundingAdmin } from "@/components/Founding";
-import { polished } from "@/lib/frost";
+import { polished, pol } from "@/lib/frost";
 import { LifePanel } from "@/components/LifePanel";
 import { DrawPanel } from "@/components/DrawPanel";
 import { LookPanel } from "@/components/LookPanel";
@@ -204,7 +204,7 @@ export default function Admin() {
             ...(isMod ? [] : [["star", "golden egg hunt", "make one, print its stickers, see who's winning", () => router.push("/egg-admin" as never)]]),
           ] as [IconName, string, string, () => void][]).map(([icon, title, sub, go], i) => (
             <Pressable key={title} onPress={go} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60, paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
-              <View style={{ width: 34, height: 34, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={16} color={c.ink} /></View>
+              <View style={{ width: 34, height: 34, borderRadius: rad.sm, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={16} color={c.ink} /></View>
               <View style={{ flex: 1 }}><T size={14.5} weight="bold">{title}</T><T size={12} color={c.muted2} asis>{sub}</T></View>
               <Icon name="chevron" size={13} color={c.muted} />
             </Pressable>
@@ -825,7 +825,7 @@ function IncomingPanel() {
       {list.map((r) => (
         <Card key={r.id}>
           <Row gap={12}>
-            {urls[r.id] ? <Pressable onPress={() => Linking.openURL(urls[r.id])}><Image source={{ uri: urls[r.id] }} style={{ width: 64, height: 80, borderRadius: rad.sm, backgroundColor: c.soft }} contentFit="cover" /></Pressable> : <View style={{ width: 64, height: 80, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><T size={11} color={c.muted2} center>no letter</T></View>}
+            {urls[r.id] ? <Pressable onPress={() => Linking.openURL(urls[r.id])}><Image source={{ uri: urls[r.id] }} style={{ width: 64, height: 80, borderRadius: rad.sm, ...pol(c, c.soft)}} contentFit="cover" /></Pressable> : <View style={{ width: 64, height: 80, borderRadius: rad.sm, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><T size={11} color={c.muted2} center>no letter</T></View>}
             <View style={{ flex: 1, gap: 2 }}>
               <T size={15.5} weight="black" asis>{r.full_name}</T>
               <T size={13} color={c.muted2} asis>{r.email}</T>

@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // "heard about something?": pass along an event you heard about in one line (or a photo of the flyer). Rally's team
 // posts it properly and the event says who spotted it. And the list of tips the team works through.
 import { Image } from "expo-image";
@@ -45,10 +46,10 @@ export function TipBox({ bare }: { /** inside a sheet that already says what it 
         </View>
       ) : null}
       <Row gap={4} style={{ minHeight: 50, paddingLeft: 6, paddingRight: 6, borderRadius: 24, backgroundColor: c.bg, borderWidth: 1, borderColor: c.edge }}>
-        <Pressable accessibilityLabel="Add a photo of the flyer" hitSlop={6} onPress={async () => { try { const u = await pickPhoto([4, 5]); if (u) { setPhoto(u); setSent(false); } } catch (e) { toast(friendlyError(e)); } }} style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={16} color={c.ink} /></Pressable>
+        <Pressable accessibilityLabel="Add a photo of the flyer" hitSlop={6} onPress={async () => { try { const u = await pickPhoto([4, 5]); if (u) { setPhoto(u); setSent(false); } } catch (e) { toast(friendlyError(e)); } }} style={{ width: 36, height: 36, borderRadius: 18, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={16} color={c.ink} /></Pressable>
         <TextInput maxFontSizeMultiplier={1.3} value={text} onChangeText={(v) => { setText(v.slice(0, 500)); setSent(false); }} onSubmitEditing={send} returnKeyType="send" placeholder="what, where, when" placeholderTextColor={c.ph}
           style={{ flex: 1, height: 44, paddingHorizontal: 8, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
-        <Pressable accessibilityLabel="Send it" disabled={!ready || busy} onPress={send} style={{ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: ready ? c.ink : c.soft, transform: [{ rotate: "-90deg" }] }}><Icon name="arrow" size={17} color={ready ? c.bg : c.faint} stroke={2.4} /></Pressable>
+        <Pressable accessibilityLabel="Send it" disabled={!ready || busy} onPress={send} style={{ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", ...pol(c, ready ? c.ink : c.soft), transform: [{ rotate: "-90deg" }] }}><Icon name="arrow" size={17} color={ready ? c.bg : c.faint} stroke={2.4} /></Pressable>
       </Row>
     </View>
   );

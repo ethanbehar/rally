@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
@@ -29,8 +30,8 @@ export default function House() {
     <Screen title="house calendar">
       <Row>
         <T size={19} weight="display" style={{ flex: 1 }}>{month.toLocaleDateString("en", { month: "long", year: "numeric" }).toLowerCase()}</T>
-        <Pressable accessibilityLabel="Previous month" hitSlop={8} onPress={() => step(-1)} style={{ width: 38, height: 38, borderRadius: rad.md, backgroundColor: c.soft, alignItems: "center", justifyContent: "center", transform: [{ rotate: "180deg" }] }}><Icon name="chevron" size={15} color={c.ink} /></Pressable>
-        <Pressable accessibilityLabel="Next month" hitSlop={8} onPress={() => step(1)} style={{ width: 38, height: 38, borderRadius: rad.md, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="chevron" size={15} color={c.ink} /></Pressable>
+        <Pressable accessibilityLabel="Previous month" hitSlop={8} onPress={() => step(-1)} style={{ width: 38, height: 38, borderRadius: rad.md, ...pol(c, c.soft), alignItems: "center", justifyContent: "center", transform: [{ rotate: "180deg" }] }}><Icon name="chevron" size={15} color={c.ink} /></Pressable>
+        <Pressable accessibilityLabel="Next month" hitSlop={8} onPress={() => step(1)} style={{ width: 38, height: 38, borderRadius: rad.md, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="chevron" size={15} color={c.ink} /></Pressable>
       </Row>
       <View style={{ flexDirection: "row" }}>{["m", "t", "w", "t", "f", "s", "s"].map((d, i) => <T key={i} size={11.5} weight="bold" color={c.muted2} style={{ width: `${100 / 7}%`, textAlign: "center" }}>{d}</T>)}</View>
       <View style={{ flexDirection: "row", flexWrap: "wrap" }}>

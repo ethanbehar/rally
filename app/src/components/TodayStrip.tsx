@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // The things on home that are waiting on you today (a check-in, an event you're hosting, "still going?", how was it),
 // as one card you slide through instead of a stack that pushes the feed down the page.
 import { Children, cloneElement, isValidElement, useRef, useState, type ReactNode } from "react";
@@ -75,7 +76,7 @@ export function TodayCard({ thumb, tint, kicker, title, sub, onPress, onClose, a
   return (
     <Bounce scale={0.99} label={label ?? title} onPress={onPress} style={[{ paddingVertical: 12, paddingHorizontal: 14, gap: 8, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, justifyContent: "center" }, style]}>
       <Row gap={9}>
-        <View style={{ width: 42, height: 42, borderRadius: rad.md, overflow: "hidden", backgroundColor: tint ?? c.soft, alignItems: "center", justifyContent: "center" }}>{thumb}</View>
+        <View style={{ width: 42, height: 42, borderRadius: rad.md, overflow: "hidden", ...pol(c, tint ?? c.soft), alignItems: "center", justifyContent: "center" }}>{thumb}</View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <T size={14.5} weight="black" asis lines={1} style={{ lineHeight: 18 }}>{title}</T>
           {line ? <T size={12} color={c.muted2} asis lines={1} style={{ lineHeight: 16 }}>{line}</T> : null}

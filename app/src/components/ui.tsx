@@ -1,7 +1,7 @@
 // Building blocks shared by every screen. Copy is lowercase by default; pass `asis`
 // for names and titles that keep their capitals.
 import { Image } from "expo-image";
-import { cardFill, polished } from "@/lib/frost";
+import { cardFill, polished, pol } from "@/lib/frost";
 import { router, useFocusEffect, usePathname } from "expo-router";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode, memo } from "react";
 import {
@@ -417,7 +417,7 @@ export function PressRow({ children, onPress, onLongPress, style, label }: { chi
 export function Chip({ label, on, onPress, icon, asis }: { label: string; on?: boolean; onPress?: () => void; icon?: IconName; asis?: boolean }) {
   const c = useColors();
   return (
-    <Bounce onPress={onPress} scale={0.96} style={{ height: 34, paddingHorizontal: 14, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: on ? c.ink : c.soft }}>
+    <Bounce onPress={onPress} scale={0.96} style={{ height: 34, paddingHorizontal: 14, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, ...pol(c, on ? c.ink : c.soft)}}>
       {icon ? <Icon name={icon} size={14} color={on ? c.bg : c.ink} /> : null}
       <T size={13} weight="bold" asis={asis} color={on ? c.bg : c.ink}>{label}</T>
     </Bounce>
@@ -549,7 +549,7 @@ export function Button({ label, onPress, kind = "ink", icon, loading, disabled, 
 export function CloseX({ onPress, label = "Close", size = 36 }: { onPress?: () => void; label?: string; size?: number }) {
   const c = useColors();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={8} onPress={onPress} style={({ pressed }) => ({ width: size, height: size, borderRadius: size / 2, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.line : c.soft })}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={8} onPress={onPress} style={({ pressed }) => ({ width: size, height: size, borderRadius: size / 2, alignItems: "center", justifyContent: "center", ...pol(c, pressed ? c.line : c.soft)})}>
       <Icon name="close" size={Math.round(size / 3)} color={c.ink} stroke={2.8} />
     </Pressable>
   );
@@ -893,7 +893,7 @@ export function DotsMenu({ items, size = 34, tone = "soft" }: { items: { label: 
   const show = () => btn.current?.measureInWindow((x, y, w, h) => { const W = Dimensions.get("window").width; setAt({ top: y + h + 6, right: Math.max(8, W - (x + w)) }); });
   return (
     <>
-      <Pressable ref={btn} accessibilityLabel="More" hitSlop={8} onPress={show} style={({ pressed }) => ({ width: size, height: size, borderRadius: size / 2, alignItems: "center", justifyContent: "center", backgroundColor: tone === "glass" ? c.glassBtn : pressed || at ? c.press : c.soft })}><Icon name="more" size={size / 2} color={c.ink} stroke={3} /></Pressable>
+      <Pressable ref={btn} accessibilityLabel="More" hitSlop={8} onPress={show} style={({ pressed }) => ({ width: size, height: size, borderRadius: size / 2, alignItems: "center", justifyContent: "center", ...pol(c, tone === "glass" ? c.glassBtn : pressed || at ? c.press : c.soft)})}><Icon name="more" size={size / 2} color={c.ink} stroke={3} /></Pressable>
       <Modal visible={!!at} transparent animationType="fade" onRequestClose={() => setAt(null)}>
         <View style={{ flex: 1 }} onTouchStart={(e) => e.stopPropagation()} onTouchMove={(e) => e.stopPropagation()} onTouchEnd={(e) => e.stopPropagation()}>
           <Pressable accessibilityLabel="Close menu" onPress={() => setAt(null)} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />

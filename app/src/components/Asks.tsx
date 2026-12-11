@@ -1,3 +1,4 @@
+import { pol } from "@/lib/frost";
 // Asks in chats: a message that needs an answer from everyone. People who show up late never scroll back, so an ask
 // sits at the top of the chat (and on home) until they answer it: done, can't, or a reply. Whoever asked sees who has
 // answered and can nudge the rest. It ends when everyone has answered or at the time they picked.
@@ -49,7 +50,7 @@ function Answers({ a, onReply }: { a: api.Ask; onReply: () => void }) {
   const c = useColors();
   const answer = useAnswer();
   const btn = (label: string, onPress: () => void, main?: boolean) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => ({ flex: 1, height: 36, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: main ? c.ink : c.soft, opacity: pressed ? 0.75 : 1 })}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => ({ flex: 1, height: 36, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...pol(c, main ? c.ink : c.soft), opacity: pressed ? 0.75 : 1 })}>
       <T size={13.5} weight="bold" color={main ? c.bg : c.ink}>{label}</T>
     </Pressable>
   );
@@ -90,7 +91,7 @@ export function AskBar({ threadId, onReply }: { threadId: string; onReply: (a: a
         <View key={a.id} style={{ padding: 12, gap: 9, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: a.need_me ? c.ink : c.edge }}>
           <Pressable accessibilityRole="button" accessibilityLabel="Who has answered" onPress={() => setDetail(a)} style={{ gap: 3 }}>
             <Row gap={6}>
-              <View style={{ height: 18, paddingHorizontal: 6, borderRadius: 5, backgroundColor: a.need_me ? c.alert : c.soft, justifyContent: "center" }}><T size={10.5} weight="black" color={a.need_me ? c.bg : c.muted2}>ask</T></View>
+              <View style={{ height: 18, paddingHorizontal: 6, borderRadius: 5, ...pol(c, a.need_me ? c.alert : c.soft), justifyContent: "center" }}><T size={10.5} weight="black" color={a.need_me ? c.bg : c.muted2}>ask</T></View>
               <T size={12} weight="bold" color={c.muted2} asis lines={1} style={{ flex: 1 }}>{a.mine ? `you asked · ${a.answered.length} of ${total(a)} answered` : `${first(a.asker.full_name)} asked`}</T>
               <T size={11.5} color={c.faint} lines={1}>{askEnds(a.ends_at)}</T>
             </Row>
@@ -99,9 +100,9 @@ export function AskBar({ threadId, onReply }: { threadId: string; onReply: (a: a
           </Pressable>
           {a.need_me ? <Answers a={a} onReply={() => onReply(a)} /> : a.mine && a.waiting.length ? (
             <Row gap={8}>
-              <Pressable accessibilityRole="button" onPress={() => setDetail(a)} style={({ pressed }) => ({ flex: 1, height: 34, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: c.soft, opacity: pressed ? 0.75 : 1 })}><T size={13} weight="bold">see answers</T></Pressable>
+              <Pressable accessibilityRole="button" onPress={() => setDetail(a)} style={({ pressed }) => ({ flex: 1, height: 34, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...pol(c, c.soft), opacity: pressed ? 0.75 : 1 })}><T size={13} weight="bold">see answers</T></Pressable>
               {(() => { const done = !!a.nudged_at && Date.now() - new Date(a.nudged_at).getTime() < 3 * 3600e3; return (
-                <Pressable accessibilityRole="button" disabled={done} onPress={() => nudge(a)} style={({ pressed }) => ({ flex: 1, height: 34, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: done ? c.soft : c.ink, opacity: pressed ? 0.75 : 1 })}>
+                <Pressable accessibilityRole="button" disabled={done} onPress={() => nudge(a)} style={({ pressed }) => ({ flex: 1, height: 34, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...pol(c, done ? c.soft : c.ink), opacity: pressed ? 0.75 : 1 })}>
                   <T size={13} weight="bold" color={done ? c.muted2 : c.bg} asis>{done ? "nudged" : `nudge ${a.waiting.length === 1 ? first(a.waiting[0].full_name) : "them"}`}</T>
                 </Pressable>
               ); })()}
@@ -164,7 +165,7 @@ export function AskMakeSheet({ message, onClose, onMade }: { message: api.Messag
       <T size={13} weight="bold" color={c.muted2}>it ends</T>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
         {opts.map((o, i) => { const on = chosen === o; return (
-          <Pressable key={o.label} accessibilityState={{ selected: on }} onPress={() => setPick(i)} style={{ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", backgroundColor: on ? c.ink : c.soft }}>
+          <Pressable key={o.label} accessibilityState={{ selected: on }} onPress={() => setPick(i)} style={{ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", ...pol(c, on ? c.ink : c.soft)}}>
             <T size={13} weight="bold" color={on ? c.bg : c.ink}>{o.label}</T>
           </Pressable>
         ); })}
