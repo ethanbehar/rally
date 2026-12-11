@@ -77,6 +77,9 @@ function Gate() {
           // hand the new page to the saved copy first (see public/sw.js), or the reload would land on the old one again
           const sw = typeof navigator !== "undefined" ? navigator.serviceWorker?.controller : null;
           if (sw) await new Promise<void>((done) => { const ch = new MessageChannel(); const t = setTimeout(done, 4000); ch.port1.onmessage = () => { clearTimeout(t); done(); }; sw.postMessage({ type: "page", path: "/", html }, [ch.port2]); });
+          // the opening is still up: the reloaded page picks it up where it was (words already landed) instead of
+          // playing it a second time
+          try { if (document.getElementById("rl-boot")) sessionStorage.setItem("rl-upd", String(Date.now())); } catch { /* private mode */ }
           location.reload();
         }
       } catch { /* offline */ }

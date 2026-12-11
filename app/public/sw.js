@@ -54,7 +54,13 @@ async function page(e) {
   // and a page still pointing at it would leave the app stuck on its opening screen: skip it and use the network
   if (saved && !(await codeIsHere(cache, saved))) { await cache.delete(key); saved = null; }
   const fresh = fetch(e.request).then((res) => { e.waitUntil(savePage(key, res.clone()).catch(() => {})); return res; });
-  if (saved) { e.waitUntil(fresh.catch(() => {})); return saved; }
+  // the newest page if it comes quickly (so opening the app right after an update doesn't load the old one and then
+  // reload into the new one, which played the opening twice); the saved copy if the network is slow or gone
+  if (saved) {
+    e.waitUntil(fresh.catch(() => {}));
+    const quick = await Promise.race([fresh.then((r) => (r.ok ? r : null)).catch(() => null), new Promise((r) => setTimeout(() => r(null), 1200))]);
+    return quick ? quick.clone() : saved;
+  }
   try { return await fresh; } catch (err) { const home = await cache.match("/"); if (home) return home; throw err; }
 }
 
