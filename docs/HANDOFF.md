@@ -675,4 +675,3 @@ built-in drawn scenes; RPI's traditions written up.
 - Script lives in tools/banners/ now (base.py has the kit: wings, mugs, books, windows, fairy lights, light cones, and `light_pass`, which dims the scene and adds light pools/bloom). `python3 tools/banners/run.py [names]` writes to /tmp/ban3/out. Keys are unchanged, so nobody's pick moves.
 - Tags (shoutout, fundraiser, for sale) now sit above the author line.
 - Daytime/outdoor banners (DAY in tools/banners/base.py) keep only a faint light pass; the dark lamp-lit ones keep the full lighting.
-- Profile banners are picker-only now: the 'upload a photo' option is gone from the banner sheet. Old uploaded banners still show until the person picks a scene. Org/club banners are unchanged.
