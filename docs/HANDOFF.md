@@ -669,3 +669,8 @@ built-in drawn scenes; RPI's traditions written up.
 ## Banner variety + polished buttons everywhere (Dec 11)
 - Banners: the duck now changes size, spot and pose from scene to scene (small and far away at the picnic and concert, a big close-up in records, space, fall, pizza; waddle, shrug, awake, hoodie and party poses). Five scenes are mirrored so the duck faces left (`FLIP` in tools/banners.py). Accessories follow each pose via `SHIFT`.
 - Buttons: added `pol(c, bg)` in src/lib/frost.ts. It returns the polished pane when bg is c.soft, otherwise that colour with a clear 1px border so picked and unpicked chips stay the same size. A codemod swapped `backgroundColor: …c.soft` for `...pol(c, …)` on every Pressable/Bounce style: 253 spots in 103 files, including Chip, the round icon buttons and the ••• button in ui.tsx. Non-tappable beige (tiles, inputs, skeletons, tags) is left as is.
+
+## Banners as "types of people" (Dec 11)
+- All 22 redrawn so each one is a kind of student with a mood: bookworm (armchair under a lamp), late-night grind, matcha café, record collector, film photographer, picnic day, plant parent, fairycore, cottagecore, coquette, dorm vibes, rainy day, stargazer, life of the party, concert girlie, gamer, movie night, hooper, outdoorsy, beach person, space cadet, pumpkin spice.
+- Script lives in tools/banners/ now (base.py has the kit: wings, mugs, books, windows, fairy lights, light cones, and `light_pass`, which dims the scene and adds light pools/bloom). `python3 tools/banners/run.py [names]` writes to /tmp/ban3/out. Keys are unchanged, so nobody's pick moves.
+- Tags (shoutout, fundraiser, for sale) now sit above the author line.
