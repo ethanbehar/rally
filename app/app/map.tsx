@@ -129,7 +129,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
   const [sharing, setSharing] = useState<Shareable | null>(null);
   const [going, setGoing] = useState<Record<string, boolean>>({});
 
-  useEffect(() => { currentSpot().then(setSpot); }, []);
+  useEffect(() => { currentSpot({ quiet: true }).then(setSpot); }, []);
   const hidden = me.data?.location_mode === "off";
   const priv = ((me.data as any)?.privacy ?? {}) as Record<string, any>;
   const until = Number(priv.loc_until ?? 0);

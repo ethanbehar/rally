@@ -13,7 +13,7 @@ import { initials as initialsOf } from "@/lib/format";
 import { publicUrl } from "@/lib/supabase";
 import { LinearGradient } from "expo-linear-gradient";
 import { quoteFor } from "@/lib/quotes";
-import { ease, fonts, heroGradient, pastelFor, inkOn, colorKey, shadow, useColors, rad, fx, snap } from "@/lib/theme";
+import { ease, fonts, heroGradient, pastelFor, inkOn, colorKey, shadow, useColors, rad, fx, snap, isDark } from "@/lib/theme";
 import { Icon, type IconName } from "./Icon";
 import { useQuery } from "@tanstack/react-query";
 import * as api from "@/lib/api";
@@ -206,14 +206,14 @@ export function SheetScreen({ children, pad = true, under, underHeight, over, pi
       <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.scrim, opacity: up }}>
         <Pressable accessibilityLabel="Close" onPress={close} style={{ flex: 1 }} />
       </Animated.View>
-      <Animated.View ref={drag.card} style={{ position: "absolute", left: 8, right: 8, bottom: floatGap(insets.bottom), top: insets.top + 34, backgroundColor: c.bg, ...floatCorners(insets.bottom), overflow: "hidden", transform: [{ translateY: Animated.add(up.interpolate({ inputRange: [0, 1], outputRange: [900, 0] }), drag.y) }] }}>
+      <Animated.View ref={drag.card} style={{ position: "absolute", left: 8, right: 8, bottom: floatGap(insets.bottom), top: insets.top + 34, backgroundColor: c.bg, ...glassCard(c), ...floatCorners(insets.bottom), overflow: "hidden", transform: [{ translateY: Animated.add(up.interpolate({ inputRange: [0, 1], outputRange: [900, 0] }), drag.y) }] }}>
         {under ? <Animated.View pointerEvents="none" onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); if (h && h !== underH) setUnderH(h); }} style={[{ position: "absolute", top: 0, left: 0, right: 0 }, underMove(sy, underH)]}>{under}</Animated.View> : null}
         <ScrollView onScroll={(e) => { drag.onScroll(e); sy.setValue(e.nativeEvent.contentOffset.y); }} scrollEventThrottle={16} scrollEnabled={!drag.locked} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerStyle={BOUNCE}>
           {underHeight ? (
             <View style={{ flexGrow: 1 }} {...drag.body}>
               {/* a clear gap the height of the picture; what rides on the picture is drawn above the scroller, below */}
               <View style={{ height: underHeight }} />
-              <View style={{ backgroundColor: c.bg, padding: 16, gap: 14, paddingBottom: 56, flexGrow: 1 }}>{children}</View>
+              <View style={{ padding: 16, gap: 14, paddingBottom: 56, flexGrow: 1 }}>{children}</View>
             </View>
           ) : <View style={{ padding: pad ? 16 : 0, paddingTop: (pad ? 30 : 0) + (header ? 62 : 0), gap: 14, paddingBottom: pad ? 56 : 0, flexGrow: 1 }} {...drag.body}>{children}</View>}
         </ScrollView>
@@ -689,10 +689,17 @@ export function HeroTitle({ title, sub, right }: { title: string; sub?: string; 
   );
 }
 /** The cream sheet that rides up over the hero. */
+/** The frosted cream of the home and map cards (Dec 11: popups too): the screen behind shows through, softly blurred,
+ *  with a thin bright edge along the top. Plain cream off the web. */
+export function glassCard(c: ReturnType<typeof useColors>): object {
+  if (Platform.OS !== "web") return { backgroundColor: c.bg };
+  return { backgroundColor: c.bg + "c7", borderTopWidth: 1, borderColor: isDark() ? "rgba(255,255,255,0.10)" : "rgba(255,255,255,0.6)", backdropFilter: "blur(22px) saturate(1.6)", WebkitBackdropFilter: "blur(22px) saturate(1.6)" };
+}
+
 export function HeroSheet({ children, style, glass }: { children: ReactNode; style?: StyleProp<ViewStyle>; /** the map card's frosted cream: the photo behind shows through, softly blurred */ glass?: boolean }) {
   const c = useColors();
   const frosted = glass && Platform.OS === "web";
-  return <View style={[{ marginTop: -28, borderTopLeftRadius: rad.xl, borderTopRightRadius: rad.xl, backgroundColor: c.bg, paddingTop: 12, gap: 8, shadowColor: fx.shadowDeep, shadowOpacity: 0.12, shadowRadius: 22, shadowOffset: { width: 0, height: -8 } }, frosted ? ({ backgroundColor: c.bg + "c7", borderTopWidth: 1, borderColor: "rgba(255,255,255,0.6)", backdropFilter: "blur(22px) saturate(1.6)", WebkitBackdropFilter: "blur(22px) saturate(1.6)" } as object) : null, style]}>{children}</View>;
+  return <View style={[{ marginTop: -28, borderTopLeftRadius: rad.xl, borderTopRightRadius: rad.xl, backgroundColor: c.bg, paddingTop: 12, gap: 8, shadowColor: fx.shadowDeep, shadowOpacity: 0.12, shadowRadius: 22, shadowOffset: { width: 0, height: -8 } }, frosted ? glassCard(c) : null, style]}>{children}</View>;
 }
 
 // ---------- inputs ----------
@@ -855,7 +862,7 @@ export function Sheet({ more, onMore, open, onClose, children, title, sub, max =
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, justifyContent: "flex-end" }}>
         <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.scrim, opacity: up }}><Pressable accessibilityLabel="Close" onPress={onClose} style={{ flex: 1 }} /></Animated.View>
         {/* every popup floats: a rounded card clear of the bottom and the sides, the way the post composer sits */}
-        <Animated.View ref={drag.card} style={{ backgroundColor: c.bg, ...floatCorners(insets.bottom), marginHorizontal: 8, marginBottom: floatGap(insets.bottom), paddingTop: 10, paddingHorizontal: 14, paddingBottom: 16 + (insets.bottom > 0 ? 10 : 0), gap: 12, maxHeight: max, overflow: "hidden", shadowColor: fx.shadow, shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, transform: [{ translateY: Animated.add(up.interpolate({ inputRange: [0, 1], outputRange: [680, 0] }), drag.y) }] }}>
+        <Animated.View ref={drag.card} style={{ backgroundColor: c.bg, ...glassCard(c), ...floatCorners(insets.bottom), marginHorizontal: 8, marginBottom: floatGap(insets.bottom), paddingTop: 10, paddingHorizontal: 14, paddingBottom: 16 + (insets.bottom > 0 ? 10 : 0), gap: 12, maxHeight: max, overflow: "hidden", shadowColor: fx.shadow, shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, transform: [{ translateY: Animated.add(up.interpolate({ inputRange: [0, 1], outputRange: [680, 0] }), drag.y) }] }}>
           {under ? <Animated.View pointerEvents="none" style={[{ position: "absolute", top: 0, left: 0, right: 0 }, underMove(sy, 110)]}>{under}</Animated.View> : null}
           {/* the handle and title are the grab area: drag down to dismiss */}
           <View {...drag.handlers} style={{ gap: 12, marginTop: -10, paddingTop: 10, marginHorizontal: -14, paddingHorizontal: 14 }}>

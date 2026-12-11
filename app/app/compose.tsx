@@ -321,7 +321,7 @@ function TaskForm({ frame, report, restore }: FormProps) {
   const [remote, setRemote] = useState(false);              // nothing to meet up for: no place, no map
   const [pinAt, setPinAt] = useState<Spot | null>(null);    // where the map's pin was left, once it's been moved
   const [hereAt, setHereAt] = useState<Spot | null>(null);
-  useEffect(() => { currentSpot().then((s) => s && setHereAt(s)).catch(() => {}); }, []);
+  useEffect(() => { currentSpot({ quiet: true }).then((s) => s && setHereAt(s)).catch(() => {}); }, []);
   useEffect(() => { setPinAt(null); }, [where.place]);      // a new place name re-centres the map
   const [other, setOther] = useState(false);
   const [reward, setReward] = useState("");
@@ -353,7 +353,7 @@ function TaskForm({ frame, report, restore }: FormProps) {
     setBusy(true);
     let created: api.Task | null = null;
     try {
-      const here = await Promise.race([currentSpot().catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 2500))]);
+      const here = await Promise.race([currentSpot({ quiet: true }).catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 2500))]);
       const photo_paths = await Promise.all(photos.map((p) => uploadImage("media", p, "tasks")));
       created = await api.postTask({
         title: title.trim(), details: body.trim() || undefined, kind: !remote && drop?.trim() ? "pickup" : "service", ...(!remote && drop?.trim() ? { from_name: where.place.trim() || undefined, to_name: drop.trim() } : {}), pay_cents: other ? 0 : pay * 100, reward_text: other ? reward.trim() : null,
@@ -1340,7 +1340,7 @@ function PinForm({ frame, report, restore, setKind }: FormProps) {
     const campus = { lat: (school.data as any)?.lat ?? 42.7302, lng: (school.data as any)?.lng ?? -73.6788 };
     const use = (s: { lat: number; lng: number } | null, real: boolean) => { if (done && !real) return; if (!s) { if (!done) { done = true; setStart(campus); setSpot(campus); setGuess(true); } return; } done = true; setStart(s); setSpot(s); setGuess(!real); };
     const t = setTimeout(() => use(null, false), 4000);
-    currentSpot().then((s) => use(s, !!s)).catch(() => use(null, false));
+    currentSpot({ quiet: true }).then((s) => use(s, !!s)).catch(() => use(null, false));
     return () => clearTimeout(t);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setMins(DEFAULT_MINUTES[pk]); }, [pk]);

@@ -3,16 +3,12 @@
 import { useQuery } from "@tanstack/react-query";
 import * as Location from "expo-location";
 import { Platform } from "react-native";
+import { lastSpot } from "@/lib/location";
 
 async function quiet(): Promise<{ lat: number; lng: number } | null> {
   try {
-    if (Platform.OS === "web") {
-      const nav = typeof navigator !== "undefined" ? navigator : null;
-      if (!nav?.geolocation || !nav.permissions) return null;
-      const st = await nav.permissions.query({ name: "geolocation" as PermissionName });
-      if (st.state !== "granted") return null;
-      return await new Promise((res) => nav.geolocation.getCurrentPosition((p) => res({ lat: p.coords.latitude, lng: p.coords.longitude }), () => res(null), { maximumAge: 300_000, timeout: 6000 }));
-    }
+    // the web never reads location on its own (iOS asks again every launch): the last spot you shared, if recent
+    if (Platform.OS === "web") return lastSpot(30);
     const perm = await Location.getForegroundPermissionsAsync();
     if (perm.status !== "granted") return null;
     const p = (await Location.getLastKnownPositionAsync({ maxAge: 300_000 })) ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
