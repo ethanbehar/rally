@@ -139,3 +139,29 @@ export function IconInput({ icon, value, onChangeText, placeholder, onX, onFocus
     </View>
   );
 }
+
+/** A section heading between the post menu's cards ("you'll pay", "when and where", "add if you need it"). */
+export function SecLabel({ children, right }: { children: ReactNode; right?: ReactNode }) {
+  const c = useColors();
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 2, marginBottom: -4 }}>
+      <T size={12.5} weight="black" color={c.muted} style={{ flex: 1 }}>{children}</T>
+      {right}
+    </View>
+  );
+}
+
+/** One choice in the post menu: a rounded box with an optional icon; filled dark brown once it's picked. "dashed"
+ *  is for an open-ended choice ("other"). */
+export function Choice({ label, icon, on, onPress, dashed, grow }: { label: string; icon?: IconName; on?: boolean; onPress: () => void; dashed?: boolean; grow?: boolean }) {
+  const c = useColors();
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: !!on }} onPress={onPress}
+      style={({ pressed }) => ({ height: 40, paddingHorizontal: 13, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, ...(grow ? { flexGrow: 1 } : null),
+        backgroundColor: on ? c.ink : pressed ? c.press : c.card, borderWidth: 1, borderStyle: dashed && !on ? "dashed" : "solid", borderColor: on ? c.ink : dashed ? c.line : c.div,
+        shadowColor: c.ink, shadowOpacity: on ? 0.18 : 0, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } })}>
+      {icon ? <Icon name={icon} size={14} color={on ? c.bg : dashed ? c.roseInk : c.muted} /> : null}
+      <T size={14} weight="bold" color={on ? c.bg : dashed ? c.roseInk : c.ink} asis>{label}</T>
+    </Pressable>
+  );
+}
