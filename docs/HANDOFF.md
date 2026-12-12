@@ -701,3 +701,4 @@ built-in drawn scenes; RPI's traditions written up.
 - New tokens in both themes: wheat, wheatInk (dark words on wheat; cream on wheat fails contrast), wheatSoft, denim, denimSoft, oxblood, oxbloodSoft. Button kind="denim"; polishedTone(c, color) in frost.ts.
 - Jobs: wheat = happening now (trending tag, daily drop tag, "in 20 min" task tag); denim = people/campus/money (the "for you" switch, the active tab, the plan tab of the composer and the Plans picks); oxblood = what matters (badges/alerts, shoutouts, official). Posting events/tasks/posts stays rose.
 - Series calendar: when the dates span several months it shows one line per month (1st→31st with that month's dates on it) instead of flipping a month at a time; one month keeps the grid.
+- **Design rules live in docs/DESIGN.md** (colors and their jobs, surfaces, the two button styles, tags, type). Check it before styling anything; 'make it more polished' means apply those rules.

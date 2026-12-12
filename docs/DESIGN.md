@@ -1,0 +1,88 @@
+# Rally's look: the rules
+
+The one place to check before styling anything. "Make it more polished" means **apply these rules**, not invent a new
+look. If something on screen doesn't follow them, it's the thing to fix. (Written Dec 11, 2026, with Ethan.)
+
+The palette board with every old shade and what it became: the design canvas "Rally denim and wheat palette"
+(https://claude.ai/artifact/LtaNvf5kJXtHMrsBkfPZCC).
+
+## 1. Colors: every color has one job
+
+Use the theme tokens (`useColors()` → `c.*`). Never type a new hex: if a shade seems missing, one of these covers it.
+
+| Token | Hex (light) | Job |
+|---|---|---|
+| `c.bg` | #FAF6EE | the cream page background |
+| `c.card` | #FFFDF6 | cards and sheets |
+| `c.ink` (saddle) | #4E3A2E | text, the dark buttons, the neutral default |
+| `c.muted2`, `c.muted` | #6E5A50, #8A6450 | secondary text |
+| `c.wheat` + `c.wheatInk` | #D89D3F + #3A2A1C | **happening now**: trending, daily drop, "in 20 min", streaks, live |
+| `c.wheatSoft` | #F6E7CC | soft wheat background |
+| `c.denim` | #566A7C | **people, campus and money**: amounts, links, the selected switch, the active tab, plans |
+| `c.denimSoft` | #E3E9EF | soft denim background |
+| `c.oxblood` (also `pinkInk`, `alert`, `roseInk`) | #722C47 | **what matters**: badges and counts, shoutouts, official, errors |
+| `c.oxbloodSoft` (also `pink`) | #F3E3EA | soft oxblood background |
+| `c.rose` | #C2737B | **making things**: the + button and the posting sheet (events, tasks, posts) |
+| `fx.slate` / `c.map` | #3F4A5C | the dark map and task-card background |
+| `honey` | #E5B472 | the duck's beak only |
+
+Rules:
+- **Wheat is always a fill** with `c.wheatInk` words on it. Never wheat text, never cream on wheat (it fails contrast).
+- Denim, oxblood and saddle are dark enough to be text on cream and on their soft tints.
+- A screen picks its accent by what it's about. Posting something is rose; making plans with people is denim (the
+  composer's plan tab turns denim). Everything neutral stays saddle.
+- Dark mode has its own values for the same tokens; always go through the token.
+
+## 2. Surfaces
+
+- **Page:** cream `c.bg`.
+- **Cards:** flat `c.card` via `cardFill(c)` (src/lib/frost.ts): a very faint outline plus a soft shadow. No
+  gradients on cards, no colored frames, no grey wash. Photo cards drop the outline (`borderWidth: 0`).
+- **Popups and sheets:** the frosted cream `glassCard` (`Sheet`, `SheetScreen` in ui.tsx).
+- **Radius:** `rad.sm` 8 for chips and small buttons, `rad.md` 12 for cards and buttons, `rad.lg` 16 for big panels.
+- Shadows always follow the rounded corners: `boxShadow`, never a `drop-shadow` filter (square on iPhone).
+- A rounded box that clips a photo also gets `...clip` (frost.ts), or Safari shows the photo's square corners.
+
+## 3. Buttons: two styles, nothing else
+
+1. **On a photo: glass.** `glassBtn` (frost.ts) or `GLASS` (FeedCards): see-through cream, light rim, blur, cream
+   words and icons. Picked or going: the pink glass `rgba(245,184,189,0.55)`. Every button on any picture uses this.
+2. **Everywhere else: polished.**
+   - light: `polished(c)`, a white pane with a bright rim, hairline plus soft shadow, and a highlight along the top
+   - dark: `polishedInk(c)` (saddle), or `polishedTone(c, c.denim)` for denim
+   - for a background that switches (picked, pressed), use `pol(c, bg)`: it returns the polished pane for `c.soft` and
+     the dark one for `c.ink`
+   - `Button` kinds: `ink` (dark), `soft`/`outline` (light: both are polished now), `denim`
+
+Never: flat beige buttons, see-through outlined buttons, flat brown blocks. Picked chips are polished dark
+(`on ? polishedInk(c) : polished(c)`) and stay the same size when picked.
+
+Every button gets an icon, matched to its neighbours: 13–15 px icon, `gap: 6`, `paddingHorizontal: 12`, height 36
+(feed) or 42–48 (sheets). Icons stay visually the same size: a "full-square" icon like the raised hand goes 2 px
+smaller. Don't repeat a number the card already shows big (the claim button says "claim", not "claim · $20").
+
+## 4. Tags and small labels
+
+- Pills: height 24–26, `rad.sm`, black weight, 12–13 px.
+- On a photo: `GlassTag` (cream). Happening now: wheat fill with wheatInk. Post types (shoutout, fundraiser, for
+  sale): on the **right end of the author line** (Author's `end`), never stacked above it.
+- Counts and seats: "6 spots left" only when 10 or fewer are left, else "12 going"; full is "full · 3 on the waitlist".
+
+## 5. Type and words
+
+- Titles: Outfit bold (`weight="display"`); body: Figtree. `T` snaps sizes to the app's scale.
+- Copy is lower case, short and plain ("you're all caught up", "see all ›"). No emoji in the interface.
+
+## 6. Pictures
+
+- Real photos of real people and things.
+- Illustrations are the duck's doodle style: brown outlines, soft pastels, paper grain. The duck shows up in
+  scenes (banners: tools/banners/) and stickers.
+- No placeholder art, no stock gradients.
+
+## Before calling something "polished"
+
+- Only theme tokens, with each color doing its job.
+- Cards are flat cream with the soft shadow; popups are frosted cream.
+- Buttons are glass on photos, polished everywhere else, each with an icon.
+- Tags sit where section 4 says.
