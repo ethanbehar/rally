@@ -1,3 +1,4 @@
+import { Tag } from "@/components/Tag";
 import { pol } from "@/lib/frost";
 // Greek life, for someone thinking about rushing: how recruitment works here (each council's own way and dates),
 // your rush list (the chapters you're talking to and where you stand), the rush calendar across every chapter,
@@ -154,7 +155,7 @@ export default function Greek() {
           <Pressable key={o.id} onPress={() => router.push(`/org/${o.id}` as never)} style={({ pressed }) => ({ width: cardW, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div, opacity: pressed ? 0.94 : 1 })}>
             <View style={{ height: 96, backgroundColor: o.color ?? c.pink }}>
               {banner ? <Image source={{ uri: banner }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} /> : null}
-              {o.rush_next ? <View style={{ position: "absolute", right: 10, top: 10, height: 24, paddingHorizontal: 9, borderRadius: 12, justifyContent: "center", backgroundColor: "rgba(255,253,246,0.95)" }}><T size={12} weight="black" color={c.roseInk}>rush {dayLabel(o.rush_next)}</T></View> : null}
+              {o.rush_next ? <Tag bg={"rgba(255,253,246,0.95)"} fg={c.roseInk} style={{ position: "absolute", right: 10, top: 10 }}>rush {dayLabel(o.rush_next)}</Tag> : null}
             </View>
             <View style={{ paddingHorizontal: 12, paddingBottom: 12, marginTop: -22, gap: 6 }}>
               <View style={{ alignSelf: "flex-start", borderRadius: 13, borderWidth: 3, borderColor: c.card }}><Avatar name={o.name} path={o.logo_path} id={o.id} size={44} square bg={o.color ?? undefined} /></View>

@@ -1,3 +1,4 @@
+import { Tag } from "@/components/Tag";
 import { FoundingAdmin } from "@/components/Founding";
 import { polished, pol } from "@/lib/frost";
 import { LifePanel } from "@/components/LifePanel";
@@ -538,7 +539,7 @@ function AutomodPanel() {
           {list.map((m, i) => (
             <View key={m.id} style={{ padding: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, gap: 6 }}>
               <Row gap={6}>
-                <View style={{ height: 20, paddingHorizontal: 7, borderRadius: 6, justifyContent: "center", backgroundColor: m.status === "alert" ? c.pink : m.status === "hidden" ? c.soft : c.blueTint }}><T size={10.5} weight="black" color={m.status === "alert" ? c.pinkInk : m.status === "hidden" ? c.ink : c.blueInk}>{m.status === "review" ? "in the queue" : m.status}</T></View>
+                <Tag bg={m.status === "alert" ? c.pink : m.status === "hidden" ? c.soft : c.blueTint} fg={m.status === "alert" ? c.pinkInk : m.status === "hidden" ? c.ink : c.blueInk}>{m.status === "review" ? "in the queue" : m.status}</Tag>
                 <T size={12} color={c.muted2} asis lines={1} style={{ flex: 1 }}>{m.kind} · {m.author ?? "someone"} · {[...new Set((m.categories ?? []).map((k) => CAT[k] ?? k))].join(", ")}</T>
                 <T size={11.5} color={c.faint}>{ago(m.at)}</T>
               </Row>

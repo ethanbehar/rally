@@ -1,3 +1,4 @@
+import { Tag } from "@/components/Tag";
 import { pol, polished, polishedInk } from "@/lib/frost";
 // The host's sign-up sheet for an event: everyone in, then the waitlist, with whether they signed the waiver, paid,
 // came, and which bus they're on. Settings for the waiver and the trip (buses, who gets the trip sheet), a CSV,
@@ -81,9 +82,9 @@ export default function SignupSheetScreen() {
             {d.trip || buses.length ? <Pressable hitSlop={8} onPress={() => setBusFor(r)} style={{ height: 28, paddingHorizontal: 10, borderRadius: 14, justifyContent: "center", ...pol(c, r.bus ? c.blue : c.soft)}}><T size={12} weight="bold">{r.bus ?? "+ bus"}</T></Pressable> : null}
           </Row>
           <Row gap={6} style={{ flexWrap: "wrap" }}>
-            {d.waiver ? <View style={{ height: 22, paddingHorizontal: 8, borderRadius: 11, justifyContent: "center", backgroundColor: r.waiver_at ? c.sage : c.pink }}><T size={11.5} weight="bold" color={r.waiver_at ? c.sageInk : c.pinkInk}>{r.waiver_at ? `waiver · ${r.waiver_name}` : "no waiver"}</T></View> : null}
-            {d.ticket_cents ? <View style={{ height: 22, paddingHorizontal: 8, borderRadius: 11, justifyContent: "center", backgroundColor: r.paid === "paid" || r.paid === "agreed" || r.paid === "submitted" ? c.sage : c.soft }}><T size={11.5} weight="bold">{r.paid === "paid" || r.paid === "agreed" || r.paid === "submitted" ? "paid" : r.paid ? "says paid" : "unpaid"}</T></View> : null}
-            {r.came ? <View style={{ height: 22, paddingHorizontal: 8, borderRadius: 11, justifyContent: "center", backgroundColor: c.blue }}><T size={11.5} weight="bold">came</T></View> : null}
+            {d.waiver ? <Tag bg={r.waiver_at ? c.sage : c.pink} fg={r.waiver_at ? c.sageInk : c.pinkInk}>{r.waiver_at ? `waiver · ${r.waiver_name}` : "no waiver"}</Tag> : null}
+            {d.ticket_cents ? <Tag bg={r.paid === "paid" || r.paid === "agreed" || r.paid === "submitted" ? c.sage : c.soft}>{r.paid === "paid" || r.paid === "agreed" || r.paid === "submitted" ? "paid" : r.paid ? "says paid" : "unpaid"}</Tag> : null}
+            {r.came ? <Tag bg={c.blue}>came</Tag> : null}
           </Row>
           {r.emergency ? <T size={12.5} color={c.muted2} asis>emergency · {r.emergency}</T> : null}
           {r.note ? <T size={13} asis>{r.note}</T> : null}

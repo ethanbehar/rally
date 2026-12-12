@@ -1,3 +1,4 @@
+import { Tag } from "@/components/Tag";
 import { pol, polished, polishedInk } from "@/lib/frost";
 // Things to do around town, as one big catalog: "skiing", "thrifting", "stargazing", each with the places you can
 // do it under it, ranked by what people actually post. Challenges ride along the top: goals you join, Strava-style.
@@ -54,7 +55,7 @@ function ThingCard({ t, w }: { t: api.Thing; w: number }) {
         <LinearGradient colors={WASH[t.category] ?? WASH.chill} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={FILL} />
         {pic ? <Image source={{ uri: pic }} style={FILL} contentFit="cover" transition={200} /> : <View style={[FILL, { alignItems: "center", justifyContent: "center" }]}><Icon name={catIcon(t.category)} size={30} color="rgba(255,253,246,0.85)" /></View>}
         <LinearGradient colors={["rgba(20,14,10,0)", "rgba(20,14,10,0.62)"]} locations={[0.45, 1]} style={FILL} />
-        {t.done ? <View style={{ position: "absolute", top: 8, right: 8, height: 22, paddingHorizontal: 8, borderRadius: 11, flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "rgba(255,253,246,0.94)" }}><Icon name="check" size={11} color={c.sageInk} stroke={3} /><T size={11.5} weight="black" color={c.sageInk}>did it</T></View>
+        {t.done ? <Tag bg={"rgba(255,253,246,0.94)"} fg={c.sageInk} icon="check" style={{ position: "absolute", top: 8, right: 8 }}>did it</Tag>
           : t.saved ? <View style={{ position: "absolute", top: 8, right: 8, width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,253,246,0.94)" }}><Icon name="save" size={13} color={c.ink} solid /></View> : null}
         <View style={{ position: "absolute", left: 10, right: 10, bottom: 9 }}>
           <T size={17} weight="display" color={fx.cream} asis lines={2}>{t.name}</T>

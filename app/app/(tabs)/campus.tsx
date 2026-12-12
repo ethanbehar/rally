@@ -1,3 +1,4 @@
+import { Tag } from "@/components/Tag";
 import { pol, polished } from "@/lib/frost";
 import { OrgListCard } from "@/components/OrgListCard";
 import { rankBy, scorer, signals } from "@/lib/signals";
@@ -122,7 +123,7 @@ export default function Campus() {
                         <T size={14} weight="black" color={c.ink} asis lines={1}>{d.business}</T>
                       </View>
                       {code ? (
-                        <View style={{ alignSelf: "flex-start", height: 26, paddingHorizontal: 9, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.pinkTint }}><T size={12} weight="black" color={c.roseInk} asis lines={1}>code {code}</T></View>
+                        <Tag bg={c.pinkTint} fg={c.roseInk} style={{ alignSelf: "flex-start" }}>code {code}</Tag>
                       ) : (
                         <Row gap={4}><Icon name="pin" size={12} color={c.muted2} /><T size={12} color={c.muted2} asis lines={1} style={{ flex: 1 }}>{d.location_name ?? "near campus"}</T></Row>
                       )}
@@ -372,8 +373,8 @@ export default function Campus() {
                   <LinearGradient colors={WASH[h.wash]} start={{ x: 0, y: 0 }} end={{ x: 0.7, y: 1 }} style={FILL} />
                   {h.photo ? <Image source={{ uri: h.photo }} style={FILL} contentFit="cover" transition={250} /> : null}
                   <LinearGradient colors={["rgba(20,14,10,0)", "rgba(20,14,10,0)", "rgba(20,14,10,0.7)"]} locations={[0, 0.45, 1]} style={FILL} />
-                  <View style={{ position: "absolute", top: 12, left: 12, flexDirection: "row", gap: 6 }}><View style={{ height: 24, paddingHorizontal: 8, borderRadius: rad.sm, backgroundColor: "rgba(20,14,10,0.55)", justifyContent: "center" }}><T size={12} weight="black" color={cream}>#{hot.indexOf(h) + 1}</T></View></View>
-                  {h.tag ? <View style={{ position: "absolute", top: 12, left: 50, height: 24, paddingHorizontal: 9, borderRadius: rad.sm, backgroundColor: "rgba(255,253,246,0.9)", justifyContent: "center" }}><T size={12} weight="black" color={fx.ink}>{h.tag}</T></View> : null}
+                  <View style={{ position: "absolute", top: 12, left: 12, flexDirection: "row", gap: 6 }}><Tag bg={"rgba(20,14,10,0.55)"} fg={cream}>#{hot.indexOf(h) + 1}</Tag></View>
+                  {h.tag ? <Tag bg={"rgba(255,253,246,0.9)"} fg={fx.ink} style={{ position: "absolute", top: 12, left: 50 }}>{h.tag}</Tag> : null}
                   <View style={{ position: "absolute", left: 14, right: 14, bottom: 14, gap: 4 }}>
                     {h.logo ? <View style={{ alignSelf: "flex-start", marginBottom: 2, borderRadius: 10, borderWidth: 2, borderColor: cream }}><Avatar name={h.logo.name} path={h.logo.path} id={h.logo.id} size={30} square bg={h.logo.bg ?? undefined} /></View> : null}
                     <T size={16} weight="display" color={cream} asis lines={2} style={{ lineHeight: 19 }}>{h.title}</T>
@@ -498,7 +499,7 @@ export default function Campus() {
                   {cov ? <LinearGradient colors={["rgba(20,14,10,0.45)", "rgba(20,14,10,0)"]} locations={[0, 0.5]} style={{ position: "absolute", top: 0, left: 0, right: 0, height: "60%" }} /> : null}
                   <View style={{ flex: 1, justifyContent: "flex-end", padding: 11, gap: 3 }}>
                     {e ? <>
-                      <View style={{ alignSelf: "flex-start", height: 22, paddingHorizontal: 8, borderRadius: 6, justifyContent: "center", backgroundColor: c.pinkTint }}><T size={11.5} weight="black" color={c.roseInk}>{when(e.starts_at)}</T></View>
+                      <Tag bg={c.pinkTint} fg={c.roseInk} style={{ alignSelf: "flex-start" }}>{when(e.starts_at)}</Tag>
                       <T size={14.5} weight="black" asis lines={2}>{e.title}</T>
                       {e.org?.name ? <T size={12} color={c.muted2} asis lines={1}>{e.org.name}</T> : null}
                     </> : <T size={13} weight="bold" color={c.muted2}>nothing on yet. post the first one</T>}

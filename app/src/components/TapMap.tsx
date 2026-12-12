@@ -1,3 +1,4 @@
+import { Tag } from "@/components/Tag";
 import { pol, polished, polishedInk } from "@/lib/frost";
 // The analytics view (admins, web): every button and text box on the screen you're looking at gets a small number,
 // how many times it was tapped, by how many people, or what share of the people who opened the screen. A bar at the
@@ -146,7 +147,7 @@ function TapLayer() {
         style={({ pressed }) => ({ ...fixed, top: 10, left: "50%" as unknown as number, transform: [{ translateX: "-50%" as unknown as number }], zIndex: 10000, flexDirection: "row", alignItems: "center", gap: 8, height: 34, paddingLeft: 12, paddingRight: 6, borderRadius: 17, backgroundColor: pressed ? "#000" : c.ink, shadowColor: "#000", shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } })}>
         <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.alert }} />
         <T size={12.5} weight="bold" color={c.bg}>analytics view</T>
-        <View style={{ height: 24, paddingHorizontal: 9, borderRadius: 12, backgroundColor: "rgba(255,253,246,0.18)", justifyContent: "center" }}><T size={12} weight="black" color={c.bg}>stop</T></View>
+        <Tag bg={"rgba(255,253,246,0.18)"} fg={c.bg}>stop</Tag>
       </Pressable>
       <View {...({ dataSet: { tapmap: "1" } } as object)} style={{ ...fixed, left: 8, right: 8, ...(low ? { bottom: 8 } : { top: 8 }), zIndex: 9999, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1.5, borderColor: c.ink,
         padding: 10, gap: 8, shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } }}>

@@ -1,3 +1,4 @@
+import { Tag } from "@/components/Tag";
 import { pol } from "@/lib/frost";
 // Housing's roommates tab: a group that needs one more, people forming a group to go find a place, and someone on
 // their own looking to join one. Every post says when, about what rent, and how you live; replies go to a DM.
@@ -81,12 +82,12 @@ export function RoommatesTab() {
                   <T size={14.5} weight="black" asis lines={1}>{r.mine ? "you" : r.by.full_name}</T>
                   <T size={12} color={c.muted2} asis lines={1}>{[r.by.class_year ? `'${String(r.by.class_year).slice(2)}` : null, r.by.major, ago(r.at)].filter(Boolean).join(" · ")}</T>
                 </View>
-                <View style={{ height: 26, paddingHorizontal: 9, borderRadius: 13, justifyContent: "center", backgroundColor: bg }}><T size={12} weight="black" color={ink}>{kindLine(r)}</T></View>
+                <Tag bg={bg} fg={ink}>{kindLine(r)}</Tag>
               </Row>
               <T size={15} asis style={{ lineHeight: 21 }}>{r.body}</T>
               <Row gap={6} style={{ flexWrap: "wrap" }}>
-                {r.term ? <View style={{ flexDirection: "row", alignItems: "center", gap: 5, height: 26, paddingHorizontal: 9, borderRadius: rad.sm, backgroundColor: c.soft }}><Icon name="cal" size={11} color={c.ink} /><T size={12} weight="bold">{r.term}</T></View> : null}
-                {r.budget_cents ? <View style={{ height: 26, paddingHorizontal: 9, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.soft }}><T size={12} weight="black" color={c.money}>${Math.round(r.budget_cents / 100)}/mo</T></View> : null}
+                {r.term ? <Tag bg={c.soft} icon="cal">{r.term}</Tag> : null}
+                {r.budget_cents ? <Tag bg={c.soft} fg={c.money}>${Math.round(r.budget_cents / 100)}/mo</Tag> : null}
                 {r.tags.map((t) => <View key={t} style={{ height: 26, paddingHorizontal: 9, borderRadius: 13, justifyContent: "center", borderWidth: 1, borderColor: c.div }}><T size={12} weight="semi">{t}</T></View>)}
               </Row>
               {r.mine ? <Button kind="soft" icon="check" label="found someone · close it" onPress={() => close(r, false)} />

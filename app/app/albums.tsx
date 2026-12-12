@@ -1,3 +1,4 @@
+import { Tag } from "@/components/Tag";
 // Every album people at your school have on their profiles: a way to find music through people you know of.
 // Each plays in place; tap the name to see who.
 import { useQuery } from "@tanstack/react-query";
@@ -18,7 +19,7 @@ export default function Albums() {
         <View key={a.id} style={{ gap: 6 }}>
           <Pressable onPress={() => router.push(`/u/${a.id}` as never)}>
             <Row gap={8}><Avatar name={a.full_name} path={a.avatar_path} id={a.id} size={26} /><T size={13.5} weight="black" asis>{a.full_name}</T>{a.class_year ? <T size={12} color={c.muted2}>'{String(a.class_year).slice(2)}</T> : null}
-              {a.album_mine ? <View style={{ height: 22, paddingHorizontal: 8, borderRadius: 6, justifyContent: "center", backgroundColor: c.pink }}><T size={11.5} weight="black" color={c.pinkInk}>made it</T></View> : null}</Row>
+              {a.album_mine ? <Tag tone="matters">made it</Tag> : null}</Row>
           </Pressable>
           <Song url={a.album_url} />
         </View>

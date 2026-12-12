@@ -1,3 +1,4 @@
+import { Tag } from "@/components/Tag";
 import { pol } from "@/lib/frost";
 // An interest's page: who's into it here, the orgs and events where it happens, and a board anyone at school can
 // post to ("anyone want to lift mornings?"). Nothing to join: picking the interest on your profile is what puts
@@ -92,7 +93,7 @@ export default function InterestPage() {
     }>
       {/* the interest's name big on its picture, who's into it, and the one button */}
       <View style={{ height: HEAD, justifyContent: "flex-end", paddingHorizontal: 16, paddingBottom: 18, gap: 10 }}>
-        <View style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, height: 22, paddingHorizontal: 8, borderRadius: 6, backgroundColor: "rgba(255,253,246,0.22)" }}><Icon name="star" size={11} color={fx.cream} /><T size={11.5} weight="black" color={fx.cream}>interest</T></View>
+        <Tag bg={"rgba(255,253,246,0.22)"} fg={fx.cream} icon="star" style={{ alignSelf: "flex-start" }}>interest</Tag>
         <T size={38} weight="display" asis color={fx.creamWarm} style={{ lineHeight: 42 }}>{name}</T>
         <Row gap={10}>
           <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -129,7 +130,7 @@ export default function InterestPage() {
               <Pressable key={e.id} onPress={() => router.push(`/event/${e.id}` as never)} style={({ pressed }) => ({ width: 168, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div, opacity: pressed ? 0.92 : 1 })}>
                 <View style={{ height: 100, backgroundColor: c.pink }}>
                   {e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><Icon name="cal" size={24} color={c.pinkInk} /></View>}
-                  <View style={{ position: "absolute", left: 8, top: 8, height: 22, paddingHorizontal: 8, borderRadius: 6, justifyContent: "center", backgroundColor: "rgba(255,253,246,0.94)" }}><T size={11.5} weight="black" color={c.roseInk}>{when(e.starts_at)}</T></View>
+                  <Tag bg={"rgba(255,253,246,0.94)"} fg={c.roseInk} style={{ position: "absolute", left: 8, top: 8 }}>{when(e.starts_at)}</Tag>
                 </View>
                 <View style={{ padding: 10 }}><T size={14} weight="black" asis lines={2}>{e.title}</T>{e.org?.name ? <T size={12} color={c.muted2} asis lines={1}>{e.org.name}</T> : null}</View>
               </Pressable>

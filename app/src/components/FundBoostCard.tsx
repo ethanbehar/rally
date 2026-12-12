@@ -1,3 +1,4 @@
+import { Tag } from "@/components/Tag";
 // A club fundraiser a campus mod boosted for 48 hours: one card in the home feed, clearly the club's ask.
 import { useQuery } from "@tanstack/react-query";
 import { Author } from "@/components/FeedCards";
@@ -20,7 +21,7 @@ export function FundBoostCard() {
   return (
     <Pressable accessibilityRole="button" onPress={() => router.push(`/fund/${f.id}` as never)} style={({ pressed }) => ({ padding: 14, gap: 8, borderRadius: rad.xl, ...(pressed ? { backgroundColor: c.press, borderColor: "rgba(78,68,64,0.06)" } : cardFill(c)), borderWidth: 1 })}>
       {/* who's raising it: the same author line as a post, at the top; then the tag, the cause, the bar */}
-      <Author name={f.org.name} path={f.org.logo_path} square at={(f as any).created_at} onPress={() => router.push(`/org/${f.org!.id}`)} end={<View style={{ flexDirection: "row", alignItems: "center", gap: 5, height: 24, paddingHorizontal: 9, borderRadius: rad.sm, backgroundColor: c.butter }}><Icon name="heart" size={12} color={c.butterInk} solid /><T size={12} weight="black" color={c.butterInk}>fundraiser</T></View>} />
+      <Author name={f.org.name} path={f.org.logo_path} square at={(f as any).created_at} onPress={() => router.push(`/org/${f.org!.id}`)} end={<Tag tone="now" icon="heart">fundraiser</Tag>} />
       <T size={18} weight="display" asis>{f.title}</T>
       {f.cause ? <T size={13} color={c.muted2} asis lines={1}>{f.cause}</T> : null}
       <View style={{ height: 10, borderRadius: 5, backgroundColor: c.soft, overflow: "hidden", ...clip }}><View style={{ width: `${Math.max(3, pct * 100)}%`, height: "100%", backgroundColor: c.sageInk }} /></View>

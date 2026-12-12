@@ -1,3 +1,4 @@
+import { Tag } from "@/components/Tag";
 import { polished } from "@/lib/frost";
 // A place just added to the campus page, shown once to a few people likely to care (they like places of that kind,
 // or a friend added it), at most one a week each. The server picks who and when; showing it counts as seen.
@@ -22,7 +23,7 @@ export function NewPlaceCard() {
   return (
     <View style={{ marginHorizontal: 4, marginBottom: 10, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, padding: 14, gap: 8 }}>
       <Row gap={8}>
-        <View style={{ height: 24, paddingHorizontal: 9, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.blue }}><T size={12} weight="black" color={c.blueInk}>new on campus</T></View>
+        <Tag tone="people">new on campus</Tag>
         <T size={12.5} color={c.muted2} asis style={{ flex: 1 }}>{p.by ? `${p.by} added it` : p.category}</T>
         <Pressable accessibilityLabel="Hide" hitSlop={10} onPress={() => setGone(true)}><Icon name="close" size={14} color={c.muted2} /></Pressable>
       </Row>

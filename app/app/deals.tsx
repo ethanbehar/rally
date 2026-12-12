@@ -1,3 +1,4 @@
+import { Tag } from "@/components/Tag";
 import { Image } from "expo-image";
 import { polished, pol } from "@/lib/frost";
 import { LinearGradient } from "expo-linear-gradient";
@@ -77,7 +78,7 @@ export default function Deals() {
                 <View style={{ flex: 1, justifyContent: "flex-end", gap: 7, paddingHorizontal: 18, paddingBottom: 14, paddingTop: 14, borderBottomWidth: 1, borderBottomColor: c.div }}>
                   {publicUrl("media", d.image_path) ? <><Image source={{ uri: publicUrl("media", d.image_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} />
                     <LinearGradient colors={["rgba(20,14,10,0.1)", "rgba(20,14,10,0.7)"]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} /></> : null}
-                  <View style={{ alignSelf: "flex-start", height: 22, paddingHorizontal: 8, borderRadius: 6, justifyContent: "center", backgroundColor: c.soft }}><T size={11.5} weight="black" color={c.muted2}>#{i + 1} · {d.category ?? "food"}</T></View>
+                  <Tag tone="neutral" style={{ alignSelf: "flex-start" }}>#{i + 1} · {d.category ?? "food"}</Tag>
                   <T size={32} weight="display" color={d.image_path ? "#FFFDF6" : c.roseInk} asis style={{ lineHeight: 34, letterSpacing: -0.5 }}>{d.title}</T>
                   <T size={15} weight="bold" color={d.image_path ? "#FFFDF6" : c.ink} asis>at {d.business}</T>
                 </View>

@@ -1,3 +1,4 @@
+import { Tag } from "@/components/Tag";
 import { pol } from "@/lib/frost";
 // An org's board, as in the prototype: officers post announcements (with a poll if they like), events, save the
 // dates and recaps; everyone reacts and votes. Opens over social like a chat, from a channel's "N new" or the
@@ -126,7 +127,7 @@ function PostCard({ p, myId, role, focus, onReact, act }: { p: api.BoardPost; my
           <T size={15} weight="bold" asis lines={1}>{p.author ? shortName(p.author.full_name) : "an officer"}</T>
           <T size={12.5} color={c.muted2} lines={1}>{role ?? "officer"} · {ago(p.created_at)}{p.audience === "members" ? " · members" : p.audience === "officers" ? " · e-board" : ""}</T>
         </View>
-        <View style={{ height: 26, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: c[tint], justifyContent: "center" }}><T size={12.5} weight="bold" color={c[(tint + "Ink") as "pinkInk"] ?? c.ink}>{tag}</T></View>
+        <Tag bg={c[tint]} fg={c[(tint + "Ink") as "pinkInk"] ?? c.ink}>{tag}</Tag>
         {p.author?.id && p.author.id !== myId ? <Pressable accessibilityLabel="Report or block" hitSlop={10} onPress={() => setFlag({ type: "post", id: p.id, userId: p.author!.id, name: p.author!.full_name })}><Icon name="more" size={17} color={c.muted2} /></Pressable> : null}
       </Row>
       <FlagSheet target={flag} onClose={() => setFlag(null)} />

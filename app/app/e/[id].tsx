@@ -1,3 +1,4 @@
+import { Tag } from "@/components/Tag";
 import { pol, polished } from "@/lib/frost";
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
@@ -86,7 +87,7 @@ export default function PublicEvent() {
                   <T size={22} weight="display" color={cream}>rally</T>
                 </Pressable>
                 <View style={{ flex: 1 }} />
-                <View style={{ height: 28, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center", backgroundColor: "rgba(255,253,246,0.2)", borderWidth: 1, borderColor: "rgba(255,253,246,0.36)" }}><T size={12.5} weight="bold" color={cream} asis>{e.school}</T></View>
+                <Tag bg={"rgba(255,253,246,0.2)"} fg={cream}>{e.school}</Tag>
               </View>
               <View style={{ gap: 10 }}>
                 {/* the one handwritten thing on the page */}

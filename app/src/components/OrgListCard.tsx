@@ -1,3 +1,4 @@
+import { Tag } from "@/components/Tag";
 // An org in the campus list: its banner as the top of the card with its logo and name on it, then one line about it,
 // how big it is, and which of your friends are in.
 import { router } from "expo-router";
@@ -23,7 +24,7 @@ export function OrgListCard({ org, friends = [], mine }: { org: any; friends?: F
         <Row gap={10} style={{ position: "absolute", left: 12, right: 12, bottom: 10 }}>
           <View style={{ borderRadius: 11, borderWidth: 2, borderColor: fx.cream }}><Avatar name={org.name} path={org.logo_path} id={org.id} size={38} square bg={org.color} /></View>
           <T size={18} weight="display" color={fx.cream} asis lines={1} style={{ flex: 1 }}>{org.name}</T>
-          {mine ? <View style={{ height: 24, paddingHorizontal: 9, borderRadius: rad.sm, backgroundColor: "rgba(245,232,208,0.95)", justifyContent: "center" }}><T size={11.5} weight="black" color={fx.ink}>you're in</T></View> : null}
+          {mine ? <Tag bg={"rgba(245,232,208,0.95)"} fg={fx.ink}>you're in</Tag> : null}
         </Row>
       </View>
       <View style={{ paddingHorizontal: 12, paddingTop: 9, paddingBottom: 11, gap: 7 }}>

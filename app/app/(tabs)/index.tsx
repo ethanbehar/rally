@@ -1,3 +1,4 @@
+import { Tag } from "@/components/Tag";
 import { signalsNow, trackItem } from "@/lib/signals";
 import { cardFill, polished, pol } from "@/lib/frost";
 import { HideSwap } from "@/components/HideSwap";
@@ -261,7 +262,7 @@ export default function Home() {
         <View style={{ borderRadius: rad.lg, ...cardFill(c), borderWidth: 1, padding: 14, gap: 10 }}>
           <Pressable onPress={() => router.push("/drop")} style={{ gap: 6, paddingRight: 54 }}>
             <Row gap={8}>
-              <View style={{ height: 24, paddingHorizontal: 9, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.wheat }}><T size={12} weight="black" color={c.wheatInk}>{photoDay || voteDay ? "photo of the week" : "daily drop"}</T></View>
+              <Tag tone="now">{photoDay || voteDay ? "photo of the week" : "daily drop"}</Tag>
               <T size={12} weight="bold" color={c.butterInk} style={{ opacity: 0.8 }}>{photoDay ? "open till friday night" : voteDay ? "voting all weekend" : `new one in ${hoursLeft}h`}</T>
             </Row>
             <T size={22} weight="display" asis style={{ lineHeight: 26 }}>{d.prompt}</T>
@@ -660,7 +661,9 @@ export default function Home() {
         ListEmptyComponent={<View style={{ backgroundColor: c.bg, minHeight: town || feed.isLoading ? 900 : 0 }}>{town ? <TownFeed /> : feed.isLoading ? <View style={{ backgroundColor: c.bg }}><Loading kind="posts" /></View> : sort === "clubs" ? (clubIds.size ? <Empty duck="flat" says={LINES.emptyFeed} title="nothing new from your orgs" sub="when one you're in or get updates from posts an event or an update, it shows here" /> : <Empty title="you're not in any orgs yet" sub="join a few, or get updates from them, and what they put on shows up here" action="find orgs" icon="search" onAction={() => router.push(`/campus?seg=orgs&t=${Date.now()}` as never)} />) : <Empty duck="flat" says={LINES.emptyFeed} title="it's quiet so far" sub="post an event or a task to get things going" action="post something" icon="plus" onAction={() => router.push("/compose" as never)} />}</View>}
         refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => { setPulling(true); Promise.all([feed.refetch(), pins.refetch(), week.refetch()]).finally(() => setPulling(false)); }} tintColor={c.rose} />}
         renderItem={({ item, index }) => (
-          <View style={{ backgroundColor: c.bg, paddingHorizontal: 14, paddingBottom: 10 }}><Appear delay={Math.min(index, 5) * 70}>{(() => {
+          // each row sits above the one after it, so a card's soft shadow isn't cut off square by the next row's
+          // cream background (that cut showed as square corners under every card, Dec 11)
+          <View style={{ backgroundColor: c.bg, paddingHorizontal: 14, paddingBottom: 10, position: "relative", zIndex: 1000 - index }}><Appear delay={Math.min(index, 5) * 70}>{(() => {
             const hk = item.type + ("event" in item ? item.event.id : "task" in item ? item.task.id : "post" in item ? item.post.id : "");
             return <HideSwap hidden={!!hidden[hk]} onUndo={() => unhide(hk)}>
             {item.type === "tasksQuiet" ? (

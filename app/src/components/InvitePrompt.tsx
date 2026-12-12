@@ -1,3 +1,4 @@
+import { Tag } from "@/components/Tag";
 // A friend invited you to something (a plan): the first time you see it, on opening the app or while you're in it,
 // it comes up from the bottom as its own card, so it doesn't get lost in the today strip. Half the screen, not all of
 // it: you can answer (i'm in / can't) or put it off ("decide later" or swipe it down), and then it lives in today like
@@ -47,7 +48,7 @@ export function InvitePrompt() {
           <LinearGradient colors={[c.pink, c.pinkLight, c.card]} locations={[0, 0.55, 1]} start={{ x: 0, y: 0 }} end={{ x: 0.4, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
           <Row gap={10}>
             <Avatar name={next.host.full_name} path={next.host.avatar_path} id={next.host.id} size={44} />
-            <View style={{ height: 26, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.pinkInk }}><T size={12.5} weight="black" color={c.pinkLight} asis>{next.host.full_name.split(" ")[0]} invited you</T></View>
+            <Tag bg={c.pinkInk} fg={c.pinkLight}>{next.host.full_name.split(" ")[0]} invited you</Tag>
           </Row>
           <T size={28} weight="display" asis lines={3} style={{ lineHeight: 32 }}>{next.what}</T>
           <View style={{ gap: 6 }}>

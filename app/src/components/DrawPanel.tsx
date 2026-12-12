@@ -1,3 +1,4 @@
+import { Tag } from "@/components/Tag";
 import { pol } from "@/lib/frost";
 // The team's side of drawings: look at what's waiting (every drawing is seen by a person before it shows), and set
 // up drawing weeks: the prompt, the scene, and the four times that matter.
@@ -79,7 +80,7 @@ export function DrawPanel({ isAdmin }: { isAdmin: boolean }) {
         <View key={w.id} style={{ padding: 12, gap: 6, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge }}>
           <Row gap={8}>
             <T size={15.5} weight="black" asis style={{ flex: 1 }}>{w.prompt}</T>
-            <View style={{ height: 22, paddingHorizontal: 8, borderRadius: 6, justifyContent: "center", backgroundColor: state(w) === "on the banner" || state(w) === "open for drawing" ? c.butter : c.soft }}><T size={11} weight="black" color={c.muted}>{state(w)}</T></View>
+            <Tag bg={state(w) === "on the banner" || state(w) === "open for drawing" ? c.butter : c.soft} fg={c.muted}>{state(w)}</Tag>
           </Row>
           <T size={12.5} color={c.muted2} asis>{SCENES[w.scene]?.label ?? w.scene} · {w.n} drawing{w.n === 1 ? "" : "s"}{w.school_id ? "" : " · every school"}</T>
           <T size={12.5} color={c.muted2} asis>drawing {show(w.opens_at)} to {show(w.closes_at)} · banner {show(w.banner_from)} to {show(w.banner_until)}</T>

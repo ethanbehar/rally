@@ -1,3 +1,4 @@
+import { Tag } from "@/components/Tag";
 // Games in a chat: connect four and tic tac toe against one person (the board is the message; tap to move), and the
 // goose race for a plan's chat, where the goose that runs the shortest picks the place.
 import { PersonRide } from "@/components/GooseRide";
@@ -45,7 +46,7 @@ export function GameCard({ id, v, myId }: { id: string; v: number; myId: string 
       <T size={12.5} color={c.muted2}>vs</T>
       <Row gap={5}><Piece who="2" size={10} /><T size={12.5} weight="bold" asis lines={1}>{p2 ? (p2.id === myId ? "you" : first(p2.full_name)) : ""}</T></Row>
       <View style={{ flex: 1 }} />
-      <View style={{ height: 22, paddingHorizontal: 8, borderRadius: rad.sm, justifyContent: "center", backgroundColor: mine ? c.alert : c.soft }}><T size={11.5} weight="black" color={mine ? c.bg : c.muted2} asis>{status}</T></View>
+      <Tag bg={mine ? c.alert : c.soft} fg={mine ? c.bg : c.muted2}>{status}</Tag>
     </Row>
   );
   if (g.kind === "tictactoe") {

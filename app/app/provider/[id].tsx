@@ -1,3 +1,4 @@
+import { Tag } from "@/components/Tag";
 import { pol } from "@/lib/frost";
 // Someone's services page, like a small website of their own: their banner and what they do, every service they
 // offer, one calendar of open times across all of them (book straight from it), and what people said.
@@ -75,9 +76,9 @@ export default function Provider() {
     }>
       {/* the numbers, and the two ways to reach them */}
       <Row gap={6} style={{ flexWrap: "wrap" }}>
-        {p.stars != null ? <View style={{ flexDirection: "row", alignItems: "center", gap: 4, height: 28, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: c.butter }}><Icon name="star" size={12} color={c.butterInk} /><T size={12.5} weight="black" color={c.butterInk}>{p.stars} · {p.review_n} reviews</T></View> : null}
-        {p.booked_n ? <View style={{ height: 28, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.soft }}><T size={12.5} weight="black">{p.booked_n} booked</T></View> : null}
-        {p.class_year ? <View style={{ height: 28, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.soft }}><T size={12.5} weight="bold">class of '{String(p.class_year).slice(2)}{p.major ? ` · ${p.major}` : ""}</T></View> : null}
+        {p.stars != null ? <Tag tone="now" icon="star">{p.stars} · {p.review_n} reviews</Tag> : null}
+        {p.booked_n ? <Tag bg={c.soft}>{p.booked_n} booked</Tag> : null}
+        {p.class_year ? <Tag bg={c.soft}>class of '{String(p.class_year).slice(2)}{p.major ? ` · ${p.major}` : ""}</Tag> : null}
       </Row>
       {!p.mine ? (
         <Row gap={8}>
@@ -96,7 +97,7 @@ export default function Provider() {
             <Pressable key={s.id} onPress={() => router.push(`/service/${s.id}` as never)} style={({ pressed }) => ({ width: cardW, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div, opacity: pressed ? 0.92 : s.active ? 1 : 0.6 })}>
               <View style={{ height: cardW * 0.7, backgroundColor: c.blue }}>
                 {publicUrl("media", s.photo) ? <Image source={{ uri: publicUrl("media", s.photo)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><Icon name="tool" size={26} color={c.blueInk} /></View>}
-                <View style={{ position: "absolute", left: 8, bottom: 8, height: 24, paddingHorizontal: 8, borderRadius: rad.sm, justifyContent: "center", backgroundColor: "rgba(255,253,246,0.95)" }}><T size={12.5} weight="black" color={c.money}>{price(s.price_cents)}</T></View>
+                <Tag bg={"rgba(255,253,246,0.95)"} fg={c.money} style={{ position: "absolute", left: 8, bottom: 8 }}>{price(s.price_cents)}</Tag>
               </View>
               <View style={{ padding: 10, gap: 2 }}>
                 <T size={14} weight="black" asis lines={2}>{s.title}</T>

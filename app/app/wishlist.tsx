@@ -1,3 +1,4 @@
+import { Tag } from "@/components/Tag";
 import { pol, polished, polishedInk } from "@/lib/frost";
 // The student wishlist: what students want fixed or added on campus, upvoted. Officials and candidates (campus mods
 // list them, with a label) can adopt a wish and post updates; mods move its status along. Rally takes no side:
@@ -69,7 +70,7 @@ export default function Wishlist() {
             <View style={{ flex: 1, gap: 4 }}>
               <T size={15.5} weight="black" asis>{sort === "top" && !cat ? `${i + 1}. ` : ""}{w.title}</T>
               <Row gap={6} style={{ flexWrap: "wrap" }}>
-                <View style={{ height: 22, paddingHorizontal: 8, borderRadius: 11, justifyContent: "center", backgroundColor: bg }}><T size={11.5} weight="black" color={ink}>{w.status}</T></View>
+                <Tag bg={bg} fg={ink}>{w.status}</Tag>
                 <T size={12} color={c.muted2}>{w.category} · {ago(w.at)}{w.updates ? ` · ${w.updates} ${w.updates === 1 ? "update" : "updates"}` : ""}</T>
               </Row>
               {w.adopted_by.length ? <T size={12.5} weight="bold" asis lines={2}>taken on by {w.adopted_by.map((a) => `${a.full_name.split(" ")[0]} (${a.label})`).join(", ")}</T> : null}

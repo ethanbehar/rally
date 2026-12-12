@@ -1,3 +1,4 @@
+import { Tag } from "@/components/Tag";
 import { router } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -44,8 +45,8 @@ export default function Services() {
                 <View style={{ height: cardW * 0.85, backgroundColor: c.blue }}>
                   {pic ? <Image source={{ uri: pic }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} />
                     : <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><Icon name="tool" size={30} color={c.blueInk} /></View>}
-                  <View style={{ position: "absolute", left: 8, bottom: 8, height: 26, paddingHorizontal: 9, borderRadius: rad.sm, justifyContent: "center", backgroundColor: "rgba(255,253,246,0.95)" }}><T size={13} weight="black" color={c.money}>{price(s.price_cents)}</T></View>
-                  {openSlots ? <View style={{ position: "absolute", right: 8, top: 8, height: 22, paddingHorizontal: 8, borderRadius: 6, justifyContent: "center", backgroundColor: c.pink }}><T size={11.5} weight="black" color={c.pinkInk}>{openSlots} open</T></View> : null}
+                  <Tag bg={"rgba(255,253,246,0.95)"} fg={c.money} style={{ position: "absolute", left: 8, bottom: 8 }}>{price(s.price_cents)}</Tag>
+                  {openSlots ? <Tag tone="matters" style={{ position: "absolute", right: 8, top: 8 }}>{openSlots} open</Tag> : null}
                 </View>
                 <View style={{ padding: 10, gap: 4 }}>
                   <T size={14.5} weight="black" asis lines={2} style={{ lineHeight: 18 }}>{s.title}</T>

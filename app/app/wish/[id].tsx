@@ -1,3 +1,4 @@
+import { Tag } from "@/components/Tag";
 import { pol } from "@/lib/frost";
 // One wish: the upvotes, who took it on (officials and candidates, labelled), and every update since.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -34,7 +35,7 @@ export default function WishScreen() {
   return (
     <Screen title="wishlist">
       <View style={{ gap: 8 }}>
-        <Row gap={6}><View style={{ height: 24, paddingHorizontal: 9, borderRadius: 12, justifyContent: "center", backgroundColor: bg }}><T size={12} weight="black" color={ink}>{w.status}</T></View><T size={12.5} color={c.muted2}>{w.category} · {ago(w.at)}{w.by ? ` · from ${w.by.full_name.split(" ")[0]}` : ""}</T></Row>
+        <Row gap={6}><Tag bg={bg} fg={ink}>{w.status}</Tag><T size={12.5} color={c.muted2}>{w.category} · {ago(w.at)}{w.by ? ` · from ${w.by.full_name.split(" ")[0]}` : ""}</T></Row>
         <T size={24} weight="display" asis>{w.title}</T>
         {w.body ? <T size={15} asis style={{ lineHeight: 21 }}>{w.body}</T> : null}
       </View>

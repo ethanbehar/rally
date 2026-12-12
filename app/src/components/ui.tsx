@@ -796,10 +796,12 @@ export function GroupAvatar({ people, size = 43 }: { people: { full_name: string
     : [[0.4, 0.33, 0.35], [0.3, 0.72, 0.27], [0.26, 0.24, 0.73], [0.34, 0.64, 0.68], [0.2, 0.86, 0.54]];
   const ring = Math.max(1, size / 32);
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.soft, overflow: "hidden" }}>
+    // a soft glassy denim circle (groups are about people), not flat grey (Dec 11)
+    <View style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.denimSoft, overflow: "hidden", borderWidth: 1, borderColor: "rgba(255,255,255,0.8)" },
+      Platform.OS === "web" ? ({ boxShadow: "inset 0 1px 0 rgba(255,255,255,0.9), 0 1px 3px rgba(78,58,46,0.12)" } as object) : null]}>
       {/* smaller ones first, so the bigger ones sit on top where they overlap */}
       {ps.map((p, i) => ({ p, i })).reverse().map(({ p, i }) => { const [k, x, y] = lay[i]; const d = Math.round(size * k); return (
-        <View key={i} style={{ position: "absolute", left: size * x - d / 2 - ring, top: size * y - d / 2 - ring, borderRadius: d, borderWidth: ring, borderColor: c.soft }}><Avatar name={p.full_name} path={p.avatar_path} size={d} /></View>
+        <View key={i} style={{ position: "absolute", left: size * x - d / 2 - ring, top: size * y - d / 2 - ring, borderRadius: d, borderWidth: ring, borderColor: c.denimSoft }}><Avatar name={p.full_name} path={p.avatar_path} size={d} /></View>
       ); })}
     </View>
   );

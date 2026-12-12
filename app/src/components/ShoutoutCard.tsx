@@ -1,3 +1,4 @@
+import { Tag } from "@/components/Tag";
 // A shoutout in the home feed: a public thank-you, posted from the post menu's "post" tab. Tap it for all of them.
 import { useQueryClient } from "@tanstack/react-query";
 import { Author } from "@/components/FeedCards";
@@ -23,7 +24,7 @@ export function ShoutoutCard({ s }: { s: api.Shoutout }) {
     <Pressable accessibilityRole="button" accessibilityLabel={`Shoutout to ${s.to_name}`} onPress={() => router.push("/shoutouts" as never)}
       style={({ pressed }) => ({ padding: 14, gap: 8, borderRadius: rad.lg, ...(pressed ? { backgroundColor: c.press, borderColor: "rgba(78,68,64,0.06)" } : cardFill(c)), borderWidth: 1 })}>
       {/* who it's from: the same author line as a post, with the tag on its right */}
-      <Author name={s.mine ? "you" : s.from_name} path={s.from_path} at={s.created_at} onPress={s.from_id ? () => router.push(`/u/${s.from_id}`) : undefined} end={<View style={{ flexDirection: "row", alignItems: "center", gap: 5, height: 24, paddingHorizontal: 9, borderRadius: rad.sm, backgroundColor: c.pink }}><Icon name="heart" size={12} color={c.pinkInk} solid /><T size={12} weight="black" color={c.pinkInk}>shoutout</T></View>} />
+      <Author name={s.mine ? "you" : s.from_name} path={s.from_path} at={s.created_at} onPress={s.from_id ? () => router.push(`/u/${s.from_id}`) : undefined} end={<Tag tone="matters" icon="heart">shoutout</Tag>} />
       <View>
         <T size={18} weight="display" asis>{s.to_name}</T>
         {s.to_where ? <T size={12.5} color={c.muted2} asis>{s.to_where}</T> : null}

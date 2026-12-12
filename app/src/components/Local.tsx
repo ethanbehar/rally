@@ -1,3 +1,4 @@
+import { Tag } from "@/components/Tag";
 import { pol, polished, polishedInk } from "@/lib/frost";
 // The local side of Rally (the town around your school): the feed of visits and regulars on home, the explore page
 // of places with things to do, the "i went" check-in, and "post to <town>".
@@ -73,7 +74,7 @@ function PlaceCard({ p, width, onWent }: { p: api.LocalPlace; width?: number; on
     <View style={{ width, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>
       <View style={{ height: 118, backgroundColor: TOWN_FILL }}>
         {photo ? <Image source={{ uri: photo }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : null}
-        {p.cover ? <View style={{ position: "absolute", left: 8, top: 8, height: 20, paddingHorizontal: 7, borderRadius: 6, justifyContent: "center", backgroundColor: "rgba(20,14,10,0.5)" }}><T size={10.5} weight="bold" color={fx.cream} asis>photo by {p.cover.by}</T></View> : null}
+        {p.cover ? <Tag bg={"rgba(20,14,10,0.5)"} fg={fx.cream} style={{ position: "absolute", left: 8, top: 8 }}>photo by {p.cover.by}</Tag> : null}
         {p.when_text ? <View style={{ position: "absolute", right: 8, top: 8, paddingHorizontal: 9, height: 24, borderRadius: rad.sm, justifyContent: "center", backgroundColor: "rgba(255,253,246,0.92)" }}><T size={11.5} weight="bold" color={fx.ink}>{p.when_text.split(" · ")[0]}</T></View> : null}
         {p.liked || p.been ? (
           <Pressable hitSlop={8} accessibilityLabel={p.liked && !p.been ? `Cross ${p.name} off your list` : `Been to ${p.name}`} disabled={!(p.liked && !p.been)} onPress={() => w.went(p)} onLongPress={() => onWent(p)} style={({ pressed }) => ({ position: "absolute", right: 8, bottom: 8, height: 28, paddingHorizontal: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: pressed ? fx.cream : "rgba(255,253,246,0.92)" })}>
@@ -328,7 +329,7 @@ export function LocalExplore({ top, header }: { top: number; header?: React.Reac
               {pic(pick.image_path) ? <Image source={{ uri: pic(pick.image_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : null}
               <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(40,24,12,0.34)" }} />
               <T size={21} weight="display" color={fx.cream} style={{ position: "absolute", left: 14, top: 10 }}>this week in {town.toLowerCase()}</T>
-              <View style={{ position: "absolute", right: 12, top: 12, height: 26, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", backgroundColor: "rgba(255,253,246,0.3)" }}><T size={12} weight="bold" color={fx.cream}>{pick.when_text}</T></View>
+              <Tag bg={"rgba(255,253,246,0.3)"} fg={fx.cream} style={{ position: "absolute", right: 12, top: 12 }}>{pick.when_text}</Tag>
               <Row gap={10} style={{ position: "absolute", left: 14, right: 12, bottom: 12, alignItems: "flex-end" }}>
                 <View style={{ flex: 1 }}><T size={24} weight="display" color={fx.cream} asis style={{ lineHeight: 27 }}>{pick.name}</T><T size={13} color="rgba(255,253,246,0.9)" asis lines={2}>{pick.blurb}</T></View>
                 <Pressable onPress={() => act.save(pick)} style={{ height: 38, paddingHorizontal: 16, borderRadius: rad.md, justifyContent: "center", backgroundColor: fx.cream }}><T size={14} weight="bold" color={fx.ink}>{pick.liked ? "saved" : "save"}</T></Pressable>

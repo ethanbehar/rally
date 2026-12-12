@@ -23,7 +23,8 @@ export function HideSwap({ hidden, onUndo, children }: { hidden: boolean; onUndo
   // the card's own height only while folding or folded; otherwise it sizes itself (pictures load, text wraps)
   const fixed = (hidden || moving) && h > 0;
   return (
-    <Animated.View style={{ height: fixed ? a.interpolate({ inputRange: [0, 1], outputRange: [h, ROW] }) : undefined, overflow: "hidden" }}>
+    // it only clips while folding or folded: clipping all the time cut every card's shadow off square at its corners (Dec 11)
+    <Animated.View style={{ height: fixed ? a.interpolate({ inputRange: [0, 1], outputRange: [h, ROW] }) : undefined, overflow: fixed ? "hidden" : "visible" }}>
       <Animated.View pointerEvents={hidden ? "none" : "auto"} onLayout={(e) => { if (!hidden && !moving) setH(e.nativeEvent.layout.height); }}
         style={{ opacity: a.interpolate({ inputRange: [0, 0.55], outputRange: [1, 0], extrapolate: "clamp" }), transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [1, 0.96] }) }] }}>
         {children}

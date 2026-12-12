@@ -7,8 +7,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { TodayCard } from "@/components/TodayStrip";
-import { Avatar, Button, Faces, Field, Row, Sheet, T, useToast } from "@/components/ui";
-import { useCloseness, useFriends, useThreads } from "@/hooks/data";
+import { Avatar, Button, Faces, Field, GroupAvatar, Row, Sheet, T, useToast } from "@/components/ui";
+import { useCloseness, useFriends, useMe, useThreads } from "@/hooks/data";
 import { found } from "@/lib/fold";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
@@ -86,6 +86,7 @@ export function usePlanForm({ open, onDone, fromChat, start }: { open: boolean; 
   const qc = useQueryClient();
   const friends = useFriends();
   const threads = useThreads();
+  const me = useMe();
   const close = useCloseness();
   const [what, setWhat] = useState("");
   const [place, setPlace] = useState("");
@@ -157,7 +158,8 @@ export function usePlanForm({ open, onDone, fromChat, start }: { open: boolean; 
               const on = chat?.id === g.id;
               return (
                 <Pressable key={g.id} accessibilityLabel={`Ask everyone in ${g.name}`} accessibilityState={{ selected: on }} onPress={() => { setChat(on ? null : { id: g.id, name: g.name }); setAsk({}); setEveryone(false); }} style={{ width: "25%", alignItems: "center", gap: 4 }}>
-                  <View style={{ width: 54, height: 54, borderRadius: 27, alignItems: "center", justifyContent: "center", backgroundColor: c.blue, borderWidth: 2, borderColor: on ? c.denim : "transparent" }}><Icon name="people" size={20} color={c.blueInk} /></View>
+                  {/* the chat's own picture: its members' faces, the same as in the chats list */}
+                  <View style={{ borderRadius: 29, borderWidth: 2, borderColor: on ? c.denim : "transparent" }}><GroupAvatar people={((g.members ?? []) as any[]).filter((m) => m.user?.id !== me.data?.id).map((m) => m.user)} size={54} /></View>
                   {on ? <View style={{ position: "absolute", top: 36, right: 12, width: 20, height: 20, borderRadius: 10, backgroundColor: c.denim, borderWidth: 2, borderColor: c.card, alignItems: "center", justifyContent: "center" }}><Icon name="check" size={10} color={c.bg} stroke={3} /></View> : null}
                   <T size={12} weight="bold" asis lines={1} center style={{ maxWidth: 76 }}>{g.name}</T>
                 </Pressable>

@@ -87,3 +87,13 @@ smaller. Don't repeat a number the card already shows big (the claim button says
 - Cards are flat cream with the soft shadow; popups are frosted cream.
 - Buttons are glass on photos, polished everywhere else, each with an icon.
 - Tags sit where section 4 says.
+
+## 7. Shared pieces (use these, don't rebuild them)
+
+- `Tag` (src/components/Tag.tsx): every small label. `tone`: now (wheat), people (denim), matters (oxblood), neutral,
+  glass, light (on photos). Same size everywhere. `GlassTag`, `TrendTag` are just Tags.
+- `Button` (ui.tsx) kinds ink / soft / denim; `polished(c)`, `polishedInk(c)`, `polishedTone(c, color)`, `pol(c, bg)`,
+  `glassBtn`, `cardFill(c)`, `clip` (frost.ts).
+- Toggled on (saved, picked, selected) on a light background: the dark polished button with cream words. The one
+  exception is right next to the screen's main dark button (the event page's "i'm going"): there "saved" is a filled
+  icon. No pastel fills for "on".

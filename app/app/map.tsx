@@ -1,3 +1,4 @@
+import { Tag } from "@/components/Tag";
 import { pol } from "@/lib/frost";
 import { found as foundIn } from "@/lib/fold";
 import { CloseFriendChip } from "@/components/CloseFriend";
@@ -897,7 +898,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
                   <Row key={v.id} gap={10} style={{ minHeight: 44 }}>
                     <Avatar name={v.full_name} path={v.avatar_path} id={v.id} size={30} />
                     <T size={14} weight="semi" asis lines={1} style={{ flex: 1 }}>{v.full_name}</T>
-                    {back.has(v.id) ? <View style={{ height: 22, paddingHorizontal: 8, borderRadius: rad.sm, backgroundColor: c.soft, justifyContent: "center" }}><T size={11.5} weight="bold" color={c.muted2}>shares with you</T></View> : null}
+                    {back.has(v.id) ? <Tag tone="neutral">shares with you</Tag> : null}
                   </Row>
                 ))}
               </ScrollView>

@@ -1,3 +1,4 @@
+import { Tag } from "@/components/Tag";
 // Housing, its own part of rally: places (every address students live at, rated), landlords (scored from the places
 // they run), and sublets. Places come first because that's the question people ask: "is this place okay?"
 import { useQuery } from "@tanstack/react-query";
@@ -136,7 +137,7 @@ function PlaceRow({ p }: { p: api.HousingPlace }) {
           : <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><Icon name="home" size={34} color={c.sageInk} /></View>}
         <LinearGradient colors={["rgba(20,14,10,0)", "rgba(20,14,10,0.55)"]} locations={[0.45, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
         <View style={{ position: "absolute", top: 10, left: 10 }}><Score n={p.stats.overall} size="sm" /></View>
-        {p.sublets ? <View style={{ position: "absolute", top: 12, right: 10, height: 24, paddingHorizontal: 9, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.pink }}><T size={12} weight="black" color={c.pinkInk}>{p.sublets} sublet{p.sublets === 1 ? "" : "s"}</T></View> : null}
+        {p.sublets ? <Tag tone="matters" style={{ position: "absolute", top: 12, right: 10 }}>{p.sublets} sublet{p.sublets === 1 ? "" : "s"}</Tag> : null}
         <View style={{ position: "absolute", left: 12, right: 12, bottom: 10 }}>
           <T size={18} weight="display" color="#FFFDF6" asis lines={1}>{p.name ?? p.address}</T>
           {rent ? <T size={13} weight="black" color="#FFFDF6">{rent}<T size={12} weight="bold" color="rgba(255,253,246,0.85)"> /mo each</T></T> : null}

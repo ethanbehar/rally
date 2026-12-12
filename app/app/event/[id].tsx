@@ -1,5 +1,6 @@
+import { Tag } from "@/components/Tag";
 import { SpottedBy } from "@/components/TipBox";
-import { polished, pol, glassBtn } from "@/lib/frost";
+import { polished, polishedInk, pol, glassBtn } from "@/lib/frost";
 import { saveQR } from "@/lib/qrFile";
 import { openPhoto } from "@/components/PhotoViewer";
 import { EventCover } from "@/components/EventCover";
@@ -227,7 +228,7 @@ export default function EventScreen() {
         {e.highlights?.length || e.perks?.raffle ? (
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
             {(e.highlights ?? []).map((h, i) => { const col = [c.butter, c.blue, c.pink, c.tan][i % 4]; return <View key={h} style={{ height: 28, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center", backgroundColor: col + "8C", borderWidth: 1, borderColor: col }}><T size={13} weight="bold">{h}</T></View>; })}
-            {e.perks?.raffle && e.perks.prizes?.length ? <View style={{ height: 28, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.lav + "8C", borderWidth: 1, borderColor: c.lav }}><T size={13} weight="bold" asis>raffle · {e.perks.prizes.map((p) => p.n).join(", ")}</T></View> : null}
+            {e.perks?.raffle && e.perks.prizes?.length ? <Tag bg={c.lav + "8C"}>raffle · {e.perks.prizes.map((p) => p.n).join(", ")}</Tag> : null}
           </View>
         ) : null}
         {/* your week: says whether you're free then when it knows your schedule; tap for the week itself */}
@@ -256,7 +257,7 @@ export default function EventScreen() {
           {mine === "going" || myRow?.checked_in_at ? (
             <>
               <Row gap={8}>
-                <View style={{ height: 26, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: c.sage, flexDirection: "row", alignItems: "center", gap: 5 }}><Icon name="check" size={12} color={c.ink} stroke={2.6} /><T size={12.5} weight="bold">you went</T></View>
+                <Tag bg={c.sage} icon="check">you went</Tag>
                 <T size={15} weight="black">{myRating.data ? "thanks · that helps" : "how was it?"}</T>
               </Row>
               {!myRating.data && !canEdit ? <RateThumbs onRate={async (s2) => { try { await api.howWasIt(e.id, s2); myRating.refetch(); qcEv.setQueryData(["eventToRate"], null); qcEv.invalidateQueries({ queryKey: ["eventToRate"] }); } catch (er) { toast(friendlyError(er)); } }} /> : null}
@@ -304,7 +305,8 @@ export default function EventScreen() {
         )
       ) : (
       <Row gap={8}>
-        <Pressable accessibilityRole="button" onPress={() => set(mine ? null : "saved")} style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: mine ? c.pink : "transparent", borderWidth: 1, borderColor: mine ? c.pink : c.line, opacity: pressed ? 0.9 : 1 })}>
+        <Pressable accessibilityRole="button" onPress={() => set(mine ? null : "saved")} style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, ...polished(c), opacity: pressed ? 0.9 : 1 })}>
+          {/* saved shows as a filled bookmark, not a colour: the dark button beside it is "i'm going" */}
           <Icon name="save" size={15} color={c.ink} solid={!!mine} /><T size={14} weight="bold">{mine ? "saved" : "save"}</T>
         </Pressable>
         <Pressable accessibilityRole="button" onPress={() => set("going")} style={({ pressed }) => ({ flex: 1.45, height: 44, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, ...pol(c, c.ink), opacity: pressed ? 0.9 : 1 })}>
@@ -582,7 +584,7 @@ function HostSignups({ eventId }: { eventId: string }) {
             <Row gap={8}>
               <Avatar name={r.user?.full_name ?? "?"} path={r.user?.avatar_path} id={r.user?.id} size={30} />
               <T size={14.5} weight="bold" asis lines={1} style={{ flex: 1 }}>{r.user?.full_name}</T>
-              {r.first_time ? <View style={{ height: 20, paddingHorizontal: 7, borderRadius: 10, justifyContent: "center", backgroundColor: c.pink }}><T size={11} weight="bold" color={c.pinkInk}>first time</T></View> : null}
+              {r.first_time ? <Tag tone="matters">first time</Tag> : null}
             </Row>
             {r.note ? <T size={13} color={c.muted2} asis>{r.note}</T> : null}
             {gs.map((g) => <T key={g.id} size={13} asis color={c.muted2}>+ {g.name} · <T size={13} weight="bold" color={g.guest_user_id && g.status !== "confirmed" ? c.roseInk : c.money}>{!g.guest_user_id ? "guest, not on rally" : g.status === "confirmed" ? "confirmed" : "unconfirmed"}</T></T>)}

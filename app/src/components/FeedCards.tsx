@@ -1,3 +1,4 @@
+import { Tag } from "@/components/Tag";
 import { SpottedBy } from "./TipBox";
 import { cardFill, polished, pol, clip, polishedInk, glassBtn } from "@/lib/frost";
 import { frost } from "@/lib/frost";
@@ -300,7 +301,7 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
               <View style={{ flex: 1, padding: 12, justifyContent: "space-between" }}>
                 {spotsLine(sl.d, counts.data?.[sl.d.id]) && api.dateShown(sl.d) ? <View style={{ alignSelf: "flex-start" }}><GlassTag label={spotsLine(sl.d, counts.data?.[sl.d.id])!} /></View> : <View />}
                 <View style={{ gap: 6 }}>
-                  <View style={{ alignSelf: "flex-start", height: 26, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.pink }}><T size={12.5} weight="bold" color={c.pinkInk}>{dayPill(sl.d.starts_at)}</T></View>
+                  <Tag tone="matters" style={{ alignSelf: "flex-start" }}>{dayPill(sl.d.starts_at)}</Tag>
                   <T size={20} weight="display" color={cream} asis lines={2}>{api.dateShown(sl.d) ? sl.d.title : "details soon"}</T>
                   {api.dateShown(sl.d) && sl.d.note ? <T size={14} weight="semi" color={cream} asis lines={1}>{sl.d.note}</T> : null}
                   <Row gap={8} style={{ marginTop: 4, justifyContent: "space-between" }}>
@@ -323,8 +324,8 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
         </ScrollView>
       ) : <View style={{ height: 300 }} />}
       <Row gap={8} style={{ paddingHorizontal: 12 }}>
-        <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityRole="button" onPress={() => onSave(e, item.mine ? null : "saved")} style={({ pressed }) => [POST_BTN, { paddingHorizontal: 14, flexDirection: "row", gap: 7, ...(item.mine ? { backgroundColor: c.pink, borderColor: c.pink } : polished(c)), ...(pressed && !item.mine ? { backgroundColor: c.press } : null) }]}>
-          <Icon name={item.mine ? "check" : "save"} size={14} color={c.ink} /><T size={13} weight="black">{item.mine ? "saved" : "save"}{item.total ? ` · ${item.total}` : ""}</T>
+        <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityRole="button" onPress={() => onSave(e, item.mine ? null : "saved")} style={({ pressed }) => [POST_BTN, { paddingHorizontal: 14, flexDirection: "row", gap: 7, ...(item.mine ? polishedInk(c) : polished(c)), ...(pressed && !item.mine ? { backgroundColor: c.press } : null) }]}>
+          <Icon name={item.mine ? "check" : "save"} size={14} color={item.mine ? c.bg : c.ink} /><T size={13} weight="black" color={item.mine ? c.bg : c.ink}>{item.mine ? "saved" : "save"}{item.total ? ` · ${item.total}` : ""}</T>
         </Pressable>
         <View style={{ flex: 1 }} />
         <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityLabel="Comments" onPress={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} style={[POST_BTN, { width: 44, ...polished(c) }]}><Icon name="chat" size={17} color={c.ink} /></Pressable>
@@ -480,7 +481,7 @@ export function DateCard({ event: e, date: d }: { event: EventRow; date: api.Eve
           </Row>
           <View style={{ gap: 6 }}>
             <Row gap={6}>
-              <View style={{ height: 26, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.pink }}><T size={12.5} weight="bold" color={c.pinkInk}>{dayPill(d.starts_at)}</T></View>
+              <Tag tone="matters">{dayPill(d.starts_at)}</Tag>
               {line ? <GlassTag label={line} /> : null}
             </Row>
             <T size={24} weight="display" color={cream} asis lines={2}>{d.title}</T>
@@ -507,11 +508,7 @@ export function DateCard({ event: e, date: d }: { event: EventRow; date: api.Eve
 
 /** A tag on a picture: frosted and see-through, cream text. */
 export function GlassTag({ label }: { label: string }) {
-  return (
-    <View style={[{ height: 22, paddingHorizontal: 8, borderRadius: 6, justifyContent: "center", backgroundColor: "rgba(245,232,208,0.95)" }]}>
-      <T size={11.5} weight="black" color={fx.ink} style={{ letterSpacing: 0.2 }}>{label}</T>
-    </View>
-  );
+  return <Tag tone="light">{label}</Tag>;
 }
 
 /** The wash behind an event with no photo: one of five in rally's colours, always the same one for the same event. */
@@ -726,15 +723,9 @@ export function useTrending() {
 }
 const big = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : String(n));
 /** The ribbon a trending post or event wears: warm, small, with the numbers that made it trend. */
-function TrendTag({ line, onPhoto }: { line: string; onPhoto?: boolean }) {
-  const c = useColors();
-  return (
-    <View style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, height: 24, paddingHorizontal: 9, borderRadius: 12, backgroundColor: c.wheat }}>
-      {/* trending is "happening now": wheat, with dark words on it (Dec 11) */}
-      <Icon name="chart" size={12} color={c.wheatInk} stroke={2.4} />
-      <T size={12} weight="black" color={c.wheatInk}>{line}</T>
-    </View>
-  );
+function TrendTag({ line }: { line: string; onPhoto?: boolean }) {
+  // trending is "happening now": the wheat tag
+  return <Tag tone="now" icon="chart">{line}</Tag>;
 }
 
 /** Next to the name on a post: "follow" for a club you're not in or following, "add" for someone you'd likely know
@@ -790,7 +781,7 @@ export function PostCard({ post, onMenu, here, talk, onShare }: { post: any; onM
             </View>
           ))}
         </View>
-        {(post as any).went ? <View style={{ position: "absolute", left: 12, bottom: 12, flexDirection: "row", alignItems: "center", gap: 5, height: 26, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: c.pink }}><Icon name="check" size={12} color={c.pinkInk} stroke={3} /><T size={12.5} weight="black" color={c.pinkInk}>you were there</T></View> : null}
+        {(post as any).went ? <Tag tone="matters" icon="check" style={{ position: "absolute", left: 12, bottom: 12 }}>you were there</Tag> : null}
         {/* who posted it, over the top of the photos like the club on an event card */}
         <LinearGradient pointerEvents="box-none" colors={["rgba(25,16,12,0.55)", "rgba(25,16,12,0)"]} style={{ position: "absolute", left: 0, right: 0, top: 0, height: 74, paddingHorizontal: 12, paddingTop: 10 }}>
           <Pressable accessibilityRole="button" accessibilityLabel={name} onPress={() => (post.org ? peekOrg(post.org) : post.author && router.push(`/u/${post.author.id}`))} style={{ flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start" }}>

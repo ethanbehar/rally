@@ -1,3 +1,4 @@
+import { Tag } from "@/components/Tag";
 import { pol, polished, polishedInk } from "@/lib/frost";
 // A club's fundraiser: what it's for, the goal and how close it is, who's given, and a way to give through the
 // club's own ways to pay. Officers confirm Venmo and link gifts here, log cash, and can ask a campus mod for
@@ -50,7 +51,7 @@ function FundView({ id }: { id: string }) {
           <Row>
             <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace(`/org/${f.org.id}` as never))} style={{ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,253,246,0.9)" }}><Icon name="back" size={16} color={c.ink} /></Pressable>
             <View style={{ flex: 1 }} />
-            {boosted ? <View style={{ height: 26, paddingHorizontal: 10, borderRadius: 13, justifyContent: "center", backgroundColor: c.butter }}><T size={12} weight="black" color={c.butterInk}>philanthropy · on home now</T></View> : null}
+            {boosted ? <Tag tone="now">philanthropy · on home now</Tag> : null}
           </Row>
           <View style={{ gap: 6 }}>
             <Pressable onPress={() => router.push(`/org/${f.org.id}` as never)}><Row gap={8}><Avatar name={f.org.name} path={f.org.logo_path} id={f.org.id} size={26} square bg={f.org.color ?? undefined} /><T size={13.5} weight="bold" color={fx.cream} asis>{f.org.name}</T></Row></Pressable>

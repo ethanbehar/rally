@@ -1,3 +1,4 @@
+import { Tag } from "@/components/Tag";
 import { FreeGrid } from "./FreeGrid";
 import { polished, pol, polishedInk } from "@/lib/frost";
 import { swallowRelease } from "./gestures";
@@ -648,7 +649,7 @@ function PersonSheet({ person, onClose }: { person: Person | null; onClose: () =
         <View style={{ flex: 1, gap: 3 }}>
           <Row gap={7}>
             <T size={21} weight="display" asis lines={1} style={{ flexShrink: 1 }}>{person.full_name}</T>
-            {isFriend ? <View style={{ height: 20, paddingHorizontal: 8, borderRadius: 10, justifyContent: "center", backgroundColor: c.soft }}><T size={11} weight="bold" color={c.muted2}>friend</T></View> : null}
+            {isFriend ? <Tag tone="neutral">friend</Tag> : null}
           </Row>
           {bits ? <T size={13.5} color={c.muted2} asis lines={1}>{bits}</T> : null}
           {loc ? <Row gap={5}><Icon name={loc.heading ? "walk" : "pin"} size={12} color={c.roseInk} stroke={2.4} /><T size={13.5} weight="bold" color={c.roseInk} asis lines={1}>{whereText(loc)}</T></Row> : null}
