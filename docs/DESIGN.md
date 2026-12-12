@@ -38,7 +38,8 @@ Rules:
 - **Page:** cream `c.bg`.
 - **Cards:** flat `c.card` via `cardFill(c)` (src/lib/frost.ts): a very faint outline plus a soft shadow. No
   gradients on cards, no colored frames, no grey wash. Photo cards drop the outline (`borderWidth: 0`).
-- **Popups and sheets:** the frosted cream `glassCard` (`Sheet`, `SheetScreen` in ui.tsx).
+- **Popups and sheets:** the frosted cream `glassCard` (`Sheet`, `SheetScreen` in ui.tsx). No colored bands or waves
+  across the top: tab rows sit on a polished glass pane with the faintest tint of the screen's accent (the composer).
 - **Radius:** `rad.sm` 8 for chips and small buttons, `rad.md` 12 for cards and buttons, `rad.lg` 16 for big panels.
 - Shadows always follow the rounded corners: `boxShadow`, never a `drop-shadow` filter (square on iPhone).
 - A rounded box that clips a photo also gets `...clip` (frost.ts), or Safari shows the photo's square corners.

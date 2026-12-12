@@ -159,22 +159,17 @@ export default function Compose() {
           opacity: rise, transform: [{ translateY: drag.y }, { translateX: drag.x }, { translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [60, 0] }) }, { scale: rise.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }] }}>
         <View {...drag.head(() => inTabs.current)} {...({ onTouchStartCapture: () => { inTabs.current = false; } } as object)} style={{ gap: 10 }}>
           <View style={{ marginTop: -10, marginHorizontal: -14, marginBottom: -8, height: 22, alignItems: "center", justifyContent: "center" }}><View style={{ width: 38, height: 5, borderRadius: 3, backgroundColor: c.grey1 }} /></View>
-          {/* the rose band behind the tabs, with a soft wave at its bottom edge */}
-          <View pointerEvents="none" style={{ position: "absolute", top: -10, left: -14, right: -14, height: 96 }}>
-            <Svg width="100%" height={96} viewBox="0 0 390 96" preserveAspectRatio="none">
-              <Path d="M0 0H390V80C355 90 325 70 290 78C255 86 225 72 195 79C165 86 135 71 100 78C65 85 35 72 0 80Z" fill={kind === "plan" ? c.denimSoft : c.pink} />
-            </Svg>
-          </View>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 2 }}>
             {/* frosted glass row: the open tab is a brighter pane with its icon and name; the others are an icon with a tiny name */}
-            <View style={{ flex: 1, padding: 4, borderRadius: rad.lg, backgroundColor: "rgba(255,255,255,0.32)", borderWidth: 1, borderColor: "rgba(255,255,255,0.75)", ...(Platform.OS === "web" ? ({ backdropFilter: "blur(16px) saturate(1.5)", WebkitBackdropFilter: "blur(16px) saturate(1.5)" } as object) : null) }}>
+            {/* the tabs sit on a polished glass pane on the sheet itself (the pink wave band behind them is gone, Dec 11) */}
+            <View style={{ flex: 1, padding: 4, borderRadius: rad.lg, ...(polished(c) as object), backgroundColor: kind === "plan" ? "rgba(227,233,239,0.55)" : "rgba(243,227,234,0.5)" }}>
               <View {...slide.row} onLayout={(e) => { slide.row.onLayout(e); setRowW(e.nativeEvent.layout.width); }} onTouchStart={(e) => { inTabs.current = true; slide.row.onTouchStart(e); }} style={{ flexDirection: "row", gap: 4 }}>
                 {TABS.map(([k, label, icon]) => {
                   const on = tabOf(kind) === k;
                   return (
                     <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label} onPress={() => { setKind(k); setShowDrafts(false); }}
                       style={({ pressed }) => ({ flex: on ? 2.2 : 1, height: 44, borderRadius: rad.md, alignItems: "center", justifyContent: "center", flexDirection: on ? "row" : "column", gap: on ? 6 : 1,
-                        backgroundColor: on ? "rgba(255,255,255,0.6)" : pressed ? "rgba(255,255,255,0.3)" : "transparent", borderWidth: on ? 1 : 0, borderColor: "rgba(255,255,255,0.9)",
+                        backgroundColor: on ? "rgba(255,255,255,0.92)" : pressed ? "rgba(255,255,255,0.4)" : "transparent", borderWidth: on ? 1 : 0, borderColor: "rgba(255,255,255,1)",
                         shadowColor: c.rose, shadowOpacity: on ? 0.16 : 0, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } })}>
                       <Icon name={icon} size={on ? 16 : 15} color={kind === "plan" ? c.denim : c.roseInk} />
                       <T size={on ? 14.5 : 10} weight="bold" color={kind === "plan" ? c.denim : c.roseInk} style={on ? undefined : { lineHeight: 11 }}>{label}</T>
