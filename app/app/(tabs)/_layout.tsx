@@ -30,7 +30,7 @@ import { ease, fonts, shadow, useColors, rad, fx } from "@/lib/theme";
 const TAB_LIST: { name: string; label: string; icon: IconName }[] = [
   { name: "index", label: "home", icon: "home" },
   { name: "social", label: "social", icon: "social" },
-  { name: "campus", label: "campus", icon: "pin" },
+  { name: "campus", label: "campus", icon: "nearby" },
   { name: "you", label: "you", icon: "people" },
 ];
 const TABS = TAB_LIST;
@@ -142,23 +142,24 @@ function PostButton({ bottom, barBottom, tab }: { bottom: number; barBottom: num
   }, [open, turn, fade]);
   const pick = (to: string) => { setOpen(false); if (to === "#checkin") openCheckIn(); else router.push(to as never); };
   const dock = { position: "absolute" as const, right: 18, bottom, transform: [{ translateX: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, 6] }) }, { translateY: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, bottom - barBottom + 2] }) }, { scale: navHide.interpolate({ inputRange: [0, 1], outputRange: [1, 0.793] }) }] };
-  if (tab === "campus" && (town || inCat)) return null;   // the local page, and each category, has its own search
-  if (tab === "campus") {
-    return (
-      <Animated.View style={dock}>
-        <Bounce label="Search campus" scale={0.9} onPress={() => { setNavHidden(false); campusSearch(); }} style={{ width: 58, height: 58, borderRadius: 29, backgroundColor: dark ? "rgba(48,39,31,0.92)" : "rgba(255,255,255,0.9)", borderWidth: 1, borderColor: c.glassLine, alignItems: "center", justifyContent: "center", ...shadow.lift, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(22px) saturate(1.6)", WebkitBackdropFilter: "blur(22px) saturate(1.6)" } as object) : {}) }}>
-          <Icon name="search" size={23} color={c.ink} stroke={2.4} />
-        </Bounce>
-      </Animated.View>
-    );
-  }
-  if (tab !== "index") return null;
+  // one round button that changes with the tab instead of popping in and out: the + on home turns and fades into the
+  // search on campus, and on tabs with neither it shrinks away (Dec 11)
+  const mode: "plus" | "search" | null = tab === "index" ? "plus" : tab === "campus" && !(town || inCat) ? "search" : null;
+  const [lastMode, setLastMode] = useState<"plus" | "search">(mode ?? "plus");
+  useEffect(() => { if (mode) setLastMode(mode); }, [mode]);
+  const shown = useRef(new Animated.Value(mode ? 1 : 0)).current;
+  const morph = useRef(new Animated.Value(mode === "search" ? 1 : 0)).current;
+  useEffect(() => {
+    Animated.spring(shown, { toValue: mode ? 1 : 0, useNativeDriver: false, speed: 16, bounciness: mode ? 7 : 0 }).start();
+    if (mode) Animated.timing(morph, { toValue: mode === "search" ? 1 : 0, duration: 320, easing: Easing.bezier(...ease.settle), useNativeDriver: false }).start();
+  }, [mode, shown, morph]);
+  const act = mode ?? lastMode;
   return (
     <>
-      <Animated.View pointerEvents={open ? "auto" : "none"} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.scrimSoft, opacity: fade }}>
+      <Animated.View pointerEvents={open && mode === "plus" ? "auto" : "none"} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.scrimSoft, opacity: fade }}>
         <Pressable accessibilityLabel="Close" onPress={() => setOpen(false)} style={{ flex: 1 }} />
       </Animated.View>
-      {open ? (
+      {open && mode === "plus" ? (
         <View style={{ position: "absolute", right: 18, bottom: bottom + 70, alignItems: "flex-end", gap: 8 }}>
           {QUICK.map((q, i) => (
             <Pop key={q.label} delay={(QUICK.length - 1 - i) * 35}>
@@ -173,11 +174,19 @@ function PostButton({ bottom, barBottom, tab }: { bottom: number; barBottom: num
       ) : null}
       <Takeoff />
       <Animated.View style={{ position: "absolute", right: 18, bottom, transform: [{ translateX: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, 6] }) }, { translateY: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, bottom - barBottom + 2] }) }, { scale: navHide.interpolate({ inputRange: [0, 1], outputRange: [1, 0.793] }) }] }}>
-        <Bounce label="Post something" scale={0.9} onPress={() => (town ? openTownPost() : pick("/compose?kind=task"))} onLongPress={() => { setNavHidden(false); if (town) openTownPost(); else setOpen(true); }} style={{ width: 58, height: 58, borderRadius: 29, backgroundColor: town ? "#DD9645" : c.rose, alignItems: "center", justifyContent: "center", ...shadow.fab }}>
-          <Animated.View style={{ transform: [{ rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "0deg"] }) }] }}><Icon name="plus" size={24} color={fx.cream} stroke={2.8} /></Animated.View>
+        <Animated.View pointerEvents={mode ? "auto" : "none"} style={{ opacity: shown, transform: [{ scale: shown.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }] }}>
+        <Bounce label={act === "search" ? "Search campus" : "Post something"} scale={0.9}
+          onPress={() => { if (act === "search") { setNavHidden(false); campusSearch(); } else if (town) openTownPost(); else pick("/compose?kind=task"); }}
+          onLongPress={act === "search" ? undefined : () => { setNavHidden(false); if (town) openTownPost(); else setOpen(true); }}
+          style={{ width: 58, height: 58, borderRadius: 29, backgroundColor: town ? "#DD9645" : c.rose, alignItems: "center", justifyContent: "center", ...shadow.fab, overflow: "hidden" }}>
+          {/* the white search face fades in over the coral + face */}
+          <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, borderRadius: 29, backgroundColor: c.card, borderWidth: 1, borderColor: c.glassLine, opacity: morph }} />
+          <Animated.View style={{ opacity: morph.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 0, 0] }), transform: [{ rotate: morph.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "90deg"] }) }] }}><Icon name="plus" size={24} color={fx.cream} stroke={2.8} /></Animated.View>
+          <Animated.View style={{ position: "absolute", opacity: morph.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 0, 1] }), transform: [{ scale: morph.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] }}><Icon name="search" size={23} color={c.ink} stroke={2.4} /></Animated.View>
         </Bounce>
+        </Animated.View>
         {/* the duck waits on top of the + in its plane (drawn after it, so it sits in front), facing the screen; posting is what sends it off (Takeoff) */}
-        {flying ? null : (
+        {flying || mode !== "plus" ? null : (
           <Animated.View pointerEvents="none" style={{ position: "absolute", left: 6, top: -21, zIndex: 2, opacity: navHide.interpolate({ inputRange: [0, 0.6], outputRange: [1, 0], extrapolate: "clamp" }), transform: [{ rotate: "8deg" }, { scaleX: -1 }] }}>
             {ride === "none" ? null : <GooseRide ride={ride} height={36} play={false} />}
           </Animated.View>

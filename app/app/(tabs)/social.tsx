@@ -692,7 +692,7 @@ export default function Social() {
           </View>
             ) : null}
           </View>}
-          ListEmptyComponent={threads.isLoading ? <Loading kind="chats" /> : q.trim() || (openFolder && !space) ? <Empty quiet title={q.trim() ? "no chats match" : "nothing in this folder"} /> : (space ? <Empty quiet title="no channels yet" sub="officers can add one from the org's tools" /> : (
+          ListEmptyComponent={threads.isLoading ? <Loading kind="chats" /> : q.trim() || (openFolder && !space) ? <Empty quiet title={q.trim() ? "no chats match" : "nothing in this folder"} /> : (space ? (isSpaceKey(space) ? <Empty quiet title="no channels yet" /> : <T size={12.5} color={c.muted2} style={{ paddingHorizontal: 12, paddingTop: 8 }}>no chat channels yet{officerHere ? " · add one from the org's tools" : ""}</T>) : (
             <View style={{ gap: 10, paddingTop: 18, paddingHorizontal: 6 }}>
               <View style={{ alignItems: "center", gap: 3, marginBottom: 6 }}>
                 <T size={16} weight="bold">no chats yet</T>

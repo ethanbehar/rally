@@ -21,6 +21,8 @@ export const I = {
   // a box with an arrow leaving its corner: this opens somewhere outside rally
   external: "M14 4h6v6M20 4l-9 9M18 13.500V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4.500",
   walk: "M13.5 5.5a1.75 1.75 0 1 0 0-3.5 1.75 1.75 0 0 0 0 3.5zM9.5 22l2-6.5-2.5-2.5 1.2-5.2 3.3 2.7 3 1.2M7 12.5l3.2-4.7M14.5 22l-1.2-5.2-1.6-1.6",
+  // a pin standing in a ring on the ground: what's around you, not one spot (the campus tab)
+  nearby: "M12 16.6s4.6-4 4.6-7.6a4.6 4.6 0 1 0-9.2 0c0 3.6 4.6 7.6 4.6 7.6zM12 10.6a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2zM8.2 15.2C5.1 15.7 3 16.7 3 17.8 3 19.6 7 21 12 21s9-1.4 9-3.2c0-1.1-2.1-2.1-5.2-2.6",
   pin: "M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
   cal: "M4 6h16v14H4zM4 10h16M9 3v4M15 3v4",
   clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2",
