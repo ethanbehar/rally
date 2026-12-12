@@ -40,8 +40,9 @@ export function JoinSheet({ org, open, onClose, onDone, invited }: { org: O | nu
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
   const updates = async () => {
-    try { await api.followOrg(org.id, !updating); upd.refetch(); qc.invalidateQueries({ queryKey: ["orgFollow", org.id] }); toast(updating ? "updates off" : `you'll get ${org.name}'s events and news`); if (!updating) onClose(); }
-    catch (e) { toast(friendlyError(e)); }
+    const was = upd.data; qc.setQueryData(["orgFollow", org.id], { count: (was?.count ?? 0) + (updating ? -1 : 1), mine: !updating });
+    try { await api.followOrg(org.id, !updating); qc.invalidateQueries({ queryKey: ["orgFollow", org.id] }); toast(updating ? "updates off" : `you'll get ${org.name}'s events and news`); if (!updating) onClose(); }
+    catch (e) { qc.setQueryData(["orgFollow", org.id], was); toast(friendlyError(e)); }
   };
 
   const Line = ({ icon, title, sub }: { icon: string; title: string; sub?: string }) => (

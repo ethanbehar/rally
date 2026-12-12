@@ -221,6 +221,7 @@ export function TownPostHost() {
 export function TownFeed() {
   const c = useColors();
   const toast = useToast();
+  const [liked, setLiked] = useState<Record<string, boolean>>({});   // a like shows the moment you tap it
   const town = useTown();
   const places = usePlaces();
   const act = useLocalActions();
@@ -260,8 +261,8 @@ export function TownFeed() {
           <Row gap={10}>
             <Pressable onPress={() => router.push(`/u/${r.v.author_id}`)}><Avatar name={r.v.author?.full_name ?? "?"} path={r.v.author?.avatar_path} id={r.v.author?.id} size={38} /></Pressable>
             <View style={{ flex: 1 }}><T size={15} weight="bold" asis lines={1}>{r.v.author?.full_name ?? "a student"}</T><T size={12.5} color={c.muted2}>{ago(r.v.created_at)}{r.v.verified ? " · was there" : ""}</T></View>
-            <Pressable accessibilityLabel="Like" accessibilityState={{ selected: r.v.liked }} hitSlop={10} onPress={async () => { try { await api.likeVisit(r.v.id, !r.v.liked); visits.refetch(); } catch (e) { toast(friendlyError(e)); } }} style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-              <Icon name="heart" size={18} color={r.v.liked ? c.roseInk : c.ink} fill={r.v.liked ? c.roseInk : undefined} />{r.v.likeCount ? <T size={13} weight="bold">{r.v.likeCount}</T> : null}
+            <Pressable accessibilityLabel="Like" accessibilityState={{ selected: r.v.liked }} hitSlop={10} onPress={async () => { const was = liked[r.v.id] ?? !!r.v.liked; setLiked((m) => ({ ...m, [r.v.id]: !was })); try { await api.likeVisit(r.v.id, !was); visits.refetch(); } catch (e) { setLiked((m) => ({ ...m, [r.v.id]: was })); toast(friendlyError(e)); } }} style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+              <Icon name="heart" size={18} color={(liked[r.v.id] ?? r.v.liked) ? c.roseInk : c.ink} fill={(liked[r.v.id] ?? r.v.liked) ? c.roseInk : undefined} />{r.v.likeCount ? <T size={13} weight="bold">{r.v.likeCount}</T> : null}
             </Pressable>
           </Row>
           <Row gap={6} style={{ flexWrap: "wrap" }}>

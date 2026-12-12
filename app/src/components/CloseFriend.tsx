@@ -1,4 +1,5 @@
-import { pol, polished, polishedInk } from "@/lib/frost";
+import { pol, polished, polishedInk, polishedTone } from "@/lib/frost";
+import { tap } from "@/lib/haptics";
 // Your own mark on a friend: whether they're one of your close friends (in any of your lists), shown only to you,
 // on their profile and their map card. Tap to change which of your lists they're in. They're never notified, though
 // on close friends mode, seeing you on the map is how they'd guess.
@@ -31,16 +32,22 @@ export function CloseFriendChip({ userId, name, height = 30 }: { userId: string;
   return (
     <>
       <Pressable accessibilityRole="button" accessibilityLabel={close ? `${first} is a close friend. Change lists` : `Add ${first} to close friends`} onPress={() => (!lists.length ? quickAdd() : setOpen(true))}
-        style={({ pressed }) => ({ height, paddingHorizontal: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, ...pol(c, close ? c.sage : pressed ? c.press : c.soft)})}>
-        <Icon name="star" size={12} color={close ? c.sageInk : c.muted2} solid={close} />
-        <T size={12.5} weight="bold" color={close ? c.sageInk : c.ink}>{close ? (inLists.length === 1 && inLists[0].name !== "close friends" ? inLists[0].name : "close friend") : "close friend?"}</T>
+        style={({ pressed }) => ({ height, paddingHorizontal: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, ...(close ? polishedTone(c, c.denim) : polished(c)), opacity: pressed ? 0.85 : 1 })}>
+        <Icon name="star" size={12} color={close ? c.bg : c.muted2} solid={close} />
+        <T size={12.5} weight="bold" color={close ? c.bg : c.ink}>{close ? (inLists.length === 1 && inLists[0].name !== "close friends" ? inLists[0].name : "close friend") : "close friend?"}</T>
       </Pressable>
       <Sheet open={open} onClose={() => setOpen(false)} title={`which of your lists is ${first} in?`} sub={`only you see your lists · ${first} isn't told`}>
         <View style={{ gap: 8 }}>
           {lists.map((g) => {
             const on = g.members.some((m) => m.user_id === userId);
             return (
-              <Pressable key={g.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={async () => { try { await api.setShareGroupMember(g.id, userId, !on); refresh(); } catch (e) { toast(friendlyError(e)); } }}
+              <Pressable key={g.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={async () => {
+                // ticks the moment you tap; the save happens behind it and a failure unticks it
+                const prev = qc.getQueryData(["shareGroups"]);
+                qc.setQueryData(["shareGroups"], (gs: any) => (gs ?? []).map((x: any) => x.id !== g.id ? x : { ...x, members: on ? x.members.filter((m: any) => m.user_id !== userId) : [...x.members, { user_id: userId }] }));
+                tap();
+                try { await api.setShareGroupMember(g.id, userId, !on); qc.invalidateQueries({ queryKey: ["shareGroups"] }); } catch (e) { qc.setQueryData(["shareGroups"], prev); toast(friendlyError(e)); }
+              }}
                 style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}>
                 <View style={{ width: 22, height: 22, borderRadius: 6, ...(on ? polishedInk(c) : polished(c)), alignItems: "center", justifyContent: "center" }}>{on ? <Icon name="check" size={13} color={c.bg} stroke={3} /> : null}</View>
                 <T size={15} weight="semi" asis style={{ flex: 1 }}>{g.name}</T>

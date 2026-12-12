@@ -20,6 +20,7 @@ const CATS = [["all", "all"], ["food", "food"], ["coffee", "coffee"], ["outdoors
 export default function Town() {
   const c = useColors();
   const toast = useToast();
+  const [liked, setLiked] = useState<Record<string, boolean>>({});   // a like shows the moment you tap it
   const school = useSchool();
   const deals = useDeals();
   const q = useQuery({ queryKey: ["visits"], queryFn: api.visits });
@@ -125,7 +126,7 @@ export default function Town() {
             <Row gap={8}>
               <Pressable onPress={() => router.push(`/u/${v.author_id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 6, flex: 1 }}><Avatar name={v.author?.full_name ?? "?"} path={v.author?.avatar_path} id={v.author?.id} size={22} /><T size={12} color={c.muted2} asis lines={1}>{v.author?.full_name} · {ago(v.created_at)}</T></Pressable>
               {v.own ? <Pressable accessibilityLabel="Delete visit" hitSlop={10} onPress={() => Alert.alert("delete this visit?", undefined, [{ text: "cancel", style: "cancel" }, { text: "delete", style: "destructive", onPress: async () => { try { await api.deleteVisit(v.id); q.refetch(); } catch (e) { toast(friendlyError(e)); } } }])}><Icon name="trash" size={16} color={c.muted} /></Pressable> : null}
-              <Pressable accessibilityLabel="Like" accessibilityState={{ selected: v.liked }} hitSlop={10} onPress={async () => { try { await api.likeVisit(v.id, !v.liked); q.refetch(); } catch (e) { toast(friendlyError(e)); } }} style={{ flexDirection: "row", alignItems: "center", gap: 5 }}><Icon name="heart" size={17} color={v.liked ? c.rose : c.muted} fill={v.liked ? c.rose : "none"} />{v.likeCount ? <T size={12.5} weight="bold" color={c.muted2}>{v.likeCount}</T> : null}</Pressable>
+              <Pressable accessibilityLabel="Like" accessibilityState={{ selected: v.liked }} hitSlop={10} onPress={async () => { const was = liked[v.id] ?? !!v.liked; setLiked((m) => ({ ...m, [v.id]: !was })); try { await api.likeVisit(v.id, !was); q.refetch(); } catch (e) { setLiked((m) => ({ ...m, [v.id]: was })); toast(friendlyError(e)); } }} style={{ flexDirection: "row", alignItems: "center", gap: 5 }}><Icon name="heart" size={17} color={(liked[v.id] ?? v.liked) ? c.rose : c.muted} fill={(liked[v.id] ?? v.liked) ? c.rose : "none"} />{v.likeCount ? <T size={12.5} weight="bold" color={c.muted2}>{v.likeCount}</T> : null}</Pressable>
             </Row>
           </View>
         </View>

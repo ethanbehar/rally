@@ -1,3 +1,4 @@
+import { tap } from "@/lib/haptics";
 import { Tag } from "@/components/Tag";
 import { SpottedBy } from "@/components/TipBox";
 import { polished, polishedInk, pol, glassBtn } from "@/lib/frost";
@@ -123,7 +124,9 @@ export default function EventScreen() {
   const link = clubLink.data?.handle ? `${api.shortClubLink(clubLink.data)}/e/${(e as any).share_code ?? e.id}${ref ? `?s=${ref}` : ""}` : api.shareLink("e", e as any, ref);
   const rows = (people.data ?? []) as any[];
   const myRow = rows.find((r) => r.user?.id === me.data?.id);
-  const mine = myRow?.status as "saved" | "going" | undefined;
+  // what you just tapped shows straight away; the server catches up behind it (and it rolls back if that fails)
+  const [optMine, setOptMine] = useState<"saved" | "going" | null | undefined>(undefined);
+  const mine = (optMine !== undefined ? optMine ?? undefined : myRow?.status) as "saved" | "going" | undefined;
   const started = new Date(e.starts_at).getTime() < Date.now();
   // once it's over the page says so: when it happened, who went, how it was, and what's next from the host
   const ended = (e.ends_at ? new Date(e.ends_at).getTime() : new Date(e.starts_at).getTime() + 2 * 3600e3) < Date.now() && !(e.dates?.length && api.sortedDates(e).some((d) => new Date(d.starts_at).getTime() > Date.now()));
@@ -141,7 +144,8 @@ export default function EventScreen() {
   const set = async (st: "saved" | "going" | null) => {
     // an event that takes sign-ups asks its few questions first (and shows your spot if you already have one)
     if (e.signup_required && (st === "going" || mine === "going")) { setSignOpen(true); return; }
-    try { st ? await api.rsvp(e.id, st) : await api.unsave(e.id); people.refetch(); if (st === "going" && owesTicket) setPayOpen(true); else if (st) { firstDuck(st === "going" ? "going" : "saved"); maybeAskNotify(); } } catch (er) { toast(friendlyError(er)); }
+    setOptMine(st); tap();
+    try { st ? await api.rsvp(e.id, st) : await api.unsave(e.id); people.refetch().finally(() => setOptMine(undefined)); if (st === "going" && owesTicket) setPayOpen(true); else if (st) { firstDuck(st === "going" ? "going" : "saved"); maybeAskNotify(); } } catch (er) { setOptMine(undefined); toast(friendlyError(er)); }
   };
   // it costs money and you haven't picked how you'll pay: saying you're going carries straight on to paying
   const owesTicket = tixOn && !!tix.data?.methods.length && !tix.data?.charge && !canEdit;

@@ -1,3 +1,4 @@
+import { patchCache } from "@/lib/queryClient";
 import { found } from "@/lib/fold";
 import { polished, pol, polishedInk } from "@/lib/frost";
 import { MaybeKnow } from "@/components/MaybeKnow";
@@ -772,7 +773,7 @@ export default function Social() {
               menuFor.unread
                 ? { label: "mark as read", icon: "check" as const, onPress: async () => { const t = menuFor; setMenuFor(null); try { await api.markRead(t.id); threads.refetch(); } catch (e) { toast(friendlyError(e)); } } }
                 : { label: "mark unread", icon: "eye" as const, onPress: async () => { const t = menuFor; setMenuFor(null); try { await api.markUnread(t.id); threads.refetch(); } catch (e) { toast(friendlyError(e)); } } },
-              ...(menuFor.kind !== "org_channel" ? [{ label: menuFor.pinned ? "unpin" : "pin to the top", icon: "pin" as const, onPress: async () => { const t = menuFor; setMenuFor(null); try { await api.setChatPinned(t.id, !t.pinned); threads.refetch(); } catch (e) { toast(friendlyError(e)); } } }] : []),
+              ...(menuFor.kind !== "org_channel" ? [{ label: menuFor.pinned ? "unpin" : "pin to the top", icon: "pin" as const, onPress: async () => { const t = menuFor; setMenuFor(null); const undo = patchCache<api.ThreadRow[]>(["threads"], (ts) => ts.map((x) => (x.id === t.id ? { ...x, pinned: !t.pinned } : x))); try { await api.setChatPinned(t.id, !t.pinned); } catch (e) { undo(); toast(friendlyError(e)); } } }] : []),
               { label: menuMuted ? "unmute" : menuFor.kind === "org_channel" ? "mute channel" : "mute chat", icon: (menuMuted ? "bell" : "bellOff") as "bell", onPress: async () => { const t = menuFor; setMenuFor(null); try { await api.setChatMuted(t.id, !menuMuted); qcSocial.invalidateQueries({ queryKey: ["thread", t.id, "muted"] }); toast(menuMuted ? "notifications back on" : "muted · you won't be notified"); } catch (e) { toast(friendlyError(e)); } } },
               { label: "notification settings", icon: "gear" as const, onPress: () => { setMenuFor(null); router.push("/settings"); } },
               { label: "copy link", icon: "link" as const, onPress: async () => { const url = `https://${process.env.EXPO_PUBLIC_DOMAIN}/chat/${menuFor.id}`; setMenuFor(null); try { if (Platform.OS === "web") { await navigator.clipboard.writeText(url); toast("link copied"); } else await Share.share({ message: url }); } catch { toast("couldn't copy the link"); } } },

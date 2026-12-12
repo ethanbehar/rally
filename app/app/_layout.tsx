@@ -1,3 +1,4 @@
+import { queryClient } from "@/lib/queryClient";
 import * as api from "@/lib/api";
 import { POSES } from "@/lib/duck";
 import { Image } from "expo-image";
@@ -31,7 +32,7 @@ import { listenForTaps } from "@/lib/push";
 import { useColors, useIsDark, rad, fx } from "@/lib/theme";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
-const qc = new QueryClient({ defaultOptions: { queries: { staleTime: 60_000, gcTime: 24 * 3600_000, retry: 1, refetchOnWindowFocus: false } } });
+const qc = queryClient;
 persistCache(qc);
 
 // pages anyone can open on the website without an account

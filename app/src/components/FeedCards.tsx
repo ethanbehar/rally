@@ -1,3 +1,4 @@
+import { tap } from "@/lib/haptics";
 import { Tag } from "@/components/Tag";
 import { SpottedBy } from "./TipBox";
 import { cardFill, polished, pol, clip, polishedInk, glassBtn } from "@/lib/frost";
@@ -225,12 +226,16 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
   const proof = proofLine(item.saved, item.total, "saved");
   const sign = async (d: api.EventDate) => {
     const on = !!mine.data?.[d.id];
-    setBusy(d.id);
+    // flips the moment you tap; the server answers behind it (going or waitlist) and a failure puts it back
+    const prev = qc.getQueryData(["myDateRsvps"]);
+    qc.setQueryData(["myDateRsvps"], (m: any) => { const n = { ...(m ?? {}) }; if (on) delete n[d.id]; else n[d.id] = "going"; return n; });
+    tap();
     try {
       const st = await api.dateRsvp(d.id, !on);
-      await Promise.all([qc.invalidateQueries({ queryKey: ["myDateRsvps"] }), qc.invalidateQueries({ queryKey: ["feed"] }), qc.invalidateQueries({ queryKey: ["myWeek"] })]);
+      qc.setQueryData(["myDateRsvps"], (m: any) => { const n = { ...(m ?? {}) }; if (st && st !== "out") n[d.id] = st; else delete n[d.id]; return n; });
+      qc.invalidateQueries({ queryKey: ["myDateRsvps"] }); qc.invalidateQueries({ queryKey: ["dateCounts", e.id] }); qc.invalidateQueries({ queryKey: ["myWeek"] });
       toast(st === "going" ? `you're going to ${d.title}` : st === "waitlist" ? `that one's full · you're on the waitlist` : `you're out of ${d.title}`);
-    } catch (er) { toast(friendlyError(er)); } finally { setBusy(null); }
+    } catch (er) { qc.setQueryData(["myDateRsvps"], prev); toast(friendlyError(er)); }
   };
   return (
     <>
@@ -458,12 +463,15 @@ export function DateCard({ event: e, date: d }: { event: EventRow; date: api.Eve
   const open = () => router.push(`/event/${e.id}`);
   const st = api.dateSignup(d), me = mine.data?.[d.id], line = spotsLine(d, counts.data?.[d.id]);
   const sign = async () => {
-    setBusy(true);
+    const prev = qc.getQueryData(["myDateRsvps"]);
+    qc.setQueryData(["myDateRsvps"], (m: any) => { const n = { ...(m ?? {}) }; if (me) delete n[d.id]; else n[d.id] = "going"; return n; });
+    tap();
     try {
       const r = await api.dateRsvp(d.id, !me);
-      await Promise.all([qc.invalidateQueries({ queryKey: ["myDateRsvps"] }), qc.invalidateQueries({ queryKey: ["dateCounts", e.id] }), qc.invalidateQueries({ queryKey: ["myWeek"] })]);
+      qc.setQueryData(["myDateRsvps"], (m: any) => { const n = { ...(m ?? {}) }; if (r && r !== "out") n[d.id] = r; else delete n[d.id]; return n; });
+      qc.invalidateQueries({ queryKey: ["myDateRsvps"] }); qc.invalidateQueries({ queryKey: ["dateCounts", e.id] }); qc.invalidateQueries({ queryKey: ["myWeek"] });
       toast(r === "going" ? `you're going to ${d.title}` : r === "waitlist" ? "that one's full · you're on the waitlist" : `you're out of ${d.title}`);
-    } catch (er) { toast(friendlyError(er)); } finally { setBusy(false); }
+    } catch (er) { qc.setQueryData(["myDateRsvps"], prev); toast(friendlyError(er)); }
   };
   return (
     <Pressable onPress={open} style={{ borderRadius: rad.md, overflow: "hidden", ...clip, ...cardFill(c), borderWidth: 0 }}>

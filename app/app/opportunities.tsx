@@ -20,6 +20,7 @@ import { ShareSheet, type Shareable } from "@/components/ShareSheet";
 export default function Opportunities() {
   const c = useColors();
   const toast = useToast();
+  const [savedO, setSavedO] = useState<Record<string, boolean>>({});   // saving shows the moment you tap it
   const tagged = useQuery({ queryKey: ["taggedPosts", "opportunity"], queryFn: () => api.taggedPosts("opportunity") });
   const qc = useQueryClient();
   const me = useMe();
@@ -78,8 +79,8 @@ export default function Opportunities() {
               <T size={13} color={c.muted2} asis>{o.who}{o.closes_at ? ` · closes ${new Date(o.closes_at + "T12:00:00").toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase()}` : ""}</T>
             </View>
             <Pressable accessibilityLabel="Send to friends" hitSlop={10} onPress={() => setSharing({ title: `${o.title} · ${o.who}`, link: "/opportunities" })} style={{ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", ...pol(c, c.soft), marginRight: 6 }}><Icon name="send" size={16} color={c.ink} /></Pressable>
-            <Pressable accessibilityLabel={o.saved ? "Remove from saved" : "Save"} hitSlop={10} onPress={async () => { try { await api.saveOpportunity(o.id, !o.saved); refresh(); } catch (e) { toast(friendlyError(e)); } }} style={{ width: 40, height: 40, borderRadius: 20, ...pol(c, o.saved ? c.ink : c.soft), alignItems: "center", justifyContent: "center" }}>
-              <Icon name="save" size={17} color={o.saved ? c.bg : c.ink} />
+            <Pressable accessibilityLabel={o.saved ? "Remove from saved" : "Save"} hitSlop={10} onPress={async () => { const was = savedO[o.id] ?? !!o.saved; setSavedO((m) => ({ ...m, [o.id]: !was })); try { await api.saveOpportunity(o.id, !was); refresh(); } catch (e) { setSavedO((m) => ({ ...m, [o.id]: was })); toast(friendlyError(e)); } }} style={{ width: 40, height: 40, borderRadius: 20, ...pol(c, (savedO[o.id] ?? o.saved) ? c.ink : c.soft), alignItems: "center", justifyContent: "center" }}>
+              <Icon name="save" size={17} color={(savedO[o.id] ?? o.saved) ? c.bg : c.ink} />
             </Pressable>
           </Row>
           {open === o.id ? (

@@ -176,3 +176,11 @@ export function useOrgLive() {
   const ids = ((orgs.data ?? []) as any[]).map((m) => m.org?.id).filter(Boolean).sort() as string[];
   return useQuery({ queryKey: ["orgLive", ids.join()], queryFn: () => api.orgLive(ids), enabled: ids.length > 0, refetchInterval: 60_000, staleTime: 50_000 });
 }
+
+/** Show what you tapped straight away. `server` is the saved value; `set(v)` overrides it on screen until the server's
+ *  value changes (or `undo()` after a failure). Every toggle that saves something uses this so taps feel instant. */
+export function useSoon<T>(server: T): [T, (v: T) => void, () => void] {
+  const [mine, setMine] = useState<{ v: T; from: T } | null>(null);
+  const shown = mine && Object.is(mine.from, server) ? mine.v : server;
+  return [shown, (v: T) => setMine({ v, from: server }), () => setMine(null)];
+}
