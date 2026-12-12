@@ -776,8 +776,9 @@ built-in drawn scenes; RPI's traditions written up.
   password reuse and fake password pages don't apply. Left: someone talking you out of your code, a stolen school email,
   a stolen session.
 - Sign-in code step says "never send this code to anyone. rally will never ask you for it."
-- **TODO for Ethan (Supabase dashboard → Auth → Email templates → Magic link / OTP):** add the line
-  "Never send this code to anyone. Rally will never ask you for it." (the code email lives in the dashboard, not the repo).
+- The code email (`docs/email/sign-in-code.html`, pushed to Supabase by the backend workflow) gets one plain line:
+  "never send this code to anyone. rally will never ask you for it." One change only, per the RPI filter notes; if
+  codes stop arriving at RPI, this line is the first thing to take back out. "rally" is always lowercase.
 - Settings: "sign out everywhere" (`api.signOutEverywhere`, `signOut({ scope: "global" })`).
 - Migration 296 (tested): `link_burst_brake`: an outside link into a 6th different chat within 10 minutes is refused
   (rallyu.app links don't count); `listing_daily_cap`: 10 new listings a day, the 11th is told to bundle.
