@@ -1,4 +1,5 @@
-import { pol, polished } from "@/lib/frost";
+import { useOrgOrder } from "@/components/Rail";
+import { pol, polished, polishedTone } from "@/lib/frost";
 // Someone's profile, as the prototype's preview: banner and photo, what they're about, then what you share with
 // them (friends, clubs, classes, events you both went to) and the roles they hold.
 import { shareUrl } from "@/lib/shareUrl";
@@ -22,7 +23,7 @@ import { Icon } from "@/components/Icon";
 import { OrgPeekHost, peekOrg } from "@/components/OrgPeek";
 import { ReportSheet } from "@/components/ReportSheet";
 import { ActionList, Avatar, Button, Field, Loading, Screen, Sheet, T, VerifiedBadge, Founding, useToast, SheetScreen, SheetLoading, Row, useCanModerate } from "@/components/ui";
-import { useFriendLinks, useFriends, useKnown, useMe, useProfile, useSchool } from "@/hooks/data";
+import { useFriendLinks, useFriends, useKnown, useMe, useProfile, useSchool, useCloseness, useMyOrgs } from "@/hooks/data";
 import { ProgramLines } from "@/components/Programs";
 import * as api from "@/lib/api";
 import { Song } from "@/components/Song";
@@ -71,6 +72,11 @@ export default function ProfileScreen() {
   const [rep, setRep] = useState(false);
   const [all, setAll] = useState(false);
   const [tab, setTab] = useState<"friends" | "orgs">("friends");
+  // mutuals come in the order that means most to you: your closest friends, and your clubs in the order you keep them
+  const closeTo = useCloseness();
+  const myOrgs = useMyOrgs();
+  const [myOrgList] = useOrgOrder(((myOrgs.data ?? []) as any[]).filter((m) => m?.org));
+  const orgRank = (oid: string) => { const i = myOrgList.findIndex((m: any) => m.org.id === oid); return i < 0 ? 1e6 : i; };
   const note = useQuery({ queryKey: ["personNote", id], queryFn: () => api.personNote(id), enabled: !!id });
   const peek = useQuery({ queryKey: ["profilePeek", id], enabled: !!id, queryFn: async () => ((await supabase.rpc("profile_peek", { uid: id })).data ?? {}) as Peek });
   const [noteOpen, setNoteOpen] = useState(false);
@@ -91,7 +97,15 @@ export default function ProfileScreen() {
     catch (e) { toast(friendlyError(e)); } finally { setFrBusy(false); }
   };
   const pk = peek.data ?? {};
-  const mf = pk.friends ?? [], mo = pk.orgs ?? [], mc = pk.classes ?? [], evs = (pk.events ?? []).filter((e) => new Date(e.starts_at).getTime() < Date.now()), pos = pk.positions ?? [];   // only ones that have happened, and you both said going
+  const mf = pk.friends ?? [], mo = pk.orgs ?? [], mc = pk.classes ?? [], evs = (pk.events ?? []).filter((e) => new Date(e.starts_at).getTime() < Date.now()), pos = pk.positions ?? [];
+  const mfTop = api.byCloseness(mf, (f: any) => f.id, closeTo).slice(0, 3);
+  const moTop = [...mo].sort((a, b) => orgRank(a.id) - orgRank(b.id)).slice(0, 3);
+  const more = (n: number, go: () => void, square?: boolean) => (
+    <Pressable key={"more" + (square ? "o" : "f")} accessibilityLabel={`${n} more`} onPress={go} style={{ width: tile + 14, alignItems: "center", gap: 5 }}>
+      <View style={{ width: tile, height: tile, borderRadius: square ? rad.md : tile / 2, ...polished(c), alignItems: "center", justifyContent: "center" }}><T size={15} weight="black">+{n}</T></View>
+      <T size={12} weight="bold" color={c.muted2}>more</T>
+    </Pressable>
+  );   // only ones that have happened, and you both said going
   const myInts: string[] = (me.data as any).interests ?? [];
   const shared: string[] = ((u.interests ?? []) as string[]).filter((x) => myInts.includes(x));
   const ints: string[] = [...shared, ...((u.interests ?? []) as string[]).filter((x) => !shared.includes(x))];
@@ -132,24 +146,20 @@ export default function ProfileScreen() {
         ) : null}
         <ProgramLines userId={u.id} schoolName={school.data?.name} />
         {spotted.data ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="eye" size={13} color={c.muted2} /><T size={13.5} color={c.muted2}>spotted {spotted.data} {spotted.data === 1 ? "event" : "events"} for campus</T></View> : null}
-        {pills.length || u.instagram || (u as any).linkedin ? (
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 2 }}>
-            {pills.map((x) => <View key={x} style={{ paddingHorizontal: 10, height: 30, justifyContent: "center", borderRadius: rad.sm, backgroundColor: c.soft }}><T size={13.5} weight="bold" asis>{x}</T></View>)}
-            <IgChip handle={u.instagram} height={30} />
-            <LinkedInChip slug={(u as any).linkedin} height={30} />
-          </View>
-        ) : null}
+        {/* class and major are a line of text under the bio; the one row of pills below is what they're into (Dec 11) */}
+        {pills.length ? <T size={14} weight="bold" color={c.muted2} asis>{pills.join(" · ")}</T> : null}
         <ChallengeBadges userId={u.id} />
         {/* what they're into. ones you share come first and say so; each opens that interest's page */}
-        {ints.length ? (
-          <View style={{ gap: 6, marginTop: 4 }}>
-            {!isMe && shared.length ? <T size={12.5} weight="bold" color={c.roseInk} asis>you both like {shared.slice(0, 3).join(", ")}</T> : null}
+        {ints.length || u.instagram || (u as any).linkedin ? (
+          <View style={{ gap: 6, marginTop: 2 }}>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+              <IgChip handle={u.instagram} height={30} />
+              <LinkedInChip slug={(u as any).linkedin} height={30} />
               {ints.map((x) => {
                 const both = !isMe && shared.includes(x);
                 return (
-                  <Pressable key={x} onPress={() => router.push(`/interest/${encodeURIComponent(x)}` as never)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center", ...pol(c, both ? c.pink : c.soft), opacity: pressed ? 0.8 : 1 })}>
-                    <T size={13} weight="bold" color={both ? c.pinkInk : c.ink}>{x}</T>
+                  <Pressable key={x} onPress={() => router.push(`/interest/${encodeURIComponent(x)}` as never)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center", ...(both ? polishedTone(c, c.oxblood) : polished(c)), opacity: pressed ? 0.8 : 1 })}>
+                    <T size={13} weight="bold" color={both ? fx.cream : c.ink}>{x}</T>
                   </Pressable>
                 );
               })}
@@ -166,19 +176,12 @@ export default function ProfileScreen() {
             <Icon name="dm" size={14} color={c.bg} /><T size={13} weight="bold" color={c.bg}>message</T>
           </Pressable>
           {state === "friends" ? (
-            // the friends icon. tap it and it stretches out to say "remove"; tap that to go through with it. tapping
-            // anywhere else, or waiting a few seconds, folds it back
-            <Animated.View style={{ width: armW.interpolate({ inputRange: [0, 1], outputRange: [44, 118] }), zIndex: 3 }}>
-              <Pressable accessibilityLabel={armed ? `Remove ${first(u.full_name)} as a friend` : `You and ${first(u.full_name)} are friends`} disabled={frBusy} onPress={() => (armed ? (arm(false), friendDo(() => api.removeFriend(u.id), "removed from friends")) : arm(true))}
-                style={({ pressed }) => ({ ...slim, overflow: "hidden", borderWidth: 1, borderColor: armed ? c.danger : c.line, backgroundColor: armed ? (pressed ? "#9c4a50" : c.danger) : pressed ? c.press : "transparent" })}>
-                <Icon name={armed ? "close" : "isfriend"} size={armed ? 13 : 16} color={armed ? fx.cream : c.ink} stroke={armed ? 2.6 : undefined} />
-                {armed ? <T size={13} weight="bold" color={fx.cream} lines={1}>remove</T> : null}
-              </Pressable>
-            </Animated.View>
+            // one "friends" button (a star once they're a close friend): its sheet has your lists and "remove friend"
+            <View style={{ flex: 1 }}><CloseFriendChip userId={u.id} name={u.full_name} height={slim.height} grow onRemove={() => friendDo(() => api.removeFriend(u.id), "removed from friends")} /></View>
           ) : state === "incoming" ? (
             <>
-              <Pressable accessibilityRole="button" disabled={frBusy} onPress={() => friendDo(() => api.requestFriend(u.id), "you're friends now")} style={({ pressed }) => ({ ...slim, flex: 1, backgroundColor: pressed ? c.rose : c.pink })}>
-                <Icon name="check" size={14} color={c.ink} stroke={2.6} /><T size={13} weight="bold">accept</T>
+              <Pressable accessibilityRole="button" disabled={frBusy} onPress={() => friendDo(() => api.requestFriend(u.id), "you're friends now")} style={({ pressed }) => ({ ...slim, flex: 1, ...polishedTone(c, c.denim), opacity: pressed ? 0.8 : 1 })}>
+                <Icon name="check" size={14} color={c.bg} stroke={2.6} /><T size={13} weight="bold" color={c.bg}>accept</T>
               </Pressable>
               <Pressable accessibilityLabel="Decline the request" disabled={frBusy} onPress={() => friendDo(() => api.removeFriend(u.id), "request declined")} style={({ pressed }) => ({ ...slim, width: 44, ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) })}>
                 <Icon name="close" size={14} color={c.ink} />
@@ -193,7 +196,6 @@ export default function ProfileScreen() {
               <Icon name="addfriend" size={15} color={c.ink} /><T size={13} weight="bold">add friend</T>
             </Pressable>
           )}
-          {state === "friends" ? <CloseFriendChip userId={u.id} name={u.full_name} height={36} /> : null}
         </View>
       ) : (
         <View style={{ flexDirection: "row", gap: 8 }}>
@@ -222,27 +224,31 @@ export default function ProfileScreen() {
             <T size={13} weight="bold" color={c.muted2} style={{ flex: 1 }} lines={1}>{mutualLine}</T>
             {mf.length || mo.length ? <T size={13} weight="bold" onPress={() => { setTab(mf.length ? "friends" : "orgs"); setAll(true); }}>see all</T> : null}
           </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8, alignItems: "flex-start" }}>
-            {mf.map((f) => (
+          {/* three of each at most, then +N: your closest friends first and your favourite clubs first, so "oh, they know my
+              best friend" or "they're in my club" shows straight away (Dec 11) */}
+          <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-start" }}>
+            {mfTop.map((f) => (
               <Pressable key={f.id} onPress={() => router.push(`/u/${f.id}`)} style={{ width: tile + 14, alignItems: "center", gap: 5 }}>
                 <Avatar name={f.full_name} path={f.avatar_path} id={f.id} size={tile} />
                 <T size={12} weight="bold" asis lines={1}>{first(f.full_name)}</T>
               </Pressable>
             ))}
+            {mf.length > 3 ? more(mf.length - 3, () => { setTab("friends"); setAll(true); }) : null}
             {mf.length && (mo.length || mc.length) ? <View style={{ width: 1.5, height: 38, marginTop: 8, marginHorizontal: 4, backgroundColor: c.grey1 }} /> : null}
-            {mo.map((o) => (
+            {moTop.map((o) => (
               <Pressable key={o.id} onPress={() => peekOrg({ id: o.id, name: o.name, logo_path: o.logo_path, color: o.color })} style={{ width: tile + 30, alignItems: "center", gap: 5 }}>
                 <Avatar name={o.name} path={o.logo_path} id={o.id} size={tile} square bg={o.color} />
                 <T size={12} weight="bold" asis lines={2} center style={{ lineHeight: 15 }}>{o.name}</T>
               </Pressable>
             ))}
-            {mc.map((k) => (
+            {mo.length > 3 ? more(mo.length - 3, () => { setTab("orgs"); setAll(true); }, true) : null}
+            {(mo.length ? [] : mc.slice(0, 2)).map((k) => (
               <View key={k} style={{ width: tile + 30, alignItems: "center", gap: 5 }}>
                 <View style={{ width: tile, height: tile, borderRadius: rad.md, backgroundColor: c.butter, alignItems: "center", justifyContent: "center" }}><Icon name="cap" size={22} color={c.ink} /></View>
                 <T size={12} weight="bold" asis lines={2} center style={{ lineHeight: 15 }}>{k}</T>
               </View>
             ))}
-          </ScrollView>
+          </View>
         </View>
       ) : null}
       {evs.length ? (
@@ -259,13 +265,15 @@ export default function ProfileScreen() {
         </View>
       ) : null}
       {pos.length ? (
-        <View style={{ gap: 10 }}>
-          <T size={17} weight="display">positions</T>
+        // one slim line per role: the club's logo, the role, the club (Dec 11: was a big card each)
+        <View style={{ gap: 2 }}>
+          <T size={17} weight="display" style={{ marginBottom: 4 }}>positions</T>
           {pos.map((o) => (
-            <Pressable key={o.org_id} onPress={() => router.push(`/org/${o.org_id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.press : c.card })}>
-              <Avatar name={o.name} path={o.logo_path} id={o.org_id} size={42} square bg={o.color} />
-              <View style={{ flex: 1, minWidth: 0 }}><T size={15.5} weight="bold" asis lines={1}>{o.title.replace(/^owner$/, "president")}</T><T size={13} weight="bold" color={c.roseInk} asis lines={1}>{o.name}</T></View>
-              <Icon name="chevron" size={13} color={c.muted} />
+            <Pressable key={o.org_id} onPress={() => router.push(`/org/${o.org_id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 44, paddingHorizontal: 6, marginHorizontal: -6, borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent" })}>
+              <Avatar name={o.name} path={o.logo_path} id={o.org_id} size={28} square bg={o.color} />
+              <T size={15} weight="bold" asis lines={1} style={{ flexShrink: 1 }}>{o.title.replace(/^owner$/, "president")}</T>
+              <T size={14} weight="semi" color={c.muted2} asis lines={1} style={{ flex: 1 }}>{o.name}</T>
+              <Icon name="chevron" size={12} color={c.muted} />
             </Pressable>
           ))}
         </View>

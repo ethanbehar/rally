@@ -404,7 +404,7 @@ export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a m
             ) }] : []),
             ...(d.searches.length ? [{ key: "search", label: "searches", node: (
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-                {d.searches.map((q2) => <View key={q2.q} style={{ flexDirection: "row", alignItems: "center", gap: 5, height: 28, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: c.soft }}><T size={12.5} weight="bold" asis>{q2.q}</T><T size={11.5} color={c.muted2}>{q2.count}</T></View>)}
+                {d.searches.map((q2) => <View key={q2.q} style={{ flexDirection: "row", alignItems: "center", gap: 5, height: 28, paddingHorizontal: 10, borderRadius: rad.sm, ...polished(c) }}><T size={12.5} weight="bold" asis>{q2.q}</T><T size={11.5} color={c.muted2}>{q2.count}</T></View>)}
               </View>
             ) }] : []),
             ...(F?.notes.length ? [{ key: "notes", label: "notifications", node: F?.notes.length ? (
@@ -439,7 +439,7 @@ export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a m
                       <View style={{ gap: 6 }}>
                         <T size={12} color={c.muted2}>used by 2% of active people or fewer. worth a nudge, a better spot, or less space.</T>
                         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-                          {low.map((x2) => <View key={x2.k} style={{ flexDirection: "row", alignItems: "center", gap: 5, height: 28, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: c.soft }}><T size={12.5} weight="bold" asis>{x2.k}</T><T size={11.5} color={c.muted2}>{x2.people}</T></View>)}
+                          {low.map((x2) => <View key={x2.k} style={{ flexDirection: "row", alignItems: "center", gap: 5, height: 28, paddingHorizontal: 10, borderRadius: rad.sm, ...polished(c) }}><T size={12.5} weight="bold" asis>{x2.k}</T><T size={11.5} color={c.muted2}>{x2.people}</T></View>)}
                         </View>
                       </View>
                     ) : <T size={13} color={c.muted2}>every feature has a few people</T>;

@@ -330,7 +330,7 @@ export default function Admin() {
   </>);
 
   return (
-    <Screen title={isMod ? "campus mod" : "admin"} right={school.data ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: c.soft, marginRight: 8 }}><Icon name="cap" size={13} color={c.muted2} /><T size={12.5} weight="bold" asis>{school.data.short_name}</T></View> : undefined}>
+    <Screen title={isMod ? "campus mod" : "admin"} right={school.data ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 10, borderRadius: rad.sm, ...polished(c), marginRight: 8 }}><Icon name="cap" size={13} color={c.muted2} /><T size={12.5} weight="bold" asis>{school.data.short_name}</T></View> : undefined}>
       {previewMod ? (
         <Pressable onPress={() => router.replace("/admin" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: rad.md, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
           <Icon name="eye" size={16} color={c.ink} />

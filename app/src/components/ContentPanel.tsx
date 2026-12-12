@@ -18,7 +18,7 @@ function Words({ words }: { words: { w: string; n: number }[] }) {
   if (!words.length) return <T size={12.5} color={c.muted2}>not enough yet</T>;
   return (
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-      {words.map((w) => <View key={w.w} style={{ flexDirection: "row", alignItems: "center", gap: 5, height: 28, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: c.soft }}><T size={12.5} weight="bold" asis>{w.w}</T><T size={11.5} color={c.muted2}>{w.n}</T></View>)}
+      {words.map((w) => <View key={w.w} style={{ flexDirection: "row", alignItems: "center", gap: 5, height: 28, paddingHorizontal: 10, borderRadius: rad.sm, ...polished(c) }}><T size={12.5} weight="bold" asis>{w.w}</T><T size={11.5} color={c.muted2}>{w.n}</T></View>)}
     </View>
   );
 }

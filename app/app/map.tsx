@@ -440,7 +440,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
           return bunch(groups, (g) => g[0], (g) => g.some((t) => t.id === taskSel)).map((gs) => {
             if (gs.length > 1) { const all = gs.flat(); return (
               <Marker key={"tg" + all[0].id} coordinate={mid(all)} zIndex={5} onPress={() => zoomInto(all)}>
-                {bubble(all.length, <T size={20} weight="black" color={fx.butterInk} style={{ fontFamily: fonts.displayBold } as object}>$</T>)}
+                {bubble(all.length, <T size={20} weight="black" color={fx.denim} style={{ fontFamily: fonts.displayBold } as object}>$</T>)}
               </Marker>
             ); }
             const g = gs[0];
@@ -467,7 +467,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
                   {fr.length ? <View style={{ flexDirection: "row" }}>{fr.slice(0, 2).map((g, i) => <View key={g.id} style={{ marginLeft: i ? -10 : 0, borderRadius: rad.md, borderWidth: 2, borderColor: fx.cream }}><Avatar name={g.f?.user?.full_name ?? "?"} path={g.f?.user?.avatar_path} id={g.id} size={24} /></View>)}</View> : null}
                   {evN ? <Icon name="cal" size={15} color={fx.ink} /> : null}
-                  {tkN ? <T size={15} weight="black" color={fx.butterInk} style={{ fontFamily: fonts.displayBold } as object}>$</T> : null}
+                  {tkN ? <T size={15} weight="black" color={fx.denim} style={{ fontFamily: fonts.displayBold } as object}>$</T> : null}
                 </View>
               ))}
             </Marker>

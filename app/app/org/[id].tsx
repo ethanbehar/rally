@@ -1,4 +1,4 @@
-import { glassBtn, pol } from "@/lib/frost";
+import { glassBtn, pol, polished } from "@/lib/frost";
 import { shareUrl } from "@/lib/shareUrl";
 import { OrgNotifySheet, OrgRoles, RenewBanner } from "@/components/OrgExtras";
 import { OrgFunds } from "@/components/FundBoostCard";
@@ -374,7 +374,7 @@ function ChapterCard({ org, members }: { org: api.Org & { page?: api.OrgPage | n
   const chairs = members.filter((m) => /rush|recruit/i.test(m.title ?? ""));
   return (
     <View style={{ gap: 10 }}>
-      <Row gap={6} style={{ flexWrap: "wrap" }}>{facts.map((f) => <View key={f} style={{ height: 28, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.soft }}><T size={12.5} weight="bold" asis>{f}</T></View>)}</Row>
+      <Row gap={6} style={{ flexWrap: "wrap" }}>{facts.map((f) => <View key={f} style={{ height: 28, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", ...polished(c) }}><T size={12.5} weight="bold" asis>{f}</T></View>)}</Row>
       {(g.quotes ?? []).length ? (
         <>
           <T size={19} weight="display">life in the house</T>

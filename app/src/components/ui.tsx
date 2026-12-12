@@ -880,7 +880,7 @@ export function VerifiedBadge({ size = 15, official }: { size?: number; official
 export function OfficialTag() {
   const c = useColors();
   return (
-    <View accessibilityLabel="Official school office" style={{ height: 18, paddingHorizontal: 6, borderRadius: 6, backgroundColor: c.soft, justifyContent: "center", flexShrink: 0 }}>
+    <View accessibilityLabel="Official school office" style={{ height: 18, paddingHorizontal: 6, borderRadius: 6, ...polished(c), justifyContent: "center", flexShrink: 0 }}>
       <T size={10} weight="black" color={c.muted2} style={{ lineHeight: 12 }}>official</T>
     </View>
   );

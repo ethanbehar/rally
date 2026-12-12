@@ -1,5 +1,5 @@
 import { Tag } from "@/components/Tag";
-import { pol } from "@/lib/frost";
+import { pol, polished } from "@/lib/frost";
 // Greek life, for someone thinking about rushing: how recruitment works here (each council's own way and dates),
 // your rush list (the chapters you're talking to and where you stand), the rush calendar across every chapter,
 // and the chapters themselves with the facts people compare. Plus the three-question quiz and rush reminders.
@@ -160,7 +160,7 @@ export default function Greek() {
             <View style={{ paddingHorizontal: 12, paddingBottom: 12, marginTop: -22, gap: 6 }}>
               <View style={{ alignSelf: "flex-start", borderRadius: 13, borderWidth: 3, borderColor: c.card }}><Avatar name={o.name} path={o.logo_path} id={o.id} size={44} square bg={o.color ?? undefined} /></View>
               <View><T size={16.5} weight="black" asis>{o.name}</T>{o.tagline ? <T size={13} color={c.muted2} asis lines={2}>{o.tagline}</T> : null}</View>
-              <Row gap={6} style={{ flexWrap: "wrap" }}>{facts.map((f) => <View key={f} style={{ height: 24, paddingHorizontal: 9, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.soft }}><T size={12} weight="bold">{f}</T></View>)}</Row>
+              <Row gap={6} style={{ flexWrap: "wrap" }}>{facts.map((f) => <View key={f} style={{ height: 24, paddingHorizontal: 9, borderRadius: rad.sm, justifyContent: "center", ...polished(c) }}><T size={12} weight="bold">{f}</T></View>)}</Row>
               <Row gap={8}>
                 <Pressable accessibilityLabel={o.mine ? "Take me off their list" : "I'm interested"} onPress={() => interested(o)} style={{ flex: 1, height: 38, borderRadius: 19, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, ...pol(c, o.mine ? c.sage : c.ink)}}>
                   <Icon name={o.mine ? "check" : "heart"} size={14} color={o.mine ? c.sageInk : c.bg} />

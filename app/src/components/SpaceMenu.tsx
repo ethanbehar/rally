@@ -1,4 +1,4 @@
-import { pol } from "@/lib/frost";
+import { pol, polished } from "@/lib/frost";
 // The admin dropdown under the school name: switch which school you're looking at, or over to the town community.
 import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -50,7 +50,7 @@ export function SpaceMenu({ open, onClose }: { open: boolean; onClose: () => voi
           <T size={11} weight="bold" color={c.muted2} style={{ paddingHorizontal: 10, paddingTop: 8, paddingBottom: 6 }}>switch community</T>
           {/* with lots of schools: a search box, and the list scrolls */}
           {all.length > 6 ? (
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8, height: 40, marginHorizontal: 4, marginBottom: 4, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: c.soft }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8, height: 40, marginHorizontal: 4, marginBottom: 4, paddingHorizontal: 12, borderRadius: rad.md, ...polished(c) }}>
               <Icon name="search" size={15} color={c.muted2} />
               <TextInput maxFontSizeMultiplier={1.3} value={find} onChangeText={setFind} placeholder="find a school" placeholderTextColor={c.muted2} autoCorrect={false} style={{ flex: 1, fontSize: 15, color: c.ink, fontFamily: fonts.body, outlineStyle: "none" } as object} />
             </View>

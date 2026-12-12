@@ -1,4 +1,4 @@
-import { pol } from "@/lib/frost";
+import { pol, polished } from "@/lib/frost";
 // Profile fields that suggest as you type, the way LinkedIn does: start typing and pick from the list.
 import { SavedTick } from "./ui";
 import { useEffect, useRef, useState } from "react";
@@ -95,7 +95,7 @@ export function HometownField({ value, onChange }: { value: string; onChange: (v
       {value && !q ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 42, paddingHorizontal: 12, borderRadius: rad.md, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
           <T size={12.5} color={c.muted2}>shows as</T>
-          <View style={{ paddingHorizontal: 9, height: 26, borderRadius: rad.sm, backgroundColor: c.soft, justifyContent: "center" }}><T size={13.5} weight="bold" asis>from {value}</T></View>
+          <View style={{ paddingHorizontal: 9, height: 26, borderRadius: rad.sm, ...polished(c), justifyContent: "center" }}><T size={13.5} weight="bold" asis>from {value}</T></View>
           <View style={{ flex: 1 }} />
           <T size={13} weight="bold" color={c.muted2} onPress={() => onChange("")}>change</T>
         </View>
