@@ -49,3 +49,11 @@ export const polishedTone = (c: { bg: string; ink: string }, color: string) => (
 /** The one rule for anything you pick or press (chips, choices, tiles, rows): light polished when off, dark polished
  *  when on (or the screen's tone, e.g. denim on the plan tab). Words on the "on" state are cream (`c.bg`). */
 export const picked = (c: { bg: string; ink: string }, on: boolean, tone?: string) => (on ? (tone ? polishedTone(c, tone) : polishedInk(c)) : polished(c)) as object;
+
+/** The quiet version of the polished pane, for the small round buttons on the home header (plan, swap): solid cream,
+ *  a hairline and a soft shadow, no bright rim or top highlight. (Dec 11: the full polish read too glossy there.) */
+export const softPane = (c: { bg: string; card: string }) => c.bg !== "#faf6ee"
+  ? { backgroundColor: "rgba(255,240,220,0.08)", borderWidth: 1, borderColor: "rgba(255,240,220,0.12)" }
+  : Platform.OS === "web"
+    ? ({ backgroundColor: c.card, borderWidth: 1, borderColor: "rgba(78,68,64,0.08)", boxShadow: "0 1px 3px rgba(78,68,64,0.08)" } as object)
+    : { backgroundColor: c.card, borderWidth: 1, borderColor: "rgba(78,68,64,0.08)", shadowColor: "#4E3A2E", shadowOpacity: 0.06, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } };

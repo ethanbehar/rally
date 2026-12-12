@@ -1,6 +1,6 @@
 import { Tag } from "@/components/Tag";
 import { signalsNow, trackItem } from "@/lib/signals";
-import { cardFill, polished, pol } from "@/lib/frost";
+import { cardFill, polished, pol, softPane } from "@/lib/frost";
 import { HideSwap } from "@/components/HideSwap";
 import { LINES, POSES, lineFor } from "@/lib/duck";
 import { DuckSays } from "@/components/DuckSays";
@@ -534,16 +534,16 @@ export default function Home() {
           {school.data ? <CommunityTitle icon="cap" name={school.data?.short_name ?? ""} color={(school.data as any)?.color} canSwitch={!!isAdmin.data} admin={!!school.data && school.data.home === false} onPress={() => setSpaceOpen(!spaceOpen)} label="Switch community"  /> : <View style={{ height: 40, flex: 1 }} />}
           <View style={{ flex: 1 }} />
           {/* for you: everything, picked for you. my orgs: only what the orgs you're in or follow are putting on */}
-          <View style={{ width: 164 }}><PillSwitch options={[["you", "for you"], ["clubs", "my orgs"]] as const} value={sort} onChange={(k) => { setSort(k); toTop(); }} tone={c.denim} height={28} round /></View>
+          <View style={{ width: 164 }}><PillSwitch options={[["you", "for you"], ["clubs", "my orgs"]] as const} value={sort} onChange={(k) => { setSort(k); toTop(); }} tone={c.denim} height={30} round flat /></View>
           {/* swap: the app's pink running into its blue, corner to corner. photo of the week: quiet, in the same tint as
               the switch beside it, so the two don't compete */}
           {/* heading somewhere? ask friends along. it lives here, by the swap, not as a row on the feed */}
-          {town ? null : <Pressable accessibilityLabel="Make a plan" onPress={() => setPlanning(true)} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, ...pol(c, c.soft), alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="walk" size={17} color={c.ink} /></Pressable>}
+          {town ? null : <Pressable accessibilityLabel="Make a plan" onPress={() => setPlanning(true)} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, ...softPane(c), alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="walk" size={17} color={c.ink} /></Pressable>}
           {/* the swap button only shows in season: six weeks before move-out and move-in until each ends */}
           {town || !swapSoon() ? null : ([
-            { k: "swap" as const, label: "Move-out swap", icon: "box" as const, bg: "transparent", ink: HUES.pink.ink, grad: HUES.pink.grad, ring: null as string | null, wave: false, go: () => router.push("/swap") },
+            { k: "swap" as const, label: "Move-out swap", icon: "box" as const, bg: "transparent", ink: HUES.pink.ink, grad: null as readonly string[] | null, ring: null as string | null, wave: false, go: () => router.push("/swap") },
           ]).map((b) => (
-            <Pressable key={b.k} accessibilityLabel={b.label} onPress={() => { seen(b.k); b.go(); }} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, backgroundColor: b.bg, borderWidth: b.ring ? 3 : 0, borderColor: b.ring ?? "transparent", alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.92 : 1 }] })}>
+            <Pressable key={b.k} accessibilityLabel={b.label} onPress={() => { seen(b.k); b.go(); }} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, ...softPane(c), borderWidth: b.ring ? 3 : 1, borderColor: b.ring ?? "rgba(78,68,64,0.08)", alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.92 : 1 }] })}>
               {b.wave ? (
                 // a little blue wave rolling in at the bottom right: the beach, like the swap page's postcard
                 <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: rad.lg, overflow: "hidden" }}>

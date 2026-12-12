@@ -32,12 +32,21 @@ export function AlbumCover({ photos, size, height, radius = 14 }: { photos: stri
 }
 
 /** Inside an org in social: one folder that holds all its event albums. */
-export function AlbumsFolder({ orgId, extra = 0, onHold }: { orgId: string; extra?: number; onHold?: () => void }) {
+export function AlbumsFolder({ orgId, extra = 0, onHold, slim }: { orgId: string; extra?: number; onHold?: () => void; /** a channel-style row */ slim?: boolean }) {
   const c = useColors();
   const q = useQuery({ queryKey: ["orgAlbums", orgId], queryFn: () => api.orgAlbums(orgId) });
   const albums = q.data ?? [];
   const photos = albums.flatMap((a) => a.photos);
   if (!albums.length && !extra) return null;
+  // the org's channel list: one slim row like the board and the events, not a big card (Dec 11)
+  if (slim) return (
+    <Pressable accessibilityLabel="Photo albums" onPress={() => router.push(`/org/albums/${orgId}` as never)} onLongPress={onHold} delayLongPress={300}
+      style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, marginHorizontal: 2, paddingHorizontal: 8, borderRadius: rad.sm, backgroundColor: pressed ? c.press : "transparent" })}>
+      <View style={{ width: 20, alignItems: "center" }}><Icon name="camera" size={16} color={c.muted} /></View>
+      <T size={16} weight="semi" color={c.muted2} style={{ flex: 1 }}>photo albums</T>
+      <T size={12} weight="bold" color={c.muted2}>{albums.length ? `${albums.length} · ${photos.length + extra} photos` : `${extra} photos`}</T>
+    </Pressable>
+  );
   return (
     <Pressable accessibilityLabel="Photo albums" onPress={() => router.push(`/org/albums/${orgId}` as never)} onLongPress={onHold} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, marginHorizontal: 4, marginTop: 6, padding: 8, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.card })}>
       {/* a small stack of the newest albums, like a folder of photos */}

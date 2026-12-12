@@ -113,6 +113,8 @@ export async function profilesMany(ids: string[]) {
 export async function setShareOffCampus(on: boolean) {
   check(await supabase.rpc("set_share_off_campus", { on_: on }));
 }
+/** Who sent you this link (their ?s= code), for "Maya shared this with you · message her". Signed in, same school only. */
+export const sharerToReply = async (code: string) => (await supabase.rpc("sharer_to_reply", { code })).data as { id: string; first: string; avatar_path: string | null } | null;
 export async function updateMe(patch: Partial<Pick<Profile, "class_year" | "major" | "pronouns" | "bio" | "hometown" | "dorm" | "instagram" | "linkedin" | "album_url" | "album_mine" | "avatar_path" | "location_mode" | "personal_email" | "onboarded" | "interests" | "muted_kinds" | "banner_path">>) {
   // your own profile changes on screen straight away (every switch and picker that saves to it feels instant); the
   // server's copy replaces it when it answers, and a refusal puts the old one back

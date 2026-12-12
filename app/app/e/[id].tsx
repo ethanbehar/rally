@@ -60,7 +60,7 @@ export default function PublicEvent() {
   const start = new Date(e.starts_at);
   const near = soon(e.starts_at);
   const posterH = Math.max(430, Math.min(640, Math.round(H * 0.7)));
-  const go = () => router.push((session ? `/event/${e.id}` : "/join") as never);
+  const go = () => router.push((session ? `/event/${e.id}${ref ? `?from=${encodeURIComponent(ref)}` : ""}` : "/join") as never);
   const share = async () => {
     const url = `https://${process.env.EXPO_PUBLIC_DOMAIN}/e/${e.share_code ?? e.id}`;
     try { if (Platform.OS === "web" && (navigator as any).share) await (navigator as any).share({ title: e.title, url }); else if (Platform.OS === "web") { await navigator.clipboard.writeText(url); toast("link copied"); } } catch { /* closed */ }

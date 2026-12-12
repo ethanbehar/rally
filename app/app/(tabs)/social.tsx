@@ -117,6 +117,15 @@ export default function Social() {
   const tuck = useRef(new Animated.Value(0)).current;
   // inside an org the card rises straight away (a smooth glide, the only thing that animates on a switch) to give the channels the room (the org has its own search, so the top
   // search line folds away); back on messages it settles down again
+  // switching between messages and an org (or one org to another): the list slides in a few px and fades up. barely
+  // there, just enough that the change reads as a move rather than a flash (Dec 11)
+  const switchIn = useRef(new Animated.Value(0)).current;
+  const lastSpace = useRef(space);
+  useEffect(() => {
+    if (lastSpace.current === space) return; lastSpace.current = space;
+    switchIn.setValue(1);
+    Animated.timing(switchIn, { toValue: 0, duration: 200, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+  }, [space, switchIn]);
   const [tucked, setTucked] = useState(false);
   useEffect(() => { setTucked(!!space); }, [space]);
   useEffect(() => { const up = !!(tucked && space);
@@ -559,9 +568,9 @@ export default function Social() {
             <Pressable accessibilityLabel="New message" hitSlop={6} onPress={() => setPicker(true)} style={({ pressed }) => ({ width: 36, height: 36, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.5 : 1 })}><Icon name="compose" size={23} color={c.ink} /></Pressable>
           </Row>
         )}
-        <FlatList
-          ref={chatList}
-          style={{ flex: 1 }}
+        <Animated.FlatList
+          ref={chatList as any}
+          style={{ flex: 1, opacity: switchIn.interpolate({ inputRange: [0, 1], outputRange: [1, 0.35] }) as unknown as number, transform: [{ translateX: switchIn.interpolate({ inputRange: [-1, 0, 1], outputRange: [-6, 0, 6] }) as unknown as number }] }}
           data={listRows as any[]}
           keyExtractor={(t: any) => ("cat" in t ? "cat:" + t.cat : "head" in t ? "head:" + t.head : t.id)}
           showsVerticalScrollIndicator={false}

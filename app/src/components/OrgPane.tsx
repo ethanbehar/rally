@@ -78,6 +78,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
   const qcAll = useQueryClient();
   const activity = useQuery({ queryKey: ["orgActivity", orgId], queryFn: () => api.orgActivity(orgId), enabled: about && !!mine });
   const elections = useQuery({ queryKey: ["elections", orgId], queryFn: () => api.elections(orgId), enabled: about && !!mine });
+  const albumsQ = useQuery({ queryKey: ["orgAlbums", orgId], queryFn: () => api.orgAlbums(orgId) });
   if (!o) return part === "foot" ? null : <View style={{ height: 120 }} />;
   const page = (o.page ?? {}) as api.OrgPage;
   const logo = (n = 44) => <Avatar name={o.name} path={o.logo_path} id={o.id} size={n} square bg={o.color} />;
@@ -98,6 +99,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
     ...(mine && mine.role !== "owner" && !((o as any).is_rally || String((o as any).slug ?? "").startsWith("rally-team-")) ? [[{ label: "leave the org", icon: "close", danger: true, onPress: () => Alert.alert(`leave ${o.name}?`, mine.role === "officer" ? "you're an officer here. leaving drops that too, and someone would have to add you back." : "you'll leave its chats. you can join again later.", [{ text: "stay", style: "cancel" as const }, { text: "leave", style: "destructive" as const, onPress: async () => { try { await api.leaveOrg(o.id); qcAll.invalidateQueries({ queryKey: ["myOrgs"] }); qcAll.invalidateQueries({ queryKey: ["threads"] }); qcAll.invalidateQueries({ queryKey: ["org", o.id] }); toast(`you left ${o.name}`); } catch (e) { toast(friendlyError(e)); } } }]) } as HoldItem]] : []),
   ] });
   const events = (((q.data as any)?.events ?? []) as any[]).filter((e) => !api.eventOver(e)).slice(0, 6);
+  const albumsN = (albumsQ.data ?? []).length + (((q.data as any)?.page?.gallery ?? []) as unknown[]).length;
   const waiting = (inbox.data ?? []).filter((m) => !m.reply).length;
   const label = { paddingHorizontal: 10, paddingTop: 16, paddingBottom: 4 };
   const head = (k: string, title: string, extra: HoldItem[] = []) => {
@@ -114,9 +116,10 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
   // under the channels: what's coming up and the photo albums, kept small so the chats come first
   if (part === "foot") return (
     <View style={{ paddingBottom: 8 }}>
-      {events.length ? (
+      {/* events: what's coming up and the albums from past ones, one section of slim rows */}
+      {events.length || albumsN ? (
         <>
-          {head("events", "coming up", [{ label: "see every event", icon: "cal", onPress: () => router.push(`/org/${o.id}`) }])}
+          {head("events", events.length ? "coming up" : "albums", [{ label: "see every event", icon: "cal", onPress: () => router.push(`/org/${o.id}`) }])}
           {folded.includes("events") ? null : events.slice(0, 3).map((e) => (
             <Pressable key={e.id} onPress={() => { setTapped(e.id); setTimeout(() => { router.push(`/event/${e.id}`); setTimeout(() => setTapped(null), 250); }, 90); }} delayLongPress={300} onLongPress={() => setHold({ title: e.title, sub: when(e.starts_at) + (e.location_name ? " · " + e.location_name : ""), pic: tile("cal"), groups: [
               [{ label: "open the event", icon: "open", onPress: () => router.push(`/event/${e.id}`) }],
@@ -127,9 +130,9 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
               <T size={12} weight="bold" color={c.roseInk} asis lines={1}>{when(e.starts_at)}</T>
             </Pressable>
           ))}
+          {folded.includes("events") ? null : <AlbumsFolder slim orgId={o.id} extra={(page.gallery ?? []).length} onHold={() => setHold({ title: "photo albums", sub: o.name, pic: tile("camera"), groups: [[{ label: "open the albums", icon: "open", onPress: () => router.push(`/org/albums/${o.id}` as never) }]] })} />}
         </>
       ) : null}
-      <AlbumsFolder orgId={o.id} extra={(page.gallery ?? []).length} onHold={() => setHold({ title: "photo albums", sub: o.name, pic: tile("camera"), groups: [[{ label: "open the albums", icon: "open", onPress: () => router.push(`/org/albums/${o.id}` as never) }]] })} />
       <HoldSheet open={!!hold} onClose={() => setHold(null)} title={hold?.title ?? ""} sub={hold?.sub} pic={hold?.pic} groups={hold?.groups ?? []} />
     </View>
   );

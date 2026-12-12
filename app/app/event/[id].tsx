@@ -1,7 +1,7 @@
 import { tap } from "@/lib/haptics";
 import { Tag } from "@/components/Tag";
 import { SpottedBy } from "@/components/TipBox";
-import { polished, polishedInk, pol, glassBtn } from "@/lib/frost";
+import { polished, polishedInk, pol, glassBtn, cardFill } from "@/lib/frost";
 import { saveQR } from "@/lib/qrFile";
 import { openPhoto } from "@/components/PhotoViewer";
 import { EventCover } from "@/components/EventCover";
@@ -48,7 +48,9 @@ export default function EventScreen() {
   const c = useColors();
   const toast = useToast();
   const firstDuck = useFirstDuck();
-  const { id, code: scanned, comments: toComments, guest: guestRow, date: dateParam } = useLocalSearchParams<{ id: string; code?: string; comments?: string; guest?: string; date?: string }>();
+  const { id, code: scanned, comments: toComments, guest: guestRow, date: dateParam, from: sharedBy } = useLocalSearchParams<{ id: string; code?: string; comments?: string; guest?: string; date?: string; from?: string }>();
+  // opened from a friend's link: who sent it, so you can reply to them in one tap (nothing is sent on its own)
+  const sharer = useQuery({ queryKey: ["sharerReply", sharedBy], queryFn: () => api.sharerToReply(sharedBy!), enabled: !!sharedBy, staleTime: Infinity });
   useEffect(() => { trackItem(`event:${id}`); }, [id]);   // what you open shapes your order and what trends
   const [signOpen, setSignOpen] = useState(false);
   const [payOpen, setPayOpen] = useState(false);
@@ -242,6 +244,16 @@ export default function EventScreen() {
           <Icon name="chevron" size={10} color={c.muted} stroke={2.6} />
         </Pressable>}
       </View>
+      {sharer.data ? (
+        <Row gap={10} style={{ padding: 10, borderRadius: rad.md, ...cardFill(c) }}>
+          <Avatar name={sharer.data.first} path={sharer.data.avatar_path} id={sharer.data.id} size={32} />
+          <T size={14} weight="bold" asis style={{ flex: 1 }}>{sharer.data.first} shared this with you</T>
+          <Pressable accessibilityRole="button" onPress={async () => { try { const t = await api.startDm(sharer.data!.id); router.push(`/chat/${t}` as never); } catch (er) { toast(friendlyError(er)); } }}
+            style={({ pressed }) => ({ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, ...polished(c), opacity: pressed ? 0.85 : 1 })}>
+            <Icon name="send" size={13} color={c.ink} /><T size={13} weight="bold" asis>message {sharer.data.first}</T>
+          </Pressable>
+        </Row>
+      ) : null}
       {/* what it is, right under when and where */}
       {e.description ? <Rich text={e.description} size={15} /> : null}
       {/* updates from the host: the newest one, small, with the rest a tap away */}

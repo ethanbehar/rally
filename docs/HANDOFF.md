@@ -732,3 +732,11 @@ built-in drawn scenes; RPI's traditions written up.
 - **Org channels:** migration 294 `set_org_channel_access(t, officers)` (tested: member refused; officer 2→1→2
   members; general can't be locked). Channel hold menu (mods only): "make it officers only" / "open it to everyone".
   Board hold menu: mute / turn on board notifications (org follow), and "manage the board" (mods only).
+- **Shared links:** migration 295 `sharer_to_reply(code)` (signed in, same school, not yourself; tested). Opening a
+  friend's event link while signed in → `/event/<id>?from=<code>` shows "Maya shared this with you · message Maya".
+  Decided: no automatic DM; one tap opens the DM.
+- **Org pane:** photo albums are a slim row inside the "events" section (`AlbumsFolder slim`), not a big card.
+- **Social:** switching orgs slides the list ~6px with a fade (200ms). Social keeps the tab bar compact on purpose.
+- **Tab bar:** one round button morphs (+ ↔ search) and shrinks away on tabs without one. Campus icon: `nearby`.
+- **Home header:** `softPane` (frost.ts) for the plan and swap buttons; the for you / my orgs switch is `round flat`.
+- **Map:** markers have no outline; a cream ring only when focused (tasks, events, friends alike).

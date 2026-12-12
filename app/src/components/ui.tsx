@@ -603,16 +603,16 @@ function SegTabs<K extends string>({ options, value, onChange, dp }: { options: 
 /** THE switch (Dec 11): a soft track with one pill that springs to the picked choice and follows your finger while you
  *  drag across it. Every two-to-four-way switch uses this, so they all move the same. `tone` colours the pill
  *  (default saddle); the words on it are cream. */
-export function PillSwitch<K extends string>({ options, value, onChange, tone, height = 32, size = 12.5, grow, round }: { options: readonly (readonly [K, string])[]; value: K; onChange: (k: K) => void; tone?: string; height?: number; size?: number; grow?: boolean; /** fully round ends (the home feed's for you / my orgs) */ round?: boolean }) {
+export function PillSwitch<K extends string>({ options, value, onChange, tone, height = 32, size = 12.5, grow, round, flat }: { options: readonly (readonly [K, string])[]; value: K; onChange: (k: K) => void; tone?: string; height?: number; size?: number; grow?: boolean; /** fully round ends (the home feed's for you / my orgs) */ round?: boolean; /** a flat pill that fills the track edge to edge, no gloss */ flat?: boolean }) {
   const c = useColors();
   const idx = Math.max(0, options.findIndex((o) => o[0] === value));
   const slide = useSlidePick(options.length, idx, (i) => { const k = options[i]?.[0]; if (k !== undefined && k !== value) { tap(); onChange(k); } });
   const [w, setW] = useState(0);
-  const pad = 3, seg = w ? (w - pad * 2) / options.length : 0;
+  const pad = flat ? 2 : 3, seg = w ? (w - pad * 2) / options.length : 0;
   return (
     <View {...slide.row} onLayout={(e) => { slide.row.onLayout(e); setW(e.nativeEvent.layout.width); }} {...(Platform.OS === "web" ? ({ dataSet: { noswipe: "1" } } as object) : {})}
       style={{ flexDirection: "row", padding: pad, borderRadius: round ? 999 : rad.md, backgroundColor: c.soft, ...(grow ? { flex: 1 } : null) }}>
-      {seg ? <Animated.View pointerEvents="none" style={{ position: "absolute", top: pad, bottom: pad, left: pad, width: seg, borderRadius: round ? 999 : rad.sm, ...(tone ? polishedTone(c, tone) : polishedInk(c)), transform: [{ translateX: Animated.multiply(slide.pos, seg) }] }} /> : null}
+      {seg ? <Animated.View pointerEvents="none" style={{ position: "absolute", top: pad, bottom: pad, left: pad, width: seg, borderRadius: round ? 999 : rad.sm, ...(flat ? { backgroundColor: tone ?? c.ink } : tone ? polishedTone(c, tone) : polishedInk(c)), transform: [{ translateX: Animated.multiply(slide.pos, seg) }] }} /> : null}
       {options.map(([k, label], i) => {
         // the words cross-fade with the pill as it passes, instead of flipping colour at the end
         const near = slide.pos.interpolate({ inputRange: [i - 1, i, i + 1], outputRange: [0, 1, 0], extrapolate: "clamp" });
