@@ -45,8 +45,8 @@ export default function ClassSpace() {
     <Screen hero={<PhotoHero photo="ev/street.jpg" title={`class of '${String(yr).slice(2)}`} sub="your year's space" />}>
       <StoryStrip />
       <Row gap={8}>
-        {cls.data ? <Pressable accessibilityLabel="Class chat" onPress={() => router.push(`/chat/${cls.data}`)} style={({ pressed }) => ({ flex: 1, padding: 14, borderRadius: rad.lg, backgroundColor: pressed ? c.warm : c.blue, gap: 2 })}><Icon name="chat" size={18} color={c.ink} /><T size={15} weight="black">class chat</T><T size={12.5} color={c.blueInk}>everyone in your year</T></Pressable> : null}
-        <Pressable accessibilityLabel="People in your class" onPress={() => setPeople(true)} style={({ pressed }) => ({ flex: 1, padding: 14, borderRadius: rad.lg, backgroundColor: pressed ? c.warm : c.pink, gap: 2 })}><Icon name="people" size={18} color={c.ink} /><T size={15} weight="black">{(mates.data?.people ?? []).length} people</T><T size={12.5} color={c.pinkInk}>on rally in your year</T></Pressable>
+        {cls.data ? <Pressable accessibilityLabel="Class chat" onPress={() => router.push(`/chat/${cls.data}`)} style={({ pressed }) => ({ flex: 1, padding: 14, borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.blue, gap: 2 })}><Icon name="chat" size={18} color={c.ink} /><T size={15} weight="black">class chat</T><T size={12.5} color={c.blueInk}>everyone in your year</T></Pressable> : null}
+        <Pressable accessibilityLabel="People in your class" onPress={() => setPeople(true)} style={({ pressed }) => ({ flex: 1, padding: 14, borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.pink, gap: 2 })}><Icon name="people" size={18} color={c.ink} /><T size={15} weight="black">{(mates.data?.people ?? []).length} people</T><T size={12.5} color={c.pinkInk}>on rally in your year</T></Pressable>
       </Row>
       {/* threads: one conversation per topic, each with its own replies */}
       {threadsId.data ? (
@@ -128,7 +128,7 @@ function IncomingClass({ data, loading, guide, onLeave }: { data: api.IncomingSp
         {data.channels.map((ch, i) => {
           const meta = CHANNEL[ch.name] ?? CHANNEL.general;
           return (
-            <Pressable key={ch.id} onPress={() => router.push(`/chat/${ch.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 58, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, opacity: pressed ? 0.7 : 1 })}>
+            <Pressable key={ch.id} onPress={() => router.push(`/chat/${ch.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 58, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, opacity: pressed ? 0.8 : 1 })}>
               <View style={{ width: 40, height: 40, borderRadius: rad.md, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name={meta.icon} size={17} color={c.ink} /></View>
               <T size={15.5} weight="black" asis style={{ flex: 1 }}>#{ch.name}<T size={13} color={c.muted2}>  ·  {meta.sub}</T></T>
               {ch.unread ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.alert }} /> : null}

@@ -463,7 +463,7 @@ export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemo
                 {counts.size ? (
                   <Row gap={6} style={{ flexWrap: "wrap" }}>
                     {[...counts.entries()].map(([r, x]) => (
-                      <Pressable key={r} onPress={() => run(() => api.react(m.id, r))} accessibilityLabel={`${r}, ${x.n}`} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 30, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: 1.5, borderColor: x.mine ? c.rose : c.line, backgroundColor: x.mine ? c.pinkTint : c.card, transform: [{ scale: pressed ? 0.92 : 1 }] })}>
+                      <Pressable key={r} onPress={() => run(() => api.react(m.id, r))} accessibilityLabel={`${r}, ${x.n}`} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 30, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: 1.5, borderColor: x.mine ? c.rose : c.line, backgroundColor: x.mine ? c.pinkTint : c.card, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
                         <Text maxFontSizeMultiplier={1.3} style={{ fontSize: 15 }}>{EMOJI[r] ?? "👍"}</Text>
                         <T size={12.5} weight="black" color={c.ink}>{x.n}</T>
                       </Pressable>
@@ -519,7 +519,7 @@ export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemo
       <Left value={draft} max={4000} style={{ marginRight: 12, marginBottom: 2 }} />
         {locked ? <View style={{ minHeight: 54, borderRadius: rad.lg, backgroundColor: c.soft, alignItems: "center", justifyContent: "center", paddingHorizontal: 14 }}><T size={13.5} color={c.muted2} center>{locked}</T></View> : (
         <Row gap={4} style={{ minHeight: 50, paddingVertical: 4, paddingLeft: 8, paddingRight: 6, borderRadius: rad.lg, ...polished(c), alignItems: "flex-end" }}>
-          {canPhoto ? <Pressable accessibilityLabel="Stickers, photos and more" hitSlop={8} onPress={() => (canPoll ? setAdd(true) : photo())} style={({ pressed }) => ({ width: 38, height: 40, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.9 : 1 }] })}><View style={{ width: 32, height: 32, borderRadius: 16, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={16} color={c.ink} stroke={2.2} /></View></Pressable> : null}
+          {canPhoto ? <Pressable accessibilityLabel="Stickers, photos and more" hitSlop={8} onPress={() => (canPoll ? setAdd(true) : photo())} style={({ pressed }) => ({ width: 38, height: 40, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.96 : 1 }] })}><View style={{ width: 32, height: 32, borderRadius: 16, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={16} color={c.ink} stroke={2.2} /></View></Pressable> : null}
           <View style={{ flex: 1 }} onLayout={(e) => setBoxW(e.nativeEvent.layout.width)}>
             {/* a hidden copy of the text at the box's width: its height is how tall the box should be */}
             <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width: boxW || undefined, opacity: 0 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -552,7 +552,7 @@ export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemo
           {REACTIONS.map(([r, label]) => {
             const on = picked?.reactions?.some((x) => x.user_id === myId && x.reaction === r);
             return (
-              <Pressable key={r} accessibilityRole="button" accessibilityLabel={label} onPress={() => { const m = picked!; setPicked(null); run(() => api.react(m.id, r)); }} style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.pink : c.card, borderWidth: on ? 1.5 : 0, borderColor: c.rose, transform: [{ scale: pressed ? 0.88 : 1 }] })}>
+              <Pressable key={r} accessibilityRole="button" accessibilityLabel={label} onPress={() => { const m = picked!; setPicked(null); run(() => api.react(m.id, r)); }} style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.pink : c.card, borderWidth: on ? 1.5 : 0, borderColor: c.rose, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
                 <Text maxFontSizeMultiplier={1.3} style={{ fontSize: 24 }}>{EMOJI[r]}</Text>
               </Pressable>
             );
@@ -584,7 +584,7 @@ export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemo
         <T size={13} weight="black" color={c.muted2}>the duck</T>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
           {DUCK_STICKERS.map(([key, caption, img]) => (
-            <Pressable key={key} accessibilityLabel={`Sticker ${caption}`} onPress={async () => { setAdd(false); try { await api.sendMessage(threadId, `[[duck:${key}]]`); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => ({ width: "23%", aspectRatio: 1, borderRadius: rad.md, ...(pressed ? { backgroundColor: c.press } : polished(c)), alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.94 : 1 }] })}>
+            <Pressable key={key} accessibilityLabel={`Sticker ${caption}`} onPress={async () => { setAdd(false); try { await api.sendMessage(threadId, `[[duck:${key}]]`); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => ({ width: "23%", aspectRatio: 1, borderRadius: rad.md, ...(pressed ? { backgroundColor: c.press } : polished(c)), alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.96 : 1 }] })}>
               <Image source={img} style={{ width: "92%", height: "92%" }} contentFit="contain" />
             </Pressable>
           ))}
@@ -592,7 +592,7 @@ export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemo
         <T size={13} weight="black" color={c.muted2}>word stickers</T>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           {STICKERS.map(([word, tint]) => (
-            <Pressable key={word} accessibilityLabel={`Sticker ${word}`} onPress={async () => { setAdd(false); try { await api.sendMessage(threadId, `[[${word}]]`); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => ({ paddingHorizontal: 14, height: 40, borderRadius: 20, justifyContent: "center", backgroundColor: c[tint] as string, transform: [{ rotate: pressed ? "0deg" : "-2deg" }, { scale: pressed ? 0.94 : 1 }] })}>
+            <Pressable key={word} accessibilityLabel={`Sticker ${word}`} onPress={async () => { setAdd(false); try { await api.sendMessage(threadId, `[[${word}]]`); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => ({ paddingHorizontal: 14, height: 40, borderRadius: 20, justifyContent: "center", backgroundColor: c[tint] as string, transform: [{ rotate: pressed ? "0deg" : "-2deg" }, { scale: pressed ? 0.96 : 1 }] })}>
               <T size={15} weight="display">{word}</T>
             </Pressable>
           ))}
@@ -656,10 +656,10 @@ function PersonSheet({ person, onClose }: { person: Person | null; onClose: () =
         </View>
       </Row>
       <Row gap={8}>
-        <Pressable onPress={async () => { try { const th = await api.startDm(person.id); onClose(); router.push(`/chat/${th}`); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => [tile, { opacity: pressed ? 0.6 : 1 }]}><Icon name="dm" size={18} color={c.ink} /><T size={12.5} weight="bold">message</T></Pressable>
-        <Pressable onPress={() => { onClose(); router.push(`/u/${person.id}`); }} style={({ pressed }) => [tile, { opacity: pressed ? 0.6 : 1 }]}><Icon name="people" size={18} color={c.ink} /><T size={12.5} weight="bold">profile</T></Pressable>
-        {loc ? <Pressable onPress={() => { onClose(); router.push("/map"); }} style={({ pressed }) => [tile, { opacity: pressed ? 0.6 : 1 }]}><Icon name="map" size={18} color={c.ink} /><T size={12.5} weight="bold">on the map</T></Pressable>
-          : !isFriend ? <Pressable onPress={async () => { try { await api.requestFriend(person.id); toast("friend request sent"); qc.invalidateQueries({ queryKey: ["friends"] }); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => [tile, { opacity: pressed ? 0.6 : 1 }]}><Icon name="addfriend" size={18} color={c.ink} /><T size={12.5} weight="bold">add friend</T></Pressable> : null}
+        <Pressable onPress={async () => { try { const th = await api.startDm(person.id); onClose(); router.push(`/chat/${th}`); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => [tile, { opacity: pressed ? 0.8 : 1 }]}><Icon name="dm" size={18} color={c.ink} /><T size={12.5} weight="bold">message</T></Pressable>
+        <Pressable onPress={() => { onClose(); router.push(`/u/${person.id}`); }} style={({ pressed }) => [tile, { opacity: pressed ? 0.8 : 1 }]}><Icon name="people" size={18} color={c.ink} /><T size={12.5} weight="bold">profile</T></Pressable>
+        {loc ? <Pressable onPress={() => { onClose(); router.push("/map"); }} style={({ pressed }) => [tile, { opacity: pressed ? 0.8 : 1 }]}><Icon name="map" size={18} color={c.ink} /><T size={12.5} weight="bold">on the map</T></Pressable>
+          : !isFriend ? <Pressable onPress={async () => { try { await api.requestFriend(person.id); toast("friend request sent"); qc.invalidateQueries({ queryKey: ["friends"] }); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => [tile, { opacity: pressed ? 0.8 : 1 }]}><Icon name="addfriend" size={18} color={c.ink} /><T size={12.5} weight="bold">add friend</T></Pressable> : null}
       </Row>
       {loc ? (
         <Row gap={8}>
@@ -682,7 +682,7 @@ export function SharedEvents({ threadId, onOpen }: { threadId: string; onOpen?: 
   return (
     <View style={{ gap: 6 }}>
       {evs.map((e) => (
-        <Pressable key={e.id} onPress={() => { onOpen?.(); router.push(`/event/${e.id}`); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: rad.md, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div, opacity: new Date(e.starts_at).getTime() < now - 3 * 3600e3 ? 0.55 : 1 })}>
+        <Pressable key={e.id} onPress={() => { onOpen?.(); router.push(`/event/${e.id}`); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div, opacity: new Date(e.starts_at).getTime() < now - 3 * 3600e3 ? 0.55 : 1 })}>
           <View style={{ width: 52, height: 52, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.blue }}>{e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View>
           <View style={{ flex: 1 }}>
             <T size={15} weight="bold" asis lines={1}>{e.title}</T>
@@ -711,7 +711,7 @@ function LinkPreview({ url }: { url: string }) {
   const q = useQuery({ queryKey: ["linkPreview", url], queryFn: () => api.linkPreview(url), staleTime: 3600_000, retry: false });
   if (!q.data?.ok) return null;
   return (
-    <Pressable accessibilityLabel={`Open ${q.data.title}`} onPress={() => Linking.openURL(url).catch(() => {})} style={({ pressed }) => ({ marginTop: 6, maxWidth: 280, borderRadius: rad.md, overflow: "hidden", backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}>
+    <Pressable accessibilityLabel={`Open ${q.data.title}`} onPress={() => Linking.openURL(url).catch(() => {})} style={({ pressed }) => ({ marginTop: 6, maxWidth: 280, borderRadius: rad.md, overflow: "hidden", backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
       {q.data.image ? <Image source={{ uri: q.data.image }} style={{ height: 130, ...pol(c, c.soft)}} contentFit="cover" /> : null}
       <View style={{ padding: 10, gap: 2 }}>
         <T size={11} weight="bold" color={c.muted2} asis lines={1}>{q.data.site}</T>

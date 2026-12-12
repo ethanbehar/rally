@@ -49,7 +49,7 @@ export function ForumView({ threadId, openPost, startNew, myId, canModerate }: {
         ListHeaderComponent={
           <Row style={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: 4 }}>
             <T size={13.5} weight="bold" color={c.muted2} style={{ flex: 1 }}>threads</T>
-            <Pressable accessibilityRole="button" onPress={() => setStarting(true)} hitSlop={8} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 4, opacity: pressed ? 0.6 : 1 })}><Icon name="plus" size={13} color={c.ink} stroke={2.6} /><T size={14} weight="bold">new</T></Pressable>
+            <Pressable accessibilityRole="button" onPress={() => setStarting(true)} hitSlop={8} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 4, opacity: pressed ? 0.8 : 1 })}><Icon name="plus" size={13} color={c.ink} stroke={2.6} /><T size={14} weight="bold">new</T></Pressable>
           </Row>
         }
         ListEmptyComponent={q.isLoading ? null : (

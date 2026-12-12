@@ -37,10 +37,10 @@ export default function Money() {
         <T size={44} weight="display" style={{ letterSpacing: -1 }}>{dollars(bal.data ?? 0)}</T>
       </View>
       <Row gap={8}>
-        <Pressable accessibilityRole="button" onPress={() => router.push("/cash-out")} style={({ pressed }) => [btn, { ...pol(c, c.ink), borderColor: c.ink, opacity: pressed ? 0.9 : 1 }]}><T size={14} weight="bold" color={c.bg}>cash out</T></Pressable>
+        <Pressable accessibilityRole="button" onPress={() => router.push("/cash-out")} style={({ pressed }) => [btn, { ...pol(c, c.ink), borderColor: c.ink, opacity: pressed ? 0.8 : 1 }]}><T size={14} weight="bold" color={c.bg}>cash out</T></Pressable>
         <Pressable accessibilityRole="button" onPress={() => router.push(`/campus?seg=tasks&t=${Date.now()}`)} style={({ pressed }) => [btn, { ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) }]}><T size={14} weight="bold">view tasks</T></Pressable>
       </Row>
-      <Pressable onPress={() => router.push("/cash-out")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.warm : c.card })}>
+      <Pressable onPress={() => router.push("/cash-out")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.press : c.card })}>
         <View style={{ width: 38, height: 38, borderRadius: rad.sm, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="bank" size={17} color={c.ink} /></View>
         <View style={{ flex: 1 }}><T size={14.5} weight="bold">{me.data?.verified ? "your bank" : "get verified to cash out"}</T><T size={12} color={c.muted2}>{me.data?.verified ? "where cashing out goes" : "a quick id check, once"}</T></View>
         <T size={13} weight="bold" color={c.muted2}>{me.data?.verified ? "change" : "start"}</T>
@@ -57,7 +57,7 @@ export default function Money() {
         <View style={{ gap: 8 }}>
           <T size={13} weight="bold" color={c.muted2}>held on your card · not charged yet</T>
           {held.map((t) => (
-            <Pressable key={t.id} onPress={() => router.push(`/task/${t.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.warm : c.card })}>
+            <Pressable key={t.id} onPress={() => router.push(`/task/${t.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.press : c.card })}>
               <View style={{ width: 38, height: 38, borderRadius: rad.sm, backgroundColor: c.butter, alignItems: "center", justifyContent: "center" }}><Icon name="clock" size={17} color={c.butterInk} /></View>
               <View style={{ flex: 1 }}><T size={14.5} weight="bold" asis lines={1}>{t.title}</T><T size={12} color={c.muted2}>{t.status === "open" ? "waiting for someone to claim it" : "in progress"} · charged only when you confirm it's done</T></View>
               <T size={15} weight="bold">{taskPay(t as any)}</T>

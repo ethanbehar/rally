@@ -528,7 +528,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
         const deg = (Math.atan2(uy, ux) * 180) / Math.PI;
         return (
           <Pressable key={l.user_id} accessibilityLabel={`Jump to ${l.user?.full_name ?? "friend"}, ${mi < 10 ? mi.toFixed(1) : Math.round(mi)} miles away`} onPress={() => jumpTo(l)} hitSlop={8}
-            style={({ pressed }) => ({ position: "absolute", left: Math.max(6, Math.min(W - 66, x - 30)), top: y - 22, width: 60, alignItems: "center", transform: [{ scale: pressed ? 0.94 : 1 }] })}>
+            style={({ pressed }) => ({ position: "absolute", left: Math.max(6, Math.min(W - 66, x - 30)), top: y - 22, width: 60, alignItems: "center", transform: [{ scale: pressed ? 0.96 : 1 }] })}>
             <View style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}>
               {/* a little arrow on the ring, pointing off the map toward them */}
               <View style={{ position: "absolute", width: 44, height: 44, alignItems: "flex-end", justifyContent: "center", transform: [{ rotate: `${deg}deg` }] }}>
@@ -570,7 +570,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
         {/* something on the map is open: it takes the whole card (no search bar), with a round close button, the way Apple Maps does */}
         {detail ? (
           <Animated.View style={{ position: "absolute", top: tuckP.interpolate({ inputRange: [0, 1], outputRange: [10, 16] }), right: 12, zIndex: 4 }}>
-            <Pressable accessibilityLabel="Close" hitSlop={8} onPress={() => { const far = !!awayAt; clear(); settle(PEEK); if (far) backHome(); }} style={({ pressed }) => ({ width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(78,68,64,0.12)", transform: [{ scale: pressed ? 0.9 : 1 }] })}>
+            <Pressable accessibilityLabel="Close" hitSlop={8} onPress={() => { const far = !!awayAt; clear(); settle(PEEK); if (far) backHome(); }} style={({ pressed }) => ({ width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(78,68,64,0.12)", transform: [{ scale: pressed ? 0.96 : 1 }] })}>
               <Icon name="close" size={14} color={c.ink} stroke={2.6} />
             </Pressable>
           </Animated.View>
@@ -612,7 +612,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
           ) : null}
           {q.trim() ? (
             found.length ? found.map((f) => (
-              <Pressable key={f.key} onPress={() => { rec.remember(q); setQ(""); f.go(); }} style={({ pressed }) => ({ paddingHorizontal: 14, paddingVertical: 10, borderRadius: rad.lg, backgroundColor: pressed ? c.warm : c.card })}>
+              <Pressable key={f.key} onPress={() => { rec.remember(q); setQ(""); f.go(); }} style={({ pressed }) => ({ paddingHorizontal: 14, paddingVertical: 10, borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.card })}>
                 <T size={15} weight="bold" asis lines={1}>{f.title}</T><T size={12.5} color={c.muted2} asis lines={1}>{f.sub}</T>
               </Pressable>
             )) : <T size={14} color={c.muted2}>nothing on the map matches that</T>
@@ -715,7 +715,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
               <Pressable onPress={() => setListAll(false)} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="back" size={13} color={c.muted2} /><T size={14} color={c.muted2}>everything nearby</T></Pressable>
               <T size={19} weight="display">{today.length} thing{today.length === 1 ? "" : "s"} happening today</T>
               {today.map((e) => (
-                <Pressable key={e.id} onPress={() => openEvent(e)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: rad.xl, backgroundColor: pressed ? c.warm : c.card })}>
+                <Pressable key={e.id} onPress={() => openEvent(e)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: rad.xl, backgroundColor: pressed ? c.press : c.card })}>
                   <View style={{ width: 54, height: 54, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.pink }}>{e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View>
                   <View style={{ flex: 1 }}><T size={15.5} weight="bold" asis lines={1}>{e.title}</T><T size={13} color={c.muted2} asis lines={2}>{short(e.starts_at)} · {e.location_name ?? "on campus"}{e.org?.name ? " · " + e.org.name : ""}</T></View>
                   <Pressable accessibilityLabel="I'm going" onPress={async () => { if (going[e.id]) return; setGoing({ ...going, [e.id]: true }); try { await api.rsvp(e.id, "going"); firstDuck("going"); feed.refetch(); } catch (er) { setGoing((g) => ({ ...g, [e.id]: false })); toast(friendlyError(er)); } }} style={{ height: 40, paddingHorizontal: 14, borderRadius: rad.md, justifyContent: "center", ...pol(c, going[e.id] ? c.ink : c.soft)}}><T size={13} weight="bold" color={going[e.id] ? c.bg : c.ink}>{going[e.id] ? "going" : "i'm going"}</T></Pressable>

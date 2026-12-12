@@ -46,7 +46,7 @@ export function PickTally({ options, tally, mine, friends, onPick, onOpen, compa
         return (
           <Pressable key={o} disabled={picked && !onOpen} accessibilityRole="button" accessibilityLabel={picked ? `${o}, ${n.toLocaleString()} picks${me ? ", yours" : ""}` : `Pick ${o}`} onPress={() => (picked ? onOpen?.() : onPick(o))}
             style={({ pressed }) => ({ flex: 1, minHeight: picked ? (compact ? 96 : 120) : 64, padding: 12, gap: 10, borderRadius: rad.md, backgroundColor: picked ? side.bg : c.card,
-              borderWidth: me ? 2 : 1, borderColor: me ? side.ink : c.edge, justifyContent: picked ? "flex-start" : "center", transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+              borderWidth: me ? 2 : 1, borderColor: me ? side.ink : c.edge, justifyContent: picked ? "flex-start" : "center", transform: [{ scale: pressed ? 0.96 : 1 }] })}>
             <T size={picked ? 15 : 17} weight="black" asis center={!picked} lines={2}>{o}</T>
             {picked ? (
               <>

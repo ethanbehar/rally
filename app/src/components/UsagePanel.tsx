@@ -207,7 +207,7 @@ export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a m
         {/* the numbers on the app itself: every button and text box shows how much it's used (web only) */}
         {!mod && Platform.OS === "web" ? (
           <Pressable accessibilityRole="button" accessibilityLabel="Analytics view: taps on every button, on the app" onPress={() => { setTapView(true); router.dismissAll?.(); router.navigate("/" as never); }}
-            style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 36, paddingHorizontal: 11, borderRadius: rad.md, ...polished(c), opacity: pressed ? 0.85 : 1 })}>
+            style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 36, paddingHorizontal: 11, borderRadius: rad.md, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
             <Icon name="eye" size={14} color={c.ink} /><T size={12.5} weight="bold">on the app</T>
           </Pressable>
         ) : null}
@@ -394,7 +394,7 @@ export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a m
             ...(x?.orgs.length ? [{ key: "orgs", label: "busiest orgs", node: (
               <View>
                 {x.orgs.map((o, i) => (
-                  <Pressable key={o.id} onPress={() => router.push(`/org/${o.id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 38, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, opacity: pressed ? 0.6 : 1 })}>
+                  <Pressable key={o.id} onPress={() => router.push(`/org/${o.id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 38, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, opacity: pressed ? 0.8 : 1 })}>
                     <T size={12} weight="black" color={c.muted2} style={{ width: 16 }}>{i + 1}</T>
                     <T size={13} weight="bold" asis lines={1} style={{ flex: 1 }}>{o.name}</T>
                     <T size={12} color={c.muted2}>{o.messages} msgs · +{o.joined} · {o.events} ev</T>
@@ -456,7 +456,7 @@ export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a m
                   { key: "top", label: "biggest events", node: E.top.length ? (
                     <View>
                       {E.top.map((e, i) => (
-                        <Pressable key={e.id} onPress={() => router.push(`/event/${e.id}` as never)} style={({ pressed }) => ({ paddingVertical: 7, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, opacity: pressed ? 0.6 : 1, gap: 2 })}>
+                        <Pressable key={e.id} onPress={() => router.push(`/event/${e.id}` as never)} style={({ pressed }) => ({ paddingVertical: 7, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, opacity: pressed ? 0.8 : 1, gap: 2 })}>
                           <Row gap={8}><T size={13.5} weight="bold" asis lines={1} style={{ flex: 1 }}>{e.title}</T><T size={12.5} weight="black">{e.going} going</T></Row>
                           <T size={12} color={c.muted2} asis lines={1}>{fmtDay(e.starts_at)}{e.org ? ` · ${e.org}` : ""} · {e.opened} opened · {e.saved} saved{e.came != null ? ` · ${e.came} came (${e.going ? Math.round((e.came / e.going) * 100) : 0}%)` : ""}</T>
                         </Pressable>
@@ -469,7 +469,7 @@ export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a m
                   { key: "active", label: "most active", node: O.top.length ? (
                     <View>
                       {O.top.map((o, i) => (
-                        <Pressable key={o.id} onPress={() => router.push(`/org/${o.id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 40, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, opacity: pressed ? 0.6 : 1 })}>
+                        <Pressable key={o.id} onPress={() => router.push(`/org/${o.id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 40, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, opacity: pressed ? 0.8 : 1 })}>
                           <T size={13} weight="bold" asis lines={1} style={{ flex: 1 }}>{o.name}</T>
                           <T size={12} color={c.muted2}>{o.members} · +{o.joined} · {o.events} ev</T>
                           <T size={12.5} weight="black" style={{ width: 40, textAlign: "right" }}>{o.pct ?? 0}%</T>
@@ -481,7 +481,7 @@ export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a m
                   { key: "quiet", label: "gone quiet", node: O.quiet.length ? (
                     <View>
                       {O.quiet.map((o, i) => (
-                        <Pressable key={o.id} onPress={() => router.push(`/org/${o.id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 40, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, opacity: pressed ? 0.6 : 1 })}>
+                        <Pressable key={o.id} onPress={() => router.push(`/org/${o.id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 40, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, opacity: pressed ? 0.8 : 1 })}>
                           <T size={13} weight="bold" asis lines={1} style={{ flex: 1 }}>{o.name}</T>
                           <T size={12} color={c.muted2}>{o.members} members · {o.last_event ? `last event ${sh(o.last_event.slice(0, 10))}` : "no events yet"}</T>
                         </Pressable>

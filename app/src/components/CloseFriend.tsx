@@ -32,7 +32,7 @@ export function CloseFriendChip({ userId, name, height = 30 }: { userId: string;
   return (
     <>
       <Pressable accessibilityRole="button" accessibilityLabel={close ? `${first} is a close friend. Change lists` : `Add ${first} to close friends`} onPress={() => (!lists.length ? quickAdd() : setOpen(true))}
-        style={({ pressed }) => ({ height, paddingHorizontal: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, ...(close ? polishedTone(c, c.denim) : polished(c)), opacity: pressed ? 0.85 : 1 })}>
+        style={({ pressed }) => ({ height, paddingHorizontal: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, ...(close ? polishedTone(c, c.denim) : polished(c)), opacity: pressed ? 0.8 : 1 })}>
         <Icon name="star" size={12} color={close ? c.bg : c.muted2} solid={close} />
         <T size={12.5} weight="bold" color={close ? c.bg : c.ink}>{close ? (inLists.length === 1 && inLists[0].name !== "close friends" ? inLists[0].name : "close friend") : "close friend?"}</T>
       </Pressable>

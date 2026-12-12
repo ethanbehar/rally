@@ -1,5 +1,5 @@
 // Joining an org, said plainly before you commit. Joining makes you a member: you're on the list, in the chat,
-// and dues apply. "get updates" is the light option: their events and news in your feed, nothing else.
+// and dues apply. "follow" is the light option: their events and news in your feed, nothing else.
 import { lineFor } from "@/lib/duck";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -41,7 +41,7 @@ export function JoinSheet({ org, open, onClose, onDone, invited }: { org: O | nu
   };
   const updates = async () => {
     const was = upd.data; qc.setQueryData(["orgFollow", org.id], { count: (was?.count ?? 0) + (updating ? -1 : 1), mine: !updating });
-    try { await api.followOrg(org.id, !updating); qc.invalidateQueries({ queryKey: ["orgFollow", org.id] }); toast(updating ? "updates off" : `you'll get ${org.name}'s events and news`); if (!updating) onClose(); }
+    try { await api.followOrg(org.id, !updating); qc.invalidateQueries({ queryKey: ["orgFollow", org.id] }); toast(updating ? "unfollowed · their posts leave your feed" : `following · ${org.name}'s events and news show in your feed`); if (!updating) onClose(); }
     catch (e) { qc.setQueryData(["orgFollow", org.id], was); toast(friendlyError(e)); }
   };
 
@@ -75,9 +75,9 @@ export function JoinSheet({ org, open, onClose, onDone, invited }: { org: O | nu
         <Row gap={10}>
           <View style={{ flex: 1, gap: 2 }}>
             <T size={14} weight="bold">{updating ? "you're getting updates" : "not ready to join?"}</T>
-            <T size={12.5} color={c.muted2}>get updates puts their public events and news in your feed. you're not a member.</T>
+            <T size={12.5} color={c.muted2}>follow puts their public events and news in your feed. you're not a member.</T>
           </View>
-          <Button small kind={updating ? "outline" : "soft"} icon={updating ? "bellOff" : "bell"} label={updating ? "stop" : "get updates"} onPress={updates} />
+          <Button small kind={updating ? "outline" : "soft"} icon={updating ? "check" : "plus"} label={updating ? "following" : "follow"} onPress={updates} />
         </Row>
       </View>
     </Sheet>

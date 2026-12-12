@@ -265,7 +265,7 @@ export default function Account() {
             return left.length ? (
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
                 {left.map((k) => (
-                  <Pressable key={k} onPress={() => setExtra(k)} style={({ pressed }) => ({ height: 36, paddingHorizontal: 12, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 6, ...polished(c), opacity: pressed ? 0.85 : 1 })}>
+                  <Pressable key={k} onPress={() => setExtra(k)} style={({ pressed }) => ({ height: 36, paddingHorizontal: 12, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 6, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
                     <Icon name="plus" size={13} color={c.ink} /><T size={13} weight="bold">{k === "album" ? "an album" : k}</T>
                   </Pressable>
                 ))}
@@ -283,7 +283,7 @@ export default function Account() {
                 <T size={13.5} weight="bold" color={c.bg}>{x}</T><Icon name="close" size={11} color={c.bg} stroke={2.6} />
               </Pressable>
             ))}
-            <Pressable accessibilityLabel="Add interests" onPress={() => setIntsOpen(!intsOpen)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 12, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 5, ...polished(c), opacity: pressed ? 0.85 : 1 })}>
+            <Pressable accessibilityLabel="Add interests" onPress={() => setIntsOpen(!intsOpen)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 12, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 5, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
               <Icon name={intsOpen ? "check" : "plus"} size={12} color={c.ink} stroke={2.6} /><T size={13.5} weight="bold">{intsOpen ? "done" : ints.length ? "add" : "add your interests"}</T>
             </Pressable>
           </View>
@@ -362,7 +362,7 @@ export default function Account() {
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           {/* the plain colour first, then the duck scenes, then the drawn ones */}
           {BANNER_SCENES.map(([k, label]) => { const on = p.banner_path === "scene:" + k; return (
-            <Pressable key={k} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`The ${label} banner`} onPress={() => pickScene("scene:" + k)} style={({ pressed }) => ({ width: "48%", gap: 4, opacity: pressed ? 0.85 : 1 })}>
+            <Pressable key={k} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`The ${label} banner`} onPress={() => pickScene("scene:" + k)} style={({ pressed }) => ({ width: "48%", gap: 4, opacity: pressed ? 0.8 : 1 })}>
               <View style={{ height: 76, borderRadius: rad.md, overflow: "hidden", borderWidth: on ? 2.5 : 0, borderColor: c.ink }}><Image source={bannerSource("scene:" + k)!} style={{ flex: 1 }} contentFit="cover" /></View>
               <T size={12.5} weight="bold" color={on ? c.ink : c.muted2}>{label}</T>
             </Pressable>

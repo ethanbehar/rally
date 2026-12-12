@@ -47,7 +47,7 @@ export default function HomeSpace() {
     <View style={{ gap: 10 }}>
       <Field value={find} onChangeText={setFind} placeholder="search halls" autoCapitalize="none" />
       {halls.slice(0, find.trim() ? 30 : 40).map((h) => (
-        <Pressable key={h.id} disabled={busy} onPress={() => join(h)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}>
+        <Pressable key={h.id} disabled={busy} onPress={() => join(h)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
           <Icon name="home" size={17} color={c.muted2} />
           <View style={{ flex: 1 }}>
             <T size={15.5} weight="bold" asis>{h.name}</T>
@@ -142,7 +142,7 @@ function AreaSheet({ home, onClose, onPick, current }: { home: api.HomeRow | nul
   return (
     <Sheet open={!!home} onClose={onClose} title="your neighborhood" sub="it's your home channel. you can read the others too">
       {(home?.areas ?? []).map((a) => (
-        <Pressable key={a} onPress={() => onPick(a)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: pressed ? c.warm : "transparent" })}>
+        <Pressable key={a} onPress={() => onPick(a)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent" })}>
           <Icon name="pin" size={16} color={c.muted2} />
           <T size={15.5} weight="bold" asis style={{ flex: 1 }}>{a}</T>
           {current === a ? <Icon name="check" size={16} color={c.roseInk} /> : null}

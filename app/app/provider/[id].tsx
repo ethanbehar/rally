@@ -94,7 +94,7 @@ export default function Provider() {
       {p.services.length ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
           {p.services.map((s) => (
-            <Pressable key={s.id} onPress={() => router.push(`/service/${s.id}` as never)} style={({ pressed }) => ({ width: cardW, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div, opacity: pressed ? 0.92 : s.active ? 1 : 0.6 })}>
+            <Pressable key={s.id} onPress={() => router.push(`/service/${s.id}` as never)} style={({ pressed }) => ({ width: cardW, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div, opacity: pressed ? 0.8 : s.active ? 1 : 0.6 })}>
               <View style={{ height: cardW * 0.7, backgroundColor: c.blue }}>
                 {publicUrl("media", s.photo) ? <Image source={{ uri: publicUrl("media", s.photo)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><Icon name="tool" size={26} color={c.blueInk} /></View>}
                 <Tag bg={"rgba(255,253,246,0.95)"} fg={c.money} style={{ position: "absolute", left: 8, bottom: 8 }}>{price(s.price_cents)}</Tag>

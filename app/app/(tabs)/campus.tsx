@@ -55,7 +55,7 @@ function WallTile({ height }: { height: number }) {
   const n = look.data?.wall_n ?? 0;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel="The wall" onPress={() => router.push("/wall" as never)}
-      style={({ pressed }) => ({ height, borderRadius: rad.lg, padding: 12, paddingTop: 9, justifyContent: "space-between", backgroundColor: c.card, borderWidth: 1, borderColor: c.div, opacity: pressed ? 0.9 : 1 })}>
+      style={({ pressed }) => ({ height, borderRadius: rad.lg, padding: 12, paddingTop: 9, justifyContent: "space-between", backgroundColor: c.card, borderWidth: 1, borderColor: c.div, opacity: pressed ? 0.8 : 1 })}>
       <Row gap={7}>
         <View style={{ width: 22, height: 22, borderRadius: 7, alignItems: "center", justifyContent: "center", ...pol(c, c.soft)}}><Icon name="edit" size={12} color={c.ink} /></View>
         <T size={14} weight="black">the wall</T>
@@ -410,7 +410,7 @@ export default function Campus() {
           {orgQ ? <Pressable accessibilityLabel="Clear" hitSlop={8} onPress={() => setOrgQ("")} style={{ width: 20, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(42,33,27,0.12)" }}><Icon name="close" size={10} color="#2A211B" stroke={2.6} /></Pressable> : null}
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel={`Order: ${SORTS.find((x) => x[0] === orgSort)?.[1]}`} onPress={() => setSortOpen((o) => !o)}
-          style={({ pressed }) => ({ height: 42, paddingHorizontal: 13, borderRadius: 21, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: sortOpen ? "#FFFDF6" : "rgba(255,253,246,0.24)", borderWidth: 1, borderColor: "rgba(255,253,246,0.5)", opacity: pressed ? 0.85 : 1 })}>
+          style={({ pressed }) => ({ height: 42, paddingHorizontal: 13, borderRadius: 21, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: sortOpen ? "#FFFDF6" : "rgba(255,253,246,0.24)", borderWidth: 1, borderColor: "rgba(255,253,246,0.5)", opacity: pressed ? 0.8 : 1 })}>
           <Icon name="list" size={13} color={sortOpen ? "#2A211B" : "#FFFDF6"} /><T size={13} weight="bold" color={sortOpen ? "#2A211B" : "#FFFDF6"}>{SORTS.find((x) => x[0] === orgSort)?.[1]}</T>
         </Pressable>
       </View>
@@ -534,7 +534,7 @@ export default function Campus() {
           </Row></Appear>
           {/* rush season only: chapters are orgs the rest of the year (orgs › greek) */}
           {rush.length ? (
-            <Appear delay={240}><Pressable accessibilityRole="button" onPress={() => router.push("/greek" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: rad.lg, backgroundColor: c.lav, opacity: pressed ? 0.85 : 1 })}>
+            <Appear delay={240}><Pressable accessibilityRole="button" onPress={() => router.push("/greek" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: rad.lg, backgroundColor: c.lav, opacity: pressed ? 0.8 : 1 })}>
               <View style={{ flexDirection: "row" }}>{greeks.slice(0, 3).map((g, i) => <View key={g.id} style={{ marginLeft: i ? -10 : 0, borderRadius: Math.round(34 * 0.28) + 2, borderWidth: 2, borderColor: c.lav }}><Avatar name={g.name} path={g.logo_path} id={g.id} size={34} square bg={g.color} /></View>)}</View>
               <View style={{ flex: 1 }}>
                 <T size={16} weight="black">rush is on</T>
@@ -865,7 +865,7 @@ function Pager({ n, height, bg, border, label, head, page, onOpen }: { n: number
           {/* each trending thing is its own card; you slide from one to the next */}
           {Array.from({ length: Math.max(1, count) }, (_, k) => (
             <Pressable key={k} accessibilityRole="button" accessibilityLabel={label} onPress={() => onOpen(k)}
-              style={({ pressed }) => [{ width: w, height, borderRadius: rad.lg, overflow: "hidden", backgroundColor: bg, borderWidth: border ? 1 : 0, borderColor: border, opacity: pressed ? 0.9 : 1 }, Platform.OS === "web" ? ({ scrollSnapAlign: "start" } as object) : null]}>
+              style={({ pressed }) => [{ width: w, height, borderRadius: rad.lg, overflow: "hidden", backgroundColor: bg, borderWidth: border ? 1 : 0, borderColor: border, opacity: pressed ? 0.8 : 1 }, Platform.OS === "web" ? ({ scrollSnapAlign: "start" } as object) : null]}>
               {page(k)}
             </Pressable>
           ))}

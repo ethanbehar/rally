@@ -41,7 +41,7 @@ export default function Services() {
             const openSlots = (s.slots ?? []).filter((x) => !x.booked_by && new Date(x.starts_at).getTime() > now).length;
             const pic = publicUrl("media", s.photo_paths?.[0]) ?? publicUrl("avatars", s.provider?.avatar_path);
             return (
-              <Pressable key={s.id} onPress={() => router.push(`/service/${s.id}`)} style={({ pressed }) => ({ width: cardW, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div, opacity: pressed ? 0.92 : 1 })}>
+              <Pressable key={s.id} onPress={() => router.push(`/service/${s.id}`)} style={({ pressed }) => ({ width: cardW, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div, opacity: pressed ? 0.8 : 1 })}>
                 <View style={{ height: cardW * 0.85, backgroundColor: c.blue }}>
                   {pic ? <Image source={{ uri: pic }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} />
                     : <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><Icon name="tool" size={30} color={c.blueInk} /></View>}

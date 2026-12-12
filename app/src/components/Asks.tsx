@@ -50,7 +50,7 @@ function Answers({ a, onReply }: { a: api.Ask; onReply: () => void }) {
   const c = useColors();
   const answer = useAnswer();
   const btn = (label: string, onPress: () => void, main?: boolean) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => ({ flex: 1, height: 36, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...pol(c, main ? c.ink : c.soft), opacity: pressed ? 0.75 : 1 })}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => ({ flex: 1, height: 36, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...pol(c, main ? c.ink : c.soft), opacity: pressed ? 0.8 : 1 })}>
       <T size={13.5} weight="bold" color={main ? c.bg : c.ink}>{label}</T>
     </Pressable>
   );
@@ -100,9 +100,9 @@ export function AskBar({ threadId, onReply }: { threadId: string; onReply: (a: a
           </Pressable>
           {a.need_me ? <Answers a={a} onReply={() => onReply(a)} /> : a.mine && a.waiting.length ? (
             <Row gap={8}>
-              <Pressable accessibilityRole="button" onPress={() => setDetail(a)} style={({ pressed }) => ({ flex: 1, height: 34, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...pol(c, c.soft), opacity: pressed ? 0.75 : 1 })}><T size={13} weight="bold">see answers</T></Pressable>
+              <Pressable accessibilityRole="button" onPress={() => setDetail(a)} style={({ pressed }) => ({ flex: 1, height: 34, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...pol(c, c.soft), opacity: pressed ? 0.8 : 1 })}><T size={13} weight="bold">see answers</T></Pressable>
               {(() => { const done = !!a.nudged_at && Date.now() - new Date(a.nudged_at).getTime() < 3 * 3600e3; return (
-                <Pressable accessibilityRole="button" disabled={done} onPress={() => nudge(a)} style={({ pressed }) => ({ flex: 1, height: 34, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...pol(c, done ? c.soft : c.ink), opacity: pressed ? 0.75 : 1 })}>
+                <Pressable accessibilityRole="button" disabled={done} onPress={() => nudge(a)} style={({ pressed }) => ({ flex: 1, height: 34, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...pol(c, done ? c.soft : c.ink), opacity: pressed ? 0.8 : 1 })}>
                   <T size={13} weight="bold" color={done ? c.muted2 : c.bg} asis>{done ? "nudged" : `nudge ${a.waiting.length === 1 ? first(a.waiting[0].full_name) : "them"}`}</T>
                 </Pressable>
               ); })()}

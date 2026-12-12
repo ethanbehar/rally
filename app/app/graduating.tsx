@@ -91,7 +91,7 @@ export default function Graduating() {
 
   return (
     <Screen hero={<PhotoHero photo="ev/hike2.jpg" title="graduating" right={
-      <Pressable accessibilityLabel="Save" disabled={!dirty || busy} onPress={save} style={({ pressed }) => ({ height: 34, paddingHorizontal: 16, borderRadius: 17, justifyContent: "center", ...pol(c, dirty ? c.ink : GLASS), opacity: pressed ? 0.85 : 1 })}>
+      <Pressable accessibilityLabel="Save" disabled={!dirty || busy} onPress={save} style={({ pressed }) => ({ height: 34, paddingHorizontal: 16, borderRadius: 17, justifyContent: "center", ...pol(c, dirty ? c.ink : GLASS), opacity: pressed ? 0.8 : 1 })}>
         <T size={14} weight="bold" color={dirty ? c.bg : c.muted2}>{busy ? "saving…" : "save"}</T>
       </Pressable>
     } />}>

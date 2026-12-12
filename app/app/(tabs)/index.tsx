@@ -282,7 +282,7 @@ export default function Home() {
             ) : (
               <>
                 {who.length ? <T size={13} weight="bold" color={c.muted2} asis>{answeredLine(who).replace("answered", "sent one")}. send yours to see theirs</T> : null}
-                <Pressable onPress={() => setPhotoOpen(true)} style={({ pressed }) => ({ height: 50, borderRadius: rad.md, ...pol(c, c.ink), flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, opacity: pressed ? 0.85 : 1 })}>
+                <Pressable onPress={() => setPhotoOpen(true)} style={({ pressed }) => ({ height: 50, borderRadius: rad.md, ...pol(c, c.ink), flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, opacity: pressed ? 0.8 : 1 })}>
                   <Icon name="camera" size={17} color={c.bg} /><T size={15} weight="bold" color={c.bg}>pick a photo</T>
                 </Pressable>
               </>
@@ -298,7 +298,7 @@ export default function Home() {
                 // type right here, in the same rounded box as on the drop page
                 <View style={{ flexDirection: "row", alignItems: "center", minHeight: 48, borderRadius: rad.md, ...pol(c, c.soft), paddingLeft: 14, paddingRight: 4 }}>
                   <TextInput ref={dropInput} maxFontSizeMultiplier={1.3} value={dropText} onChangeText={setDropText} placeholder={d.kind === "song" ? "paste a song link" : "your answer"} placeholderTextColor={c.ph} maxLength={200} onSubmitEditing={() => dropText.trim() && postDrop(dropText.trim())} style={{ flex: 1, minWidth: 0, fontSize: 16, color: c.ink, fontFamily: fonts.body, outlineStyle: "none" } as object} />
-                  <Pressable accessibilityLabel="Post your answer" disabled={!dropText.trim()} onPress={() => postDrop(dropText.trim())} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...pol(c, dropText.trim() ? c.ink : c.soft), opacity: pressed ? 0.85 : 1 })}>
+                  <Pressable accessibilityLabel="Post your answer" disabled={!dropText.trim()} onPress={() => postDrop(dropText.trim())} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...pol(c, dropText.trim() ? c.ink : c.soft), opacity: pressed ? 0.8 : 1 })}>
                     <Icon name="arrow" size={16} color={dropText.trim() ? c.bg : c.muted2} />
                   </Pressable>
                 </View>
@@ -338,7 +338,7 @@ export default function Home() {
       <View style={{ gap: 10 }}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
           {(afterRate?.loved ? ["do it again!!", "so fun", "thanks for hosting"] : ["thanks for hosting", "would come again"]).map((q) => (
-            <Pressable key={q} onPress={() => { setNoteOpen(false); sendNote(q); }} style={({ pressed }) => ({ height: 34, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center", ...pol(c, pressed ? c.line : c.soft), transform: [{ scale: pressed ? 0.95 : 1 }] })}><T size={13.5} weight="bold">{q}</T></Pressable>
+            <Pressable key={q} onPress={() => { setNoteOpen(false); sendNote(q); }} style={({ pressed }) => ({ height: 34, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center", ...pol(c, pressed ? c.line : c.soft), transform: [{ scale: pressed ? 0.96 : 1 }] })}><T size={13.5} weight="bold">{q}</T></Pressable>
           ))}
         </View>
         <Row gap={8} style={{ height: 44, paddingLeft: 14, paddingRight: 5, borderRadius: rad.md, ...pol(c, c.soft)}}>
@@ -538,12 +538,12 @@ export default function Home() {
           {/* swap: the app's pink running into its blue, corner to corner. photo of the week: quiet, in the same tint as
               the switch beside it, so the two don't compete */}
           {/* heading somewhere? ask friends along. it lives here, by the swap, not as a row on the feed */}
-          {town ? null : <Pressable accessibilityLabel="Make a plan" onPress={() => setPlanning(true)} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, ...softPane(c), alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.92 : 1 }] })}><Icon name="walk" size={17} color={c.ink} /></Pressable>}
+          {town ? null : <Pressable accessibilityLabel="Make a plan" onPress={() => setPlanning(true)} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, ...softPane(c), alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.96 : 1 }] })}><Icon name="walk" size={17} color={c.ink} /></Pressable>}
           {/* the swap button only shows in season: six weeks before move-out and move-in until each ends */}
           {town || !swapSoon() ? null : ([
             { k: "swap" as const, label: "Move-out swap", icon: "box" as const, bg: "transparent", ink: HUES.pink.ink, grad: null as readonly string[] | null, ring: null as string | null, wave: false, go: () => router.push("/swap") },
           ]).map((b) => (
-            <Pressable key={b.k} accessibilityLabel={b.label} onPress={() => { seen(b.k); b.go(); }} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, ...softPane(c), borderWidth: b.ring ? 3 : 1, borderColor: b.ring ?? "rgba(78,68,64,0.08)", alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.92 : 1 }] })}>
+            <Pressable key={b.k} accessibilityLabel={b.label} onPress={() => { seen(b.k); b.go(); }} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, ...softPane(c), borderWidth: b.ring ? 3 : 1, borderColor: b.ring ?? "rgba(78,68,64,0.08)", alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.96 : 1 }] })}>
               {b.wave ? (
                 // a little blue wave rolling in at the bottom right: the beach, like the swap page's postcard
                 <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: rad.lg, overflow: "hidden" }}>
@@ -644,7 +644,7 @@ export default function Home() {
                   <T size={16} weight="bold">you're all caught up</T>
                   <T size={12.5} color={c.faint} style={{ marginTop: 2 }}>“{q}”</T>
                 </>); })()}
-                <Pressable onPress={toTop} style={({ pressed }) => ({ alignSelf: "flex-start", marginTop: 8, height: 34, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center", opacity: pressed ? 0.6 : 1, ...polished(c) })}><T size={13} weight="bold">back to the top</T></Pressable>
+                <Pressable onPress={toTop} style={({ pressed }) => ({ alignSelf: "flex-start", marginTop: 8, height: 34, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center", opacity: pressed ? 0.8 : 1, ...polished(c) })}><T size={13} weight="bold">back to the top</T></Pressable>
               </View>
             ) : null}
           </View>
@@ -670,7 +670,7 @@ export default function Home() {
                 <Row gap={10}>
                   <View style={{ flex: 1 }}>
                     <T size={15} weight="black">{clubIds.size ? "nothing new from your orgs" : "you're not in any orgs yet"}</T>
-                    <T size={12.5} color={c.muted2}>{clubIds.size ? "here's what's on around campus meanwhile" : "join a few, or get updates from them, and their events land here"}</T>
+                    <T size={12.5} color={c.muted2}>{clubIds.size ? "here's what's on around campus meanwhile" : "join a few, or follow them, and their events land here"}</T>
                   </View>
                   {clubIds.size ? null : <Pressable accessibilityRole="button" onPress={() => router.push(`/campus?seg=orgs&t=${Date.now()}`)} style={{ height: 34, paddingHorizontal: 13, borderRadius: rad.sm, ...pol(c, c.ink), justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>find orgs</T></Pressable>}
                 </Row>
@@ -690,7 +690,7 @@ export default function Home() {
                {item.task.id === firstTaskId && taskCount && sort === "tasks" ? (
                  <T size={13} weight="bold" color={c.muted2} style={{ paddingHorizontal: 4 }}>{taskCount} open {taskCount === 1 ? "task" : "tasks"} · <T size={13} weight="black" color={c.money}>{dollars(taskTotal)}</T> up for grabs</T>
                ) : item.task.id === firstTaskId && taskCount ? (
-                 <Pressable accessibilityLabel="See all paid tasks" onPress={() => router.push(`/campus?seg=tasks&t=${Date.now()}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 66, paddingVertical: 4, paddingLeft: 14, paddingRight: 10, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.warm : c.card })}>
+                 <Pressable accessibilityLabel="See all paid tasks" onPress={() => router.push(`/campus?seg=tasks&t=${Date.now()}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 66, paddingVertical: 4, paddingLeft: 14, paddingRight: 10, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.press : c.card })}>
                    <T size={26} weight="display" color={c.money}>{dollars(taskTotal)}</T>
                    <View style={{ flex: 1 }}><T size={14.5} weight="bold">in paid tasks near you</T><T size={12.5} color={c.muted2}>{taskCount} open</T></View>
                    <View style={{ width: 34, height: 34, borderRadius: 17, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="chevron" size={14} color={c.ink} /></View>
@@ -712,7 +712,7 @@ export default function Home() {
       {fresh ? (
         <Pop style={{ position: "absolute", top: insets.top + 50, left: 0, right: 0, alignItems: "center", zIndex: 7 }}>
           {/* quiet: a small cream chip just under the title bar, not a dark button over the feed */}
-          <Pressable accessibilityLabel="Show new posts" hitSlop={8} onPress={() => { setFresh(false); toTop(); }} style={({ pressed }) => ({ height: 28, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: "rgba(255,251,242,0.94)", borderWidth: 1, borderColor: c.div, flexDirection: "row", alignItems: "center", gap: 6, transform: [{ scale: pressed ? 0.95 : 1 }], shadowColor: fx.shadow, shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } })}>
+          <Pressable accessibilityLabel="Show new posts" hitSlop={8} onPress={() => { setFresh(false); toTop(); }} style={({ pressed }) => ({ height: 28, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: "rgba(255,251,242,0.94)", borderWidth: 1, borderColor: c.div, flexDirection: "row", alignItems: "center", gap: 6, transform: [{ scale: pressed ? 0.96 : 1 }], shadowColor: fx.shadow, shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } })}>
             <View style={{ transform: [{ rotate: "-90deg" }] }}><Icon name="chevron" size={10} color={c.muted2} stroke={2.6} /></View>
             <T size={12} weight="bold" color={c.muted2}>new posts</T>
           </Pressable>

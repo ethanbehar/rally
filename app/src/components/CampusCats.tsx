@@ -85,7 +85,7 @@ export function CatMenu({ cats, current, onPick, style }: { cats: CampusCat[]; c
 export function AddBtn({ onPress, label = "add one" }: { onPress: () => void; label?: string }) {
   const c = useColors();
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 13, borderRadius: rad.sm, ...polished(c), opacity: pressed ? 0.85 : 1 })}>
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 13, borderRadius: rad.sm, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
       <Icon name="plus" size={14} color={c.ink} stroke={2.4} /><T size={13} weight="bold">{label}</T>
     </Pressable>
   );
@@ -155,7 +155,7 @@ export function CatBanner<K extends string>({ current, sub: _sub, photo, stats, 
             </Pressable>
             <View style={{ flex: 1 }} />
             {action ? (
-              <Pressable accessibilityRole="button" onPress={action.onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: glass, opacity: pressed ? 0.85 : 1 })}>
+              <Pressable accessibilityRole="button" onPress={action.onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: glass, opacity: pressed ? 0.8 : 1 })}>
                 <Icon name={action.icon ?? "plus"} size={13} color={c.ink} stroke={2.4} /><T size={13} weight="bold" color={c.ink}>{action.label}</T>
               </Pressable>
             ) : null}

@@ -49,7 +49,7 @@ async function exportWeeks(items: api.WeekItem[]) {
 function SoftButton({ label, icon, onPress, flex }: { label?: string; icon?: Parameters<typeof Icon>[0]["name"]; onPress: () => void; flex?: boolean }) {
   const c = useColors();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label ?? icon} onPress={onPress} style={({ pressed }) => ({ flex: flex ? 1 : undefined, minWidth: 36, height: 36, paddingHorizontal: label ? 14 : 0, borderRadius: rad.sm, ...pol(c, c.soft), alignItems: "center", justifyContent: "center", opacity: pressed ? 0.7 : 1 })}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label ?? icon} onPress={onPress} style={({ pressed }) => ({ flex: flex ? 1 : undefined, minWidth: 36, height: 36, paddingHorizontal: label ? 14 : 0, borderRadius: rad.sm, ...pol(c, c.soft), alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
       {icon ? <Icon name={icon} size={17} color={c.ink} /> : <T size={14} weight="bold">{label}</T>}
     </Pressable>
   );
@@ -162,7 +162,7 @@ export default function You() {
         <T size={26} weight="display" color={col} style={[{ flex: 1 }, glow]}>you</T>
         {/* the touch area runs past the circle to the screen's corner, so a thumb that lands a little off still opens it */}
         <Pressable accessibilityLabel="Settings" onPress={() => router.push("/settings")} style={{ paddingLeft: 5, paddingRight: 16, paddingVertical: 14, marginLeft: -5, marginRight: -16, marginVertical: -14 }}>
-          {({ pressed }) => <View style={[round, { backgroundColor: c.ink, transform: [{ scale: pressed ? 0.92 : 1 }] }]}><Icon name="gear" size={18} color={c.bg} /></View>}
+          {({ pressed }) => <View style={[round, { backgroundColor: c.ink, transform: [{ scale: pressed ? 0.96 : 1 }] }]}><Icon name="gear" size={18} color={c.bg} /></View>}
         </Pressable>
       </View>
     );
@@ -245,10 +245,10 @@ export default function You() {
         {wkOff ? <Pressable accessibilityLabel="Back to this week" onPress={() => setWkOff(0)} hitSlop={6} style={{ alignSelf: "center", marginTop: -8, height: 26, paddingHorizontal: 11, borderRadius: rad.sm, ...pol(c, c.soft), flexDirection: "row", alignItems: "center", gap: 5 }}><Icon name="back" size={10} color={c.ink} stroke={2.8} /><T size={12} weight="bold">back to this week</T></Pressable> : null}
         <WeekRows weekStart={weekStart} offset={wkOff} today={today} classesOn={classesOn} itemsOn={itemsOn} onDay={setDay} />
         <Row gap={8}>
-          <Pressable onPress={() => setExp(true)} style={({ pressed }) => [outBtn, { opacity: pressed ? 0.6 : 1 }]}><Icon name="cal" size={15} color={c.ink} /><T size={13} weight="bold">sync</T></Pressable>
-          <Pressable onPress={() => router.push("/schedule")} style={({ pressed }) => [outBtn, { opacity: pressed ? 0.6 : 1 }]}><Icon name="plus" size={15} color={c.ink} stroke={2.4} /><T size={13} weight="bold">classes</T></Pressable>
+          <Pressable onPress={() => setExp(true)} style={({ pressed }) => [outBtn, { opacity: pressed ? 0.8 : 1 }]}><Icon name="cal" size={15} color={c.ink} /><T size={13} weight="bold">sync</T></Pressable>
+          <Pressable onPress={() => router.push("/schedule")} style={({ pressed }) => [outBtn, { opacity: pressed ? 0.8 : 1 }]}><Icon name="plus" size={15} color={c.ink} stroke={2.4} /><T size={13} weight="bold">classes</T></Pressable>
           {/* a picture of your open times this week, without what you're doing, to send to friends */}
-          <Pressable onPress={() => router.push("/schedule?share=1" as never)} style={({ pressed }) => [outBtn, { opacity: pressed ? 0.6 : 1 }]}><Icon name="share" size={15} color={c.ink} /><T size={13} weight="bold">free times</T></Pressable>
+          <Pressable onPress={() => router.push("/schedule?share=1" as never)} style={({ pressed }) => [outBtn, { opacity: pressed ? 0.8 : 1 }]}><Icon name="share" size={15} color={c.ink} /><T size={13} weight="bold">free times</T></Pressable>
         </Row>
 
         <View style={[bigCard, { marginTop: 8 }]}><BucketCard userId={p.id} own /></View>

@@ -152,7 +152,7 @@ export default function Greek() {
         const banner = publicUrl("media", o.banner_path);
         const facts = [`${o.members} members`, o.founded ? `est. ${o.founded}` : null, o.gpa ? `${o.gpa} gpa` : null, o.house ? "has a house" : null].filter(Boolean) as string[];
         return (
-          <Pressable key={o.id} onPress={() => router.push(`/org/${o.id}` as never)} style={({ pressed }) => ({ width: cardW, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div, opacity: pressed ? 0.94 : 1 })}>
+          <Pressable key={o.id} onPress={() => router.push(`/org/${o.id}` as never)} style={({ pressed }) => ({ width: cardW, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div, opacity: pressed ? 0.8 : 1 })}>
             <View style={{ height: 96, backgroundColor: o.color ?? c.pink }}>
               {banner ? <Image source={{ uri: banner }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} /> : null}
               {o.rush_next ? <Tag bg={"rgba(255,253,246,0.95)"} fg={c.roseInk} style={{ position: "absolute", right: 10, top: 10 }}>rush {dayLabel(o.rush_next)}</Tag> : null}

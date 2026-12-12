@@ -28,7 +28,7 @@ export function ChallengeCard({ ch, w }: { ch: api.Challenge; w: number }) {
   const c = useColors();
   const pct = Math.min(1, ch.mine / ch.goal);
   return (
-    <Pressable onPress={() => router.push(`/challenge/${ch.id}` as never)} style={({ pressed }) => ({ width: w, padding: 12, gap: 6, borderRadius: rad.lg, backgroundColor: ch.done_at ? c.sage : c.card, borderWidth: 1, borderColor: ch.joined ? c.ink : c.div, opacity: pressed ? 0.9 : 1 })}>
+    <Pressable onPress={() => router.push(`/challenge/${ch.id}` as never)} style={({ pressed }) => ({ width: w, padding: 12, gap: 6, borderRadius: rad.lg, backgroundColor: ch.done_at ? c.sage : c.card, borderWidth: 1, borderColor: ch.joined ? c.ink : c.div, opacity: pressed ? 0.8 : 1 })}>
       <Row gap={6}>
         {ch.org ? <T size={11} weight="black" color={c.muted2} asis lines={1} style={{ flex: 1 }}>{ch.org.name}</T> : <T size={11} weight="black" color={c.muted2} style={{ flex: 1 }}>{ch.kind === "days" ? "daily" : ch.kind === "amount" ? "log it" : "counts itself"}</T>}
         {ch.done_at ? <Icon name="check" size={13} color={c.sageInk} stroke={3} /> : null}
@@ -50,7 +50,7 @@ function ThingCard({ t, w }: { t: api.Thing; w: number }) {
   const pic = publicUrl("media", t.photo) ?? publicUrl("media", t.place_photo);
   const meta = [t.up ? `${t.up} saved` : null, t.fresh ? `${t.fresh} ${t.fresh === 1 ? "photo" : "photos"}` : null, t.places ? `${t.places} ${t.places === 1 ? "place" : "places"}` : t.anywhere ? "anywhere" : null].filter(Boolean).join(" · ");
   return (
-    <Pressable onPress={() => router.push(`/thing/${t.id}` as never)} style={({ pressed }) => ({ width: w, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div, opacity: pressed ? 0.92 : 1 })}>
+    <Pressable onPress={() => router.push(`/thing/${t.id}` as never)} style={({ pressed }) => ({ width: w, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div, opacity: pressed ? 0.8 : 1 })}>
       <View style={{ height: w * 0.82 }}>
         <LinearGradient colors={WASH[t.category] ?? WASH.chill} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={FILL} />
         {pic ? <Image source={{ uri: pic }} style={FILL} contentFit="cover" transition={200} /> : <View style={[FILL, { alignItems: "center", justifyContent: "center" }]}><Icon name={catIcon(t.category)} size={30} color="rgba(255,253,246,0.85)" /></View>}

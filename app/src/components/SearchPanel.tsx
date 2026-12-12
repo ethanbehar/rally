@@ -91,7 +91,7 @@ export function SearchPanel({ open, onClose, placeholder, store, suggest, result
       {s.faces ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 14, paddingHorizontal: 10, paddingVertical: 4 }}>
           {s.items.map((it) => (
-            <Pressable key={it.key} accessibilityLabel={it.title} onPress={() => pick(it)} style={({ pressed }) => ({ width: 60, alignItems: "center", gap: 5, opacity: pressed ? 0.7 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
+            <Pressable key={it.key} accessibilityLabel={it.title} onPress={() => pick(it)} style={({ pressed }) => ({ width: 60, alignItems: "center", gap: 5, opacity: pressed ? 0.8 : 1, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
               {it.avatar ? <Avatar name={it.avatar.name} path={it.avatar.path} size={54} square={it.avatar.square} bg={it.avatar.bg} /> : lead(it)}
               <T size={11.5} weight="bold" asis lines={1} center>{it.title.split(" ")[0]}</T>
             </Pressable>

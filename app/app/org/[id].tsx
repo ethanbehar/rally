@@ -188,7 +188,7 @@ export default function OrgScreen() {
         }} />
         {mine ? <Pressable accessibilityLabel="More" onPress={() => setMoreOpen(true)} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: rad.sm, ...pol(c, pressed ? fx.inkDeep : c.ink), alignItems: "center", justifyContent: "center" })}><Icon name="more" size={18} color={c.bg} /></Pressable> : null}
       </Row>
-      {mine ? null : <T size={12.5} color={c.muted2} style={{ marginTop: -6 }}>join to be a member. get updates just puts their events and news in your feed.</T>}
+      {mine ? null : <T size={12.5} color={c.muted2} style={{ marginTop: -6 }}>join to be a member. follow just puts their events and news in your feed.</T>}
       {o.about ? <View style={{ gap: 4 }}><T size={13} weight="black" color={c.muted2}>about</T><T size={15} asis>{o.about}</T></View> : null}
       {/* the club's own page: blocks (and sub-pages) its officers build right here */}
       <View onLayout={(e) => setBlocksAt(e.nativeEvent.layout.y)}>
@@ -219,7 +219,7 @@ export default function OrgScreen() {
             <T size={19} weight="display">lately</T>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
               {past.map((ev) => (
-                <Pressable key={ev.id} accessibilityLabel={ev.title} onPress={() => router.push(`/event/${ev.id}`)} style={({ pressed }) => ({ width: 140, height: 176, borderRadius: rad.lg, overflow: "hidden", ...pol(c, c.soft), opacity: pressed ? 0.88 : 1 })}>
+                <Pressable key={ev.id} accessibilityLabel={ev.title} onPress={() => router.push(`/event/${ev.id}`)} style={({ pressed }) => ({ width: 140, height: 176, borderRadius: rad.lg, overflow: "hidden", ...pol(c, c.soft), opacity: pressed ? 0.8 : 1 })}>
                   <EventCover e={{ ...ev, org: o }} />
                   <LinearGradient pointerEvents="none" colors={["rgba(30,20,15,0)", "rgba(30,20,15,0.72)"]} locations={[0.4, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
                   <View style={{ position: "absolute", left: 10, right: 10, bottom: 10, gap: 1 }}>
@@ -264,7 +264,7 @@ export default function OrgScreen() {
       <OrgChart orgId={o.id} members={members as any} meId={me.data?.id} noLeaders={(pg.sections ?? []).some((x) => x.kind === "team")} />
       {pg.cta_label && pg.cta_url ? <Button label={pg.cta_label} onPress={() => Linking.openURL(pg.cta_url!).catch(() => {})} /> : null}
       {pg.video_path ? <Clip uri={publicUrl("media", pg.video_path)!} /> : null}
-      {pg.video_url ? <Pressable accessibilityLabel="About-us video" onPress={() => openVideo(pg.video_url)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.lg, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}><View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.pink, alignItems: "center", justifyContent: "center" }}><View style={{ marginLeft: 3 }}><Icon name="chevron" size={16} color={c.ink} stroke={3} /></View></View><View style={{ flex: 1 }}><T size={15} weight="black">watch our video</T><T size={12.5} color={c.muted2}>a quick look at what we do</T></View></Pressable> : null}
+      {pg.video_url ? <Pressable accessibilityLabel="About-us video" onPress={() => openVideo(pg.video_url)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}><View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.pink, alignItems: "center", justifyContent: "center" }}><View style={{ marginLeft: 3 }}><Icon name="chevron" size={16} color={c.ink} stroke={3} /></View></View><View style={{ flex: 1 }}><T size={15} weight="black">watch our video</T><T size={12.5} color={c.muted2}>a quick look at what we do</T></View></Pressable> : null}
       {pg.instagram ? <View style={{ flexDirection: "row" }}><IgChip handle={pg.instagram} height={36} /></View> : null}
       {pg.gallery?.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>{pg.gallery.map((g, gi) => <Pressable key={g} accessibilityLabel={`Photo ${gi + 1}`} onPress={() => openPhoto(pg.gallery!.map((x) => publicUrl("media", x)!), gi)}><Image source={{ uri: publicUrl("media", g)! }} style={{ width: 150, height: 150, borderRadius: rad.lg, ...pol(c, c.soft)}} contentFit="cover" /></Pressable>)}</ScrollView> : null}
       {!officers.length ? (
@@ -279,7 +279,7 @@ export default function OrgScreen() {
       {hidden("board") ? (officer ? <HiddenRow what="board" onShow={() => toggleHide("board")} /> : null) : !(board.data ?? []).length && !officer ? null : <>
       <Row style={{ marginTop: 10 }}><T size={19} weight="display" style={{ flex: 1 }}>board</T>{officer ? <HideLink onPress={() => toggleHide("board")} /> : null}{mine && mine.role !== "member" ? <Pressable accessibilityLabel="New board post" hitSlop={8} onPress={() => setBoardOpen(true)}><T size={13} weight="bold" color={c.roseInk}>new post</T></Pressable> : null}</Row>
       {(board.data ?? []).map((bp: any) => (
-        <Pressable key={bp.id} onPress={() => router.push(`/post/${bp.id}`)} style={({ pressed }) => ({ padding: 12, borderRadius: rad.lg, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div, gap: 3 })}>
+        <Pressable key={bp.id} onPress={() => router.push(`/post/${bp.id}`)} style={({ pressed }) => ({ padding: 12, borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div, gap: 3 })}>
           {bp.title ? <T size={15} weight="black" asis>{bp.title}</T> : null}
           {bp.body ? <T size={14} asis lines={3}>{bp.body}</T> : null}
           <T size={11.5} color={c.faint} asis>{bp.author?.full_name?.split(" ")[0] ?? "officer"} · {when(bp.created_at)}</T>

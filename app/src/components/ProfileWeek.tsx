@@ -274,7 +274,7 @@ export function DaySheet({ day, setDay, today, classesOn, itemsOn }: Lookups & {
         const cover = publicUrl("media", e.cover_path);
         const on = saved[e.id] ?? !!e.mine;
         return (
-          <Pressable key={e.id} onPress={() => go(`/event/${e.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 5, opacity: pressed ? 0.7 : 1 })}>
+          <Pressable key={e.id} onPress={() => go(`/event/${e.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 5, opacity: pressed ? 0.8 : 1 })}>
             <View style={{ width: 54, height: 54, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.grey3 }}>{cover ? <Image source={{ uri: cover }} style={FILL} contentFit="cover" /> : <LinearGradient colors={EVENT_WASH as unknown as [string, string, string]} style={FILL} />}</View>
             <View style={{ flex: 1 }}><T size={15} weight="black" asis lines={1}>{e.title}</T><T size={13} color={c.muted2} asis lines={1}>{hour(new Date(e.starts_at))}{e.location_name ? " · " + e.location_name : ""}</T></View>
             <Pressable accessibilityLabel={on ? "Saved" : "Save to your calendar"} hitSlop={6} onPress={async () => {

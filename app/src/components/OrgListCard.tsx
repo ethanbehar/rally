@@ -17,7 +17,7 @@ export function OrgListCard({ org, friends = [], mine }: { org: any; friends?: F
   const n = Number(org.members?.[0]?.count ?? 0);
   const first = (f: Friend) => f.full_name.split(" ")[0];
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={org.name} onPress={() => router.push(`/org/${org.id}`)} style={({ pressed }) => ({ borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div, opacity: pressed ? 0.92 : 1 })}>
+    <Pressable accessibilityRole="button" accessibilityLabel={org.name} onPress={() => router.push(`/org/${org.id}`)} style={({ pressed }) => ({ borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div, opacity: pressed ? 0.8 : 1 })}>
       <View style={{ height: 92 }}>
         <OrgBanner org={org} banner={org.page?.banner_path} />
         <LinearGradient colors={["rgba(20,14,10,0)", "rgba(20,14,10,0.62)"]} locations={[0.2, 1]} style={FILL} />

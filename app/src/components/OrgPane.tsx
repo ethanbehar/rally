@@ -43,13 +43,13 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
   const boardNew = useBoardNew()(orgId);
   const inbox = useQuery({ queryKey: ["orgInbox", orgId], queryFn: () => api.orgInbox(orgId), enabled: officer });
   const fam = useQuery({ queryKey: ["orgFamily", orgId], queryFn: () => api.orgFamily(orgId) });
-  // board notifications are the org's updates: on means you hear about its posts and events
+  // following the org puts its board posts and events in your feed (no notifications)
   const follow = useQuery({ queryKey: ["orgFollow", orgId], queryFn: () => api.orgFollow(orgId) });
   const qcPane = useQueryClient();
   const toggleUpdates = async () => {
     const was = follow.data, on = !was?.mine;
     qcPane.setQueryData(["orgFollow", orgId], { count: (was?.count ?? 0) + (on ? 1 : -1), mine: on });
-    try { await api.followOrg(orgId, on); toast(on ? "board notifications on" : "board muted · you won't be notified"); } catch (e) { qcPane.setQueryData(["orgFollow", orgId], was); toast(friendlyError(e)); }
+    try { await api.followOrg(orgId, on); toast(on ? "following · its posts show in your feed" : "unfollowed · its posts leave your feed"); } catch (e) { qcPane.setQueryData(["orgFollow", orgId], was); toast(friendlyError(e)); }
   };
   const projects = useQuery({ queryKey: ["orgProjects", orgId], queryFn: () => api.orgProjects(orgId), enabled: !!mine });
   // dues I haven't been marked paid for
@@ -157,7 +157,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
           {mine ? (
             // styled like the soft grey glass buttons over event photos; one arrow on this header is enough,
             // and the org's name already has it
-            <Pressable onPress={() => router.push(officer ? `/organize/${o.id}` : `/org/${o.id}`)} hitSlop={6} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 8, height: 22, borderRadius: rad.sm, overflow: "hidden", opacity: pressed && !swiping ? 0.8 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
+            <Pressable onPress={() => router.push(officer ? `/organize/${o.id}` : `/org/${o.id}`)} hitSlop={6} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 8, height: 22, borderRadius: rad.sm, overflow: "hidden", opacity: pressed && !swiping ? 0.8 : 1, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
               {/* a darker grey with a slight top-to-bottom gradient, like the glass buttons over event photos */}
               <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.muted2 }} />
               <T size={11.5} weight="bold" color={c.muted}>{mine.title ?? (mine.role === "owner" ? "owner" : mine.role === "officer" ? "officer" : "member")}</T>
@@ -210,7 +210,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
           <TextInput maxFontSizeMultiplier={1.3} ref={findBox} value={find} onChangeText={onQ} placeholder="search" placeholderTextColor={c.ph} autoCapitalize="none" style={{ flex: 1, minWidth: 0, fontSize: 15, color: c.ink, fontFamily: fonts.body }} />
           {find ? <Pressable accessibilityLabel="Clear" hitSlop={8} onPress={() => onQ?.("")}><Icon name="close" size={11} color={c.muted2} /></Pressable> : null}
         </Pressable>
-        <Pressable accessibilityLabel="Invite someone" onPress={invite} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.92 : 1 }], width: 40, height: 40, borderRadius: rad.md, backgroundColor: pressed && !swiping ? c.press : c.card, ...polished(c), alignItems: "center", justifyContent: "center" })}><Icon name="addfriend" size={17} color={c.ink} /></Pressable>
+        <Pressable accessibilityLabel="Invite someone" onPress={invite} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.96 : 1 }], width: 40, height: 40, borderRadius: rad.md, backgroundColor: pressed && !swiping ? c.press : c.card, ...polished(c), alignItems: "center", justifyContent: "center" })}><Icon name="addfriend" size={17} color={c.ink} /></Pressable>
       </Row>
       <View style={{ height: 1, backgroundColor: c.div, marginHorizontal: 4, marginTop: 10 }} />
       {officer ? (
@@ -268,7 +268,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
       {folded.includes("channels") && !boardOn ? null : <Pressable onPress={() => (onBoard ? onBoard() : router.push(`/board/${o.id}` as never))} delayLongPress={300} onLongPress={() => setHold({ title: "board", sub: `${o.name} · ${officer ? "you can post here" : "officers post here"}`, pic: logo(), groups: [
         [{ label: officer ? "open the board to post" : "open the board", icon: "save", onPress: () => (onBoard ? onBoard() : router.push(`/board/${o.id}` as never)) }],
         [...(boardNew ? [{ label: "mark as read", icon: "eye", onPress: () => { void markBoardSeen(o.id); } } as HoldItem] : []),
-          { label: follow.data?.mine ? "mute the board" : "turn on board notifications", icon: (follow.data?.mine ? "bellOff" : "bell") as "bell", onPress: toggleUpdates },
+          { label: follow.data?.mine ? "stop showing it in my feed" : "show it in my feed", icon: "eye", onPress: toggleUpdates },
           { label: "copy link", icon: "link", onPress: () => copy(`${site}/board/${o.id}`) }],
         // mods only: who posts and what's pinned live in the org's tools
         ...(officer ? [[{ label: "manage the board", icon: "gear", onPress: () => router.push(`/org/tools/${o.id}` as never) } as HoldItem]] : []),

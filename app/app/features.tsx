@@ -16,7 +16,7 @@ const GROUPS: { shot: string; title: string; note: string; items: [string, strin
     ["your week", "add your classes once so friends can see when you're free."],
   ] },
   { shot: "org", title: "your clubs", note: "officers: see the clubs page", items: [
-    ["join, or get updates", "every club at your school, with its events and announcements in one place."],
+    ["join, or follow", "every club at your school, with its events and announcements in one place."],
     ["sign-ups and trips", "sign up, bring a guest, get a spot off the waitlist when someone drops."],
     ["campus news", "approved clubs and offices post news for the whole school."],
   ] },

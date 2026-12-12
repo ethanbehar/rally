@@ -149,7 +149,7 @@ export default function Chat() {
           </View>
         </Pressable>
         {t.org_id && boardNew ? (
-          <Pressable accessibilityLabel={`${boardNew} new on the board`} onPress={() => router.push(`/board/${t.org_id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 32, paddingHorizontal: 11, borderRadius: rad.sm, backgroundColor: c.alert, transform: [{ scale: pressed ? 0.94 : 1 }] })}>
+          <Pressable accessibilityLabel={`${boardNew} new on the board`} onPress={() => router.push(`/board/${t.org_id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 32, paddingHorizontal: 11, borderRadius: rad.sm, backgroundColor: c.alert, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
             <Icon name="save" size={12} color={fx.cream} solid /><T size={13} weight="black" color={fx.cream}>{boardNew} new</T>
           </Pressable>
         ) : null}
@@ -244,11 +244,11 @@ export default function Chat() {
           <T size={13} color={c.muted2}>{group ? "group chat" : t.kind === "org_channel" ? "channel" : "chat"} · {people.length} people</T>
         </View>
         <Row gap={8}>
-          {group ? <Pressable onPress={() => { setMenu(false); setAdding(true); }} style={({ pressed }) => [tile, { opacity: pressed ? 0.6 : 1 }]}><Icon name="addfriend" size={19} color={c.ink} /><T size={12.5} weight="bold">add friends</T></Pressable> : null}
-          {group ? <Pressable onPress={() => { setMenu(false); setPlanning(true); }} style={({ pressed }) => [tile, { opacity: pressed ? 0.6 : 1 }]}><Icon name="cal" size={19} color={c.ink} /><T size={12.5} weight="bold">make a plan</T></Pressable> : null}
-          {group ? <Pressable onPress={async () => { try { const code = await api.groupInviteCode(t.id); const url = `https://${process.env.EXPO_PUBLIC_DOMAIN}/g/${code}`; if (Platform.OS === "web" && navigator.clipboard) { await navigator.clipboard.writeText(url); toast("invite link copied · anyone at your school can join with it"); } else await Share.share({ message: url }); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => [tile, { opacity: pressed ? 0.6 : 1 }]}><Icon name="link" size={19} color={c.ink} /><T size={12.5} weight="bold">invite link</T></Pressable> : null}
-          <Pressable onPress={async () => { const was = !!muted.data; qc.setQueryData(["thread", id, "muted"], !was); try { await api.setChatMuted(id, !was); toast(was ? "notifications on for this chat" : "muted · you won't be notified"); } catch (e) { qc.setQueryData(["thread", id, "muted"], was); toast(friendlyError(e)); } }} style={({ pressed }) => [tile, { opacity: pressed ? 0.6 : 1 }]}><Icon name="bell" size={19} color={c.ink} /><T size={12.5} weight="bold">{muted.data ? "muted" : "notifications"}</T></Pressable>
-          <Pressable onPress={() => { setMenu(false); setShared(true); }} style={({ pressed }) => [tile, { opacity: pressed ? 0.6 : 1 }]}><Icon name="camera" size={19} color={c.ink} /><T size={12.5} weight="bold">shared</T></Pressable>
+          {group ? <Pressable onPress={() => { setMenu(false); setAdding(true); }} style={({ pressed }) => [tile, { opacity: pressed ? 0.8 : 1 }]}><Icon name="addfriend" size={19} color={c.ink} /><T size={12.5} weight="bold">add friends</T></Pressable> : null}
+          {group ? <Pressable onPress={() => { setMenu(false); setPlanning(true); }} style={({ pressed }) => [tile, { opacity: pressed ? 0.8 : 1 }]}><Icon name="cal" size={19} color={c.ink} /><T size={12.5} weight="bold">make a plan</T></Pressable> : null}
+          {group ? <Pressable onPress={async () => { try { const code = await api.groupInviteCode(t.id); const url = `https://${process.env.EXPO_PUBLIC_DOMAIN}/g/${code}`; if (Platform.OS === "web" && navigator.clipboard) { await navigator.clipboard.writeText(url); toast("invite link copied · anyone at your school can join with it"); } else await Share.share({ message: url }); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => [tile, { opacity: pressed ? 0.8 : 1 }]}><Icon name="link" size={19} color={c.ink} /><T size={12.5} weight="bold">invite link</T></Pressable> : null}
+          <Pressable onPress={async () => { const was = !!muted.data; qc.setQueryData(["thread", id, "muted"], !was); try { await api.setChatMuted(id, !was); toast(was ? "notifications on for this chat" : "muted · you won't be notified"); } catch (e) { qc.setQueryData(["thread", id, "muted"], was); toast(friendlyError(e)); } }} style={({ pressed }) => [tile, { opacity: pressed ? 0.8 : 1 }]}><Icon name="bell" size={19} color={c.ink} /><T size={12.5} weight="bold">{muted.data ? "muted" : "notifications"}</T></Pressable>
+          <Pressable onPress={() => { setMenu(false); setShared(true); }} style={({ pressed }) => [tile, { opacity: pressed ? 0.8 : 1 }]}><Icon name="camera" size={19} color={c.ink} /><T size={12.5} weight="bold">shared</T></Pressable>
         </Row>
         {/* your location in this chat: off until you turn it on; leaving the chat ends it */}
         {group ? (() => {
@@ -286,7 +286,7 @@ export default function Chat() {
         <T size={13} weight="black" color={c.muted2}>events shared here</T>
         <SharedEvents threadId={t.id} onOpen={() => setMenu(false)} />
         {group ? (
-          <Pressable onPress={() => { setMenu(false); router.push(`/org/new?from=${t.id}&name=${encodeURIComponent(t.name ?? "")}` as never); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.md, ...polished(c), opacity: pressed ? 0.85 : 1 })}>
+          <Pressable onPress={() => { setMenu(false); router.push(`/org/new?from=${t.id}&name=${encodeURIComponent(t.name ?? "")}` as never); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.md, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
             <Icon name="plus" size={18} color={c.ink} />
             <View style={{ flex: 1 }}><T size={14.5} weight="bold">add channels & a board</T><T size={12} color={c.muted2}>turn this chat into a group · everyone comes with it</T></View>
             <Icon name="chevron" size={14} color={c.muted} />

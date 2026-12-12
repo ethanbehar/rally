@@ -376,7 +376,7 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
             <View style={{ flex: 1, paddingTop: 3 }}><T size={15} weight="bold" asis color={ink}>{i.a}</T>{i.b ? <T size={13.5} asis color={sub}>{i.b}</T> : null}</View>
           </Row>
         ))}
-        {onJoin ? <Pressable accessibilityRole="button" onPress={onJoin} style={({ pressed }) => ({ height: 46, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: onColor ? CREAM : accent, opacity: pressed ? 0.88 : 1 })}><T size={15} weight="bold" color={onColor ? accent : CREAM}>join {orgName}</T></Pressable> : null}
+        {onJoin ? <Pressable accessibilityRole="button" onPress={onJoin} style={({ pressed }) => ({ height: 46, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: onColor ? CREAM : accent, opacity: pressed ? 0.8 : 1 })}><T size={15} weight="bold" color={onColor ? accent : CREAM}>join {orgName}</T></Pressable> : null}
       </View>
     );
     case "faq": return <View>{items.map((i, n) => (
@@ -425,7 +425,7 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
         {items.map((i, n) => {
           const src = pic(i.img);
           return (
-            <Pressable key={n} disabled={!i.uid} onPress={() => i.uid && router.push(`/u/${i.uid}` as never)} style={({ pressed }) => ({ width: "48%", gap: 4, opacity: pressed ? 0.85 : 1 })}>
+            <Pressable key={n} disabled={!i.uid} onPress={() => i.uid && router.push(`/u/${i.uid}` as never)} style={({ pressed }) => ({ width: "48%", gap: 4, opacity: pressed ? 0.8 : 1 })}>
               <View style={{ aspectRatio: 1, borderRadius: rad.lg, overflow: "hidden", ...pol(c, onColor ? tile : c.soft), alignItems: "center", justifyContent: "center" }}>
                 {src ? <Image source={{ uri: src }} style={{ width: "100%", height: "100%" }} contentFit="cover" /> : <Avatar name={i.a} size={72} />}
               </View>
@@ -502,7 +502,7 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {items.map((i, n) => (
           <Pressable key={n} accessibilityRole="link" accessibilityLabel={i.a} onPress={() => { const id = pageOfItem(i); if (id) onOpenPage?.(id); }}
-            style={({ pressed }) => ({ width: items.length === 1 ? "100%" : "48.6%", flexGrow: 1, borderRadius: rad.md, overflow: "hidden", backgroundColor: onColor ? tile : c.card, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+            style={({ pressed }) => ({ width: items.length === 1 ? "100%" : "48.6%", flexGrow: 1, borderRadius: rad.md, overflow: "hidden", backgroundColor: onColor ? tile : c.card, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
             {i.img ? <Image source={{ uri: media(i.img)! }} style={{ height: 110 }} contentFit="cover" /> : <View style={{ height: 6, backgroundColor: strong }} />}
             <View style={{ padding: 11, gap: 2 }}>
               <Row gap={6}><T size={15} weight="bold" asis lines={2} color={ink} style={{ flex: 1 }}>{i.a}</T><Icon name="chevron" size={11} color={sub} /></Row>
@@ -519,7 +519,7 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
           {i.b ? <View style={{ alignSelf: "flex-start", paddingHorizontal: 8, height: 22, borderRadius: 11, justifyContent: "center", backgroundColor: strong }}><T size={11.5} weight="black" color={onColor ? accent : CREAM} asis>{i.b}</T></View> : null}
           <T size={16} weight="bold" asis color={ink}>{i.a}</T>
           {i.c ? <T size={13} asis color={sub}>{i.c}</T> : null}
-          {i.url ? <Pressable accessibilityRole="link" onPress={() => tap(`sign up · ${i.a}`, i.url)} style={({ pressed }) => ({ alignSelf: "flex-start", marginTop: 4, height: 32, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center", backgroundColor: onColor ? CREAM : accent, opacity: pressed ? 0.85 : 1 })}><T size={13} weight="bold" color={onColor ? accent : CREAM}>sign up</T></Pressable> : null}
+          {i.url ? <Pressable accessibilityRole="link" onPress={() => tap(`sign up · ${i.a}`, i.url)} style={({ pressed }) => ({ alignSelf: "flex-start", marginTop: 4, height: 32, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center", backgroundColor: onColor ? CREAM : accent, opacity: pressed ? 0.8 : 1 })}><T size={13} weight="bold" color={onColor ? accent : CREAM}>sign up</T></Pressable> : null}
         </View>
       </View>
     ))}</View>;
@@ -555,7 +555,7 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
                 <T size={15} weight="black" color={strong}>{Math.round(pct * 100)}%</T>
               </Row>
               <View style={{ height: 10, borderRadius: 5, backgroundColor: onColor ? "rgba(255,253,246,0.2)" : c.soft, overflow: "hidden" }}><View style={{ height: 10, borderRadius: 5, width: `${Math.max(pct * 100, 2)}%`, backgroundColor: strong }} /></View>
-              {i.url ? <Pressable accessibilityRole="link" onPress={() => tap(`give · ${i.a}`, i.url)} style={({ pressed }) => ({ height: 44, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: strong, opacity: pressed ? 0.88 : 1 })}><T size={14.5} weight="bold" color={onColor ? accent : CREAM}>chip in</T></Pressable> : null}
+              {i.url ? <Pressable accessibilityRole="link" onPress={() => tap(`give · ${i.a}`, i.url)} style={({ pressed }) => ({ height: 44, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: strong, opacity: pressed ? 0.8 : 1 })}><T size={14.5} weight="bold" color={onColor ? accent : CREAM}>chip in</T></Pressable> : null}
             </View>
           );
         })}
@@ -590,7 +590,7 @@ function ApplyBlock({ orgId, canEdit, ink, sub, accent, onColor, onJoin }: { org
   const cy = q.data;
   const strong = onColor ? CREAM : accent;
   const btn = (label: string, go: () => void, soft?: boolean) => (
-    <Pressable accessibilityRole="button" onPress={go} style={({ pressed }) => ({ height: 48, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...pol(c, soft ? (onColor ? "rgba(255,253,246,0.16)" : c.soft) : strong), opacity: pressed ? 0.88 : 1 })}>
+    <Pressable accessibilityRole="button" onPress={go} style={({ pressed }) => ({ height: 48, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...pol(c, soft ? (onColor ? "rgba(255,253,246,0.16)" : c.soft) : strong), opacity: pressed ? 0.8 : 1 })}>
       <T size={15} weight="bold" color={soft ? ink : onColor ? accent : CREAM}>{label}</T>
     </Pressable>
   );
@@ -629,7 +629,7 @@ function PastEvents({ orgId, ink, sub }: { orgId: string; ink: string; sub: stri
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}>
       {list.map((a) => (
-        <Pressable key={a.event_id} accessibilityLabel={a.title} onPress={() => router.push(`/recap/${a.event_id}` as never)} style={({ pressed }) => ({ width: 150, gap: 6, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+        <Pressable key={a.event_id} accessibilityLabel={a.title} onPress={() => router.push(`/recap/${a.event_id}` as never)} style={({ pressed }) => ({ width: 150, gap: 6, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
           <View style={{ width: 150, height: 170, borderRadius: rad.md, overflow: "hidden", ...pol(c, c.soft)}}>
             <Image source={{ uri: media(a.photos[0])! }} style={{ flex: 1 }} contentFit="cover" />
             <View style={{ position: "absolute", right: 8, top: 8, paddingHorizontal: 7, height: 20, borderRadius: 10, justifyContent: "center", backgroundColor: "rgba(24,16,12,0.55)" }}><T size={11} weight="bold" color={CREAM}>{a.photos.length}</T></View>

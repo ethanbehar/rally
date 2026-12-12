@@ -30,7 +30,7 @@ function TopList({ rows }: { rows: { key: string; title: string; meta: string; g
   return (
     <View>
       {rows.map((r, i) => (
-        <Pressable key={r.key} disabled={!r.go} onPress={() => r.go && router.push(r.go as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 40, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, opacity: pressed ? 0.6 : 1 })}>
+        <Pressable key={r.key} disabled={!r.go} onPress={() => r.go && router.push(r.go as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 40, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, opacity: pressed ? 0.8 : 1 })}>
           <T size={12} weight="black" color={c.muted2} style={{ width: 16 }}>{i + 1}</T>
           <T size={13} weight="bold" asis lines={1} style={{ flex: 1 }}>{r.title}</T>
           <T size={12} color={c.muted2}>{r.meta}</T>
@@ -98,7 +98,7 @@ export function ContentPanel({ school, onTab }: { school?: string | null; onTab?
               {dropDays.length ? <Columns values={dropDays.map((x) => x.answers)} labels={[short(dropDays[0].day), short(dropDays[dropDays.length - 1].day)]} /> : <T size={12.5} color={c.muted2}>nothing yet</T>}
               <Sub>questions that get the most answers</Sub>
               <Bars rows={d.drops.top.map((x) => ({ label: x.body, value: Number(x.avg) }))} />
-              <Pressable onPress={() => (onTab ? onTab("drop") : router.push("/admin?tab=drop" as never))} style={({ pressed }) => ({ alignSelf: "flex-start", height: 30, justifyContent: "center", opacity: pressed ? 0.6 : 1 })}><T size={13} weight="bold" color={c.muted2}>edit the questions ›</T></Pressable>
+              <Pressable onPress={() => (onTab ? onTab("drop") : router.push("/admin?tab=drop" as never))} style={({ pressed }) => ({ alignSelf: "flex-start", height: 30, justifyContent: "center", opacity: pressed ? 0.8 : 1 })}><T size={13} weight="bold" color={c.muted2}>edit the questions ›</T></Pressable>
             </Panel>
 
             <Panel title="photo of the week" sub="entries and voters, week by week">
@@ -113,7 +113,7 @@ export function ContentPanel({ school, onTab }: { school?: string | null; onTab?
                   ))}
                 </View>
               ) : <T size={12.5} color={c.muted2}>nothing yet</T>}
-              <Pressable onPress={() => (onTab ? onTab("potw") : router.push("/admin?tab=potw" as never))} style={({ pressed }) => ({ alignSelf: "flex-start", height: 30, justifyContent: "center", opacity: pressed ? 0.6 : 1 })}><T size={13} weight="bold" color={c.muted2}>this week's photos ›</T></Pressable>
+              <Pressable onPress={() => (onTab ? onTab("potw") : router.push("/admin?tab=potw" as never))} style={({ pressed }) => ({ alignSelf: "flex-start", height: 30, justifyContent: "center", opacity: pressed ? 0.8 : 1 })}><T size={13} weight="bold" color={c.muted2}>this week's photos ›</T></Pressable>
             </Panel>
 
             <Panel title="events" sub={`what gets posted, and what people go to · ${range}`}>

@@ -51,7 +51,7 @@ export default function Drop() {
           ) : (
             <>
               <T size={13.5} color={c.butterInk}>send by friday. winner is the home banner.</T>
-              <Pressable onPress={() => setPhotoOpen(true)} style={({ pressed }) => ({ height: 50, borderRadius: rad.md, ...pol(c, st?.entered ? c.card : c.ink), flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, opacity: pressed ? 0.85 : 1 })}>
+              <Pressable onPress={() => setPhotoOpen(true)} style={({ pressed }) => ({ height: 50, borderRadius: rad.md, ...pol(c, st?.entered ? c.card : c.ink), flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, opacity: pressed ? 0.8 : 1 })}>
                 <Icon name="camera" size={17} color={st?.entered ? c.ink : c.bg} /><T size={15} weight="bold" color={st?.entered ? c.ink : c.bg}>{st?.entered ? "swap your photo" : "pick a photo"}</T>
               </Pressable>
             </>
@@ -139,7 +139,7 @@ export default function Drop() {
           </View>
         </View>
       ) : (
-        <Pressable onPress={() => setIdeaOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 8, padding: 12, borderRadius: rad.md, ...polished(c), opacity: pressed ? 0.85 : 1 })}>
+        <Pressable onPress={() => setIdeaOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 8, padding: 12, borderRadius: rad.md, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
           <Icon name="plus" size={14} color={c.ink} /><T size={14} weight="bold" style={{ flex: 1 }}>got a better question? suggest one</T>
         </Pressable>
       )}

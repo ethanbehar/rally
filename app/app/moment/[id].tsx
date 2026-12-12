@@ -55,7 +55,7 @@ export default function MomentPage() {
       {photos.isLoading ? <Loading /> : !all.length ? <Empty title="no photos yet" sub={m.open ? "yours can be the first" : undefined} /> : (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 2, borderRadius: rad.md, overflow: "hidden" }}>
           {all.map((p, i) => (
-            <Pressable key={p.id} accessibilityLabel={`Photo by ${p.name}`} onPress={() => setAt(i)} style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
+            <Pressable key={p.id} accessibilityLabel={`Photo by ${p.name}`} onPress={() => setAt(i)} style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}>
               <Image source={{ uri: publicUrl("media", p.image_path)! }} style={{ width: cell, height: cell, ...pol(c, c.soft)}} contentFit="cover" transition={120} recyclingKey={p.id} />
             </Pressable>
           ))}

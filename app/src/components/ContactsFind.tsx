@@ -44,7 +44,7 @@ export function ContactsFind() {
 
   return (
     <>
-      <Pressable onPress={() => setOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.lg, backgroundColor: pressed ? c.warm : c.card, ...polished(c) })}>
+      <Pressable onPress={() => setOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.card, ...polished(c) })}>
         <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", ...pol(c, c.soft)}}><Icon name="people" size={19} /></View>
         <View style={{ flex: 1 }}>
           <T size={15} weight="bold">find friends from your contacts</T>

@@ -68,7 +68,7 @@ export default function InterestPage() {
     ?? publicUrl("media", theEvents.find((e) => e.cover_path)?.cover_path) ?? publicUrl("media", (theOrgs.find((o: any) => o.page?.banner_path) as any)?.page?.banner_path);
   const back = () => (router.canGoBack() ? router.back() : router.replace("/social"));
   const joinBtn = (small?: boolean) => (
-    <Pressable accessibilityLabel={on ? "Take it off your interests" : "Add to your interests"} onPress={toggle} style={({ pressed }) => ({ height: small ? 32 : 40, paddingHorizontal: small ? 12 : 16, borderRadius: 20, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: on ? "rgba(255,253,246,0.25)" : fx.cream, borderWidth: on ? 1 : 0, borderColor: "rgba(255,253,246,0.6)", opacity: pressed ? 0.85 : 1 })}>
+    <Pressable accessibilityLabel={on ? "Take it off your interests" : "Add to your interests"} onPress={toggle} style={({ pressed }) => ({ height: small ? 32 : 40, paddingHorizontal: small ? 12 : 16, borderRadius: 20, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: on ? "rgba(255,253,246,0.25)" : fx.cream, borderWidth: on ? 1 : 0, borderColor: "rgba(255,253,246,0.6)", opacity: pressed ? 0.8 : 1 })}>
       <Icon name={on ? "check" : "plus"} size={13} color={on ? fx.cream : c.ink} stroke={2.6} />
       <T size={14} weight="black" color={on ? fx.cream : c.ink}>{on ? "into it" : "i'm into this"}</T>
     </Pressable>
@@ -127,7 +127,7 @@ export default function InterestPage() {
           {head("where it happens")}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingHorizontal: 16 }} style={{ marginHorizontal: -16 }}>
             {theEvents.map((e) => (
-              <Pressable key={e.id} onPress={() => router.push(`/event/${e.id}` as never)} style={({ pressed }) => ({ width: 168, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div, opacity: pressed ? 0.92 : 1 })}>
+              <Pressable key={e.id} onPress={() => router.push(`/event/${e.id}` as never)} style={({ pressed }) => ({ width: 168, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div, opacity: pressed ? 0.8 : 1 })}>
                 <View style={{ height: 100, backgroundColor: c.pink }}>
                   {e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><Icon name="cal" size={24} color={c.pinkInk} /></View>}
                   <Tag bg={"rgba(255,253,246,0.94)"} fg={c.roseInk} style={{ position: "absolute", left: 8, top: 8 }}>{when(e.starts_at)}</Tag>
@@ -136,7 +136,7 @@ export default function InterestPage() {
               </Pressable>
             ))}
             {theOrgs.map((o: any) => (
-              <Pressable key={o.id} onPress={() => router.push(`/org/${o.id}` as never)} style={({ pressed }) => ({ width: 168, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div, opacity: pressed ? 0.92 : 1 })}>
+              <Pressable key={o.id} onPress={() => router.push(`/org/${o.id}` as never)} style={({ pressed }) => ({ width: 168, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div, opacity: pressed ? 0.8 : 1 })}>
                 <View style={{ height: 100 }}><OrgBanner org={o} banner={o.page?.banner_path ?? null} /></View>
                 <View style={{ padding: 10, paddingTop: 0, marginTop: -18, gap: 4 }}>
                   <View style={{ alignSelf: "flex-start", borderRadius: 11, borderWidth: 2, borderColor: c.card }}><Avatar name={o.name} path={o.logo_path} id={o.id} size={34} square bg={o.color} /></View>
@@ -163,7 +163,7 @@ export default function InterestPage() {
             {/* a photo with it, like posting from home */}
             <Pressable accessibilityLabel="Add a photo" onPress={async () => { const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.8 }); if (!r.canceled) setPhoto(r.assets[0].uri); }} style={{ width: 34, height: 34, borderRadius: rad.sm, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={16} color={c.ink} /></Pressable>
             <View style={{ flex: 1 }} />
-            <Pressable disabled={(!draft.trim() && !photo) || busy} onPress={post} style={({ pressed }) => ({ height: 34, paddingHorizontal: 16, borderRadius: rad.md, justifyContent: "center", ...pol(c, draft.trim() || photo ? c.ink : c.soft), opacity: pressed ? 0.85 : 1 })}>
+            <Pressable disabled={(!draft.trim() && !photo) || busy} onPress={post} style={({ pressed }) => ({ height: 34, paddingHorizontal: 16, borderRadius: rad.md, justifyContent: "center", ...pol(c, draft.trim() || photo ? c.ink : c.soft), opacity: pressed ? 0.8 : 1 })}>
               <T size={13.5} weight="bold" color={draft.trim() || photo ? c.bg : c.muted2}>{busy ? "posting…" : "post"}</T>
             </Pressable>
           </Row>

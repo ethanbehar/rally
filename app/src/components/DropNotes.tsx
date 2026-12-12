@@ -19,7 +19,7 @@ export function DropNote({ f, i, hidden, mine, width = 148, photo, onHold, onLoc
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={hidden ? `${f.user.full_name} answered. answer to see theirs` : undefined} disabled={mine || (hidden && !onLocked)} onPress={() => (hidden ? onLocked?.() : router.push(`/u/${f.user_id}`))} delayLongPress={320} onLongPress={onHold}
       style={({ pressed }) => ({ width: width === "auto" ? undefined : width, minHeight: 88, padding: 11, gap: 7, borderRadius: rad.md, backgroundColor: bg,
-        borderWidth: mine ? 1.5 : 0, borderColor: c.ink, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+        borderWidth: mine ? 1.5 : 0, borderColor: c.ink, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
         <Avatar name={f.user.full_name} path={f.user.avatar_path} id={f.user.id} size={20} />
         <T size={12.5} weight="black" asis lines={1} style={{ flexShrink: 1 }}>{mine ? "you" : f.user.full_name.split(" ")[0]}</T>

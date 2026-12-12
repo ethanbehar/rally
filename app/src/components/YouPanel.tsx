@@ -111,7 +111,7 @@ export function YouPanel({ go }: { go: (to: string) => void }) {
               <Pressable onPress={() => go(`/u/${r.requester_id}`)}><Avatar name={r.requester?.full_name} path={r.requester?.avatar_path} id={r.requester?.id} size={40} /></Pressable>
               <View style={{ flex: 1 }}><T size={14.5} weight="semi" asis lines={1}>{r.requester?.full_name}</T><T size={12.5} color={c.muted2}>wants to be friends</T></View>
               <Pressable accessibilityLabel="Decline" onPress={() => answer(r.requester_id, false)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) })}><T size={13} weight="semi">not now</T></Pressable>
-              <Pressable accessibilityLabel="Accept" onPress={() => answer(r.requester_id, true)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 14, borderRadius: rad.sm, ...pol(c, c.ink), justifyContent: "center", opacity: pressed ? 0.85 : 1 })}><T size={13} weight="semi" color={c.bg}>accept</T></Pressable>
+              <Pressable accessibilityLabel="Accept" onPress={() => answer(r.requester_id, true)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 14, borderRadius: rad.sm, ...pol(c, c.ink), justifyContent: "center", opacity: pressed ? 0.8 : 1 })}><T size={13} weight="semi" color={c.bg}>accept</T></Pressable>
             </View>
           ))}
           {requests.length > 3 ? <Pressable onPress={() => go("/friends")} style={{ paddingVertical: 8, paddingHorizontal: 8 }}><T size={13.5} weight="semi" color={c.muted2}>{requests.length - 3} more friend {requests.length - 3 === 1 ? "request" : "requests"} ›</T></Pressable> : null}

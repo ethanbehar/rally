@@ -85,7 +85,7 @@ export function Chip({ label, on, onPress, tint, dashed, height = 34 }: { label:
   void tint;
   return (
     <Pressable accessibilityState={{ selected: !!on }} onPress={onPress}
-      style={({ pressed }) => ({ height, paddingHorizontal: 12, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, ...picked(c, !!on), opacity: pressed ? 0.85 : 1 })}>
+      style={({ pressed }) => ({ height, paddingHorizontal: 12, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, ...picked(c, !!on), opacity: pressed ? 0.8 : 1 })}>
       {dashed && !on ? <Icon name="plus" size={11} color={c.ink} stroke={2.6} /> : null}
       <T size={13} weight="semi" color={on ? c.bg : c.ink}>{label}</T>
     </Pressable>
@@ -146,7 +146,7 @@ export function Choice({ label, icon, on, onPress, dashed, grow }: { label: stri
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: !!on }} onPress={onPress}
       style={({ pressed }) => ({ height: 40, paddingHorizontal: 13, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, ...(grow ? { flexGrow: 1 } : null),
-        ...picked(c, !!on), opacity: pressed ? 0.85 : 1 })}>
+        ...picked(c, !!on), opacity: pressed ? 0.8 : 1 })}>
       {icon || dashed ? <Icon name={icon ?? "plus"} size={14} color={on ? c.bg : c.ink} /> : null}
       <T size={14} weight="bold" color={on ? c.bg : c.ink} asis>{label}</T>
     </Pressable>

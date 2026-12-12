@@ -48,7 +48,7 @@ export default function House() {
       </View>
       <Row><T size={13} weight="black" color={c.muted2} style={{ flex: 1 }}>{day ? `${month.toLocaleDateString("en", { month: "short" }).toLowerCase()} ${day}` : "this month"} · {shown.length}</T>{day ? <Pressable hitSlop={8} onPress={() => setDay(null)}><T size={13} weight="bold" color={c.muted2}>clear</T></Pressable> : null}</Row>
       {shown.map((e) => (
-        <Pressable key={e.id} onPress={() => router.push(`/event/${e.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.lg, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}>
+        <Pressable key={e.id} onPress={() => router.push(`/event/${e.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
           <View style={{ flex: 1 }}><T size={15} weight="black" asis lines={1}>{e.title}</T><T size={12.5} color={c.muted2} asis lines={1}>{when(e.starts_at)}{e.location_name ? " · " + e.location_name : ""}</T></View>
           <Pressable accessibilityLabel="Add to calendar" hitSlop={10} onPress={() => setCal(e)}><Icon name="cal" size={18} color={c.muted2} /></Pressable>
         </Pressable>

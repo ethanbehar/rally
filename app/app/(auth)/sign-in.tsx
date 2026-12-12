@@ -195,7 +195,7 @@ export default function SignIn() {
               {sentAt ? <OnItsWay sentAt={sentAt} now={now} /> : null}
               {fromLink && code.length === 6 ? <Button label="sign in" loading={busy} onPress={() => verify(code)} /> : null}
               <MailButton email={email} slim />
-              <Pressable accessibilityRole="button" accessibilityLabel={wait ? `Resend the code in ${wait} seconds` : "Resend the code"} disabled={!!wait || busy} onPress={resend} hitSlop={8} style={({ pressed }) => ({ alignSelf: "center", transform: [{ scale: pressed ? 0.96 : 1 }], flexDirection: "row", gap: 6, height: 32, alignItems: "center", opacity: pressed ? 0.6 : 1 })}>
+              <Pressable accessibilityRole="button" accessibilityLabel={wait ? `Resend the code in ${wait} seconds` : "Resend the code"} disabled={!!wait || busy} onPress={resend} hitSlop={8} style={({ pressed }) => ({ alignSelf: "center", transform: [{ scale: pressed ? 0.96 : 1 }], flexDirection: "row", gap: 6, height: 32, alignItems: "center", opacity: pressed ? 0.8 : 1 })}>
                 {justSent ? <Icon name="check" size={13} color={c.ink} stroke={2.8} /> : null}
                 <T size={13.5} weight="bold" color={justSent ? c.ink : wait ? c.muted : c.ink}>{justSent ? "new code on its way" : wait ? `didn't get it? resend in 0:${String(wait).padStart(2, "0")}` : "didn't get it? send a new code"}</T>
               </Pressable>

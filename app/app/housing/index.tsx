@@ -131,7 +131,7 @@ function PlaceRow({ p }: { p: api.HousingPlace }) {
   const photo = publicUrl("media", p.photo);
   return (
     <Pressable accessibilityRole="button" onPress={() => router.push(`/housing/place/${p.id}` as never)}
-      style={({ pressed }) => ({ borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div, opacity: pressed ? 0.92 : 1 })}>
+      style={({ pressed }) => ({ borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div, opacity: pressed ? 0.8 : 1 })}>
       <View style={{ height: 150, backgroundColor: c.sage }}>
         {photo ? <Image source={{ uri: photo }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} />
           : <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><Icon name="home" size={34} color={c.sageInk} /></View>}

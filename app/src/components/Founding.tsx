@@ -14,7 +14,7 @@ export function FoundingBadge() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Pressable accessibilityRole="button" accessibilityLabel="Founding member. See everyone who has it" hitSlop={6} onPress={() => setOpen(true)} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}><Founding /></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Founding member. See everyone who has it" hitSlop={6} onPress={() => setOpen(true)} style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}><Founding /></Pressable>
       <FoundingSheet open={open} onClose={() => setOpen(false)} />
     </>
   );

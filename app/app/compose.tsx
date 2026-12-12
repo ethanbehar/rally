@@ -130,7 +130,7 @@ export default function Compose() {
         {/* the post button: clear rose glass, lit from the top-left corner, with a thin bright rim */}
         <Pressable accessibilityRole="button" disabled={bar.busy || (!bar.ready && !bar.onBlocked)} onPress={bar.ready ? bar.onPost : bar.onBlocked}
           style={({ pressed }) => ({ flex: 1, height: 52, borderRadius: rad.lg, overflow: "hidden", alignItems: "center", justifyContent: "center", paddingHorizontal: 10, flexDirection: "row", gap: 8,
-            borderWidth: 1, borderColor: "rgba(255,255,255,0.38)", opacity: bar.ready ? 1 : 0.5, transform: [{ scale: pressed ? 0.98 : 1 }],
+            borderWidth: 1, borderColor: "rgba(255,255,255,0.38)", opacity: bar.ready ? 1 : 0.5, transform: [{ scale: pressed ? 0.96 : 1 }],
             shadowColor: kind === "plan" ? c.denim : c.rose, shadowOpacity: bar.ready ? 0.3 : 0, shadowRadius: 12, shadowOffset: { width: 0, height: 6 },
             ...(Platform.OS === "web" ? ({ backgroundImage: kind === "plan" ? "radial-gradient(120% 140% at 20% 0%, rgba(128,150,172,0.95), rgba(78,98,118,0.96) 60%)" : "radial-gradient(120% 140% at 20% 0%, rgba(222,156,163,0.92), rgba(186,104,114,0.94) 60%)" } as object) : { backgroundColor: kind === "plan" ? c.denim : c.rose }) })}>
           <Icon name="send" size={17} color="#FFF8EC" />
@@ -433,7 +433,7 @@ function TaskForm({ frame, report, restore }: FormProps) {
           <WhereField value={where} onChange={setWhere} hint="where · the building or area" dirLabel="+ room or exact spot (private)" dirHint="room 214, side door · only whoever takes it sees this" note="everyone sees the building. the room and the pin are only for whoever takes it" />
       )}
       {pinMoved && !remote ? (
-        <Pressable accessibilityRole="button" onPress={() => { setMapStart(pinAt ?? spotFor(where.place) ?? hereAt ?? CAMPUS_AT); setMapOpen(true); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, paddingHorizontal: 16, opacity: pressed ? 0.6 : 1 })}>
+        <Pressable accessibilityRole="button" onPress={() => { setMapStart(pinAt ?? spotFor(where.place) ?? hereAt ?? CAMPUS_AT); setMapOpen(true); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, paddingHorizontal: 16, opacity: pressed ? 0.8 : 1 })}>
           <Icon name="map" size={16} color={c.muted2} /><T size={14.5} style={{ flex: 1 }}>pin dropped · change it</T><Icon name="chevron" size={12} color={c.muted} />
         </Pressable>
       ) : null}
@@ -795,7 +795,7 @@ function EventForm({ frame, report, restore }: FormProps) {
         </View>
         {/* got a flyer? add a photo of it: we find the event, or post it for you */}
         <Pressable accessibilityRole="button" accessibilityLabel="Got a flyer? Add a photo of it" onPress={() => setTipOpen(true)}
-          style={({ pressed }) => ({ height: 52, paddingHorizontal: 14, borderRadius: rad.lg, flexDirection: "row", alignItems: "center", gap: 7, ...polished(c), opacity: pressed ? 0.85 : 1 })}>
+          style={({ pressed }) => ({ height: 52, paddingHorizontal: 14, borderRadius: rad.lg, flexDirection: "row", alignItems: "center", gap: 7, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
           <Icon name="camera" size={16} color={c.roseInk} /><T size={14} weight="bold" color={c.roseInk}>flyer</T>
         </Pressable>
       </View>
@@ -804,7 +804,7 @@ function EventForm({ frame, report, restore }: FormProps) {
           lead={
             // the photo comes first on an event: it's what people see in the feed and on the map
             <Pressable accessibilityRole="button" accessibilityLabel={cover ? "Change the cover photo" : "Add a cover photo"} onPress={pickMedia}
-              style={({ pressed }) => ({ width: 64, height: 64, borderRadius: rad.md, overflow: "hidden", alignItems: "center", justifyContent: "center", gap: 2, ...polished(c), opacity: pressed ? 0.85 : 1 })}>
+              style={({ pressed }) => ({ width: 64, height: 64, borderRadius: rad.md, overflow: "hidden", alignItems: "center", justifyContent: "center", gap: 2, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
               {cover ? <Image source={{ uri: cover }} style={{ width: 64, height: 64 }} contentFit="cover" /> : <><Icon name="camera" size={18} color={c.muted} /><T size={11} weight="bold" color={c.muted}>cover</T></>}
             </Pressable>
           } />
@@ -843,7 +843,7 @@ function EventForm({ frame, report, restore }: FormProps) {
         {/* more than one date in one post (a ski season, weekly meetings): the dates are right here, under "when" */}
         {series ? <SeriesDates title={title} first={when.at ?? null} firstOpt={firstOpt} setFirstOpt={setFirstOpt} dates={dates} setDates={setDates} onOff={() => { setSeries(false); setDates([]); }} /> : (
           <Pressable accessibilityRole="button" onPress={() => { setSeries(true); if (!dates.length) setDates([{ at: new Date((when.at ?? new Date()).getTime() + 7 * 86400e3), t: "" }]); }}
-            style={({ pressed }) => ({ marginHorizontal: 16, marginBottom: 12, paddingVertical: 10, paddingHorizontal: 12, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 10, ...polished(c), opacity: pressed ? 0.85 : 1 })}>
+            style={({ pressed }) => ({ marginHorizontal: 16, marginBottom: 12, paddingVertical: 10, paddingHorizontal: 12, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 10, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
             <Icon name="plus" size={15} color={c.roseInk} />
             <View style={{ flex: 1 }}>
               <T size={13.5} weight="bold" color={c.roseInk}>add more dates</T>
@@ -1317,7 +1317,7 @@ function PostForm({ frame, report, restore, setKind }: FormProps) {
               const on = x.key === type;
               return (
                 <Pressable key={x.key} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={x.label} onPress={() => { setType(x.key); setChosen(true); setPicking(false); }}
-                  style={({ pressed }) => ({ width: "32%", flexGrow: 1, height: 58, borderRadius: rad.md, alignItems: "center", justifyContent: "center", gap: 4, ...pk(c, on), opacity: pressed ? 0.85 : 1 })}>
+                  style={({ pressed }) => ({ width: "32%", flexGrow: 1, height: 58, borderRadius: rad.md, alignItems: "center", justifyContent: "center", gap: 4, ...pk(c, on), opacity: pressed ? 0.8 : 1 })}>
                   <Icon name={x.icon} size={17} color={on ? c.bg : c.muted} />
                   <T size={12.5} weight="semi" color={on ? c.bg : c.ink} asis>{x.label}</T>
                 </Pressable>
@@ -1368,7 +1368,7 @@ function PostForm({ frame, report, restore, setKind }: FormProps) {
                 const on = interest === n;
                 return (
                   <Pressable key={n ?? "all"} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => { setInterest(n); setWhereOpen(false); }}
-                    style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.md, ...polished(c), opacity: pressed ? 0.85 : 1 })}>
+                    style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.md, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
                     <View style={{ flex: 1 }}>
                       <T size={15} weight="bold" asis>{n ? n.toLowerCase() : `everyone at ${schoolName}`}</T>
                       <T size={12.5} color={c.muted2}>{n ? "in the feed, and on its interest page" : "the campus feed"}</T>

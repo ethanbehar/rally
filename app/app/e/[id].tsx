@@ -151,7 +151,7 @@ export default function PublicEvent() {
               <T size={15} weight="black" asis lines={1}>{session ? e.title : "say you're going"}</T>
               <T size={12.5} color={c.muted2} lines={1}>{session ? "save it, see who's going" : e.going_count ? `join ${e.going_count} others on rally` : "it takes a minute with your school email"}</T>
             </View>
-            <Pressable accessibilityRole="button" onPress={go} style={({ pressed }) => ({ height: 46, paddingHorizontal: 20, borderRadius: rad.lg, ...pol(c, pressed ? fx.inkDeep : c.ink), justifyContent: "center", transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+            <Pressable accessibilityRole="button" onPress={go} style={({ pressed }) => ({ height: 46, paddingHorizontal: 20, borderRadius: rad.lg, ...pol(c, pressed ? fx.inkDeep : c.ink), justifyContent: "center", transform: [{ scale: pressed ? 0.96 : 1 }] })}>
               <T size={15} weight="bold" color={c.bg}>{session ? "open in rally" : "get rally"}</T>
             </Pressable>
           </View>

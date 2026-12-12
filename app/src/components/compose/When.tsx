@@ -96,7 +96,7 @@ export function WhenField({ value, onChange, event, rough, suggest, note }: { va
           <View style={{ gap: 8 }}>
             <View style={{ flexDirection: "row", gap: 6 }}>
               <Pressable accessibilityRole="button" accessibilityLabel={at ? "Change the date and time" : "Pick a date and time"} accessibilityState={{ selected: !!at }} onPress={() => { tick(); pickAt(); }}
-                style={({ pressed }) => ({ flex: 3, height: 44, borderRadius: rad.md, ...pol(c, at ? tint?.bg ?? c.ink : pressed ? c.press : c.soft), flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: 8, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+                style={({ pressed }) => ({ flex: 3, height: 44, borderRadius: rad.md, ...pol(c, at ? tint?.bg ?? c.ink : pressed ? c.press : c.soft), flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: 8, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
                 <Icon name="cal" size={14} color={at ? tint?.ink ?? c.bg : c.ink} />
                 <T size={13.5} weight="semi" color={at ? tint?.ink ?? c.bg : c.ink} lines={1}>{at ? `${dayLabel(at)} · ${sub}` : "pick a date"}</T>
               </Pressable>

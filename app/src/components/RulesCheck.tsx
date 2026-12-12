@@ -78,7 +78,7 @@ export function RulesCheck() {
             <Pressable accessibilityRole="button" onPress={() => (all ? setAll(false) : close(false))} style={({ pressed }) => ({ flex: 1, height: 46, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
               <T size={15} weight="bold">{all ? "back" : "go back"}</T>
             </Pressable>
-            <Pressable accessibilityRole="button" onPress={() => close(true)} style={({ pressed }) => ({ flex: 1.3, height: 46, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...pol(c, c.ink), opacity: pressed ? 0.88 : 1 })}>
+            <Pressable accessibilityRole="button" onPress={() => close(true)} style={({ pressed }) => ({ flex: 1.3, height: 46, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...pol(c, c.ink), opacity: pressed ? 0.8 : 1 })}>
               <T size={15} weight="bold" color={c.bg}>got it, post it</T>
             </Pressable>
           </View>

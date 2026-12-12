@@ -196,7 +196,7 @@ export function TownPostHost() {
       <Sheet open={step === "pick"} onClose={() => setStep(null)} title="where'd you go?" sub="it goes on your passport">
         <Field value={find} onChangeText={setFind} placeholder="search places" autoCapitalize="words" />
         {hits.map((p, i) => (
-          <Pressable key={p.id} onPress={() => { setStep(null); setWent(p); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, opacity: pressed ? 0.6 : 1 })}>
+          <Pressable key={p.id} onPress={() => { setStep(null); setWent(p); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, opacity: pressed ? 0.8 : 1 })}>
             <View style={{ width: 44, height: 44, borderRadius: rad.sm, overflow: "hidden", backgroundColor: TOWN_FILL }}>{pic(p.image_path) ? <Image source={{ uri: pic(p.image_path)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View>
             <View style={{ flex: 1 }}><T size={15} weight="bold" asis lines={1}>{p.name}</T><T size={12.5} color={c.muted2} asis lines={1}>{[p.kind, p.area].filter(Boolean).join(" · ")}</T></View>
           </Pressable>
@@ -368,7 +368,7 @@ export function PassportStrip() {
   const pp = q.data;
   const stamps = (pp?.been ?? []).slice(0, 6);
   return (
-    <Pressable accessibilityLabel="Open your passport" onPress={() => router.push("/passport")} style={({ pressed }) => ({ marginHorizontal: 16, padding: 14, borderRadius: rad.xl, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div, gap: 10 })}>
+    <Pressable accessibilityLabel="Open your passport" onPress={() => router.push("/passport")} style={({ pressed }) => ({ marginHorizontal: 16, padding: 14, borderRadius: rad.xl, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div, gap: 10 })}>
       <Row gap={10}>
         <View style={{ flex: 1 }}>
           <T size={22} weight="display">your passport</T>

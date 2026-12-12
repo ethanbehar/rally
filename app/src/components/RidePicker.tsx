@@ -31,7 +31,7 @@ export function RidePicker() {
       <T size={12.5} color={c.muted2}>your picture rides in it on your profile and on leaderboards</T>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {RIDES.map((r) => { const on = p.ride === r; return (
-          <Pressable key={r} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={RIDE_LABEL[r]} onPress={() => pick(on ? null : r)} style={({ pressed }) => [tile(on), { opacity: pressed ? 0.7 : 1 }]}>
+          <Pressable key={r} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={RIDE_LABEL[r]} onPress={() => pick(on ? null : r)} style={({ pressed }) => [tile(on), { opacity: pressed ? 0.8 : 1 }]}>
             <PersonRide name={p.full_name} path={p.avatar_path} id={p.id} ride={r} size={40} />
             <T size={12} weight={on ? "black" : "bold"} color={on ? c.ink : c.muted2}>{RIDE_LABEL[r]}</T>
           </Pressable>

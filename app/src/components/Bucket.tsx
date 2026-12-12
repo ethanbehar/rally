@@ -31,7 +31,7 @@ export function GetSprints({ compact }: { compact?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Pressable accessibilityRole="button" accessibilityLabel="About Sprints, our to-do app" onPress={() => setOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: compact ? 10 : 12, borderRadius: rad.sm, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+      <Pressable accessibilityRole="button" accessibilityLabel="About Sprints, our to-do app" onPress={() => setOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: compact ? 10 : 12, borderRadius: rad.sm, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
         <Runner size={compact ? 15 : 18} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <T size={compact ? 13.5 : 14.5} weight="bold">we made the simplest to-do list</T>
@@ -57,7 +57,7 @@ function SprintsSheet({ open, onClose }: { open: boolean; onClose: () => void })
   return (
     <Sheet open={open} onClose={onClose} footer={
       <View style={{ marginHorizontal: 14, gap: 8 }}>
-        <Pressable accessibilityRole="link" onPress={() => { onClose(); openSprints(); }} style={({ pressed }) => ({ height: 50, borderRadius: rad.md, backgroundColor: GOLD, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+        <Pressable accessibilityRole="link" onPress={() => { onClose(); openSprints(); }} style={({ pressed }) => ({ height: 50, borderRadius: rad.md, backgroundColor: GOLD, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
           <T size={16} weight="bold" color={fx.white}>open sprints</T>
         </Pressable>
         <T size={12} color={c.muted2} center>{ios ? "then tap share, then add to home screen, so it opens in one tap" : "add it to your home screen so it opens in one tap"}</T>

@@ -74,7 +74,7 @@ export default function Board() {
             <T size={12.5} color={c.muted2} asis lines={1}>{o?.name ?? ""}</T>
           </Pressable>
           {officer ? (
-            <Pressable accessibilityRole="button" onPress={() => setStep(step ? null : "pick")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 36, paddingHorizontal: 13, borderRadius: rad.sm, ...polished(c), opacity: pressed ? 0.85 : 1 })}>
+            <Pressable accessibilityRole="button" onPress={() => setStep(step ? null : "pick")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 36, paddingHorizontal: 13, borderRadius: rad.sm, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
               <Icon name={step ? "close" : "plus"} size={14} color={c.ink} stroke={2.4} /><T size={13} weight="bold">{step ? "close" : "post"}</T>
             </Pressable>
           ) : null}
@@ -94,7 +94,7 @@ export default function Board() {
         <Sheet open={!!react} onClose={() => setReact(null)} title="react">
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, justifyContent: "center" }}>
             {EMOJI.map((e) => (
-              <Pressable key={e} accessibilityLabel={`React ${e}`} onPress={() => { const p = react!; setReact(null); void act(() => api.reactPost(p, e)); }} style={({ pressed }) => ({ width: 58, height: 58, borderRadius: 29, backgroundColor: c.card, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.88 : 1 }] })}>
+              <Pressable key={e} accessibilityLabel={`React ${e}`} onPress={() => { const p = react!; setReact(null); void act(() => api.reactPost(p, e)); }} style={({ pressed }) => ({ width: 58, height: 58, borderRadius: 29, backgroundColor: c.card, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.96 : 1 }] })}>
                 <Text maxFontSizeMultiplier={1.3} style={{ fontSize: 28 }}>{e}</Text>
               </Pressable>
             ))}
@@ -167,7 +167,7 @@ function PostCard({ p, myId, role, focus, onReact, act }: { p: api.BoardPost; my
             const picked = myVote === i;
             const show = myVote !== undefined;
             return (
-              <Pressable key={i} accessibilityRole="button" accessibilityLabel={`Vote for ${opt}`} onPress={() => act(() => api.votePostPoll(p.id, i))} style={({ pressed }) => ({ height: 46, borderRadius: rad.md, ...pol(c, c.soft), overflow: "hidden", justifyContent: "center", borderWidth: 1.5, borderColor: picked ? c.ink : "transparent", transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+              <Pressable key={i} accessibilityRole="button" accessibilityLabel={`Vote for ${opt}`} onPress={() => act(() => api.votePostPoll(p.id, i))} style={({ pressed }) => ({ height: 46, borderRadius: rad.md, ...pol(c, c.soft), overflow: "hidden", justifyContent: "center", borderWidth: 1.5, borderColor: picked ? c.ink : "transparent", transform: [{ scale: pressed ? 0.96 : 1 }] })}>
                 {show ? <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${votes.length ? (n / votes.length) * 100 : 0}%`, backgroundColor: picked ? c.pink : c.tan }} /> : null}
                 <Row style={{ paddingHorizontal: 14 }}><T size={15} weight="bold" asis style={{ flex: 1 }}>{opt}</T>{show ? <T size={13.5} weight="black" color={c.muted2}>{n}</T> : null}</Row>
               </Pressable>
@@ -179,11 +179,11 @@ function PostCard({ p, myId, role, focus, onReact, act }: { p: api.BoardPost; my
       {/* reactions, Discord-style: one pill per emoji, yours outlined, and a dashed + to add one */}
       <Row gap={6} style={{ flexWrap: "wrap" }}>
         {[...counts.entries()].map(([e, x]) => (
-          <Pressable key={e} onPress={() => act(() => api.reactPost(p.id, e))} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 12, borderRadius: rad.md, borderWidth: 1.5, borderColor: x.mine ? c.rose : c.line, backgroundColor: x.mine ? c.pinkTint : c.card, transform: [{ scale: pressed ? 0.92 : 1 }] })}>
+          <Pressable key={e} onPress={() => act(() => api.reactPost(p.id, e))} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 12, borderRadius: rad.md, borderWidth: 1.5, borderColor: x.mine ? c.rose : c.line, backgroundColor: x.mine ? c.pinkTint : c.card, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
             <Text maxFontSizeMultiplier={1.3} style={{ fontSize: 16 }}>{e}</Text><T size={13.5} weight="black">{x.n}</T>
           </Pressable>
         ))}
-        <Pressable accessibilityLabel="Add a reaction" onPress={onReact} style={({ pressed }) => ({ width: 40, height: 34, borderRadius: rad.md, ...polished(c), alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.9 : 1 }] })}><Icon name="plus" size={14} color={c.muted2} /></Pressable>
+        <Pressable accessibilityLabel="Add a reaction" onPress={onReact} style={({ pressed }) => ({ width: 40, height: 34, borderRadius: rad.md, ...polished(c), alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.96 : 1 }] })}><Icon name="plus" size={14} color={c.muted2} /></Pressable>
         <View style={{ flex: 1 }} />
         <Pressable accessibilityLabel="Comments" onPress={() => router.push(`/post/${p.id}`)} hitSlop={6} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 34, paddingHorizontal: 10, borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent" })}><Icon name="chat" size={15} color={c.muted2} /><T size={13} weight="bold" color={c.muted2}>reply</T></Pressable>
       </Row>
@@ -211,7 +211,7 @@ function Composer({ orgId, step, setStep, done }: { orgId: string; step: "pick" 
   const go = async (fn: () => Promise<unknown>, ok: string) => { setBusy(true); try { await fn(); toast(ok); done(); } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); } };
   if (step === "pick") {
     const row = (k: string, icon: IconName, tint: "pink" | "tan" | "butter" | "blue", t: string, sub: string, onPress: () => void) => (
-      <Pressable key={k} onPress={onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, padding: 14, borderRadius: rad.lg, ...pol(c, pressed ? c.line : c.soft), transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+      <Pressable key={k} onPress={onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, padding: 14, borderRadius: rad.lg, ...pol(c, pressed ? c.line : c.soft), transform: [{ scale: pressed ? 0.96 : 1 }] })}>
         <View style={{ width: 42, height: 42, borderRadius: rad.md, backgroundColor: c[tint], alignItems: "center", justifyContent: "center", shadowColor: fx.shadow, shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 2 } }}><Icon name={icon} size={18} color={c.ink} /></View>
         <View style={{ flex: 1 }}><T size={16} weight="black">{t}</T><T size={13.5} color={c.muted2}>{sub}</T></View>
       </Pressable>
@@ -270,7 +270,7 @@ function Composer({ orgId, step, setStep, done }: { orgId: string; step: "pick" 
         </Row>
       </View>
     ) : (
-      <Pressable onPress={() => setPoll(["", ""])} style={({ pressed }) => ({ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 8, height: 40, paddingHorizontal: 14, borderRadius: rad.md, ...polished(c), opacity: pressed ? 0.85 : 1 })}>
+      <Pressable onPress={() => setPoll(["", ""])} style={({ pressed }) => ({ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 8, height: 40, paddingHorizontal: 14, borderRadius: rad.md, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
         <Icon name="poll" size={15} color={c.tanInk} /><T size={14} weight="bold" color={c.tanInk}>add a poll</T>
       </Pressable>
     )}

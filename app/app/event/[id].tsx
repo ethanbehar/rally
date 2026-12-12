@@ -226,7 +226,7 @@ export default function EventScreen() {
           // the price, and paying the way the club takes it (student account, venmo, or cash at the door)
           <Row gap={10} style={{ marginTop: 2 }}>
             <T size={14.5} weight="bold" color={c.money} style={{ flex: 1 }}>${((e.ticket_cents ?? 0) / 100).toFixed((e.ticket_cents ?? 0) % 100 ? 2 : 0)} · tickets{tix.data?.charge ? ` · ${api.payStatusLabel(tix.data.charge.method, tix.data.charge.status, tix.data.acct_label ?? undefined)}` : ""}</T>
-            {e.org_id && tix.data?.methods.length ? <Pressable accessibilityRole="button" onPress={() => setPayOpen(true)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 14, borderRadius: rad.sm, justifyContent: "center", ...pol(c, tix.data?.charge ? c.soft : c.ink), opacity: pressed ? 0.85 : 1 })}><T size={13.5} weight="bold" color={tix.data?.charge ? c.ink : c.bg}>{tix.data?.charge ? "details" : "pay"}</T></Pressable> : null}
+            {e.org_id && tix.data?.methods.length ? <Pressable accessibilityRole="button" onPress={() => setPayOpen(true)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 14, borderRadius: rad.sm, justifyContent: "center", ...pol(c, tix.data?.charge ? c.soft : c.ink), opacity: pressed ? 0.8 : 1 })}><T size={13.5} weight="bold" color={tix.data?.charge ? c.ink : c.bg}>{tix.data?.charge ? "details" : "pay"}</T></Pressable> : null}
           </Row>
         ) : null}
         {e.ticket_link ? <T size={13.5} weight="bold" onPress={() => Linking.openURL(e.ticket_link!)} style={{ textDecorationLine: "underline" }}>get tickets</T> : null}
@@ -249,7 +249,7 @@ export default function EventScreen() {
           <Avatar name={sharer.data.first} path={sharer.data.avatar_path} id={sharer.data.id} size={32} />
           <T size={14} weight="bold" asis style={{ flex: 1 }}>{sharer.data.first} shared this with you</T>
           <Pressable accessibilityRole="button" onPress={async () => { try { const t = await api.startDm(sharer.data!.id); router.push(`/chat/${t}` as never); } catch (er) { toast(friendlyError(er)); } }}
-            style={({ pressed }) => ({ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, ...polished(c), opacity: pressed ? 0.85 : 1 })}>
+            style={({ pressed }) => ({ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
             <Icon name="send" size={13} color={c.ink} /><T size={13} weight="bold" asis>message {sharer.data.first}</T>
           </Pressable>
         </Row>
@@ -297,8 +297,8 @@ export default function EventScreen() {
         <View style={{ padding: 14, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 10 }}>
           <T size={15} weight="black">still going?</T>
           <Row gap={8}>
-            <Pressable accessibilityRole="button" onPress={async () => { try { await api.rsvp(e.id, "not_going"); people.refetch(); toast("got it · we'll let them know"); } catch (er) { toast(friendlyError(er)); } }} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: rad.sm, ...polished(c), opacity: pressed ? 0.85 : 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, transform: [{ scale: pressed ? 0.95 : 1 }] })}><Icon name="close" size={11} color={c.ink} stroke={2.6} /><T size={14} weight="bold">can't make it</T></Pressable>
-            <Pressable accessibilityRole="button" onPress={() => set("going")} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: rad.sm, backgroundColor: c.grey3, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, transform: [{ scale: pressed ? 0.95 : 1 }] })}><Icon name="check" size={14} color={c.ink} stroke={2.6} /><T size={14} weight="bold">still going</T></Pressable>
+            <Pressable accessibilityRole="button" onPress={async () => { try { await api.rsvp(e.id, "not_going"); people.refetch(); toast("got it · we'll let them know"); } catch (er) { toast(friendlyError(er)); } }} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: rad.sm, ...polished(c), opacity: pressed ? 0.8 : 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, transform: [{ scale: pressed ? 0.96 : 1 }] })}><Icon name="close" size={11} color={c.ink} stroke={2.6} /><T size={14} weight="bold">can't make it</T></Pressable>
+            <Pressable accessibilityRole="button" onPress={() => set("going")} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: rad.sm, backgroundColor: c.grey3, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, transform: [{ scale: pressed ? 0.96 : 1 }] })}><Icon name="check" size={14} color={c.ink} stroke={2.6} /><T size={14} weight="bold">still going</T></Pressable>
           </Row>
         </View>
       ) : mine === "going" ? (
@@ -321,11 +321,11 @@ export default function EventScreen() {
         )
       ) : (
       <Row gap={8}>
-        <Pressable accessibilityRole="button" onPress={() => set(mine ? null : "saved")} style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, ...polished(c), opacity: pressed ? 0.9 : 1 })}>
+        <Pressable accessibilityRole="button" onPress={() => set(mine ? null : "saved")} style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
           {/* saved shows as a filled bookmark, not a colour: the dark button beside it is "i'm going" */}
           <Icon name="save" size={15} color={c.ink} solid={!!mine} /><T size={14} weight="bold">{mine ? "saved" : "save"}</T>
         </Pressable>
-        <Pressable accessibilityRole="button" onPress={() => set("going")} style={({ pressed }) => ({ flex: 1.45, height: 44, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, ...pol(c, c.ink), opacity: pressed ? 0.9 : 1 })}>
+        <Pressable accessibilityRole="button" onPress={() => set("going")} style={({ pressed }) => ({ flex: 1.45, height: 44, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, ...pol(c, c.ink), opacity: pressed ? 0.8 : 1 })}>
           <Icon name="check" size={15} color={c.bg} stroke={2.4} /><T size={14} weight="bold" color={c.bg}>i'm going</T>
         </Pressable>
       </Row>

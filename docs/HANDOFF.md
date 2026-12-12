@@ -740,3 +740,9 @@ built-in drawn scenes; RPI's traditions written up.
 - **Tab bar:** one round button morphs (+ ↔ search) and shrinks away on tabs without one. Campus icon: `nearby`.
 - **Home header:** `softPane` (frost.ts) for the plan and swap buttons; the for you / my orgs switch is `round flat`.
 - **Map:** markers have no outline; a cream ring only when focused (tasks, events, friends alike).
+- **Press feel (one rule):** pressed buttons fade to 0.8, pressed shrink is 0.96, pressed rows use `c.press`
+  (was `c.warm` in ~21 places, which equals the page colour, so those showed nothing). Feed cards: every inner piece
+  (author, buttons, photo links) opens the card's menu on press-and-hold (`CardHold` context + `onLongPress={onMenu}`).
+- **"get updates" → "follow"** everywhere (it puts their events and news in your feed; no notifications). The board
+  hold menu says "show it in my feed" / "stop showing it in my feed".
+- **Tasks:** paid and favour tasks are both denim on the map; the $ or handshake tells them apart.

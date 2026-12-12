@@ -148,7 +148,7 @@ export default function ProfileScreen() {
               {ints.map((x) => {
                 const both = !isMe && shared.includes(x);
                 return (
-                  <Pressable key={x} onPress={() => router.push(`/interest/${encodeURIComponent(x)}` as never)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center", ...pol(c, both ? c.pink : c.soft), opacity: pressed ? 0.75 : 1 })}>
+                  <Pressable key={x} onPress={() => router.push(`/interest/${encodeURIComponent(x)}` as never)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center", ...pol(c, both ? c.pink : c.soft), opacity: pressed ? 0.8 : 1 })}>
                     <T size={13} weight="bold" color={both ? c.pinkInk : c.ink}>{x}</T>
                   </Pressable>
                 );
@@ -262,7 +262,7 @@ export default function ProfileScreen() {
         <View style={{ gap: 10 }}>
           <T size={17} weight="display">positions</T>
           {pos.map((o) => (
-            <Pressable key={o.org_id} onPress={() => router.push(`/org/${o.org_id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.warm : c.card })}>
+            <Pressable key={o.org_id} onPress={() => router.push(`/org/${o.org_id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.press : c.card })}>
               <Avatar name={o.name} path={o.logo_path} id={o.org_id} size={42} square bg={o.color} />
               <View style={{ flex: 1, minWidth: 0 }}><T size={15.5} weight="bold" asis lines={1}>{o.title.replace(/^owner$/, "president")}</T><T size={13} weight="bold" color={c.roseInk} asis lines={1}>{o.name}</T></View>
               <Icon name="chevron" size={13} color={c.muted} />

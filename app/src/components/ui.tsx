@@ -534,7 +534,7 @@ export function Button({ label, onPress, kind = "ink", icon, loading, disabled, 
         // the second-choice button is polished glass, like the buttons on an event card's photo, not a flat beige block
         // soft and outline are both the polished pane now (one light button style across the app, Dec 11)
         ...((kind === "soft" || kind === "outline") && !disabled ? polished(c) : kind === "ink" && !disabled ? polishedInk(c) : kind === "denim" && !disabled ? polishedTone(c, c.denim) : null),
-        flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, opacity: pressed ? 0.9 : 1,
+        flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, opacity: pressed ? 0.8 : 1,
         transform: [{ scale: pressed ? (small ? 0.95 : 0.98) : 1 }],
       }, style]}
     >
@@ -558,7 +558,7 @@ export function CloseX({ onPress, label = "Close", size = 36 }: { onPress?: () =
 export function IconButton({ name, onPress, label, size = 20, bg, square }: { name: IconName; onPress?: () => void; label: string; size?: number; bg?: string; square?: boolean }) {
   const c = useColors();
   return (
-    <Pressable accessibilityLabel={label} onPress={onPress ? () => { if (!web) tap(); onPress(); } : undefined} hitSlop={6} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: square ? 12 : 20, alignItems: "center", justifyContent: "center", backgroundColor: pressed && !bg ? c.press : bg ?? "transparent", opacity: pressed ? 0.94 : 1 })}>
+    <Pressable accessibilityLabel={label} onPress={onPress ? () => { if (!web) tap(); onPress(); } : undefined} hitSlop={6} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: square ? 12 : 20, alignItems: "center", justifyContent: "center", backgroundColor: pressed && !bg ? c.press : bg ?? "transparent", opacity: pressed ? 0.8 : 1 })}>
       <Icon name={name} size={size} color={c.ink} />
     </Pressable>
   );
@@ -633,7 +633,7 @@ export function PillSwitch<K extends string>({ options, value, onChange, tone, h
 function SegTab({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   const c = useColors();
   return (
-    <Pressable accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={onPress} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }} style={({ pressed }) => ({ height: 38, justifyContent: "center", paddingHorizontal: 2, opacity: pressed ? 0.7 : 1 })}>
+    <Pressable accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={onPress} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }} style={({ pressed }) => ({ height: 38, justifyContent: "center", paddingHorizontal: 2, opacity: pressed ? 0.8 : 1 })}>
       <T size={14} weight={on ? "black" : "bold"} color={on ? c.ink : c.muted2}>{label}</T>
     </Pressable>
   );

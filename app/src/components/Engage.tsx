@@ -28,7 +28,7 @@ export function Upvote({ postId }: { postId: string }) {
   const c = useColors();
   const v = useFlip(["postVotes", postId], () => api.postVotes(postId), (on) => api.votePost(postId, on));
   return (
-    <Pressable accessibilityLabel={v.count ? `Upvote, ${v.count}` : "Upvote"} accessibilityState={{ selected: v.mine }} hitSlop={8} onPress={v.flip} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 13, borderRadius: rad.sm, borderWidth: 1, borderColor: v.mine ? c.pink : c.line, backgroundColor: v.mine ? c.pink : pressed ? c.press : "transparent", transform: [{ scale: pressed ? 0.93 : 1 }] })}>
+    <Pressable accessibilityLabel={v.count ? `Upvote, ${v.count}` : "Upvote"} accessibilityState={{ selected: v.mine }} hitSlop={8} onPress={v.flip} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 13, borderRadius: rad.sm, borderWidth: 1, borderColor: v.mine ? c.pink : c.line, backgroundColor: v.mine ? c.pink : pressed ? c.press : "transparent", transform: [{ scale: pressed ? 0.96 : 1 }] })}>
       <View style={{ transform: [{ rotate: "-90deg" }] }}><Icon name="chevron" size={13} color={v.mine ? c.pinkInk : c.ink} stroke={2.8} /></View>
       <T size={13.5} weight="black" color={v.mine ? c.pinkInk : c.ink}>{v.count ? shortCount(v.count) : "upvote"}</T>
     </Pressable>
@@ -41,7 +41,7 @@ export function FollowButton({ kind, id }: { kind: "org" | "provider"; id: strin
   return (
     <Pressable accessibilityLabel={kind === "org" ? (v.mine ? "Getting updates" : "Get updates") : v.mine ? "Following" : "Follow"} accessibilityState={{ selected: v.mine }} onPress={v.flip} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, height: 40, paddingHorizontal: 16, borderRadius: rad.md, ...pol(c, kind === "org" ? c.soft : v.mine ? c.soft : c.ink), borderWidth: 1, borderColor: kind === "org" ? (v.mine ? c.line : c.soft) : v.mine ? c.line : c.ink, opacity: pressed ? 0.8 : 1 })}>
       {kind === "org" ? <Icon name={v.mine ? "check" : "bell"} size={14} color={c.ink} stroke={v.mine ? 2.6 : undefined} /> : v.mine ? <Icon name="check" size={14} color={c.ink} stroke={2.6} /> : null}
-      <T size={14} weight="bold" color={kind === "org" || v.mine ? c.ink : c.bg}>{kind === "org" ? (v.mine ? "getting updates" : "get updates") : v.mine ? "following" : "follow"}{kind !== "org" && v.count > 1 ? ` · ${v.count}` : ""}</T>
+      <T size={14} weight="bold" color={kind === "org" || v.mine ? c.ink : c.bg}>{kind === "org" ? (v.mine ? "following" : "follow") : v.mine ? "following" : "follow"}{kind !== "org" && v.count > 1 ? ` · ${v.count}` : ""}</T>
     </Pressable>
   );
 }

@@ -105,7 +105,7 @@ export default function Recap() {
         // the rest in a tight grid like a camera roll (the first is the big one up top)
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 3, borderRadius: rad.lg, overflow: "hidden" }}>
           {photos.slice(1).map((p, j) => { const i = j + 1; return (
-            <Pressable key={p.path + i} accessibilityLabel={`Photo ${i + 1}`} onPress={() => setAt(i)} style={({ pressed }) => ({ width: sq, height: sq, ...pol(c, c.soft), opacity: pressed ? 0.85 : 1 })}>
+            <Pressable key={p.path + i} accessibilityLabel={`Photo ${i + 1}`} onPress={() => setAt(i)} style={({ pressed }) => ({ width: sq, height: sq, ...pol(c, c.soft), opacity: pressed ? 0.8 : 1 })}>
               <Image source={{ uri: publicUrl("media", p.path)! }} style={{ flex: 1 }} contentFit="cover" transition={150} />
             </Pressable>
           ); })}

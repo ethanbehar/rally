@@ -70,12 +70,12 @@ export function MailButton({ email, slim }: { email: string; slim?: boolean }) {
   // slim: one pill split in two. the wide part opens your mail app; the small arrow picks a different one
   if (slim) return (
     <View style={{ flexDirection: "row", height: 46, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.ink, backgroundColor: c.soft, overflow: "hidden" }}>
-      <Pressable accessibilityRole="button" onPress={() => open(main)} style={({ pressed }) => ({ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: pressed ? c.line : "transparent" })}>
+      <Pressable accessibilityRole="button" onPress={() => open(main)} style={({ pressed }) => ({ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: pressed ? c.press : "transparent" })}>
         <T size={14.5} weight="bold">open {NAME[main]}</T>
         <Icon name="external" size={14} color={c.ink} stroke={2.2} />
       </Pressable>
       <View style={{ width: 1, backgroundColor: c.ink, opacity: 0.25, marginVertical: 9 }} />
-      <Pressable accessibilityRole="button" accessibilityLabel="Use another mail app" onPress={() => setPick(true)} style={({ pressed }) => ({ width: 42, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.line : "transparent" })}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Use another mail app" onPress={() => setPick(true)} style={({ pressed }) => ({ width: 42, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}>
         <View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={13} color={c.ink} stroke={2.6} /></View>
       </Pressable>
       <Sheet open={pick} onClose={() => setPick(false)} title="where's your school mail?" sub="we'll remember it for next time">
@@ -86,7 +86,7 @@ export function MailButton({ email, slim }: { email: string; slim?: boolean }) {
   return (
     <View style={{ gap: 8 }}>
       {/* a way out to your mail, not the next step: outlined in brown on a light fill, so solid brown stays "continue" */}
-      <Pressable accessibilityRole="button" onPress={() => open(main)} style={({ pressed }) => ({ height: 52, borderRadius: rad.md, ...polished(c), opacity: pressed ? 0.85 : 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 })}>
+      <Pressable accessibilityRole="button" onPress={() => open(main)} style={({ pressed }) => ({ height: 52, borderRadius: rad.md, ...polished(c), opacity: pressed ? 0.8 : 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 })}>
         <T size={16} weight="bold">open {NAME[main]}</T>
         <Icon name="external" size={15} color={c.ink} stroke={2.2} />
       </Pressable>

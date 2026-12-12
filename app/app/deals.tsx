@@ -105,7 +105,7 @@ export default function Deals() {
           ) : null}
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginHorizontal: -4 }}>
             {list.map((d) => (
-              <Pressable key={d.id} onPress={() => setSel(d)} style={({ pressed }) => ({ width: (Math.min(width, 520) - 24 - 8) / 2, minHeight: 132, padding: 12, paddingTop: d.image_path ? 104 : 12, gap: 14, overflow: "hidden", justifyContent: "space-between", borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.warm : c.card })}>
+              <Pressable key={d.id} onPress={() => setSel(d)} style={({ pressed }) => ({ width: (Math.min(width, 520) - 24 - 8) / 2, minHeight: 132, padding: 12, paddingTop: d.image_path ? 104 : 12, gap: 14, overflow: "hidden", justifyContent: "space-between", borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.press : c.card })}>
                 {publicUrl("media", d.image_path) ? <Image source={{ uri: publicUrl("media", d.image_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, height: 92 }} contentFit="cover" transition={200} /> : null}
                 <Row style={{ justifyContent: "space-between" }}>
                   <View style={{ paddingVertical: 3, paddingHorizontal: 9, borderRadius: rad.sm, ...pol(c, c.soft)}}><T size={11} weight="black">{d.category ?? "food"}</T></View>

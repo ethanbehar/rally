@@ -146,7 +146,7 @@ export default function OrgTools() {
         <>
           <T size={14} color={c.muted2}>channels are the rooms in your org's chat. everyone in the org is in each one unless it's officers only.</T>
           {(chans.data ?? []).map((ch) => (
-            <Pressable key={ch.id} onPress={() => { setChNew(ch.name ?? ""); setChPick(ch); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 14, borderRadius: rad.lg, backgroundColor: pressed ? c.warm : c.card, borderWidth: 1, borderColor: c.div })}>
+            <Pressable key={ch.id} onPress={() => { setChNew(ch.name ?? ""); setChPick(ch); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 14, borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
               <T size={15.5} weight="black" asis style={{ flex: 1 }}># {ch.name}</T>
               {ch.officers_only ? <T size={12} weight="bold" color={c.roseInk}>officers only</T> : null}
               <Icon name="edit" size={15} color={c.muted} />
