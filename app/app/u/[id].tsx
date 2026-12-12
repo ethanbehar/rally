@@ -1,3 +1,4 @@
+import { interestIcon } from "@/lib/interestIcons";
 import { useOrgOrder } from "@/components/Rail";
 import { pol, polished, polishedTone } from "@/lib/frost";
 // Someone's profile, as the prototype's preview: banner and photo, what they're about, then what you share with
@@ -144,25 +145,32 @@ export default function ProfileScreen() {
             <Song url={u.album_url} />
           </View>
         ) : null}
-        <ProgramLines userId={u.id} schoolName={school.data?.name} />
+        <ProgramLines userId={u.id} schoolName={school.data?.name} shortName={school.data?.short_name} />
         {spotted.data ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="eye" size={13} color={c.muted2} /><T size={13.5} color={c.muted2}>spotted {spotted.data} {spotted.data === 1 ? "event" : "events"} for campus</T></View> : null}
         {/* class and major are a line of text under the bio; the one row of pills below is what they're into (Dec 11) */}
-        {pills.length ? <T size={14} weight="bold" color={c.muted2} asis>{pills.join(" · ")}</T> : null}
+        {u.major ? <T size={14} weight="bold" color={c.muted2} asis lines={1}>{u.major}</T> : null}
         <ChallengeBadges userId={u.id} />
         {/* what they're into. ones you share come first and say so; each opens that interest's page */}
-        {ints.length || u.instagram || (u as any).linkedin ? (
+        {ints.length || u.class_year || u.instagram || (u as any).linkedin ? (
           <View style={{ gap: 6, marginTop: 2 }}>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-              <IgChip handle={u.instagram} height={30} />
-              <LinkedInChip slug={(u as any).linkedin} height={30} />
+              {/* their year first (a cap, tap for your class space if it's yours), a thin line, then what they're into */}
+              {u.class_year ? (
+                <Pressable accessibilityLabel={`Class of ${u.class_year}`} disabled={me.data?.class_year !== u.class_year} onPress={() => router.push("/class" as never)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
+                  <Icon name="cap" size={13} color={c.ink} /><T size={13} weight="bold">{(u as any).role === "alum" ? "alum " : ""}'{String(u.class_year).slice(2)}</T>
+                </Pressable>
+              ) : null}
+              {u.class_year && ints.length ? <View style={{ width: 1.5, height: 18, alignSelf: "center", borderRadius: 1, backgroundColor: c.grey1, marginHorizontal: 2 }} /> : null}
               {ints.map((x) => {
                 const both = !isMe && shared.includes(x);
                 return (
-                  <Pressable key={x} onPress={() => router.push(`/interest/${encodeURIComponent(x)}` as never)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center", ...(both ? polishedTone(c, c.oxblood) : polished(c)), opacity: pressed ? 0.8 : 1 })}>
-                    <T size={13} weight="bold" color={both ? fx.cream : c.ink}>{x}</T>
+                  <Pressable key={x} onPress={() => router.push(`/interest/${encodeURIComponent(x)}` as never)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", ...(both ? polishedTone(c, c.oxblood) : polished(c)), opacity: pressed ? 0.8 : 1 })}>
+                    <Row gap={5}><Icon name={interestIcon(x)} size={13} color={both ? fx.cream : c.ink} /><T size={13} weight="bold" color={both ? fx.cream : c.ink}>{x}</T></Row>
                   </Pressable>
                 );
               })}
+              <IgChip handle={u.instagram} height={30} />
+              <LinkedInChip slug={(u as any).linkedin} height={30} />
             </View>
           </View>
         ) : null}

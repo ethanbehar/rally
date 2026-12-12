@@ -1,5 +1,6 @@
 import * as Clipboard from "expo-clipboard";
-import { polished, pol } from "@/lib/frost";
+import { polished, pol, cardFill, polishedInk } from "@/lib/frost";
+import { Tag } from "@/components/Tag";
 import { ShareSheet } from "./ShareSheet";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
@@ -138,44 +139,44 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
   );
   return (
     <View>
-      {/* the banner runs to the column's edges; the logo sits over its bottom edge */}
+      {/* the banner carries the org: its logo, name, who's in it and your role sit on the picture, over a soft shade
+          (Dec 11), so the column starts with the org rather than a strip of photo above plain text */}
       <Pressable accessibilityLabel={`About ${o.name}`} onPress={() => setAbout(true)} onLongPress={holdOrg} delayLongPress={300}>
-        <View style={{ height: 104, marginLeft: -8, marginRight: -12, marginTop: -4, borderTopLeftRadius: rad.lg, borderTopRightRadius: rad.lg, overflow: "hidden", ...pol(c, c.soft)}}><OrgBanner org={o} banner={page.banner_path} /></View>
-        <View style={{ marginTop: -24, marginLeft: 12, alignSelf: "flex-start", borderRadius: Math.round(44 * 0.28) + 3, borderWidth: 3, borderColor: c.bg, backgroundColor: c.bg }}><Avatar name={o.name} path={o.logo_path} id={o.id} size={44} square bg={o.color} /></View>
-        {/* the name (opens about the org) and the members line (opens who's in it) each light up under a finger */}
-        <Pressable accessibilityLabel={`About ${o.name}`} onPress={() => setAbout(true)} onLongPress={holdOrg} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, alignSelf: "flex-start", maxWidth: "100%", marginTop: 4, marginHorizontal: 2, paddingHorizontal: 6, paddingVertical: 2, borderRadius: rad.sm, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
-          <T size={18} weight="black" asis lines={1} style={{ flexShrink: 1, letterSpacing: 0.1 }}>{o.name}</T>
-          <Icon name="chevron" size={13} color={c.muted2} stroke={2.6} />
-        </Pressable>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 2, paddingTop: 2 }}>
-          <Pressable hitSlop={8} accessibilityLabel={`${members.length} members`} onPress={() => setPeople(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 6, height: 26, borderRadius: rad.sm, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
-            <Faces names={members.slice(0, 3).map((m) => m.user.full_name)} paths={members.slice(0, 3).map((m) => m.user.avatar_path)} size={18} />
-            <T size={12.5} color={c.muted2}>{members.length} member{members.length === 1 ? "" : "s"}</T>
-          </Pressable>
-          <View style={{ flex: 1 }} />
-          {/* your role sits on the same line as who's in it */}
-          {mine ? (
-            // styled like the soft grey glass buttons over event photos; one arrow on this header is enough,
-            // and the org's name already has it
-            <Pressable onPress={() => router.push(officer ? `/organize/${o.id}` : `/org/${o.id}`)} hitSlop={6} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 8, height: 22, borderRadius: rad.sm, overflow: "hidden", opacity: pressed && !swiping ? 0.8 : 1, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
-              {/* a darker grey with a slight top-to-bottom gradient, like the glass buttons over event photos */}
-              <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.muted2 }} />
-              <T size={11.5} weight="bold" color={c.muted}>{mine.title ?? (mine.role === "owner" ? "owner" : mine.role === "officer" ? "officer" : "member")}</T>
-            </Pressable>
-          ) : null}
+        <View style={{ height: 150, marginLeft: -8, marginRight: -12, marginTop: -4, borderTopLeftRadius: rad.lg, borderTopRightRadius: rad.lg, overflow: "hidden", backgroundColor: c.soft }}>
+          <OrgBanner org={o} banner={page.banner_path} />
+          <LinearGradient pointerEvents="none" colors={["rgba(30,20,15,0)", "rgba(30,20,15,0.12)", "rgba(30,20,15,0.72)"]} locations={[0, 0.4, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+          <View style={{ position: "absolute", left: 12, right: 12, bottom: 10, flexDirection: "row", alignItems: "flex-end", gap: 10 }}>
+            <View style={{ borderRadius: Math.round(46 * 0.28) + 2, borderWidth: 2, borderColor: "rgba(255,253,246,0.9)" }}><Avatar name={o.name} path={o.logo_path} id={o.id} size={46} square bg={o.color} /></View>
+            <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+              <Row gap={5}><T size={19} weight="black" color={fx.cream} asis lines={1} style={{ flexShrink: 1, textShadowColor: "rgba(20,14,10,0.35)", textShadowRadius: 6 }}>{o.name}</T><Icon name="chevron" size={12} color={fx.cream} stroke={2.6} /></Row>
+              <Row gap={8}>
+                <Pressable hitSlop={8} accessibilityLabel={`${members.length} members`} onPress={() => setPeople(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, opacity: pressed ? 0.8 : 1 })}>
+                  <Faces names={members.slice(0, 3).map((m) => m.user.full_name)} paths={members.slice(0, 3).map((m) => m.user.avatar_path)} size={18} />
+                  <T size={12.5} weight="semi" color={fx.cream}>{members.length} member{members.length === 1 ? "" : "s"}</T>
+                </Pressable>
+                <View style={{ flex: 1 }} />
+                {/* your role: a glass tag on the picture, on the same line as who's in it */}
+                {mine ? (
+                  <Pressable hitSlop={6} onPress={() => router.push(officer ? `/organize/${o.id}` : `/org/${o.id}`)} style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}>
+                    <Tag tone="glass">{mine.title ?? (mine.role === "owner" ? "owner" : mine.role === "officer" ? "officer" : "member")}</Tag>
+                  </Pressable>
+                ) : null}
+              </Row>
+            </View>
+          </View>
         </View>
       </Pressable>
       {/* an event on now or within the hour: right here at the top, whatever's folded below */}
       {/* a new org: one slim line saying where it stands; tap it for what that means */}
       {o.status === "pending" && mine && mine.role !== "member" ? (
-        <Pressable accessibilityRole="button" accessibilityState={{ expanded: reviewOpen }} onPress={() => setReviewOpen(!reviewOpen)} style={({ pressed }) => ({ paddingHorizontal: 11, paddingVertical: 8, borderRadius: rad.md, ...(pressed ? { backgroundColor: c.press } : polished(c)), gap: 4 })}>
-          <Row gap={8}><Icon name="clock" size={14} color={c.muted} /><T size={13} weight="bold" style={{ flex: 1 }}>waiting on review</T><View style={{ transform: [{ rotate: reviewOpen ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={10} color={c.muted2} /></View></Row>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: reviewOpen }} onPress={() => setReviewOpen(!reviewOpen)} style={({ pressed }) => ({ marginHorizontal: 4, marginTop: 10, paddingHorizontal: 11, paddingVertical: 9, borderRadius: rad.md, gap: 4, ...cardFill(c), opacity: pressed ? 0.8 : 1})}>
+          <Row gap={8}><Icon name="clock" size={14} color={c.ink} /><T size={13.5} weight="bold" style={{ flex: 1 }}>waiting on review</T><Tag tone="now">new org</Tag><View style={{ transform: [{ rotate: reviewOpen ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={10} color={c.muted2} /></View></Row>
           {reviewOpen ? <T size={12.5} color={c.muted2}>rally's team checks new orgs before they show in campus search. people with your link can already join.</T> : null}
         </Pressable>
       ) : null}
       {live ? (
         <Pressable accessibilityLabel={`${live.now ? "Happening now" : "Starting soon"}: ${live.event.title}`} onPress={() => router.push(`/event/${live.event.id}`)}
-          style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 4, marginTop: 10, padding: 10, borderRadius: rad.md, backgroundColor: live.now ? c.pinkTint : c.card, borderWidth: 1, borderColor: live.now ? c.rose : c.edge, shadowColor: fx.shadow, shadowOpacity: live.now ? 0 : 0.05, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, opacity: pressed && !swiping ? 0.85 : 1 })}>
+          style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 4, marginTop: 10, padding: 10, borderRadius: rad.md, ...cardFill(c), ...(live.now ? { borderColor: c.oxblood } : null), opacity: pressed && !swiping ? 0.8 : 1 })}>
           <View style={{ width: 34, height: 34, borderRadius: rad.sm, ...pol(c, live.now ? c.rose : c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="cal" size={16} color={live.now ? fx.cream : c.ink} /></View>
           <View style={{ flex: 1, minWidth: 0 }}>
             <T size={12} weight="black" color={live.now ? c.roseInk : c.muted2}>{live.now ? "happening now" : `starts ${when(live.event.starts_at)}`}</T>
@@ -193,13 +194,13 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
         const d = open[0], ch = mineCh.get(d.id);
         return (
           // the same shape as the event card above it: a small tile, what it is, what's owed, and the one button
-          <Pressable accessibilityLabel={`Pay ${d.title}`} onPress={() => setPay({ kind: "dues", ref: d.id })} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 4, marginTop: 8, padding: 10, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge, shadowColor: fx.shadow, shadowOpacity: 0.05, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, opacity: pressed && !swiping ? 0.85 : 1 })}>
-            <View style={{ width: 34, height: 34, borderRadius: rad.sm, backgroundColor: c.butter, alignItems: "center", justifyContent: "center" }}><Icon name="dollar" size={16} color={c.butterInk} /></View>
+          <Pressable accessibilityLabel={`Pay ${d.title}`} onPress={() => setPay({ kind: "dues", ref: d.id })} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 4, marginTop: 8, padding: 10, borderRadius: rad.md, ...cardFill(c), opacity: pressed && !swiping ? 0.8 : 1 })}>
+            <View style={{ width: 34, height: 34, borderRadius: rad.sm, backgroundColor: c.denimSoft, alignItems: "center", justifyContent: "center" }}><Icon name="dollar" size={16} color={c.denim} /></View>
             <View style={{ flex: 1, minWidth: 0 }}>
               <T size={14.5} weight="bold" asis lines={1}>{d.title.toLowerCase()}</T>
               <T size={12} color={c.muted2} asis lines={1}>${(d.amount_cents / 100).toFixed(d.amount_cents % 100 ? 2 : 0)}{ch ? ` · ${api.payStatusLabel(ch.method, ch.status)}` : d.due_at ? ` · due ${new Date(d.due_at + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" }).toLowerCase()}` : ""}</T>
             </View>
-            {ch ? <Icon name="chevron" size={12} color={c.muted2} /> : <View style={{ height: 32, paddingHorizontal: 14, borderRadius: rad.sm, backgroundColor: c.ink, justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>pay</T></View>}
+            {ch ? <Icon name="chevron" size={12} color={c.muted2} /> : <View style={{ height: 32, paddingHorizontal: 14, borderRadius: rad.sm, ...polishedInk(c), justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>pay</T></View>}
           </Pressable>
         );
       })()}

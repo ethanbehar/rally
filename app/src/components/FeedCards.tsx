@@ -290,7 +290,7 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
                     <T size={24} weight="display" color={cream} asis lines={2}>{e.title}</T>
                     {next ? <T size={13.5} weight="semi" color={cream} asis lines={1}>next up · {next.title} · {new Date(next.starts_at).toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" }).toLowerCase()}</T> : null}
                   </View>
-                  <MiniCal dates={dates} mine={mine.data as any} onPick={(i) => go(1 + i)} />
+                  <DateList dates={dates} mine={mine.data as any} onPick={(i) => go(1 + i)} />
                 </View>
               </View>
             </View>
@@ -368,6 +368,33 @@ const opensLabel = (at: string) => `sign-ups open ${new Date(at).toLocaleDateStr
 
 /** A little month calendar on a photo, for a series: its dates are marked (pink with a check if you're going), tap
  *  one to jump to its slide; the arrows step between the months that have dates. (Dec 11) */
+/** Every date of a series as a short list on the opening photo (Dec 11, replacing the calendar): a frosted row each
+ *  with the day in a small block, the trip's name and a check if you're going. Four at most, then "+N more". */
+function DateList({ dates, mine, onPick }: { dates: api.EventDate[]; mine?: Record<string, string>; onPick: (i: number) => void }) {
+  const upcoming = dates.map((d, i) => ({ d, i })).filter(({ d }) => new Date(d.starts_at).getTime() > Date.now() - 3 * 3600e3);
+  const rows = upcoming.slice(0, 4), extra = upcoming.length - rows.length;
+  const MON = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+  return (
+    <View style={{ gap: 5 }}>
+      {rows.map(({ d, i }) => {
+        const t = new Date(d.starts_at), on = !!mine?.[d.id];
+        return (
+          <Pressable key={d.id} accessibilityRole="button" accessibilityLabel={`${d.title}, ${t.toDateString()}`} onPress={() => onPick(i)}
+            style={({ pressed }) => [GLASS, { height: 40, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 9, paddingLeft: 5, paddingRight: 11, opacity: pressed ? 0.8 : 1 }]}>
+            <View style={{ width: 30, height: 30, borderRadius: rad.sm, backgroundColor: "rgba(255,253,246,0.92)", alignItems: "center", justifyContent: "center" }}>
+              <T size={8.5} weight="black" color={fx.oxblood} style={{ lineHeight: 10 }}>{MON[t.getMonth()]}</T>
+              <T size={13} weight="black" color={fx.ink} style={{ lineHeight: 14 }}>{t.getDate()}</T>
+            </View>
+            <T size={14} weight="bold" color={cream} asis lines={1} style={{ flex: 1 }}>{api.dateShown(d) ? d.title : "details soon"}</T>
+            {on ? <Icon name="check" size={14} color={cream} stroke={2.8} /> : <T size={12} weight="semi" color={cream} style={{ opacity: 0.85 }}>{t.toLocaleDateString("en", { weekday: "short" }).toLowerCase()}</T>}
+          </Pressable>
+        );
+      })}
+      {extra > 0 ? <T size={12.5} weight="bold" color={cream} style={{ paddingLeft: 4, opacity: 0.9 }}>+{extra} more · swipe through</T> : null}
+    </View>
+  );
+}
+
 function MiniCal({ dates, mine, onPick }: { dates: api.EventDate[]; mine?: Record<string, string>; onPick: (i: number) => void }) {
   const c = useColors();
   const key = (d: Date) => d.getFullYear() * 12 + d.getMonth();

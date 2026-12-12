@@ -111,18 +111,23 @@ export function ProgramsEditor({ schoolName, major, year, month, grad, onSaved }
 }
 
 /** On a profile: the programs beyond the one the pills already show (a second degree, a school before this one). */
-export function ProgramLines({ userId, schoolName }: { userId: string; schoolName?: string }) {
+export function ProgramLines({ userId, schoolName, shortName }: { userId: string; schoolName?: string; shortName?: string }) {
   const c = useColors();
   const q = useQuery({ queryKey: ["programs", userId], queryFn: () => api.programs(userId), staleTime: 300_000 });
   const rows = q.data ?? [];
-  const elsewhere = (r: api.Program) => !!schoolName && r.school_name.toLowerCase() !== schoolName.toLowerCase();
+  // "the same school" however it's written (Rensselaer Polytechnic Institute / RPI / Rensselaer): only a second degree
+  // or one from somewhere else needs this line; one degree here is already the major under the bio (Dec 11)
+  const norm = (x: string) => x.toLowerCase().replace(/[^a-z]/g, "");
+  const initials = (x: string) => x.split(/\s+/).filter((w) => /^[A-Z]/.test(w)).map((w) => w[0]).join("").toLowerCase();
+  const here = (n: string) => !schoolName || [schoolName, shortName ?? ""].filter(Boolean).some((s2) => norm(s2) === norm(n) || norm(n).startsWith(norm(s2)) || norm(s2).startsWith(norm(n)) || initials(n) === norm(s2));
+  const elsewhere = (r: api.Program) => !here(r.school_name);
   if (rows.length < 2 && !rows.some(elsewhere)) return null;
   return (
     <View style={{ gap: 4 }}>
       {rows.map((r, i) => (
         <Row key={r.id ?? i} gap={8} style={{ alignItems: "flex-start" }}>
           <View style={{ paddingTop: 3 }}><Icon name="cap" size={13} color={c.muted2} /></View>
-          <T size={13.5} asis style={{ flex: 1 }} color={r.current ? c.ink : c.muted2}>{api.programLine(r, rows.some(elsewhere))}{r.current ? "" : " · finished"}</T>
+          <T size={13.5} asis style={{ flex: 1 }} color={r.current ? c.ink : c.muted2}>{api.programLine(r, elsewhere(r))}{r.current ? "" : " · finished"}</T>
         </Row>
       ))}
     </View>

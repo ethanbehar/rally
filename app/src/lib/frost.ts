@@ -57,3 +57,11 @@ export const softPane = (c: { bg: string; card: string }) => c.bg !== "#faf6ee"
   : Platform.OS === "web"
     ? ({ backgroundColor: c.card, borderWidth: 1, borderColor: "rgba(78,68,64,0.08)", boxShadow: "0 1px 3px rgba(78,68,64,0.08)" } as object)
     : { backgroundColor: c.card, borderWidth: 1, borderColor: "rgba(78,68,64,0.08)", shadowColor: "#4E3A2E", shadowOpacity: 0.06, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } };
+
+/** A light touch of the polish for a coloured shape that keeps its own fill (the swap button's pink, the home switch's
+ *  denim pill): a soft bright rim, a faint highlight along the top and a small shadow. Less than polishedTone. */
+export const softGloss = (c: { bg: string }) => c.bg !== "#faf6ee"
+  ? { borderWidth: 1, borderColor: "rgba(255,255,255,0.18)" }
+  : Platform.OS === "web"
+    ? ({ borderWidth: 1, borderColor: "rgba(255,255,255,0.55)", boxShadow: "0 1px 3px rgba(78,68,64,0.12), inset 0 1px 0 rgba(255,255,255,0.35)" } as object)
+    : { borderWidth: 1, borderColor: "rgba(255,255,255,0.55)", shadowColor: "#4E3A2E", shadowOpacity: 0.1, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } };

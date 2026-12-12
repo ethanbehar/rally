@@ -1,3 +1,4 @@
+import { interestIcon } from "@/lib/interestIcons";
 import { patchCache } from "@/lib/queryClient";
 import { found } from "@/lib/fold";
 import { polished, pol, polishedInk, picked as pk } from "@/lib/frost";
@@ -222,7 +223,7 @@ export default function Social() {
   const requests = all.filter(isRequest);
   const waiting = all.filter((t) => t.kind === "dm" && t.pending && !!t.last);   // ones i sent that they haven't accepted
   const folderOf = (t: api.ThreadRow) => (folders.data ?? {})[t.id] ?? null;
-  const folderNames = [...new Set(Object.values(folders.data ?? {}))].sort();
+  const folderNames = [...new Set(Object.values(folders.data ?? {}))].filter((f): f is string => typeof f === "string" && !!f.trim()).sort();   // a chat with no folder isn't a folder
   const projects = all.filter((t) => t.project);
   // like iMessage, a conversation shows up once something has been said in it (channels always do)
   const rows = all.filter((t) => t.id !== clsId && !t.home_id && t.category !== "interest" && !isRequest(t) && (!!t.last || !!t.org_id) && (q.trim() || !t.project)).filter((t) => (space || q.trim() ? true : folderOf(t) === openFolder)).filter((t) => (space ? t.org_id === space : !t.org_id)).filter((t) => {
@@ -604,17 +605,36 @@ export default function Social() {
             ) : null}
             {/* people you may know: here, with your friends and chats, and only on the main list */}
             {!space && !q.trim() && !openFolder ? <MaybeKnow pad={12} /> : null}
-            {/* folders are one slim line each: a small icon, the name, how many chats, a dot if something's unread.
-                "projects" opens in place, its chats hanging off a thin line, one line each */}
-            {!space && !q.trim() && !openFolder && projects.length ? (
+            {/* projects, folders and interests: one slim row of chips above the chats, so your chats come first (Dec 11) */}
+            {!space && !q.trim() && !openFolder ? (
               <View>
-                <Pressable accessibilityRole="button" accessibilityState={{ expanded: projOpen }} accessibilityHint="Press and hold for more" onPress={() => setProjOpen(!projOpen)} onLongPress={() => { swallowRelease(); setProjMenu(true); }} delayLongPress={380} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
-                  <Icon name="folder" size={17} color={c.ink} />
-                  <T size={14.5} weight="black">projects</T>
-                  <T size={12.5} weight="bold" color={c.muted2} style={{ flex: 1 }}>{projects.length}</T>
-                  {projects.some((t) => t.unread) ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.alert }} /> : null}
-                  <View style={{ transform: [{ rotate: projOpen ? "90deg" : "0deg" }] }}><Icon name="chevron" size={12} color={c.muted2} stroke={2.4} /></View>
-                </Pressable>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingHorizontal: 10, paddingVertical: 6, alignItems: "center" }}>
+                  {projects.length ? (
+                    <Pressable accessibilityRole="button" accessibilityState={{ expanded: projOpen }} accessibilityHint="Press and hold for more" onPress={() => setProjOpen(!projOpen)} onLongPress={() => { swallowRelease(); setProjMenu(true); }} delayLongPress={380}
+                      style={({ pressed }) => ({ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, ...(projOpen ? polishedInk(c) : polished(c)), opacity: pressed ? 0.8 : 1 })}>
+                      <Icon name="folder" size={13} color={projOpen ? c.bg : c.ink} /><T size={13} weight="bold" color={projOpen ? c.bg : c.ink}>projects {projects.length}</T>
+                      {projects.some((t) => t.unread) ? <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: c.alert }} /> : null}
+                    </Pressable>
+                  ) : null}
+                  {folderNames.map((f) => {
+                    const inside = all.filter((t) => folderOf(t) === f);
+                    return (
+                      <Pressable key={f} onPress={() => setOpenFolder(f)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
+                        <Icon name="folder" size={13} color={c.ink} /><T size={13} weight="bold" asis>{f} {inside.length}</T>
+                        {inside.some((t) => t.unread) ? <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: c.alert }} /> : null}
+                      </Pressable>
+                    );
+                  })}
+                  {(projects.length || folderNames.length) && ((me.data as any)?.interests ?? []).length ? <View style={{ width: 1.5, height: 18, borderRadius: 1, backgroundColor: c.grey1, marginHorizontal: 2 }} /> : null}
+                  {((me.data as any)?.interests ?? []).map((k: string) => (
+                    <Pressable key={k} accessibilityRole="link" onPress={() => router.push(`/interest/${encodeURIComponent(k)}` as never)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
+                      <Icon name={interestIcon(k)} size={13} color={c.ink} /><T size={13} weight="bold" asis>{k}</T>
+                    </Pressable>
+                  ))}
+                  <Pressable accessibilityRole="button" accessibilityLabel="Add interests" onPress={() => router.push("/account" as never)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 4, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
+                    <Icon name="plus" size={11} color={c.ink} stroke={2.6} /><T size={13} weight="bold">{((me.data as any)?.interests ?? []).length ? "interest" : "add your interests"}</T>
+                  </Pressable>
+                </ScrollView>
                 {projOpen ? (
                   // the chats inside, like an org's channels: the group's faces and its name on one line, no preview
                   <View style={{ marginLeft: 14, marginBottom: 4 }}>
@@ -635,37 +655,6 @@ export default function Social() {
                 ) : null}
               </View>
             ) : null}
-            {!space && !q.trim() && !openFolder ? folderNames.map((f) => {
-              const inside = all.filter((t) => folderOf(t) === f);
-              return (
-                <Pressable key={f} onPress={() => setOpenFolder(f)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
-                  <Icon name="folder" size={17} color={c.ink} />
-                  <T size={14.5} weight="black" asis lines={1} style={{ flexShrink: 1 }}>{f}</T>
-                  <T size={12.5} weight="bold" color={c.muted2} style={{ flex: 1 }}>{inside.length}</T>
-                  {inside.some((t) => t.unread) ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.alert }} /> : null}
-                  <Icon name="chevron" size={12} color={c.muted2} stroke={2.4} />
-                </Pressable>
-              );
-            }) : null}
-            {/* your interests, each a page of people into it and its board: one slim line like the folders, with the
-                interests as chips you slide through, and a way to add more */}
-            {!space && !q.trim() && !openFolder ? (
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 10, height: 44, paddingLeft: 12 }}>
-                <Icon name="star" size={17} color={c.ink} />
-                <T size={14.5} weight="black">interests</T>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: 6, paddingRight: 12, alignItems: "center" }}>
-                  {((me.data as any)?.interests ?? []).map((k: string) => (
-                    <Pressable key={k} accessibilityRole="link" onPress={() => router.push(`/interest/${encodeURIComponent(k)}` as never)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center", ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
-                      <T size={13} weight="bold" asis>{k}</T>
-                    </Pressable>
-                  ))}
-                  <Pressable accessibilityRole="button" accessibilityLabel="Add interests" onPress={() => router.push("/account" as never)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 4, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
-                    <Icon name="plus" size={11} color={c.muted2} stroke={2.6} /><T size={13} weight="bold" color={c.muted2}>{((me.data as any)?.interests ?? []).length ? "add" : "add your interests"}</T>
-                  </Pressable>
-                </ScrollView>
-              </View>
-            ) : null}
-            {!space && !q.trim() && !openFolder ? <View style={{ height: 1, backgroundColor: c.div, marginHorizontal: 12, marginVertical: 4 }} /> : null}
             {!space && (requests.length || waiting.length) ? (
               <Pressable onPress={() => setReqOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, padding: 10, borderRadius: rad.md, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
                 <View style={{ width: 43, height: 43, borderRadius: 22, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={19} color={c.muted2} /></View>

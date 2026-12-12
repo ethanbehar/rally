@@ -755,3 +755,17 @@ built-in drawn scenes; RPI's traditions written up.
   is just that date; "part of <series> · N dates" goes back). The map puts each date on its own pin (keyed `e.key`);
   series slides and date cards in the feed open their date.
 - **Org switch in Social:** only a faint fade (0.82 → 1, 160ms), no movement.
+- **No stock photos:** `PhotoHero` is now a plain title header (22 screens: classes, friends, history, etc.); campus
+  category pages no longer fall back to a stock photo.
+- **Home header:** swap button is its pink gradient again with `softGloss` (frost.ts); the for you / my orgs pill gets
+  `softGloss` too.
+- **Series post:** the opening photo lists the dates (`DateList`: frosted rows, day block, name, check if going; 4 then
+  "+N more"), replacing the calendar. **Org calendar (MonthCal):** event days are filled circles, a "next · dec 14" chip
+  jumps to the next event, and every event of the month is listed under it (past faded).
+- **Profile:** the major alone under the bio; the degree line only for a second degree or another school (school
+  names matched loosely: RPI = Rensselaer Polytechnic Institute); the pill row starts with a cap '27 pill, a thin line,
+  then interests with icons (`src/lib/interestIcons.ts`, 13 new icons in Icon.tsx).
+- **Social:** projects, folders and interests are one slim chip row above the chats. Empty folder names are filtered
+  (that was the nameless "8" chip, and a crash once the chip label read it).
+- **Org view:** logo, name, member faces and your role (glass Tag) sit on a taller banner with a soft shade; the
+  happening-now, dues and waiting-on-review lines are matching cards aligned with the search row.

@@ -139,7 +139,7 @@ export function CatBanner<K extends string>({ current, sub: _sub, photo, stats, 
   const [open, setOpen] = useState(false);
   const cur = cats.find((x) => x.key === current);
   const w = WASHES[current] ?? WASHES.events;
-  const pic = photo || catPhoto(current);
+  const pic = photo;   // no stock photo fallback (Dec 11): the category colour shows until something real has a picture
   const glass = "rgba(255,253,246,0.9)";
   return (
     <View style={{ zIndex: 10 }}>

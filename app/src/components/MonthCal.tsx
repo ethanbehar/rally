@@ -1,4 +1,4 @@
-import { pol } from "@/lib/frost";
+import { pol, cardFill, polished } from "@/lib/frost";
 // A month of an org's events, like a club's calendar on its website: a dot on every day something's on, tap a day
 // to see what, arrows to move between months. Past days are faded; today is ringed.
 import { Image } from "expo-image";
@@ -31,15 +31,23 @@ export function MonthCal({ events, accent, onColor }: { events: Ev[]; accent?: s
   const cells = [...Array(first).fill(null), ...Array.from({ length: days }, (_, i) => new Date(m.getFullYear(), m.getMonth(), i + 1))];
   while (cells.length % 7) cells.push(null);
   const inMonth = events.filter((e) => { const d = new Date(e.starts_at); return d.getMonth() === m.getMonth() && d.getFullYear() === m.getFullYear(); });
-  const shown = pick && byDay.get(pick) ? byDay.get(pick)! : inMonth.filter((e) => new Date(e.starts_at) >= today);
+  // under the month: the day you tapped, or everything on that month (past ones faded), in order
+  const shown = (pick && byDay.get(pick) ? byDay.get(pick)! : inMonth).slice().sort((a, b) => +new Date(a.starts_at) - +new Date(b.starts_at));
+  // jump straight to the next thing on, whichever month it's in
+  const goNext = () => { if (!next) return; setM(new Date(next.getFullYear(), next.getMonth(), 1)); setPick(key(next)); };
+  const nextHere = next && next.getMonth() === m.getMonth() && next.getFullYear() === m.getFullYear() && pick === key(next);
   const move = (n: number) => { setM(new Date(m.getFullYear(), m.getMonth() + n, 1)); setPick(null); };
   const ink = onColor ? "#FFFDF6" : c.ink;
   return (
     <View style={{ gap: 10 }}>
-      <View style={{ borderRadius: rad.lg, padding: 12, gap: 8, backgroundColor: onColor ? "rgba(255,253,246,0.14)" : c.card, borderWidth: onColor ? 0 : 1, borderColor: c.div }}>
+      <View style={{ borderRadius: rad.lg, padding: 12, gap: 8, ...(onColor ? { backgroundColor: "rgba(255,253,246,0.14)" } : cardFill(c)) }}>
         <Row gap={8}>
           <T size={17} weight="display" color={ink} style={{ flex: 1 }}>{m.toLocaleDateString("en", { month: "long", year: m.getFullYear() === today.getFullYear() ? undefined : "numeric" }).toLowerCase()}</T>
-          <T size={12.5} weight="bold" color={onColor ? "rgba(255,253,246,0.75)" : c.muted2}>{inMonth.length ? `${inMonth.length} on` : "nothing on"}</T>
+          {next && !nextHere ? (
+            <Pressable accessibilityLabel="Go to the next event" onPress={goNext} style={({ pressed }) => ({ height: 28, paddingHorizontal: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 4, ...(onColor ? { backgroundColor: "rgba(255,253,246,0.2)" } : polished(c)), opacity: pressed ? 0.8 : 1 })}>
+              <T size={12} weight="bold" color={ink}>next · {next.toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase()}</T>
+            </Pressable>
+          ) : <T size={12.5} weight="bold" color={onColor ? "rgba(255,253,246,0.75)" : c.muted2}>{inMonth.length ? `${inMonth.length} on` : "nothing on"}</T>}
           <Pressable accessibilityLabel="Previous month" onPress={() => move(-1)} hitSlop={6} style={{ width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", ...pol(c, onColor ? "rgba(255,253,246,0.18)" : c.soft)}}><Icon name="back" size={13} color={ink} /></Pressable>
           <Pressable accessibilityLabel="Next month" onPress={() => move(1)} hitSlop={6} style={{ width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", ...pol(c, onColor ? "rgba(255,253,246,0.18)" : c.soft)}}><Icon name="chevron" size={13} color={ink} /></Pressable>
         </Row>
@@ -50,9 +58,8 @@ export function MonthCal({ events, accent, onColor }: { events: Ev[]; accent?: s
             const k = key(d), n = byDay.get(k)?.length ?? 0, sel = pick === k, past = d < today, now = +d === +today;
             return (
               <Pressable key={i} accessibilityLabel={`${d.toDateString()}${n ? `, ${n} on` : ""}`} disabled={!n} onPress={() => setPick(sel ? null : k)} style={{ width: `${100 / 7}%`, height: 42, alignItems: "center", justifyContent: "center" }}>
-                <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: sel ? dot : "transparent", borderWidth: now && !sel ? 1.5 : 0, borderColor: ink }}>
+                <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: sel ? dot : n && !past ? (onColor ? "rgba(255,253,246,0.24)" : dot + "26") : "transparent", borderWidth: now && !sel ? 1.5 : 0, borderColor: ink }}>
                   <T size={14} weight={n ? "black" : "semi"} color={sel ? "#FFFDF6" : ink} style={{ opacity: past && !sel ? 0.4 : 1 }}>{d.getDate()}</T>
-                  {n && !sel ? <View style={{ position: "absolute", bottom: 3, flexDirection: "row", gap: 2 }}>{Array.from({ length: Math.min(3, n) }, (_, j) => <View key={j} style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: past ? c.muted2 : dot }} />)}</View> : null}
                 </View>
               </Pressable>
             );
@@ -60,7 +67,7 @@ export function MonthCal({ events, accent, onColor }: { events: Ev[]; accent?: s
         </View>
       </View>
       {shown.map((e) => (
-        <Pressable key={e.id} onPress={() => router.push(`/event/${e.id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
+        <Pressable key={e.id} onPress={() => router.push(`/event/${e.id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: rad.md, ...cardFill(c), opacity: pressed ? 0.8 : new Date(e.starts_at) < today ? 0.55 : 1})}>
           <View style={{ width: 54, height: 54, borderRadius: rad.sm, overflow: "hidden", backgroundColor: c.pink, alignItems: "center", justifyContent: "center" }}>
             {e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : null}
             {e.cover_path ? null : <><T size={10.5} weight="black" color={c.roseInk}>{new Date(e.starts_at).toLocaleDateString("en", { month: "short" }).toLowerCase()}</T><T size={18} weight="display" color={c.roseInk}>{new Date(e.starts_at).getDate()}</T></>}

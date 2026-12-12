@@ -1,6 +1,6 @@
 import { Tag } from "@/components/Tag";
 import { signalsNow, trackItem } from "@/lib/signals";
-import { cardFill, polished, pol, softPane } from "@/lib/frost";
+import { cardFill, polished, pol, softPane, softGloss } from "@/lib/frost";
 import { HideSwap } from "@/components/HideSwap";
 import { LINES, POSES, lineFor } from "@/lib/duck";
 import { DuckSays } from "@/components/DuckSays";
@@ -541,9 +541,9 @@ export default function Home() {
           {town ? null : <Pressable accessibilityLabel="Make a plan" onPress={() => setPlanning(true)} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, ...softPane(c), alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.96 : 1 }] })}><Icon name="walk" size={17} color={c.ink} /></Pressable>}
           {/* the swap button only shows in season: six weeks before move-out and move-in until each ends */}
           {town || !swapSoon() ? null : ([
-            { k: "swap" as const, label: "Move-out swap", icon: "box" as const, bg: "transparent", ink: HUES.pink.ink, grad: null as readonly string[] | null, ring: null as string | null, wave: false, go: () => router.push("/swap") },
+            { k: "swap" as const, label: "Move-out swap", icon: "box" as const, bg: "transparent", ink: HUES.pink.ink, grad: HUES.pink.grad as readonly string[] | null, ring: null as string | null, wave: false, go: () => router.push("/swap") },
           ]).map((b) => (
-            <Pressable key={b.k} accessibilityLabel={b.label} onPress={() => { seen(b.k); b.go(); }} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, ...softPane(c), borderWidth: b.ring ? 3 : 1, borderColor: b.ring ?? "rgba(78,68,64,0.08)", alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+            <Pressable key={b.k} accessibilityLabel={b.label} onPress={() => { seen(b.k); b.go(); }} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, ...softGloss(c), overflow: "hidden", ...(b.ring ? { borderWidth: 3, borderColor: b.ring } : null), alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.96 : 1 }] })}>
               {b.wave ? (
                 // a little blue wave rolling in at the bottom right: the beach, like the swap page's postcard
                 <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: rad.lg, overflow: "hidden" }}>
