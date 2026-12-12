@@ -1,3 +1,4 @@
+import { cardFill } from "@/lib/frost";
 // "When's everyone free?": for a group chat, a week of hours shaded by how many people are free, from the classes
 // and busy times people added on rally. Only counts, never whose schedule is whose. Tap a slot to suggest it.
 import { useQuery } from "@tanstack/react-query";
@@ -53,7 +54,7 @@ export function FreeGrid({ threadId, open, onClose }: { threadId: string; open: 
               <Button small label="suggest it" onPress={suggest} />
             </Row>
           ) : <T size={13} color={c.muted2}>tap an hour to suggest it in the chat</T>}
-          {!g.mine ? <Pressable onPress={() => { onClose(); router.push("/schedule" as never); }} style={{ padding: 12, borderRadius: rad.md, backgroundColor: c.butter }}>
+          {!g.mine ? <Pressable onPress={() => { onClose(); router.push("/schedule" as never); }} style={{ padding: 12, borderRadius: rad.md, ...cardFill(c) }}>
             <T size={13.5} weight="bold" color={c.butterInk}>add your classes so you count too ›</T>
           </Pressable> : null}
         </View>

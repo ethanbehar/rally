@@ -1,5 +1,5 @@
 import { Tag } from "@/components/Tag";
-import { pol, polished } from "@/lib/frost";
+import { pol, polished, cardFill } from "@/lib/frost";
 // Greek life, for someone thinking about rushing: how recruitment works here (each council's own way and dates),
 // your rush list (the chapters you're talking to and where you stand), the rush calendar across every chapter,
 // and the chapters themselves with the facts people compare. Plus the three-question quiz and rush reminders.
@@ -108,7 +108,7 @@ export default function Greek() {
       {canMod ? <Pressable onPress={() => setEditInfo(true)} hitSlop={6}><T size={13} weight="bold" color={c.roseInk}>{(mine.data?.info?.councils ?? []).length ? "edit how recruitment works here" : "add how recruitment works here (councils, dates, links)"} · mods</T></Pressable> : null}
 
       <Row gap={8}>
-        <Pressable accessibilityLabel="Rush quiz" onPress={() => { setStep(0); setWords(""); setQuiz(true); }} style={({ pressed }) => ({ flex: 1, padding: 14, borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.pink, gap: 2 })}><T size={15} weight="black">help me find my fit</T><T size={12.5} color={c.pinkInk}>three questions, then your matches</T></Pressable>
+        <Pressable accessibilityLabel="Rush quiz" onPress={() => { setStep(0); setWords(""); setQuiz(true); }} style={({ pressed }) => ({ flex: 1, padding: 14, borderRadius: rad.lg, ...cardFill(c), opacity: pressed ? 0.8 : 1, gap: 2 })}><T size={15} weight="black">help me find my fit</T><T size={12.5} color={c.pinkInk}>three questions, then your matches</T></Pressable>
         <Pressable accessibilityLabel="Rush reminders" accessibilityState={{ selected: remind }} onPress={async () => { const n = !remind; setRemind(n); try { await api.updateMe({ privacy: { ...((me.data as any)?.privacy ?? {}), rush_remind: n } } as never); me.refetch(); toast(n ? "you'll get a notification when a chapter posts a rush event" : "reminders off"); } catch (e) { setRemind(!n); toast(friendlyError(e)); } }} style={({ pressed }) => ({ flex: 1, padding: 14, borderRadius: rad.lg, ...pol(c, pressed ? c.press : remind ? c.blue : c.soft), gap: 2 })}><T size={15} weight="black">{remind ? "reminders on" : "remind me"}</T><T size={12.5} color={c.muted2}>when rush events go up</T></Pressable>
       </Row>
 

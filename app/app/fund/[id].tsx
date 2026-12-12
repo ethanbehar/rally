@@ -1,5 +1,5 @@
 import { Tag } from "@/components/Tag";
-import { pol, polished, polishedInk } from "@/lib/frost";
+import { pol, polished, polishedInk, cardFill } from "@/lib/frost";
 // A club's fundraiser: what it's for, the goal and how close it is, who's given, and a way to give through the
 // club's own ways to pay. Officers confirm Venmo and link gifts here, log cash, and can ask a campus mod for
 // 48 hours at the top of everyone's home (it can't be bought). /fund/new?org= starts one.
@@ -98,7 +98,7 @@ function FundView({ id }: { id: string }) {
             <View style={{ flex: 1 }}><Button small kind="soft" icon="edit" label="edit" onPress={() => setEdit(true)} /></View>
           </Row>
           {f.boost === "none" || f.boost === "declined" ? (
-            <Pressable disabled={f.closed} onPress={() => run(() => api.fundBoostAsk(f.id), "sent to a campus mod")} style={{ padding: 12, borderRadius: rad.md, backgroundColor: c.butter, gap: 2, opacity: f.closed ? 0.5 : 1 }}>
+            <Pressable disabled={f.closed} onPress={() => run(() => api.fundBoostAsk(f.id), "sent to a campus mod")} style={{ padding: 12, borderRadius: rad.md, ...cardFill(c), gap: 2, opacity: f.closed ? 0.5 : 1 }}>
               <T size={14} weight="black" color={c.butterInk}>{f.boost === "declined" ? "ask again for the top of home" : "ask for 48 hours at the top of home"}</T>
               <T size={12.5} color={c.butterInk}>everyone at school sees it with a philanthropy tag. a campus mod decides; it can't be paid for.</T>
             </Pressable>

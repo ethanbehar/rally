@@ -1,5 +1,5 @@
 import { Tag } from "@/components/Tag";
-import { pol, polished } from "@/lib/frost";
+import { pol, polished, cardFill } from "@/lib/frost";
 import { OrgListCard } from "@/components/OrgListCard";
 import { rankBy, scorer, signals } from "@/lib/signals";
 import { LINES } from "@/lib/duck";
@@ -416,7 +416,7 @@ export default function Campus() {
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 12, gap: 6 }}>
         {/* this month's board, once a school has enough orgs for one */}
-        {boardOn.data ? <Pressable accessibilityRole="button" accessibilityLabel="Most active orgs this month" onPress={() => router.push("/org-board" as never)} style={{ height: 30, paddingHorizontal: 11, borderRadius: 15, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: c.butter }}><Icon name="star" size={12} color={c.butterInk} /><T size={12.5} weight="bold" color={c.butterInk}>most active</T></Pressable> : null}
+        {boardOn.data ? <Pressable accessibilityRole="button" accessibilityLabel="Most active orgs this month" onPress={() => router.push("/org-board" as never)} style={{ height: 30, paddingHorizontal: 11, borderRadius: 15, flexDirection: "row", alignItems: "center", gap: 5, ...cardFill(c) }}><Icon name="star" size={12} color={c.butterInk} /><T size={12.5} weight="bold" color={c.butterInk}>most active</T></Pressable> : null}
         {["all", ...(hasGroups ? ["groups"] : []), ...(greekIds.size ? ["greek"] : []), ...orgCats.filter((k) => k !== "greek")].map((k) => {
           const on = orgCat === k;
           return (

@@ -1,5 +1,5 @@
 import { Tag } from "@/components/Tag";
-import { pol, polished, polishedInk } from "@/lib/frost";
+import { pol, polished, polishedInk, cardFill } from "@/lib/frost";
 // Things to do around town, as one big catalog: "skiing", "thrifting", "stargazing", each with the places you can
 // do it under it, ranked by what people actually post. Challenges ride along the top: goals you join, Strava-style.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -99,7 +99,7 @@ export function ThingsCatalog() {
         if (!ask) return null;
         const counts = (chs.data ?? []).find((x) => x.joined && !x.done_at && x.kind === "count" && (!x.thing_name || x.thing_name === ask.name));
         return (
-          <Pressable onPress={() => router.push(`/thing/${ask.id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.butter })}>
+          <Pressable onPress={() => router.push(`/thing/${ask.id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.lg, ...cardFill(c), opacity: pressed ? 0.8 : 1 })}>
             <Icon name="camera" size={18} color={c.butterInk} />
             <View style={{ flex: 1 }}>
               <T size={15} weight="black" color={c.butterInk} asis>did you do {ask.name} yet?</T>
@@ -165,7 +165,7 @@ export function ChallengeBadges({ userId }: { userId: string }) {
       <T size={13} weight="black" color={c.muted2}>challenges finished</T>
       <Row gap={6} style={{ flexWrap: "wrap" }}>
         {done.slice(0, 8).map((d) => (
-          <Pressable hitSlop={8} key={d.id} onPress={() => router.push(`/challenge/${d.id}` as never)} style={{ flexDirection: "row", alignItems: "center", gap: 5, height: 28, paddingHorizontal: 10, borderRadius: 14, backgroundColor: c.sage }}>
+          <Pressable hitSlop={8} key={d.id} onPress={() => router.push(`/challenge/${d.id}` as never)} style={{ flexDirection: "row", alignItems: "center", gap: 5, height: 28, paddingHorizontal: 10, borderRadius: 14, ...cardFill(c) }}>
             <Icon name="check" size={11} color={c.sageInk} stroke={3} /><T size={12.5} weight="bold" color={c.sageInk} asis>{d.title}</T>
           </Pressable>
         ))}

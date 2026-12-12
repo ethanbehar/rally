@@ -310,7 +310,7 @@ export default function EventScreen() {
             <Pressable accessibilityLabel="Keep going" hitSlop={8} onPress={() => setChanging(false)} style={{ width: 44, height: 44, borderRadius: rad.md, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="close" size={12} color={c.ink} stroke={2.6} /></Pressable>
           </Row>
         ) : (
-          <Pressable accessibilityRole="button" accessibilityLabel="You're going. Change" onPress={() => setChanging(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 52, paddingLeft: 8, paddingRight: 16, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.pink })}>
+          <Pressable accessibilityRole="button" accessibilityLabel="You're going. Change" onPress={() => setChanging(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 52, paddingLeft: 8, paddingRight: 16, borderRadius: rad.md, ...cardFill(c), opacity: pressed ? 0.8 : 1 })}>
             <View>
               <Avatar name={(me.data as any)?.full_name ?? "you"} path={(me.data as any)?.avatar_path} id={(me.data as any)?.id} size={38} />
               <View style={{ position: "absolute", right: -3, bottom: -3, width: 18, height: 18, borderRadius: 9, backgroundColor: c.ink, borderWidth: 2, borderColor: c.pink, alignItems: "center", justifyContent: "center" }}><Icon name="check" size={9} color={c.bg} stroke={3.2} /></View>

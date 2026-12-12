@@ -1,4 +1,4 @@
-import { pol } from "@/lib/frost";
+import { pol, cardFill } from "@/lib/frost";
 // One thing to do ("skiing"): what people posted doing it, the places around here where you can, who's done it,
 // and challenges that count it. "I did this" posts a photo (at a place, or anywhere for things that need none).
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -59,7 +59,7 @@ export default function ThingScreen() {
       </Row>
 
       {t.challenges.length ? t.challenges.map((ch) => (
-        <Pressable key={ch.id} onPress={() => router.push(`/challenge/${ch.id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.butter })}>
+        <Pressable key={ch.id} onPress={() => router.push(`/challenge/${ch.id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: rad.md, ...cardFill(c), opacity: pressed ? 0.8 : 1 })}>
           <Icon name="chart" size={16} color={c.butterInk} /><T size={14} weight="bold" color={c.butterInk} style={{ flex: 1 }}>challenge: {ch.title}</T><Icon name="chevron" size={12} color={c.butterInk} />
         </Pressable>
       )) : null}

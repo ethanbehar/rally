@@ -1339,7 +1339,7 @@ function PostForm({ frame, report, restore, setKind }: FormProps) {
       {/* a PSA about something happening right now (free food, lost and found) can sit on the map for a few hours, and
           free stuff on the map shows up in "free right now" on home */}
       {type === "psa" ? (
-        <Pressable accessibilityRole="button" onPress={() => setKind?.("pin")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.butter })}>
+        <Pressable accessibilityRole="button" onPress={() => setKind?.("pin")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: rad.md, ...cardFill(c), opacity: pressed ? 0.8 : 1 })}>
           <Icon name="pin" size={16} color={c.butterInk} />
           <View style={{ flex: 1 }}><T size={14} weight="black" color={c.butterInk}>{free ? "free right now?" : "happening right now?"}</T><T size={12.5} color={c.butterInk}>{free ? "drop it on the map · it shows in free right now on home, and ends on its own" : "put it on the map for a few hours instead"}</T></View>
           <Icon name="chevron" size={12} color={c.butterInk} />
