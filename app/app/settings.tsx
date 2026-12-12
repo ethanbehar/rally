@@ -156,6 +156,8 @@ export default function Settings() {
 
       <Group rows={[
         { title: "sign out", plain: true, onPress: () => { toast(lineFor("leaving")); setTimeout(() => { void api.signOut(); }, 900); } },
+        // if someone else might be in your account: ends every session everywhere; you sign back in with a new code
+        { title: "sign out everywhere", sub: "on every phone and computer · if you think someone else got in", plain: true, onPress: () => { toast("signing out everywhere · sign back in with a new code"); setTimeout(() => { void api.signOutEverywhere(); }, 900); } },
         { title: "delete account", plain: true, danger: true, onPress: () => { setTyped(""); setOpen("delete"); } },
       ]} />
 

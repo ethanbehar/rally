@@ -769,3 +769,17 @@ built-in drawn scenes; RPI's traditions written up.
   (that was the nameless "8" chip, and a crash once the chip label read it).
 - **Org view:** logo, name, member faces and your role (glass Tag) sit on a taller banner with a soft shade; the
   happening-now, dues and waiting-on-review lines are matching cards aligned with the search row.
+
+## Dec 11, 2026 (late): account safety and feed spam
+- **Why chat accounts get hacked** (Discord): stolen session tokens (fake game/"try my app" downloads, QR-code login
+  scams), fake login pages, reused passwords. Rally has no student passwords (6-digit code to the school email), so
+  password reuse and fake password pages don't apply. Left: someone talking you out of your code, a stolen school email,
+  a stolen session.
+- Sign-in code step says "never send this code to anyone. rally will never ask you for it."
+- **TODO for Ethan (Supabase dashboard → Auth → Email templates → Magic link / OTP):** add the line
+  "Never send this code to anyone. Rally will never ask you for it." (the code email lives in the dashboard, not the repo).
+- Settings: "sign out everywhere" (`api.signOutEverywhere`, `signOut({ scope: "global" })`).
+- Migration 296 (tested): `link_burst_brake`: an outside link into a 6th different chat within 10 minutes is refused
+  (rallyu.app links don't count); `listing_daily_cap`: 10 new listings a day, the 11th is told to bundle.
+- **Feed fatigue (api.feed):** per person, each thing after their best sinks 8h more (16h per step for listings); only
+  a seller's two best listings reach the feed. Org events aren't limited.

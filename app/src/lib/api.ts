@@ -96,6 +96,10 @@ export async function signInPassword(email: string, password: string) {
 export async function signOut() {
   await supabase.auth.signOut();
 }
+/** Signs you out on every phone and computer, this one included: if you think someone else got into your account. */
+export async function signOutEverywhere() {
+  await supabase.auth.signOut({ scope: "global" });
+}
 
 // ---------- profile ----------
 export async function me(): Promise<Profile> {
@@ -594,6 +598,23 @@ export async function feed(): Promise<FeedItem[]> {
   };
   const rankAt = new Map<FeedItem, number>();
   for (const i of [...fresh, ...resting]) rankAt.set(i, new Date(i.at).getTime() + boost(i) * H);
+  // ---- posting a lot doesn't buy a lot of feed (Dec 11), the way Instagram quietly shows less of someone who floods
+  // it. per person, by rank: their best thing is untouched, each one after it sinks a little further (8h, then 16h,
+  // 24h...). a seller listing their whole closet or a reseller's 30 pairs of shoes: the two best listings stay in the
+  // feed, the rest live on their profile and in the marketplace. orgs posting events aren't limited this way (a club's
+  // calendar is the point); posts by the same person are.
+  {
+    const whoOf = (i: FeedItem): string | null => i.type === "listing" ? "u:" + i.listing.seller_id : i.type === "post" ? "u:" + (i.post.author_id ?? "") : i.type === "task" ? "u:" + (i.task as any).poster_id : null;
+    const seenWho = new Map<string, number>();
+    const drop = new Set<FeedItem>();
+    for (const i of [...fresh, ...resting].sort((a2, b2) => (rankAt.get(b2) ?? 0) - (rankAt.get(a2) ?? 0))) {
+      const w = whoOf(i); if (!w || w === "u:") continue;
+      const n = (seenWho.get(w) ?? 0) + 1; seenWho.set(w, n);
+      if (n > 1) rankAt.set(i, (rankAt.get(i) ?? 0) - 8 * H * (n - 1) * (i.type === "listing" ? 2 : 1));
+      if (i.type === "listing" && n > 2) drop.add(i);
+    }
+    if (drop.size) for (const xs of [fresh, resting]) for (let k = xs.length - 1; k >= 0; k--) if (drop.has(xs[k])) xs.splice(k, 1);
+  }
   const byRank = (a: FeedItem, b: FeedItem) => (rankAt.get(b) ?? 0) - (rankAt.get(a) ?? 0);
   // two things from the same org don't sit back to back when something else is close behind
   const spread = (xs: FeedItem[]) => {

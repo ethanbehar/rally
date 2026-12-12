@@ -165,6 +165,8 @@ export default function SignIn() {
               <View style={{ gap: 4 }}>
                 <T size={26} weight="display">check your email</T>
                 <T size={14} color={c.muted2} asis>we sent a 6-digit code to <T size={14} weight="bold" asis>{email}</T>  <T size={13.5} weight="bold" color={c.roseInk} onPress={() => { setSent(false); setCode(""); AsyncStorage.removeItem(PENDING).catch(() => {}); }}>change</T></T>
+                {/* the scam that takes over chat accounts is "send me the code you just got": say plainly that nobody asks (Dec 11) */}
+                <Row gap={6}><Icon name="lock" size={12} color={c.muted2} /><T size={12.5} weight="semi" color={c.muted2} asis style={{ flex: 1 }}>never send this code to anyone. rally will never ask you for it.</T></Row>
               </View>
               {/* six squares, one per digit. a single real text box lies invisibly over all of them, so typing,
                   pasting and the phone's "from messages / mail" code suggestion all still work */}
