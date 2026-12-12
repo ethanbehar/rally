@@ -301,7 +301,7 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
               <Image source={{ uri: flyer! }} style={{ flex: 1 }} contentFit="contain" transition={200} />
             </Pressable>
           ) : (
-            <Pressable onLongPress={onMenu} delayLongPress={380} key={sl.d.id} onPress={open} style={{ ...(SNAP_ITEM as object), width: slideW, height: slideW * 1.2, borderRadius: rad.md, overflow: "hidden", ...clip, backgroundColor: PHOTO_BG }}>
+            <Pressable onLongPress={onMenu} delayLongPress={380} key={sl.d.id} onPress={() => router.push(`/event/${e.id}?date=${sl.d.id}` as never)} style={{ ...(SNAP_ITEM as object), width: slideW, height: slideW * 1.2, borderRadius: rad.md, overflow: "hidden", ...clip, backgroundColor: PHOTO_BG }}>
               {sl.d.cover_path && api.dateShown(sl.d) ? <Image source={{ uri: publicUrl("media", sl.d.cover_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} />
                 : <LinearGradient colors={washFor(sl.d.id)} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
               <LinearGradient colors={["rgba(30,20,15,0.3)", "rgba(30,20,15,0)", "rgba(30,20,15,0)", "rgba(30,20,15,0.78)"]} locations={[0, 0.2, 0.5, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
@@ -463,7 +463,7 @@ export function DateCard({ event: e, date: d }: { event: EventRow; date: api.Eve
   const dates = api.sortedDates(e), idx = dates.findIndex((x) => x.id === d.id);
   const hostName = e.org?.name ?? e.host?.full_name ?? "rally";
   const goHost = () => (e.org ? peekOrg(e.org as any) : e.host && router.push(`/u/${e.host.id}`));
-  const open = () => router.push(`/event/${e.id}`);
+  const open = () => router.push(`/event/${e.id}?date=${d.id}` as never);
   const st = api.dateSignup(d), me = mine.data?.[d.id], line = spotsLine(d, counts.data?.[d.id]);
   const sign = async () => {
     const prev = qc.getQueryData(["myDateRsvps"]);

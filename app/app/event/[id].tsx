@@ -28,7 +28,7 @@ import { QR } from "@/components/QR";
 import { QRBig } from "@/components/QRBig";
 import { Rich } from "@/components/Rich";
 import { ActionList, Avatar, Button, Card, Faces, Field, IconButton, LiveDot, Loading, Row, Screen, Sheet, T, useToast, SheetScreen, SheetLoading, CloseX, useCanModerate, useFirstDuck } from "@/components/ui";
-import { useComments, useEvent, useEventPeople, useIsEventHost, useMe, useThreads, useClassBlocks, useCloseness } from "@/hooks/data";
+import { useComments, useEvent, useEventPeople, useIsEventHost, useMe, useThreads, useClassBlocks, useCloseness, useMyDateRsvps } from "@/hooks/data";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as api from "@/lib/api";
 import { proofLine, when } from "@/lib/format";
@@ -62,6 +62,8 @@ export default function EventScreen() {
   const [updBusy, setUpdBusy] = useState(false);
   const [changing, setChanging] = useState(false);   // "you're going · change": drop to saved, or can't go
   const people = useEventPeople(id);
+  const [optMine, setOptMine] = useState<"saved" | "going" | null | undefined>(undefined);
+  const dateMine = useMyDateRsvps();
   const tixOn = !!(ev.data as any)?.org_id && ((ev.data as any)?.ticket_cents ?? 0) > 0;
   const tix = useQuery({ queryKey: ["payOptions", "ticket", (ev.data as any)?.id], queryFn: () => api.payOptions("ticket", (ev.data as any).id), enabled: tixOn });
   const orgOf = (ev.data as any)?.org_id as string | undefined;
@@ -115,7 +117,11 @@ export default function EventScreen() {
   const evOrg = (ev.data as any)?.org_id as string | undefined;
   const clubLink = useQuery({ queryKey: ["orgLink", evOrg], queryFn: () => api.orgLink(evOrg!), enabled: !!evOrg, staleTime: 3600e3 });
   if (!ev.data) return <SheetLoading />;
-  const e = ev.data;
+  // one date of a multi-date event opens as its own event (Dec 11): that date's name, photo and time, "i'm going"
+  // signs you up for just that date, and a line at the top goes back to the whole series
+  const base = ev.data;
+  const oneDate = dateParam && (base.dates?.length ?? 0) > 1 ? (base.dates ?? []).find((d) => d.id === dateParam) ?? null : null;
+  const e = (oneDate ? { ...base, title: oneDate.title || base.title, cover_path: oneDate.cover_path ?? base.cover_path, starts_at: oneDate.starts_at, ends_at: null, capacity: oneDate.capacity ?? base.capacity, dates: [], signup_required: false, series_title: base.title } : base) as typeof base;
   // null = we don't know your schedule (no classes or busy times added), so we don't claim either way
   const coverH = e.cover_path ? 330 : 190;
   const fits = (blocks.data ?? []).length ? api.freeFor(blocks.data!, e.starts_at, e.ends_at) : null;
@@ -127,8 +133,7 @@ export default function EventScreen() {
   const rows = (people.data ?? []) as any[];
   const myRow = rows.find((r) => r.user?.id === me.data?.id);
   // what you just tapped shows straight away; the server catches up behind it (and it rolls back if that fails)
-  const [optMine, setOptMine] = useState<"saved" | "going" | null | undefined>(undefined);
-  const mine = (optMine !== undefined ? optMine ?? undefined : myRow?.status) as "saved" | "going" | undefined;
+  const mine = (optMine !== undefined ? optMine ?? undefined : oneDate ? (dateMine.data?.[oneDate.id] ? "going" : undefined) : myRow?.status) as "saved" | "going" | undefined;
   const started = new Date(e.starts_at).getTime() < Date.now();
   // once it's over the page says so: when it happened, who went, how it was, and what's next from the host
   const ended = (e.ends_at ? new Date(e.ends_at).getTime() : new Date(e.starts_at).getTime() + 2 * 3600e3) < Date.now() && !(e.dates?.length && api.sortedDates(e).some((d) => new Date(d.starts_at).getTime() > Date.now()));
@@ -146,6 +151,14 @@ export default function EventScreen() {
   const set = async (st: "saved" | "going" | null) => {
     // an event that takes sign-ups asks its few questions first (and shows your spot if you already have one)
     if (e.signup_required && (st === "going" || mine === "going")) { setSignOpen(true); return; }
+    if (oneDate) {
+      // just this date: going or not (saving is the whole series)
+      if (st === "saved" && !mine) { setOptMine("saved"); try { await api.rsvp(base.id, "saved"); toast("saved · every date is in your calendar"); } catch (er) { toast(friendlyError(er)); } finally { setOptMine(undefined); } return; }
+      const on = st === "going";
+      setOptMine(on ? "going" : null); tap();
+      try { const r = await api.dateRsvp(oneDate.id, on); await dateMine.refetch(); toast(r === "waitlist" ? "that one's full · you're on the waitlist" : on ? `you're going to ${oneDate.title || base.title}` : "you're out of this date"); } catch (er) { toast(friendlyError(er)); } finally { setOptMine(undefined); }
+      return;
+    }
     setOptMine(st); tap();
     try { st ? await api.rsvp(e.id, st) : await api.unsave(e.id); people.refetch().finally(() => setOptMine(undefined)); if (st === "going" && owesTicket) setPayOpen(true); else if (st) { firstDuck(st === "going" ? "going" : "saved"); maybeAskNotify(); } } catch (er) { setOptMine(undefined); toast(friendlyError(er)); }
   };
@@ -244,6 +257,11 @@ export default function EventScreen() {
           <Icon name="chevron" size={10} color={c.muted} stroke={2.6} />
         </Pressable>}
       </View>
+      {oneDate ? (
+        <Pressable accessibilityRole="link" onPress={() => router.replace(`/event/${base.id}` as never)} style={({ pressed }) => ({ alignSelf: "flex-start", height: 30, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
+          <Icon name="layers" size={13} color={c.ink} /><T size={12.5} weight="bold" asis lines={1}>part of {base.title} · {base.dates?.length} dates</T><Icon name="chevron" size={10} color={c.muted} stroke={2.6} />
+        </Pressable>
+      ) : null}
       {sharer.data ? (
         <Row gap={10} style={{ padding: 10, borderRadius: rad.md, ...cardFill(c) }}>
           <Avatar name={sharer.data.first} path={sharer.data.avatar_path} id={sharer.data.id} size={32} />

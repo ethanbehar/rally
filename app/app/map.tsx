@@ -240,6 +240,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
   const wasOpen = useRef(open);
   useEffect(() => { if (wasOpen.current && !open && embedded) { setNear(null); setWho(null); setEv(null); setPinSel(null); setTaskSel(null); } wasOpen.current = open; }, [open]);   // eslint-disable-line react-hooks/exhaustive-deps
   const cand = useRef<{ id: string | null; since: number }>({ id: null, since: 0 });
+  const stacksRef = useRef<{ key: string; lat: number; lng: number; ids: string[] }[]>([]);
   const onMoved = (r: { latitude: number; longitude: number; latitudeDelta?: number; longitudeDelta?: number }, moving?: boolean) => {
     // while your finger is still dragging only the focus follows; the zoom-dependent grouping waits until you let go
     if (r.longitudeDelta && !moving) setSpan(r.longitudeDelta);
@@ -250,9 +251,11 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
     // people, events and tasks all take part: whichever is nearest the middle comes into focus
     let best: string | null = null, bd = reach;
     const consider = (key: string, lat?: number, lng?: number) => { if (!lat || !lng) return; const d = Math.hypot((lat - r.latitude) * 1.36, lng - r.longitude); if (d < bd) { bd = d; best = key; } };
-    if (layers.friends) for (const l of out) consider("f:" + l.user_id, l.lat, l.lng);
-    if (layers.events) for (const e of today) consider("e:" + e.id, e.lat, e.lng);
-    if (layers.tasks) for (const t of tasks) consider("t:" + t.id, t.lat, t.lng);
+    const inStack = new Set(stacksRef.current.flatMap((g) => g.ids));
+    for (const g of stacksRef.current) consider(g.key, g.lat, g.lng);
+    if (layers.friends) for (const l of out) if (!inStack.has("f:" + l.user_id)) consider("f:" + l.user_id, l.lat, l.lng);
+    if (layers.events) for (const e of today) if (!inStack.has("e:" + e.key)) consider("e:" + e.key, e.lat, e.lng);
+    if (layers.tasks) for (const t of tasks) if (!inStack.has("t:" + t.id)) consider("t:" + t.id, t.lat, t.lng);
     if (!moving) { cand.current = { id: best, since: Date.now() }; setNear(best); return; }
     // while dragging, the focus only moves to something the middle has stayed near for a beat: sweeping across a
     // crowd doesn't flick through every face, but slowing over one still picks it up before you let go
@@ -329,7 +332,16 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
       <Animated.View style={{ opacity: timesIn, position: "absolute", top: -5, right: -5, minWidth: 22, height: 22, paddingHorizontal: 5, borderRadius: rad.sm, backgroundColor: fx.ink, borderWidth: 2, borderColor: fx.cream, alignItems: "center", justifyContent: "center" }}><T size={11} weight="black" color={fx.cream} style={{ lineHeight: 13 }}>{n}</T></Animated.View>
     </View>
   );
-  const today = ((feed.data ?? []) as any[]).filter((i) => i.type === "event" && !api.eventOver(i.event) && new Date(i.event.starts_at).getTime() < Date.now() + 36 * 3600e3).map((i) => placed(i.event, i.event.location_name));
+  // a multi-date event puts each of its dates on the map as its own event (its own name, photo and time); opening one
+  // opens that date (Dec 11)
+  const soonish = (iso: string) => { const t = new Date(iso).getTime(); return t > Date.now() - 3 * 3600e3 && t < Date.now() + 36 * 3600e3; };
+  const today = ((feed.data ?? []) as any[]).filter((i) => i.type === "event" && !api.eventOver(i.event)).flatMap((i) => {
+    const e0 = i.event;
+    if ((e0.dates?.length ?? 0) > 1) return api.sortedDates(e0).filter((d: any) => soonish(d.starts_at) && api.dateShown(d)).map((d: any) =>
+      placed({ ...e0, id: e0.id, date_id: d.id, key: e0.id + ":" + d.id, title: d.title || e0.title, cover_path: d.cover_path ?? e0.cover_path, starts_at: d.starts_at, ends_at: null, location_name: d.location_name ?? e0.location_name }, d.location_name ?? e0.location_name));
+    return new Date(e0.starts_at).getTime() < Date.now() + 36 * 3600e3 ? [placed({ ...e0, key: e0.id }, e0.location_name)] : [];
+  });
+  const evLink = (e: any) => `/event/${e.id}${e.date_id ? `?date=${e.date_id}` : ""}`;
   const tasks = ((feed.data ?? []) as any[]).filter((i) => i.type === "task").map((i) => placed(i.task, i.task.location_name, i.task.from_name));
   const selectedPin = (pins.data ?? []).find((p) => p.id === pinSel);
   const selectedTask = tasks.find((t) => t.id === taskSel);
@@ -342,7 +354,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
   const hit = (s?: string | null) => foundIn(s, q);
   const found = q.trim() ? [
     ...shown.filter((l) => hit(l.user?.full_name) || hit(l.place_name)).map((l) => ({ key: "f" + l.user_id, title: l.user?.full_name ?? "friend", sub: l.heading ? "near " + l.heading : l.place_name ?? "on campus", go: () => openFriend(l) })),
-    ...today.filter((e) => hit(e.title) || hit(e.location_name)).map((e) => ({ key: "e" + e.id, title: e.title, sub: `${short(e.starts_at)} · ${e.location_name ?? "on campus"}`, go: () => openEvent(e) })),
+    ...today.filter((e) => hit(e.title) || hit(e.location_name)).map((e) => ({ key: "e" + e.key, title: e.title, sub: `${short(e.starts_at)} · ${e.location_name ?? "on campus"}`, go: () => openEvent(e) })),
     ...tasks.filter((t) => hit(t.title)).map((t) => ({ key: "t" + t.id, title: t.title, sub: `${taskPay(t as any)} · paid task`, go: () => router.push(`/task/${t.id}`) })),
     ...(pins.data ?? []).filter((p) => hit(p.body) || hit(p.location_name)).map((p) => ({ key: "p" + p.id, title: p.body, sub: p.location_name ?? "pin", go: () => { clear(); setPinSel(p.id); fly(p.lat, p.lng); snap(true); } })),
   ].slice(0, 8) : [];
@@ -370,16 +382,25 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
   const round = { width: 46, height: 46, borderRadius: 23, alignItems: "center" as const, justifyContent: "center" as const, ...glass };
   const label = (text: string) => <T size={12} weight="bold" color={fx.cream} asis lines={1} style={{ marginTop: 3, textShadowColor: "rgba(0,0,0,0.55)", textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } }}>{text}</T>;
   const tile = { height: 62, borderRadius: rad.lg, alignItems: "center" as const, justifyContent: "center" as const, gap: 3, backgroundColor: c.card, borderWidth: 1, borderColor: c.div };
-  // things of different kinds on the same spot (a friend at an event, a task in the same building) would sit on top of
-  // each other: at any zoom, whatever overlaps on screen shares one bubble showing what's inside; tap it to zoom in.
-  // what you picked, and what's in focus in the middle, step out of the bubble so they can always be seen (Dec 11)
-  const out1 = (k: string, id: string) => (k === "f" && who?.user_id === id) || (k === "e" && (ev as any)?.id === id) || (k === "t" && taskSel === id) || near === `${k}:${id}`;
-  const stacks = mixed ? [] : bunch([
-    ...(layers.friends ? shown : []).map((l: any) => ({ k: "f" as const, lat: l.lat, lng: l.lng, id: l.user_id as string, f: l })),
-    ...(layers.events ? today : []).filter((e: any) => e.lat && e.lng).map((e: any) => ({ k: "e" as const, lat: e.lat, lng: e.lng, id: e.id as string, f: null })),
-    ...(layers.tasks ? tasks : []).filter((t: any) => t.lat && t.lng).map((t: any) => ({ k: "t" as const, lat: t.lat, lng: t.lng, id: t.id as string, f: null })),
-  ].filter((x) => !out1(x.k, x.id)), (x) => x, () => false, Math.max(near2, span * 0.085)).filter((g) => g.length > 1 && new Set(g.map((x) => x.k)).size > 1);
+  // anything that would sit on top of something else (two friends in one building, a friend at an event, a task next
+  // door) shares one bubble at any zoom. what you picked steps out. a bubble in the middle of the map comes into focus
+  // like anything else and opens into a little row of what's in it: up to three, then +N (Dec 11)
+  const picked1 = (k: string, id: string) => (k === "f" && who?.user_id === id) || (k === "e" && (ev as any)?.key === id) || (k === "t" && taskSel === id);
+  type SItem = { k: "f" | "e" | "t"; lat: number; lng: number; id: string; o: any };
+  const stacks: SItem[][] = mixed ? [] : bunch<SItem>([
+    ...(layers.friends ? shown : []).map((l: any) => ({ k: "f" as const, lat: l.lat, lng: l.lng, id: l.user_id as string, o: l })),
+    ...(layers.events ? today : []).filter((e: any) => e.lat && e.lng).map((e: any) => ({ k: "e" as const, lat: e.lat, lng: e.lng, id: e.key as string, o: e })),
+    ...(layers.tasks ? tasks : []).filter((t: any) => t.lat && t.lng).map((t: any) => ({ k: "t" as const, lat: t.lat, lng: t.lng, id: t.id as string, o: t })),
+  ].filter((x) => !picked1(x.k, x.id)), (x) => x, () => false, Math.max(near2, span * 0.085)).filter((g) => g.length > 1)
+    // what's in it, in the order that matters: friends, then events, then tasks
+    .map((g) => [...g].sort((a, b) => "fet".indexOf(a.k) - "fet".indexOf(b.k)));
+  const stackKey = (g: SItem[]) => "s:" + g.map((x) => x.k + x.id).sort()[0];
+  stacksRef.current = stacks.map((g) => ({ key: stackKey(g), lat: g.reduce((a2, x) => a2 + x.lat, 0) / g.length, lng: g.reduce((a2, x) => a2 + x.lng, 0) / g.length, ids: g.map((x) => x.k + ":" + x.id) }));
   const stacked = new Set(stacks.flat().map((x) => x.k + x.id));
+  const stackLine = (g: SItem[]) => {
+    const fr = g.filter((x) => x.k === "f").map((x) => firstName(x.o.user?.full_name ?? "")), evs = g.filter((x) => x.k === "e"), tk = g.filter((x) => x.k === "t").length;
+    return [fr.length ? (fr.length > 2 ? `${fr.slice(0, 2).join(", ")} +${fr.length - 2}` : fr.join(" & ")) : "", evs.length === 1 ? evs[0].o.title : evs.length ? `${evs.length} events` : "", tk ? `${tk} task${tk === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ");
+  };
 
   return (
     <View style={{ flex: 1, backgroundColor: fx.slate }}>
@@ -417,14 +438,14 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
             </View>
           </Marker>
         ) : null}
-        {bunch((layers.events ? today : []).filter((e) => e.lat && e.lng && (!mixed || (ev as any)?.id === e.id) && !stacked.has("e" + e.id)), (e) => e, (e) => (ev as any)?.id === e.id).map((grp) => grp.length > 1 ? (
+        {bunch((layers.events ? today : []).filter((e) => e.lat && e.lng && (!mixed || (ev as any)?.key === e.key) && !stacked.has("e" + e.key)), (e) => e, (e) => (ev as any)?.key === e.key).map((grp) => grp.length > 1 ? (
           <Marker key={"eg" + grp[0].id} coordinate={mid(grp)} zIndex={3} onPress={() => zoomInto(grp)}>
             {bubble(grp.length, <Icon name="cal" size={20} color={fx.ink} />)}
           </Marker>
         ) : grp.map((e) => (
-          <Marker key={"e" + e.id} coordinate={{ latitude: e.lat, longitude: e.lng }} onPress={() => openEvent(e)} zIndex={(ev as any)?.id === e.id ? 60 : nearEv === e.id ? 50 : 4}>
-            <View style={[{ alignItems: "center", transform: [{ scale: nearEv === e.id ? 1.12 : 1 }] }, EASE_FOCUS]}>
-              <View style={[{ borderRadius: 14.5, borderWidth: 2.5, borderColor: nearEv === e.id ? fx.cream : "transparent", shadowColor: fx.shadowDeep, shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }, EASE_FOCUS]}><View style={{ width: 50, height: 50, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.pink }}>{e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View></View>
+          <Marker key={"e" + e.key} coordinate={{ latitude: e.lat, longitude: e.lng }} onPress={() => openEvent(e)} zIndex={(ev as any)?.key === e.key ? 60 : nearEv === e.key ? 50 : 4}>
+            <View style={[{ alignItems: "center", transform: [{ scale: nearEv === e.key ? 1.12 : 1 }] }, EASE_FOCUS]}>
+              <View style={[{ borderRadius: 14.5, borderWidth: 2.5, borderColor: nearEv === e.key ? fx.cream : "transparent", shadowColor: fx.shadowDeep, shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }, EASE_FOCUS]}><View style={{ width: 50, height: 50, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.pink }}>{e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View></View>
               <Animated.View style={{ marginTop: -9, paddingHorizontal: 7, height: 18, borderRadius: 9, justifyContent: "center", backgroundColor: "rgba(60,50,46,0.85)", opacity: timesIn, transform: [{ scale: timesIn.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }] }}><T size={10.5} weight="bold" color={fx.cream}>{short(e.starts_at)}</T></Animated.View>
             </View>
           </Marker>
@@ -455,11 +476,45 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
           });
         })()}
         {/* zoomed right out: one bubble per area for everything in it, with what kinds are inside */}
-        {mixed || stacks.length ? bunch(mixed ? [
+        {stacks.map((g) => {
+          const key = stackKey(g), on = near === key && idle, at = mid(g);
+          const fr = g.filter((x) => x.k === "f"), evN = g.filter((x) => x.k === "e").length, tkN = g.filter((x) => x.k === "t").length;
+          if (!on) return (
+            <Marker key={key} coordinate={at} zIndex={6} onPress={() => zoomInto(g)}>
+              {bubble(g.length, (
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+                  {fr.length ? <View style={{ flexDirection: "row" }}>{fr.slice(0, 2).map((x, i) => <View key={x.id} style={{ marginLeft: i ? -10 : 0, borderRadius: 999, borderWidth: 2, borderColor: fx.cream }}><Avatar name={x.o.user?.full_name ?? "?"} path={x.o.user?.avatar_path} id={x.id} size={30} /></View>)}</View> : null}
+                  {evN ? <Icon name="cal" size={15} color={fx.ink} /> : null}
+                  {tkN ? <T size={15} weight="black" color={fx.denim} style={{ fontFamily: fonts.displayBold } as object}>$</T> : null}
+                </View>
+              ))}
+            </Marker>
+          );
+          // in focus: a row of what's here (three at most, then +N) with a line saying what it is; tap one to open it
+          const shownItems = g.slice(0, 3);
+          return (
+            <Marker key={key} coordinate={at} zIndex={55}>
+              <View style={[{ alignItems: "center", gap: 4 }, Platform.OS === "web" ? ({ animationName: "rl-fadein", animationDuration: "180ms" } as object) : null]}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 6, padding: 5, borderRadius: 999, backgroundColor: "rgba(255,253,246,0.97)", borderWidth: 2.5, borderColor: fx.cream, shadowColor: fx.shadowDeep, shadowOpacity: 0.35, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } }}>
+                  {shownItems.map((x) => (
+                    <Pressable key={x.k + x.id} accessibilityLabel={x.k === "f" ? x.o.user?.full_name : x.o.title} onPress={() => (x.k === "f" ? openFriend(x.o) : x.k === "e" ? openEvent(x.o) : (clear(), setTaskSel(x.id), fly(x.lat, x.lng), settle(SMALL)))}>
+                      {x.k === "f" ? <Avatar name={x.o.user?.full_name ?? "?"} path={x.o.user?.avatar_path} id={x.id} size={40} />
+                        : x.k === "e" ? <View style={{ width: 40, height: 40, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.pink }}>{x.o.cover_path ? <Image source={{ uri: publicUrl("media", x.o.cover_path)! }} style={{ width: 40, height: 40 }} contentFit="cover" /> : <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><Icon name="cal" size={18} color={c.ink} /></View>}</View>
+                        : <MapTaskPin price={taskPay(x.o as any)} size={40} />}
+                    </Pressable>
+                  ))}
+                  {g.length > 3 ? <Pressable accessibilityLabel={`${g.length - 3} more`} onPress={() => zoomInto(g)} style={{ minWidth: 40, height: 40, paddingHorizontal: 8, borderRadius: 20, backgroundColor: fx.ink, alignItems: "center", justifyContent: "center" }}><T size={14} weight="black" color={fx.cream}>+{g.length - 3}</T></Pressable> : null}
+                </View>
+                <View style={{ maxWidth: 240, paddingHorizontal: 9, height: 20, borderRadius: 10, justifyContent: "center", backgroundColor: "rgba(243,236,224,0.94)" }}><T size={11} weight="bold" color={fx.ink} asis lines={1}>{stackLine(g)}</T></View>
+              </View>
+            </Marker>
+          );
+        })}
+        {mixed ? bunch([
           ...(layers.friends ? shown : []).filter((l) => who?.user_id !== l.user_id).map((l) => ({ k: "f" as const, lat: l.lat, lng: l.lng, id: l.user_id, f: l })),
-          ...(layers.events ? today : []).filter((e) => e.lat && e.lng && (ev as any)?.id !== e.id).map((e) => ({ k: "e" as const, lat: e.lat, lng: e.lng, id: e.id, f: null })),
+          ...(layers.events ? today : []).filter((e) => e.lat && e.lng && (ev as any)?.key !== e.key).map((e) => ({ k: "e" as const, lat: e.lat, lng: e.lng, id: e.key, f: null })),
           ...(layers.tasks ? tasks : []).filter((t) => t.lat && t.lng && t.id !== taskSel).map((t) => ({ k: "t" as const, lat: t.lat, lng: t.lng, id: t.id, f: null })),
-        ] : [], (x2) => x2, () => false, span * 0.2).concat(stacks as any).map((grp) => {
+        ], (x2) => x2, () => false, span * 0.2).map((grp) => {
           const fr = grp.filter((g) => g.k === "f"), evN = grp.filter((g) => g.k === "e").length, tkN = grp.filter((g) => g.k === "t").length;
           return (
             <Marker key={"m" + grp[0].k + grp[0].id} coordinate={mid(grp)} zIndex={6} onPress={() => grp.length > 1 ? zoomInto(grp) : fly(grp[0].lat, grp[0].lng)}>
@@ -666,16 +721,16 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
             <>
               <View style={{ height: 210, borderRadius: rad.xl, overflow: "hidden", backgroundColor: c.pink, justifyContent: "flex-end" }}>
                 {ev.cover_path ? <Image source={{ uri: publicUrl("media", ev.cover_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : null}
-                <Pressable accessibilityLabel="Share" onPress={() => setSharing({ title: ev.title, link: `/event/${ev.id}` })} style={{ position: "absolute", left: 12, top: 12, width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(243,236,224,0.9)", alignItems: "center", justifyContent: "center" }}><Icon name="share" size={17} color={fx.ink} /></Pressable>
+                <Pressable accessibilityLabel="Share" onPress={() => setSharing({ title: ev.title, link: evLink(ev) })} style={{ position: "absolute", left: 12, top: 12, width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(243,236,224,0.9)", alignItems: "center", justifyContent: "center" }}><Icon name="share" size={17} color={fx.ink} /></Pressable>
               </View>
-              <Pressable onPress={() => router.push(`/event/${ev.id}`)} style={{ alignItems: "center", marginTop: -4 }}>
+              <Pressable onPress={() => router.push(evLink(ev) as never)} style={{ alignItems: "center", marginTop: -4 }}>
                 <T size={23} weight="display" asis center>{ev.title}</T>
                 <T size={14} color={c.muted2} asis center>{ev.org?.name ?? ev.host?.full_name ?? "on campus"}</T>
               </Pressable>
               <View style={{ flexDirection: "row", gap: 8 }}>
                 <Pressable accessibilityLabel="I'm going" onPress={async () => { if (going[ev.id]) return; setGoing({ ...going, [ev.id]: true }); try { await api.rsvp(ev.id, "going"); firstDuck("going"); feed.refetch(); } catch (e) { setGoing((g) => ({ ...g, [ev.id]: false })); toast(friendlyError(e)); } }} style={[tile, { flex: 1, ...pol(c, c.ink), borderColor: c.ink }]}><Icon name="check" size={18} color={c.bg} /><T size={13} weight="bold" color={c.bg}>{going[ev.id] ? "going" : "i'm going"}</T></Pressable>
                 <Pressable accessibilityLabel="Directions" onPress={() => ev.lat ? Linking.openURL(`https://maps.apple.com/?daddr=${ev.lat},${ev.lng}&dirflg=w`).catch(() => {}) : toast("no location on this one")} style={[tile, { flex: 1 }]}><Icon name="pin" size={18} color={c.ink} /><T size={13} weight="bold">walk there</T></Pressable>
-                <Pressable accessibilityLabel="Send" onPress={() => setSharing({ title: ev.title, link: `/event/${ev.id}` })} style={[tile, { flex: 1 }]}><Icon name="send" size={18} color={c.ink} /><T size={13} weight="bold">send</T></Pressable>
+                <Pressable accessibilityLabel="Send" onPress={() => setSharing({ title: ev.title, link: evLink(ev) })} style={[tile, { flex: 1 }]}><Icon name="send" size={18} color={c.ink} /><T size={13} weight="bold">send</T></Pressable>
               </View>
               <View style={{ flexDirection: "row" }}>
                 <View style={{ flex: 1, alignItems: "center" }}><T size={12.5} color={c.muted2}>when</T><T size={18} weight="bold" color={c.roseInk}>{short(ev.starts_at)}</T></View>
@@ -725,10 +780,10 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
               <Pressable onPress={() => setListAll(false)} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="back" size={13} color={c.muted2} /><T size={14} color={c.muted2}>everything nearby</T></Pressable>
               <T size={19} weight="display">{today.length} thing{today.length === 1 ? "" : "s"} happening today</T>
               {today.map((e) => (
-                <Pressable key={e.id} onPress={() => openEvent(e)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: rad.xl, backgroundColor: pressed ? c.press : c.card })}>
+                <Pressable key={e.key} onPress={() => openEvent(e)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: rad.xl, backgroundColor: pressed ? c.press : c.card })}>
                   <View style={{ width: 54, height: 54, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.pink }}>{e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View>
                   <View style={{ flex: 1 }}><T size={15.5} weight="bold" asis lines={1}>{e.title}</T><T size={13} color={c.muted2} asis lines={2}>{short(e.starts_at)} · {e.location_name ?? "on campus"}{e.org?.name ? " · " + e.org.name : ""}</T></View>
-                  <Pressable accessibilityLabel="I'm going" onPress={async () => { if (going[e.id]) return; setGoing({ ...going, [e.id]: true }); try { await api.rsvp(e.id, "going"); firstDuck("going"); feed.refetch(); } catch (er) { setGoing((g) => ({ ...g, [e.id]: false })); toast(friendlyError(er)); } }} style={{ height: 40, paddingHorizontal: 14, borderRadius: rad.md, justifyContent: "center", ...pol(c, going[e.id] ? c.ink : c.soft)}}><T size={13} weight="bold" color={going[e.id] ? c.bg : c.ink}>{going[e.id] ? "going" : "i'm going"}</T></Pressable>
+                  <Pressable accessibilityLabel="I'm going" onPress={async () => { if (going[e.key]) return; setGoing({ ...going, [e.key]: true }); try { if (e.date_id) await api.dateRsvp(e.date_id, true); else await api.rsvp(e.id, "going"); firstDuck("going"); feed.refetch(); } catch (er) { setGoing((g) => ({ ...g, [e.key]: false })); toast(friendlyError(er)); } }} style={{ height: 40, paddingHorizontal: 14, borderRadius: rad.md, justifyContent: "center", ...pol(c, going[e.id] ? c.ink : c.soft)}}><T size={13} weight="bold" color={going[e.id] ? c.bg : c.ink}>{going[e.id] ? "going" : "i'm going"}</T></Pressable>
                 </Pressable>
               ))}
               {!today.length ? <T size={14} color={c.muted2}>nothing on the calendar today yet</T> : null}
@@ -782,7 +837,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
               <Pressable onPress={() => { setListAll(true); snap(true); }}><T size={19} weight="display">happening near you</T></Pressable>
               <ScrollView horizontal scrollEnabled={!vdrag} showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -14 }} contentContainerStyle={{ paddingHorizontal: 14, gap: 10 }}>
                 {today.slice(0, 6).map((e) => (
-                  <Pressable key={e.id} onPress={() => openEvent(e)} style={{ width: 150, height: 150, borderRadius: rad.xl, overflow: "hidden", backgroundColor: c.pink, justifyContent: "flex-end", padding: 10 }}>
+                  <Pressable key={e.key} onPress={() => openEvent(e)} style={{ width: 150, height: 150, borderRadius: rad.xl, overflow: "hidden", backgroundColor: c.pink, justifyContent: "flex-end", padding: 10 }}>
                     {e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : null}
                     <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(30,20,15,0.22)" }} />
                     <View style={{ position: "absolute", left: 8, top: 8, paddingHorizontal: 8, height: 22, borderRadius: rad.sm, justifyContent: "center", backgroundColor: "rgba(80,70,66,0.75)" }}><T size={11.5} weight="bold" color={fx.cream}>{short(e.starts_at)}</T></View>

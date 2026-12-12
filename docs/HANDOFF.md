@@ -746,3 +746,12 @@ built-in drawn scenes; RPI's traditions written up.
 - **"get updates" → "follow"** everywhere (it puts their events and news in your feed; no notifications). The board
   hold menu says "show it in my feed" / "stop showing it in my feed".
 - **Tasks:** paid and favour tasks are both denim on the map; the $ or handshake tells them apart.
+- **FIX (urgent):** the event page crashed after loading (a `useState` I added for instant "i'm going" sat below the
+  `if (!ev.data) return`). Moved up; scanned every file changed today for hooks after an early return.
+- **Map stacks:** anything overlapping (any kinds, two friends included) shares one bubble at any zoom. A bubble in the
+  middle comes into focus and opens into a row: up to 3 (faces, event photo, task squares), then +N, with a caption
+  ("Kai & Jamie · Killington"); tap one to open it. `stacksRef` lets the focus logic see the bubbles.
+- **One date = one event:** `/event/<id>?date=<dateId>` shows that date as its own event (name, photo, time; "i'm going"
+  is just that date; "part of <series> · N dates" goes back). The map puts each date on its own pin (keyed `e.key`);
+  series slides and date cards in the feed open their date.
+- **Org switch in Social:** only a faint fade (0.82 → 1, 160ms), no movement.
