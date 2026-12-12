@@ -1,6 +1,6 @@
 import { patchCache } from "@/lib/queryClient";
 import { found } from "@/lib/fold";
-import { polished, pol, polishedInk } from "@/lib/frost";
+import { polished, pol, polishedInk, picked as pk } from "@/lib/frost";
 import { MaybeKnow } from "@/components/MaybeKnow";
 import { Tag } from "@/components/Tag";
 import { NewChat } from "@/components/NewChat";
@@ -650,7 +650,7 @@ export default function Social() {
                       <T size={13} weight="bold" asis>{k}</T>
                     </Pressable>
                   ))}
-                  <Pressable accessibilityRole="button" accessibilityLabel="Add interests" onPress={() => router.push("/account" as never)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 4, borderWidth: 1, borderStyle: "dashed", borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Add interests" onPress={() => router.push("/account" as never)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 4, ...polished(c), opacity: pressed ? 0.85 : 1 })}>
                     <Icon name="plus" size={11} color={c.muted2} stroke={2.6} /><T size={13} weight="bold" color={c.muted2}>{((me.data as any)?.interests ?? []).length ? "add" : "add your interests"}</T>
                   </Pressable>
                 </ScrollView>
@@ -917,7 +917,7 @@ export default function Social() {
             {(orgs.data ?? []).length ? <T size={13} weight="black" color={c.muted2}>link orgs · optional</T> : null}
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
               {((orgs.data ?? []) as any[]).map((m) => { const on = proj.orgs.includes(m.org.id); return (
-                <Pressable key={m.org.id} onPress={() => setProj({ ...proj, orgs: on ? proj.orgs.filter((x) => x !== m.org.id) : [...proj.orgs, m.org.id] })} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingLeft: 4, paddingRight: 11, borderRadius: rad.md, borderWidth: 1.5, borderColor: on ? c.ink : c.line, ...pol(c, on ? c.ink : c.card)}}>
+                <Pressable key={m.org.id} onPress={() => setProj({ ...proj, orgs: on ? proj.orgs.filter((x) => x !== m.org.id) : [...proj.orgs, m.org.id] })} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingLeft: 4, paddingRight: 11, borderRadius: rad.md, ...pk(c, !!(on))}}>
                   <Avatar name={m.org.name} path={m.org.logo_path} id={m.org.id} size={26} square bg={m.org.color} /><T size={13} weight="bold" asis color={on ? c.bg : c.ink}>{m.org.name}</T>
                 </Pressable>
               ); })}

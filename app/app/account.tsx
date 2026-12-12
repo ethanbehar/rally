@@ -265,7 +265,7 @@ export default function Account() {
             return left.length ? (
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
                 {left.map((k) => (
-                  <Pressable key={k} onPress={() => setExtra(k)} style={({ pressed }) => ({ height: 36, paddingHorizontal: 12, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.edge, backgroundColor: pressed ? c.press : "transparent" })}>
+                  <Pressable key={k} onPress={() => setExtra(k)} style={({ pressed }) => ({ height: 36, paddingHorizontal: 12, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 6, ...polished(c), opacity: pressed ? 0.85 : 1 })}>
                     <Icon name="plus" size={13} color={c.ink} /><T size={13} weight="bold">{k === "album" ? "an album" : k}</T>
                   </Pressable>
                 ))}
@@ -283,7 +283,7 @@ export default function Account() {
                 <T size={13.5} weight="bold" color={c.bg}>{x}</T><Icon name="close" size={11} color={c.bg} stroke={2.6} />
               </Pressable>
             ))}
-            <Pressable accessibilityLabel="Add interests" onPress={() => setIntsOpen(!intsOpen)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 12, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 5, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.grey2, backgroundColor: pressed ? c.press : "transparent" })}>
+            <Pressable accessibilityLabel="Add interests" onPress={() => setIntsOpen(!intsOpen)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 12, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 5, ...polished(c), opacity: pressed ? 0.85 : 1 })}>
               <Icon name={intsOpen ? "check" : "plus"} size={12} color={c.ink} stroke={2.6} /><T size={13.5} weight="bold">{intsOpen ? "done" : ints.length ? "add" : "add your interests"}</T>
             </Pressable>
           </View>

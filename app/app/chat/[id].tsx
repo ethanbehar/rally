@@ -286,7 +286,7 @@ export default function Chat() {
         <T size={13} weight="black" color={c.muted2}>events shared here</T>
         <SharedEvents threadId={t.id} onOpen={() => setMenu(false)} />
         {group ? (
-          <Pressable onPress={() => { setMenu(false); router.push(`/org/new?from=${t.id}&name=${encodeURIComponent(t.name ?? "")}` as never); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.md, borderWidth: 1, borderStyle: "dashed", borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}>
+          <Pressable onPress={() => { setMenu(false); router.push(`/org/new?from=${t.id}&name=${encodeURIComponent(t.name ?? "")}` as never); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.md, ...polished(c), opacity: pressed ? 0.85 : 1 })}>
             <Icon name="plus" size={18} color={c.ink} />
             <View style={{ flex: 1 }}><T size={14.5} weight="bold">add channels & a board</T><T size={12} color={c.muted2}>turn this chat into a group · everyone comes with it</T></View>
             <Icon name="chevron" size={14} color={c.muted} />

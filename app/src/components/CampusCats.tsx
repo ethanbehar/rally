@@ -1,3 +1,4 @@
+import { polished } from "@/lib/frost";
 import type React from "react";
 // The campus categories as one loop: the same order in the title dropdown on every category page, and the same order
 // a sideways swipe walks through (finger left: the next one, wrapping from the last back to the first; finger right:
@@ -84,7 +85,7 @@ export function CatMenu({ cats, current, onPick, style }: { cats: CampusCat[]; c
 export function AddBtn({ onPress, label = "add one" }: { onPress: () => void; label?: string }) {
   const c = useColors();
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 13, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.ink, backgroundColor: pressed ? c.press : "transparent" })}>
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 13, borderRadius: rad.sm, ...polished(c), opacity: pressed ? 0.85 : 1 })}>
       <Icon name="plus" size={14} color={c.ink} stroke={2.4} /><T size={13} weight="bold">{label}</T>
     </Pressable>
   );

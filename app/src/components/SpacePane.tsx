@@ -138,7 +138,7 @@ export function SpacePane({ space, selected, onOpen, onGuide, onHoldHeader, onHo
                 <T size={13} weight="bold">{ch.name}</T>
               </Pressable>
             ))}
-            <Pressable onPress={() => router.push("/account")} style={{ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center", borderWidth: 1, borderStyle: "dashed", borderColor: c.line }}><T size={13} weight="bold" color={c.muted2}>+ add</T></Pressable>
+            <Pressable onPress={() => router.push("/account")} style={{ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center", ...polished(c) }}><T size={13} weight="bold" color={c.muted2}>+ add</T></Pressable>
           </View>
         </View>
       ) : null}

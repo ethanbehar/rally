@@ -1,5 +1,5 @@
 import { Tag } from "@/components/Tag";
-import { pol } from "@/lib/frost";
+import { pol, polished } from "@/lib/frost";
 // An org's board, as in the prototype: officers post announcements (with a poll if they like), events, save the
 // dates and recaps; everyone reacts and votes. Opens over social like a chat, from a channel's "N new" or the
 // board line in the org.
@@ -74,7 +74,7 @@ export default function Board() {
             <T size={12.5} color={c.muted2} asis lines={1}>{o?.name ?? ""}</T>
           </Pressable>
           {officer ? (
-            <Pressable accessibilityRole="button" onPress={() => setStep(step ? null : "pick")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 36, paddingHorizontal: 13, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.ink, backgroundColor: pressed ? c.press : "transparent" })}>
+            <Pressable accessibilityRole="button" onPress={() => setStep(step ? null : "pick")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 36, paddingHorizontal: 13, borderRadius: rad.sm, ...polished(c), opacity: pressed ? 0.85 : 1 })}>
               <Icon name={step ? "close" : "plus"} size={14} color={c.ink} stroke={2.4} /><T size={13} weight="bold">{step ? "close" : "post"}</T>
             </Pressable>
           ) : null}
@@ -183,7 +183,7 @@ function PostCard({ p, myId, role, focus, onReact, act }: { p: api.BoardPost; my
             <Text maxFontSizeMultiplier={1.3} style={{ fontSize: 16 }}>{e}</Text><T size={13.5} weight="black">{x.n}</T>
           </Pressable>
         ))}
-        <Pressable accessibilityLabel="Add a reaction" onPress={onReact} style={({ pressed }) => ({ width: 40, height: 34, borderRadius: rad.md, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.9 : 1 }] })}><Icon name="plus" size={14} color={c.muted2} /></Pressable>
+        <Pressable accessibilityLabel="Add a reaction" onPress={onReact} style={({ pressed }) => ({ width: 40, height: 34, borderRadius: rad.md, ...polished(c), alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.9 : 1 }] })}><Icon name="plus" size={14} color={c.muted2} /></Pressable>
         <View style={{ flex: 1 }} />
         <Pressable accessibilityLabel="Comments" onPress={() => router.push(`/post/${p.id}`)} hitSlop={6} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 34, paddingHorizontal: 10, borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent" })}><Icon name="chat" size={15} color={c.muted2} /><T size={13} weight="bold" color={c.muted2}>reply</T></Pressable>
       </Row>
@@ -270,7 +270,7 @@ function Composer({ orgId, step, setStep, done }: { orgId: string; step: "pick" 
         </Row>
       </View>
     ) : (
-      <Pressable onPress={() => setPoll(["", ""])} style={({ pressed }) => ({ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 8, height: 40, paddingHorizontal: 14, borderRadius: rad.md, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}>
+      <Pressable onPress={() => setPoll(["", ""])} style={({ pressed }) => ({ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 8, height: 40, paddingHorizontal: 14, borderRadius: rad.md, ...polished(c), opacity: pressed ? 0.85 : 1 })}>
         <Icon name="poll" size={15} color={c.tanInk} /><T size={14} weight="bold" color={c.tanInk}>add a poll</T>
       </Pressable>
     )}

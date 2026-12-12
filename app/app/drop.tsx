@@ -139,7 +139,7 @@ export default function Drop() {
           </View>
         </View>
       ) : (
-        <Pressable onPress={() => setIdeaOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 8, padding: 12, borderRadius: rad.md, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.grey2, backgroundColor: pressed ? c.press : "transparent" })}>
+        <Pressable onPress={() => setIdeaOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 8, padding: 12, borderRadius: rad.md, ...polished(c), opacity: pressed ? 0.85 : 1 })}>
           <Icon name="plus" size={14} color={c.ink} /><T size={14} weight="bold" style={{ flex: 1 }}>got a better question? suggest one</T>
         </Pressable>
       )}

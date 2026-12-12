@@ -1,4 +1,4 @@
-import { pol } from "@/lib/frost";
+import { pol, polished } from "@/lib/frost";
 import { Linking, Pressable } from "react-native";
 import { Icon } from "@/components/Icon";
 import { T } from "@/components/ui";
@@ -21,7 +21,7 @@ export function IgChip({ handle, height = 24 }: { handle?: string | null; height
   if (!h) return null;
   return (
     <Pressable accessibilityRole="link" accessibilityLabel={`Instagram, ${h}`} onPress={() => Linking.openURL(`https://instagram.com/${h}`).catch(() => {})}
-      style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height, paddingHorizontal: 9, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, ...pol(c, pressed ? c.soft : "transparent")})}>
+      style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height, paddingHorizontal: 9, borderRadius: rad.sm, ...polished(c), opacity: pressed ? 0.85 : 1})}>
       <Icon name="camera" size={12} color={c.muted2} />
       <T size={12.5} weight="bold" asis>@{h}</T>
     </Pressable>
@@ -41,7 +41,7 @@ export function LinkedInChip({ slug, height = 24 }: { slug?: string | null; heig
   if (!s) return null;
   return (
     <Pressable accessibilityRole="link" accessibilityLabel="LinkedIn" onPress={() => Linking.openURL(`https://www.linkedin.com/in/${s}`).catch(() => {})}
-      style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height, paddingHorizontal: 9, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, ...pol(c, pressed ? c.soft : "transparent")})}>
+      style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height, paddingHorizontal: 9, borderRadius: rad.sm, ...polished(c), opacity: pressed ? 0.85 : 1})}>
       <Icon name="idcard" size={12} color={c.muted2} />
       <T size={12.5} weight="bold">linkedin</T>
     </Pressable>

@@ -119,7 +119,7 @@ export function ThingsCatalog() {
       </ScrollView>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
         {list.map((t) => <ThingCard key={t.id} t={t} w={cardW} />)}
-        <Pressable onPress={() => setAdding(true)} style={{ width: cardW, height: cardW * 0.82 + 34, borderRadius: rad.lg, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center", gap: 6, padding: 12 }}>
+        <Pressable onPress={() => setAdding(true)} style={{ width: cardW, height: cardW * 0.82 + 34, borderRadius: rad.lg, ...polished(c), alignItems: "center", justifyContent: "center", gap: 6, padding: 12 }}>
           <Icon name="plus" size={20} color={c.muted2} />
           <T size={14} weight="bold" color={c.muted2} center>{q.trim() ? `add "${q.trim().toLowerCase()}"` : "add something to do"}</T>
         </Pressable>

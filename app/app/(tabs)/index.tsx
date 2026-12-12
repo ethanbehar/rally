@@ -534,7 +534,7 @@ export default function Home() {
           {school.data ? <CommunityTitle icon="cap" name={school.data?.short_name ?? ""} color={(school.data as any)?.color} canSwitch={!!isAdmin.data} admin={!!school.data && school.data.home === false} onPress={() => setSpaceOpen(!spaceOpen)} label="Switch community"  /> : <View style={{ height: 40, flex: 1 }} />}
           <View style={{ flex: 1 }} />
           {/* for you: everything, picked for you. my orgs: only what the orgs you're in or follow are putting on */}
-          <View style={{ width: 164 }}><PillSwitch options={[["you", "for you"], ["clubs", "my orgs"]] as const} value={sort} onChange={(k) => { setSort(k); toTop(); }} tone={c.denim} height={28} /></View>
+          <View style={{ width: 164 }}><PillSwitch options={[["you", "for you"], ["clubs", "my orgs"]] as const} value={sort} onChange={(k) => { setSort(k); toTop(); }} tone={c.denim} height={28} round /></View>
           {/* swap: the app's pink running into its blue, corner to corner. photo of the week: quiet, in the same tint as
               the switch beside it, so the two don't compete */}
           {/* heading somewhere? ask friends along. it lives here, by the swap, not as a row on the feed */}

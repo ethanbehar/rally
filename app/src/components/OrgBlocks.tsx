@@ -132,14 +132,14 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
   const plus = (at: number) => editing && all.length < MAX_BLOCKS && at < shown.length ? (
     <View style={{ height: 36, justifyContent: "center", alignItems: "center", marginVertical: -6 }}>
       <View style={{ position: "absolute", left: 30, right: 30, height: 1, backgroundColor: c.div }} />
-      <Pressable accessibilityLabel="Add a block here" hitSlop={8} onPress={() => setAdding(at)} style={({ pressed }) => ({ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", ...(pressed ? { backgroundColor: c.press } : polished(c)), borderWidth: 1, borderColor: c.edge })}>
+      <Pressable accessibilityLabel="Add a block here" hitSlop={8} onPress={() => setAdding(at)} style={({ pressed }) => ({ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", ...(pressed ? { backgroundColor: c.press } : polished(c)), ...polished(c) })}>
         <Icon name="plus" size={16} color={c.ink} stroke={2.6} />
       </Pressable>
     </View>
   ) : null;
   const addEnd = editing && all.length < MAX_BLOCKS ? (
     <Pressable accessibilityRole="button" accessibilityLabel="Add a block" onPress={() => setAdding(shown.length)}
-      style={({ pressed }) => ({ minHeight: 64, borderRadius: rad.lg, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.ink, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, backgroundColor: pressed ? c.press : c.card })}>
+      style={({ pressed }) => ({ minHeight: 64, borderRadius: rad.lg, ...polished(c), flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, backgroundColor: pressed ? c.press : c.card })}>
       <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={15} color={c.bg} stroke={2.6} /></View>
       <View><T size={15.5} weight="bold">add a block</T><T size={12} color={c.muted2}>links, photos, the team, trips, hours…</T></View>
     </Pressable>
@@ -817,7 +817,7 @@ function LookSheet({ open, onClose, page, onSave }: { open: boolean; onClose: ()
             <Pressable hitSlop={8} accessibilityLabel="Remove this banner" onPress={() => setBanners(banners.filter((_, n) => n !== i))} style={{ position: "absolute", top: 4, right: 4, width: 22, height: 22, borderRadius: 11, backgroundColor: "rgba(24,16,12,0.55)", alignItems: "center", justifyContent: "center" }}><Icon name="close" size={10} color={CREAM} stroke={3} /></Pressable>
           </View>
         ))}
-        {banners.length < 6 ? <Pressable accessibilityLabel="Add a banner picture" disabled={busy} onPress={async () => { const p = await up([16, 9]); if (p) setBanners([...banners, p]); }} style={{ width: 120, height: 68, borderRadius: rad.sm, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.edge, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={16} color={c.muted2} /></Pressable> : null}
+        {banners.length < 6 ? <Pressable accessibilityLabel="Add a banner picture" disabled={busy} onPress={async () => { const p = await up([16, 9]); if (p) setBanners([...banners, p]); }} style={{ width: 120, height: 68, borderRadius: rad.sm, ...polished(c), alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={16} color={c.muted2} /></Pressable> : null}
       </ScrollView>
       <T size={12.5} weight="black" color={c.muted2}>behind your blocks</T>
       <Segmented options={[["plain", "plain"], ["wash", "your colour, softly"], ["photo", "a photo"]]} value={bg} onChange={async (v) => {

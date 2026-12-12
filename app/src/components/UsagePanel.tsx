@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { polished, pol } from "@/lib/frost";
+import { polished, pol, picked as pk } from "@/lib/frost";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Platform, Pressable, ScrollView, View } from "react-native";
@@ -207,7 +207,7 @@ export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a m
         {/* the numbers on the app itself: every button and text box shows how much it's used (web only) */}
         {!mod && Platform.OS === "web" ? (
           <Pressable accessibilityRole="button" accessibilityLabel="Analytics view: taps on every button, on the app" onPress={() => { setTapView(true); router.dismissAll?.(); router.navigate("/" as never); }}
-            style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 36, paddingHorizontal: 11, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.ink, backgroundColor: pressed ? c.press : "transparent" })}>
+            style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 36, paddingHorizontal: 11, borderRadius: rad.md, ...polished(c), opacity: pressed ? 0.85 : 1 })}>
             <Icon name="eye" size={14} color={c.ink} /><T size={12.5} weight="bold">on the app</T>
           </Pressable>
         ) : null}
@@ -229,7 +229,7 @@ export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a m
           <Section icon="chart" summary={`${d.users} accounts · ${d.signups} new ${range}`} title="growth" sub="how many people rally has, and how fast it's adding them" top={!mod && R && R.schools.length > 1 ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
               {[null, ...R.schools].map((sc) => { const on = (sc?.id ?? null) === gSchool; return (
-                <Pressable key={sc?.id ?? "all"} onPress={() => setGSchool(sc?.id ?? null)} style={{ height: 30, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", borderWidth: 1.5, borderColor: on ? c.ink : c.line, ...pol(c, on ? c.ink : "transparent")}}>
+                <Pressable key={sc?.id ?? "all"} onPress={() => setGSchool(sc?.id ?? null)} style={{ height: 30, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", ...pk(c, !!(on))}}>
                   <T size={12.5} weight="bold" asis color={on ? c.bg : c.ink}>{sc?.short ?? "all schools"}</T>
                 </Pressable>
               ); })}

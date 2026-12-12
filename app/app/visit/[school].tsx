@@ -1,4 +1,4 @@
-import { pol } from "@/lib/frost";
+import { pol, polished, picked as pk } from "@/lib/frost";
 import { schoolKey } from "@/lib/schoolKey";
 import { PageHead } from "@/components/site/PageHead";
 import { Image } from "expo-image";
@@ -162,11 +162,11 @@ export default function Visit() {
           <View style={{ gap: 4 }}><T size={26} weight="display">comparing schools?</T><T size={15} color={c.muted2}>add another and see them side by side. no rankings, just what students show.</T></View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
             {seen.map((k) => { const on = k === me; return (
-              <Pressable key={k} onPress={() => !on && router.replace(`/visit/${k}`)} style={{ flexDirection: "row", alignItems: "center", gap: 7, height: 38, paddingHorizontal: 14, borderRadius: rad.md, borderWidth: 1.5, borderColor: on ? c.ink : c.line, ...pol(c, on ? c.ink : c.card)}}>
+              <Pressable key={k} onPress={() => !on && router.replace(`/visit/${k}`)} style={{ flexDirection: "row", alignItems: "center", gap: 7, height: 38, paddingHorizontal: 14, borderRadius: rad.md, ...pk(c, !!(on))}}>
                 <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: on ? fx.sky : c.muted }} /><T size={14} weight="bold" asis color={on ? c.bg : c.ink}>{k.toUpperCase()}</T>
               </Pressable>
             ); })}
-            <Pressable onPress={() => router.push("/visit?add=1" as never)} style={{ height: 38, paddingHorizontal: 14, borderRadius: rad.md, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="plus" size={12} color={c.muted2} stroke={2.8} /><T size={14} weight="bold" color={c.muted2}>add a school</T></Pressable>
+            <Pressable onPress={() => router.push("/visit?add=1" as never)} style={{ height: 38, paddingHorizontal: 14, borderRadius: rad.md, ...polished(c), flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="plus" size={12} color={c.muted2} stroke={2.8} /><T size={14} weight="bold" color={c.muted2}>add a school</T></Pressable>
           </ScrollView>
           {others.length && cmp.every((x) => x.data) ? (
             <View style={{ flexDirection: "row", gap: 8 }}>

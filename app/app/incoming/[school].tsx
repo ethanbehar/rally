@@ -1,4 +1,4 @@
-import { pol } from "@/lib/frost";
+import { pol, polished } from "@/lib/frost";
 import * as ImagePicker from "expo-image-picker";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
@@ -45,7 +45,7 @@ export default function JoinIncoming() {
             <T size={15} color={c.muted2}>got in to {String(school).toUpperCase()}? meet the people you'll start with: {info.data?.admitted ?? 0} admitted so far, plus current students who answer questions.</T>
             <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Your name" value={name} onChangeText={setName} placeholder="your full name" placeholderTextColor={c.ph} autoCapitalize="words" maxLength={60} style={field} />
             <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Your email" value={email} onChangeText={setEmail} placeholder="your email · any email works" placeholderTextColor={c.ph} autoCapitalize="none" keyboardType="email-address" autoCorrect={false} style={field} />
-            <Pressable onPress={pick} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 72, padding: 12, borderRadius: rad.lg, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, backgroundColor: pressed ? c.press : "transparent" })}>
+            <Pressable onPress={pick} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 72, padding: 12, borderRadius: rad.lg, ...polished(c), opacity: pressed ? 0.85 : 1 })}>
               {letter ? <Image source={{ uri: letter }} style={{ width: 48, height: 48, borderRadius: rad.sm }} contentFit="cover" /> : <View style={{ width: 48, height: 48, borderRadius: rad.md, backgroundColor: c.blue, alignItems: "center", justifyContent: "center" }}><Icon name="upload" size={20} color={c.blueInk} /></View>}
               <View style={{ flex: 1 }}><T size={15} weight="bold">{letter ? "letter added" : "add your acceptance letter"}</T><T size={12.5} color={c.muted2}>a screenshot is fine. only the mods who check it can see it.</T></View>
             </Pressable>

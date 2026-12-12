@@ -1,6 +1,6 @@
 import { Tag } from "@/components/Tag";
 import { Image } from "expo-image";
-import { polished, pol } from "@/lib/frost";
+import { polished, pol, picked as pk } from "@/lib/frost";
 import { LinearGradient } from "expo-linear-gradient";
 import { pickPhoto } from "@/lib/pickPhoto";
 import { shareUrl } from "@/lib/shareUrl";
@@ -88,7 +88,7 @@ export default function Deals() {
                     {[usedLine(d), plainId(d.redeem) ? null : d.redeem, d.location_name].filter(Boolean).map((x) => <View key={x as string} style={{ height: 24, paddingHorizontal: 8, borderRadius: 6, backgroundColor: c.grey3, justifyContent: "center" }}><T size={12} weight="bold" asis>{x}</T></View>)}
                   </View>
                   <Row gap={8}>
-                    <Pressable onPress={() => setSel(d)} style={{ flex: 1, height: 42, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.ink, ...pol(c, c.ink), alignItems: "center", justifyContent: "center" }}><T size={14} weight="bold" color={c.bg}>how to get it</T></Pressable>
+                    <Pressable onPress={() => setSel(d)} style={{ flex: 1, height: 42, borderRadius: rad.sm, ...pk(c, true), alignItems: "center", justifyContent: "center" }}><T size={14} weight="bold" color={c.bg}>how to get it</T></Pressable>
                     <Pressable accessibilityLabel="I used this" onPress={() => { api.dealTap(d.id).catch(() => {}); used(d); }} style={{ minWidth: 44, height: 42, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...polished(c) }}><Icon name="check" size={16} color={c.ink} /></Pressable>
                     <Pressable accessibilityLabel="Share this deal" onPress={() => share(d)} style={{ minWidth: 44, height: 42, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...polished(c) }}><Icon name="share" size={15} color={c.ink} /></Pressable>
                   </Row>

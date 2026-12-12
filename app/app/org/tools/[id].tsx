@@ -128,7 +128,7 @@ export default function OrgTools() {
             {gallery.map((g) => (
               <Pressable key={g} accessibilityLabel="Remove photo" onLongPress={() => setPage({ ...page, gallery: gallery.filter((x) => x !== g) })} style={{ width: "31%", aspectRatio: 1, borderRadius: rad.md, overflow: "hidden", ...pol(c, c.soft)}}><Image source={{ uri: publicUrl("media", g)! }} style={{ flex: 1 }} contentFit="cover" /></Pressable>
             ))}
-            {gallery.length < 9 ? <Pressable accessibilityLabel="Add gallery photo" onPress={async () => { try { const p = await photo("org-gallery"); if (p) setPage({ ...page, gallery: [...gallery, p] }); } catch (e) { toast(friendlyError(e)); } }} style={{ width: "31%", aspectRatio: 1, borderRadius: rad.md, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={20} color={c.muted2} /></Pressable> : null}
+            {gallery.length < 9 ? <Pressable accessibilityLabel="Add gallery photo" onPress={async () => { try { const p = await photo("org-gallery"); if (p) setPage({ ...page, gallery: [...gallery, p] }); } catch (e) { toast(friendlyError(e)); } }} style={{ width: "31%", aspectRatio: 1, borderRadius: rad.md, ...polished(c), alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={20} color={c.muted2} /></Pressable> : null}
           </View>
           {gallery.length ? <T size={12} color={c.muted2}>hold a photo to remove it</T> : null}
           <Button label="save page" loading={busy} onPress={() => save({ ...page, cta_url: url(page.cta_url ?? ""), video_url: url(page.video_url ?? ""), instagram: igHandle(page.instagram) ?? undefined })} />

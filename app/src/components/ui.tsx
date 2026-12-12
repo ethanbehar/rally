@@ -208,7 +208,7 @@ export function SheetScreen({ children, pad = true, under, underHeight, over, pi
       <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.scrim, opacity: up }}>
         <Pressable accessibilityLabel="Close" onPress={close} style={{ flex: 1 }} />
       </Animated.View>
-      <Animated.View ref={drag.card} style={{ position: "absolute", left: 8, right: 8, bottom: floatGap(insets.bottom), top: insets.top + 34, backgroundColor: c.bg, ...glassCard(c), ...floatCorners(insets.bottom), overflow: "hidden", transform: [{ translateY: Animated.add(up.interpolate({ inputRange: [0, 1], outputRange: [900, 0] }), drag.y) }] }}>
+      <Animated.View ref={drag.card} style={{ position: "absolute", left: 8, right: 8, bottom: floatGap(insets.bottom), top: insets.top + 34, backgroundColor: c.bg, ...glassCard(c), ...(under || underHeight ? { borderTopWidth: 0 } : null), ...floatCorners(insets.bottom), overflow: "hidden", transform: [{ translateY: Animated.add(up.interpolate({ inputRange: [0, 1], outputRange: [900, 0] }), drag.y) }] }}>
         {under ? <Animated.View pointerEvents="none" onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); if (h && h !== underH) setUnderH(h); }} style={[{ position: "absolute", top: 0, left: 0, right: 0 }, underMove(sy, underH)]}>{under}</Animated.View> : null}
         <ScrollView onScroll={(e) => { drag.onScroll(e); sy.setValue(e.nativeEvent.contentOffset.y); }} scrollEventThrottle={16} scrollEnabled={!drag.locked} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerStyle={BOUNCE}>
           {underHeight ? (
@@ -603,7 +603,7 @@ function SegTabs<K extends string>({ options, value, onChange, dp }: { options: 
 /** THE switch (Dec 11): a soft track with one pill that springs to the picked choice and follows your finger while you
  *  drag across it. Every two-to-four-way switch uses this, so they all move the same. `tone` colours the pill
  *  (default saddle); the words on it are cream. */
-export function PillSwitch<K extends string>({ options, value, onChange, tone, height = 32, size = 12.5, grow }: { options: readonly (readonly [K, string])[]; value: K; onChange: (k: K) => void; tone?: string; height?: number; size?: number; grow?: boolean }) {
+export function PillSwitch<K extends string>({ options, value, onChange, tone, height = 32, size = 12.5, grow, round }: { options: readonly (readonly [K, string])[]; value: K; onChange: (k: K) => void; tone?: string; height?: number; size?: number; grow?: boolean; /** fully round ends (the home feed's for you / my orgs) */ round?: boolean }) {
   const c = useColors();
   const idx = Math.max(0, options.findIndex((o) => o[0] === value));
   const slide = useSlidePick(options.length, idx, (i) => { const k = options[i]?.[0]; if (k !== undefined && k !== value) { tap(); onChange(k); } });
@@ -611,8 +611,8 @@ export function PillSwitch<K extends string>({ options, value, onChange, tone, h
   const pad = 3, seg = w ? (w - pad * 2) / options.length : 0;
   return (
     <View {...slide.row} onLayout={(e) => { slide.row.onLayout(e); setW(e.nativeEvent.layout.width); }} {...(Platform.OS === "web" ? ({ dataSet: { noswipe: "1" } } as object) : {})}
-      style={{ flexDirection: "row", padding: pad, borderRadius: rad.md, backgroundColor: c.soft, ...(grow ? { flex: 1 } : null) }}>
-      {seg ? <Animated.View pointerEvents="none" style={{ position: "absolute", top: pad, bottom: pad, left: pad, width: seg, borderRadius: rad.sm, ...(tone ? polishedTone(c, tone) : polishedInk(c)), transform: [{ translateX: Animated.multiply(slide.pos, seg) }] }} /> : null}
+      style={{ flexDirection: "row", padding: pad, borderRadius: round ? 999 : rad.md, backgroundColor: c.soft, ...(grow ? { flex: 1 } : null) }}>
+      {seg ? <Animated.View pointerEvents="none" style={{ position: "absolute", top: pad, bottom: pad, left: pad, width: seg, borderRadius: round ? 999 : rad.sm, ...(tone ? polishedTone(c, tone) : polishedInk(c)), transform: [{ translateX: Animated.multiply(slide.pos, seg) }] }} /> : null}
       {options.map(([k, label], i) => {
         // the words cross-fade with the pill as it passes, instead of flipping colour at the end
         const near = slide.pos.interpolate({ inputRange: [i - 1, i, i + 1], outputRange: [0, 1, 0], extrapolate: "clamp" });
@@ -916,7 +916,7 @@ export function Sheet({ more, onMore, open, onClose, children, title, sub, max =
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={kb ? { position: "absolute", left: 0, right: 0, top: kb.top, height: kb.height, justifyContent: "flex-end" } : { flex: 1, justifyContent: "flex-end" }}>
         <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.scrim, opacity: up }}><Pressable accessibilityLabel="Close" onPress={onClose} style={{ flex: 1 }} /></Animated.View>
         {/* every popup floats: a rounded card clear of the bottom and the sides, the way the post composer sits */}
-        <Animated.View ref={drag.card} style={{ backgroundColor: c.bg, ...glassCard(c), ...floatCorners(insets.bottom), marginHorizontal: 8, marginBottom: kb ? 6 : floatGap(insets.bottom), paddingTop: 10, paddingHorizontal: 14, paddingBottom: kb ? 12 : 16 + (insets.bottom > 0 ? 10 : 0), gap: 12, maxHeight: kb ? kb.height - insets.top - 14 : max, overflow: "hidden", shadowColor: fx.shadow, shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, transform: [{ translateY: Animated.add(up.interpolate({ inputRange: [0, 1], outputRange: [680, 0] }), drag.y) }] }}>
+        <Animated.View ref={drag.card} style={{ backgroundColor: c.bg, ...glassCard(c), ...(under ? { borderTopWidth: 0 } : null), ...floatCorners(insets.bottom), marginHorizontal: 8, marginBottom: kb ? 6 : floatGap(insets.bottom), paddingTop: 10, paddingHorizontal: 14, paddingBottom: kb ? 12 : 16 + (insets.bottom > 0 ? 10 : 0), gap: 12, maxHeight: kb ? kb.height - insets.top - 14 : max, overflow: "hidden", shadowColor: fx.shadow, shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, transform: [{ translateY: Animated.add(up.interpolate({ inputRange: [0, 1], outputRange: [680, 0] }), drag.y) }] }}>
           {under ? <Animated.View pointerEvents="none" style={[{ position: "absolute", top: 0, left: 0, right: 0 }, underMove(sy, 110)]}>{under}</Animated.View> : null}
           {/* the handle and title are the grab area: drag down to dismiss */}
           <View {...drag.handlers} style={{ gap: 12, marginTop: -10, paddingTop: 10, marginHorizontal: -14, paddingHorizontal: 14 }}>

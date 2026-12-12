@@ -159,7 +159,7 @@ function TapLayer() {
           <Pressable accessibilityRole="button" accessibilityLabel={low ? "move the bar to the top" : "move the bar to the bottom"} onPress={() => setLow(!low)} style={{ width: 32, height: 32, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...polished(c) }}>
             <T size={14} weight="black">{low ? "↑" : "↓"}</T>
           </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => setOpen(!open)} style={{ height: 32, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: 1.5, borderColor: open ? c.ink : c.edge, justifyContent: "center" }}>
+          <Pressable accessibilityRole="button" onPress={() => setOpen(!open)} style={{ height: 32, paddingHorizontal: 10, borderRadius: rad.sm, ...polished(c), justifyContent: "center" }}>
             <T size={12.5} weight="bold">filters</T>
           </Pressable>
           <Pressable accessibilityRole="button" onPress={() => setTapView(false)} style={{ height: 32, paddingHorizontal: 10, borderRadius: rad.sm, ...pol(c, c.ink), justifyContent: "center" }}>

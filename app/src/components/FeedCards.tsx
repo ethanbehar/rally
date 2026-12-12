@@ -1,7 +1,7 @@
 import { tap } from "@/lib/haptics";
 import { Tag } from "@/components/Tag";
 import { SpottedBy } from "./TipBox";
-import { cardFill, polished, pol, clip, polishedInk, glassBtn } from "@/lib/frost";
+import { cardFill, polished, pol, clip, polishedInk, glassBtn, picked as pk } from "@/lib/frost";
 import { frost } from "@/lib/frost";
 import { trackItem } from "@/lib/signals";
 import { EventCover } from "@/components/EventCover";
@@ -964,7 +964,7 @@ export function TasteCard({ onDone }: { onDone: (picked: string[]) => void }) {
       <T size={18} weight="black" style={{ lineHeight: 23, letterSpacing: -0.2 }}>what do you actually go to?</T>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
         {TASTES.map((t) => { const sel = on.includes(t); return (
-          <Pressable key={t} accessibilityRole="button" accessibilityState={{ selected: sel }} onPress={() => setOn(sel ? on.filter((x) => x !== t) : [...on, t])} style={{ height: 34, paddingHorizontal: 11, borderRadius: rad.sm, borderWidth: 1, borderColor: sel ? c.ink : c.line, ...pol(c, sel ? c.ink : "transparent"), flexDirection: "row", alignItems: "center", gap: 5 }}>
+          <Pressable key={t} accessibilityRole="button" accessibilityState={{ selected: sel }} onPress={() => setOn(sel ? on.filter((x) => x !== t) : [...on, t])} style={{ height: 34, paddingHorizontal: 11, borderRadius: rad.sm, ...pk(c, !!(sel)), flexDirection: "row", alignItems: "center", gap: 5 }}>
             {sel ? <Icon name="check" size={12} color={c.bg} stroke={2.6} /> : null}<T size={13.5} weight="bold" color={sel ? c.bg : c.ink}>{t}</T>
           </Pressable>); })}
       </View>

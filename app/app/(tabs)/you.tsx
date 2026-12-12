@@ -289,7 +289,7 @@ export default function You() {
               ) : null}
               {allOrgs && restOrgs.length ? <Pressable onPress={() => setAllOrgs(false)} style={{ minHeight: 44, alignItems: "center", justifyContent: "center", borderTopWidth: 1, borderTopColor: c.div }}><T size={12} weight="bold" color={c.muted2}>show less</T></Pressable> : null}
             </View>
-          ) : <Pressable onPress={() => router.push(`/campus?seg=orgs&t=${Date.now()}`)} style={{ height: 44, borderRadius: rad.md, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center" }}><T size={13} weight="bold" color={c.muted2}>find orgs to join</T></Pressable>}
+          ) : <Pressable onPress={() => router.push(`/campus?seg=orgs&t=${Date.now()}`)} style={{ height: 44, borderRadius: rad.md, ...polished(c), alignItems: "center", justifyContent: "center" }}><T size={13} weight="bold" color={c.muted2}>find orgs to join</T></Pressable>}
         </View>
         </View>
       </View>

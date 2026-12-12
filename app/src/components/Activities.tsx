@@ -1,4 +1,4 @@
-import { pol } from "@/lib/frost";
+import { pol, picked as pk } from "@/lib/frost";
 // Activities: the things to do at places around your school, as their own list. Two taps is the whole flow:
 // save it (it lands on your "to go" list), then "went" once you've done it. No check-in, no location. Saves that sit
 // for a couple of days get a gentle "did you make it?" card. After "went" you can add a photo, and the newest photo
@@ -179,7 +179,7 @@ function ActivityCard({ a, lit }: { a: api.Activity; lit?: boolean }) {
               <T size={14} weight="bold" color={TOWN_INK}>went</T><Icon name="check" size={15} color={TOWN_INK} stroke={2.8} />
             </View>
           ) : (
-            <Pressable accessibilityLabel="Went. Cross it off" onPress={() => w.went({ id: a.place_id, name: a.place, cover: a.cover }, a.label, a.id)} style={({ pressed }) => ({ flex: 1, height: 42, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, borderWidth: 1.5, borderColor: a.saved ? c.ink : c.line, ...pol(c, a.saved ? (pressed ? fx.inkDeep : c.ink) : pressed ? c.press : "transparent")})}>
+            <Pressable accessibilityLabel="Went. Cross it off" onPress={() => w.went({ id: a.place_id, name: a.place, cover: a.cover }, a.label, a.id)} style={({ pressed }) => ({ flex: 1, height: 42, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, ...pk(c, !!(a.saved))})}>
               <T size={14} weight="bold" color={a.saved ? c.bg : c.ink}>went</T><Icon name="close" size={14} color={a.saved ? c.bg : c.ink} stroke={2.8} />
             </Pressable>
           )}

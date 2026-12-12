@@ -1,4 +1,4 @@
-import { pol } from "@/lib/frost";
+import { pol, polished } from "@/lib/frost";
 // Club numbers for officers, as pictures: who your members are, who's interested, who actually shows up, and what works.
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
@@ -46,7 +46,7 @@ export function OrgInsightsView({ orgId, onAnnounce }: { orgId: string; onAnnoun
               <View style={{ flex: 1, gap: 3 }}>
                 <T size={14} weight="black" asis>{x.title}</T>
                 <T size={12.5} color={c.muted2}>{x.body}</T>
-                {x.act ? <Pressable onPress={x.act.go} style={{ alignSelf: "flex-start", marginTop: 3, height: 30, paddingHorizontal: 11, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.ink, justifyContent: "center" }}><T size={12.5} weight="bold">{x.act.label}</T></Pressable> : null}
+                {x.act ? <Pressable onPress={x.act.go} style={{ alignSelf: "flex-start", marginTop: 3, height: 30, paddingHorizontal: 11, borderRadius: rad.sm, ...polished(c), justifyContent: "center" }}><T size={12.5} weight="bold">{x.act.label}</T></Pressable> : null}
               </View>
             </View>
           ))}

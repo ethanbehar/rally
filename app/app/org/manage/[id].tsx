@@ -1,4 +1,4 @@
-import { pol, polished, polishedInk } from "@/lib/frost";
+import { pol, polished, polishedInk, picked as pk } from "@/lib/frost";
 import { RushDash } from "@/components/RushDash";
 import { WelcomeNoteField } from "@/components/OrgWelcome";
 import { router, useLocalSearchParams } from "expo-router";
@@ -303,7 +303,7 @@ export default function ManageOrg() {
         {/* a label, nothing more: it shows next to their name and on the org's page */}
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
           {["president", "vice president", "treasurer", "secretary", "social chair", "project lead", "team lead", "committee member"].map((t) => (
-            <Pressable key={t} onPress={() => setText(t)} style={{ height: 30, paddingHorizontal: 10, borderRadius: 8, borderWidth: 1.5, borderColor: c.edge, ...pol(c, text === t ? c.soft : "transparent"), justifyContent: "center" }}><T size={12.5} weight="bold" color={text === t ? c.ink : c.muted2}>{t}</T></Pressable>
+            <Pressable key={t} onPress={() => setText(t)} style={{ height: 30, paddingHorizontal: 10, borderRadius: 8, ...pk(c, text === t), justifyContent: "center" }}><T size={12.5} weight="bold" color={text === t ? c.bg : c.ink}>{t}</T></Pressable>
           ))}
         </View>
         <Button label={text.trim() ? "save" : "save with no title"} onPress={() => run(() => api.setMemberTitle(id, picked!.user.id, text.trim() || null)).then((ok) => { if (ok) { setTitleOpen(false); setPicked(null); } })} />
