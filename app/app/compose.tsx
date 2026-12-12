@@ -164,16 +164,27 @@ export default function Compose() {
             {/* the tabs sit on a polished glass pane on the sheet itself (the pink wave band behind them is gone, Dec 11) */}
             <View style={{ flex: 1, padding: 4, borderRadius: rad.lg, ...(polished(c) as object), backgroundColor: kind === "plan" ? "rgba(227,233,239,0.55)" : "rgba(243,227,234,0.5)" }}>
               <View {...slide.row} onLayout={(e) => { slide.row.onLayout(e); setRowW(e.nativeEvent.layout.width); }} onTouchStart={(e) => { inTabs.current = true; slide.row.onTouchStart(e); }} style={{ flexDirection: "row", gap: 4 }}>
-                {TABS.map(([k, label, icon]) => {
+                {TABS.map(([k, label, icon], i) => {
                   const on = tabOf(kind) === k;
+                  // everything rides on the slide position, so a tap or a drag glides: the open tab widens, its bright pane
+                  // fades in, and its icon-and-name line cross-fades with the small stacked one
+                  const near = slide.pos.interpolate({ inputRange: [i - 1, i, i + 1], outputRange: [0, 1, 0], extrapolate: "clamp" });
+                  const ink = kind === "plan" ? c.denim : c.roseInk;
                   return (
-                    <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label} onPress={() => { setKind(k); setShowDrafts(false); }}
-                      style={({ pressed }) => ({ flex: on ? 2.2 : 1, height: 44, borderRadius: rad.md, alignItems: "center", justifyContent: "center", flexDirection: on ? "row" : "column", gap: on ? 6 : 1,
-                        backgroundColor: on ? "rgba(255,255,255,0.92)" : pressed ? "rgba(255,255,255,0.4)" : "transparent", borderWidth: on ? 1 : 0, borderColor: "rgba(255,255,255,1)",
-                        shadowColor: c.rose, shadowOpacity: on ? 0.16 : 0, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } })}>
-                      <Icon name={icon} size={on ? 16 : 15} color={kind === "plan" ? c.denim : c.roseInk} />
-                      <T size={on ? 14.5 : 10} weight="bold" color={kind === "plan" ? c.denim : c.roseInk} style={on ? undefined : { lineHeight: 11 }}>{label}</T>
-                    </Pressable>
+                    <Animated.View key={k} style={{ flex: near.interpolate({ inputRange: [0, 1], outputRange: [1, 2.2] }) as unknown as number, height: 44 }}>
+                      <Pressable accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label} onPress={() => { setKind(k); setShowDrafts(false); }}
+                        style={({ pressed }) => ({ flex: 1, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: pressed && !on ? "rgba(255,255,255,0.4)" : "transparent" })}>
+                        <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: rad.md, backgroundColor: "rgba(255,255,255,0.92)", borderWidth: 1, borderColor: "rgba(255,255,255,1)", shadowColor: c.rose, shadowOpacity: 0.16, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, opacity: near }} />
+                        <Animated.View pointerEvents="none" style={{ position: "absolute", alignItems: "center", gap: 1, opacity: near.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 0, 0] }) }}>
+                          <Icon name={icon} size={15} color={ink} />
+                          <T size={10} weight="bold" color={ink} style={{ lineHeight: 11 }}>{label}</T>
+                        </Animated.View>
+                        <Animated.View pointerEvents="none" style={{ flexDirection: "row", alignItems: "center", gap: 6, opacity: near.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 0, 1] }) }}>
+                          <Icon name={icon} size={16} color={ink} />
+                          <T size={14.5} weight="bold" color={ink} lines={1}>{label}</T>
+                        </Animated.View>
+                      </Pressable>
+                    </Animated.View>
                   );
                 })}
               </View>

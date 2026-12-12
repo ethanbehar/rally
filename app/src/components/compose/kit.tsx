@@ -1,4 +1,5 @@
 import { pol, picked, cardFill } from "@/lib/frost";
+import { PillSwitch } from "@/components/ui";
 // Small pieces shared by the three posting forms, drawn to the prototype's sizes (its z25 hairline, x8 rows, switches).
 import { createContext, useContext, useRef, useState, type ReactNode } from "react";
 import { Animated, Easing, Pressable, TextInput, View, type ViewStyle } from "react-native";
@@ -92,25 +93,9 @@ export function Chip({ label, on, onPress, tint, dashed, height = 34 }: { label:
 }
 
 /** Segments with a card-colored indicator that slides to the picked one. */
-export function Slide<K extends string>({ options, value, onChange, height = 34, pad = 3, bg, sub }: { options: readonly (readonly [K, string])[]; value: K; onChange: (k: K) => void; height?: number; pad?: number; bg?: string; sub?: Partial<Record<K, string>> }) {
-  const c = useColors();
-  const tint = useTint();
-  const [w, setW] = useState(0);
-  const i = Math.max(0, options.findIndex((o) => o[0] === value));
-  const pos = useRef(new Animated.Value(i)).current;
-  Animated.spring(pos, { toValue: i, useNativeDriver: false, speed: 18, bounciness: 9 }).start();
-  const seg = w ? (w - pad * 2) / options.length : 0;
-  return (
-    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ flexDirection: "row", padding: pad, borderRadius: rad.md, backgroundColor: bg ?? c.soft }}>
-      {seg ? <Animated.View pointerEvents="none" style={{ position: "absolute", top: pad, bottom: pad, left: pad, width: seg, borderRadius: 9, backgroundColor: tint?.bg ?? c.card, shadowColor: fx.ink, shadowOpacity: 0.16, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, transform: [{ translateX: Animated.multiply(pos, seg) }] }} /> : null}
-      {options.map(([k, label]) => (
-        <Pressable key={k} accessibilityState={{ selected: k === value }} onPress={() => onChange(k)} style={{ flex: 1, minWidth: 0, minHeight: height, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 }}>
-          <T size={13} weight={k === value ? "semi" : "body"} color={k === value && tint ? tint.ink : c.ink} lines={1} style={{ opacity: k === value ? 1 : 0.6 }}>{label}</T>
-          {sub?.[k] ? <T size={10} color={c.muted} lines={1}>{sub[k]}</T> : null}
-        </Pressable>
-      ))}
-    </View>
-  );
+/** The composer's switches are the app's one switch (PillSwitch): a pill that springs across and follows your finger. */
+export function Slide<K extends string>({ options, value, onChange, height = 34 }: { options: readonly (readonly [K, string])[]; value: K; onChange: (k: K) => void; height?: number; pad?: number; bg?: string; sub?: Partial<Record<K, string>> }) {
+  return <PillSwitch options={options} value={value} onChange={onChange} height={height} size={13} />;
 }
 
 /** A label on the left (with an optional line under it) and something on the right. */

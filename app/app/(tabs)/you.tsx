@@ -19,7 +19,7 @@ import { calendarLinked, canLinkCalendar, importBusy, linkCalendar, syncOut, unl
 import { Image as Banner } from "expo-image";
 import { Animated, Image, Linking, Platform, Pressable, ScrollView, Share, View } from "react-native";
 import { Icon } from "@/components/Icon";
-import { ActionList, Avatar, BANNERS, Card, Hero, HeroBack, Loading, Row, Sheet, T, TabIn, VerifiedBadge, Founding, useToast, BannerBack } from "@/components/ui";
+import { ActionList, Avatar, BANNERS, Card, Hero, HeroBack, Loading, Row, Sheet, T, TabIn, VerifiedBadge, Founding, useToast, BannerBack, PillSwitch } from "@/components/ui";
 import { DaySheet, WeekRows, snapAfter } from "@/components/ProfileWeek";
 import { BucketCard } from "@/components/Bucket";
 import { useBalance, useClassBlocks, useFriends, useLedger, useMe, useMyOrgs, useMyWeek, useShareGroups } from "@/hooks/data";
@@ -312,11 +312,7 @@ export default function You() {
       </Sheet>
       <Sheet open={pass} onClose={() => setPass(false)}>
         {/* two sides: the code people scan to find you, and the camera for scanning theirs (or an event's door code) */}
-        <View style={{ flexDirection: "row", padding: 3, borderRadius: rad.lg, backgroundColor: c.soft, alignSelf: "center" }}>
-          {([["mine", "my code"], ["scan", "scan"]] as const).map(([k, label]) => (
-            <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: passTab === k }} onPress={() => setPassTab(k)} style={{ height: 34, paddingHorizontal: 20, borderRadius: rad.md, justifyContent: "center", backgroundColor: passTab === k ? c.card : "transparent" }}><T size={13.5} weight="bold" color={passTab === k ? c.ink : c.muted2}>{label}</T></Pressable>
-          ))}
-        </View>
+        <View style={{ width: 230, alignSelf: "center" }}><PillSwitch options={[["mine", "my code"], ["scan", "scan"]] as const} value={passTab} onChange={setPassTab} height={34} size={13.5} /></View>
         {passTab === "mine" ? (
           <View style={{ alignItems: "center", gap: 12, paddingVertical: 6 }}>
             <QR value={`https://${process.env.EXPO_PUBLIC_DOMAIN}/u/${me.data?.id}${passTok ? `?pass=${passTok}` : ""}`} size={230} />

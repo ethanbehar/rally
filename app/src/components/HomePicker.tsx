@@ -11,7 +11,7 @@ import * as api from "@/lib/api";
 import { tap } from "@/lib/haptics";
 import { friendlyError } from "@/lib/supabase";
 import { fonts, useColors, rad, fx } from "@/lib/theme";
-import { Row, T, useToast } from "./ui";
+import { Row, T, useToast, PillSwitch } from "./ui";
 
 // roughly where each off-campus area is, so they can be picked off a map. an area that isn't here still shows as a chip
 export const AREA_AT: Record<string, [number, number]> = {
@@ -86,14 +86,7 @@ export function HomePicker({ onDone, onCancel, onRemove }: { onDone?: () => void
   return (
     <View style={{ gap: 10 }}>
       {/* on campus or off: a two-way switch with a sliding thumb */}
-      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ flexDirection: "row", height: 40, padding: 3, borderRadius: rad.md, backgroundColor: c.soft }}>
-        {w ? <Animated.View style={{ position: "absolute", top: 3, bottom: 3, left: 3, width: (w - 6) / 2, borderRadius: 10, backgroundColor: c.card, shadowColor: fx.shadow, shadowOpacity: 0.1, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, transform: [{ translateX: slide.interpolate({ inputRange: [0, 1], outputRange: [0, (w - 6) / 2] }) }] }} /> : null}
-        {([[false, "on campus"], [true, "off campus"]] as const).map(([v, l]) => (
-          <Pressable key={l} accessibilityRole="button" accessibilityState={{ selected: offCampus === v }} onPress={() => { setOffCampus(v); tap(); }} style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-            <T size={13.5} weight="bold" color={offCampus === v ? c.ink : c.muted2}>{l}</T>
-          </Pressable>
-        ))}
-      </View>
+      <PillSwitch options={[["on", "on campus"], ["off", "off campus"]] as const} value={offCampus ? "off" : "on"} onChange={(k) => setOffCampus(k === "off")} height={34} size={13.5} />
       {offCampus ? (off ? (
         <>
           {off.areas.some((a) => AREA_AT[a]) ? (

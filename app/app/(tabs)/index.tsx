@@ -41,7 +41,7 @@ import { DealCheckCard, useDealCheck } from "@/components/DealCheck";
 import { DropNotesRow, answeredLine, type DropFriend } from "@/components/DropNotes";
 import { Icon } from "@/components/Icon";
 import { useFreeNowCard } from "@/components/FreeNow";
-import { ActionList, Button, Sheet, Appear, Avatar, Badge, Pop, BANNERS, gooseScene, gooseSceneKey, Card, Empty, Hero, HeroSheet, Logo, Loading, Nudge, VerifiedBadge, Row, SectionHead, T, TabIn, useToast, Bounce, useCanModerate, useFirstDuck } from "@/components/ui";
+import { ActionList, Button, Sheet, Appear, Avatar, Badge, Pop, BANNERS, gooseScene, gooseSceneKey, Card, Empty, Hero, HeroSheet, Logo, Loading, Nudge, VerifiedBadge, Row, SectionHead, T, TabIn, useToast, Bounce, useCanModerate, useFirstDuck, PillSwitch } from "@/components/ui";
 import { useAction, usePhotoOfWeek, useDailyDrop, useFeed, useFriendLocations, useListings, useMe, useMyOrgs, useMyWeek, useNotifications, usePins, useSchool, useIsAdmin } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { MUSIC_HINT, isMusicLink } from "@/lib/music";
@@ -534,14 +534,7 @@ export default function Home() {
           {school.data ? <CommunityTitle icon="cap" name={school.data?.short_name ?? ""} color={(school.data as any)?.color} canSwitch={!!isAdmin.data} admin={!!school.data && school.data.home === false} onPress={() => setSpaceOpen(!spaceOpen)} label="Switch community"  /> : <View style={{ height: 40, flex: 1 }} />}
           <View style={{ flex: 1 }} />
           {/* for you: everything, picked for you. my orgs: only what the orgs you're in or follow are putting on */}
-          <View style={{ flexDirection: "row", padding: 2, borderRadius: rad.lg, backgroundColor: c.soft }}>
-            {([["you", "for you"], ["clubs", "my orgs"]] as const).map(([k, label]) => (
-              <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: sort === k }} onPress={() => { setSort(k); toTop(); }} hitSlop={4}
-                style={{ height: 28, paddingHorizontal: 10, borderRadius: 14, justifyContent: "center", backgroundColor: sort === k ? c.denim : "transparent" }}>
-                <T size={12.5} weight="bold" color={sort === k ? c.bg : c.muted2}>{label}</T>
-              </Pressable>
-            ))}
-          </View>
+          <View style={{ width: 164 }}><PillSwitch options={[["you", "for you"], ["clubs", "my orgs"]] as const} value={sort} onChange={(k) => { setSort(k); toTop(); }} tone={c.denim} height={28} /></View>
           {/* swap: the app's pink running into its blue, corner to corner. photo of the week: quiet, in the same tint as
               the switch beside it, so the two don't compete */}
           {/* heading somewhere? ask friends along. it lives here, by the swap, not as a row on the feed */}

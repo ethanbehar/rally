@@ -67,7 +67,7 @@ export const floatCorners = (inset: number) => {
   return { borderTopLeftRadius: top, borderTopRightRadius: top, borderBottomLeftRadius: bottom, borderBottomRightRadius: bottom } as const;
 };
 export const BOUNCE = web ? ({ minHeight: "100.5%" } as const) : undefined;
-import { useDragPick, useSideSwipe, useDragDown, useEdgeBack, swallowRelease } from "./gestures";
+import { useDragPick, useSideSwipe, useDragDown, useEdgeBack, swallowRelease, useSlidePick } from "./gestures";
 
 // ---------- text ----------
 type TProps = { children?: ReactNode; size?: number; weight?: "regular" | "body" | "semi" | "bold" | "black" | "display"; color?: string; asis?: boolean; style?: StyleProp<TextStyle>; lines?: number; center?: boolean; onPress?: () => void };
@@ -573,24 +573,68 @@ export function Segmented<K extends string>({ options, value, onChange, look = "
   if (look === "chips") {
     return <View {...dp.row} style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{options.map(([k, label], i) => <View key={k} {...dp.item(i)}><Chip label={label} on={value === k} onPress={() => onChange(k)} /></View>)}</View>;
   }
+  return <SegTabs options={options} value={value} onChange={onChange} dp={dp} />;
+}
+/** Tabs with one underline that glides from the old tab to the new one (and stretches to fit its word). */
+function SegTabs<K extends string>({ options, value, onChange, dp }: { options: [K, string][]; value: K; onChange: (k: K) => void; dp: ReturnType<typeof useDragPick> }) {
+  const c = useColors();
+  const boxes = useRef<{ x: number; w: number }[]>([]);
+  const x = useRef(new Animated.Value(0)).current, w = useRef(new Animated.Value(0)).current;
+  const [ready, setReady] = useState(false);
+  const idx = Math.max(0, options.findIndex((o) => o[0] === value));
+  const go = (instant?: boolean) => { const b = boxes.current[idx]; if (!b) return; if (instant) { x.setValue(b.x); w.setValue(b.w); return; }
+    Animated.parallel([Animated.spring(x, { toValue: b.x, useNativeDriver: false, speed: 18, bounciness: 6 }), Animated.spring(w, { toValue: b.w, useNativeDriver: false, speed: 18, bounciness: 6 })]).start(); };
+  useEffect(() => { go(); }, [idx]);   // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <View style={{ borderBottomWidth: 1, borderBottomColor: c.div }}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
         <View {...dp.row} style={{ flexDirection: "row", gap: 16, paddingRight: 8 }}>
-          {options.map(([k, label], i) => <View key={k} {...dp.item(i)}><SegTab label={label} on={value === k} onPress={() => onChange(k)} /></View>)}
+          {options.map(([k, label], i) => (
+            <View key={k} {...dp.item(i)} onLayout={(e) => { dp.item(i).onLayout(e); boxes.current[i] = { x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width }; if (i === idx) { go(!ready); setReady(true); } }}>
+              <SegTab label={label} on={value === k} onPress={() => onChange(k)} />
+            </View>
+          ))}
+          {ready ? <Animated.View pointerEvents="none" style={{ position: "absolute", left: x, width: w, bottom: 3, height: 2, borderRadius: 2, backgroundColor: c.ink }} /> : null}
         </View>
       </ScrollView>
     </View>
   );
 }
+/** THE switch (Dec 11): a soft track with one pill that springs to the picked choice and follows your finger while you
+ *  drag across it. Every two-to-four-way switch uses this, so they all move the same. `tone` colours the pill
+ *  (default saddle); the words on it are cream. */
+export function PillSwitch<K extends string>({ options, value, onChange, tone, height = 32, size = 12.5, grow }: { options: readonly (readonly [K, string])[]; value: K; onChange: (k: K) => void; tone?: string; height?: number; size?: number; grow?: boolean }) {
+  const c = useColors();
+  const idx = Math.max(0, options.findIndex((o) => o[0] === value));
+  const slide = useSlidePick(options.length, idx, (i) => { const k = options[i]?.[0]; if (k !== undefined && k !== value) { tap(); onChange(k); } });
+  const [w, setW] = useState(0);
+  const pad = 3, seg = w ? (w - pad * 2) / options.length : 0;
+  return (
+    <View {...slide.row} onLayout={(e) => { slide.row.onLayout(e); setW(e.nativeEvent.layout.width); }} {...(Platform.OS === "web" ? ({ dataSet: { noswipe: "1" } } as object) : {})}
+      style={{ flexDirection: "row", padding: pad, borderRadius: rad.md, backgroundColor: c.soft, ...(grow ? { flex: 1 } : null) }}>
+      {seg ? <Animated.View pointerEvents="none" style={{ position: "absolute", top: pad, bottom: pad, left: pad, width: seg, borderRadius: rad.sm, ...(tone ? polishedTone(c, tone) : polishedInk(c)), transform: [{ translateX: Animated.multiply(slide.pos, seg) }] }} /> : null}
+      {options.map(([k, label], i) => {
+        // the words cross-fade with the pill as it passes, instead of flipping colour at the end
+        const near = slide.pos.interpolate({ inputRange: [i - 1, i, i + 1], outputRange: [0, 1, 0], extrapolate: "clamp" });
+        return (
+          <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: k === value }} onPress={() => { if (k !== value) { tap(); onChange(k); } }} hitSlop={4}
+            style={{ flex: 1, minWidth: 0, height, paddingHorizontal: 10, alignItems: "center", justifyContent: "center" }}>
+            <T size={size} weight="bold" color={c.muted2} lines={1} asis>{label}</T>
+            <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, alignItems: "center", justifyContent: "center", opacity: near }}>
+              <T size={size} weight="bold" color={c.bg} lines={1} asis>{label}</T>
+            </Animated.View>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 function SegTab({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   const c = useColors();
-  const v = useRef(new Animated.Value(on ? 1 : 0)).current;
-  useEffect(() => { Animated.timing(v, { toValue: on ? 1 : 0, duration: 200, easing: Easing.out(Easing.quad), useNativeDriver: native }).start(); }, [on, v]);
   return (
     <Pressable accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={onPress} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }} style={({ pressed }) => ({ height: 38, justifyContent: "center", paddingHorizontal: 2, opacity: pressed ? 0.7 : 1 })}>
       <T size={14} weight={on ? "black" : "bold"} color={on ? c.ink : c.muted2}>{label}</T>
-      <Animated.View style={{ position: "absolute", left: 0, right: 0, bottom: 3, height: 2, borderRadius: 2, backgroundColor: c.ink, transform: [{ scaleX: v }] }} />
     </Pressable>
   );
 }
