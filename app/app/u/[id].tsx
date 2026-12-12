@@ -234,7 +234,7 @@ export default function ProfileScreen() {
           </View>
           {/* three of each at most, then +N: your closest friends first and your favourite clubs first, so "oh, they know my
               best friend" or "they're in my club" shows straight away (Dec 11) */}
-          <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-start" }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8, alignItems: "flex-start" }}>
             {mfTop.map((f) => (
               <Pressable key={f.id} onPress={() => router.push(`/u/${f.id}`)} style={{ width: tile + 14, alignItems: "center", gap: 5 }}>
                 <Avatar name={f.full_name} path={f.avatar_path} id={f.id} size={tile} />
@@ -256,7 +256,7 @@ export default function ProfileScreen() {
                 <T size={12} weight="bold" asis lines={2} center style={{ lineHeight: 15 }}>{k}</T>
               </View>
             ))}
-          </View>
+          </ScrollView>
         </View>
       ) : null}
       {evs.length ? (
