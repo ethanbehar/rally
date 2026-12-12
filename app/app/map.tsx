@@ -370,12 +370,22 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
   const round = { width: 46, height: 46, borderRadius: 23, alignItems: "center" as const, justifyContent: "center" as const, ...glass };
   const label = (text: string) => <T size={12} weight="bold" color={fx.cream} asis lines={1} style={{ marginTop: 3, textShadowColor: "rgba(0,0,0,0.55)", textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } }}>{text}</T>;
   const tile = { height: 62, borderRadius: rad.lg, alignItems: "center" as const, justifyContent: "center" as const, gap: 3, backgroundColor: c.card, borderWidth: 1, borderColor: c.div };
+  // things of different kinds on the same spot (a friend at an event, a task in the same building) would sit on top of
+  // each other: at any zoom, whatever overlaps on screen shares one bubble showing what's inside; tap it to zoom in.
+  // what you picked, and what's in focus in the middle, step out of the bubble so they can always be seen (Dec 11)
+  const out1 = (k: string, id: string) => (k === "f" && who?.user_id === id) || (k === "e" && (ev as any)?.id === id) || (k === "t" && taskSel === id) || near === `${k}:${id}`;
+  const stacks = mixed ? [] : bunch([
+    ...(layers.friends ? shown : []).map((l: any) => ({ k: "f" as const, lat: l.lat, lng: l.lng, id: l.user_id as string, f: l })),
+    ...(layers.events ? today : []).filter((e: any) => e.lat && e.lng).map((e: any) => ({ k: "e" as const, lat: e.lat, lng: e.lng, id: e.id as string, f: null })),
+    ...(layers.tasks ? tasks : []).filter((t: any) => t.lat && t.lng).map((t: any) => ({ k: "t" as const, lat: t.lat, lng: t.lng, id: t.id as string, f: null })),
+  ].filter((x) => !out1(x.k, x.id)), (x) => x, () => false, Math.max(near2, span * 0.085)).filter((g) => g.length > 1 && new Set(g.map((x) => x.k)).size > 1);
+  const stacked = new Set(stacks.flat().map((x) => x.k + x.id));
 
   return (
     <View style={{ flex: 1, backgroundColor: fx.slate }}>
       <View pointerEvents={open ? "auto" : "none"} style={{ flex: 1 }}>
       <MapView ref={map} style={{ flex: 1 }} mapPadding={{ top: 0, right: 0, bottom: embedded && !open ? 0 : 124 + insets.bottom, left: 0 }} showsUserLocation minZoomLevel={awayAt ? 15 : away ? 3 : 12} {...({ dark: true, onMapReady: () => setReady(true), keepTo: awayAt ? { ...awayAt, latitudeDelta: 0.006, longitudeDelta: 0.008 } : away ? null : AREA } as object)} onRegionChangeComplete={(r: any) => onMoved(r)} onRegionChange={(r: any) => onMoved(r, true)} initialRegion={{ latitude: (visiting ? null : spot?.lat) ?? CAMPUS.latitude, longitude: (visiting ? null : spot?.lng) ?? CAMPUS.longitude, latitudeDelta: SPAN, longitudeDelta: SPAN }}>
-        {bunch((layers.friends ? shown : []).filter((l) => !mixed || who?.user_id === l.user_id), (l) => l, (l) => who?.user_id === l.user_id).map((grp) => {
+        {bunch((layers.friends ? shown : []).filter((l) => (!mixed || who?.user_id === l.user_id) && !stacked.has("f" + l.user_id)), (l) => l, (l) => who?.user_id === l.user_id).map((grp) => {
           if (grp.length > 1) return (
             <Marker key={"fg" + grp[0].user_id} coordinate={mid(grp)} zIndex={2} onPress={() => zoomInto(grp)}>
               {bubble(grp.length, <View style={{ flexDirection: "row" }}>{grp.slice(0, 2).map((l, i) => <View key={l.user_id} style={{ marginLeft: i ? -12 : 0, borderRadius: rad.lg, borderWidth: 2, borderColor: fx.cream }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} id={l.user_id} size={30} /></View>)}</View>)}
@@ -407,7 +417,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
             </View>
           </Marker>
         ) : null}
-        {bunch((layers.events ? today : []).filter((e) => e.lat && e.lng && (!mixed || (ev as any)?.id === e.id)), (e) => e, (e) => (ev as any)?.id === e.id).map((grp) => grp.length > 1 ? (
+        {bunch((layers.events ? today : []).filter((e) => e.lat && e.lng && (!mixed || (ev as any)?.id === e.id) && !stacked.has("e" + e.id)), (e) => e, (e) => (ev as any)?.id === e.id).map((grp) => grp.length > 1 ? (
           <Marker key={"eg" + grp[0].id} coordinate={mid(grp)} zIndex={3} onPress={() => zoomInto(grp)}>
             {bubble(grp.length, <Icon name="cal" size={20} color={fx.ink} />)}
           </Marker>
@@ -423,7 +433,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
             above friends, and the one you picked above everything */}
         {(() => {
           const groups: (typeof tasks)[] = [];
-          for (const t of (layers.tasks ? tasks : []).filter((t) => t.lat && t.lng && (!mixed || t.id === taskSel))) {
+          for (const t of (layers.tasks ? tasks : []).filter((t) => t.lat && t.lng && (!mixed || t.id === taskSel) && !stacked.has("t" + t.id))) {
             const g = groups.find((x) => Math.abs(x[0].lat - t.lat) < 0.00025 && Math.abs(x[0].lng - t.lng) < 0.00035);
             if (g) g.push(t); else groups.push([t]);
           }
@@ -445,11 +455,11 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
           });
         })()}
         {/* zoomed right out: one bubble per area for everything in it, with what kinds are inside */}
-        {mixed ? bunch([
+        {mixed || stacks.length ? bunch(mixed ? [
           ...(layers.friends ? shown : []).filter((l) => who?.user_id !== l.user_id).map((l) => ({ k: "f" as const, lat: l.lat, lng: l.lng, id: l.user_id, f: l })),
           ...(layers.events ? today : []).filter((e) => e.lat && e.lng && (ev as any)?.id !== e.id).map((e) => ({ k: "e" as const, lat: e.lat, lng: e.lng, id: e.id, f: null })),
           ...(layers.tasks ? tasks : []).filter((t) => t.lat && t.lng && t.id !== taskSel).map((t) => ({ k: "t" as const, lat: t.lat, lng: t.lng, id: t.id, f: null })),
-        ], (x2) => x2, () => false, span * 0.2).map((grp) => {
+        ] : [], (x2) => x2, () => false, span * 0.2).concat(stacks as any).map((grp) => {
           const fr = grp.filter((g) => g.k === "f"), evN = grp.filter((g) => g.k === "e").length, tkN = grp.filter((g) => g.k === "t").length;
           return (
             <Marker key={"m" + grp[0].k + grp[0].id} coordinate={mid(grp)} zIndex={6} onPress={() => grp.length > 1 ? zoomInto(grp) : fly(grp[0].lat, grp[0].lng)}>
