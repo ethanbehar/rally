@@ -1,4 +1,4 @@
-import { pol } from "@/lib/frost";
+import { pol, picked, cardFill } from "@/lib/frost";
 // Small pieces shared by the three posting forms, drawn to the prototype's sizes (its z25 hairline, x8 rows, switches).
 import { createContext, useContext, useRef, useState, type ReactNode } from "react";
 import { Animated, Easing, Pressable, TextInput, View, type ViewStyle } from "react-native";
@@ -23,7 +23,7 @@ export function Hair({ inset = 16, style }: { inset?: number; style?: ViewStyle 
 /** The white rounded card every form is built on. */
 export function FormCard({ children, style }: { children: ReactNode; style?: ViewStyle }) {
   const c = useColors();
-  return <View style={[{ borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }, style]}>{children}</View>;
+  return <View style={[{ borderRadius: rad.lg, ...cardFill(c) }, style]}>{children}</View>;
 }
 
 /** A 44×26 switch, the prototype's, with the knob sliding across. */
@@ -79,12 +79,14 @@ export function Label({ icon, children, style }: { icon: IconName; children: Rea
 /** A chip that toggles; outlined in ink on a soft fill when on (light, like the rest of the forms). */
 export function Chip({ label, on, onPress, tint, dashed, height = 34 }: { label: string; on?: boolean; onPress: () => void; tint?: string; dashed?: boolean; height?: number }) {
   const c = useColors();
-  const t = useTint();
-  const bg = on ? tint ?? t?.bg ?? c.soft : "transparent";
+  // polished like every other button: light when off, dark when picked (DESIGN.md §3). "dashed" (an open-ended
+  // choice) gets a + instead of a dashed outline
+  void tint;
   return (
     <Pressable accessibilityState={{ selected: !!on }} onPress={onPress}
-      style={{ height, paddingHorizontal: 12, borderRadius: tint || dashed ? 999 : 9, justifyContent: "center", borderWidth: on && tint ? 0 : 1.5, borderStyle: dashed ? "dashed" : "solid", borderColor: on ? (tint ? "transparent" : t?.ink ?? c.ink) : dashed ? c.grey2 : c.edge, backgroundColor: bg }}>
-      <T size={13} weight={on ? "semi" : "body"} color={dashed && !on ? c.tanInk : on && !tint && t ? t.ink : c.ink}>{label}</T>
+      style={({ pressed }) => ({ height, paddingHorizontal: 12, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, ...picked(c, !!on), opacity: pressed ? 0.85 : 1 })}>
+      {dashed && !on ? <Icon name="plus" size={11} color={c.ink} stroke={2.6} /> : null}
+      <T size={13} weight="semi" color={on ? c.bg : c.ink}>{label}</T>
     </Pressable>
   );
 }
@@ -159,10 +161,9 @@ export function Choice({ label, icon, on, onPress, dashed, grow }: { label: stri
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: !!on }} onPress={onPress}
       style={({ pressed }) => ({ height: 40, paddingHorizontal: 13, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, ...(grow ? { flexGrow: 1 } : null),
-        backgroundColor: on ? c.ink : pressed ? c.press : c.card, borderWidth: 1, borderStyle: dashed && !on ? "dashed" : "solid", borderColor: on ? c.ink : dashed ? c.line : c.div,
-        shadowColor: c.ink, shadowOpacity: on ? 0.18 : 0, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } })}>
-      {icon ? <Icon name={icon} size={14} color={on ? c.bg : dashed ? c.roseInk : c.muted} /> : null}
-      <T size={14} weight="bold" color={on ? c.bg : dashed ? c.roseInk : c.ink} asis>{label}</T>
+        ...picked(c, !!on), opacity: pressed ? 0.85 : 1 })}>
+      {icon || dashed ? <Icon name={icon ?? "plus"} size={14} color={on ? c.bg : c.ink} /> : null}
+      <T size={14} weight="bold" color={on ? c.bg : c.ink} asis>{label}</T>
     </Pressable>
   );
 }

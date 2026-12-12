@@ -9,10 +9,10 @@ export const frost = (card: string, alpha = "ED") => Platform.OS === "web"
  *  does most of the work. The shadow is a box shadow, which always takes the card's rounded shape. (A drop-shadow
  *  filter drew square corners on iPhones: Safari works it out from the photo's layer, not the card. Dec 11.) Dark mode keeps its card colour. */
 export const cardFill = (c: { card: string; bg: string }) => c.bg !== "#faf6ee"
-  ? { backgroundColor: c.card, borderColor: "rgba(255,240,220,0.08)" }
+  ? { backgroundColor: c.card, borderWidth: 1, borderColor: "rgba(255,240,220,0.08)" }
   : Platform.OS === "web"
-    ? ({ backgroundColor: c.card, borderColor: "rgba(78,68,64,0.06)", boxShadow: "0 1px 2px rgba(78,68,64,0.05), 0 5px 14px rgba(78,68,64,0.07)" } as object)
-    : { backgroundColor: c.card, borderColor: "rgba(78,68,64,0.06)", shadowColor: "#4E3A2E", shadowOpacity: 0.07, shadowRadius: 14, shadowOffset: { width: 0, height: 5 } };
+    ? ({ backgroundColor: c.card, borderWidth: 1, borderColor: "rgba(78,68,64,0.06)", boxShadow: "0 1px 2px rgba(78,68,64,0.05), 0 5px 14px rgba(78,68,64,0.07)" } as object)
+    : { backgroundColor: c.card, borderWidth: 1, borderColor: "rgba(78,68,64,0.06)", shadowColor: "#4E3A2E", shadowOpacity: 0.07, shadowRadius: 14, shadowOffset: { width: 0, height: 5 } };
 
 /** The polished button (Dec 11), the light-mode twin of the glass buttons on an event card's photo: a pane of frosted
  *  white with a bright rim, a hairline edge and a small soft shadow, instead of a flat beige block. */
@@ -45,3 +45,7 @@ export const glassBtn = { backgroundColor: "rgba(255,253,246,0.18)", borderWidth
 
 /** The polished dark button in another colour (denim for plans and people, Dec 11): the same rim, highlight and shadow. */
 export const polishedTone = (c: { bg: string; ink: string }, color: string) => ({ ...(polishedInk(c) as object), backgroundColor: color }) as object;
+
+/** The one rule for anything you pick or press (chips, choices, tiles, rows): light polished when off, dark polished
+ *  when on (or the screen's tone, e.g. denim on the plan tab). Words on the "on" state are cream (`c.bg`). */
+export const picked = (c: { bg: string; ink: string }, on: boolean, tone?: string) => (on ? (tone ? polishedTone(c, tone) : polishedInk(c)) : polished(c)) as object;

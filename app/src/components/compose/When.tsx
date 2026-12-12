@@ -1,7 +1,7 @@
 // "when": a day from a two-week calendar (more weeks on tap) and a time on three small wheels, in a popup.
 // Events lead with picking a date, since an event starting this second is rare; tasks lead with "now".
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { polished, pol, polishedInk } from "@/lib/frost";
+import { polished, pol, polishedInk, picked } from "@/lib/frost";
 import { Animated, Easing, PanResponder, Platform, Pressable, ScrollView, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { tap as tick } from "@/lib/haptics";
@@ -42,7 +42,7 @@ export function WhenField({ value, onChange, event, rough, suggest, note }: { va
   const nowBtn = (
     <Animated.View style={{ width: w.interpolate({ inputRange: [0, 1], outputRange: [96, 56] }), height: 48 }}>
       <Pressable accessibilityRole="button" accessibilityState={{ selected: !later && !value.hint }} onPress={() => { onChange({ at: null, end: null }); setOpen(false); }}
-        style={{ flex: 1, borderRadius: rad.md, borderWidth: 1.5, borderColor: later || value.hint ? c.line : c.ink, backgroundColor: later || value.hint ? "transparent" : c.ink, alignItems: "center", justifyContent: "center" }}>
+        style={{ flex: 1, borderRadius: rad.md, ...picked(c, !(later || value.hint)), alignItems: "center", justifyContent: "center" }}>
         <T size={later ? 13 : 15} weight="semi" color={later || value.hint ? c.ink : c.bg}>now</T>
       </Pressable>
     </Animated.View>
@@ -115,7 +115,7 @@ export function WhenField({ value, onChange, event, rough, suggest, note }: { va
           {event ? null : nowBtn}
           <Animated.View style={{ width: w.interpolate({ inputRange: [0, 1], outputRange: [event ? 150 : 48, event && value.end ? 150 : 132] }), height: 48 }}>
             <Pressable accessibilityLabel={at ? "Change the date and time" : "Pick a date and time"} accessibilityState={{ selected: later }} onPress={pickAt}
-              style={{ flex: 1, borderRadius: rad.md, borderWidth: 1.5, borderColor: later || event ? tint?.ink ?? c.ink : c.edge, ...pol(c, later || event ? tint?.bg ?? c.soft : "transparent"), flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 8, overflow: "hidden" }}>
+              style={{ flex: 1, borderRadius: rad.md, ...polished(c), flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 8, overflow: "hidden" }}>
               <Icon name="cal" size={16} color={tint?.ink ?? c.ink} />
               {at ? (
                 <View style={{ minWidth: 0 }}>
@@ -257,7 +257,7 @@ function SchedPanel({ value, onChange, event, onDone }: { value: When; onChange:
           setDone(true);
           setTimeout(() => Animated.timing(pop, { toValue: 0, duration: 220, easing: Easing.in(Easing.quad), useNativeDriver: false }).start(() => { setDone(false); onDone(); }), 180);
         }}
-        style={{ margin: 12, height: 44, borderRadius: rad.md, borderWidth: 1.5, borderColor: done ? c.ink : c.grey2, backgroundColor: done ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>
+        style={{ margin: 12, height: 44, borderRadius: rad.md, ...picked(c, done), alignItems: "center", justifyContent: "center" }}>
         {done ? <Icon name="check" size={18} color={c.bg} stroke={3} /> : <T size={14} weight="semi">done</T>}
       </Pressable>
     </Animated.View>

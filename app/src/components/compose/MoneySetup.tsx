@@ -1,4 +1,4 @@
-import { pol } from "@/lib/frost";
+import { pol, picked, polished, cardFill } from "@/lib/frost";
 // "set up money" for a club: what it collects, how people pay (student account, venmo, cash), and dues.
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
@@ -59,8 +59,8 @@ export function MoneySetup({ org, open, onClose, onDone, start = ["tickets"] }: 
               const on = pick.includes(k);
               return (
                 <Pressable key={k} accessibilityState={{ selected: on }} onPress={() => setPick(on ? pick.filter((x) => x !== k) : [...pick, k])}
-                  style={{ width: "48%", flexGrow: 1, height: 48, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, borderRadius: rad.md, borderWidth: on ? 1.5 : 1, borderColor: on ? c.ink : c.edge, backgroundColor: on ? c.card : "transparent" }}>
-                  <Icon name={icon} size={15} color={c.ink} /><T size={13.5} weight="semi">{label}</T>
+                  style={{ width: "48%", flexGrow: 1, height: 48, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, borderRadius: rad.md, ...picked(c, on) }}>
+                  <Icon name={icon} size={15} color={on ? c.bg : c.ink} /><T size={13.5} weight="semi" color={on ? c.bg : c.ink}>{label}</T>
                 </Pressable>
               );
             })}
@@ -79,7 +79,7 @@ export function MoneySetup({ org, open, onClose, onDone, start = ["tickets"] }: 
           ]).filter(([k]) => k === "account" || ways.includes(k as api.PayMethod)).map(([k, label, sub]) => {
             const on = methods.includes(k as api.PayMethod);
             return (
-              <View key={k} style={{ borderRadius: rad.md, borderWidth: on ? 1.5 : 1, borderColor: on ? c.ink : c.edge, backgroundColor: on ? c.card : "transparent" }}>
+              <View key={k} style={{ borderRadius: rad.md, ...polished(c) }}>
                 <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => setMethods(on ? methods.filter((x) => x !== k) : [...methods, k as api.PayMethod])} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14 }}>
                   <View style={{ flex: 1, gap: 2 }}><T size={14.5} weight="semi" asis>{label}</T><T size={12} color={c.muted2} asis>{sub}</T></View>
                   <View style={{ width: 22, height: 22, borderRadius: rad.sm, borderWidth: 2, borderColor: on ? c.ink : c.grey2, backgroundColor: on ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{on ? <Icon name="check" size={12} color={c.bg} stroke={3} /> : null}</View>
@@ -94,7 +94,7 @@ export function MoneySetup({ org, open, onClose, onDone, start = ["tickets"] }: 
       ) : (
         <>
           <T size={20} weight="display">the details</T>
-          <View style={{ padding: 14, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 12 }}>
+          <View style={{ padding: 14, borderRadius: rad.md, ...cardFill(c), gap: 12 }}>
             <View style={{ flexDirection: "row", alignItems: "center" }}>
               <T size={14} weight="body" style={{ flex: 1 }}>dues</T>
               <Pressable accessibilityLabel="Less" onPress={() => setDues(Math.max(5, dues - 5))} style={{ width: 30, height: 30, borderRadius: rad.sm, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><T size={16} weight="semi">−</T></Pressable>
