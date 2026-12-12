@@ -714,3 +714,21 @@ built-in drawn scenes; RPI's traditions written up.
 - **No swipe actions on chat rows (decided):** sideways swipes on the social tab already move between pages (home ←,
   your last chat →). Row swipes would fight that, so mute / pin / folder / mark unread stay on press-and-hold.
 - Appshot: `PINS=1` pins the first three fixture threads.
+
+## Dec 11, 2026 (night): feel and consistency pass
+- **Post menu buttons:** every chip, choice, tile, row and "add" box is polished; picked = dark polished (`picked()` in
+  frost.ts, imported as `pk` where a local `picked` exists). `cardFill` now includes `borderWidth: 1` (its outline
+  never drew before). Composer cards (`FormCard`, HostMenu, boxes) use `cardFill`.
+- **App-wide outline sweep:** ~45 hand-built outlined/dashed buttons → `polished(c)` / `pk(c, on)`. Left alone on purpose:
+  photo tiles, chat reaction chips, the red "tap again" confirm, schedule slots.
+- **PillSwitch** (ui.tsx): the one switch. Springs, follows your finger (useSlidePick), labels cross-fade. Used by home
+  (for you / my orgs, `round`), `Slide` in the composer kit, the pass sheet, the home picker. Composer tabs animate width,
+  pane and labels off the slide position. `Segmented look="tabs"` has one gliding underline.
+- **Instant taps:** `src/lib/queryClient.ts` (shared client + `patchCache`), `useSoon` in hooks/data.ts. `api.updateMe`
+  patches the `["me"]` cache first and rolls back on error (all settings switches). Optimistic: event page RSVP, series
+  date RSVPs, close-friend ticks, chat mute, likes, saved opportunities, org follow, pinning chats.
+- **Sheets:** no top white rim when the sheet opens with a photo (`under`/`underHeight`).
+- **Empty bio:** `lineOf("emptyBio", user.id)`: 14 lines, each person keeps theirs.
+- **Org channels:** migration 294 `set_org_channel_access(t, officers)` (tested: member refused; officer 2→1→2
+  members; general can't be locked). Channel hold menu (mods only): "make it officers only" / "open it to everyone".
+  Board hold menu: mute / turn on board notifications (org follow), and "manage the board" (mods only).

@@ -79,6 +79,8 @@ export function ChannelSheet({ channel, onClose, onPins, onEvents, onShared }: {
       { label: "rename channel", icon: "edit", keepOpen: true, onPress: () => { setName(nm); setMode("rename"); } },
       { label: "reorder channels", icon: "list", onPress: () => setReorder(true) },
       { label: "move to a category", icon: "folder", keepOpen: true, right: ch.category ?? "", onPress: () => setMode("move") },
+      // who's in it, changeable after it's made (mods only). general always stays open
+      ...(nm !== "general" ? [{ label: ch.officers_only ? "open it to everyone in the org" : "make it officers only", icon: "lock", right: ch.officers_only ? "officers" : "everyone", onPress: act(() => api.setChannelAccess(ch.id, !ch.officers_only), ch.officers_only ? "everyone in the org can see it now" : "only officers can see it now") } as HoldItem] : []),
     ] as HoldItem[], ...(nm !== "general" ? [[
       { label: sure ? "tap again to delete it for everyone" : "delete channel", icon: "trash", danger: true, keepOpen: !sure, onPress: sure ? act(async () => { await api.deleteOrgChannel(ch.id); if (onPins && router.canGoBack()) router.back(); }, "channel deleted") : () => setSure(true) },
     ] as HoldItem[]] : [])] : []),

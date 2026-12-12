@@ -39,7 +39,10 @@ export const LINES = {
   going: ["you're going. proud of you. kind of.", "going. look at you, leaving the house.", "you're in. don't flake."],
   saved: ["saved. now actually go.", "saved. future you can deal with it."],
   joinedClub: ["you joined a club. growth.", "welcome welcome.", "a club. look at you."],
-  emptyBio: ["no bio. mysterious.", "no bio. do not perceive them."],
+  emptyBio: ["no bio. mysterious.", "no bio. do not perceive them.", "no bio yet. still loading, probably.", "no bio. let their vibe speak.",
+    "no bio. ask them in person.", "no bio. a person of few words. zero, actually.", "no bio. keeping you guessing.", "no bio. lore unknown.",
+    "no bio. the duck knows nothing either.", "no bio. too busy living it.", "no bio. off touching grass.", "no bio. an enigma on campus.",
+    "no bio. the plot is still being written.", "no bio. find out at the next event."],
   notificationsOff: ["notifications off. respect."],
   leaving: ["leaving? same.", "migrated. bye.", "bye. bring bread next time."],
   caughtUp: ["that's everything. go outside.", "all caught up. impressive.", "you scrolled too far. stop.", "that's the bottom. there's no secret level."],
@@ -78,6 +81,13 @@ export const SNOW_DAY = "snow day. not moving.";
 /** One line for a spot: a different one each visit, never the same twice in a row, but steady for a minute so a
  *  page that redraws while you look at it keeps its line. */
 const lastLine = new Map<string, { line: string; at: number }>();
+/** One line from the list that always comes out the same for the same `seed` (a person's id): each person gets their
+ *  own, and it doesn't change every time you open their page. */
+export function lineOf(spot: Spot, seed: string): string {
+  const list = (LINES as Record<string, readonly string[]>)[spot] ?? [spot];
+  let h = 0; for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) | 0;
+  return list[Math.abs(h) % list.length];
+}
 export function lineFor(spot: Spot | readonly string[] | string, key = typeof spot === "string" ? spot : "x"): string {
   const list: readonly string[] = typeof spot === "string" ? ((LINES as Record<string, readonly string[]>)[spot] ?? [spot]) : spot;
   const was = lastLine.get(key);

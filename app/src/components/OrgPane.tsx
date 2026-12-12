@@ -43,6 +43,14 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
   const boardNew = useBoardNew()(orgId);
   const inbox = useQuery({ queryKey: ["orgInbox", orgId], queryFn: () => api.orgInbox(orgId), enabled: officer });
   const fam = useQuery({ queryKey: ["orgFamily", orgId], queryFn: () => api.orgFamily(orgId) });
+  // board notifications are the org's updates: on means you hear about its posts and events
+  const follow = useQuery({ queryKey: ["orgFollow", orgId], queryFn: () => api.orgFollow(orgId) });
+  const qcPane = useQueryClient();
+  const toggleUpdates = async () => {
+    const was = follow.data, on = !was?.mine;
+    qcPane.setQueryData(["orgFollow", orgId], { count: (was?.count ?? 0) + (on ? 1 : -1), mine: on });
+    try { await api.followOrg(orgId, on); toast(on ? "board notifications on" : "board muted · you won't be notified"); } catch (e) { qcPane.setQueryData(["orgFollow", orgId], was); toast(friendlyError(e)); }
+  };
   const projects = useQuery({ queryKey: ["orgProjects", orgId], queryFn: () => api.orgProjects(orgId), enabled: !!mine });
   // dues I haven't been marked paid for
   const dues = useQuery({ queryKey: ["orgDues", orgId], queryFn: () => api.orgDues(orgId), enabled: !!mine });
@@ -256,7 +264,11 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
       {/* the board: officers' posts, polls and save the dates. bold with a count when there's something new */}
       {folded.includes("channels") && !boardOn ? null : <Pressable onPress={() => (onBoard ? onBoard() : router.push(`/board/${o.id}` as never))} delayLongPress={300} onLongPress={() => setHold({ title: "board", sub: `${o.name} · ${officer ? "you can post here" : "officers post here"}`, pic: logo(), groups: [
         [{ label: officer ? "open the board to post" : "open the board", icon: "save", onPress: () => (onBoard ? onBoard() : router.push(`/board/${o.id}` as never)) }],
-        [...(boardNew ? [{ label: "mark as read", icon: "eye", onPress: () => { void markBoardSeen(o.id); } } as HoldItem] : []), { label: "copy link", icon: "link", onPress: () => copy(`${site}/board/${o.id}`) }],
+        [...(boardNew ? [{ label: "mark as read", icon: "eye", onPress: () => { void markBoardSeen(o.id); } } as HoldItem] : []),
+          { label: follow.data?.mine ? "mute the board" : "turn on board notifications", icon: (follow.data?.mine ? "bellOff" : "bell") as "bell", onPress: toggleUpdates },
+          { label: "copy link", icon: "link", onPress: () => copy(`${site}/board/${o.id}`) }],
+        // mods only: who posts and what's pinned live in the org's tools
+        ...(officer ? [[{ label: "manage the board", icon: "gear", onPress: () => router.push(`/org/tools/${o.id}` as never) } as HoldItem]] : []),
       ] })} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, marginHorizontal: 2, paddingHorizontal: 8, borderRadius: rad.sm, backgroundColor: boardOn ? c.card : pressed && !swiping ? c.press : "transparent" })}>
         <View style={{ width: 20, alignItems: "center" }}><Icon name="save" size={16} color={boardNew || boardOn ? c.ink : c.muted} /></View>
         <T size={16} weight={boardNew || boardOn ? "bold" : "semi"} color={boardNew || boardOn ? c.ink : c.muted2} style={{ flex: 1 }}>board</T>

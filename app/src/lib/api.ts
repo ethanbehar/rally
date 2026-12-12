@@ -1953,6 +1953,8 @@ export const deleteInterviewSlot = async (id: string) => check(await supabase.rp
 // ---------- org channels, saved places, service details ----------
 export const createOrgChannel = async (orgId: string, name: string, officers: boolean) => check(await supabase.rpc("create_org_channel", { o: orgId, channel_name: name, officers })) as string;
 export const renameOrgChannel = async (threadId: string, name: string) => check(await supabase.rpc("rename_org_channel", { t: threadId, channel_name: name }));
+/** Mods only: "officers only" takes members out of the channel; back to everyone puts every member in. */
+export const setChannelAccess = async (threadId: string, officers: boolean) => check(await supabase.rpc("set_org_channel_access", { t: threadId, officers }));
 export const deleteOrgChannel = async (threadId: string) => check(await supabase.rpc("delete_org_channel", { t: threadId }));
 /** An org's channels in their saved order, with the category each sits in, and the categories in order. */
 export async function channelLayout(orgId: string) {

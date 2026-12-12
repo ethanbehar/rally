@@ -3,7 +3,7 @@ import { pol, polished } from "@/lib/frost";
 // them (friends, clubs, classes, events you both went to) and the roles they hold.
 import { shareUrl } from "@/lib/shareUrl";
 import { ProfileBanner } from "@/components/ProfileBanner";
-import { lineFor } from "@/lib/duck";
+import { lineFor, lineOf } from "@/lib/duck";
 import { PersonRide } from "@/components/GooseRide";
 import { FoundingBadge } from "@/components/Founding";
 import { IgChip, LinkedInChip } from "@/components/Instagram";
@@ -123,7 +123,7 @@ export default function ProfileScreen() {
           <T size={30} weight="display" asis>{u.full_name}</T>{u.verified ? <VerifiedBadge size={18} /> : null}{u.founding ? <FoundingBadge /> : null}{(u as any).ride ? <View style={{ marginLeft: 4 }}><PersonRide name={u.full_name} path={u.avatar_path} id={u.id} ride={(u as any).ride} size={30} /></View> : null}
         </View>
         {isMe ? <T size={12.5} weight="bold" color={c.muted2}>this is what others see</T> : note.data?.nickname ? <T size={12.5} weight="bold" color={c.muted2} asis>you call them {note.data.nickname}</T> : null}
-        {u.bio ? <T size={15.5} asis color={c.muted2}>{u.bio}</T> : <T size={13.5} color={c.faint}>{lineFor("emptyBio")}</T>}
+        {u.bio ? <T size={15.5} asis color={c.muted2}>{u.bio}</T> : <T size={13.5} color={c.faint}>{lineOf("emptyBio", u.id)}</T>}
         {u.album_url ? (
           <View style={{ gap: 4 }}>
             <Row gap={6}><T size={12} weight="black" color={u.album_mine ? c.roseInk : c.muted2} style={{ flex: 1 }}>{u.album_mine ? `${(u.full_name ?? "").split(" ")[0].toLowerCase()} made this` : "the album on repeat"}</T><T size={12} weight="bold" color={c.muted2} onPress={() => router.push("/albums" as never)}>everyone's albums ›</T></Row>
