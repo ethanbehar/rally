@@ -14,9 +14,9 @@ export function MapTaskPin({ price, on, size = 50, count }: { price?: string; on
   return (
     <View style={[{ alignItems: "center", transform: [{ scale: on ? 1.12 : 1 }] }, { transitionProperty: "transform", transitionDuration: "240ms", transitionTimingFunction: "cubic-bezier(.3,1.2,.5,1)" } as object]}>
       <View style={{ borderRadius: r, shadowColor: fx.shadowDeep, shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }}>
-        <View style={{ width: size, height: size, borderRadius: r, overflow: "hidden", backgroundColor: cash ? fx.butter : "#EBD7C3", alignItems: "center", justifyContent: "center", borderWidth: 2.5, borderColor: on ? fx.rose : "transparent", transitionProperty: "border-color", transitionDuration: "240ms" } as object}>
-          {cash ? <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.displayBold, fontSize: Math.round(size * 0.46), lineHeight: Math.round(size * 0.56), color: fx.butterInk, includeFontPadding: false } as object}>$</Text>
-            : <Icon name="handshake" size={Math.round(size * 0.5)} color={fx.tanInk} stroke={2} />}
+        <View style={{ width: size, height: size, borderRadius: r, overflow: "hidden", backgroundColor: cash ? fx.denim : fx.denimSoft, alignItems: "center", justifyContent: "center", borderWidth: 2.5, borderColor: on ? fx.cream : "rgba(255,255,255,0.55)", transitionProperty: "border-color", transitionDuration: "240ms" } as object}>
+          {cash ? <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.displayBold, fontSize: Math.round(size * 0.46), lineHeight: Math.round(size * 0.56), color: fx.cream, includeFontPadding: false } as object}>$</Text>
+            : <Icon name="handshake" size={Math.round(size * 0.5)} color={fx.denim} stroke={2} />}
         </View>
       </View>
       {count && count > 1 ? (
@@ -35,7 +35,7 @@ export function TaskPin({ price, big }: { price?: string; big?: boolean }) {
   return (
     <View style={{ alignItems: "center", ...({ filter: "drop-shadow(0 3px 6px rgba(20,14,10,0.38))" } as object) }}>
       <View style={{ height: h, minWidth: h, paddingHorizontal: cash ? (big ? 11 : 9) : 0, borderRadius: h / 2, backgroundColor: fx.cream, alignItems: "center", justifyContent: "center", zIndex: 1 }}>
-        {cash ? <T size={big ? 14.5 : 13} weight="black" color={fx.ink} asis>{price || "$"}</T> : <Icon name="handshake" size={big ? 16 : 14} color={fx.tanInk} stroke={2.2} />}
+        {cash ? <T size={big ? 14.5 : 13} weight="black" color={fx.denim} asis>{price || "$"}</T> : <Icon name="handshake" size={big ? 16 : 14} color={fx.denim} stroke={2.2} />}
       </View>
       <View style={{ width: 9, height: 9, marginTop: -5, borderRadius: 2, backgroundColor: fx.cream, transform: [{ rotate: "45deg" }] }} />
     </View>

@@ -404,7 +404,7 @@ export default function Campus() {
   const orgTools = (
     <View style={{ gap: 8, paddingBottom: 4 }}>
       <View style={{ marginHorizontal: 12, flexDirection: "row", gap: 8 }}>
-        <View style={{ flex: 1, height: 42, borderRadius: 21, backgroundColor: "rgba(255,253,246,0.94)", flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, ...shadow.card }}>
+        <View style={{ flex: 1, height: 42, borderRadius: rad.md, backgroundColor: "rgba(255,253,246,0.94)", flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, ...shadow.card }}>
           <Icon name="search" size={16} color={c.ink} />
           <TextInput value={orgQ} onChangeText={setOrgQ} placeholder={`search ${(orgs.data ?? []).length} orgs`} placeholderTextColor="#8A7F74" accessibilityLabel="Search orgs" style={{ flex: 1, minWidth: 0, height: 42, fontSize: 15, color: "#2A211B" }} />
           {orgQ ? <Pressable accessibilityLabel="Clear" hitSlop={8} onPress={() => setOrgQ("")} style={{ width: 20, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(42,33,27,0.12)" }}><Icon name="close" size={10} color="#2A211B" stroke={2.6} /></Pressable> : null}

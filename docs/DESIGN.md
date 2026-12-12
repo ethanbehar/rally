@@ -62,6 +62,13 @@ Every button gets an icon, matched to its neighbours: 13–15 px icon, `gap: 6`,
 (feed) or 42–48 (sheets). Icons stay visually the same size: a "full-square" icon like the raised hand goes 2 px
 smaller. Don't repeat a number the card already shows big (the claim button says "claim", not "claim · $20").
 
+## 3b. Fields (text boxes)
+
+- Rounded rectangles, never pills: `rad.md` for fields, `rad.lg` for the big message and comment bars.
+- Same polished pane as the light buttons (`...polished(c)`): white, bright rim, soft shadow. `Field` (ui.tsx), the
+  chat bar, the comment bar and search boxes all use it. Search over a photo or banner uses the frosted glass box.
+- Round is only for avatars, the send button and other icon-only buttons.
+
 ## 4. Tags and small labels
 
 - Pills: height 24–26, `rad.sm`, black weight, 12–13 px.
@@ -77,6 +84,10 @@ smaller. Don't repeat a number the card already shows big (the claim button says
 ## 6. Pictures
 
 - Real photos of real people and things.
+- Default profile pictures: initials on one of the soft tints (soft denim, soft wheat, soft oxblood, tan) with that
+  family's dark ink. A group chat without its own picture: its members' faces on a glassy soft-denim circle
+  (`GroupAvatar`).
+- Map task tiles: denim with a cream $ (favours: soft denim with a denim handshake).
 - Illustrations are the duck's doodle style: brown outlines, soft pastels, paper grain. The duck shows up in
   scenes (banners: tools/banners/) and stickers.
 - No placeholder art, no stock gradients.

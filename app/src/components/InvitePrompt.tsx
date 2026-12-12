@@ -43,27 +43,27 @@ export function InvitePrompt() {
   return (
     <Sheet open onClose={() => done(next.id)}>
       <View style={{ gap: 14, paddingBottom: 4 }}>
-        {/* the new style: a warm pink wash with who and what on it, like the cards in the feed */}
+        {/* plans are about people, so the invite is denim (docs/DESIGN.md): a soft denim wash with who and what on it */}
         <View style={{ borderRadius: rad.lg, overflow: "hidden", padding: 16, gap: 12 }}>
-          <LinearGradient colors={[c.pink, c.pinkLight, c.card]} locations={[0, 0.55, 1]} start={{ x: 0, y: 0 }} end={{ x: 0.4, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+          <LinearGradient colors={[c.denimSoft, c.denimSoft, c.card]} locations={[0, 0.55, 1]} start={{ x: 0, y: 0 }} end={{ x: 0.4, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
           <Row gap={10}>
             <Avatar name={next.host.full_name} path={next.host.avatar_path} id={next.host.id} size={44} />
-            <Tag bg={c.pinkInk} fg={c.pinkLight}>{next.host.full_name.split(" ")[0]} invited you</Tag>
+            <Tag bg={c.denim} fg="#FFF8EC">{next.host.full_name.split(" ")[0]} invited you</Tag>
           </Row>
           <T size={28} weight="display" asis lines={3} style={{ lineHeight: 32 }}>{next.what}</T>
           <View style={{ gap: 6 }}>
-            <Row gap={8}><Icon name="clock" size={15} color={c.pinkInk} /><T size={15} weight="bold" asis>{planWhen(next.at)}</T></Row>
-            {next.place ? <Row gap={8}><Icon name="pin" size={15} color={c.pinkInk} /><T size={15} weight="bold" asis>{next.place}</T></Row> : null}
-            {next.stops?.length ? <Row gap={8}><Icon name="list" size={15} color={c.pinkInk} /><T size={14.5} asis style={{ flex: 1 }}>then {next.stops.map((x) => x.what).join(", then ")}</T></Row> : null}
+            <Row gap={8}><Icon name="clock" size={15} color={c.denim} /><T size={15} weight="bold" asis>{planWhen(next.at)}</T></Row>
+            {next.place ? <Row gap={8}><Icon name="pin" size={15} color={c.denim} /><T size={15} weight="bold" asis>{next.place}</T></Row> : null}
+            {next.stops?.length ? <Row gap={8}><Icon name="list" size={15} color={c.denim} /><T size={14.5} asis style={{ flex: 1 }}>then {next.stops.map((x) => x.what).join(", then ")}</T></Row> : null}
             <Row gap={8}>
-              {inn.length ? <Faces names={inn.map((x) => x.full_name)} size={22} /> : <Icon name="people" size={15} color={c.pinkInk} />}
+              {inn.length ? <Faces names={inn.map((x) => x.full_name)} size={22} /> : <Icon name="people" size={15} color={c.denim} />}
               <T size={14} asis color={c.muted2}>{inn.length ? `${inn.map((x) => x.full_name.split(" ")[0]).slice(0, 3).join(", ")}${inn.length > 3 ? ` +${inn.length - 3}` : ""} ${inn.length === 1 ? "is" : "are"} in` : "you'd be the first one in"}{next.seats ? ` · ${next.seats} spots` : ""}</T>
             </Row>
           </View>
         </View>
         <Row gap={10}>
           <Button kind="soft" label="can't" style={{ flex: 1 }} disabled={busy} onPress={() => answer(false)} />
-          <Button label="i'm in" icon="check" style={{ flex: 1.6 }} loading={busy} onPress={() => answer(true)} />
+          <Button kind="denim" label="i'm in" icon="check" style={{ flex: 1.6 }} loading={busy} onPress={() => answer(true)} />
         </Row>
         <Row gap={22} style={{ justifyContent: "center" }}>
           <Pressable hitSlop={8} onPress={() => { done(next.id); router.push(`/plan/${next.id}` as never); }}><T size={13.5} weight="bold" color={c.muted2}>see the plan</T></Pressable>

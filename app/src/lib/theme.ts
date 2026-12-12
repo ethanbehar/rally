@@ -136,7 +136,8 @@ export const fx = {
   shadow: "#28140a", shadowDeep: "#140e0a",
   rose: "#C2737B", roseDusk: "#c98e8e", pink: "#F3E3EA", pinkInk: "#722C47", blush: "#F3E3EA", red: "#722C47",
   blue: "#E3E9EF", sky: "#E3E9EF", slate: "#3f4a5c", green: "#4E9A6B",
-  butter: "#F6E7CC", butterInk: "#8A5A12", gold: "#D89D3F", honey: "#E5B472", tanInk: "#94603B",
+  butter: "#F6E7CC", butterInk: "#8A5A12", gold: "#D89D3F",
+  denim: "#566A7C", denimSoft: "#E3E9EF", wheat: "#D89D3F", wheatInk: "#3A2A1C", oxblood: "#722C47", honey: "#E5B472", tanInk: "#94603B",
   // the soft washes behind covers and headers
   washSlate: "#8E9AB8", washSage: "#8FA89A", washTan: "#B9A083", washRose: "#D2A2A6", washClay: "#c79a8f", washOlive: "#b9b38a", washStone: "#a9a58f",
   washLav: "#a7a0c0", washMint: "#9cb7a6", washSea: "#93BFB0", washMist: "#93afb5", washSkyBlue: "#A9C8D2", washTeal: "#8fb0b5",

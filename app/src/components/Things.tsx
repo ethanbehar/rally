@@ -110,7 +110,7 @@ export function ThingsCatalog() {
         );
       })()}
       <Row><T size={18} weight="display" style={{ flex: 1 }}>things to do</T><T size={12.5} color={c.muted2}>ranked by what people post</T></Row>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8, height: 42, paddingHorizontal: 14, borderRadius: 21, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8, height: 42, paddingHorizontal: 14, borderRadius: rad.md, ...polished(c) }}>
         <Icon name="search" size={15} color={c.muted2} />
         <TextInput value={q} onChangeText={setQ} placeholder={`search ${all.length} things to do`} placeholderTextColor={c.muted2} style={{ flex: 1, fontSize: 15, color: c.ink, height: 42 }} accessibilityLabel="Search things to do" />
       </View>

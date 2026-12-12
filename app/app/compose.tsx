@@ -987,7 +987,7 @@ function EventForm({ frame, report, restore }: FormProps) {
               </View>
               {hostOrg ? (
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-                  <Pressable onPress={() => setInvMembers(!invMembers)} style={{ minHeight: 34, paddingLeft: 4, paddingRight: 12, borderRadius: 999, borderWidth: 1.5, borderColor: invMembers ? c.rose : c.line, backgroundColor: invMembers ? c.pink : "transparent", flexDirection: "row", alignItems: "center", gap: 6 }}>
+                  <Pressable onPress={() => setInvMembers(!invMembers)} style={{ minHeight: 34, paddingLeft: 4, paddingRight: 12, borderRadius: rad.sm, borderWidth: 1.5, borderColor: invMembers ? c.rose : c.line, backgroundColor: invMembers ? c.pink : "transparent", flexDirection: "row", alignItems: "center", gap: 6 }}>
                     <View style={{ width: 26, height: 26, borderRadius: rad.sm, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><T size={9} weight="semi">ALL</T></View>
                     <T size={12} weight="semi" asis>all members of {hostOrg.name}</T>
                   </Pressable>

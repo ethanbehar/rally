@@ -727,7 +727,7 @@ export function Field(props: TextInputProps & { label?: string; /** a tick insid
           placeholderTextColor={c.ph}
           {...rest}
           // a box that grows: the first line sits in the middle of the box, the same as a one-line field
-          style={[{ minHeight: 48, paddingHorizontal: 14, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, color: c.ink, fontSize: 16, fontFamily: fonts.body }, props.multiline ? { paddingTop: 13, paddingBottom: 13, lineHeight: 22, textAlignVertical: "top" } : null, saved ? { paddingRight: 38 } : null, props.style]}
+          style={[{ minHeight: 48, paddingHorizontal: 14, borderRadius: rad.md, ...(polished(c) as object), color: c.ink, fontSize: 16, fontFamily: fonts.body }, props.multiline ? { paddingTop: 13, paddingBottom: 13, lineHeight: 22, textAlignVertical: "top" } : null, saved ? { paddingRight: 38 } : null, props.style]}
         />
         {saved ? <SavedTick top={props.multiline ? 15 : 16} /> : null}
       </View>
