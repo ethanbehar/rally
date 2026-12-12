@@ -702,3 +702,15 @@ built-in drawn scenes; RPI's traditions written up.
 - Jobs: wheat = happening now (trending tag, daily drop tag, "in 20 min" task tag); denim = people/campus/money (the "for you" switch, the active tab, the plan tab of the composer and the Plans picks); oxblood = what matters (badges/alerts, shoutouts, official). Posting events/tasks/posts stays rose.
 - Series calendar: when the dates span several months it shows one line per month (1st→31st with that month's dates on it) instead of flipping a month at a time; one month keeps the grid.
 - **Design rules live in docs/DESIGN.md** (colors and their jobs, surfaces, the two button styles, tags, type). Check it before styling anything; 'make it more polished' means apply those rules.
+
+## Dec 11, 2026 (evening): Social tab, Messages-style
+- **Pinned chats** ride at the top of the messages list as big faces (62px, name under, oxblood unread dot), up to 8.
+  Hold any chat → "pin to the top" / "unpin" (uses the existing `thread_members.pinned`; `ThreadRow.pinned` added to
+  the type). Pinned chats leave the list below.
+- **Section headers** on the main list: "unread" (with an oxblood count Tag) then "chats". They only show when both
+  halves have something; otherwise it's one plain list. `HeadRow` items in `listRows`.
+- **People you may know** is one card (`cardFill`, rad.lg) with "N new" Tag, denim "see all", ✕. New faces get an
+  oxblood ring (was rose, which is the "making things" colour); sent requests show a denim check.
+- **No swipe actions on chat rows (decided):** sideways swipes on the social tab already move between pages (home ←,
+  your last chat →). Row swipes would fight that, so mute / pin / folder / mark unread stay on press-and-hold.
+- Appshot: `PINS=1` pins the first three fixture threads.
