@@ -1206,6 +1206,8 @@ export async function createListing(a: Pick<Listing, "kind" | "title" | "price_c
   check(await supabase.from("listings").insert({ ...a, school_id: me_.school_id }));
 }
 export async function setListingStatus(id: string, status: Listing["status"]) { check(await supabase.from("listings").update({ status }).eq("id", id)); }
+/** Your listings (two or more, still for sale) become one: every photo, a line per item, the cheapest price. */
+export const combineListings = async (ids: string[], title: string) => check(await supabase.rpc("combine_listings", { ids, title })) as string;
 export async function deleteListing(id: string) { check(await supabase.from("listings").delete().eq("id", id)); }
 
 // ---------- stories (added in a later database update; quiet until it's applied) ----------

@@ -37,6 +37,8 @@ export default function Market() {
   const [lend, setLend] = useState(false);
   const q = useListings(kind);
   const [open, setOpen] = useState<api.Listing | null>(null);
+  // putting things you've already listed together into one "closet" listing (Dec 11)
+  const [bundle, setBundle] = useState<{ ids: string[]; title: string } | null>(null);
   // from a listing in the home feed: open it as soon as the list has it
   const opened = useRef(false);
   useEffect(() => { if (opened.current || !params.open || !q.data) return; const l = q.data.find((x) => x.id === params.open); if (l) { opened.current = true; setOpen(l); } }, [q.data, params.open]);
@@ -121,6 +123,29 @@ export default function Market() {
         </View>
       )}
 
+      <Sheet open={!!bundle} onClose={() => setBundle(null)} title="combine into one listing" sub="one listing with every photo and a line per item · the originals come down">
+        {bundle ? (
+          <View style={{ gap: 8 }}>
+            <Field label="what to call it" value={bundle.title} onChangeText={(t) => setBundle({ ...bundle, title: t })} placeholder="closet sale" />
+            {(q.data ?? []).filter((l) => mine(l) && l.status === "active" && l.kind === "item").map((l) => {
+              const on = bundle.ids.includes(l.id);
+              return (
+                <Pressable key={l.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => setBundle({ ...bundle, ids: on ? bundle.ids.filter((x) => x !== l.id) : [...bundle.ids, l.id] })}
+                  style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 8, borderRadius: rad.md, ...(on ? polishedInk(c) : polished(c)), opacity: pressed ? 0.8 : 1 })}>
+                  <View style={{ width: 40, height: 40, borderRadius: rad.sm, overflow: "hidden", backgroundColor: c.soft }}>{l.photo_paths[0] ? <Image source={{ uri: publicUrl("media", l.photo_paths[0])! }} style={{ width: 40, height: 40 }} contentFit="cover" /> : null}</View>
+                  <T size={14.5} weight="bold" color={on ? c.bg : c.ink} asis lines={1} style={{ flex: 1 }}>{l.title}</T>
+                  <T size={13} weight="semi" color={on ? c.bg : c.muted2}>{money(l.price_cents, l.kind, l.trade_for)}</T>
+                  {on ? <Icon name="check" size={15} color={c.bg} stroke={2.6} /> : null}
+                </Pressable>
+              );
+            })}
+            <Button label={bundle.ids.length > 1 ? `combine ${bundle.ids.length} into one` : "pick at least two"} disabled={bundle.ids.length < 2} loading={busy} onPress={async () => {
+              setBusy(true);
+              try { await api.combineListings(bundle.ids, bundle.title); await refresh(); setBundle(null); toast("combined · one listing now"); } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
+            }} />
+          </View>
+        ) : null}
+      </Sheet>
       <Sheet open={!!open} onClose={() => setOpen(null)} title={open?.title} sub={open ? `${money(open.price_cents, open.kind, open.trade_for)} · ${open.category} · ${ago(open.created_at)} ago` : undefined}>
         {open ? (
           <>
@@ -134,6 +159,9 @@ export default function Market() {
             <Pressable onPress={() => { const id = open.seller_id; setOpen(null); router.push(`/u/${id}`); }}>
               <Row><Avatar name={open.seller?.full_name ?? ""} path={open.seller?.avatar_path} id={open.seller?.id} size={34} /><T size={15} weight="bold" asis>{open.seller?.full_name}</T>{open.seller?.verified ? <VerifiedBadge /> : null}</Row>
             </Pressable>
+            {mine(open) && kind === "item" && open.status === "active" && (q.data ?? []).filter((l) => mine(l) && l.status === "active" && l.kind === "item").length > 1 ? (
+              <Button kind="soft" icon="layers" label="combine with my other listings" onPress={() => { const l = open; setOpen(null); setBundle({ ids: [l.id], title: "closet sale" }); }} />
+            ) : null}
             {mine(open) ? (
               <Row>
                 <Button kind="outline" label="remove" style={{ flex: 1 }} onPress={() => { const l = open; Alert.alert("remove this listing?", "it comes down for good", [{ text: "keep it", style: "cancel" }, { text: "remove", style: "destructive", onPress: async () => { try { await api.deleteListing(l.id); await refresh(); setOpen(null); } catch (e) { toast(friendlyError(e)); } } }]); }} />

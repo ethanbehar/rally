@@ -784,3 +784,7 @@ built-in drawn scenes; RPI's traditions written up.
   (rallyu.app links don't count); `listing_daily_cap`: 10 new listings a day, the 11th is told to bundle.
 - **Feed fatigue (api.feed):** per person, each thing after their best sinks 8h more (16h per step for listings); only
   a seller's two best listings reach the feed. Org events aren't limited.
+- **Combine listings (migration 297, tested):** `combine_listings(ids, title)`: two or more of your own active items
+  become one listing (all photos up to 6, a line per item with its price, the cheapest price); originals deleted;
+  reserved ones refused; skips the daily cap via `rally.combining`. Marketplace: on your listing, "combine with my
+  other listings" opens a picker.
