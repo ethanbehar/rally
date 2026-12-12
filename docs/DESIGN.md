@@ -108,3 +108,17 @@ smaller. Don't repeat a number the card already shows big (the claim button says
 - Toggled on (saved, picked, selected) on a light background: the dark polished button with cream words. The one
   exception is right next to the screen's main dark button (the event page's "i'm going"): there "saved" is a filled
   icon. No pastel fills for "on".
+
+## 9. Switches, presses and holds (Dec 11)
+
+- **Switches:** `PillSwitch` (ui.tsx) only. It springs and follows your finger. The home feed's for you / my orgs is
+  `round flat` (a flat denim pill that fills its half). Tabs with an underline use `Segmented look="tabs"` (it glides).
+- **Pressing:** buttons fade to `opacity: 0.8`; things that shrink go to `scale: 0.96`; rows darken to `c.press`. Never
+  `c.warm` for pressed (it's the page colour, so nothing shows).
+- **Holding:** anything with a menu opens it on press-and-hold (380 ms), and so does everything inside it. Feed cards
+  pass `onMenu` down through `CardHold`.
+- **Picked:** `picked(c, on)` from frost.ts: light polished off, dark polished on, cream words on.
+- **Quiet round buttons** on a header (plan, swap): `softPane(c)`, not the full polish.
+- **Taps feel instant:** change the cache first, then save, and roll back on error (`patchCache`, `useSoon`,
+  `api.updateMe` does it for you).
+- **Map markers:** no outline; a cream ring only when focused.
