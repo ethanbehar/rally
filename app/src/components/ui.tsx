@@ -1,7 +1,7 @@
 // Building blocks shared by every screen. Copy is lowercase by default; pass `asis`
 // for names and titles that keep their capitals.
 import { Image } from "expo-image";
-import { cardFill, polished, polishedInk, pol } from "@/lib/frost";
+import { cardFill, polished, polishedTone, polishedInk, pol } from "@/lib/frost";
 import { router, useFocusEffect, usePathname } from "expo-router";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode, memo } from "react";
 import {
@@ -515,15 +515,15 @@ export function SectionHead({ title, action, onAction }: { title: string; action
 }
 
 // ---------- buttons ----------
-type BtnProps = { label: string; onPress?: () => void; kind?: "ink" | "soft" | "outline" | "blue" | "danger"; icon?: IconName; loading?: boolean; disabled?: boolean; style?: StyleProp<ViewStyle>; small?: boolean; /** the label has a name in it: keep its capitals */ asis?: boolean };
+type BtnProps = { label: string; onPress?: () => void; kind?: "ink" | "soft" | "outline" | "blue" | "danger" | "denim"; icon?: IconName; loading?: boolean; disabled?: boolean; style?: StyleProp<ViewStyle>; small?: boolean; /** the label has a name in it: keep its capitals */ asis?: boolean };
 /** The button rule: one dark ("ink") button per screen at most, for the one main thing to do there. A second choice is
  *  "soft", a quiet third is "outline", and anything that removes or ends something is "danger". The round + is the
  *  only rose button. */
 export function Button({ label, onPress, kind = "ink", icon, loading, disabled, style, small, asis }: BtnProps) {
   const c = useColors();
   // the prototype's filled secondary button is the warm gray, not a pastel
-  const bg = { ink: c.ink, soft: c.soft, outline: "transparent", blue: c.btnGray, danger: "transparent" }[kind];
-  const fg = { ink: c.bg, soft: c.ink, outline: c.ink, blue: c.btnGrayFg, danger: c.danger }[kind];
+  const bg = { ink: c.ink, soft: c.soft, outline: "transparent", blue: c.btnGray, danger: "transparent", denim: c.denim }[kind];
+  const fg = { ink: c.bg, soft: c.ink, outline: c.ink, blue: c.btnGrayFg, danger: c.danger, denim: "#FFF8EC" }[kind];
   return (
     <Pressable
       accessibilityRole="button"
@@ -533,7 +533,7 @@ export function Button({ label, onPress, kind = "ink", icon, loading, disabled, 
         backgroundColor: disabled ? c.soft : bg, borderWidth: kind === "outline" ? 1 : 0, borderColor: "rgba(78,68,64,0.22)",
         // the second-choice button is polished glass, like the buttons on an event card's photo, not a flat beige block
         // soft and outline are both the polished pane now (one light button style across the app, Dec 11)
-        ...((kind === "soft" || kind === "outline") && !disabled ? polished(c) : kind === "ink" && !disabled ? polishedInk(c) : null),
+        ...((kind === "soft" || kind === "outline") && !disabled ? polished(c) : kind === "ink" && !disabled ? polishedInk(c) : kind === "denim" && !disabled ? polishedTone(c, c.denim) : null),
         flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, opacity: pressed ? 0.9 : 1,
         transform: [{ scale: pressed ? (small ? 0.95 : 0.98) : 1 }],
       }, style]}

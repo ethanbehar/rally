@@ -63,8 +63,8 @@ export const BLOCKS: Record<BlockKind, BlockMeta> = {
 };
 export const LOOKS: [NonNullable<PageSection["look"]>, string][] = [["plain", "plain"], ["card", "card"], ["tint", "soft band"], ["color", "colour band"], ["photo", "photo band"]];
 /** A club's page colour: the app's own deep inks (brown, rose, berry, dusty blue, honey, clay), so nothing clashes. */
-export const ACCENTS = ["#4E4440", "#9A565C", "#8E3447", "#3D5C68", "#7E5210", "#80522F"];
-const OLD_ACCENT: Record<string, string> = { "#c4747a": "#9A565C", "#3d7480": "#3D5C68", "#2f6e9b": "#3D5C68", "#6b5b95": "#8E3447", "#5e7a52": "#3D5C68", "#8a6d3b": "#7E5210", "#b8623a": "#80522F" };
+export const ACCENTS = ["#4E3A2E", "#722C47", "#722C47", "#566A7C", "#7E5210", "#80522F"];
+const OLD_ACCENT: Record<string, string> = { "#c4747a": "#722C47", "#3d7480": "#566A7C", "#2f6e9b": "#566A7C", "#6b5b95": "#722C47", "#5e7a52": "#566A7C", "#8a6d3b": "#7E5210", "#b8623a": "#80522F" };
 /** The page colour to draw with, mapping old picks that weren't from the palette. */
 export const accentOf = (hex?: string | null) => (hex ? OLD_ACCENT[hex.toLowerCase()] ?? hex : ACCENTS[0]);
 export const MAX_BLOCKS = 80, MAX_TABS = 6, MAX_INNER = 30;

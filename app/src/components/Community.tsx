@@ -19,7 +19,7 @@ import { friendlyError } from "@/lib/supabase";
 import { fonts, useColors, rad, fx } from "@/lib/theme";
 
 // The same look as every other community on Rally: cream, brown ink, pink and blue.
-const K = { bg: fx.paper, forest: fx.ink, moss: "#F1E8DA", mossInk: "#9A565C", amber: fx.pink, amberInk: fx.pinkInk, card: fx.cream, ink: fx.ink, muted: "#6E5A50", line: "#F3E8E2" };
+const K = { bg: fx.paper, forest: fx.ink, moss: "#F1E8DA", mossInk: "#722C47", amber: fx.pink, amberInk: fx.pinkInk, card: fx.cream, ink: fx.ink, muted: "#6E5A50", line: "#F3E8E2" };
 
 const TRADES: [string, string][] = [["painter", "painters"], ["plumber", "plumbers"], ["electrician", "electricians"], ["contractor", "contractors"], ["roofer", "roofers"], ["handyman", "handymen"], ["cleaner", "cleaners"], ["landscaper", "landscaping"], ["movers", "movers"], ["hvac", "heating & ac"], ["auto", "auto"], ["other", "other"]];
 const JOBS: [string, string, IconName][] = [["help", "a hand", "people"], ["yard", "yard & snow", "pin"], ["moving", "moving", "box"], ["painting", "painting", "edit"], ["cleaning", "cleaning", "star"], ["tutoring", "tutoring", "cap"], ["childcare", "babysitting", "smile"], ["tech", "tech help", "tool"], ["parttime", "part-time shift", "bank"], ["other", "other", "more"]];

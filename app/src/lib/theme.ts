@@ -5,25 +5,28 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 export const lightPalette = {
   bg: "#faf6ee", card: "#fffdf6", paper: "#fffdf6", soft: "#F1E8DA", warm: "#FAF6EE",
-  ink: "#4E4440", muted: "#8A6450", muted2: "#6E5A50", faint: "#806A5E",
+  ink: "#4E3A2E", muted: "#8A6450", muted2: "#6E5A50", faint: "#806A5E",
   line: "#E5C9C2", div: "#F1E8DA", grey1: "#d8cbc2", grey3: "#F1E8DA",
   // pink is now the notification badge's rose, with cream on it. the old light pink is kept as pinkLight (and its
   // text colour as pinkLightInk) in case we want it back somewhere
   // pinkLight / pinkLightInk mirror pink for places that must stay the soft pink; roseDeep is the darker rose
   // (the colour dates are written in) we tried as the accent, kept in case
-  pink: "#F8E6E6", pinkInk: "#8E3447", roseInk: "#9A565C", rose: "#C2737B", roseSoft: "#C2737B", roseDeep: "#9A565C", pinkLight: "#FFD9DE", pinkLightInk: "#9C3D52",
-  blue: "#E8EEF0", blueInk: "#3D5C68", butter: "#F5EBDA", butterInk: "#7E5210",
-  tan: "#F3E9DD", tanInk: "#80522F", sage: "#E9EFE4", lav: "#D5E3E8",
+  pink: "#F3E3EA", pinkInk: "#722C47", roseInk: "#722C47", rose: "#C2737B", roseSoft: "#C2737B", roseDeep: "#722C47", pinkLight: "#F3E3EA", pinkLightInk: "#722C47",
+  blue: "#E3E9EF", blueInk: "#566A7C", butter: "#F6E7CC", butterInk: "#7E5210",
+  tan: "#F3E9DD", tanInk: "#80522F", sage: "#E9EFE4", lav: "#E3E9EF",
   // honey is the beak's colour, for small moments only. alert is every unread count and dot: the pink ink, dark enough for
   // cream numbers on it. coral and lav now point at pink and dusty blue (peach and lavender left the palette)
   honey: "#E5B472",
+  // the colour roles (Dec 11, "denim and wheat"): wheat = what's happening now (a fill, with wheatInk words on it),
+  // denim = campus, people and money, oxblood = what matters (badges, official, create)
+  wheat: "#D89D3F", wheatInk: "#3A2A1C", wheatSoft: "#F6E7CC", denim: "#566A7C", denimSoft: "#E3E9EF", oxblood: "#722C47", oxbloodSoft: "#F3E3EA",
   // the stronger pastels, kept for avatar tiles and the active tab; pills and tags use the soft tints above (Ethan, Dec 8)
-  blueTile: "#D5E3E8", butterTile: "#F8E3C2", tanTile: "#EBD7C3",
-  coral: "#FFD9DE", alert: "#9C3D52",
-  money: "#456673", danger: "#b0565c", map: "#3f4a5c",
+  blueTile: "#E3E9EF", butterTile: "#F6E7CC", tanTile: "#EBD7C3",
+  coral: "#F3E3EA", alert: "#722C47",
+  money: "#566A7C", danger: "#722C47", map: "#3f4a5c",
   // the prototype's finer tokens
-  tile: "#ffffff", stone: "#F1E8DA", sageInk: "#4F6B45", btnGray: "#5E5651", btnGrayFg: "#fffdf6", btnTan: "#94603B",
-  dimPink: "#E5C9C2", grey2: "#b8a99f", pinkTint: "#FFF1F2", tanTint: "#FAF6EE", blueTint: "#EDF3F5",
+  tile: "#ffffff", stone: "#F1E8DA", sageInk: "#4F6B45", btnGray: "#4E3A2E", btnGrayFg: "#fffdf6", btnTan: "#94603B",
+  dimPink: "#E5C9C2", grey2: "#b8a99f", pinkTint: "#F3E3EA", tanTint: "#FAF6EE", blueTint: "#E3E9EF",
   glassLine: "rgba(255,255,255,0.75)", glass: "rgba(255,253,246,0.72)", ph: "#756E6A", press: "rgba(78,68,64,0.09)",
   scrim: "rgba(40,20,10,0.4)", scrimSoft: "rgba(40,20,10,0.25)",
   // edge: the beige outline on chips and choices you tap (the pinker `line` is for cards and dividers)
@@ -34,10 +37,11 @@ const dark: typeof light = {
   bg: "#211a16", card: "#30271f", paper: "#2d251e", soft: "#3a3029", warm: "#211A16",
   ink: "#F3EBE3", muted: "#B89F8E", muted2: "#A8968A", faint: "#9A8A80",
   line: "#5A4B40", div: "#3A3029", grey1: "#4A413A", grey3: "#3A3029",
-  pink: "#4D2D32", pinkInk: "#F4A9B6", roseInk: "#EDA3AA", rose: "#D98C93", roseSoft: "#D98C93", roseDeep: "#9A565C", pinkLight: "#4D2D32", pinkLightInk: "#F4A9B6",
+  pink: "#4D2D32", pinkInk: "#F4A9B6", roseInk: "#EDA3AA", rose: "#D98C93", roseSoft: "#D98C93", roseDeep: "#722C47", pinkLight: "#4D2D32", pinkLightInk: "#F4A9B6",
   blue: "#263A40", blueInk: "#A9C8D2", butter: "#3F3220", butterInk: "#F2CF85",
   tan: "#45382e", tanInk: "#D9A67D", sage: "#2C3A28", lav: "#263A40",
   honey: "#E5B472",
+  wheat: "#D89D3F", wheatInk: "#2A1E14", wheatSoft: "#3F3220", denim: "#A9C8D2", denimSoft: "#263A40", oxblood: "#EDA3AA", oxbloodSoft: "#4D2D32",
   blueTile: "#263A40", butterTile: "#3F3220", tanTile: "#45382e",
   coral: "#4D2D32", alert: "#A8505C",
   money: "#A9C8D2", danger: "#EDA3AA", map: "#2b2f38",
@@ -128,11 +132,11 @@ export function snap(size: number): number {
  *  theme comes from useColors() instead. */
 export const fx = {
   cream: "#fffdf6", creamWarm: "#fffbf2", paper: "#faf6ee", white: "#fff", black: "#000",
-  ink: "#4E4440", inkDeep: "#3a302c", inkDark: "#3c3230", inkMid: "#5b4f4a", inkSoft: "#6b5d55", inkFaint: "#7a6d66", night: "#1c1410",
+  ink: "#4E3A2E", inkDeep: "#4E3A2E", inkDark: "#4E3A2E", inkMid: "#4E3A2E", inkSoft: "#6b5d55", inkFaint: "#7a6d66", night: "#1c1410",
   shadow: "#28140a", shadowDeep: "#140e0a",
-  rose: "#C2737B", roseDusk: "#c98e8e", pink: "#FFD9DE", pinkInk: "#9C3D52", blush: "#f3c9c6", red: "#9a3b33",
-  blue: "#D5E3E8", sky: "#9CCBD4", slate: "#3f4a5c", green: "#4E9A6B",
-  butter: "#F8E3C2", butterInk: "#8A5A12", gold: "#d9a441", honey: "#E5B472", tanInk: "#94603B",
+  rose: "#C2737B", roseDusk: "#c98e8e", pink: "#F3E3EA", pinkInk: "#722C47", blush: "#F3E3EA", red: "#722C47",
+  blue: "#E3E9EF", sky: "#E3E9EF", slate: "#3f4a5c", green: "#4E9A6B",
+  butter: "#F6E7CC", butterInk: "#8A5A12", gold: "#D89D3F", honey: "#E5B472", tanInk: "#94603B",
   // the soft washes behind covers and headers
   washSlate: "#8E9AB8", washSage: "#8FA89A", washTan: "#B9A083", washRose: "#D2A2A6", washClay: "#c79a8f", washOlive: "#b9b38a", washStone: "#a9a58f",
   washLav: "#a7a0c0", washMint: "#9cb7a6", washSea: "#93BFB0", washMist: "#93afb5", washSkyBlue: "#A9C8D2", washTeal: "#8fb0b5",
@@ -140,11 +144,11 @@ export const fx = {
 
 /** Shadows, named for where the prototype uses them. */
 export const shadow = {
-  card: { shadowColor: "#4E4440", shadowOpacity: 0.1, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
+  card: { shadowColor: "#4E3A2E", shadowOpacity: 0.1, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
   lift: { shadowColor: "#28140a", shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
-  bar: { shadowColor: "#4E4440", shadowOpacity: 0.14, shadowRadius: 28, shadowOffset: { width: 0, height: 8 }, elevation: 10 },
-  pill: { shadowColor: "#4E4440", shadowOpacity: 0.1, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
-  fab: { shadowColor: "#9C3D52", shadowOpacity: 0.32, shadowRadius: 20, shadowOffset: { width: 0, height: 8 }, elevation: 8 },
+  bar: { shadowColor: "#4E3A2E", shadowOpacity: 0.14, shadowRadius: 28, shadowOffset: { width: 0, height: 8 }, elevation: 10 },
+  pill: { shadowColor: "#4E3A2E", shadowOpacity: 0.1, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
+  fab: { shadowColor: "#722C47", shadowOpacity: 0.32, shadowRadius: 20, shadowOffset: { width: 0, height: 8 }, elevation: 8 },
   toast: { shadowColor: "#28140a", shadowOpacity: 0.25, shadowRadius: 20, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
 } as const;
 

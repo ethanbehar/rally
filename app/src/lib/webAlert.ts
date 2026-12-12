@@ -9,7 +9,7 @@ export function installWebAlert() {
   if (Platform.OS !== "web" || typeof document === "undefined") return;
   (Alert as any).alert = (title: string, message?: string, buttons?: Btn[]) => {
     const dark = isDark();
-    const col = dark ? { bg: "#30271f", ink: "#F3EBE3", muted: "#A8968A", soft: "#3d3229", danger: "#EDA3AA" } : { bg: "#fffdf6", ink: "#4E4440", muted: "#6E5A50", soft: "#f1e6d8", danger: "#B4434E" };
+    const col = dark ? { bg: "#30271f", ink: "#F3EBE3", muted: "#A8968A", soft: "#3d3229", danger: "#EDA3AA" } : { bg: "#fffdf6", ink: "#4E3A2E", muted: "#6E5A50", soft: "#f1e6d8", danger: "#B4434E" };
     const css = (el: HTMLElement, st: Partial<CSSStyleDeclaration>) => { Object.assign(el.style, st); return el; };
     const scrim = css(document.createElement("div"), { position: "fixed", inset: "0", zIndex: "10000", background: "rgba(40,20,10,0.4)", display: "flex", alignItems: "center", justifyContent: "center", padding: "24px", opacity: "0", transition: "opacity .18s ease" });
     const card = css(document.createElement("div"), { width: "100%", maxWidth: "320px", background: col.bg, borderRadius: "22px", padding: "20px 16px 14px", boxShadow: "0 18px 50px rgba(40,20,10,0.3)", transform: "scale(.94)", transition: "transform .18s ease" });

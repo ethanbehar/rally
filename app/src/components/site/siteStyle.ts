@@ -5,8 +5,8 @@ export const SITE_CSS = `
 @font-face { font-family: "RallyDisplay"; src: url(/fonts/Outfit_900Black.ttf) format("truetype"); font-weight: 900; font-display: swap; }
 @font-face { font-family: "RallyDisplay"; src: url(/fonts/Outfit_600SemiBold.ttf) format("truetype"); font-weight: 600; font-display: swap; }
 @font-face { font-family: "RallyHand"; src: url(/fonts/Caveat_700Bold.ttf) format("truetype"); font-weight: 700; font-display: swap; }
-.rs { --ink:#4E4440; --ink2:#7a6d66; --paper:#faf6ee; --card:#fffdf6; --kraft:#E6D2BB; --kraft2:#dcc4a9; --pink:#ffd5d8; --pinkInk:#9C3D52;
-  --blue:#D5E3E8; --blueInk:#456673; --butter:#F8E3C2; --rose:#C2737B; --honey:#E5B472;
+.rs { --ink:#4E3A2E; --ink2:#7a6d66; --paper:#faf6ee; --card:#fffdf6; --kraft:#E6D2BB; --kraft2:#dcc4a9; --pink:#ffd5d8; --pinkInk:#722C47;
+  --blue:#E3E9EF; --blueInk:#566A7C; --butter:#F6E7CC; --rose:#C2737B; --honey:#E5B472;
   background: var(--paper); color: var(--ink); font-family: Figtree_500Medium, Figtree, system-ui, sans-serif; font-size: 17px; line-height: 1.55;
   -webkit-font-smoothing: antialiased; overflow-x: hidden; overflow-y: auto; height: 100vh; height: 100dvh; -webkit-overflow-scrolling: touch; }
 .rs *, .rs *::before, .rs *::after { box-sizing: border-box; }
@@ -55,10 +55,10 @@ export const SITE_CSS = `
 /* page header used by the inner pages */
 .rs .pagehead { padding: 8px 0 64px; }
 .rs .pagehead h1 { font-size: clamp(44px, 7vw, 84px); max-width: 15ch; }
-.rs .pagehead p { margin-top: 18px; font-size: 19px; max-width: 46ch; color: #5b4f4a; }
+.rs .pagehead p { margin-top: 18px; font-size: 19px; max-width: 46ch; color: #4E3A2E; }
 .rs .prose { max-width: 680px; }
 .rs .prose h2 { font-size: 30px; margin: 44px 0 12px; letter-spacing: -0.02em; }
-.rs .prose p { margin: 0 0 14px; color: #5b4f4a; }
+.rs .prose p { margin: 0 0 14px; color: #4E3A2E; }
 
 /* a group of things on the inner pages: a real screen beside a ruled list */
 .rs .feat { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 56px; align-items: start; margin-bottom: 80px; }
@@ -68,7 +68,7 @@ export const SITE_CSS = `
 .rs .feat ul { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ink); }
 .rs .feat li { display: grid; grid-template-columns: minmax(150px, 0.8fr) minmax(0, 1.4fr); gap: 8px 28px; padding: 18px 0; border-bottom: 1px dashed rgba(78,68,64,0.35); }
 .rs .feat li b { font-family: RallyDisplay, sans-serif; font-weight: 800; font-size: 21px; letter-spacing: -0.02em; line-height: 1.15; }
-.rs .feat li span { color: #5b4f4a; font-size: 17px; }
+.rs .feat li span { color: #4E3A2E; font-size: 17px; }
 .rs .feat .hand { display: inline-block; margin-top: 18px; font-size: 26px; color: var(--pinkInk); transform: rotate(-2deg); }
 @media (max-width: 860px) { .rs .feat { grid-template-columns: 1fr; gap: 26px; } .rs .feat .frame { position: static; width: min(240px, 70%); } .rs .feat li { grid-template-columns: 1fr; } }
 

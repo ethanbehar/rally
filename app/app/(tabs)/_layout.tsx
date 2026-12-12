@@ -99,10 +99,10 @@ export function Bar({ index, go, unread, me, bottom, onTab, tabs: TABS = TAB_LIS
           <Pressable key={t.name} accessibilityRole="tab" accessibilityLabel={t.label} accessibilityState={{ selected: on }} onPress={() => { setNavHidden(false); go(t.name); }} style={{ flex: 1 }}>
             <Animated.View style={{ height: cellH, alignItems: "center", justifyContent: "center", gap: 1 }}>
               <View style={{ height: 24, justifyContent: "center" }}>
-                {t.name === "you" && me ? <View style={{ borderRadius: rad.md, borderWidth: 1, borderColor: "rgba(78,68,64,0.15)" }}><Avatar name={me.full_name} path={me.avatar_path} size={23} /></View> : <Icon name={t.icon} size={22} color={on ? c.roseInk : c.muted} />}
+                {t.name === "you" && me ? <View style={{ borderRadius: rad.md, borderWidth: 1, borderColor: "rgba(78,68,64,0.15)" }}><Avatar name={me.full_name} path={me.avatar_path} size={23} /></View> : <Icon name={t.icon} size={22} color={on ? c.denim : c.muted} />}
               </View>
               <Animated.View style={{ height: labelH, opacity: labelOp, overflow: "hidden" }}>
-                <T size={12} weight="bold" color={on ? c.roseInk : c.muted} style={{ fontFamily: fonts.displayBold, lineHeight: 15 }}>{t.name === "campus" && town ? "local" : t.label}</T>
+                <T size={12} weight="bold" color={on ? c.denim : c.muted} style={{ fontFamily: fonts.displayBold, lineHeight: 15 }}>{t.name === "campus" && town ? "local" : t.label}</T>
               </Animated.View>
               {t.name === "social" ? <Badge n={unread} style={{ position: "absolute", top: 0, left: "50%", marginLeft: 6 }} /> : null}
             </Animated.View>

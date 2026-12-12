@@ -501,7 +501,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
       ) : null}
       <Pressable accessibilityLabel="Add" onPress={() => setPlus(true)} style={[round, { position: "absolute", right: 14, top: insets.top + 12 }]}><Icon name="plus" size={20} color={fx.inkDark} /></Pressable>
       <View style={[{ position: "absolute", right: 14, top: insets.top + 70, width: 46, borderRadius: 23, overflow: "hidden" }, glass]}>
-        <Pressable accessibilityLabel="Location sharing" onPress={() => setSeeOpen(true)} style={{ height: 50, alignItems: "center", justifyContent: "center" }}><Icon name={hidden ? "eye" : "pin"} size={19} color={hidden ? "#9A565C" : fx.inkDark} /></Pressable>
+        <Pressable accessibilityLabel="Location sharing" onPress={() => setSeeOpen(true)} style={{ height: 50, alignItems: "center", justifyContent: "center" }}><Icon name={hidden ? "eye" : "pin"} size={19} color={hidden ? "#722C47" : fx.inkDark} /></Pressable>
         <View style={{ height: 1, backgroundColor: "rgba(255,255,255,0.3)" }} />
         <Pressable accessibilityLabel="Back to you" onPress={async () => { const s2 = spot ?? (await currentSpot()); if (s2) { setSpot(s2); fly(s2.lat, s2.lng); } else toast("turn on location to find yourself"); }} style={{ height: 50, alignItems: "center", justifyContent: "center" }}><Icon name="send" size={18} color={fx.inkDark} /></Pressable>
       </View>
@@ -545,7 +545,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
         // a small callout that points at the sharing button beside it, so "this" is never a mystery
         <View style={{ position: "absolute", right: 66, left: 14, top: insets.top + 74, justifyContent: "flex-end", flexDirection: "row", alignItems: "center" }}>
           <View style={{ flexShrink: 1, flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 10, paddingRight: 4, minHeight: 42, borderRadius: rad.md, backgroundColor: "rgba(255,253,246,0.96)", shadowColor: fx.black, shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 4 }}>
-            <Icon name="eye" size={16} color="#9A565C" />
+            <Icon name="eye" size={16} color="#722C47" />
             <Pressable accessibilityRole="button" style={{ flexShrink: 1, paddingVertical: 6 }} onPress={() => { dropHint(); setSeeOpen(true); }}>
               <T size={13} weight="bold" color={fx.inkDark}>friends can't see you</T>
               <T size={12} color={fx.inkSoft}>tap the pin to share where you are</T>

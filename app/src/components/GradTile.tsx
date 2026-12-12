@@ -7,8 +7,8 @@ import { Icon, type IconName } from "@/components/Icon";
 export type Hue = "pink" | "blue" | "butter" | "tan";
 // light → deeper, and the ink the icon is drawn in (all from the palette: no green, the soft faded blue)
 export const HUES: Record<Hue, { grad: [string, string]; ink: string }> = {
-  pink: { grad: ["#FFD9DE", "#EDB3BC"], ink: "#9C3D52" },
-  blue: { grad: ["#DCE8EC", "#AFC7D0"], ink: "#3D5C68" },
+  pink: { grad: ["#F3E3EA", "#EDB3BC"], ink: "#722C47" },
+  blue: { grad: ["#DCE8EC", "#AFC7D0"], ink: "#566A7C" },
   butter: { grad: ["#F8E7C9", "#EDCB98"], ink: "#7E5210" },
   tan: { grad: ["#F0E0D0", "#D9BC9E"], ink: "#80522F" },
 };

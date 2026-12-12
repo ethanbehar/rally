@@ -31,7 +31,7 @@ const CSS = `
 .nf .lost .tape { top: -12px; left: 50%; margin-left: -46px; }
 .nf .lost h1 { font-size: clamp(44px, 6vw, 84px); letter-spacing: -0.04em; }
 .nf .lost .path { display: inline-block; margin: 10px 0 4px; padding: 3px 10px; border-radius: 8px; background: #f1e8da; font-family: ui-monospace, Menlo, monospace; font-size: 14px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.nf .lost p { font-size: 16px; color: #5b4f4a; margin-top: 8px; }
+.nf .lost p { font-size: 16px; color: #4E3A2E; margin-top: 8px; }
 .nf .lost .tear { display: flex; justify-content: center; gap: 6px; margin-top: 16px; }
 .nf .lost .tear span { writing-mode: vertical-rl; font-size: 11px; padding: 8px 4px; border-left: 1px dashed #c9b8a6; color: #7a6d66; }
 .nf .ghost { position: absolute; left: 39%; top: 58%; width: 22%; aspect-ratio: 0.8; border: 3px dashed rgba(78,68,64,0.28); border-radius: 4px; display: flex; align-items: center; justify-content: center; }
@@ -40,7 +40,7 @@ const CSS = `
 .nf .goose { position: absolute; bottom: 2%; width: 96px; z-index: 20; cursor: pointer; border: 0; background: transparent; padding: 0; animation: nf-walk 16s linear infinite; }
 .nf .goose img { width: 100%; display: block; transform-origin: 50% 100%; animation: nf-waddle .5s ease-in-out infinite alternate; }
 .nf .goose.hop img { animation: nf-hop .45s cubic-bezier(.3,1.6,.5,1); }
-.nf .goose:focus-visible { outline: 3px solid #4E4440; outline-offset: 4px; border-radius: 12px; }
+.nf .goose:focus-visible { outline: 3px solid #4E3A2E; outline-offset: 4px; border-radius: 12px; }
 .nf .bubble { position: absolute; bottom: 100%; left: 60%; margin-bottom: 4px; background: #fffdf6; border-radius: 14px; padding: 6px 12px; font-size: 22px; white-space: nowrap;
   box-shadow: 0 6px 14px rgba(60,38,18,0.18); animation: nf-pop .25s cubic-bezier(.3,1.6,.5,1); pointer-events: none; }
 .nf .found { position: absolute; left: 38.5%; top: 57%; z-index: 15; width: 23%; min-width: 220px; background: #fffdf6; padding: 18px; transform: rotate(3deg); box-shadow: 0 18px 34px rgba(60,38,18,0.3);

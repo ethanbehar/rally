@@ -261,7 +261,7 @@ export default function Home() {
         <View style={{ borderRadius: rad.lg, ...cardFill(c), borderWidth: 1, padding: 14, gap: 10 }}>
           <Pressable onPress={() => router.push("/drop")} style={{ gap: 6, paddingRight: 54 }}>
             <Row gap={8}>
-              <View style={{ height: 24, paddingHorizontal: 9, borderRadius: rad.sm, justifyContent: "center", backgroundColor: "#D89D3F" }}><T size={12} weight="black" color="#FFF8EC">{photoDay || voteDay ? "photo of the week" : "daily drop"}</T></View>
+              <View style={{ height: 24, paddingHorizontal: 9, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.wheat }}><T size={12} weight="black" color={c.wheatInk}>{photoDay || voteDay ? "photo of the week" : "daily drop"}</T></View>
               <T size={12} weight="bold" color={c.butterInk} style={{ opacity: 0.8 }}>{photoDay ? "open till friday night" : voteDay ? "voting all weekend" : `new one in ${hoursLeft}h`}</T>
             </Row>
             <T size={22} weight="display" asis style={{ lineHeight: 26 }}>{d.prompt}</T>
@@ -536,7 +536,7 @@ export default function Home() {
           <View style={{ flexDirection: "row", padding: 2, borderRadius: rad.lg, backgroundColor: c.soft }}>
             {([["you", "for you"], ["clubs", "my orgs"]] as const).map(([k, label]) => (
               <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: sort === k }} onPress={() => { setSort(k); toTop(); }} hitSlop={4}
-                style={{ height: 28, paddingHorizontal: 10, borderRadius: 14, justifyContent: "center", backgroundColor: sort === k ? c.ink : "transparent" }}>
+                style={{ height: 28, paddingHorizontal: 10, borderRadius: 14, justifyContent: "center", backgroundColor: sort === k ? c.denim : "transparent" }}>
                 <T size={12.5} weight="bold" color={sort === k ? c.bg : c.muted2}>{label}</T>
               </Pressable>
             ))}

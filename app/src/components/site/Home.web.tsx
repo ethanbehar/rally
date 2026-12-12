@@ -40,7 +40,7 @@ const Arrow = ({ d, style }: { d: string; style?: React.CSSProperties }) => (
 const CSS = `
 .rs .hero { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 40px; align-items: center; padding: 30px 0 90px; }
 .rs .hero h1 { font-size: clamp(54px, 7.4vw, 104px); }
-.rs .hero .sub { margin-top: 24px; font-size: 20px; max-width: 30ch; color: #5b4f4a; }
+.rs .hero .sub { margin-top: 24px; font-size: 20px; max-width: 30ch; color: #4E3A2E; }
 .rs .hero .ctas { margin-top: 32px; display: flex; flex-wrap: wrap; gap: 18px; align-items: center; }
 .rs .hero .ctas a.t { font-family: Figtree_700Bold, Figtree, sans-serif; font-size: 16px; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
 .rs .hero .live { margin-top: 26px; font-size: 15px; color: #6b5d55; }
@@ -62,7 +62,7 @@ const CSS = `
 .rs .newhere ul { list-style: none; padding: 0; margin-top: 30px; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; }
 .rs .newhere li { padding: 20px; border-radius: 20px; background: #fffdf6; border: 1px solid rgba(78,68,64,0.12); display: grid; gap: 6px; }
 .rs .newhere li b { font-size: 19px; }
-.rs .newhere li span { color: #5b4f4a; font-size: 16px; }
+.rs .newhere li span { color: #4E3A2E; font-size: 16px; }
 .rs .screens > .wrap > h2 { font-size: clamp(40px, 5vw, 64px); max-width: 16ch; }
 .rs .row { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 64px; align-items: center; margin-top: 90px; }
 .rs .row:nth-of-type(even) { grid-template-columns: minmax(0, 1fr) 300px; }
@@ -71,12 +71,12 @@ const CSS = `
 .rs .shot .frame { border: 7px solid #2f2824; border-radius: 34px; overflow: hidden; background: #2f2824; box-shadow: 0 24px 44px rgba(50,30,14,0.2); }
 .rs .shot img { display: block; width: 100%; height: auto; border-radius: 27px; }
 .rs .row h3 { font-size: clamp(34px, 3.6vw, 48px); max-width: 14ch; }
-.rs .row p { margin-top: 16px; font-size: 18.5px; max-width: 42ch; color: #5b4f4a; }
+.rs .row p { margin-top: 16px; font-size: 18.5px; max-width: 42ch; color: #4E3A2E; }
 .rs .row .hand { display: inline-block; margin-top: 18px; font-size: 28px; color: var(--pinkInk); transform: rotate(-2deg); }
 
 .rs .potw { margin-top: 110px; padding: 80px 0 100px; }
 .rs .potw h2 { font-size: clamp(38px, 4.6vw, 58px); max-width: 18ch; }
-.rs .potw p.lead { margin-top: 14px; max-width: 46ch; font-size: 18px; color: #5b4f4a; }
+.rs .potw p.lead { margin-top: 14px; max-width: 46ch; font-size: 18px; color: #4E3A2E; }
 .rs .prints { display: flex; justify-content: center; margin-top: 54px; padding: 0 10px; }
 .rs .prints .print { width: 210px; flex: none; margin: 0 -14px; }
 .rs .prints .print:nth-child(odd) { margin-top: 26px; }
@@ -84,11 +84,11 @@ const CSS = `
 
 .rs .where { padding: 100px 0 30px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 60px; align-items: start; }
 .rs .where h2 { font-size: clamp(40px, 5vw, 64px); }
-.rs .where .count { margin-top: 18px; font-size: 19px; color: #5b4f4a; max-width: 34ch; }
+.rs .where .count { margin-top: 18px; font-size: 19px; color: #4E3A2E; max-width: 34ch; }
 .rs .camps { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ink); }
 .rs .camps li { display: flex; align-items: baseline; gap: 14px; padding: 16px 2px; border-bottom: 1px solid #e3d6c8; }
 .rs .camps li b { font-family: RallyDisplay, sans-serif; font-weight: 900; font-size: 26px; letter-spacing: -0.03em; min-width: 72px; }
-.rs .camps li span { flex: 1; color: #5b4f4a; }
+.rs .camps li span { flex: 1; color: #4E3A2E; }
 .rs .camps li em { font-style: normal; font-family: Figtree_700Bold, Figtree, sans-serif; font-size: 14px; color: var(--blueInk); }
 .rs .camps li.wait b { color: #a8968a; }
 .rs .ask { margin-top: 34px; display: flex; gap: 10px; flex-wrap: wrap; }

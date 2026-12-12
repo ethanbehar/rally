@@ -11,10 +11,10 @@ import type { Stroke } from "@/lib/api";
 import { useColors, rad } from "@/lib/theme";
 
 /** What you can draw with: the app's ink, its soft colours a shade deeper so they show on cream, and the goose's beak. */
-export const INKS = ["#4E4440", "#C4614F", "#E0A23A", "#6699a4", "#7FA06C", "#C2737B", "#fffdf6"];
+export const INKS = ["#4E3A2E", "#C4614F", "#E0A23A", "#6699a4", "#7FA06C", "#C2737B", "#fffdf6"];
 /** Ready-made marks for people who'd rather not draw: an icon on a soft tile. */
 export const STICKERS: IconName[] = ["star", "heart", "smile", "thumb", "fist", "handshake", "cap", "globe", "camera", "megaphone", "compass", "home"];
-export const TILES = ["#D5E3E8", "#DCE5D2", "#F8E3C2", "#ffd5d8", "#F3B9A6", "#EBD7C3"];
+export const TILES = ["#E3E9EF", "#DCE5D2", "#F6E7CC", "#ffd5d8", "#F3B9A6", "#EBD7C3"];
 
 const d = (p: number[]) => {
   if (p.length < 2) return "";
@@ -42,7 +42,7 @@ export function DrawView({ strokes, sticker, color, size, plain, who }: { stroke
   if (sticker && rideMark(sticker)) return <RideMark sticker={sticker} size={size} who={who} />;
   if (sticker) return (
     <View style={{ width: size, height: size, borderRadius: Math.round(size * 0.3), backgroundColor: plain ? "transparent" : color ?? c.butter, borderWidth: plain ? 0 : Math.max(1, size / 28), borderColor: "#6B5048", alignItems: "center", justifyContent: "center" }}>
-      <Icon name={(STICKERS as string[]).includes(sticker) ? (sticker as IconName) : "star"} size={Math.round(size * 0.52)} color="#4E4440" stroke={2.4} />
+      <Icon name={(STICKERS as string[]).includes(sticker) ? (sticker as IconName) : "star"} size={Math.round(size * 0.52)} color="#4E3A2E" stroke={2.4} />
     </View>
   );
   return (

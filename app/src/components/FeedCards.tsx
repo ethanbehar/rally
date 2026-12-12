@@ -380,6 +380,37 @@ function MiniCal({ dates, mine, onPick }: { dates: api.EventDate[]; mine?: Recor
       </Pressable>
     );
   };
+  // dates spread over several months: one line per month instead of flipping a month at a time (a trip a month
+  // would leave every page nearly empty). each line runs the 1st to the 31st, with that month's dates on it (Dec 11)
+  if (months.length > 1) {
+    const shownMonths = months.slice(0, 5);
+    return (
+      <View style={[GLASS as object, { height: "auto", alignItems: "stretch", justifyContent: "flex-start", paddingVertical: 8, paddingHorizontal: 10, gap: 4 }]}>
+        {shownMonths.map((mk2) => {
+          const y2 = Math.floor(mk2 / 12), mo2 = mk2 % 12, days2 = new Date(y2, mo2 + 1, 0).getDate();
+          const here = dates.map((d, i) => ({ d, i, t: new Date(d.starts_at) })).filter((x) => key(x.t) === mk2);
+          return (
+            <View key={mk2} style={{ flexDirection: "row", alignItems: "center", gap: 8, height: 26 }}>
+              <T size={11} weight="black" color={cream} style={{ width: 28, letterSpacing: 0.4 }}>{new Date(y2, mo2, 1).toLocaleDateString("en", { month: "short" }).toLowerCase()}</T>
+              <View style={{ flex: 1, height: 26, justifyContent: "center" }}>
+                <View style={{ height: 2, borderRadius: 1, backgroundColor: "rgba(255,253,246,0.35)" }} />
+                {here.map(({ d, i, t }) => {
+                  const going = mine?.[d.id], past = t.getTime() < Date.now() - 3 * 3600e3;
+                  return (
+                    <Pressable key={d.id} accessibilityRole="button" accessibilityLabel={`${d.title}, ${dayPill(d.starts_at)}`} onPress={() => onPick(i)}
+                      style={{ position: "absolute", left: `${((t.getDate() - 1) / (days2 - 1)) * 100}%`, marginLeft: -12, width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center", opacity: past ? 0.45 : 1, backgroundColor: going ? c.pink : "rgba(255,253,246,0.95)" }}>
+                      <T size={10.5} weight="black" color={going ? c.pinkInk : fx.ink}>{t.getDate()}</T>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          );
+        })}
+        {months.length > 5 ? <T size={11} weight="bold" color={cream} style={{ textAlign: "center" }}>+{months.length - 5} more months</T> : null}
+      </View>
+    );
+  }
   return (
     <View style={[GLASS as object, { height: "auto", alignItems: "stretch", justifyContent: "flex-start", padding: 8, gap: 3 }]}>
       <Row gap={4} style={{ justifyContent: "space-between" }}>
@@ -486,9 +517,9 @@ export function GlassTag({ label }: { label: string }) {
 /** The wash behind an event with no photo: one of five in rally's colours, always the same one for the same event. */
 // the soft washes behind a post with no picture: only the app's own colours (pink, the faded blue, butter, tan)
 const WASHES: [string, string, string][] = [
-  ["#9FBAC4", "#B9CFD7", "#D5E3E8"],   // faded blue
-  ["#DDA0A9", "#F2BCC3", "#FFD9DE"],   // pink
-  ["#E0B87E", "#EFCF9F", "#F8E3C2"],   // butter
+  ["#9FBAC4", "#B9CFD7", "#E3E9EF"],   // faded blue
+  ["#DDA0A9", "#F2BCC3", "#F3E3EA"],   // pink
+  ["#E0B87E", "#EFCF9F", "#F6E7CC"],   // butter
   ["#C9A684", "#DCC0A4", "#EBD7C3"],   // tan
 ];
 export function washFor(id: string): [string, string, string] {
@@ -639,7 +670,7 @@ export function TaskCard({ task, onMenu, bigOK = true }: { task: Task; onMenu?: 
         </>
       )}
       <View style={[{ padding: 13, gap: 9, borderRadius: 12 }, frost(c.card)]}>
-      {big ? <View style={{ position: "absolute", left: 12, top: -238, paddingHorizontal: 12, height: 30, borderRadius: 15, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: c.butterTile }}><Icon name="walk" size={14} color={c.butterInk} /><T size={13} weight="semi" color={c.butterInk} asis>{b.tag}</T></View> : null}
+      {big ? <View style={{ position: "absolute", left: 12, top: -238, paddingHorizontal: 12, height: 30, borderRadius: 15, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: c.wheat }}><Icon name="walk" size={14} color={c.wheatInk} /><T size={13} weight="semi" color={c.wheatInk} asis>{b.tag}</T></View> : null}
       <Row>
         <Pressable onPress={() => router.push(`/u/${task.poster_id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 7, flex: 1 }}>
           <Avatar name={name} path={task.poster?.avatar_path} size={30} />
@@ -698,9 +729,10 @@ const big = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1
 function TrendTag({ line, onPhoto }: { line: string; onPhoto?: boolean }) {
   const c = useColors();
   return (
-    <View style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, height: 24, paddingHorizontal: 9, borderRadius: 12, backgroundColor: onPhoto ? "rgba(255,226,140,0.95)" : c.butter }}>
-      <Icon name="chart" size={12} color={c.butterInk} stroke={2.4} />
-      <T size={12} weight="black" color={c.butterInk}>{line}</T>
+    <View style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, height: 24, paddingHorizontal: 9, borderRadius: 12, backgroundColor: c.wheat }}>
+      {/* trending is "happening now": wheat, with dark words on it (Dec 11) */}
+      <Icon name="chart" size={12} color={c.wheatInk} stroke={2.4} />
+      <T size={12} weight="black" color={c.wheatInk}>{line}</T>
     </View>
   );
 }

@@ -1,7 +1,7 @@
 // Plans with friends: "heading to commons at 6, want to come?" You pick who to ask (each gets a notification that
 // opens the plan), a few seats, and whoever's in shares a chat. A group chat can make what it agreed on a plan.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { polished, pol } from "@/lib/frost";
+import { polished, pol, polishedTone } from "@/lib/frost";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
@@ -128,7 +128,7 @@ export function usePlanForm({ open, onDone, fromChat, start }: { open: boolean; 
       onDone();   // straight back to what they were doing; the plan's on home and in the chat
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
-  const chip = (on: boolean) => ({ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center" as const, backgroundColor: on ? c.ink : c.soft });
+  const chip = (on: boolean) => ({ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center" as const, ...(on ? polishedTone(c, c.denim) : polished(c)) });
   const body = (
     <>
       <Field value={what} onChangeText={setWhat} placeholder="tacos friday 7, gym in 20, dinner?" maxLength={80} />
@@ -157,8 +157,8 @@ export function usePlanForm({ open, onDone, fromChat, start }: { open: boolean; 
               const on = chat?.id === g.id;
               return (
                 <Pressable key={g.id} accessibilityLabel={`Ask everyone in ${g.name}`} accessibilityState={{ selected: on }} onPress={() => { setChat(on ? null : { id: g.id, name: g.name }); setAsk({}); setEveryone(false); }} style={{ width: "25%", alignItems: "center", gap: 4 }}>
-                  <View style={{ width: 54, height: 54, borderRadius: 27, alignItems: "center", justifyContent: "center", backgroundColor: c.blue, borderWidth: 2, borderColor: on ? c.ink : "transparent" }}><Icon name="people" size={20} color={c.blueInk} /></View>
-                  {on ? <View style={{ position: "absolute", top: 36, right: 12, width: 20, height: 20, borderRadius: 10, backgroundColor: c.ink, borderWidth: 2, borderColor: c.card, alignItems: "center", justifyContent: "center" }}><Icon name="check" size={10} color={c.bg} stroke={3} /></View> : null}
+                  <View style={{ width: 54, height: 54, borderRadius: 27, alignItems: "center", justifyContent: "center", backgroundColor: c.blue, borderWidth: 2, borderColor: on ? c.denim : "transparent" }}><Icon name="people" size={20} color={c.blueInk} /></View>
+                  {on ? <View style={{ position: "absolute", top: 36, right: 12, width: 20, height: 20, borderRadius: 10, backgroundColor: c.denim, borderWidth: 2, borderColor: c.card, alignItems: "center", justifyContent: "center" }}><Icon name="check" size={10} color={c.bg} stroke={3} /></View> : null}
                   <T size={12} weight="bold" asis lines={1} center style={{ maxWidth: 76 }}>{g.name}</T>
                 </Pressable>
               );
@@ -167,8 +167,8 @@ export function usePlanForm({ open, onDone, fromChat, start }: { open: boolean; 
               const on = !!ask[f.id];
               return (
                 <Pressable key={f.id} accessibilityLabel={`Ask ${f.full_name}`} accessibilityState={{ selected: on }} onPress={() => { setAsk({ ...ask, [f.id]: !on }); setChat(null); }} style={{ width: "25%", alignItems: "center", gap: 4 }}>
-                  <View style={{ borderRadius: 29, borderWidth: 2, borderColor: on ? c.ink : "transparent", padding: 0 }}><Avatar name={f.full_name} path={f.avatar_path} id={f.id} size={54} /></View>
-                  {on ? <View style={{ position: "absolute", top: 36, right: 12, width: 20, height: 20, borderRadius: 10, backgroundColor: c.ink, borderWidth: 2, borderColor: c.card, alignItems: "center", justifyContent: "center" }}><Icon name="check" size={10} color={c.bg} stroke={3} /></View> : null}
+                  <View style={{ borderRadius: 29, borderWidth: 2, borderColor: on ? c.denim : "transparent", padding: 0 }}><Avatar name={f.full_name} path={f.avatar_path} id={f.id} size={54} /></View>
+                  {on ? <View style={{ position: "absolute", top: 36, right: 12, width: 20, height: 20, borderRadius: 10, backgroundColor: c.denim, borderWidth: 2, borderColor: c.card, alignItems: "center", justifyContent: "center" }}><Icon name="check" size={10} color={c.bg} stroke={3} /></View> : null}
                   <T size={12} weight="bold" asis lines={1} center style={{ maxWidth: 76 }}>{String(f.full_name).split(" ")[0]}</T>
                 </Pressable>
               );

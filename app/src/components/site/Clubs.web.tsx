@@ -56,7 +56,7 @@ const CSS = `
 .rs .quick a.q.main { background: var(--ink); color: #fffdf6; border-color: var(--ink); }
 .rs .club-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 48px; align-items: start; }
 .rs .club-grid aside { position: sticky; top: 20px; display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: 20px; background: var(--card); border: 1px solid #e8dccd; }
-.rs .club-about { font-size: 19px; line-height: 1.6; color: #4E4440; white-space: pre-wrap; }
+.rs .club-about { font-size: 19px; line-height: 1.6; color: #4E3A2E; white-space: pre-wrap; }
 .rs .club-sec { margin-top: 40px; }
 .rs .club-sec h2 { font-size: 30px; margin-bottom: 14px; letter-spacing: -0.02em; }
 .rs .ev { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 14px; align-items: center; padding: 10px 0; border-bottom: 1px solid #e3d6c8; text-decoration: none; }
@@ -70,7 +70,7 @@ const CSS = `
 .rs .clubrow.live .cn { font-size: 19px; }
 .rs .dot { display: inline-block; width: 8px; height: 8px; border-radius: 4px; background: #5fb37a; margin-right: 7px; vertical-align: 1px; }
 .rs .cr { color: #2f7a4b; font-family: Figtree_700Bold, Figtree, sans-serif; }
-.rs .sharedby { display: flex; align-items: center; gap: 10px; margin: -12px 0 22px; font-size: 16px; color: #5b4f4a; }
+.rs .sharedby { display: flex; align-items: center; gap: 10px; margin: -12px 0 22px; font-size: 16px; color: #4E3A2E; }
 .rs .sharedby img { width: 30px; height: 30px; border-radius: 15px; object-fit: cover; }
 .rs .subclub { padding-left: 34px; border-left: 3px solid #e3d6c8; margin-left: 24px; }
 .rs .listed { margin-top: 10px; opacity: 0.78; }
@@ -97,7 +97,7 @@ const CSS = `
 .rs .card .nm { font-family: Figtree_700Bold, Figtree, sans-serif; font-size: 19px; line-height: 1.2; display: flex; align-items: center; gap: 8px; }
 .rs .card .tg { font-size: 14.5px; color: #6b5d55; line-height: 1.4; }
 .rs .card .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 8px; }
-.rs .card .chip2 { font-size: 12.5px; font-family: Figtree_700Bold, Figtree, sans-serif; padding: 4px 9px; border-radius: 999px; background: #f1e8da; color: #4E4440; white-space: nowrap; }
+.rs .card .chip2 { font-size: 12.5px; font-family: Figtree_700Bold, Figtree, sans-serif; padding: 4px 9px; border-radius: 999px; background: #f1e8da; color: #4E3A2E; white-space: nowrap; }
 .rs .card .chip2.live { background: #dcebdd; color: #2f6b45; }
 .rs .card .go { position: absolute; right: 14px; bottom: 14px; }
 .rs .newtag { font-size: 11.5px; font-family: Figtree_700Bold, Figtree, sans-serif; padding: 3px 8px; border-radius: 999px; background: #C2737B; color: #fffdf6; letter-spacing: 0.02em; }

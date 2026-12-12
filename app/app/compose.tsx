@@ -131,8 +131,8 @@ export default function Compose() {
         <Pressable accessibilityRole="button" disabled={bar.busy || (!bar.ready && !bar.onBlocked)} onPress={bar.ready ? bar.onPost : bar.onBlocked}
           style={({ pressed }) => ({ flex: 1, height: 52, borderRadius: rad.lg, overflow: "hidden", alignItems: "center", justifyContent: "center", paddingHorizontal: 10, flexDirection: "row", gap: 8,
             borderWidth: 1, borderColor: "rgba(255,255,255,0.38)", opacity: bar.ready ? 1 : 0.5, transform: [{ scale: pressed ? 0.98 : 1 }],
-            shadowColor: c.rose, shadowOpacity: bar.ready ? 0.3 : 0, shadowRadius: 12, shadowOffset: { width: 0, height: 6 },
-            ...(Platform.OS === "web" ? ({ backgroundImage: "radial-gradient(120% 140% at 20% 0%, rgba(222,156,163,0.92), rgba(186,104,114,0.94) 60%)" } as object) : { backgroundColor: c.rose }) })}>
+            shadowColor: kind === "plan" ? c.denim : c.rose, shadowOpacity: bar.ready ? 0.3 : 0, shadowRadius: 12, shadowOffset: { width: 0, height: 6 },
+            ...(Platform.OS === "web" ? ({ backgroundImage: kind === "plan" ? "radial-gradient(120% 140% at 20% 0%, rgba(128,150,172,0.95), rgba(78,98,118,0.96) 60%)" : "radial-gradient(120% 140% at 20% 0%, rgba(222,156,163,0.92), rgba(186,104,114,0.94) 60%)" } as object) : { backgroundColor: kind === "plan" ? c.denim : c.rose }) })}>
           <Icon name="send" size={17} color="#FFF8EC" />
           <T size={15.5} weight="black" color="#FFF8EC" lines={1}>{bar.busy ? "posting…" : bar.label}</T>
         </Pressable>
@@ -162,7 +162,7 @@ export default function Compose() {
           {/* the rose band behind the tabs, with a soft wave at its bottom edge */}
           <View pointerEvents="none" style={{ position: "absolute", top: -10, left: -14, right: -14, height: 96 }}>
             <Svg width="100%" height={96} viewBox="0 0 390 96" preserveAspectRatio="none">
-              <Path d="M0 0H390V80C355 90 325 70 290 78C255 86 225 72 195 79C165 86 135 71 100 78C65 85 35 72 0 80Z" fill={c.pink} />
+              <Path d="M0 0H390V80C355 90 325 70 290 78C255 86 225 72 195 79C165 86 135 71 100 78C65 85 35 72 0 80Z" fill={kind === "plan" ? c.denimSoft : c.pink} />
             </Svg>
           </View>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 2 }}>
@@ -176,8 +176,8 @@ export default function Compose() {
                       style={({ pressed }) => ({ flex: on ? 2.2 : 1, height: 44, borderRadius: rad.md, alignItems: "center", justifyContent: "center", flexDirection: on ? "row" : "column", gap: on ? 6 : 1,
                         backgroundColor: on ? "rgba(255,255,255,0.6)" : pressed ? "rgba(255,255,255,0.3)" : "transparent", borderWidth: on ? 1 : 0, borderColor: "rgba(255,255,255,0.9)",
                         shadowColor: c.rose, shadowOpacity: on ? 0.16 : 0, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } })}>
-                      <Icon name={icon} size={on ? 16 : 15} color={c.roseInk} />
-                      <T size={on ? 14.5 : 10} weight="bold" color={c.roseInk} style={on ? undefined : { lineHeight: 11 }}>{label}</T>
+                      <Icon name={icon} size={on ? 16 : 15} color={kind === "plan" ? c.denim : c.roseInk} />
+                      <T size={on ? 14.5 : 10} weight="bold" color={kind === "plan" ? c.denim : c.roseInk} style={on ? undefined : { lineHeight: 11 }}>{label}</T>
                     </Pressable>
                   );
                 })}

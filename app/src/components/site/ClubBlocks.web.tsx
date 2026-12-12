@@ -17,19 +17,19 @@ export const BLOCK_CSS = `
 .wcal-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
 .wcal-head b{font-family:RallyDisplay,sans-serif;font-size:20px;flex:1}
 .wcal-head span{color:#7b6a60;font-size:14px;font-weight:700}
-.wcal-head button{width:32px;height:32px;border-radius:16px;border:0;background:#f1e8da;font-size:18px;cursor:pointer;color:#4e4440}
+.wcal-head button{width:32px;height:32px;border-radius:16px;border:0;background:#f1e8da;font-size:18px;cursor:pointer;color:#4E3A2E}
 .wcal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
 .wcal-grid i{font-style:normal;font-size:12px;font-weight:700;color:#9a8a80;padding:4px 0}
-.wcal-grid button{position:relative;height:42px;border:0;background:none;border-radius:21px;font:600 15px Figtree,sans-serif;color:#4e4440;cursor:default}
+.wcal-grid button{position:relative;height:42px;border:0;background:none;border-radius:21px;font:600 15px Figtree,sans-serif;color:#4E3A2E;cursor:default}
 .wcal-grid button.has{font-weight:900;cursor:pointer}
 .wcal-grid button.has em{position:absolute;left:50%;bottom:5px;width:5px;height:5px;margin-left:-2.5px;border-radius:3px;background:var(--acc,#c8878b)}
 .wcal-grid button.past{opacity:.45}
-.wcal-grid button.today{box-shadow:inset 0 0 0 1.5px #4e4440}
+.wcal-grid button.today{box-shadow:inset 0 0 0 1.5px #4E3A2E}
 .wcal-grid button[aria-pressed="true"]{background:var(--acc,#c8878b);color:#fffdf6;opacity:1}
 .wcal-grid button[aria-pressed="true"] em{display:none}
 .wcal-ev{display:flex;gap:12px;align-items:center;padding:10px;border-radius:14px;background:#fffdf6;border:1px solid #eadfd2;color:inherit;text-decoration:none}
 .wcal-ev img,.wcal-date{width:56px;height:56px;border-radius:10px;object-fit:cover;flex:none}
-.wcal-date{display:flex;align-items:center;justify-content:center;background:#ffd5d8;color:#9c3d52;font:900 22px RallyDisplay,sans-serif}
+.wcal-date{display:flex;align-items:center;justify-content:center;background:#ffd5d8;color:#722C47;font:900 22px RallyDisplay,sans-serif}
 .wcal-ev b{display:block;font-size:16px}
 .wcal-ev small{display:block;color:#7b6a60;font-size:14px}
 .wcal-note{color:#7b6a60;font-size:14px;margin:0}

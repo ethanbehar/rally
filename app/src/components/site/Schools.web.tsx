@@ -49,7 +49,7 @@ export default function Schools() {
           <p style={{ color: fx.inkMid, maxWidth: "52ch" }}>start your school's list with your school email. the longest lists open first.</p>
           <form style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 18 }} onSubmit={(e) => { e.preventDefault(); router.push(`/join${email.trim() ? `?email=${encodeURIComponent(email.trim())}` : ""}` as never); }}>
             <input type="email" aria-label="Your school email" placeholder="your school email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email"
-              style={{ flex: "1 1 240px", height: 48, borderRadius: 14, border: "2px solid #4E4440", padding: "0 16px", font: "inherit", fontSize: 16, background: fx.cream, color: fx.ink }} />
+              style={{ flex: "1 1 240px", height: 48, borderRadius: 14, border: "2px solid #4E3A2E", padding: "0 16px", font: "inherit", fontSize: 16, background: fx.cream, color: fx.ink }} />
             <button className="btn" type="submit">bring it to my school</button>
           </form>
         </div>

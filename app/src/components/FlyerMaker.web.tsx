@@ -19,7 +19,7 @@ type CP = { t: "pal" | "box" | "field" | "ink" | "acc"; n: 1 | 2; k?: string };
 
 const FAMS = { clean: "Outfit, Figtree, sans-serif", hand: "Caveat, cursive", serif: "Georgia, 'Times New Roman', serif" } as const;
 const WEIGHT = { clean: 800, hand: 700, serif: 700 } as const;
-const SWS = [fx.ink, "#1d1a16", fx.cream, fx.rose, "#e2354f", "#e8602c", "#E5B472", "#9cbf8f", "#0d6b58", "#3fb6c6", "#456673", "#7a2a91", "#f06ca5", "#D5E3E8"];
+const SWS = [fx.ink, "#1d1a16", fx.cream, fx.rose, "#e2354f", "#e8602c", "#E5B472", "#9cbf8f", "#0d6b58", "#3fb6c6", "#566A7C", "#7a2a91", "#f06ca5", "#E3E9EF"];
 const FREE = ["nothing", "snacks", "free food", "food trucks", "free drinks", "free swag", "free entry"];
 const FX: [string, string][] = [["doodles", "doodles"], ["grain", "paper grain"], ["scribble", "scribble"], ["wave", "rally wave"], ["sparkles", "sparkles"], ["dots", "dots"], ["tape", "tape"], ["duck", "duck"], ["snow", "snow"]];
 const isHex = (c?: string | null) => /^#[0-9a-f]{6}$/i.test(c || "");
