@@ -5,6 +5,7 @@ import { polished, pol, polishedInk, picked as pk, cardFill } from "@/lib/frost"
 import { SuggestSheet } from "@/components/SuggestSheet";
 import { rulesOk } from "@/components/RulesCheck";
 import { announcePosted } from "@/lib/posted";
+import { showDone } from "@/components/DoneOverlay";
 import { found } from "@/lib/fold";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -385,7 +386,7 @@ function TaskForm({ frame, report, restore }: FormProps) {
       registerForPush().catch(() => {});
       for (const k of ["activeTasks", "feed", "myWeek", "balance", "ledger"]) qc.invalidateQueries({ queryKey: [k] });
       report({ title: "", body: "" });
-      toast(other ? `posted · for ${reward.trim()}` : `posted · $${pay} is held till it's done`, { label: "open", onPress: () => router.push(`/task/${created!.id}`) });
+      showDone({ title: "your task is up", sub: other ? `for ${reward.trim()} · people nearby can claim it` : `$${pay} is held till it's done · people nearby can claim it`, action: { label: "see it", onPress: () => router.push(`/task/${created!.id}`) } });
       afterPost();
     } catch (e) {
       if (created) await api.cancelTask(created.id).catch(() => {});
@@ -762,7 +763,7 @@ function EventForm({ frame, report, restore }: FormProps) {
       }
       qc.invalidateQueries({ queryKey: ["feed"] });
       report({ title: "", body: "" });
-      toast(later ? `scheduled · goes up ${dayLabel(later)} ${timeLabel(later)}` : "your event is up", { label: "open", onPress: () => router.push(`/event/${id}`) });
+      showDone(later ? { title: "scheduled", sub: `it goes up ${dayLabel(later)} at ${timeLabel(later)} · it's in your calendar`, action: { label: "see it", onPress: () => router.push(`/event/${id}`) } } : { title: "your event is up", sub: "it's on home and in your calendar", action: { label: "see it", onPress: () => router.push(`/event/${id}`) } });
       // written up from a tip: say who spotted it
       if (ep.tip) api.tipClose(String(ep.tip), id).catch(() => {});
       afterPost();
@@ -1215,7 +1216,7 @@ function PostForm({ frame, report, restore, setKind }: FormProps) {
   const shout = type === "shoutout";
   const free = /\bfree\b/i.test(`${title} ${body}`);
   const ready = shout ? title.trim().length >= 2 && body.trim().length >= 4 : type === "place" || type === "deal" ? title.trim().length >= 2 && body.trim().length >= 3 : type === "sell" ? title.trim().length >= 3 && (price.trim() !== "" || !!trade?.trim()) : title.trim().length >= 3;
-  const done = (msg: string, link?: string) => { report({ title: "", body: "" }); toast(msg, link ? { label: "open", onPress: () => router.push(link as never) } : undefined); afterPost(); };
+  const done = (msg: string, link?: string) => { report({ title: "", body: "" }); const [t1, ...rest] = msg.split(" · "); showDone({ title: t1 === "posted" ? "posted" : t1, sub: rest.join(" · ") || "it's on home", action: link ? { label: "see it", onPress: () => router.push(link as never) } : undefined }); afterPost(); };
   // one post per tap: the checks before posting take a moment, and a second tap in that moment would post twice
   const going = useRef(false);
   const post = async () => { if (going.current) return; going.current = true; try { await postNow(); } finally { going.current = false; } };
@@ -1447,7 +1448,7 @@ function PinForm({ frame, report, restore, setKind }: FormProps) {
       await api.dropPin(pk, body.trim(), spot.lat, spot.lng, place.trim() || undefined, mins, path);
       qc.invalidateQueries({ queryKey: ["pins"] });
       report({ title: "", body: "" });
-      toast(mins ? `posted · up for ${mins < 60 ? mins + " min" : mins / 60 + (mins === 60 ? " hour" : " hours")}` : "posted · stays up until it's resolved", { label: "see it", onPress: () => router.push("/map" as never) });
+      showDone({ title: "posted", sub: mins ? `it's on the map for ${mins < 60 ? mins + " min" : mins / 60 + (mins === 60 ? " hour" : " hours")}` : "it's on the map until it's resolved", action: { label: "see it", onPress: () => router.push("/map" as never) } });
       afterPost();
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };

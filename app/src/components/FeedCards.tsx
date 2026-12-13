@@ -109,7 +109,7 @@ function WhoSheet({ open, onClose, event, savedIds, total }: { open: boolean; on
   const group = (label: string, list: typeof all, tag?: string | ((id: string) => string)) => (
     <View style={{ gap: 7 }}>
       <Row gap={6} style={{ alignItems: "baseline" }}><T size={15} weight="black" asis>{label}</T><T size={13} weight="bold" color={c.muted2}>{list.length}</T></Row>
-      <View style={{ borderRadius: rad.lg, ...cardFill(c), borderWidth: 1, overflow: "hidden", ...clip }}>
+      <View style={{ borderRadius: rad.lg, ...cardFill(c), borderWidth: 1, overflow: "hidden" }}>
         {list.map((f, i) => (
           <Pressable key={f.id} unstable_pressDelay={0} onPress={() => { onClose(); router.push(`/u/${f.id}`); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, minHeight: 54, paddingHorizontal: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, ...pol(c, pressed ? c.soft : "transparent")})}>
             <Avatar name={f.full_name} path={f.avatar_path} id={f.id} size={36} />
@@ -242,7 +242,7 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
   };
   return (
     <>
-    <Pressable onPress={open} onLongPress={onMenu} delayLongPress={380} onLayout={(ev) => setW(ev.nativeEvent.layout.width)} style={{ borderRadius: rad.md, overflow: "hidden", ...clip, paddingTop: 12, paddingBottom: 14, gap: 10, ...cardFill(c), borderWidth: 0 }}>
+    <Pressable onPress={open} onLongPress={onMenu} delayLongPress={380} onLayout={(ev) => setW(ev.nativeEvent.layout.width)} style={{ borderRadius: rad.md, overflow: "hidden", paddingTop: 12, paddingBottom: 14, gap: 10, ...cardFill(c), borderWidth: 0 }}>
       {/* a cream card like the other cards; the flyer carousel and the dated rows carry the colour */}
       <Row gap={7} style={{ paddingHorizontal: 12 }}>
         <Pressable onLongPress={onMenu} delayLongPress={380} onPress={goHost}><Avatar name={hostName} path={e.org?.logo_path ?? e.host?.avatar_path} size={34} square={!!e.org} bg={(e.org as any)?.color} /></Pressable>
@@ -504,7 +504,7 @@ export function DateCard({ event: e, date: d }: { event: EventRow; date: api.Eve
     } catch (er) { qc.setQueryData(["myDateRsvps"], prev); toast(friendlyError(er)); }
   };
   return (
-    <Pressable onPress={open} style={{ borderRadius: rad.md, overflow: "hidden", ...clip, ...cardFill(c), borderWidth: 0 }}>
+    <Pressable onPress={open} style={{ borderRadius: rad.md, overflow: "hidden", ...cardFill(c), borderWidth: 0 }}>
       <View style={{ width: "100%", aspectRatio: 5 / 6, backgroundColor: PHOTO_BG }}>
         {d.cover_path ? <Image source={{ uri: publicUrl("media", d.cover_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} />
           : <LinearGradient colors={washFor(d.id)} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
@@ -595,7 +595,7 @@ function OneEventCard({ item, onSave, onMenu, onShare, pod, compact }: { pod?: {
   return (
     <CardHold.Provider value={onMenu}>
     <>
-    <Bounce scale={0.99} onPress={() => router.push(`/event/${e.id}`)} onLongPress={onMenu} style={{ borderRadius: rad.md, overflow: "hidden", ...clip, ...cardFill(c), borderWidth: 0 }}>
+    <Bounce scale={0.99} onPress={() => router.push(`/event/${e.id}`)} onLongPress={onMenu} style={{ borderRadius: rad.md, overflow: "hidden", ...cardFill(c), borderWidth: 0 }}>
       {/* with a photo it's a tall poster; without one it's a short card on the host's colors, sized to what's on it.
           who saved it, the caption and the first comment sit on the picture too, under the buttons: no white strip */}
       <View style={{ minHeight: uri ? (compact ? 300 : 470) : undefined, backgroundColor: PHOTO_BG }}>
@@ -812,7 +812,7 @@ export function PostCard({ post, onMenu, here, talk, onShare }: { post: any; onM
   // a recap with a few photos is the prototype's "went to" card: the collage, one line, and "remind me" for the next one
   // a recap: the photos on top, clean, and a white strip under them with what it was and a follow for the next one
   if (post.kind === "recap" && photos.length > 1) return (
-    <Card style={{ borderRadius: rad.md, padding: 0, overflow: "hidden", ...clip, borderWidth: 0 }} onLongPress={onMenu} onPress={() => (trackItem(`post:${post.id}`, "open", "feed"), post.event_id ? router.push(`/recap/${post.event_id}`) : router.push(`/post/${post.id}`))}>
+    <Card style={{ borderRadius: rad.md, padding: 0, overflow: "hidden" }} onLongPress={onMenu} onPress={() => (trackItem(`post:${post.id}`, "open", "feed"), post.event_id ? router.push(`/recap/${post.event_id}`) : router.push(`/post/${post.id}`))}>
       <View style={{ height: 260, flexDirection: "row", gap: 3, backgroundColor: c.soft }}>
         <Image source={{ uri: publicUrl("media", photos[0])! }} style={{ flex: 2 }} contentFit="cover" />
         <View style={{ flex: 1, gap: 3 }}>

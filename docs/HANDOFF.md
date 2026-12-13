@@ -798,3 +798,9 @@ built-in drawn scenes; RPI's traditions written up.
   photos, so nobody sees every entry. `potw_skip` = "neither" (uses a pick, no winner, pair never repeats; table
   `potw_skips`). Voting UI: a tap marks your pick instantly; "next"/"done" moves on (the vote saves behind it);
   "neither" before a pick; `PotwDone` card when you're finished.
+- **Done screens:** `DoneOverlay` (mounted in the root layout) + `showDone({ title, sub, action })`: a centered card
+  with a check, what happened, where it went and "see it"; fades after ~2–3s or a tap. Used for: event up/scheduled,
+  task up, posts (composer `done()`), map posts, listings, photo-of-the-week entry, making a plan. Instant one-tap
+  things keep toasts.
+- **Feed card shadows:** outer feed cards (recaps, events, series, date cards) no longer use the `clip` mask, which
+  was cutting off their shadow. Inner photos still use it.

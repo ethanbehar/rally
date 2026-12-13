@@ -1,3 +1,4 @@
+import { showDone } from "@/components/DoneOverlay";
 // Plans with friends: "heading to commons at 6, want to come?" You pick who to ask (each gets a notification that
 // opens the plan), a few seats, and whoever's in shares a chat. A group chat can make what it agreed on a plan.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -127,7 +128,7 @@ export function usePlanForm({ open, onDone, fromChat, start }: { open: boolean; 
       const id = await api.planMake({ what: what.trim(), place: place.trim() || null, at: at ? at.toISOString() : null, seats: limit, ask: target ? [] : picked, everyone: target ? false : everyone, fromChat: target?.id ?? null });
       if (more.length) await api.planSetStops(id, more.map((x, i) => ({ what: x.what.trim(), place: x.place.trim() || null, at: moreAt[i] ? moreAt[i]!.toISOString() : null })));
       qc.invalidateQueries({ queryKey: ["plans"] }); qc.invalidateQueries({ queryKey: ["week"] });
-      toast(target ? `it's a plan · everyone in ${target.name} can say they're in` : `asked ${everyone && !picked.length ? "your friends" : picked.length === 1 ? "them" : picked.length + " people"}`);
+      showDone({ title: "it's a plan", sub: target ? `everyone in ${target.name} can say they're in · it's on home and in your calendar` : `asked ${everyone && !picked.length ? "your friends" : picked.length === 1 ? "them" : picked.length + " people"} · you'll see who's in on home`, action: { label: "see it", onPress: () => router.push(`/plan/${id}` as never) } });
       onDone();   // straight back to what they were doing; the plan's on home and in the chat
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };

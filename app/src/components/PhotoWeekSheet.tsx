@@ -1,3 +1,4 @@
+import { showDone } from "@/components/DoneOverlay";
 import { pol, polished, polishedInk } from "@/lib/frost";
 import { tap } from "@/lib/haptics";
 // "submit photo of the week" from the home page: the theme, pick a photo, crop it to the banner's shape, send it in.
@@ -95,7 +96,7 @@ export function PhotoWeekSheet({ open, onClose, theme, onSent }: { open: boolean
     try {
       const final = Platform.OS === "web" && rect.current ? await cropOnWeb(uri, rect.current) : uri;
       const pid = await api.submitPhoto(await uploadImage("media", final, "potw"), "");
-      toast("you're in · voting opens saturday");
+      showDone({ title: "your photo's in", sub: "voting opens saturday · the winner is the home banner monday" });
       st.refetch(); onClose(); onSent?.(pid);
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };

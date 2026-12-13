@@ -1,3 +1,4 @@
+import { showDone } from "@/components/DoneOverlay";
 import { pol, polished, polishedInk } from "@/lib/frost";
 import { Image } from "expo-image";
 import { openVideo } from "@/components/PhotoViewer";
@@ -65,7 +66,7 @@ export default function Market() {
     try {
       const photo_paths = photo ? [await uploadImage("media", photo, "listings")] : [];
       await api.createListing({ kind, title: f.title.trim(), price_cents: Math.round(Number(f.price || 0) * 100), category: cats.includes(f.category) ? f.category : cats[cats.length - 1], description: f.description.trim() || undefined, location_name: f.where.trim() || undefined, photo_paths, available_from: f.from || null, available_to: f.to || null, ...(kind === "sublet" ? { video_url: f.video.trim() ? (/^https?:/i.test(f.video.trim()) ? f.video.trim() : "https://" + f.video.trim()) : null, landlord_id: f.landlord || null, lat: pin?.lat ?? null, lng: pin?.lng ?? null } : {}) });
-      await refresh(); setAdd(false); setPhoto(null); setPin(null); setF({ title: "", price: "", category: "other", description: "", where: "", from: "", to: "", video: "", landlord: "" }); toast("listed");
+      await refresh(); setAdd(false); setPhoto(null); setPin(null); setF({ title: "", price: "", category: "other", description: "", where: "", from: "", to: "", video: "", landlord: "" }); showDone({ title: "listed", sub: kind === "sublet" ? "it's in housing · people message you from it" : "it's in the marketplace · people message you from it" });
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
   const mine = (l: api.Listing) => l.seller_id === me.data?.id;

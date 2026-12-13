@@ -22,6 +22,7 @@ import { useEffect } from "react";
 import { Platform, Pressable, Text, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ToastProvider } from "@/components/ui";
+import { DoneOverlay } from "@/components/DoneOverlay";
 import { useMe } from "@/hooks/data";
 import { SessionProvider, useSession } from "@/hooks/session";
 import { Offline } from "@/components/Offline";
@@ -199,6 +200,7 @@ export default function Root() {
           <SessionProvider>
             <ToastProvider>
               <Gate />
+              <DoneOverlay />
               <Splash />
             </ToastProvider>
           </SessionProvider>
