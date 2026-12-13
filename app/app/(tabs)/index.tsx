@@ -673,7 +673,7 @@ export default function Home() {
                {item.task.id === firstTaskId && taskCount && sort === "tasks" ? (
                  <T size={13} weight="bold" color={c.muted2} style={{ paddingHorizontal: 4 }}>{taskCount} open {taskCount === 1 ? "task" : "tasks"} · <T size={13} weight="black" color={c.money}>{dollars(taskTotal)}</T> up for grabs</T>
                ) : item.task.id === firstTaskId && taskCount ? (
-                 <Pressable accessibilityLabel="See all paid tasks" onPress={() => router.push(`/campus?seg=tasks&t=${Date.now()}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 66, paddingVertical: 4, paddingLeft: 14, paddingRight: 10, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.press : c.card })}>
+                 <Pressable accessibilityLabel="See all paid tasks, one card at a time" onPress={() => router.push("/task-cards" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 66, paddingVertical: 4, paddingLeft: 14, paddingRight: 10, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.press : c.card })}>
                    <T size={26} weight="display" color={c.money}>{dollars(taskTotal)}</T>
                    <View style={{ flex: 1 }}><T size={14.5} weight="bold">in paid tasks near you</T><T size={12.5} color={c.muted2}>{taskCount} open</T></View>
                    <View style={{ width: 34, height: 34, borderRadius: 17, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="chevron" size={14} color={c.ink} /></View>

@@ -817,3 +817,6 @@ built-in drawn scenes; RPI's traditions written up.
   `renderFeedCard`, now a function in home) lifts to the middle, scaled to fit, over a dimmed blurred page; the actions
   (open, edit, send, add to calendar, not interested) and the heavier ones (mute, report, block) are rounded lists
   under it. Tapping the post opens it. Decided: keep the three dots (holding is easy to miss); they open the same menu.
+- **Task index cards** (`app/task-cards.tsx`): open tasks one per full-screen card, index-card style (cream paper,
+  red rule). Front: pay, title, when, where. Tap flips (scaleX) to a ruled back with the details and who posted it.
+  Swipe for the next; "claim it" and "ask" under the card. Home's "in paid tasks near you" strip opens it.
