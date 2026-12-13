@@ -11,7 +11,7 @@ import { POSES } from "@/lib/duck";
 import { Image } from "expo-image";
 import { Avatar, GOOSE_SCENES, Row, T, useToast } from "@/components/ui";
 import { GooseRide } from "@/components/GooseRide";
-import { PlanCard, usePlans } from "@/components/Plans";
+import { PlanCard, usePlans, justAnswered } from "@/components/Plans";
 import { TodayCard } from "@/components/TodayStrip";
 import { AskCard, useAsksWaiting } from "@/components/Asks";
 import { EggHuntCard, useHunt } from "@/components/EggHunt";
@@ -268,7 +268,7 @@ export function useHomeCards(school?: string | null): React.ReactNode[] {
   for (const a of asks.data ?? []) out.push(<AskCard key={"ask" + a.id} a={a} />);
   // then plans waiting on your answer, then ones you're in that happen today
   const soon = Date.now() + 18 * 3_600_000;
-  for (const p of plans.data ?? []) if (p.me === "asked" || (!p.me && !p.mine) || !p.at || new Date(p.at).getTime() < soon) out.push(<PlanCard key={"plan" + p.id} p={p} />);
+  for (const p of plans.data ?? []) if (justAnswered.has(p.id) || p.me === "asked" || (!p.me && !p.mine) || !p.at || new Date(p.at).getTime() < soon) out.push(<PlanCard key={"plan" + p.id} p={p} />);
   if (hunt.data && !hunt.data.done) out.push(<EggHuntCard key="hunt" />);
   const made = (me.data as any)?.created_at as string | undefined;
   const w = look.data?.week, party = look.data?.party;

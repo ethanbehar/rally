@@ -1,3 +1,5 @@
+import { useMe } from "@/hooks/data";
+import { answerPlan } from "@/components/Plans";
 // One plan: what, where, when, who's in, and your answer. Whoever's in shares a chat.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
@@ -13,6 +15,7 @@ export default function PlanPage() {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
+  const me = useMe();
   const { id } = useLocalSearchParams<{ id: string }>();
   const q = useQuery({ queryKey: ["plan", id], queryFn: () => api.planGet(id!), enabled: !!id });
   if (q.isLoading) return <Screen title="plan"><Loading /></Screen>;
@@ -20,7 +23,7 @@ export default function PlanPage() {
   if (!p) return <Screen title="plan"><Empty title="this plan isn't open to you" sub="plans are between friends" /></Screen>;
   const inn = p.people.filter((x) => x.status === "in"), asked = p.people.filter((x) => x.status === "asked"), out = p.people.filter((x) => x.status === "out");
   const full = !!p.seats && inn.length >= p.seats;
-  const answer = async (yes: boolean) => { try { await api.planAnswer(p.id, yes); await q.refetch(); qc.invalidateQueries({ queryKey: ["plans"] }); qc.invalidateQueries({ queryKey: ["threads"] }); toast(yes ? "you're in" : "no worries"); } catch (e) { toast(friendlyError(e)); q.refetch(); } };
+  const answer = (yes: boolean) => answerPlan(qc, p, yes, toast, me.data?.id);
   const person = (x: api.PlanPerson, note?: string) => (
     <Pressable key={x.id} onPress={() => router.push(`/u/${x.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 6 }}>
       <Avatar name={x.full_name} path={x.avatar_path} id={x.id} size={36} />

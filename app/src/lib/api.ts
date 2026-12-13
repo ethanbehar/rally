@@ -1517,6 +1517,8 @@ export const potwStatus = async () => ((await supabase.rpc("potw_status")).data 
 export type PotwPairItem = { id: string; image_path: string; author?: string; round?: number; rounds?: number };
 export async function potwPair() { const r = await supabase.rpc("potw_pair"); return r.error ? [] : ((r.data ?? []) as PotwPairItem[]); }
 export const potwPick = async (winner: string, loser: string) => check(await supabase.rpc("potw_pick", { w: winner, l: loser }));
+/** "neither": uses up a pick, gives no one a win, and that pair won't come back. */
+export const potwSkip = async (a: string, b: string) => check(await supabase.rpc("potw_skip", { a, b }));
 export const potwFlag = async (entry: string) => check(await supabase.rpc("potw_flag", { e: entry }));
 export type PotwAdminEntry = { id: string; week: string; image_path: string; source: "sent" | "album"; chosen: boolean; current: boolean; removed: boolean; author: string; wins: number; losses: number };
 export const potwAdmin = async () => ((check(await supabase.rpc("potw_admin")) ?? []) as PotwAdminEntry[]);

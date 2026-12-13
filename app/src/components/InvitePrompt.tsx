@@ -1,3 +1,5 @@
+import { useMe } from "@/hooks/data";
+import { answerPlan } from "@/components/Plans";
 import { Tag } from "@/components/Tag";
 // A friend invited you to something (a plan): the first time you see it, on opening the app or while you're in it,
 // it comes up from the bottom as its own card, so it doesn't get lost in the today strip. Half the screen, not all of
@@ -31,13 +33,9 @@ export function InvitePrompt() {
   // waiting on you, someone else's, not cancelled, still ahead, not already shown
   const next = seen ? (plans.data ?? []).find((p) => !p.mine && !p.cancelled && p.me === "asked" && (!p.at || new Date(p.at).getTime() > Date.now() - 3600e3) && !seen.includes(p.id)) : null;
   const done = (id: string) => { const s = [...(seen ?? []), id].slice(-200); setSeen(s); AsyncStorage.setItem(KEY, JSON.stringify(s)).catch(() => {}); };
-  const answer = async (yes: boolean) => {
-    if (!next) return;
-    setBusy(true);
-    try { await api.planAnswer(next.id, yes); toast(yes ? `you're in · ${next.host.full_name.split(" ")[0]} will see` : "got it · they'll know you can't"); done(next.id);
-      qc.invalidateQueries({ queryKey: ["plans"] }); qc.invalidateQueries({ queryKey: ["week"] }); }
-    catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
-  };
+  const meP = useMe();
+  // the sheet closes straight away; the answer saves behind it (and comes back if it fails)
+  const answer = (yes: boolean) => { if (!next) return; const p = next; done(p.id); void answerPlan(qc, p, yes, toast, meP.data?.id); };
   if (!next || town) return null;
   const inn = next.people.filter((x) => x.status === "in");
   return (

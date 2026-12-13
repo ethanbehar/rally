@@ -12,6 +12,8 @@ import { useCloseness, useFriends, useMe, useThreads } from "@/hooks/data";
 import { found } from "@/lib/fold";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
+import { patchCache } from "@/lib/queryClient";
+import { tap } from "@/lib/haptics";
 import { useColors, rad } from "@/lib/theme";
 
 export const planWhen = (iso: string | null) => {
@@ -222,6 +224,23 @@ export function usePlanForm({ open, onDone, fromChat, start }: { open: boolean; 
   return { body, send, busy, label, ready: what.trim().length >= 2 };
 }
 
+/** Plans you've answered this session: they stay where they were on home (showing "you're in") instead of dropping out
+ *  of the today strip the moment you answer one that's later in the week (Dec 12). */
+export const justAnswered = new Set<string>();
+/** Answering a plan, everywhere: your answer shows at once (the cache changes first), the server catches up, a refusal
+ *  puts it back, and the toast says where it went. */
+export async function answerPlan(qc: ReturnType<typeof useQueryClient>, p: api.Plan, yes: boolean, toast: (m: string) => void, myId?: string) {
+  justAnswered.add(p.id); tap();
+  const flip = (x: api.Plan): api.Plan => x.id !== p.id ? x : { ...x, me: yes ? "in" : "out", people: x.people.map((pp) => (pp.id === myId ? { ...pp, status: yes ? "in" : "out" } : pp)) } as api.Plan;
+  const undo1 = patchCache<api.Plan[]>(["plans"], (ps) => ps.map(flip));
+  const undo2 = patchCache<api.Plan>(["plan", p.id], (x) => flip(x));
+  try {
+    await api.planAnswer(p.id, yes);
+    toast(yes ? `you're in · it's in your calendar${p.at ? ` for ${planWhen(p.at)}` : ""} · there's a chat for it` : "got it · they'll know you can't");
+    qc.invalidateQueries({ queryKey: ["plans"] }); qc.invalidateQueries({ queryKey: ["week"] }); qc.invalidateQueries({ queryKey: ["threads"] }); qc.invalidateQueries({ queryKey: ["plan", p.id] });
+  } catch (e) { undo1(); undo2(); justAnswered.delete(p.id); toast(friendlyError(e)); }
+}
+
 /** On home: plans you're in or were asked to, one tap to answer, and the way to make one. */
 export function PlansRow() {
   const c = useColors();
@@ -229,7 +248,9 @@ export function PlansRow() {
   const plans = usePlans();
   const [making, setMaking] = useState(false);
   const rows = plans.data ?? [];
-  const answer = async (p: api.Plan, yes: boolean) => { try { await api.planAnswer(p.id, yes); plans.refetch(); toast(yes ? "you're in · there's a chat for it" : "no worries"); } catch (e) { toast(friendlyError(e)); plans.refetch(); } };
+  const qcRow = useQueryClient();
+  const meRow = useMe();
+  const answer = (p: api.Plan, yes: boolean) => answerPlan(qcRow, p, yes, toast, meRow.data?.id);
   if (!rows.length) return null;   // nothing to show: making one lives in the header, by the swap button
   return (
     <View style={{ marginBottom: 10 }}>
@@ -272,12 +293,13 @@ export function PlanCard({ p, style }: { p: api.Plan; style?: any }) {
   const toast = useToast();
   const qc = useQueryClient();
   const inn = p.people.filter((x) => x.status === "in");
-  const answer = async (yes: boolean) => { try { await api.planAnswer(p.id, yes); qc.invalidateQueries({ queryKey: ["plans"] }); qc.invalidateQueries({ queryKey: ["week"] }); toast(yes ? "you're in · there's a chat for it" : "no worries"); } catch (e) { toast(friendlyError(e)); qc.invalidateQueries({ queryKey: ["plans"] }); } };
+  const meCard = useMe();
+  const answer = (yes: boolean) => answerPlan(qc, p, yes, toast, meCard.data?.id);
   const open = p.me === "asked" || (!p.me && !p.mine);
   return (
     <TodayCard style={style} label={`${p.host.full_name}: ${p.what}`} onPress={() => router.push(`/plan/${p.id}` as never)}
       thumb={<Avatar name={p.host.full_name} path={p.host.avatar_path} id={p.host.id} size={42} square />}
-      kicker={p.mine ? "your plan" : `${p.host.full_name.split(" ")[0]} invited you · want in?`} title={p.what}
+      kicker={p.mine ? "your plan" : p.me === "in" ? `you're in · ${p.host.full_name.split(" ")[0]}'s plan` : p.me === "out" ? "you said you can't" : `${p.host.full_name.split(" ")[0]} invited you · want in?`} title={p.what}
       sub={`${planWhen(p.at)}${p.place ? ` · ${p.place}` : ""}${p.stops?.length ? ` · then ${p.stops[0].what}${p.stops.length > 1 ? ` +${p.stops.length - 1}` : ""}` : ""} · ${p.seats ? `${inn.length} of ${p.seats} in` : `${inn.length} in`}`}
       actions={open ? [{ label: "can't", icon: "close", onPress: () => answer(false) }, { label: "i'm in", icon: "check", main: true, onPress: () => answer(true) }] : undefined} />
   );

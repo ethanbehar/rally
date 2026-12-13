@@ -788,3 +788,13 @@ built-in drawn scenes; RPI's traditions written up.
   become one listing (all photos up to 6, a line per item with its price, the cheapest price); originals deleted;
   reserved ones refused; skips the daily cap via `rally.combining`. Marketplace: on your listing, "combine with my
   other listings" opens a picker.
+
+## Dec 12–13, 2026
+- **Plans:** `answerPlan()` (Plans.tsx) is the one way to answer: the cache flips first, the server catches up, a
+  refusal undoes it, and the toast says "it's in your calendar for <when>". Answered plans stay on home's today strip
+  for the session (`justAnswered`), showing "you're in" (they used to vanish if the plan was later in the week). Used by
+  the today card, the plans row, the invite pop-up (closes instantly) and the plan page.
+- **Photo of the week (migration 298, tested):** four picks each (was eight); pairs still come from the least-seen
+  photos, so nobody sees every entry. `potw_skip` = "neither" (uses a pick, no winner, pair never repeats; table
+  `potw_skips`). Voting UI: a tap marks your pick instantly; "next"/"done" moves on (the vote saves behind it);
+  "neither" before a pick; `PotwDone` card when you're finished.

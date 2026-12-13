@@ -20,7 +20,7 @@ import { OrgPeekHost, peekOrg } from "@/components/OrgPeek";
 import { OrgBanner } from "@/components/OrgBanner";
 import { RateThumbs } from "@/components/RateThumbs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { PhotoWeekSheet, PotwPair } from "@/components/PhotoWeekSheet";
+import { PhotoWeekSheet, PotwPair, PotwDone } from "@/components/PhotoWeekSheet";
 import { FundBoostCard } from "@/components/FundBoostCard";
 import { useChallengeToday } from "@/components/Things";
 import { CheckInCard, EventCard, PostCard, TaskCard, TasteCard, UpdateCard, FromRally, washFor, taskBigness, ListingCard, DateCard } from "@/components/FeedCards";
@@ -236,7 +236,7 @@ export default function Home() {
     const mineNote: DropFriend | null = d.mine && me_ ? { user_id: me_.id, body: d.mine, user: { id: me_.id, full_name: me_.full_name, avatar_path: me_.avatar_path ?? null } } : null;
     const pairs = (pair.data ?? []) as { id: string; image_path: string }[];
     const votePicker = pairs.length === 2 ? <PotwPair pair={pairs} onDone={() => { pair.refetch(); drop.refetch(); }} height={voteDay ? 150 : 120} />
-      : <T size={13} weight="bold" color={c.muted2}>{(st?.my_votes ?? 0) > 0 ? "that's all your picks · the winner goes up monday" : "not enough photos to vote on yet"}</T>;
+      : (st?.my_votes ?? 0) > 0 ? <PotwDone votes={st?.my_votes ?? 0} /> : <T size={13} weight="bold" color={c.muted2}>not enough photos to vote on yet</T>;
     // friday and sunday: the day's question, plus a line about photo of the week
     const potwLine = !photoDay && !voteDay && d.theme && st ? (
       st.open && !st.entered ? (

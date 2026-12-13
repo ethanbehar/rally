@@ -1,4 +1,5 @@
-import { pol } from "@/lib/frost";
+import { pol, polished, polishedInk } from "@/lib/frost";
+import { tap } from "@/lib/haptics";
 // "submit photo of the week" from the home page: the theme, pick a photo, crop it to the banner's shape, send it in.
 import * as ImagePicker from "expo-image-picker";
 import { useEffect, useRef, useState } from "react";
@@ -153,13 +154,16 @@ export function PotwPair({ pair, onDone, height = 150 }: { pair: api.PotwPairIte
   useEffect(() => { setPicked(null); }, [a?.id, b?.id]);
   if (!a || !b) return null;
   const round = a.round ?? 1, rounds = Math.max(round, a.rounds ?? 1);
-  const choose = async (w: string, l: string) => {
+  // your pick shows the instant you tap (and whose photos they were); it saves behind that, and "next" moves on when
+  // you're ready, so there's no wait after a tap (Dec 12)
+  const saving = useRef<Promise<unknown> | null>(null);
+  const choose = (w: string, l: string) => {
     if (picked) return;
-    setPicked(w);
-    try { await api.potwPick(w, l); } catch (e) { toast(friendlyError(e)); }
-    // a moment to see your pick and whose photos they were, then the next pair
-    setTimeout(onDone, 1300);
+    setPicked(w); tap();
+    saving.current = api.potwPick(w, l).catch((e) => toast(friendlyError(e)));
   };
+  const next = async () => { await saving.current; saving.current = null; onDone(); };
+  const neither = async () => { if (picked) return; setPicked("neither"); tap(); try { await api.potwSkip(a.id, b.id); } catch (e) { toast(friendlyError(e)); } onDone(); };
   const flag = async (id: string) => { try { await api.potwFlag(id); toast("thanks · we'll take a look"); onDone(); } catch (e) { toast(friendlyError(e)); } };
   const tile = (me: api.PotwPairItem, other: api.PotwPairItem, tilt: number, letter: string) => {
     const mine = picked === me.id;
@@ -190,6 +194,30 @@ export function PotwPair({ pair, onDone, height = 150 }: { pair: api.PotwPairIte
         </View>
       </Row>
       <Row gap={12} style={{ paddingVertical: 2 }}>{tile(a, b, -1.6, "A")}{tile(b, a, 1.4, "B")}</Row>
+      {/* before a pick: "neither" if you wouldn't put either on the banner. after: "next" (or "done" on the last) */}
+      <Row gap={8} style={{ justifyContent: "center" }}>
+        {picked && picked !== "neither" ? (
+          <Pressable accessibilityRole="button" onPress={next} style={({ pressed }) => ({ height: 36, paddingHorizontal: 18, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, ...polishedInk(c), opacity: pressed ? 0.8 : 1 })}>
+            <T size={14} weight="bold" color={c.bg}>{round >= rounds ? "done" : "next"}</T><Icon name={round >= rounds ? "check" : "chevron"} size={12} color={c.bg} stroke={2.6} />
+          </Pressable>
+        ) : (
+          <Pressable accessibilityRole="button" accessibilityLabel="Neither" disabled={!!picked} onPress={neither} style={({ pressed }) => ({ height: 32, paddingHorizontal: 14, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, ...polished(c), opacity: pressed || picked ? 0.7 : 1 })}>
+            <Icon name="close" size={11} color={c.ink} stroke={2.6} /><T size={13} weight="bold">neither</T>
+          </Pressable>
+        )}
+      </Row>
+    </View>
+  );
+}
+
+/** What you see once your picks are in: a clear "you're done" instead of the voting just disappearing (Dec 12). */
+export function PotwDone({ votes }: { votes: number }) {
+  const c = useColors();
+  return (
+    <View style={{ alignItems: "center", gap: 6, paddingVertical: 14, paddingHorizontal: 12, borderRadius: rad.md, ...polished(c) }}>
+      <View style={{ width: 40, height: 40, borderRadius: 20, ...polishedInk(c), alignItems: "center", justifyContent: "center" }}><Icon name="check" size={20} color={c.bg} stroke={2.8} /></View>
+      <T size={16} weight="black" center>you're done voting</T>
+      <T size={13} color={c.muted2} center asis>{votes ? `your ${votes} pick${votes === 1 ? "" : "s"} are in · ` : ""}the winner goes up on the home banner monday</T>
     </View>
   );
 }

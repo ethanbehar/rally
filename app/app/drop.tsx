@@ -6,7 +6,7 @@ import { Pressable, TextInput, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { PickTally, sideColors } from "@/components/DropTally";
 import { DropNotesRow, answeredLine, type DropFriend } from "@/components/DropNotes";
-import { PhotoWeekSheet, PotwPair } from "@/components/PhotoWeekSheet";
+import { PhotoWeekSheet, PotwPair, PotwDone } from "@/components/PhotoWeekSheet";
 import { useMe } from "@/hooks/data";
 import { FlagSheet, type FlagTarget } from "@/components/FlagSheet";
 import { Avatar, Loading, Screen, T, useToast } from "@/components/ui";
@@ -46,7 +46,7 @@ export default function Drop() {
             <>
               {d.theme ? <T size={13.5} color={c.butterInk} asis>this week: {d.theme}. tap the one you'd put on the banner</T> : null}
               {(pair.data ?? []).length === 2 ? <PotwPair pair={pair.data as any} onDone={() => { pair.refetch(); drop.refetch(); }} height={170} />
-                : <T size={13.5} weight="bold" color={c.butterInk}>{(st?.my_votes ?? 0) > 0 ? "that's all your picks · the winner goes up monday" : "not enough photos to vote on yet"}</T>}
+                : (st?.my_votes ?? 0) > 0 || pair.isFetched ? (st?.entries ?? 2) > 1 ? <PotwDone votes={st?.my_votes ?? 0} /> : <T size={13.5} weight="bold" color={c.butterInk}>not enough photos to vote on yet</T> : null}
             </>
           ) : (
             <>
