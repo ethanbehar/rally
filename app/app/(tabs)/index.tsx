@@ -1,3 +1,4 @@
+import { LiftMenu } from "@/components/LiftMenu";
 import { Tag } from "@/components/Tag";
 import { signalsNow, trackItem } from "@/lib/signals";
 import { cardFill, polished, pol, softPane, softGloss } from "@/lib/frost";
@@ -637,50 +638,8 @@ export default function Home() {
     </View>
   );
 
-  return (
-    <TabIn style={{ backgroundColor: c.bg }} next={() => router.navigate("/social")} nextTab prev={null}>
-      <View style={{ flex: 1 }} {...pull.touch}>
-      {fixedHero}
-      {pull.note}
-      <Animated.View style={{ flex: 1, transform: [{ translateY: pull.shift }] }}>
-      <FlatList
-        ref={list}
-        style={pull.listStyle}
-        // the feed is at most a few dozen cards: render them all ahead of time, so scrolling to the bottom never
-        // shows the list's blank placeholder space for cards it hasn't drawn yet
-        initialNumToRender={60} maxToRenderPerBatch={30} windowSize={61}
-        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: false, listener: (e: any) => { pull.onScroll(e); onNavScroll(e); depth.current = e.nativeEvent.contentOffset.y; if (depth.current < 200 && fresh) setFresh(false); } })}
-        showsVerticalScrollIndicator={false}
-        scrollEventThrottle={16}
-        data={town ? [] : shown}
-        viewabilityConfig={viewCfg} onViewableItemsChanged={onViewable}
-        keyExtractor={(i) => i.type + ":" + ("date" in i ? i.date.id : "event" in i ? i.event.id : "task" in i ? i.task.id : "post" in i ? i.post.id : "update" in i ? i.update.id : "s" in i ? i.s.id : "")}
-        ListFooterComponent={
-          <View style={{ backgroundColor: c.bg, paddingHorizontal: 14, paddingBottom: 130, gap: 12 }}>
-            {/* after the last card (or instead of one, on a quiet day): pass along what you've heard */}
-            {/* stays put while the feed refreshes (it used to vanish for a moment and come back with a new quote, Dec 11) */}
-            {!town && shown.length ? (
-              // the duck pokes in sideways from the card's right edge, its neck running off the side
-              <View style={{ gap: 4, paddingVertical: 18, paddingLeft: 16, paddingRight: 96, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>
-                {(() => { const q = endQuote; return (<>
-                  {/* "get this bread" comes with the duck eating its toast */}
-                  <Image source={q === "get this bread." ? POSES.toast : POSES.flat} style={q === "get this bread." ? { position: "absolute", right: 4, bottom: -6, width: 96, height: 96 } : { position: "absolute", right: -1, top: "50%", marginTop: -46, width: 92, height: 92 }} contentFit="contain" />
-                  <T size={16} weight="bold">you're all caught up</T>
-                  <T size={12.5} color={c.faint} style={{ marginTop: 2 }}>“{q}”</T>
-                </>); })()}
-                <Pressable onPress={toTop} style={({ pressed }) => ({ alignSelf: "flex-start", marginTop: 8, height: 34, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center", opacity: pressed ? 0.8 : 1, ...polished(c) })}><T size={13} weight="bold">back to the top</T></Pressable>
-              </View>
-            ) : null}
-          </View>
-        }
-        ListHeaderComponent={header}
-        // the empty page is solid all the way down: the banner photo behind the list must not show through
-        ListEmptyComponent={<View style={{ backgroundColor: c.bg, minHeight: town || feed.isLoading ? 900 : 0 }}>{town ? <TownFeed /> : feed.isLoading ? <View style={{ backgroundColor: c.bg }}><Loading kind="posts" /></View> : sort === "clubs" ? (clubIds.size ? <Empty duck="flat" says={LINES.emptyFeed} title="nothing new from your orgs" sub="when one you're in or get updates from posts an event or an update, it shows here" /> : <Empty title="you're not in any orgs yet" sub="join a few, or get updates from them, and what they put on shows up here" action="find orgs" icon="search" onAction={() => router.push(`/campus?seg=orgs&t=${Date.now()}` as never)} />) : <Empty duck="flat" says={LINES.emptyFeed} title="it's quiet so far" sub="post an event or a task to get things going" action="post something" icon="plus" onAction={() => router.push("/compose" as never)} />}</View>}
-        refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => { setPulling(true); Promise.all([feed.refetch(), pins.refetch(), week.refetch()]).finally(() => setPulling(false)); }} tintColor={c.rose} />}
-        renderItem={({ item, index }) => (
-          // each row sits above the one after it, so a card's soft shadow isn't cut off square by the next row's
-          // cream background (that cut showed as square corners under every card, Dec 11)
-          <View style={{ backgroundColor: c.bg, paddingHorizontal: 14, paddingBottom: 10, position: "relative", zIndex: 1000 - index }}><Appear delay={Math.min(index, 5) * 70}>{(() => {
+  // one feed card, drawn the same way in the feed and lifted into the press-and-hold menu (Dec 12)
+  const renderFeedCard = (item: any, index: number): React.ReactNode => {
             const hk = item.type + ("event" in item ? item.event.id : "task" in item ? item.task.id : "post" in item ? item.post.id : "");
             return <HideSwap hidden={!!hidden[hk]} onUndo={() => unhide(hk)}>
             {item.type === "tasksQuiet" ? (
@@ -727,7 +686,51 @@ export default function Home() {
              item.type === "listing" ? <ListingCard l={item.listing} /> :
              // an update is about an event, so holding it gives that event's menu
              <UpdateCard update={item.update} onMenu={item.update.event ? () => { const ev = item.update.event as any; setMenu({ kind: "event", id: item.update.event_id, title: ev.title, link: `/event/${item.update.event_id}`, event: ev, owner: ev.org_id ? { key: "org:" + ev.org_id, name: ev.org?.name ?? "this org" } : undefined }); } : undefined} />}
-          </HideSwap>; })()}</Appear></View>
+          </HideSwap>; };
+  return (
+    <TabIn style={{ backgroundColor: c.bg }} next={() => router.navigate("/social")} nextTab prev={null}>
+      <View style={{ flex: 1 }} {...pull.touch}>
+      {fixedHero}
+      {pull.note}
+      <Animated.View style={{ flex: 1, transform: [{ translateY: pull.shift }] }}>
+      <FlatList
+        ref={list}
+        style={pull.listStyle}
+        // the feed is at most a few dozen cards: render them all ahead of time, so scrolling to the bottom never
+        // shows the list's blank placeholder space for cards it hasn't drawn yet
+        initialNumToRender={60} maxToRenderPerBatch={30} windowSize={61}
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: false, listener: (e: any) => { pull.onScroll(e); onNavScroll(e); depth.current = e.nativeEvent.contentOffset.y; if (depth.current < 200 && fresh) setFresh(false); } })}
+        showsVerticalScrollIndicator={false}
+        scrollEventThrottle={16}
+        data={town ? [] : shown}
+        viewabilityConfig={viewCfg} onViewableItemsChanged={onViewable}
+        keyExtractor={(i) => i.type + ":" + ("date" in i ? i.date.id : "event" in i ? i.event.id : "task" in i ? i.task.id : "post" in i ? i.post.id : "update" in i ? i.update.id : "s" in i ? i.s.id : "")}
+        ListFooterComponent={
+          <View style={{ backgroundColor: c.bg, paddingHorizontal: 14, paddingBottom: 130, gap: 12 }}>
+            {/* after the last card (or instead of one, on a quiet day): pass along what you've heard */}
+            {/* stays put while the feed refreshes (it used to vanish for a moment and come back with a new quote, Dec 11) */}
+            {!town && shown.length ? (
+              // the duck pokes in sideways from the card's right edge, its neck running off the side
+              <View style={{ gap: 4, paddingVertical: 18, paddingLeft: 16, paddingRight: 96, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>
+                {(() => { const q = endQuote; return (<>
+                  {/* "get this bread" comes with the duck eating its toast */}
+                  <Image source={q === "get this bread." ? POSES.toast : POSES.flat} style={q === "get this bread." ? { position: "absolute", right: 4, bottom: -6, width: 96, height: 96 } : { position: "absolute", right: -1, top: "50%", marginTop: -46, width: 92, height: 92 }} contentFit="contain" />
+                  <T size={16} weight="bold">you're all caught up</T>
+                  <T size={12.5} color={c.faint} style={{ marginTop: 2 }}>“{q}”</T>
+                </>); })()}
+                <Pressable onPress={toTop} style={({ pressed }) => ({ alignSelf: "flex-start", marginTop: 8, height: 34, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center", opacity: pressed ? 0.8 : 1, ...polished(c) })}><T size={13} weight="bold">back to the top</T></Pressable>
+              </View>
+            ) : null}
+          </View>
+        }
+        ListHeaderComponent={header}
+        // the empty page is solid all the way down: the banner photo behind the list must not show through
+        ListEmptyComponent={<View style={{ backgroundColor: c.bg, minHeight: town || feed.isLoading ? 900 : 0 }}>{town ? <TownFeed /> : feed.isLoading ? <View style={{ backgroundColor: c.bg }}><Loading kind="posts" /></View> : sort === "clubs" ? (clubIds.size ? <Empty duck="flat" says={LINES.emptyFeed} title="nothing new from your orgs" sub="when one you're in or get updates from posts an event or an update, it shows here" /> : <Empty title="you're not in any orgs yet" sub="join a few, or get updates from them, and what they put on shows up here" action="find orgs" icon="search" onAction={() => router.push(`/campus?seg=orgs&t=${Date.now()}` as never)} />) : <Empty duck="flat" says={LINES.emptyFeed} title="it's quiet so far" sub="post an event or a task to get things going" action="post something" icon="plus" onAction={() => router.push("/compose" as never)} />}</View>}
+        refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => { setPulling(true); Promise.all([feed.refetch(), pins.refetch(), week.refetch()]).finally(() => setPulling(false)); }} tintColor={c.rose} />}
+        renderItem={({ item, index }) => (
+          // each row sits above the one after it, so a card's soft shadow isn't cut off square by the next row's
+          // cream background (that cut showed as square corners under every card, Dec 11)
+          <View style={{ backgroundColor: c.bg, paddingHorizontal: 14, paddingBottom: 10, position: "relative", zIndex: 1000 - index }}><Appear delay={Math.min(index, 5) * 70}>{renderFeedCard(item, index)}</Appear></View>
         )}
       />
       </Animated.View>
@@ -754,32 +757,25 @@ export default function Home() {
           { label: "don't ask about this one", icon: "close", onPress: () => { setRateMenu(false); rate(0); } },
         ]} />
       </Sheet>
-      <Sheet open={!!menu} onClose={() => setMenu(null)} title={menu?.title} more={menu ? [
-          // the heavier things, kept off the first menu
-          ...(menu.owner ? [{ label: `mute ${menu.owner.name}`, icon: "bellOff" as const, onPress: () => { const o = menu.owner!; setMenu(null); mute(o.key, o.name); toast(`muted · you won't see ${o.name} in your feed. undo it in settings`); } }] : []),
-          { label: canMod ? "remove · mods only" : "report", icon: canMod ? "trash" : "flag", danger: true, onPress: () => { const m = menu; setMenu(null); setRep({ type: m.kind, id: m.id }); } },
-          ...(menu.owner?.userId ? [{ label: `block ${menu.owner.name}`, icon: "close" as const, danger: true, onPress: async () => { const o = menu.owner!; setMenu(null); try { await api.blockUser(o.userId!); feed.refetch(); toast("blocked · they can't see you or message you"); } catch (e) { toast(friendlyError(e)); } } }] : []),
-        ] : undefined}>
-        {menu?.event ? (
-          <Pressable accessibilityLabel="Open the event" onPress={() => { const m = menu; setMenu(null); router.push(m.link as never); }} style={({ pressed }) => ({ flexDirection: "row", gap: 12, alignItems: "center", padding: 10, borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
-            <View style={{ width: 84, height: 84, borderRadius: rad.md, overflow: "hidden" }}>{(menu.event as any).cover_path ? <EventCover e={menu.event as any} /> : (menu.event as any).org || (menu.event as any).host ? <Avatar square size={84} name={(menu.event as any).org?.name ?? (menu.event as any).host?.full_name ?? "?"} path={(menu.event as any).org?.logo_path ?? (menu.event as any).host?.avatar_path ?? null} id={(menu.event as any).org?.id ?? (menu.event as any).host?.id} /> : <GradTile hue={hueFor(menu.event.id)} size={84} radius={rad.md} icon="cal" />}</View>
-            <View style={{ flex: 1, gap: 2 }}>
-              <T size={16} weight="black" asis lines={2}>{menu.event.title}</T>
-              <T size={13} color={c.muted2} asis lines={1}>{when(menu.event.starts_at)}</T>
-              {menu.event.location_name ? <T size={13} color={c.muted2} asis lines={1}>{menu.event.location_name}</T> : null}
-            </View>
-            {/* the card is the way in: no separate open button */}
-            <View style={{ width: 34, height: 34, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center", alignSelf: "flex-start" }}><Icon name="open" size={16} color={c.ink} stroke={2.4} /></View>
-          </Pressable>
-        ) : null}
-        {menu ? <ActionList items={[
-          ...(menu.event ? [] : [{ label: "open", icon: "open" as const, onPress: () => { const m = menu; setMenu(null); router.push(m.link as never); } }]),
+      {/* press and hold (or the dots): the post lifts out and its actions sit under it, like on an iPhone (Dec 12) */}
+      <LiftMenu open={!!menu} onClose={() => setMenu(null)}
+        preview={menu ? (() => { const it = (feed.data ?? []).find((x: any) => (x.event?.id ?? x.post?.id ?? x.task?.id ?? x.listing?.id) === menu.id); return it ? renderFeedCard(it, 0) : null; })() : null}
+        onOpen={() => { if (menu) router.push(menu.link as never); }}
+        items={menu ? [
+
+          { label: "open", icon: "open" as const, onPress: () => { const m = menu; setMenu(null); router.push(m.link as never); } },
           ...(menu.mine ? [{ label: "edit", icon: "edit" as const, onPress: () => { const m = menu; setMenu(null); router.push({ pathname: "/edit", params: { kind: m.kind, id: m.id } } as never); } }] : []),
           { label: "send to friends", icon: "send", onPress: () => { const m = menu; setMenu(null); setSharing({ title: m.title, link: m.link }); } },
           ...(menu.event ? [{ label: "add to calendar", icon: "cal" as const, onPress: () => { const m = menu; setMenu(null); setCal(m.event!); } }] : []),
           { label: "not interested", icon: "eyeOff", onPress: () => { hide(menu.kind + menu.id); setMenu(null); } },
-        ]} /> : null}
-      </Sheet>
+                ] as any : []}
+        more={menu ? [
+
+          // the heavier things, kept off the first menu
+          ...(menu.owner ? [{ label: `mute ${menu.owner.name}`, icon: "bellOff" as const, onPress: () => { const o = menu.owner!; setMenu(null); mute(o.key, o.name); toast(`muted · you won't see ${o.name} in your feed. undo it in settings`); } }] : []),
+          { label: canMod ? "remove · mods only" : "report", icon: canMod ? "trash" : "flag", danger: true, onPress: () => { const m = menu; setMenu(null); setRep({ type: m.kind, id: m.id }); } },
+          ...(menu.owner?.userId ? [{ label: `block ${menu.owner.name}`, icon: "close" as const, danger: true, onPress: async () => { const o = menu.owner!; setMenu(null); try { await api.blockUser(o.userId!); feed.refetch(); toast("blocked · they can't see you or message you"); } catch (e) { toast(friendlyError(e)); } } }] : []),
+        ] as any : []} />
       <ShareSheet item={sharing} onClose={() => setSharing(null)} />
       <OrgPeekHost />
       <CalendarSheet event={cal} onClose={() => setCal(null)} />

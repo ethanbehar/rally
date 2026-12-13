@@ -1,0 +1,72 @@
+// Press and hold on a post, the way it works on an iPhone (Dec 12): the post lifts out of the feed and sits in the
+// middle of the screen, the page behind it dims and blurs, and what you can do is a rounded list right under it. Tap
+// the post to open it, tap outside (or "close") to put it back. The three dots on a card open the same thing.
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Animated, Modal, Platform, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Icon, type IconName } from "@/components/Icon";
+import { T } from "@/components/ui";
+import { tap } from "@/lib/haptics";
+import { rad, useColors } from "@/lib/theme";
+
+export type LiftItem = { label: string; icon?: IconName; onPress: () => void; danger?: boolean };
+
+export function LiftMenu({ open, onClose, preview, onOpen, items, more }: {
+  open: boolean; onClose: () => void;
+  /** the post itself, drawn as it is in the feed */
+  preview: ReactNode;
+  /** tapping the lifted post */
+  onOpen?: () => void;
+  items: LiftItem[];
+  /** the heavier ones (mute, report, block), in their own group under the rest */
+  more?: LiftItem[];
+}) {
+  const c = useColors();
+  const insets = useSafeAreaInsets();
+  const { height: H, width: W } = useWindowDimensions();
+  const a = useRef(new Animated.Value(0)).current;
+  const [shown, setShown] = useState(open);
+  useEffect(() => {
+    if (open) { setShown(true); tap(); Animated.spring(a, { toValue: 1, useNativeDriver: false, speed: 18, bounciness: 6 }).start(); }
+    else Animated.timing(a, { toValue: 0, duration: 160, useNativeDriver: false }).start(() => setShown(false));
+  }, [open, a]);
+  if (!shown) return null;
+  const groups = [items, more ?? []].filter((g) => g.length);
+  // the post gets what's left after the menu, and shrinks to fit if it's tall
+  const menuH = groups.reduce((n, g) => n + g.length * 46 + 8, 0);
+  const room = Math.max(220, H - insets.top - insets.bottom - menuH - 48);
+  const row = (it: LiftItem, i: number) => (
+    <Pressable key={it.label} accessibilityRole="button" onPress={() => { onClose(); setTimeout(it.onPress, 180); }}
+      style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", height: 46, paddingHorizontal: 16, borderTopWidth: i ? 0.5 : 0, borderTopColor: "rgba(78,68,64,0.14)", backgroundColor: pressed ? "rgba(78,68,64,0.08)" : "transparent" })}>
+      <T size={15.5} weight="semi" color={it.danger ? c.danger : c.ink} asis style={{ flex: 1 }}>{it.label}</T>
+      {it.icon ? <Icon name={it.icon} size={17} color={it.danger ? c.danger : c.ink} /> : null}
+    </Pressable>
+  );
+  return (
+    // its own layer over everything, the tab bar and the + included
+    <Modal transparent visible animationType="none" onRequestClose={onClose} statusBarTranslucent>
+    <View style={{ flex: 1 }}>
+      <Animated.View style={[{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(30,20,15,0.32)", opacity: a },
+        Platform.OS === "web" ? ({ backdropFilter: "blur(14px) saturate(1.2)", WebkitBackdropFilter: "blur(14px) saturate(1.2)" } as object) : null]}>
+        <Pressable accessibilityLabel="Close" style={{ flex: 1 }} onPress={onClose} />
+      </Animated.View>
+      <ScrollView pointerEvents="box-none" contentContainerStyle={{ flexGrow: 1, justifyContent: "center", paddingTop: insets.top + 20, paddingBottom: insets.bottom + 20, paddingHorizontal: 14, gap: 12 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Open it" onPress={() => { onClose(); if (onOpen) setTimeout(onOpen, 160); }}>
+          <Animated.View pointerEvents="none" style={{ maxHeight: room, overflow: "hidden", borderRadius: rad.md, opacity: a, transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }],
+            shadowColor: "#1e140f", shadowOpacity: 0.28, shadowRadius: 22, shadowOffset: { width: 0, height: 10 } }}>
+            {preview}
+          </Animated.View>
+        </Pressable>
+        <Animated.View style={{ alignSelf: "flex-start", width: Math.min(W - 28, 290), gap: 8, opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [-8, 0] }) }, { scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }] }}>
+          {groups.map((g, gi) => (
+            <View key={gi} style={[{ borderRadius: rad.lg, overflow: "hidden", backgroundColor: "rgba(255,253,246,0.94)", borderWidth: 1, borderColor: "rgba(255,255,255,0.7)" },
+              Platform.OS === "web" ? ({ backdropFilter: "blur(20px)", WebkitBackdropFilter: "blur(20px)", boxShadow: "0 8px 30px rgba(30,20,15,0.18)" } as object) : null]}>
+              {g.map(row)}
+            </View>
+          ))}
+        </Animated.View>
+      </ScrollView>
+    </View>
+    </Modal>
+  );
+}

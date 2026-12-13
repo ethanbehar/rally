@@ -813,3 +813,7 @@ built-in drawn scenes; RPI's traditions written up.
   are a tap from your card). "your calendar" title with a "month" button → `/calendar` (new full-screen month, MonthCal
   `big`). `/calendar?event=<id>` puts a multi-date event's dates on the big calendar ("see them on a calendar" on the
   series post); `?day=yyyy-mm-dd` opens on a day. MonthCal rows take `href` (tasks and plans open their own pages).
+- **Press and hold on home posts → `LiftMenu`** (src/components/LiftMenu.tsx): a Modal layer; the post (drawn by
+  `renderFeedCard`, now a function in home) lifts to the middle, scaled to fit, over a dimmed blurred page; the actions
+  (open, edit, send, add to calendar, not interested) and the heavier ones (mute, report, block) are rounded lists
+  under it. Tapping the post opens it. Decided: keep the three dots (holding is easy to miss); they open the same menu.

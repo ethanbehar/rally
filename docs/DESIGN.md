@@ -116,7 +116,10 @@ smaller. Don't repeat a number the card already shows big (the claim button says
 - **Pressing:** buttons fade to `opacity: 0.8`; things that shrink go to `scale: 0.96`; rows darken to `c.press`. Never
   `c.warm` for pressed (it's the page colour, so nothing shows).
 - **Holding:** anything with a menu opens it on press-and-hold (380 ms), and so does everything inside it. Feed cards
-  pass `onMenu` down through `CardHold`.
+  pass `onMenu` down through `CardHold`. On home, a post's menu is `LiftMenu`: the post lifts to the middle over a
+  blurred page with a rounded action list under it (iPhone style); the three dots open the same thing.
+- **Done screens:** finishing a multi-step thing (posting, scheduling, listing, sending in, making a plan) ends on
+  `showDone()`, not a toast. One-tap things keep toasts.
 - **Picked:** `picked(c, on)` from frost.ts: light polished off, dark polished on, cream words on.
 - **Quiet round buttons** on a header (plan, swap): `softPane(c)`, not the full polish.
 - **Taps feel instant:** change the cache first, then save, and roll back on error (`patchCache`, `useSoon`,
