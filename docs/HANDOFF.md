@@ -804,3 +804,12 @@ built-in drawn scenes; RPI's traditions written up.
   things keep toasts.
 - **Feed card shadows:** outer feed cards (recaps, events, series, date cards) no longer use the `clip` mask, which
   was cutting off their shadow. Inner photos still use it.
+- **Home today strip:** yours first (hosting, check-ins for what you're going to, asks and plans), then `ComingUpCard`
+  (tomorrow's things, or your next three; opens /calendar), then free-now, challenges and the rest. At most five cards
+  (`TodayStrip` slices).
+- **Semester recap off:** `recapSeason()` returns false (old dates kept as `recapSeasonDates`). Admins open it from
+  settings ("mods only" → "your semester on rally", with the rocket goose).
+- **You tab:** recap, close friends and orgs widgets removed (orgs are in the Social rail and on your profile; friends
+  are a tap from your card). "your calendar" title with a "month" button → `/calendar` (new full-screen month, MonthCal
+  `big`). `/calendar?event=<id>` puts a multi-date event's dates on the big calendar ("see them on a calendar" on the
+  series post); `?day=yyyy-mm-dd` opens on a day. MonthCal rows take `href` (tasks and plans open their own pages).

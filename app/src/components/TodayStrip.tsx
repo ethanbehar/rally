@@ -13,7 +13,7 @@ export function TodayStrip({ children }: { children: ReactNode }) {
   const x = useRef(new Animated.Value(0)).current;   // how far the cards have slid, so the dots can follow along
   const [at_, setAt] = useState(0);
   const [hs, setHs] = useState<Record<number, number>>({});   // each card's height, so the strip is only as tall as the one showing
-  const kids = Children.toArray(children);
+  const kids = Children.toArray(children).slice(0, 5);   // five at most: yours come first, the extras fill what's left
   const at = Math.min(at_, Math.max(0, kids.length - 1));
   if (!kids.length) return null;
   if (kids.length === 1) return <View key="one" style={{ marginHorizontal: 6 }}>{kids[0]}</View>;

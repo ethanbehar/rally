@@ -224,7 +224,10 @@ export function MomentCard({ strip, style }: { style?: any; strip?: boolean } = 
 }
 
 /** The last weeks of a semester: your recap is ready, and it's made to be shared. */
-export const recapSeason = (d = new Date()) => { const m = d.getMonth(), day = d.getDate(); return m === 11 || (m === 0 && day <= 7) || (m === 3 && day >= 25) || m === 4; };
+// the semester recap is switched off for everyone for now (Dec 12): no card on home or your profile. admins open it
+// from settings. turn it back on by restoring the season check below.
+export const recapSeason = (_d = new Date()) => false;
+export const recapSeasonDates = (d = new Date()) => { const m = d.getMonth(), day = d.getDate(); return m === 11 || (m === 0 && day <= 7) || (m === 3 && day >= 25) || m === 4; };
 /** Enough has happened for a recap to say something: three events, or a couple plus tasks or orgs. */
 export const recapEnough = (w?: api.Wrapped | null) => !!w && (w.events >= 3 || (w.events >= 1 && w.tasks_done + w.tasks_posted + w.orgs >= 2));
 /** Where "i've opened this term's recap" is remembered. Opening it moves it off the feed and onto your profile. */

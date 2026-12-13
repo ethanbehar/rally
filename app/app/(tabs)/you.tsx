@@ -3,7 +3,6 @@ import { polished, pol } from "@/lib/frost";
 import { PersonRide } from "@/components/GooseRide";
 import { ProfileBanner } from "@/components/ProfileBanner";
 import { FoundingBadge } from "@/components/Founding";
-import { RecapOnProfile } from "@/components/HomeExtras";
 import SettingsPage from "../settings";
 import { PeekCtx } from "@/lib/peek";
 import { IgChip } from "@/components/Instagram";
@@ -221,8 +220,6 @@ export default function You() {
           </Row>
         </Pressable>
 
-        <RecapOnProfile />
-
         {/* your balance, in the same light raised strip as the campus search bar */}
         <Pressable accessibilityRole="button" accessibilityLabel="Your money" onPress={() => router.push("/money")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 12, backgroundColor: pressed ? c.glassBarPress : c.glassBar, shadowColor: fx.shadowDeep, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 2 }, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) })}>
           <Icon name="dollar" size={18} color={c.muted2} />
@@ -241,6 +238,13 @@ export default function You() {
             (a soft lip at its top edge so there's no line where it starts) */}
         <View style={{ gap: 11, backgroundColor: c.bg, marginHorizontal: -16, paddingHorizontal: 16 }}>
           <LinearGradient pointerEvents="none" colors={[fade(c.bg, 0), c.bg]} style={{ position: "absolute", left: 0, right: 0, top: -36, height: 36 }} />
+        {/* the calendar is what this page is for (Dec 12): a title, and a button that opens it full screen */}
+        <Row gap={8} style={{ marginTop: 2 }}>
+          <T size={20} weight="display" style={{ flex: 1 }}>your calendar</T>
+          <Pressable accessibilityRole="button" accessibilityLabel="Open the calendar full screen" onPress={() => router.push("/calendar" as never)} style={({ pressed }) => ({ height: 32, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
+            <Icon name="expand" size={13} color={c.ink} /><T size={13} weight="bold">month</T>
+          </Pressable>
+        </Row>
         <WeekStrip labels={weekLabels} at={wkOff} onAt={setWkOff} />
         {wkOff ? <Pressable accessibilityLabel="Back to this week" onPress={() => setWkOff(0)} hitSlop={6} style={{ alignSelf: "center", marginTop: -8, height: 26, paddingHorizontal: 11, borderRadius: rad.sm, ...pol(c, c.soft), flexDirection: "row", alignItems: "center", gap: 5 }}><Icon name="back" size={10} color={c.ink} stroke={2.8} /><T size={12} weight="bold">back to this week</T></Pressable> : null}
         <WeekRows weekStart={weekStart} offset={wkOff} today={today} classesOn={classesOn} itemsOn={itemsOn} onDay={setDay} />
@@ -252,45 +256,6 @@ export default function You() {
         </Row>
 
         <View style={[bigCard, { marginTop: 8 }]}><BucketCard userId={p.id} own /></View>
-
-        <View style={[bigCard, { gap: 12, marginTop: 8 }]}>
-          <Row style={{ justifyContent: "space-between" }}><T size={13} weight="black">close friends</T><Pressable hitSlop={10} onPress={() => router.push("/location-groups")}><T size={12} weight="bold" color={c.muted2}>edit</T></Pressable></Row>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingVertical: 2 }}>
-            {people.map((f) => (
-              <Pressable key={f.id} onPress={() => router.push(`/u/${f.id}`)} style={{ width: 62, alignItems: "center", gap: 4 }}>
-                <Avatar name={f.full_name} path={f.avatar_path} id={f.id} size={54} />
-                <T size={12} weight="bold" asis lines={1}>{f.full_name.split(" ")[0]}</T>
-              </Pressable>
-            ))}
-            <Pressable onPress={() => router.push("/friends")} style={{ width: 62, alignItems: "center", gap: 4 }}>
-              <View style={{ width: 54, height: 54, borderRadius: 27, alignItems: "center", justifyContent: "center", ...polished(c) }}><Icon name="people" size={20} color={c.muted2} /></View>
-              <T size={12} weight="bold">{people.length ? "all" : "find friends"}</T>
-            </Pressable>
-          </ScrollView>
-        </View>
-
-        <View style={[bigCard, { gap: 10, marginTop: 8 }]}>
-          <T size={13} weight="black">orgs</T>
-          {shownOrgs.length || restOrgs.length ? (
-            <View style={{ borderRadius: rad.md, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
-              {shownOrgs.map((m: any, i: number) => (
-                <Pressable key={m.org.id} onPress={() => router.push(`/org/${m.org.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 54, paddingHorizontal: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
-                  <Avatar name={m.org.name} path={m.org.logo_path} id={m.org.id} size={34} square bg={m.org.color} />
-                  <View style={{ flex: 1 }}><T size={14} weight="bold" asis lines={1}>{m.org.name}</T><T size={12} asis weight={isOfficer(m) ? "bold" : "body"} color={isOfficer(m) ? c.roseInk : c.muted2}>{m.title ?? m.role}</T></View>
-                  <Icon name="chevron" size={13} color={c.muted} />
-                </Pressable>
-              ))}
-              {restOrgs.length && !allOrgs ? (
-                <Pressable onPress={() => setAllOrgs(true)} style={{ flexDirection: "row", alignItems: "center", minHeight: 54, paddingHorizontal: 12, borderTopWidth: shownOrgs.length ? 1 : 0, borderTopColor: c.div }}>
-                  <Row gap={0}>{restOrgs.slice(0, 4).map((m: any) => <View key={m.org.id} style={{ marginRight: -8, borderRadius: Math.round(28 * 0.28) + 2, borderWidth: 2, borderColor: c.card, opacity: 0.6 }}><Avatar name={m.org.name} path={m.org.logo_path} id={m.org.id} size={28} square bg={m.org.color} /></View>)}</Row>
-                  <Row gap={6} style={{ flex: 1, marginLeft: 20 }}><T size={14} weight="bold" color={c.muted}>+{restOrgs.length} more</T>{orgsHidden ? <Icon name="eyeoff" size={14} color={c.muted} /> : null}</Row>
-                  <View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={13} color={c.muted} /></View>
-                </Pressable>
-              ) : null}
-              {allOrgs && restOrgs.length ? <Pressable onPress={() => setAllOrgs(false)} style={{ minHeight: 44, alignItems: "center", justifyContent: "center", borderTopWidth: 1, borderTopColor: c.div }}><T size={12} weight="bold" color={c.muted2}>show less</T></Pressable> : null}
-            </View>
-          ) : <Pressable onPress={() => router.push(`/campus?seg=orgs&t=${Date.now()}`)} style={{ height: 44, borderRadius: rad.md, ...polished(c), alignItems: "center", justifyContent: "center" }}><T size={13} weight="bold" color={c.muted2}>find orgs to join</T></Pressable>}
-        </View>
         </View>
       </View>
     </ScrollView>

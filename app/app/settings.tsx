@@ -1,3 +1,4 @@
+import { GooseRide } from "@/components/GooseRide";
 // Settings, kept short: a handful of groups, each row something you'd actually come here for. Everything about
 // you (photo, name, bio, where you live, the check) lives on one page, /account.
 import { lineFor } from "@/lib/duck";
@@ -35,7 +36,7 @@ const SITE = `https://${process.env.EXPO_PUBLIC_DOMAIN ?? "rallyu.app"}`;
 /** Policies and help live on the website; open them there, outside the app. */
 const outside = openOutside;
 
-type RowT = { icon?: IconName; title: string; sub?: string; onPress: () => void; danger?: boolean; out?: boolean; plain?: boolean };
+type RowT = { icon?: IconName; thumb?: React.ReactNode; title: string; sub?: string; onPress: () => void; danger?: boolean; out?: boolean; plain?: boolean };
 function Group({ label, rows }: { label?: string; rows: (RowT | null | false | undefined)[] }) {
   const c = useColors();
   const list = rows.filter(Boolean) as RowT[];
@@ -46,7 +47,7 @@ function Group({ label, rows }: { label?: string; rows: (RowT | null | false | u
       <View style={{ borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
         {list.map((r, i) => (
           <Pressable key={r.title} accessibilityRole="button" onPress={r.onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 54, paddingHorizontal: 14, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
-            {r.plain ? null : <Icon name={r.icon ?? "chevron"} size={18} color={r.danger ? c.danger : c.ink} />}
+            {r.plain ? null : r.thumb ?? <Icon name={r.icon ?? "chevron"} size={18} color={r.danger ? c.danger : c.ink} />}
             <View style={{ flex: 1, alignItems: r.plain ? "center" : undefined }}><T size={15} weight="bold" color={r.danger ? c.danger : c.ink}>{r.title}</T>{r.sub ? <T size={12.5} color={c.muted2} asis lines={1}>{r.sub}</T> : null}</View>
             {r.plain ? null : <Icon name={r.out ? "external" : "chevron"} size={r.out ? 14 : 13} color={c.muted} />}
           </Pressable>
@@ -129,7 +130,8 @@ export default function Settings() {
           <Icon name="eye" size={14} color={c.muted2} /><T size={12.5} weight="bold" color={c.muted2}>see the campus mod view</T>
         </Pressable>
       ) : null}
-      {role.data === "admin" || recapSeason() ? <Group rows={[{ icon: "star", title: "your year on rally", sub: recapSeason() ? "events, tasks and people, wrapped up" : "admin preview · events, tasks and people, wrapped up", onPress: () => router.push("/wrapped") }]} /> : null}
+      {/* the semester recap is off for everyone for now (Dec 12); admins can still open it from here to see it */}
+      {role.data === "admin" ? <Group label="mods only" rows={[{ thumb: <View pointerEvents="none" style={{ width: 22, alignItems: "center" }}><GooseRide ride="rocket" height={22} play={false} /></View>, title: "your semester on rally", sub: "admin preview · where you went, who with, what you joined", onPress: () => router.push("/wrapped") }]} /> : null}
 
 
       <Group rows={[

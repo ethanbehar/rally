@@ -290,7 +290,7 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
                     <T size={24} weight="display" color={cream} asis lines={2}>{e.title}</T>
                     {next ? <T size={13.5} weight="semi" color={cream} asis lines={1}>next up · {next.title} · {new Date(next.starts_at).toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" }).toLowerCase()}</T> : null}
                   </View>
-                  <DateList dates={dates} mine={mine.data as any} onPick={(i) => go(1 + i)} />
+                  <DateList dates={dates} mine={mine.data as any} onPick={(i) => go(1 + i)} onCal={() => router.push(`/calendar?event=${e.id}` as never)} />
                 </View>
               </View>
             </View>
@@ -370,7 +370,7 @@ const opensLabel = (at: string) => `sign-ups open ${new Date(at).toLocaleDateStr
  *  one to jump to its slide; the arrows step between the months that have dates. (Dec 11) */
 /** Every date of a series as a short list on the opening photo (Dec 11, replacing the calendar): a frosted row each
  *  with the day in a small block, the trip's name and a check if you're going. Four at most, then "+N more". */
-function DateList({ dates, mine, onPick }: { dates: api.EventDate[]; mine?: Record<string, string>; onPick: (i: number) => void }) {
+function DateList({ dates, mine, onPick, onCal }: { dates: api.EventDate[]; mine?: Record<string, string>; onPick: (i: number) => void; onCal?: () => void }) {
   const upcoming = dates.map((d, i) => ({ d, i })).filter(({ d }) => new Date(d.starts_at).getTime() > Date.now() - 3 * 3600e3);
   const rows = upcoming.slice(0, 4), extra = upcoming.length - rows.length;
   const MON = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
@@ -390,7 +390,11 @@ function DateList({ dates, mine, onPick }: { dates: api.EventDate[]; mine?: Reco
           </Pressable>
         );
       })}
-      {extra > 0 ? <T size={12.5} weight="bold" color={cream} style={{ paddingLeft: 4, opacity: 0.9 }}>+{extra} more · swipe through</T> : null}
+      <Row gap={10} style={{ paddingLeft: 4 }}>
+        {extra > 0 ? <T size={12.5} weight="bold" color={cream} style={{ opacity: 0.9 }}>+{extra} more</T> : null}
+        {/* all of them on a big calendar, the whole screen */}
+        {onCal ? <Pressable accessibilityRole="button" hitSlop={8} onPress={onCal} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, opacity: pressed ? 0.7 : 1 })}><Icon name="cal" size={12} color={cream} /><T size={12.5} weight="bold" color={cream}>see them on a calendar</T></Pressable> : null}
+      </Row>
     </View>
   );
 }

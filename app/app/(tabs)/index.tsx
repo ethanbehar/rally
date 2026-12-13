@@ -62,6 +62,27 @@ import { dollars } from "@/lib/taskFlow";
 
 // the goose rides in the first time home is shown, then just sits there
 let rodeOnce = false;
+/** "tomorrow: killington 7am, a plan at 9" (or your next few saved things): one line on home that opens your calendar. */
+function ComingUpCard() {
+  const c = useColors();
+  const week = useMyWeek();
+  const now = new Date(), t0 = new Date(now); t0.setHours(24, 0, 0, 0); const t1 = new Date(t0.getTime() + 864e5);
+  const items = (week.data ?? []) as api.WeekItem[];
+  const tmr = items.filter((i) => { const t = new Date(i.at).getTime(); return t >= t0.getTime() && t < t1.getTime(); });
+  const later = items.filter((i) => new Date(i.at).getTime() >= t1.getTime()).slice(0, 3);
+  const list = tmr.length ? tmr : later;
+  if (!list.length) return null;
+  const time = (iso: string) => new Date(iso).toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" }).replace(":00", "").replace(" ", "").toLowerCase();
+  const day = (iso: string) => new Date(iso).toLocaleDateString("en", { weekday: "short" }).toLowerCase();
+  return (
+    <TodayCard tint={c.soft} onPress={() => router.push("/calendar" as never)}
+      thumb={<View style={{ width: 42, height: 42, borderRadius: rad.md, backgroundColor: c.denimSoft, alignItems: "center", justifyContent: "center" }}><Icon name="cal" size={19} color={c.denim} /></View>}
+      kicker={tmr.length ? `tomorrow · ${tmr.length} thing${tmr.length === 1 ? "" : "s"}` : "coming up"}
+      title={list.slice(0, 2).map((i) => `${i.title} ${tmr.length ? time(i.at) : day(i.at)}`).join(" · ")}
+      sub={list.length > 2 ? `+${list.length - 2} more · see your calendar` : "see your calendar"} />
+  );
+}
+
 export default function Home() {
   const c = useColors();
   const canMod = useCanModerate();   // a mod removes (marked) instead of reporting to themselves
@@ -573,9 +594,25 @@ export default function Home() {
         <NewPlaceCard />
         <PlanSheet open={planning} onClose={() => setPlanning(false)} />
         {freeNow.sheet}
+        {/* yours first (what you're hosting, what you're going to, asks and plans waiting on you), then what's coming up
+            tomorrow, then the fun extras; at most five, so it doesn't crowd out the feed (Dec 12) */}
         <TodayStrip>
-          {town ? null : freeNow.card}
+          {(town ? [] : hosting).map((h) => (
+          <TodayCard key={h.key} onPress={() => router.push(`/event/${h.id}`)} tint={c.soft}
+            thumb={h.cover ? <Image source={{ uri: publicUrl("media", h.cover)! }} style={{ width: 42, height: 42 }} contentFit="cover" /> : <GradTile hue={hueFor(h.id)} size={42} radius={rad.md} icon="cal" iconSize={19} />}
+            kicker="you're hosting" title={h.title} sub={h.going ? `${h.going} going so far` : "nobody's said they're going yet"} />
+        ))}
+          {(town ? [] : checkins).map((i) => (
+          <CheckInCard key={i.event.id} e={i.event} onMenu={() => setMenu({ kind: "event", id: i.event.id, title: i.event.title, link: `/event/${i.event.id}`, event: i.event, owner: ownerOf(i) })} onAnswer={async (going) => {
+            // an event with sign-ups or a ticket goes through its own page, where the form or the payment is
+            if (going && (i.event.signup_required || (i.event.ticket_cents ?? 0) > 0)) { router.push(`/event/${i.event.id}`); return; }
+            setAnswered({ ...answered, [i.event.id]: true });
+            try { await api.rsvp(i.event.id, going ? "going" : "not_going"); if (going) firstDuck("going"); else toast("got it · we'll let them know"); feed.refetch(); qc.invalidateQueries({ queryKey: ["event", i.event.id] }); } catch (e) { toast(friendlyError(e)); }
+          }} />
+        ))}
           {homeCards}
+          {town ? null : <ComingUpCard />}
+          {town ? null : freeNow.card}
           {town ? null : challengeCards}
           {(() => {
           const p = me.data as any;
@@ -591,19 +628,6 @@ export default function Home() {
               actions={[{ label: "change", onPress: () => router.push("/graduating" as never) }, { label: "yep", icon: "check", main: true, onPress: async () => { setGradDone(true); try { await api.myGraduation("confirm"); qc.invalidateQueries({ queryKey: ["me"] }); } catch { /* asks again next time */ } } }]} />
           );
         })()}
-          {(town ? [] : hosting).map((h) => (
-          <TodayCard key={h.key} onPress={() => router.push(`/event/${h.id}`)} tint={c.soft}
-            thumb={h.cover ? <Image source={{ uri: publicUrl("media", h.cover)! }} style={{ width: 42, height: 42 }} contentFit="cover" /> : <GradTile hue={hueFor(h.id)} size={42} radius={rad.md} icon="cal" iconSize={19} />}
-            kicker="you're hosting" title={h.title} sub={h.going ? `${h.going} going so far` : "nobody's said they're going yet"} />
-        ))}
-          {(town ? [] : checkins).map((i) => (
-          <CheckInCard key={i.event.id} e={i.event} onMenu={() => setMenu({ kind: "event", id: i.event.id, title: i.event.title, link: `/event/${i.event.id}`, event: i.event, owner: ownerOf(i) })} onAnswer={async (going) => {
-            // an event with sign-ups or a ticket goes through its own page, where the form or the payment is
-            if (going && (i.event.signup_required || (i.event.ticket_cents ?? 0) > 0)) { router.push(`/event/${i.event.id}`); return; }
-            setAnswered({ ...answered, [i.event.id]: true });
-            try { await api.rsvp(i.event.id, going ? "going" : "not_going"); if (going) firstDuck("going"); else toast("got it · we'll let them know"); feed.refetch(); qc.invalidateQueries({ queryKey: ["event", i.event.id] }); } catch (e) { toast(friendlyError(e)); }
-          }} />
-        ))}
           {town ? null : rateCard}
           {!town && dealCheck.data ? <DealCheckCard deal={dealCheck.data} onDone={() => qc.setQueryData(["dealToCheck"], null)} /> : null}
         </TodayStrip>

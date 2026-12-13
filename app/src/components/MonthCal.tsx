@@ -10,18 +10,19 @@ import { Row, T } from "@/components/ui";
 import { publicUrl } from "@/lib/supabase";
 import { rad, useColors } from "@/lib/theme";
 
-type Ev = { id: string; title: string; starts_at: string; location_name?: string | null; cover_path?: string | null };
+type Ev = { id: string; title: string; starts_at: string; location_name?: string | null; cover_path?: string | null; /** where tapping it goes (an event by default) */ href?: string; kicker?: string };
 const key = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 const time = (iso: string) => new Date(iso).toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" }).toLowerCase().replace(":00", "").replace(" ", "");
 
-export function MonthCal({ events, accent, onColor }: { events: Ev[]; accent?: string; onColor?: boolean }) {
+export function MonthCal({ events, accent, onColor, startDay, big }: { events: Ev[]; accent?: string; onColor?: boolean; /** open on this day (yyyy-mm-dd) with it picked */ startDay?: string; /** the full-screen calendar: taller days */ big?: boolean }) {
   const c = useColors();
   const dot = accent ?? c.roseInk;
   const today = new Date(); today.setHours(0, 0, 0, 0);
   // open on the month of the next thing on, or this month
   const next = events.map((e) => new Date(e.starts_at)).filter((d) => d >= today).sort((a, b) => +a - +b)[0];
-  const [m, setM] = useState(() => { const d = next ?? today; return new Date(d.getFullYear(), d.getMonth(), 1); });
-  const [pick, setPick] = useState<string | null>(next ? key(next) : null);
+  const start = startDay ? new Date(startDay + "T12:00:00") : null;
+  const [m, setM] = useState(() => { const d = start ?? next ?? today; return new Date(d.getFullYear(), d.getMonth(), 1); });
+  const [pick, setPick] = useState<string | null>(start ? key(start) : next ? key(next) : null);
   const byDay = useMemo(() => {
     const map = new Map<string, Ev[]>();
     for (const e of events) { const k = key(new Date(e.starts_at)); map.set(k, [...(map.get(k) ?? []), e]); }
@@ -58,7 +59,7 @@ export function MonthCal({ events, accent, onColor }: { events: Ev[]; accent?: s
             const k = key(d), n = byDay.get(k)?.length ?? 0, sel = pick === k, past = d < today, now = +d === +today;
             return (
               <Pressable key={i} accessibilityLabel={`${d.toDateString()}${n ? `, ${n} on` : ""}`} disabled={!n} onPress={() => setPick(sel ? null : k)} style={{ width: `${100 / 7}%`, height: 42, alignItems: "center", justifyContent: "center" }}>
-                <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: sel ? dot : n && !past ? (onColor ? "rgba(255,253,246,0.24)" : dot + "26") : "transparent", borderWidth: now && !sel ? 1.5 : 0, borderColor: ink }}>
+                <View style={{ width: big ? 42 : 34, height: big ? 42 : 34, borderRadius: big ? 21 : 17, alignItems: "center", justifyContent: "center", backgroundColor: sel ? dot : n && !past ? (onColor ? "rgba(255,253,246,0.24)" : dot + "26") : "transparent", borderWidth: now && !sel ? 1.5 : 0, borderColor: ink }}>
                   <T size={14} weight={n ? "black" : "semi"} color={sel ? "#FFFDF6" : ink} style={{ opacity: past && !sel ? 0.4 : 1 }}>{d.getDate()}</T>
                 </View>
               </Pressable>
@@ -67,7 +68,7 @@ export function MonthCal({ events, accent, onColor }: { events: Ev[]; accent?: s
         </View>
       </View>
       {shown.map((e) => (
-        <Pressable key={e.id} onPress={() => router.push(`/event/${e.id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: rad.md, ...cardFill(c), opacity: pressed ? 0.8 : new Date(e.starts_at) < today ? 0.55 : 1})}>
+        <Pressable key={e.id} onPress={() => router.push((e.href ?? `/event/${e.id}`) as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: rad.md, ...cardFill(c), opacity: pressed ? 0.8 : new Date(e.starts_at) < today ? 0.55 : 1})}>
           <View style={{ width: 54, height: 54, borderRadius: rad.sm, overflow: "hidden", backgroundColor: c.pink, alignItems: "center", justifyContent: "center" }}>
             {e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : null}
             {e.cover_path ? null : <><T size={10.5} weight="black" color={c.roseInk}>{new Date(e.starts_at).toLocaleDateString("en", { month: "short" }).toLowerCase()}</T><T size={18} weight="display" color={c.roseInk}>{new Date(e.starts_at).getDate()}</T></>}
