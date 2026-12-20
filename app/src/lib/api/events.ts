@@ -160,3 +160,40 @@ export async function textProblem(title?: string | null, body?: string | null): 
   const why = (r.data ?? null) as string | null;
   return why === "swearing" ? "keep the title clean · people browse these" : why === "slur" ? "that word isn't allowed on rally" : why ? "that reads as aimed at someone · rally doesn't allow that" : null;
 }
+
+// ---------- an event's own space: sections the host arranges on the event page (migration 305) ----------
+export type EventBlockKind = "schedule" | "note" | "picture" | "links" | "contacts" | "checklist";
+export type EventBlock = {
+  id: string; event_id: string; kind: EventBlockKind; title: string | null; audience: "everyone" | "going"; position: number;
+  body: {
+    rows?: { at: string; what: string; where?: string }[];             // schedule: at is "HH:MM" on the event's day
+    text?: string;                                                      // note
+    path?: string; caption?: string;                                    // picture
+    items?: { label: string; url?: string; role?: string; phone?: string }[];   // links, contacts, checklist
+  };
+};
+export const eventBlocks = async (eventId: string) =>
+  (check(await supabase.from("event_blocks").select("id, event_id, kind, title, audience, position, body").eq("event_id", eventId).order("position").order("created_at")) ?? []) as EventBlock[];
+export async function saveEventBlock(b: Partial<EventBlock> & { event_id: string; kind: EventBlockKind }) {
+  const row = { event_id: b.event_id, kind: b.kind, title: b.title?.trim() || null, audience: b.audience ?? "everyone", body: b.body ?? {}, ...(b.position !== undefined ? { position: b.position } : null) };
+  if (b.id) return check(await supabase.from("event_blocks").update(row).eq("id", b.id).select().single()) as EventBlock;
+  track("event_block_added", { kind: b.kind });
+  return check(await supabase.from("event_blocks").insert(row).select().single()) as EventBlock;
+}
+export const deleteEventBlock = async (id: string) => check(await supabase.from("event_blocks").delete().eq("id", id));
+/** swap two sections' places */
+export async function moveEventBlock(a: EventBlock, b: EventBlock) {
+  check(await supabase.from("event_blocks").update({ position: b.position }).eq("id", a.id));
+  check(await supabase.from("event_blocks").update({ position: a.position }).eq("id", b.id));
+}
+/** what you've ticked off in this event's checklists: "blockId:item" */
+export async function myBlockChecks(blockIds: string[]) {
+  if (!blockIds.length) return new Set<string>();
+  const rows = (check(await supabase.from("event_block_checks").select("block_id, item").in("block_id", blockIds)) ?? []) as { block_id: string; item: number }[];
+  return new Set(rows.map((r) => `${r.block_id}:${r.item}`));
+}
+export async function setBlockCheck(blockId: string, item: number, on: boolean) {
+  const me_ = await uid();
+  if (on) check(await supabase.from("event_block_checks").upsert({ block_id: blockId, item, user_id: me_ }, { onConflict: "block_id,item,user_id", ignoreDuplicates: true }));
+  else check(await supabase.from("event_block_checks").delete().eq("block_id", blockId).eq("item", item).eq("user_id", me_));
+}

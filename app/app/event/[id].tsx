@@ -36,6 +36,7 @@ import { SignUpSheet } from "@/components/SignUpSheet";
 import { Face, RateThumbs } from "@/components/RateThumbs";
 import { EventPhotos } from "@/components/Albums";
 import { openComments } from "@/components/CommentsSheet";
+import { EventSpace } from "@/components/EventSpace";
 import { groupChatText } from "@/lib/eventFacts";
 import { publicEventFacts } from "@/lib/eventFactsApi";
 import { ago } from "@/lib/format";
@@ -286,6 +287,9 @@ export default function EventScreen() {
           {updates.data!.length > 1 ? <T size={12.5} weight="bold" color={c.muted2} onPress={() => setAllUpd(!allUpd)}>{allUpd ? "show less" : `${updates.data!.length - 1} earlier ${updates.data!.length === 2 ? "update" : "updates"}`}</T> : null}
         </View>
       ) : null}
+      {/* the event's own space: the host's sections (schedule with what's on now, lineup or map, links, contacts, a
+          checklist). see src/components/EventSpace.tsx */}
+      <EventSpace event={e} canEdit={canEdit} />
       {ended ? (
         <View style={{ padding: 14, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 10 }}>
           {mine === "going" || myRow?.checked_in_at ? (

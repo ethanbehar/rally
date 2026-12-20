@@ -941,3 +941,16 @@ See DESIGN.md §14–15 for the look rules. What changed in code:
   whoever picks it up: find why `injectAssetsIntoHtml` (node_modules/@expo/cli/build/src/export/html.js) gets no JS
   assets for a route, likely a change in how web output or async routes are configured in SDK 54+; then re-test the
   tab pager (`navigateToTab` replaced `navigation.navigate` in the tab bar props) and do a phone build.
+
+## Dec 20, 2026 (night): an event's own space (first version)
+- Migration 305: `event_blocks` (sections on an event page: schedule, note, picture, links, contacts, checklist;
+  `audience` everyone | going; 12 per event) and `event_block_checks` (your own ticks on a checklist, private).
+  Hosts = whoever made the event or the org's officers (`is_event_host`). `event_going(e)` = rsvp going or signed up.
+  Tested on Postgres as host, going, not going, another school and signed out.
+- `src/components/EventSpace.tsx` renders them on `app/event/[id].tsx` under the host's updates, and gives hosts
+  "add a section", edit, reorder, remove. Hosts type a section as plain lines; `src/lib/eventSpace.ts` (tested) turns
+  lines into rows ("7pm · DJ Sam · main stage"). The schedule marks the row that's on now, on the event's day.
+- Decided, not built: no separate live chat per event (comments and the org's channels already exist; a third place
+  to look was the thing to avoid); live alerts are the existing host updates. Not built yet: polls inside the space,
+  a live photo feed in the space (albums exist separately), linking real accounts in contacts, forms that carry over
+  between trips, showing the next event at the top of an org's page, per-section opening times.
