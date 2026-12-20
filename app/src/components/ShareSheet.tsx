@@ -1,5 +1,6 @@
 import { pol, polished, polishedInk } from "@/lib/frost";
 import { shareUrl } from "@/lib/shareUrl";
+import { queryClient } from "@/lib/queryClient";
 import { found } from "@/lib/fold";
 import { useEffect, useRef, useState } from "react";
 import { Animated, Dimensions, Easing, Pressable, TextInput, View } from "react-native";
@@ -54,8 +55,15 @@ export function ShareSheet({ item, onClose }: { item: Shareable | null; onClose:
     try {
       for (const r of chosen) {
         const thread = r.key.startsWith("t:") ? r.key.slice(2) : await api.startDm(r.key.slice(2));
-        if (item.eventId) await api.shareEvent(thread, item.eventId); else await api.sendMessage(thread, `${item.title}\n${url}`);
+        // an event always goes in as its card, whoever opened this sheet (some callers only passed the link, so it
+        // arrived as a bare link, Dec 20)
+        const evId = item.eventId ?? item.link.match(/^\/event\/([0-9a-f]{8}-[0-9a-f-]{27})/i)?.[1];
+        if (evId) await api.shareEvent(thread, evId); else await api.sendMessage(thread, `${item.title}\n${url}`);
+        // you sent it, so it isn't unread for you; and the chat (if it's open somewhere) shows it straight away
+        await api.markRead(thread).catch(() => {});
+        queryClient.invalidateQueries({ queryKey: ["messages", thread] });
       }
+      queryClient.invalidateQueries({ queryKey: ["threads"] });
       toast(n === 1 ? "sent" : `sent to ${n} chats`);
       close();
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }

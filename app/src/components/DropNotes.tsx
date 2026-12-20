@@ -15,11 +15,15 @@ export type DropFriend = { id?: string; user_id: string; body: string; /** when 
 
 export function DropNote({ f, i, hidden, mine, width = 148, photo, onHold, onLocked }: { /** tapping a sealed answer: open your own answer box */ onLocked?: () => void; f: DropFriend; i: number; hidden?: boolean; mine?: boolean; width?: number | "auto"; /** the body is a photo (photo of the week) */ photo?: boolean; onHold?: () => void }) {
   const c = useColors();
-  const bg = mine ? c.card : c.soft;
+  // sticky notes (Dec 20): each answer is a little note in one of four soft colours, a hair crooked, like a wall of
+  // them in a dorm hallway. yours is the cream one with the dark edge
+  const NOTE = [c.wheatSoft, c.pinkLight, c.denimSoft, c.soft];
+  const bg = mine ? c.card : hidden ? c.soft : NOTE[i % NOTE.length];
+  const tilt = mine || hidden ? "0deg" : ["-1.6deg", "1.2deg", "-0.8deg", "1.8deg"][i % 4];
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={hidden ? `${f.user.full_name} answered. answer to see theirs` : undefined} disabled={mine || (hidden && !onLocked)} onPress={() => (hidden ? onLocked?.() : router.push(`/u/${f.user_id}`))} delayLongPress={320} onLongPress={onHold}
-      style={({ pressed }) => ({ width: width === "auto" ? undefined : width, minHeight: 88, padding: 11, gap: 7, borderRadius: rad.md, backgroundColor: bg,
-        borderWidth: mine ? 1.5 : 0, borderColor: c.ink, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+      style={({ pressed }) => ({ width: width === "auto" ? undefined : width, minHeight: 88, padding: 11, gap: 7, borderRadius: 3, backgroundColor: bg,
+        borderWidth: mine ? 1.5 : 0, borderColor: c.ink, transform: [{ rotate: tilt }, { scale: pressed ? 0.96 : 1 }] })}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
         <Avatar name={f.user.full_name} path={f.user.avatar_path} id={f.user.id} size={20} />
         <T size={12.5} weight="black" asis lines={1} style={{ flexShrink: 1 }}>{mine ? "you" : f.user.full_name.split(" ")[0]}</T>
@@ -74,4 +78,17 @@ export function answeredLine(friends: DropFriend[]) {
   const names = friends.slice(0, 2).map((f) => f.user.full_name.split(" ")[0]);
   const n = friends.length;
   return !n ? "" : n === 1 ? `${names[0]} answered` : n === 2 ? `${names[0]} and ${names[1]} answered` : `${names[0]}, ${names[1]} and ${n - 2} more answered`;
+}
+
+/** Friends' answers as a wall of sticky notes, two across (the drop page). Tap one for the person, hold to report. */
+export function NoteWall({ friends, format, onHold }: { friends: DropFriend[]; /** how to show the answer (a pick's side, "7 / 10") */ format?: (body: string) => string; onHold?: (f: DropFriend) => void }) {
+  return (
+    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, paddingVertical: 6 }}>
+      {friends.map((f, i) => (
+        <View key={f.user_id} style={{ width: "47.5%" }}>
+          <DropNote f={format ? { ...f, body: format(f.body) } : f} i={i} width="auto" onHold={onHold ? () => onHold(f) : undefined} />
+        </View>
+      ))}
+    </View>
+  );
 }

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { PickTally, sideColors } from "@/components/DropTally";
-import { DropNotesRow, answeredLine, type DropFriend } from "@/components/DropNotes";
+import { DropNotesRow, NoteWall, answeredLine, type DropFriend } from "@/components/DropNotes";
 import { PhotoWeekSheet, PotwPair, PotwDone } from "@/components/PhotoWeekSheet";
 import { useMe } from "@/hooks/data";
 import { FlagSheet, type FlagTarget } from "@/components/FlagSheet";
@@ -112,7 +112,9 @@ export default function Drop() {
             : d.kind === "vote" ? null
             : d.mine && friendsToday.length ? null : <DropNotesRow friends={friendsToday} hidden={!d.mine} empty={d.mine ? "no friends yet today. their notes land here" : d.waiting ? `${d.waiting} ${d.waiting === 1 ? "friend has" : "friends have"} answered. answer to see what they said` : undefined} />}
           {d.kind === "text" || d.kind === "pick" || d.kind === "scale" || d.kind === "song" ? d.mine && friendsToday.length ? (
-            <FriendAnswers friends={friendsToday} kind={d.kind} options={d.options ?? null} onHold={(f) => (f.id ? setFlag({ type: "drop", id: f.id, userId: f.user_id, name: f.user.full_name }) : null)} />
+            d.kind === "song" ? <FriendAnswers friends={friendsToday} kind={d.kind} options={d.options ?? null} onHold={(f) => (f.id ? setFlag({ type: "drop", id: f.id, userId: f.user_id, name: f.user.full_name }) : null)} />
+            // everything but songs (which need their player): a wall of sticky notes, not a list
+            : <NoteWall friends={friendsToday} format={d.kind === "scale" ? (b) => `${b} / 10` : undefined} onHold={(f) => (f.id ? setFlag({ type: "drop", id: f.id, userId: f.user_id, name: f.user.full_name }) : null)} />
           ) : null : null}
         </View>
       ) : null}

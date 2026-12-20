@@ -232,7 +232,8 @@ export default function Campus() {
       <T size={14} weight="black" color={light ? cream : c.ink} style={light ? SH : undefined} lines={1}>{title}</T>
       {/* with something new, the "2 new" tag stands in for the count so the title isn't cut off ("arou…") */}
       {count && !fresh ? <T size={12.5} weight="semi" color={light ? "rgba(255,253,246,0.85)" : c.muted2} style={light ? SH : undefined}>{count}</T> : null}
-      {fresh ? <Tag tone="matters">{`${fresh} new`}</Tag> : null}
+      {/* just the number: "2 new" squeezed the tile's name down to "arou…" */}
+      {fresh ? <Tag tone="matters">{`+${fresh}`}</Tag> : null}
       <View style={{ flex: 1 }} />
       <Icon name="chevron" size={12} color={light ? cream : c.muted2} stroke={2.6} />
     </Row>

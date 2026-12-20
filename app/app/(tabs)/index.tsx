@@ -36,7 +36,7 @@ import { usePocket } from "@/components/OutOfPocket";
 import { PickTally } from "@/components/DropTally";
 import { GoalCard, WelcomeCard, useHomeCards, useHomeLook, useLiveGoal } from "@/components/HomeExtras";
 import { DealCheckCard, useDealCheck } from "@/components/DealCheck";
-import { type DropFriend } from "@/components/DropNotes";
+import { DropNotesRow, type DropFriend } from "@/components/DropNotes";
 import { Icon } from "@/components/Icon";
 import { useFreeNowCard } from "@/components/FreeNow";
 import { ActionList, Button, Sheet, Appear, Avatar, Pop, gooseScene, gooseSceneKey, Card, Empty, Hero, HeroSheet, Logo, Loading, Nudge, Row, SectionHead, T, TabIn, useToast, Bounce, useCanModerate, useFirstDuck, PillSwitch, Faces } from "@/components/ui";
@@ -265,6 +265,8 @@ export default function Home() {
     ) : null;
     // waiting on your answer to a question (not the photo days): the card dresses up to be tapped
     const ask = !answered && !photoDay && !voteDay;
+    // a drawing week that's taking drawings right now (set by rally's team; it has its own page at /draw)
+    const drawOpen = look.data?.week?.open ? look.data.week : null;
     // who's answered, as faces and a count, instead of a sentence about them (Dec 20: the card had too many words)
     const dropFaces = who.length ? (
       <Row gap={6}>
@@ -301,11 +303,12 @@ export default function Home() {
               </>
             )
           ) : d.mine ? (
-            <Pressable onPress={() => router.push("/drop")} hitSlop={6} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              {mineNote ? <T size={14} weight="bold" asis lines={1} style={{ flex: 1 }}>{d.kind === "song" ? "sent" : `you: ${d.mine}`}</T> : <View style={{ flex: 1 }} />}
-              {dropFaces}
-              <Icon name="chevron" size={12} color={c.muted2} />
-            </Pressable>
+            <>
+              {d.kind === "pick" ? null : <DropNotesRow friends={who} mine={mineNote} empty="no friends yet · yours is the first note" />}
+              <Pressable onPress={() => router.push("/drop")} hitSlop={6} style={{ flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 4 }}>
+                <T size={13} weight="bold" color={c.muted2}>see everyone</T><Icon name="chevron" size={11} color={c.muted2} />
+              </Pressable>
+            </>
           ) : (
             <>
               {dropFaces ? <View style={{ alignItems: "center" }}>{dropFaces}</View> : null}
@@ -322,9 +325,20 @@ export default function Home() {
               )}
             </>
           )}
-          {potwLine}
         </View>
         <Image source={require("../../assets/goose.png")} pointerEvents="none" style={{ position: "absolute", top: 12, right: 14, width: 34 * (400 / 388), height: 34 }} contentFit="contain" />
+        {/* the week's creative thing is its own card under the question, never tucked inside it (Dec 20): a drawing week
+            if one is open, otherwise photo of the week. on the photo-only days the card above already is that card */}
+        {drawOpen ? (
+          <Pressable accessibilityRole="button" onPress={() => router.push("/draw" as never)} style={({ pressed }) => ({ marginTop: 10, flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.lg, ...cardFill(c), opacity: pressed ? 0.85 : 1 })}>
+            <View style={{ width: 40, height: 40, borderRadius: rad.md, backgroundColor: c.pinkLight, alignItems: "center", justifyContent: "center", transform: [{ rotate: "-4deg" }] }}><Icon name="palette" size={19} color={c.ink} /></View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <T size={12} weight="bold" color={c.muted2}>drawing of the week{drawOpen.n ? ` · ${drawOpen.n} in` : ""}</T>
+              <T size={15.5} weight="bold" asis lines={1}>{drawOpen.prompt}</T>
+            </View>
+            <T size={13.5} weight="black" color={c.roseInk}>{drawOpen.mine ? "see them" : "draw"}</T>
+          </Pressable>
+        ) : potwLine ? <View style={{ marginTop: 10, padding: 4, borderRadius: rad.lg, ...cardFill(c) }}>{potwLine}</View> : null}
       </View>
     );
   })() : null;
@@ -530,13 +544,11 @@ export default function Home() {
       <View style={{ height: 186 + insets.top }}>
       </View>
       <HeroSheet glass style={{ paddingHorizontal: 8 }}>
-        {/* the little rose and blue bar that sits on the photo just above the card: two short pills in a creamy frosted
-            capsule, so they stay clear over any week's photo or drawing */}
-        <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: -27, alignItems: "center" }}>
-          <View style={{ flexDirection: "row", gap: 4, paddingHorizontal: 8, paddingVertical: 6, borderRadius: rad.sm + 2, backgroundColor: "rgba(255,250,240,0.86)", borderWidth: 1, borderColor: "rgba(255,255,255,0.9)", shadowColor: fx.shadowDeep, shadowOpacity: 0.14, shadowRadius: 6, shadowOffset: { width: 0, height: 1 }, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(10px) saturate(1.3)", WebkitBackdropFilter: "blur(10px) saturate(1.3)" } as object) : {}) }}>
-            <View style={{ width: 22, height: 6, borderRadius: 3, backgroundColor: fx.rose }} />
-            <View style={{ width: 22, height: 6, borderRadius: 3, backgroundColor: "#6699a4" }} />
-          </View>
+        {/* two bits of tape holding the card onto the photo, a little crooked, the way a flyer goes up on a wall. (Was a
+            frosted capsule with two neat pills: too polished. Dec 20) */}
+        <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: -9, flexDirection: "row", justifyContent: "center", gap: 10 }}>
+          <View style={{ width: 46, height: 17, borderRadius: 1.5, backgroundColor: fx.rose, opacity: 0.88, transform: [{ rotate: "-5deg" }] }} />
+          <View style={{ width: 40, height: 17, borderRadius: 1.5, backgroundColor: "#6699a4", opacity: 0.88, transform: [{ rotate: "4deg" }, { translateY: 1 }] }} />
         </View>
         {me.data?.incoming ? (
           <Pressable onPress={() => router.push("/class")} style={({ pressed }) => ({ margin: 6, padding: 16, borderRadius: rad.xl, ...cardFill(c), opacity: pressed ? 0.8 : 1, gap: 6 })}>
@@ -672,7 +684,7 @@ export default function Home() {
                    <View style={{ width: 34, height: 34, borderRadius: 17, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="chevron" size={14} color={c.ink} /></View>
                  </Pressable>
                ) : null}
-               <TaskCard task={item.task} bigOK={bigTasks.has(item.task.id)} onMenu={() => setMenu({ kind: "task", id: item.task.id, title: item.task.title, link: `/task/${item.task.id}`, owner: item.task.poster_id === me.data?.id ? undefined : ownerOf(item), mine: item.task.poster_id === me.data?.id && item.task.status === "open" })} />
+               <TaskCard task={item.task} bigOK={bigTasks.has(item.task.id)} onShare={() => setSharing({ title: item.task.title, link: `/task/${item.task.id}` })} onMenu={() => setMenu({ kind: "task", id: item.task.id, title: item.task.title, link: `/task/${item.task.id}`, owner: item.task.poster_id === me.data?.id ? undefined : ownerOf(item), mine: item.task.poster_id === me.data?.id && item.task.status === "open" })} />
              </View> :
              item.type === "post" ? <PostCard post={item.post} talk={item.talk} onShare={() => setSharing({ title: item.post.title ?? "this post", link: `/post/${item.post.id}` })} onMenu={() => setMenu({ kind: "post", id: item.post.id, title: item.post.title ?? "this post", link: `/post/${item.post.id}`, owner: ownerOf(item), mine: !!me.data && item.post.author_id === me.data.id })} /> :
              item.type === "date" ? <DateCard event={item.event} date={item.date} /> :

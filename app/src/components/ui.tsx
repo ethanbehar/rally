@@ -682,8 +682,9 @@ export function Logo({ height = 44 }: { height?: number }) {
 /** The frosted cream of the home and map cards (Dec 11: popups too): the screen behind shows through, softly blurred,
  *  with a thin bright edge along the top. Plain cream off the web. */
 export function glassCard(c: ReturnType<typeof useColors>): object {
-  if (Platform.OS !== "web") return { backgroundColor: c.bg };
-  return { backgroundColor: c.bg + "c7", borderTopWidth: 1, borderColor: isDark() ? "rgba(255,255,255,0.10)" : "rgba(255,255,255,0.6)", backdropFilter: "blur(22px) saturate(1.6)", WebkitBackdropFilter: "blur(22px) saturate(1.6)" };
+  // solid cream since Dec 20: the see-through, blurred top with its bright rim read as too polished. (The name stays so
+  // every panel and popup that used it changed together.)
+  return { backgroundColor: c.bg };
 }
 
 export function HeroSheet({ children, style, glass }: { children: ReactNode; style?: StyleProp<ViewStyle>; /** the map card's frosted cream: the photo behind shows through, softly blurred */ glass?: boolean }) {

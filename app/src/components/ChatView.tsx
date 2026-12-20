@@ -1,3 +1,4 @@
+import { supabase } from "@/lib/supabase";
 import { Tag } from "@/components/Tag";
 import { FreeGrid } from "./FreeGrid";
 import { polished, pol, polishedInk } from "@/lib/frost";
@@ -9,7 +10,9 @@ import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Animated, Easing, FlatList, KeyboardAvoidingView, PanResponder, Linking, Modal, Platform, Pressable, Share, Text, TextInput, View } from "react-native";
-import { useChecklist, useEvent, useFriendLocations, useFriends, useMe, useMessages, useOrgLive, usePoll } from "@/hooks/data";
+import { useChecklist, useEvent, useFriendLocations, useFriends, useMe, useMessages, useOrgLive, usePoll, useTask } from "@/hooks/data";
+import { costBits, urgency } from "@/lib/eventFacts";
+import { publicEventFacts } from "@/lib/eventFactsApi";
 import { useLive, whereText } from "@/lib/live";
 import * as api from "@/lib/api";
 import { clock, when } from "@/lib/format";
@@ -144,25 +147,78 @@ function ChecklistCard({ id, myId, people }: { id: string; myId: string; people:
   );
 }
 
-/** An event someone shared into the chat. */
+/** An event someone shared into the chat: the answers one per line (when, where, cost, why answer now), so nobody
+ *  has to open it to decide. (Dec 20: was one line of title and time.) */
 function EventShare({ id }: { id: string }) {
   const c = useColors();
   const q = useEvent(id);
+  const facts = useQuery({ queryKey: ["publicEventFacts", id], queryFn: () => publicEventFacts(id), staleTime: 60_000 });
   const e = q.data;
   if (!e) return <View style={{ height: 60, borderRadius: rad.md, backgroundColor: c.soft }} />;
+  const line = (icon: IconName, text: string, strong?: boolean) => <Row gap={7}><Icon name={icon} size={13} color={strong ? c.roseInk : c.muted2} /><T size={13} weight={strong ? "bold" : "semi"} color={strong ? c.roseInk : c.ink} asis lines={1} style={{ flex: 1 }}>{text}</T></Row>;
+  const cost = costBits(facts.data), why = urgency(facts.data);
   return (
-    <Pressable onPress={() => router.push(`/event/${e.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: rad.md, backgroundColor: c.card, maxWidth: 300 }}>
-      <View style={{ width: 42, height: 46, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...polished(c) }}>
-        <T size={10.5} weight="black" color={c.roseInk}>{new Date(e.starts_at).toLocaleString("en", { month: "short" })}</T>
-        <T size={17} weight="display">{new Date(e.starts_at).getDate()}</T>
+    <Pressable onPress={() => router.push(`/event/${e.id}`)} style={{ padding: 11, gap: 8, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, maxWidth: 300 }}>
+      <Row gap={10}>
+        <View style={{ width: 42, height: 46, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...polished(c) }}>
+          <T size={10.5} weight="black" color={c.roseInk}>{new Date(e.starts_at).toLocaleString("en", { month: "short" })}</T>
+          <T size={17} weight="display">{new Date(e.starts_at).getDate()}</T>
+        </View>
+        <T size={15} weight="black" asis lines={2} style={{ flex: 1 }}>{e.title}</T>
+        <Icon name="chevron" size={14} color={c.muted} />
+      </Row>
+      <View style={{ gap: 5 }}>
+        {line("clock", when(e.starts_at))}
+        {e.location_name ? line("pin", e.location_name) : null}
+        {cost.length ? line("dollar", cost.join(" · ")) : null}
+        {why ? line("clock", why, true) : null}
       </View>
-      <View style={{ flex: 1 }}>
-        <T size={14.5} weight="black" asis lines={1}>{e.title}</T>
-        <T size={12} color={c.muted2} asis lines={1}>{when(e.starts_at)}{e.location_name ? " · " + e.location_name : ""}</T>
-      </View>
-      <Icon name="chevron" size={14} color={c.muted} />
     </Pressable>
   );
+}
+
+/** A task or a post from rally sent into the chat: a small card with what it is, not a bare link. */
+function TaskShare({ id }: { id: string }) {
+  const c = useColors();
+  const q = useTask(id);
+  const t = q.data as any;
+  if (!t) return null;
+  const line = (icon: IconName, text: string) => <Row gap={7}><Icon name={icon} size={13} color={c.muted2} /><T size={13} weight="semi" asis lines={1} style={{ flex: 1 }}>{text}</T></Row>;
+  const pay = (t.pay_cents ?? 0) > 0 ? `$${(t.pay_cents / 100).toFixed(t.pay_cents % 100 ? 2 : 0)}` : t.reward_text || null;
+  return (
+    <Pressable onPress={() => router.push(`/task/${id}`)} style={{ padding: 11, gap: 8, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, maxWidth: 300 }}>
+      <Row gap={10}>
+        <T size={15} weight="bold" asis lines={2} style={{ flex: 1 }}>{t.title}</T>
+        {pay ? <T size={16} weight="display" color={c.money} asis>{pay}</T> : null}
+      </Row>
+      <View style={{ gap: 5 }}>
+        {t.due_at ? line("cal", when(t.due_at)) : null}
+        {t.location_name || t.from_name ? line("pin", t.from_name && t.to_name ? `${t.from_name} → ${t.to_name}` : t.location_name) : null}
+        {t.est_minutes ? line("clock", `~${t.est_minutes} min`) : null}
+      </View>
+    </Pressable>
+  );
+}
+function PostShare({ id }: { id: string }) {
+  const c = useColors();
+  const q = useQuery({ queryKey: ["post", id], queryFn: async () => (await supabase.from("posts").select("id, title, body, author:profiles!posts_author_id_fkey(id, full_name, avatar_path), org:orgs(id, name, logo_path)").eq("id", id).maybeSingle()).data, staleTime: 60_000, retry: false });
+  const p = q.data as any;
+  if (!p) return null;
+  const name = p.org?.name ?? p.author?.full_name ?? "a post";
+  return (
+    <Pressable onPress={() => router.push(`/post/${id}`)} style={{ padding: 11, gap: 6, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, maxWidth: 300 }}>
+      <Row gap={8}><Avatar name={name} path={p.org?.logo_path ?? p.author?.avatar_path} size={22} square={!!p.org} /><T size={13} weight="bold" asis lines={1} style={{ flex: 1 }}>{name}</T><Icon name="chevron" size={13} color={c.muted} /></Row>
+      {p.title ? <T size={15} weight="bold" asis lines={2}>{p.title}</T> : null}
+      {p.body ? <T size={13.5} asis lines={3} color={c.muted2}>{p.body}</T> : null}
+    </Pressable>
+  );
+}
+/** A link to something on rally (an event, a task, a post) drawn as its card; anything else gets the web preview. */
+const RALLY_LINK = new RegExp(`https://(?:www\\.)?${(process.env.EXPO_PUBLIC_DOMAIN ?? "rallyu.app").replace(/\./g, "\\.")}/(?:[a-z0-9-]+/[a-z0-9-]+/)?(e|event|task|post)/([0-9a-f]{8}-[0-9a-f-]{27})`, "i");
+function SharedLink({ url }: { url: string }) {
+  const m = url.match(RALLY_LINK);
+  if (m) { const kind = m[1].toLowerCase(), id = m[2]; return kind === "task" ? <TaskShare id={id} /> : kind === "post" ? <PostShare id={id} /> : <EventShare id={id} />; }
+  return <LinkPreview url={url} />;
 }
 
 /** Chat in the regular Rally style: avatar + name + plain text rows, grouped by sender.
@@ -443,7 +499,7 @@ export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemo
               {first ? <Pressable accessibilityLabel={`About ${who.full_name}`} disabled={!who.id || who.id === myId} onPress={() => setPerson(who)}><Avatar name={who.full_name} path={who.avatar_path} id={who.id} size={38} /></Pressable> : <View style={{ width: 38 }} />}
               <View style={{ flex: 1, gap: 3 }}>
                 {first ? <Row gap={8} style={{ alignItems: "baseline" }}><T size={15} weight="bold" asis onPress={who.id && who.id !== myId ? () => setPerson(who) : undefined}>{who.full_name}</T>{ras?.has(who.id) ? <View style={{ paddingHorizontal: 6, height: 17, borderRadius: 6, backgroundColor: c.pink, justifyContent: "center", alignSelf: "center" }}><T size={10.5} weight="black" color={c.pinkInk} asis>RA</T></View> : null}{tags?.get(who.id) ? <View style={{ paddingHorizontal: 7, height: 18, borderRadius: 9, backgroundColor: c.blue, justifyContent: "center", alignSelf: "center" }}><T size={10.5} weight="black" color={c.blueInk} asis>{tags.get(who.id)}</T></View> : null}{roles?.get(who.id) ? <View style={{ paddingHorizontal: 8, height: 19, borderRadius: 10, backgroundColor: c.pink, justifyContent: "center", alignSelf: "center" }}><T size={11} weight="bold" color={c.pinkInk}>{roles.get(who.id)}</T></View> : null}<T size={11} color={c.faint}>{clock(new Date(m.created_at))}</T></Row> : null}
-                {m.body && /https:\/\/\S+/.test(m.body) ? <LinkPreview url={m.body.match(/https:\/\/\S+/)![0].replace(/[),.!?]+$/, "")} /> : null}
+                {m.body && /https:\/\/\S+/.test(m.body) ? <SharedLink url={m.body.match(/https:\/\/\S+/)![0].replace(/[),.!?]+$/, "")} /> : null}
                 {m.kind === "photo" && m.image_path ? <PhotoMsg path={m.image_path} caption={meta.proof ? "proof photo" : undefined} /> : null}
                 {m.kind === "share" && meta.type === "poll" && meta.poll_id ? <PollCard id={meta.poll_id} myId={myId} />
                   : m.kind === "share" && meta.type === "checklist" && (meta as any).checklist_id ? <ChecklistCard id={(meta as any).checklist_id} myId={myId} people={people} />

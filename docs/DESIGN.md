@@ -153,11 +153,25 @@ smaller. Don't repeat a number the card already shows big (the claim button says
 ## 13. Voices in the feed (Dec 20)
 - A flyer is loud, a person is quiet. Events and org announcements keep the big display type. Anything a person says
   (a task, their own post) uses body type at 17 bold, so it reads like them talking, not a headline.
-- A person's words with no picture sit flat on the page (`FLAT` in FeedCards: no box or shadow, a hairline under).
-  Cards are kept for things with a shape of their own: an event, a task with its map, photos, the daily drop.
+- Everything in the feed is a card, including a person's text-only post (flat text posts were tried for an hour on
+  Dec 20 and dropped: mixed boxed and unboxed looked inconsistent).
 - Cards stay inset (not edge to edge). Going full width was considered and left: the inset is part of what makes rally
   look like rally, and the flat text posts already give the feed the quick, plain scroll.
 - The daily drop card shows who answered as faces and a count, and the time left as a clock and a number. No sentences.
 - An unanswered daily drop asks to be tapped: a `wheatSoft` wash, the question centred, and the answers as big white
   pills right under it (stacked for this-or-that). Once answered it goes back to a plain card. One card at a time may
   dress up like this; everything else in the feed stays plain.
+
+## 14. Shadows, edges, and the hand-made bits (Dec 20, later)
+- **One rule for shadows:** nothing that sits in the page casts one. Cards, buttons, chips and sliders are a flat fill
+  and, when light, a hairline (`cardFill`, `polished`, `polishedInk` in frost.ts). Only things floating over the page
+  keep a shadow: the tab bar, the + button, sheets, the top banner, menus.
+- **Panels are solid cream** (`glassCard` no longer blurs or shows through).
+- **Hand-made touches, used sparingly:** two bits of tape hold the home panel onto the photo (instead of a neat grab
+  capsule); daily drop answers are sticky notes in four soft colours, a hair crooked (`DropNote`, `NoteWall`). When
+  something feels too polished, reach for one of these (tape, a note, a tilt), not more gloss.
+- **Edges fade:** a row or rail that scrolls off the screen uses `fadeEdge()` so it isn't sliced by the edge.
+- **Message rows** are 56 tall with a 40 face. Recent searches are up to five chips, not rows.
+- **The week's photo or drawing is its own card** under the daily drop, never inside it. A drawing week takes the slot
+  when one is open; otherwise photo of the week.
+- **Things from rally sent into a chat are cards** (event, task, post) with details one per line, never bare links.

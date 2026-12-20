@@ -599,7 +599,7 @@ export function taskBigness(task: Task, meId: string | null | undefined, here: {
 // the frosted card that sits on a task's map: you see the map softly through it
 // the card on a task's map: the same cream as every other post (a little see-through on the web, with a blur)
 
-export function TaskCard({ task, onMenu, bigOK = true }: { task: Task; onMenu?: () => void; /** the feed allows one big task per screenful */ bigOK?: boolean }) {
+export function TaskCard({ task, onMenu, onShare, bigOK = true }: { task: Task; onMenu?: () => void; /** the paper plane: straight to "send to friends" (it used to open the hold menu) */ onShare?: () => void; /** the feed allows one big task per screenful */ bigOK?: boolean }) {
   const c = useColors();
   const me = useMe();
   const mine = me.data?.id === task.poster_id;
@@ -669,7 +669,7 @@ export function TaskCard({ task, onMenu, bigOK = true }: { task: Task; onMenu?: 
         <View style={{ flex: 1 }} />
         {/* you can't ask yourself about your own task */}
         {mine ? null : <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityLabel="Ask about this task" onPress={async () => { try { router.push(`/chat/${await api.startDm(task.poster_id, task.id)}`); } catch { openTaskPreview(task); } }} style={({ pressed }) => ({ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", ...(pressed ? { backgroundColor: c.press } : polished(c)) })}><Icon name="ask" size={15} color={c.ink} /><T size={13} weight="bold">ask</T></Pressable>}
-        <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityLabel="Send to friends" onPress={onMenu ?? (() => router.push(`/task/${task.id}`))} style={({ pressed }) => ({ width: 40, height: 36, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...(pressed ? { backgroundColor: c.press } : polished(c)) })}><Icon name="send" size={16} color={c.ink} /></Pressable>
+        <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityLabel="Send to friends" onPress={onShare ?? onMenu ?? (() => router.push(`/task/${task.id}`))} style={({ pressed }) => ({ width: 40, height: 36, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...(pressed ? { backgroundColor: c.press } : polished(c)) })}><Icon name="send" size={16} color={c.ink} /></Pressable>
       </Row>
       </View>
       </View>
@@ -772,11 +772,9 @@ export function PostCard({ post, onMenu, here, talk, onShare }: { post: any; onM
       </View>
     </Card>
   );
-  // words only, from a person, in the feed (not on its own page): flat on the page instead of a card
-  const flat = !here && !img && !photos.length && !post.org && !isNewOrg && post.kind !== "recap";
   return (
     <CardHold.Provider value={onMenu}>
-    <Card style={img || photos.length > 1 ? [ART, { borderWidth: 0 }] : flat ? [ART, FLAT, { borderBottomColor: c.div }] : ART} onLongPress={onMenu} onPress={here && !(post.kind === "recap" && post.event_id) && !isNewOrg ? undefined : () => (trackItem(`post:${post.id}`, "open", "feed"), isNewOrg && post.org ? router.push(`/org/${post.org.id}`) : post.kind === "recap" && post.event_id ? router.push(`/recap/${post.event_id}`) : post.interest ? router.push(`/interest/${encodeURIComponent(post.interest)}` as never) : void (openComments({ type: "post", id: post.id, title: post.title ?? name, by: name, byPath: post.org?.logo_path ?? post.author?.avatar_path, body: post.body }) || router.push(`/post/${post.id}` as never)))}>
+    <Card style={img || photos.length > 1 ? [ART, { borderWidth: 0 }] : ART} onLongPress={onMenu} onPress={here && !(post.kind === "recap" && post.event_id) && !isNewOrg ? undefined : () => (trackItem(`post:${post.id}`, "open", "feed"), isNewOrg && post.org ? router.push(`/org/${post.org.id}`) : post.kind === "recap" && post.event_id ? router.push(`/recap/${post.event_id}`) : post.interest ? router.push(`/interest/${encodeURIComponent(post.interest)}` as never) : void (openComments({ type: "post", id: post.id, title: post.title ?? name, by: name, byPath: post.org?.logo_path ?? post.author?.avatar_path, body: post.body }) || router.push(`/post/${post.id}` as never)))}>
       {/* trending: a small tag on the photo's corner (or above the words when there's no photo); the counts are
           already on the buttons, so it just says so */}
       {hot && !img && photos.length <= 1 ? <TrendTag line="trending" /> : null}
@@ -864,10 +862,6 @@ export function UpdateCard({ update, onMenu }: { update: any; onMenu?: () => voi
 
 /** "still going?" check-in for something you saved that starts soon. */
 const ART = { borderRadius: rad.md, paddingVertical: 13, paddingHorizontal: 14 } as const;
-/** A person's words with no picture sit straight on the page, like a line in a conversation: no box, no shadow, a
- *  hairline under it. Cards are for things with a shape of their own (an event's flyer, a task with its map, photos).
- *  It keeps the feed quick to scroll and lets the flyers stand out. (Dec 20, docs/DESIGN.md §13) */
-const FLAT = { backgroundColor: "transparent", borderWidth: 0, borderBottomWidth: 1, borderRadius: 0, paddingHorizontal: 4, shadowOpacity: 0, boxShadow: "none" } as object;
 
 export function CheckInCard({ e, onAnswer, onMenu }: { e: EventRow; onAnswer: (going: boolean) => void; onMenu?: () => void }) {
   const c = useColors();
@@ -878,7 +872,7 @@ export function CheckInCard({ e, onAnswer, onMenu }: { e: EventRow; onAnswer: (g
   // slim, like the other cards in the today strip
   return (
     <CardHold.Provider value={onMenu}>
-    <Bounce scale={0.99} onPress={() => router.push(`/event/${e.id}`)} onLongPress={onMenu} style={{ paddingVertical: 11, paddingHorizontal: 10, borderRadius: rad.lg, borderWidth: 1, ...cardFill(c), justifyContent: "center" }}>
+    <Bounce scale={0.99} onPress={() => router.push(`/event/${e.id}`)} onLongPress={onMenu} style={{ paddingVertical: 11, paddingHorizontal: 10, borderRadius: rad.lg, ...cardFill(c), justifyContent: "center" }}>
       <Row gap={9}>
         <View style={{ width: 42, height: 42, borderRadius: rad.md, overflow: "hidden", ...clip, ...pol(c, c.soft)}}>
           {e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : <OrgBanner org={(e.org as any) ?? null} />}
@@ -922,7 +916,7 @@ export function TasteCard({ onDone }: { onDone: (picked: string[]) => void }) {
   const c = useColors();
   const [on, setOn] = useState<string[]>([]);
   return (
-    <Bounce scale={0.99} onPress={() => {}} style={{ padding: 14, gap: 10, borderRadius: rad.md, borderWidth: 1, ...cardFill(c) }}>
+    <Bounce scale={0.99} onPress={() => {}} style={{ padding: 14, gap: 10, borderRadius: rad.md, ...cardFill(c) }}>
       <View style={{ gap: 4 }}>
         <FromRally />
         <T size={15} weight="display">quick question</T>

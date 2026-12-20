@@ -136,7 +136,7 @@ export function SearchPanel({ open, onClose, placeholder, store, suggest, result
               </Animated.View>
               {/* a round x beside the field closes it */}
               <Animated.View style={{ opacity: rest }}>
-                <Pressable accessibilityLabel="Cancel" onPress={() => { remember(); onClose(); }} hitSlop={8} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", ...(pressed ? { backgroundColor: c.press } : polished(c)) })}><Icon name="close" size={13} color={c.ink} stroke={2.6} /></Pressable>
+                <Pressable accessibilityLabel="Cancel" onPress={onClose} hitSlop={8} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", ...(pressed ? { backgroundColor: c.press } : polished(c)) })}><Icon name="close" size={13} color={c.ink} stroke={2.6} /></Pressable>
               </Animated.View>
             </Row>
             <Animated.View style={{ flex: 1, opacity: rest, transform: [{ translateY: f ? up.interpolate({ inputRange: [0, 1], outputRange: [28, 0] }) : 0 }] }}>
@@ -156,13 +156,16 @@ export function SearchPanel({ open, onClose, placeholder, store, suggest, result
                   {recent.length ? (
                     <View>
                       {head("recent", <Pressable accessibilityLabel="Clear recent searches" onPress={() => keep([])} hitSlop={8}><T size={13} weight="bold" color={c.roseInk}>clear</T></Pressable>)}
-                      {recent.map((r) => (
-                        <Pressable key={r} accessibilityLabel={`Search ${r}`} onPress={() => setQ(r)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 44, paddingHorizontal: 10, borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent" })}>
-                          <Icon name="clock" size={16} color={c.muted2} />
-                          <T size={15} asis lines={1} style={{ flex: 1 }}>{r}</T>
-                          <Pressable accessibilityLabel={`Remove ${r}`} onPress={() => keep(recent.filter((x) => x !== r))} hitSlop={10}><Icon name="close" size={13} color={c.muted2} /></Pressable>
-                        </Pressable>
-                      ))}
+                      {/* a few small chips you can tap, not a tall list of rows (Dec 20): the last five, hold one to drop it */}
+                      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, paddingHorizontal: 8, paddingBottom: 6 }}>
+                        {recent.slice(0, 5).map((r) => (
+                          <Pressable key={r} accessibilityLabel={`Search ${r}`} accessibilityHint="Press and hold to remove" onPress={() => setQ(r)} onLongPress={() => keep(recent.filter((x) => x !== r))} delayLongPress={350}
+                            style={({ pressed }) => ({ height: 34, maxWidth: "100%", paddingHorizontal: 12, borderRadius: 17, flexDirection: "row", alignItems: "center", gap: 6, ...polished(c), opacity: pressed ? 0.75 : 1 })}>
+                            <Icon name="clock" size={13} color={c.muted2} />
+                            <T size={14} weight="semi" asis lines={1} style={{ flexShrink: 1 }}>{r}</T>
+                          </Pressable>
+                        ))}
+                      </View>
                     </View>
                   ) : null}
                   {suggest.filter((s) => s.items.length).map(section)}
