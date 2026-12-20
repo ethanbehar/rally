@@ -1,7 +1,7 @@
 import { LiftMenu } from "@/components/LiftMenu";
 import { Tag } from "@/components/Tag";
 import { signalsNow, trackItem } from "@/lib/signals";
-import { cardFill, polished, pol, softPane, softGloss } from "@/lib/frost";
+import { cardFill, polished, pol, softPane, softGloss, matte } from "@/lib/frost";
 import { HideSwap } from "@/components/HideSwap";
 import { LINES, POSES } from "@/lib/duck";
 import { tap } from "@/lib/haptics";
@@ -263,6 +263,8 @@ export default function Home() {
         </View>
       ) : null
     ) : null;
+    // waiting on your answer to a question (not the photo days): the card dresses up to be tapped
+    const ask = !answered && !photoDay && !voteDay;
     // who's answered, as faces and a count, instead of a sentence about them (Dec 20: the card had too many words)
     const dropFaces = who.length ? (
       <Row gap={6}>
@@ -273,13 +275,15 @@ export default function Home() {
     return (
       // a plain card like the rest of the feed, the duck small in the corner
       <View>
-        <View style={{ borderRadius: rad.lg, ...cardFill(c), borderWidth: 1, padding: 14, gap: 10 }}>
-          <Pressable onPress={() => router.push("/drop")} style={{ gap: 6, paddingRight: 54 }}>
+        {/* not answered yet: the card wears a warm wash and the question sits in the middle with its answers right
+            under it, so it asks to be tapped. once you've answered it goes back to a plain card. (Dec 20) */}
+        <View style={{ borderRadius: rad.lg, ...cardFill(c), borderWidth: 1, padding: 14, gap: 10, ...(ask ? { backgroundColor: c.wheatSoft, paddingVertical: 18 } : null) }}>
+          <Pressable onPress={() => router.push("/drop")} style={{ gap: 6, paddingRight: ask ? 0 : 54, alignItems: ask ? "center" : "flex-start" }}>
             <Row gap={8}>
               <Tag tone="now">{photoDay || voteDay ? "photo of the week" : "daily drop"}</Tag>
               <Row gap={4}><Icon name="clock" size={12} color={c.muted2} /><T size={12} weight="bold" color={c.muted2}>{photoDay ? "till fri" : voteDay ? "till sun" : `${hoursLeft}h`}</T></Row>
             </Row>
-            <T size={22} weight="display" asis style={{ lineHeight: 26 }}>{d.prompt}</T>
+            <T size={ask ? 24 : 22} weight="display" asis center={ask} style={{ lineHeight: ask ? 29 : 26, ...(ask ? { paddingHorizontal: 8, marginTop: 4 } : null) }}>{d.prompt}</T>
             {voteDay && d.theme ? <T size={13} color={c.muted2} asis>{d.theme}</T> : null}
           </Pressable>
           {voteDay ? votePicker : d.kind === "pick" && d.options ? (
@@ -304,14 +308,14 @@ export default function Home() {
             </Pressable>
           ) : (
             <>
-              {dropFaces}
+              {dropFaces ? <View style={{ alignItems: "center" }}>{dropFaces}</View> : null}
               {d.kind === "pick" ? null : d.kind === "scale" ? (
                 <Row gap={4}>{Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <Pressable key={n} accessibilityLabel={`${n} out of 10`} onPress={() => postDrop(String(n))} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: rad.sm, ...pol(c, pressed ? c.ink : c.soft), alignItems: "center", justifyContent: "center" })}>{({ pressed }) => <T size={14} weight="black" color={pressed ? c.bg : c.ink}>{n}</T>}</Pressable>)}</Row>
               ) : (
                 // type right here, in the same rounded box as on the drop page
-                <View style={{ flexDirection: "row", alignItems: "center", minHeight: 48, borderRadius: rad.md, ...pol(c, c.soft), paddingLeft: 14, paddingRight: 4 }}>
+                <View style={{ flexDirection: "row", alignItems: "center", minHeight: 50, borderRadius: 999, backgroundColor: c.card, ...matte, paddingLeft: 18, paddingRight: 5 }}>
                   <TextInput ref={dropInput} maxFontSizeMultiplier={1.3} value={dropText} onChangeText={setDropText} placeholder={d.kind === "song" ? "paste a song link" : "your answer"} placeholderTextColor={c.ph} maxLength={200} onSubmitEditing={() => dropText.trim() && postDrop(dropText.trim())} style={{ flex: 1, minWidth: 0, fontSize: 16, color: c.ink, fontFamily: fonts.body, outlineStyle: "none" } as object} />
-                  <Pressable accessibilityLabel="Post your answer" disabled={!dropText.trim()} onPress={() => postDrop(dropText.trim())} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...pol(c, dropText.trim() ? c.ink : c.soft), opacity: pressed ? 0.8 : 1 })}>
+                  <Pressable accessibilityLabel="Post your answer" disabled={!dropText.trim()} onPress={() => postDrop(dropText.trim())} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", ...pol(c, dropText.trim() ? c.ink : c.soft), opacity: pressed ? 0.8 : 1 })}>
                     <Icon name="arrow" size={16} color={dropText.trim() ? c.bg : c.muted2} />
                   </Pressable>
                 </View>

@@ -158,3 +158,6 @@ smaller. Don't repeat a number the card already shows big (the claim button says
 - Cards stay inset (not edge to edge). Going full width was considered and left: the inset is part of what makes rally
   look like rally, and the flat text posts already give the feed the quick, plain scroll.
 - The daily drop card shows who answered as faces and a count, and the time left as a clock and a number. No sentences.
+- An unanswered daily drop asks to be tapped: a `wheatSoft` wash, the question centred, and the answers as big white
+  pills right under it (stacked for this-or-that). Once answered it goes back to a plain card. One card at a time may
+  dress up like this; everything else in the feed stays plain.

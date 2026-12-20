@@ -1,3 +1,4 @@
+import { matte } from "@/lib/frost";
 // "This or that" days of the daily drop, as a real tally: two sides, tap one. Once you've picked, each side shows the
 // whole campus's picks as tally marks (bundles of five) with the count, and your friends' faces on the side they
 // picked. Everyone else stays anonymous.
@@ -39,15 +40,19 @@ export function PickTally({ options, tally, mine, friends, onPick, onOpen, compa
   const top = Math.max(0, ...two), total = two.reduce((a, b) => a + b, 0);
   const scale = top > MAX_MARKS ? MAX_MARKS / top : 1;
   return (
-    <View style={{ flexDirection: "row", gap: 8 }}>
+    // before you pick: two big white pills, one under the other, nothing else to look at, so the only thing to do is
+    // tap one (Dec 20). after: the two sides side by side with the tally
+    <View style={{ flexDirection: picked ? "row" : "column", gap: 8 }}>
       {options.slice(0, 2).map((o, i) => {
         const n = tally?.[o] ?? 0, me = mine === o, side = sideColors(c, i);
         const who = picked ? friends.filter((f) => f.body === o && f.user) : [];
         return (
           <Pressable key={o} disabled={picked && !onOpen} accessibilityRole="button" accessibilityLabel={picked ? `${o}, ${n.toLocaleString()} picks${me ? ", yours" : ""}` : `Pick ${o}`} onPress={() => (picked ? onOpen?.() : onPick(o))}
-            style={({ pressed }) => ({ flex: 1, minHeight: picked ? (compact ? 96 : 120) : 64, padding: 12, gap: 10, borderRadius: rad.md, backgroundColor: picked ? side.bg : c.card,
-              borderWidth: me ? 2 : 1, borderColor: me ? side.ink : c.edge, justifyContent: picked ? "flex-start" : "center", transform: [{ scale: pressed ? 0.96 : 1 }] })}>
-            <T size={picked ? 15 : 17} weight="black" asis center={!picked} lines={2}>{o}</T>
+            style={({ pressed }) => (picked
+              ? { flex: 1, minHeight: compact ? 96 : 120, padding: 12, gap: 10, borderRadius: rad.md, backgroundColor: side.bg, borderWidth: me ? 2 : 1, borderColor: me ? side.ink : c.edge, justifyContent: "flex-start" as const }
+              : { minHeight: 50, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 999, backgroundColor: pressed ? c.ink : c.card, ...matte, alignItems: "center" as const, justifyContent: "center" as const, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+            {({ pressed }) => (<>
+            <T size={picked ? 15 : 16} weight="bold" color={!picked && pressed ? c.bg : c.ink} asis center={!picked} lines={2}>{o}</T>
             {picked ? (
               <>
                 <Marks n={Math.max(n ? 1 : 0, Math.round(n * scale))} color={side.ink} />
@@ -60,6 +65,7 @@ export function PickTally({ options, tally, mine, friends, onPick, onOpen, compa
                 </View>
               </>
             ) : null}
+            </>)}
           </Pressable>
         );
       })}
