@@ -66,6 +66,12 @@ export const useThreads = () => useQuery({ queryKey: ["threads"], queryFn: api.t
 export const useThread = (id: string) => { const qc = useQueryClient(); return useQuery({ queryKey: ["thread", id], queryFn: () => api.thread(id), ...seed(() => (qc.getQueryData<api.ThreadRow[]>(["threads"]) ?? []).find((t) => t.id === id)) }); };
 export const useTask = (id: string) => { const qc = useQueryClient(); return useQuery({ queryKey: ["task", id], queryFn: () => api.task(id), ...seed(() => (inFeed(qc).find((i) => i.type === "task" && i.task.id === id) as Extract<api.FeedItem, { type: "task" }> | undefined)?.task) }); };
 export const useActiveTasks = () => useQuery({ queryKey: ["activeTasks"], queryFn: api.myActiveTasks });
+/** You're in the middle of a task you claimed: you can't take another until it's done (the server says the same). */
+export function useBusyOnTask() {
+  const me = useMe(), tasks = useActiveTasks();
+  return !!me.data && (tasks.data ?? []).some((t) => t.claimer_id === me.data!.id && (t.status === "claimed" || t.status === "proof"));
+}
+export const BUSY_LINE = "finish the task you're on first";
 export const usePins = () => useQuery({ queryKey: ["pins"], queryFn: api.pins, refetchInterval: 60_000 });
 export const useBalance = () => useQuery({ queryKey: ["balance"], queryFn: api.balance });
 export const useLedger = () => useQuery({ queryKey: ["ledger"], queryFn: api.ledger });

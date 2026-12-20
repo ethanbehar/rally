@@ -7,7 +7,7 @@ import { Pressable, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { MapWindow } from "@/components/MiniMap";
 import { Avatar, Row, Sheet, T, useToast } from "@/components/ui";
-import { useMe } from "@/hooks/data";
+import { BUSY_LINE, useBusyOnTask, useMe } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { firstName, when } from "@/lib/format";
 import { placed } from "@/lib/places";
@@ -22,6 +22,7 @@ export function TaskPreviewHost() {
   const c = useColors();
   const toast = useToast();
   const me = useMe();
+  const busyOnTask = useBusyOnTask();
   const [t, setT] = useState<any | null>(null);
   const [asking, setAsking] = useState(false);
   useEffect(() => { opener = setT; return () => { opener = null; }; }, []);
@@ -72,7 +73,7 @@ export function TaskPreviewHost() {
         <Pressable onPress={() => { close(); router.push(`/task/${t.id}`); }} style={{ height: 44, borderRadius: rad.md, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><T size={15} weight="bold">yours · open it</T></Pressable>
       ) : (
         <Row gap={8}>
-          <Pressable accessibilityRole="button" onPress={() => { close(); router.push(`/task/${t.id}?claim=1`); }} style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: rad.md, ...pol(c, pressed ? fx.inkDeep : c.ink), flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center" })}>
+          <Pressable accessibilityRole="button" accessibilityState={{ disabled: busyOnTask }} onPress={() => { if (busyOnTask) { toast(BUSY_LINE); return; } close(); router.push(`/task/${t.id}?claim=1`); }} style={({ pressed }) => ({ opacity: busyOnTask ? 0.4 : 1, flex: 1, height: 44, borderRadius: rad.md, ...pol(c, pressed ? fx.inkDeep : c.ink), flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center" })}>
             <Icon name="hand" size={15} color={c.bg} stroke={2.4} /><T size={15.5} weight="bold" color={c.bg}>claim</T>
           </Pressable>
           <Pressable accessibilityLabel={`Ask ${firstName(name)} a question`} disabled={asking} onPress={ask} style={({ pressed }) => ({ height: 50, paddingHorizontal: 16, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 7, ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) })}>

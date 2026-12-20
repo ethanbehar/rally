@@ -1,6 +1,7 @@
 // Press and hold on a post, the way it works on an iPhone (Dec 12): the post lifts out of the feed and sits in the
 // middle of the screen, the page behind it dims and blurs, and what you can do is a rounded list right under it. Tap
 // the post to open it, tap outside (or "close") to put it back. The three dots on a card open the same thing.
+import { holdState } from "@/lib/holdState";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Animated, Modal, PanResponder, Platform, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
@@ -60,7 +61,8 @@ export function LiftMenu({ open, onClose, preview, onOpen, items, more, top }: {
     else Animated.timing(a, { toValue: 0, duration: 160, useNativeDriver: false }).start(() => setShown(false));
   }, [open, a]);
   // it comes up once it has been measured and placed (see `top_` below)
-  useEffect(() => { if (open && box) Animated.spring(a, { toValue: 1, useNativeDriver: false, speed: 18, bounciness: 3 }).start(); }, [open, box, a]);
+  useEffect(() => { if (open && box) Animated.spring(a, { toValue: 1, useNativeDriver: false, speed: 14, bounciness: 9 }).start(); }, [open, box, a]);
+  useEffect(() => () => { holdState.open = false; }, []);
   // while it's up the page behind can't scroll: the finger that's still down from the hold used to drag the feed, and
   // closing used to jump it (the browser moved focus back to the card and scrolled to it)
   useEffect(() => {
@@ -69,6 +71,7 @@ export function LiftMenu({ open, onClose, preview, onOpen, items, more, top }: {
     document.addEventListener("touchmove", stop, { passive: false });
     return () => document.removeEventListener("touchmove", stop);
   }, [shown]);
+  holdState.open = shown;
   if (!shown) return null;
   const groups = [items, more ?? []].filter((g) => g.length);
   // the post gets what's left after the menu, and shrinks to fit if it's tall
@@ -99,7 +102,7 @@ export function LiftMenu({ open, onClose, preview, onOpen, items, more, top }: {
         <Animated.View {...pan.panHandlers} onLayout={(e) => { const h = e.nativeEvent.layout.height; if (!box || Math.abs(box.h - h) > 2) setBox({ h, ph: box?.ph ?? Math.min(h, room) }); }} style={{ gap: 12, marginTop: top_, opacity: box ? 1 : 0, transform: [
           { translateX: drag.x },
           { translateY: Animated.add(drag.y, a.interpolate({ inputRange: [0, 1], outputRange: [fromDy * 0.5, 0] })) },
-          { scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }] }}>
+          { scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.86, 1] }) }] }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Open it" onPress={() => { onClose(); if (onOpen) setTimeout(onOpen, 160); }}>
           <Animated.View pointerEvents="none" onLayout={(e) => { const ph = e.nativeEvent.layout.height; setBox((b) => (b && Math.abs(b.ph - ph) < 2 ? b : { h: b?.h ?? 0, ph })); }} style={{ maxHeight: room, overflow: "hidden", borderRadius: rad.md, opacity: a,
             shadowColor: "#1e140f", shadowOpacity: 0.28, shadowRadius: 22, shadowOffset: { width: 0, height: 10 } }}>

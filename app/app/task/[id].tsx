@@ -5,7 +5,7 @@ import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { trackItem } from "@/lib/signals";
 import { useState, useEffect } from "react";
-import { Alert, Linking, Platform, Pressable, View } from "react-native";
+import { Alert, Animated, Linking, Platform, Pressable, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ChatView } from "@/components/ChatView";
@@ -13,7 +13,8 @@ import { Icon } from "@/components/Icon";
 import { ReportSheet } from "@/components/ReportSheet";
 import { StepBar } from "@/components/StepBar";
 import { ActionList, Avatar, Button, Card, IconButton, Loading, Row, Screen, Sheet, T, useToast, useCanModerate } from "@/components/ui";
-import { useLiveTask, useMe } from "@/hooks/data";
+import { BUSY_LINE, useBusyOnTask, useLiveTask, useMe } from "@/hooks/data";
+import { useSideSwipe } from "@/components/gestures";
 import * as api from "@/lib/api";
 import { firstName, when } from "@/lib/format";
 import { registerForPush } from "@/lib/push";
@@ -26,11 +27,13 @@ export default function TaskScreen() {
   const canMod = useCanModerate();   // a mod removes (marked) instead of reporting to themselves
   const c = useColors();
   const toast = useToast();
-  const { id, claim } = useLocalSearchParams<{ id: string; claim?: string }>();
+  const { id } = useLocalSearchParams<{ id: string; claim?: string }>();
   useEffect(() => { trackItem(`task:${id}`); }, [id]);   // what you open shapes your order and what trends
   const q = useLiveTask(id);
   const me = useMe();
-  const [claimOpen, setClaimOpen] = useState(claim === "1");
+  const busyOnTask = useBusyOnTask();
+  // swipe right to go back, the same as any chat
+  const side = useSideSwipe(null, () => (router.canGoBack() ? router.back() : router.replace("/social")), false, undefined, true);
   const [busy, setBusy] = useState(false);
   const [proof, setProof] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
@@ -52,9 +55,16 @@ export default function TaskScreen() {
     try { await fn(); if (ok) toast(ok); q.refetch(); } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
 
+  // walking directions to the task's pin (or a search for its place name) in Apple or Google Maps
+  const directions = () => {
+    const lat = (t).lat, lng = (t).lng, q = encodeURIComponent(t.location_name ?? t.to_name ?? t.from_name ?? "");
+    const apple = Platform.OS === "ios" || (Platform.OS === "web" && typeof navigator !== "undefined" && /iPhone|iPad|Macintosh/.test(navigator.userAgent));
+    const url = apple ? (lat && lng ? `https://maps.apple.com/?daddr=${lat},${lng}&dirflg=w` : `https://maps.apple.com/?q=${q}`) : (lat && lng ? `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=walking` : `https://www.google.com/maps/search/?api=1&query=${q}`);
+    Linking.openURL(url).catch(() => {});
+  };
+  const hasPlace = !!(((t).lat && (t).lng) || t.location_name || t.to_name || t.from_name);
   // ---------- before claiming: details + claim sheet ----------
   if (t.status === "open" && !poster) {
-    const steps = t.kind === "pickup" ? ["claim", "pick up", "drop off", "get paid"] : ["claim", "start", "finish", "get paid"];
     return (
       <Screen title="">
         <Row style={{ alignItems: "flex-start" }}>
@@ -80,32 +90,15 @@ export default function TaskScreen() {
         {(poster || doer) && (spot.data || ((t).lat && (t).lng) || t.location_name) ? (
           <Card style={{ gap: 8 }}>
             {spot.data ? <Row gap={8}><Icon name="send" size={15} color={c.muted2} /><View style={{ flex: 1 }}><T size={12} weight="bold" color={c.muted2}>{poster ? "exact spot · only you and whoever takes it see this" : "exact spot"}</T><T size={15} weight="bold" asis>{spot.data}</T></View></Row> : null}
-            {doer || (poster && t.claimer_id) ? <Button small kind="soft" icon="pin" label="open in maps" onPress={() => {
-              const lat = (t).lat, lng = (t).lng, q = encodeURIComponent(t.location_name ?? "");
-              const apple = Platform.OS === "ios" || (Platform.OS === "web" && typeof navigator !== "undefined" && /iPhone|iPad|Macintosh/.test(navigator.userAgent));
-              const url = apple ? (lat && lng ? `https://maps.apple.com/?daddr=${lat},${lng}&dirflg=w` : `https://maps.apple.com/?q=${q}`) : (lat && lng ? `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=walking` : `https://www.google.com/maps/search/?api=1&query=${q}`);
-              Linking.openURL(url).catch(() => {});
-            }} /> : null}
+            {doer || (poster && t.claimer_id) ? <Button small kind="soft" icon="pin" label="open in maps" onPress={directions} /> : null}
           </Card>
         ) : null}
         {t.details ? <Rich text={t.details} /> : null}
-        <T size={12} weight="black" color={c.muted2}>how it goes</T>
-        <Row gap={0} style={{ alignItems: "flex-start" }}>
-          {steps.map((s, i) => (
-            <View key={s} style={{ flex: 1, alignItems: "center", gap: 6 }}>
-              <View style={{ width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: i === 0 ? c.ink : i === steps.length - 1 ? c.money : c.card, borderWidth: i === 0 || i === steps.length - 1 ? 0 : 1.5, borderColor: c.line }}>
-                <T size={11} weight="black" color={i === 0 || i === steps.length - 1 ? c.bg : c.ink}>{i + 1}</T>
-              </View>
-              <T size={11.5} weight="bold">{s}</T>
-            </View>
-          ))}
-        </Row>
         <T size={12} color={c.muted2}>you and {firstName(t.poster?.full_name)} get a chat for this. the money lands in your balance when they confirm.</T>
-        <Button label={`claim for ${pay}`} loading={busy} onPress={() => setClaimOpen(true)} />
-        <Sheet open={claimOpen} onClose={() => setClaimOpen(false)} title={`claim for ${pay}?`} sub="while you're on it, other tasks are paused for you">
-          <Button label={`claim for ${pay}`} loading={busy} onPress={() => run(async () => { await api.claimTask(t.id); setClaimOpen(false); registerForPush().catch(() => {}); })} />
-          <Button kind="outline" label="not now" onPress={() => setClaimOpen(false)} />
-        </Sheet>
+        {/* one tap claims it. (it used to open a second sheet asking again, and coming from a card's claim button
+            you got the page and the sheet at once, Dec 20) */}
+        <View style={{ opacity: busyOnTask ? 0.4 : 1 }}><Button label={`claim for ${pay}`} loading={busy} onPress={() => (busyOnTask ? toast(BUSY_LINE) : run(async () => { await api.claimTask(t.id); registerForPush().catch(() => {}); }))} /></View>
+        <T size={12} color={c.muted2} center>{busyOnTask ? BUSY_LINE : "while you're on it, other tasks are paused for you"}</T>
       </Screen>
     );
   }
@@ -157,7 +150,15 @@ export default function TaskScreen() {
     <View style={{ marginHorizontal: 12, padding: 13, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 11, shadowColor: fx.ink, shadowOpacity: 0.07, shadowRadius: 9, shadowOffset: { width: 0, height: 6 } }}>
       <Row><T size={15} weight="black" asis lines={1} style={{ flex: 1 }}>{t.title}</T><T size={20} weight="display" color={c.money}>{pay}</T></Row>
       <StepBar segs={segments(t.kind, t.status, t.step)} />
-      <Row gap={7}><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.status === "completed" ? c.money : c.rose }} /><T size={13} weight="black" asis color={needs ? c.roseInk : c.ink}>{v.status}</T></Row>
+      <Row gap={7}><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.status === "completed" ? c.money : c.rose }} /><T size={13} weight="black" asis color={needs ? c.roseInk : c.ink} style={{ flex: 1 }}>{v.status}</T>
+        {/* while you're doing it: where to go, one tap away */}
+        {doer && hasPlace && (t.status === "claimed" || t.status === "proof") ? (
+          <Pressable accessibilityRole="link" accessibilityLabel="Directions" onPress={directions} hitSlop={8} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 4, height: 30, paddingHorizontal: 10, borderRadius: 15, backgroundColor: pressed ? c.press : c.soft })}>
+            <Icon name="pin" size={13} color={c.ink} /><T size={12.5} weight="bold">directions</T>
+          </Pressable>
+        ) : null}
+      </Row>
+      {doer && spot.data && (t.status === "claimed" || t.status === "proof") ? <T size={12.5} color={c.muted2} asis>exact spot · <T size={12.5} weight="bold" asis>{spot.data}</T></T> : null}
     </View>
   );
   const bottom = (
@@ -189,6 +190,7 @@ export default function TaskScreen() {
   );
 
   return (
+    <Animated.View {...side.handlers} style={{ flex: 1, backgroundColor: c.bg, transform: [{ translateX: side.x }] }}>
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={["top"]}>
       <Row style={{ paddingHorizontal: 6, paddingVertical: 8 }}>
         <IconButton name="back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/social"))} />
@@ -208,6 +210,7 @@ export default function TaskScreen() {
       </Sheet>
       <ReportSheet target={rep ? { type: "task", id: t.id } : null} onClose={() => setRep(false)} />
     </SafeAreaView>
+    </Animated.View>
   );
 }
 

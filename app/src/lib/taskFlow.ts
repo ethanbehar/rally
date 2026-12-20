@@ -14,6 +14,8 @@ const HINTS: Record<string, string> = {
   started: "let them know you're starting",
   finished: "finish up",
 };
+// where the doer stands right now, said plainly (the pill and the task's card show this, never "next ·")
+const NOW: Record<string, string> = { claimed: "yours · head over", "picked up": "you have it", "on the way": "on your way", started: "in progress" };
 const BUTTONS: Record<string, string> = {
   "picked up": "i picked it up",
   "on the way": "i'm on my way",
@@ -41,9 +43,9 @@ export function segments(kind: TaskKind, status: TaskStatus, step: number): Seg[
 export function doerView(kind: TaskKind, status: TaskStatus, step: number, posterFirst: string, pay: string) {
   const next = STEPS[kind][step + 1];
   if (status === "claimed") {
-    return { status: "next · " + (HINTS[next] ?? next).replace(/^grab it from the pickup spot$/, "pick it up"), hint: HINTS[next] ?? "", button: BUTTONS[next] ?? "next" };
+    return { status: NOW[STEPS[kind][step]] ?? STEPS[kind][step], hint: HINTS[next] ?? "", button: BUTTONS[next] ?? "next" };
   }
-  if (status === "proof") return { status: "next · add a photo to finish", hint: `only ${posterFirst} sees the photo`, button: "submit for review" };
+  if (status === "proof") return { status: "add a photo to finish", hint: `only ${posterFirst} sees the photo`, button: "submit for review" };
   if (status === "review") return { status: `waiting for ${posterFirst} to confirm`, hint: `auto-confirms in 2 hrs if ${posterFirst} doesn't answer`, button: null };
   if (status === "completed") return { status: `paid · +${pay}`, hint: "", button: null };
   if (status === "disputed") return { status: "a mod is looking at this", hint: "money stays held until it's sorted", button: null };

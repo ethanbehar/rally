@@ -22,7 +22,7 @@ import { ago, proofLine, when } from "@/lib/format";
 import { friendlyError, publicUrl } from "@/lib/supabase";
 import { useColors, rad, fx } from "@/lib/theme";
 import { Icon } from "./Icon";
-import { useFriendLocations, useFriends, useMe, useMyDateRsvps, useMyOrgs, useSuggestions, useWarmProfiles } from "@/hooks/data";
+import { BUSY_LINE, useBusyOnTask, useFriendLocations, useFriends, useMe, useMyDateRsvps, useMyOrgs, useSuggestions, useWarmProfiles } from "@/hooks/data";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Appear, Avatar, Bounce, Card, Faces, Name, Row, Sheet, T, useToast, VerifiedBadge } from "./ui";
 import { Upvote } from "./Engage";
@@ -602,6 +602,7 @@ export function taskBigness(task: Task, meId: string | null | undefined, here: {
 export function TaskCard({ task, onMenu, onShare, bigOK = true }: { task: Task; onMenu?: () => void; /** the paper plane: straight to "send to friends" (it used to open the hold menu) */ onShare?: () => void; /** the feed allows one big task per screenful */ bigOK?: boolean }) {
   const c = useColors();
   const me = useMe();
+  const busyOnTask = useBusyOnTask(), busyToast = useToast();
   const mine = me.data?.id === task.poster_id;
   const name = task.poster?.full_name ?? "someone";
   // friends sharing their spot within about a five minute walk of the task
@@ -661,7 +662,7 @@ export function TaskCard({ task, onMenu, onShare, bigOK = true }: { task: Task; 
         {mine ? (
           <View style={{ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: c.sage, flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="clock" size={14} color={c.sageInk} /><T size={13} weight="semi" color={c.sageInk}>yours · waiting for someone</T></View>
         ) : (
-          <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityRole="button" onPress={() => router.push(`/task/${task.id}?claim=1`)} style={({ pressed }) => ({ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, ...pol(c, c.ink), flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] })}>
+          <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityRole="button" accessibilityState={{ disabled: busyOnTask }} onPress={() => (busyOnTask ? busyToast(BUSY_LINE) : router.push(`/task/${task.id}?claim=1`))} style={({ pressed }) => ({ opacity: busyOnTask ? 0.4 : 1, height: 36, paddingHorizontal: 12, borderRadius: rad.sm, ...pol(c, c.ink), flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] })}>
             {/* an icon like every other button; the pay is already big at the top of the card, so it isn't repeated here */}
             <Icon name="hand" size={13} color={c.bg} stroke={2.4} /><T size={13} weight="black" color={c.bg}>claim</T>
           </Pressable>

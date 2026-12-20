@@ -87,7 +87,9 @@ export const I = {
   thumb: "M7 11v9H4v-9zM7 11l4-8a2.2 2.2 0 0 1 2.2 2.6L12.6 9H19a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.8 20H7",
   // a raised hand, "i'll take it": the claim button on any task (the handshake is the favour kind)
   // one outline, no separate fingers, so it carries the same weight as send and chat beside it (Dec 20)
-  hand: "M8 13.5V7.5a4 4 0 0 1 8 0v4.2l1.6-1.5a1.7 1.7 0 0 1 2.4 2.4l-3.6 4.6A6 6 0 0 1 11.7 20.5 5.2 5.2 0 0 1 6.5 15.3a2.6 2.6 0 0 1 1.5-1.8z",
+  // (it was a hand: first with every finger, too busy; then a mitten, which looked wrong. a tick in a ring says
+  // "i'll take it" with the same weight as send and chat, Dec 20)
+  hand: "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM8.3 12.2l2.6 2.6 4.9-5.3",
   smile: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.2 14.2a4.6 4.6 0 0 0 7.6 0M9 9.5h.01M15 9.5h.01",
   reply: "M9 7L4 12l5 5M4 12h10a6 6 0 0 1 6 6v1",
   trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",

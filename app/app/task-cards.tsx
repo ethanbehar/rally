@@ -8,7 +8,8 @@ import { Animated, Easing, Pressable, ScrollView, View, useWindowDimensions } fr
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "@/components/Icon";
 import { Avatar, Empty, Row, T } from "@/components/ui";
-import { useFeed, useMe } from "@/hooks/data";
+import { BUSY_LINE, useBusyOnTask, useFeed, useMe } from "@/hooks/data";
+import { useToast } from "@/components/ui";
 import * as api from "@/lib/api";
 import { polished, polishedInk, softGloss } from "@/lib/frost";
 import { tap } from "@/lib/haptics";
@@ -81,6 +82,7 @@ export default function TaskCards() {
   const { width: W, height: H } = useWindowDimensions();
   const feed = useFeed();
   const me = useMe();
+  const busyOnTask = useBusyOnTask(), busyToast = useToast();
   const tasks = ((feed.data ?? []) as any[]).filter((i) => i.type === "task" && i.task.status === "open" && i.task.poster_id !== me.data?.id).map((i) => i.task);
   const [at, setAt] = useState(0);
   const cardH = Math.min(620, H - insets.top - insets.bottom - 170);
@@ -103,7 +105,7 @@ export default function TaskCards() {
             <Pressable accessibilityRole="button" onPress={() => cur && router.push(`/task/${cur.id}?ask=1` as never)} style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
               <Icon name="chat" size={16} color={c.ink} /><T size={15} weight="bold">ask</T>
             </Pressable>
-            <Pressable accessibilityRole="button" onPress={() => cur && router.push(`/task/${cur.id}` as never)} style={({ pressed }) => ({ flex: 2, height: 44, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, ...polishedInk(c), opacity: pressed ? 0.8 : 1 })}>
+            <Pressable accessibilityRole="button" accessibilityState={{ disabled: busyOnTask }} onPress={() => (busyOnTask ? busyToast(BUSY_LINE) : cur && router.push(`/task/${cur.id}` as never))} style={({ pressed }) => ({ flex: 2, height: 44, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, ...polishedInk(c), opacity: busyOnTask ? 0.4 : pressed ? 0.8 : 1 })}>
               <Icon name="hand" size={16} color={c.bg} /><T size={15} weight="bold" color={c.bg}>claim it</T>
             </Pressable>
           </Row>
