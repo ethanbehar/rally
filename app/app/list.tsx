@@ -68,7 +68,7 @@ function List() {
     const crossed = !!it.done_at;
     return (
       // Sprints' look: quiet white cards with a hairline and soft shadow, a square gold check; your own ideas in its pale yellow
-      <View key={it.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 58, padding: 8, paddingLeft: 12, borderRadius: 8,
+      <View key={it.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 58, padding: 8, paddingLeft: 12, borderRadius: rad.sm,
         backgroundColor: own ? "#EEE3C6" : c.card, borderWidth: own ? 0 : 1, borderColor: c.div, shadowColor: "#0f0f0f", shadowOpacity: own ? 0 : 0.06, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, opacity: crossed ? 0.6 : 1 }}>
         <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: crossed }} accessibilityLabel={crossed ? `Put ${it.label} back on your list` : `Cross off ${it.label}`} hitSlop={10} onPress={() => cross(it)}>
           <Check on={crossed} size={20} />

@@ -9,7 +9,7 @@ import { signedUrl } from "@/lib/supabase";
 import * as api from "@/lib/api";
 import { ago } from "@/lib/format";
 import { friendlyError } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
+import { useColors, rad } from "@/lib/theme";
 import { Button, Card, Empty, Field, Loading, Row, T, useToast } from "./ui";
 
 const LABEL: Record<string, string> = { place: "a place", deal: "a deal", deal_ended: "deal didn't work", idea: "for campus", app: "feature idea", bug: "bug", other: "other" };
@@ -30,7 +30,7 @@ export function SuggestionsPanel() {
           {s.photo_path ? <Shot path={s.photo_path} /> : null}
           {s.context ? (
             // filled in by the app, not typed: where they were and what led there, and errors it hit just before
-            <View style={{ gap: 2, padding: 8, borderRadius: 8, backgroundColor: c.soft }}>
+            <View style={{ gap: 2, padding: 8, borderRadius: rad.sm, backgroundColor: c.soft }}>
               <T size={12} color={c.muted2} asis>on {s.context.screen || "?"}{s.context.trail?.length ? ` · before: ${s.context.trail.filter(Boolean).join(" → ")}` : ""}</T>
               <T size={12} color={c.muted2} asis lines={2}>v{s.context.version} · {s.context.device}</T>
               {(s.context.errors ?? []).map((e, i) => <T key={i} size={12} color={c.roseInk} asis lines={2}>error: {e}</T>)}
@@ -53,7 +53,7 @@ function Shot({ path }: { path: string }) {
   if (!u.data) return <T size={12} color={c.muted2}>screenshot attached{u.isLoading ? "" : " · admins can open it"}</T>;
   return (
     <Pressable accessibilityRole="link" accessibilityLabel="Open the screenshot" onPress={() => Linking.openURL(u.data!)}>
-      <Image source={{ uri: u.data }} style={{ width: 120, height: 200, borderRadius: 8, ...pol(c, c.soft)}} contentFit="cover" />
+      <Image source={{ uri: u.data }} style={{ width: 120, height: 200, borderRadius: rad.sm, ...pol(c, c.soft)}} contentFit="cover" />
     </Pressable>
   );
 }

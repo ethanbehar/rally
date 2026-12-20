@@ -48,7 +48,7 @@ export default function PublicEvent() {
   // what the group chat asks next: how much, what's free, how many spots, by when (see src/lib/eventFacts.ts)
   const facts = useQuery({ queryKey: ["publicEventFacts", id], queryFn: () => publicEventFacts(String(id)), enabled: !!id, staleTime: 60_000 });
   const who = useQuery({ queryKey: ["sharer", ref], queryFn: async () => (await supabase.rpc("sharer", { code: ref })).data as { first: string } | null, enabled: !!ref });
-  const e = q.data as any;
+  const e = q.data;
   // a plain page while it loads, not the app's loading screen: this is the website
   if (q.isLoading) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
   if (!e) return (
@@ -109,7 +109,7 @@ export default function PublicEvent() {
           </View>
 
           {/* the facts, the way a ticket has them */}
-          <View style={{ marginTop: -18, marginHorizontal: 14, borderRadius: 22, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, flexDirection: "row", alignItems: "stretch", shadowColor: fx.shadow, shadowOpacity: 0.1, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } }}>
+          <View style={{ marginTop: -18, marginHorizontal: 14, borderRadius: rad.xl, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, flexDirection: "row", alignItems: "stretch", shadowColor: fx.shadow, shadowOpacity: 0.1, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } }}>
             <View style={{ width: 78, alignItems: "center", justifyContent: "center", paddingVertical: 14, borderRightWidth: 1.5, borderRightColor: c.line, borderStyle: "dashed" }}>
               <T size={12.5} weight="black" color={c.roseInk}>{MON[start.getMonth()]}</T>
               <T size={32} weight="display" style={{ lineHeight: 34 }}>{start.getDate()}</T>

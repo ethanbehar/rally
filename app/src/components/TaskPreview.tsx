@@ -63,7 +63,7 @@ export function TaskPreviewHost() {
       {/* details one per line with the icon down the left edge: the eye runs straight down instead of reading across
           (docs/DESIGN.md §12). feed cards keep one short line; anything you opened to read gets the stack. */}
       <View style={{ gap: 7 }}>
-        <Row gap={9}><Icon name="cal" size={15} color={c.muted2} /><T size={14} weight="semi" asis>{t.due_at ? when(t.due_at) : roughWhen(t as any)}</T></Row>
+        <Row gap={9}><Icon name="cal" size={15} color={c.muted2} /><T size={14} weight="semi" asis>{t.due_at ? when(t.due_at) : roughWhen(t)}</T></Row>
         {t.location_name || t.from_name ? <Row gap={9}><Icon name="pin" size={15} color={c.muted2} /><T size={14} weight="semi" asis lines={1} style={{ flex: 1 }}>{t.kind === "pickup" && t.from_name ? `${t.from_name} → ${t.to_name ?? ""}` : t.location_name}</T></Row> : null}
         {t.est_minutes ? <Row gap={9}><Icon name="clock" size={15} color={c.muted2} /><T size={14} weight="semi">~{t.est_minutes} min</T></Row> : null}
       </View>

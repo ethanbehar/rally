@@ -952,7 +952,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <ToastLayer>
       <Animated.View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: 104, alignItems: "center", opacity: op, transform: [{ translateY: op.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }}>
         {/* the new style: a frosted cream pill with the feed softly showing through, the duck's little mark on the left */}
-        <View pointerEvents={act ? "auto" : "none"} style={[{ flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 6, paddingRight: act ? 6 : 16, paddingVertical: 6, borderRadius: rad.xl, maxWidth: "88%", borderWidth: 1, borderColor: c.div, ...shadow.toast }, frost(c.card, "E6") as any]}>
+        <View pointerEvents={act ? "auto" : "none"} style={[{ flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 6, paddingRight: act ? 6 : 16, paddingVertical: 6, borderRadius: rad.xl, maxWidth: "88%", borderWidth: 1, borderColor: c.div, ...shadow.toast }, frost(c.card, "E6")]}>
           {duck ? (
             // a first time: the duck itself, bigger, saying its line
             <Image source={POSES[duck]} style={{ width: 52, height: 52, marginVertical: -4 }} contentFit="contain" />

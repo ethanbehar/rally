@@ -49,7 +49,7 @@ export function GooseNote({ kind, mine }: { kind: "wave" | "omw" | "soon" | "lat
             <Image source={require("../../assets/goose.png")} style={{ width: size * (400 / 388), height: size }} contentFit="contain" />
           </Animated.View>
           {/* the wing, raised off its side and waving */}
-          <Animated.View style={{ position: "absolute", left: size * 0.5, bottom: size * 0.2, width: 13, height: 24, borderRadius: 8, backgroundColor: "#FBF7EE", borderWidth: 2, borderColor: fx.inkDark,
+          <Animated.View style={{ position: "absolute", left: size * 0.5, bottom: size * 0.2, width: 13, height: 24, borderRadius: rad.sm, backgroundColor: "#FBF7EE", borderWidth: 2, borderColor: fx.inkDark,
             transform: [{ translateY: 10 }, { rotate: t.interpolate({ inputRange: [0, 1], outputRange: ["-25deg", "-65deg"] }) }, { translateY: -10 }] }} />
         </View>
       )}

@@ -59,7 +59,7 @@ function Card({ t, w, h }: { t: api.Task & { poster?: { id: string; full_name: s
               <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 70, height: 1.5, backgroundColor: RED }} />
               <T size={13} weight="black" color={c.muted2} style={{ height: 40 }}>{t.pay_cents === 0 ? "a favor" : "paid task"}</T>
               <View style={{ flex: 1, justifyContent: "center", gap: 14 }}>
-                <T size={44} weight="display" color={c.denim}>{taskPay(t as any)}</T>
+                <T size={44} weight="display" color={c.denim}>{taskPay(t)}</T>
                 <T size={28} weight="display" asis style={{ lineHeight: 34 }}>{t.title}</T>
                 <View style={{ gap: 6 }}>
                   <Row gap={8}><Icon name="clock" size={15} color={c.muted2} /><T size={15} weight="semi" color={c.muted2} asis>{when}</T></Row>

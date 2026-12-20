@@ -9,7 +9,7 @@ import { fx } from "@/lib/theme";
 
 const web = Platform.OS === "web";
 // on the web a touch event keeps its position on the first touch, not on the event itself
-const pageY = (e: GestureResponderEvent) => { const n = e.nativeEvent as any; return (n.touches?.[0]?.pageY ?? n.changedTouches?.[0]?.pageY ?? n.pageY) as number; };
+const pageY = (e: GestureResponderEvent) => { const n = e.nativeEvent; return (n.touches?.[0]?.pageY ?? n.changedTouches?.[0]?.pageY ?? n.pageY) as number; };
 
 /**
  * Pull a tab down to refresh, with the little handwritten note that follows your finger.
@@ -84,7 +84,7 @@ const give = (d: number, max: number, soft: number) => Math.sign(d) * max * (1 -
 export function useDragDown(onClose: () => void) {
   const y = useRef(new Animated.Value(0)).current;
   const x = useRef(new Animated.Value(0)).current;   // a slight sway sideways while it's held
-  const px = (e: GestureResponderEvent) => { const n = e.nativeEvent as any; return (n.touches?.[0]?.pageX ?? n.changedTouches?.[0]?.pageX ?? n.pageX) as number; };
+  const px = (e: GestureResponderEvent) => { const n = e.nativeEvent; return (n.touches?.[0]?.pageX ?? n.changedTouches?.[0]?.pageX ?? n.pageX) as number; };
   const settleX = () => Animated.spring(x, { toValue: 0, useNativeDriver: false, speed: 18, bounciness: 9 }).start();
   const close = useRef(onClose);
   close.current = onClose;
@@ -221,7 +221,7 @@ export function useDrop(max: number, onDown?: () => void, onUp?: () => void, /**
       const s = at.current;
       if (s.start == null) return;
       // a sideways swipe (to the next page) owns the touch: the card doesn't also move up and down under it
-      const dx = (((e.nativeEvent as any).touches?.[0]?.pageX ?? (e.nativeEvent as any).pageX ?? s.x0) as number) - s.x0;
+      const dx = (((e.nativeEvent).touches?.[0]?.pageX ?? (e.nativeEvent).pageX ?? s.x0) as number) - s.x0;
       if (swipingNow || (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(pageY(e) - s.start))) { s.start = null; y.setValue(0); return; }
       const d1 = pageY(e) - s.start, now = Date.now();
       if (now > s.t) s.v = s.v * 0.4 + ((d1 - s.d) / (now - s.t)) * 0.6;   // px per ms, smoothed
@@ -250,7 +250,7 @@ export function useDragPick(onPick: (i: number) => void) {
   const ref = useRef<View>(null);
   const boxes = useRef<{ x: number; w: number }[]>([]);
   const g = useRef({ left: 0, x0: 0, y0: 0, on: false, last: -1 });
-  const px = (e: GestureResponderEvent) => { const n = e.nativeEvent as any; return (n.touches?.[0]?.pageX ?? n.changedTouches?.[0]?.pageX ?? n.pageX) as number; };
+  const px = (e: GestureResponderEvent) => { const n = e.nativeEvent; return (n.touches?.[0]?.pageX ?? n.changedTouches?.[0]?.pageX ?? n.pageX) as number; };
   const at = (x: number) => { const b = boxes.current; let best = -1, d = 1e9; b.forEach((r, i) => { if (!r) return; const dist = x < r.x ? r.x - x : x > r.x + r.w ? x - (r.x + r.w) : 0; if (dist < d) { d = dist; best = i; } }); return best; };
   const row = {
     ref,
@@ -273,7 +273,7 @@ export function useSlidePick(n: number, index: number, onPick: (i: number) => vo
   const pick = useRef(onPick); pick.current = onPick;
   const ref = useRef<View>(null);
   const g = useRef({ left: 0, w: 0, x0: 0, y0: 0, on: false, dead: false, last: index });
-  const px = (e: GestureResponderEvent) => { const n_ = e.nativeEvent as any; return (n_.touches?.[0]?.pageX ?? n_.changedTouches?.[0]?.pageX ?? n_.pageX) as number; };
+  const px = (e: GestureResponderEvent) => { const n_ = e.nativeEvent; return (n_.touches?.[0]?.pageX ?? n_.changedTouches?.[0]?.pageX ?? n_.pageX) as number; };
   useEffect(() => { if (!g.current.on) Animated.spring(pos, { toValue: index, useNativeDriver: false, speed: 20, bounciness: 6 }).start(); }, [index]);   // eslint-disable-line react-hooks/exhaustive-deps
   const end = () => { const c = g.current; if (!c.on) return; c.on = false; Animated.spring(pos, { toValue: c.last, useNativeDriver: false, speed: 20, bounciness: 7 }).start(); };
   const row = {
@@ -361,7 +361,7 @@ let frozen: { el: HTMLElement; was: string }[] = [];
 function holdScroll(e?: GestureResponderEvent) {
   sideLock = true;
   if (!web || typeof window === "undefined" || frozen.length) return;
-  let el = ((e?.nativeEvent as any)?.target ?? null) as HTMLElement | null;
+  let el = ((e?.nativeEvent)?.target ?? null) as HTMLElement | null;
   for (let i = 0; el && el !== document.body && i < 40; i++, el = el.parentElement) {
     const st = window.getComputedStyle(el);
     if ((st.overflowY === "auto" || st.overflowY === "scroll") && el.scrollHeight > el.clientHeight + 2) { frozen.push({ el, was: el.style.overflowY }); el.style.overflowY = "hidden"; }
@@ -416,7 +416,7 @@ export function useSideSwipe(next?: (() => void) | null, prev?: (() => void) | n
   const fn = useRef({ next, prev, off, tabs, follow, peek, inPlace }); fn.current = { next, prev, off, tabs, follow, peek, inPlace };
   const swiped = useRef(0);   // when a swipe last changed the page (so the page doesn't also play its tap-in slide)
   const g = useRef({ x0: 0, y0: 0, ok: false, on: false, dx: 0, pager: false, last: 0, lastT: 0, v: 0, dir: 0 });
-  const px = (e: GestureResponderEvent) => { const n = e.nativeEvent as any; return (n.touches?.[0]?.pageX ?? n.changedTouches?.[0]?.pageX ?? n.pageX) as number; };
+  const px = (e: GestureResponderEvent) => { const n = e.nativeEvent; return (n.touches?.[0]?.pageX ?? n.changedTouches?.[0]?.pageX ?? n.pageX) as number; };
   const back = () => Animated.spring(x, { toValue: 0, useNativeDriver: false, speed: 22, bounciness: 7 }).start();
   const only = useRef(0);
   const handlers = {

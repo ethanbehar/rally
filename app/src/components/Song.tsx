@@ -20,7 +20,7 @@ export function Song({ url }: { url: string }) {
   );
   const h = m.height || Math.round((w * 9) / 16);
   return (
-    <View onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))} style={{ borderRadius: 12, overflow: "hidden", backgroundColor: c.soft, minHeight: m.height || 120 }}>
+    <View onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))} style={{ borderRadius: rad.md, overflow: "hidden", backgroundColor: c.soft, minHeight: m.height || 120 }}>
       {w ? <Player src={m.src} width={w} height={h} /> : null}
     </View>
   );

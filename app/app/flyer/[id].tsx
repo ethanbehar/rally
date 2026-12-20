@@ -48,7 +48,7 @@ export default function Flyer() {
   const face = FONTS[font][1];
   const base = (e.title.length > 28 ? 34 : 46) + bump * 4 + (font === 2 ? 8 : 0);
   const side = align === "left" ? "flex-start" : align === "center" ? "center" : "flex-end";
-  const link = `${process.env.EXPO_PUBLIC_DOMAIN}/e/${(e as any).share_code ?? e.id}`;
+  const link = `${process.env.EXPO_PUBLIC_DOMAIN}/e/${(e).share_code ?? e.id}`;
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <Row style={{ padding: 10 }}>
@@ -56,7 +56,7 @@ export default function Flyer() {
         <T size={20} weight="display" style={{ flex: 1 }}>flyer</T>
       </Row>
       <View style={{ flex: 1, paddingHorizontal: 20, justifyContent: "center" }}>
-        <View style={{ aspectRatio: 4 / 5, borderRadius: 22, overflow: "hidden", shadowColor: fx.shadow, shadowOpacity: 0.18, shadowRadius: 18, shadowOffset: { width: 0, height: 10 } }}>
+        <View style={{ aspectRatio: 4 / 5, borderRadius: rad.xl, overflow: "hidden", shadowColor: fx.shadow, shadowOpacity: 0.18, shadowRadius: 18, shadowOffset: { width: 0, height: 10 } }}>
           <LinearGradient colors={st.wash} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
           {cover ? <Image source={{ uri: cover }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : null}
           {cover ? <LinearGradient colors={["rgba(30,20,15,0.35)", "rgba(30,20,15,0.05)", "rgba(30,20,15,0.8)"]} locations={[0, 0.4, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} /> : null}

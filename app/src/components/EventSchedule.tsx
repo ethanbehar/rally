@@ -157,7 +157,7 @@ export function CombineEvents({ eventId, series }: { eventId: string; series: bo
             return (
               <Pressable key={x.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => setPicked(on ? picked.filter((k) => k !== x.id) : [...picked, x.id])}
                 style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: rad.md, ...pol(c, on ? c.ink : pressed ? c.press : c.soft) })}>
-                {x.cover_path ? <Image source={{ uri: publicUrl("media", x.cover_path)! }} style={{ width: 40, height: 40, borderRadius: 8 }} contentFit="cover" /> : <View style={{ width: 40, height: 40, borderRadius: 8, backgroundColor: c.tanTint }} />}
+                {x.cover_path ? <Image source={{ uri: publicUrl("media", x.cover_path)! }} style={{ width: 40, height: 40, borderRadius: rad.sm }} contentFit="cover" /> : <View style={{ width: 40, height: 40, borderRadius: rad.sm, backgroundColor: c.tanTint }} />}
                 <View style={{ flex: 1 }}>
                   <T size={14.5} weight="bold" color={on ? c.bg : c.ink} asis lines={1}>{x.title}</T>
                   <T size={12} color={on ? c.bg : c.muted2}>{new Date(x.starts_at).toLocaleString("en", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).toLowerCase()}</T>

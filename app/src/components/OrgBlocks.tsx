@@ -299,7 +299,7 @@ function BlockView({ b, accent, events, orgName, orgId, canEdit, onJoin, empty, 
   // plain blocks that are mostly words (text, questions, steps, facts, quotes…) sit on their own card so each reads as
   // its own section; blocks that are already cards or pictures (links, events, photos, the team) stand on their own
   if (look === "plain" && !BARE.has(b.kind)) return <View style={{ borderRadius: rad.lg, padding: 16, backgroundColor: c.card }}>{inner}</View>;
-  if (look === "card") return <View style={[{ borderRadius: rad.lg, padding: pad }, frost(c.card) as any]}>{inner}</View>;
+  if (look === "card") return <View style={[{ borderRadius: rad.lg, padding: pad }, frost(c.card)]}>{inner}</View>;
   // bands run edge to edge, so a long page breaks into parts instead of being one stack of cards
   const BLEED = { marginHorizontal: -16, paddingHorizontal: 20, paddingVertical: 28 } as const;
   if (look === "tint") return <View style={[BLEED, { overflow: "hidden" }]}><View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: accent, opacity: 0.09 }} />{inner}</View>;
@@ -462,7 +462,7 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
             {pics.map((i, n) => (
               <Pressable key={n} accessibilityLabel={i.a || `Photo ${n + 1}`} onPress={() => openPhoto(pics.map((x) => media(x.img)!), n)} style={{ width: w || 300, height: Math.round((w || 300) * 0.72) }}>
                 <Image source={{ uri: media(i.img)! }} style={{ flex: 1 }} contentFit="cover" />
-                {i.a ? <View style={[{ position: "absolute", left: 10, right: 10, bottom: 10, borderRadius: rad.md, paddingVertical: 8, paddingHorizontal: 12 }, frost(c.card) as any]}><T size={13.5} weight="bold" asis lines={2}>{i.a}</T></View> : null}
+                {i.a ? <View style={[{ position: "absolute", left: 10, right: 10, bottom: 10, borderRadius: rad.md, paddingVertical: 8, paddingHorizontal: 12 }, frost(c.card)]}><T size={13.5} weight="bold" asis lines={2}>{i.a}</T></View> : null}
               </Pressable>
             ))}
           </ScrollView>
@@ -790,7 +790,7 @@ function LookSheet({ open, onClose, page, onSave }: { open: boolean; onClose: ()
   const [busy, setBusy] = useState(false);
   const banners = [page.banner_path, ...(page.banners ?? [])].filter(Boolean) as string[];
   const up = async (aspect: [number, number]) => { const uri = await pickPhoto(aspect); if (!uri) return null; setBusy(true); try { return await uploadImage("media", uri, "org-page"); } catch (e) { toast(friendlyError(e)); return null; } finally { setBusy(false); } };
-  const setBanners = (l: string[]) => onSave({ ...page, banner_path: l[0] ?? (null as any), banners: l.slice(1) });
+  const setBanners = (l: string[]) => onSave({ ...page, banner_path: l[0] ?? (null), banners: l.slice(1) });
   const bg = page.bg?.kind ?? "plain";
   return (
     <Sheet open={open} onClose={onClose} title="the look" sub="changes save as you make them">

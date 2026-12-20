@@ -22,7 +22,7 @@ export function OrgListCard({ org, friends = [], mine }: { org: any; friends?: F
         <OrgBanner org={org} banner={org.page?.banner_path} />
         <LinearGradient colors={["rgba(20,14,10,0)", "rgba(20,14,10,0.62)"]} locations={[0.2, 1]} style={FILL} />
         <Row gap={10} style={{ position: "absolute", left: 12, right: 12, bottom: 10 }}>
-          <View style={{ borderRadius: 11, borderWidth: 2, borderColor: fx.cream }}><Avatar name={org.name} path={org.logo_path} id={org.id} size={38} square bg={org.color} /></View>
+          <View style={{ borderRadius: rad.md, borderWidth: 2, borderColor: fx.cream }}><Avatar name={org.name} path={org.logo_path} id={org.id} size={38} square bg={org.color} /></View>
           <T size={18} weight="display" color={fx.cream} asis lines={1} style={{ flex: 1 }}>{org.name}</T>
           {mine ? <Tag bg={"rgba(245,232,208,0.95)"} fg={fx.ink}>you're in</Tag> : null}
         </Row>

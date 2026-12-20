@@ -61,7 +61,7 @@ export function DrawPad({ size, value, onChange, hint }: { size: number; value: 
   const live = useRef<Stroke | null>(null);
   const [, redraw] = useState(0);
   const pt = (e: GestureResponderEvent) => {
-    const n = e.nativeEvent as any;
+    const n = e.nativeEvent;
     const px = (n.touches?.[0]?.pageX ?? n.pageX) as number, py = (n.touches?.[0]?.pageY ?? n.pageY) as number;
     const k = 1000 / size;
     return [Math.round(Math.max(0, Math.min(1000, (px - at.current.x) * k))), Math.round(Math.max(0, Math.min(1000, (py - at.current.y) * k)))];

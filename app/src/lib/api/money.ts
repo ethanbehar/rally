@@ -56,7 +56,7 @@ export async function mailProvider(email: string): Promise<"gmail" | "outlook" |
 export async function fn<T>(name: string, body: unknown): Promise<T> {
   const { data, error } = await supabase.functions.invoke(name, { body: body as any });
   if (error) {
-    const ctx = (error as any).context;
+    const ctx = (error).context;
     const msg = ctx?.json ? (await ctx.json().catch(() => null))?.error : null;
     throw new Error(msg ?? error.message);
   }

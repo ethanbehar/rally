@@ -195,7 +195,7 @@ function OrgItem({ org, on, n, dot, live, shift, lifted, dragY, epoch, onOpen, o
       onTouchEnd={(e) => {
         const { held, moved, menu, far } = g.current; reset();
         // held: no tap follows from this finger (lifting it over the menu's backdrop would otherwise close the menu)
-        if (held) { e.stopPropagation(); (e as any).preventDefault?.(); if (moved) onDrop(true); else if (!menu) where(); }
+        if (held) { e.stopPropagation(); (e).preventDefault?.(); if (moved) onDrop(true); else if (!menu) where(); }
         else {
           Animated.spring(s, { toValue: 1, useNativeDriver: false, speed: 40, bounciness: 12 }).start();
           // a plain tap opens the org from here: the press shrinks the icon, and a finger lifting near its edge
@@ -241,7 +241,7 @@ function OrgMenu({ menu, n, fresh, onClose, onOpen, onRead, onTop, refCode }: { 
   const items: [string, IconName, () => void][] = [
     ["open the org page", "layers", () => router.push(`/org/${o.id}`)],
     ...(n || fresh ? [["mark as read", "check", () => onRead(o.id)] as [string, IconName, () => void]] : []),
-    ["invite people", "addfriend", () => { Share.share({ message: `join ${o.name} on rally · ${api.shareLink("o", o as any, refCode ?? undefined)}` }).catch(() => {}); }],
+    ["invite people", "addfriend", () => { Share.share({ message: `join ${o.name} on rally · ${api.shareLink("o", o, refCode ?? undefined)}` }).catch(() => {}); }],
     ["move to the top", "expand", () => onTop(o.id)],
   ];
   const MENU_H = 50 + items.length * 44;
@@ -252,7 +252,7 @@ function OrgMenu({ menu, n, fresh, onClose, onOpen, onRead, onTop, refCode }: { 
       <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(20,14,10,0.18)", opacity: up }}><Pressable accessibilityLabel="Close" onPressIn={() => { pressedIn.current = true; }} onPress={() => { if (pressedIn.current) onClose(); pressedIn.current = false; }}
         // a finger landing anywhere off the menu (the org's own icon included) and lifting closes it, whether or not the press comes through
         onTouchStart={() => { pressedIn.current = true; }} onTouchEnd={() => { if (pressedIn.current) { pressedIn.current = false; onClose(); } }} style={{ flex: 1 }} /></Animated.View>
-      <Animated.View style={{ position: "absolute", left: kept.x + 6, top, width: 226, borderRadius: 16, backgroundColor: c.card, paddingVertical: 6, shadowColor: fx.shadow, shadowOpacity: 0.22, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, opacity: up, transform: [{ translateX: up.interpolate({ inputRange: [0, 1], outputRange: [-14, 0] }) }, { scale: up.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }] }}>
+      <Animated.View style={{ position: "absolute", left: kept.x + 6, top, width: 226, borderRadius: rad.lg, backgroundColor: c.card, paddingVertical: 6, shadowColor: fx.shadow, shadowOpacity: 0.22, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, opacity: up, transform: [{ translateX: up.interpolate({ inputRange: [0, 1], outputRange: [-14, 0] }) }, { scale: up.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }] }}>
         <Pressable onPress={() => { onClose(); onOpen(o.id); }} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, paddingTop: 6, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: c.div, marginBottom: 4 }}>
           <Avatar name={o.name} path={o.logo_path} id={o.id} size={26} bg={o.color} square />
           <T size={14} weight="bold" asis lines={1} style={{ flex: 1, minWidth: 0 }}>{o.name}</T>

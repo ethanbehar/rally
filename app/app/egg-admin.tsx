@@ -150,7 +150,7 @@ function Stickers({ id }: { id: string }) {
       </View>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 14, justifyContent: "center" }}>
         {h.eggs.map((e) => (
-          <View key={e.id} style={{ width: 170, alignItems: "center", gap: 6, padding: 12, borderRadius: 18, borderWidth: 2, borderStyle: "dashed", borderColor: "#d9c9a8", backgroundColor: "#fffaf0", breakInside: "avoid" } as any}>
+          <View key={e.id} style={{ width: 170, alignItems: "center", gap: 6, padding: 12, borderRadius: rad.lg, borderWidth: 2, borderStyle: "dashed", borderColor: "#d9c9a8", backgroundColor: "#fffaf0", breakInside: "avoid" } as any}>
             <GoldenEgg size={54} />
             <QR value={api.eggLink(e.code)} size={140} ink={ink} paper="#fffaf0" />
             <T size={14} weight="black" color={ink}>scan me · rally</T>

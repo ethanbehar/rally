@@ -149,7 +149,7 @@ function ChapterFacts({ org, onClose }: { org: api.Org & { page?: api.OrgPage | 
     try {
       const greek: api.GreekFacts = { founded: yr, council: f.council.trim() || null, gpa: f.gpa.trim() || null, show_gpa: f.show_gpa && !!f.gpa.trim(), house: f.house,
         quotes: f.quotes.map((x) => ({ body: x.body.trim().slice(0, 200), by: x.by.trim().slice(0, 40) })).filter((x) => x.body) };
-      await api.updateOrgPage(org.id, org.tagline ?? "", (org as any).about ?? "", { ...(org.page ?? {}), greek });
+      await api.updateOrgPage(org.id, org.tagline ?? "", (org).about ?? "", { ...(org.page ?? {}), greek });
       toast("chapter info saved"); onClose();
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };

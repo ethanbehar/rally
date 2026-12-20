@@ -5,7 +5,7 @@ import { Image } from "expo-image";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { POSES, lineFor, type Pose, type Spot } from "@/lib/duck";
-import { useColors } from "@/lib/theme";
+import { useColors, rad } from "@/lib/theme";
 import { T } from "./ui";
 
 const SIZES = { sm: { duck: 40, text: 13, pad: 9 }, md: { duck: 64, text: 15, pad: 11 }, lg: { duck: 96, text: 17, pad: 13 } } as const;
@@ -32,7 +32,7 @@ export function DuckSays({ pose = "plain", line, spot, size = "md", center = tru
       <View style={{ flexShrink: 1, marginBottom: z.duck * 0.42 }}>
         {/* the tail: a small square turned on its corner, tucked under the bubble's left edge */}
         <View style={{ position: "absolute", left: -5, bottom: 9, width: 11, height: 11, backgroundColor: c.card, borderLeftWidth: 1.5, borderBottomWidth: 1.5, borderColor: c.ink, transform: [{ rotate: "45deg" }] }} />
-        <View style={{ paddingHorizontal: z.pad + 2, paddingVertical: z.pad - 2, borderRadius: 14, backgroundColor: c.card, borderWidth: 1.5, borderColor: c.ink }}>
+        <View style={{ paddingHorizontal: z.pad + 2, paddingVertical: z.pad - 2, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1.5, borderColor: c.ink }}>
           <T size={z.text} weight="black" color={c.ink}>{words}</T>
         </View>
         {/* the tail's inside, over the bubble's border so they read as one shape */}

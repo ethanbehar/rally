@@ -44,7 +44,7 @@ export default function TaskScreen() {
   const t = q.data;
   const doer = t.claimer_id === me.data.id;
   const poster = t.poster_id === me.data.id;
-  const pay = taskPay(t as any);
+  const pay = taskPay(t);
   const other = doer ? t.poster : t.claimer;
 
   const run = async (fn: () => Promise<unknown>, ok?: string) => {
@@ -67,7 +67,7 @@ export default function TaskScreen() {
         </Row>
         <Card style={{ gap: 0, padding: 0 }}>
           {[
-            ["clock", t.due_at ? when(t.due_at) : roughWhen(t as any), t.est_minutes ? `takes ~${t.est_minutes} min` : ""],
+            ["clock", t.due_at ? when(t.due_at) : roughWhen(t), t.est_minutes ? `takes ~${t.est_minutes} min` : ""],
             ["pin", t.kind === "pickup" && t.from_name ? `${t.from_name} → ${t.to_name ?? ""}` : t.location_name ?? "", ""],
             [t.kind === "pickup" ? "box" : "tool", t.kind, ""],
           ].filter((r) => r[1]).map(([ic, a, b], i) => (
@@ -77,11 +77,11 @@ export default function TaskScreen() {
           ))}
         </Card>
         {/* the room and the exact pin are for the two people doing it: whoever posted, and whoever took it */}
-        {(poster || doer) && (spot.data || ((t as any).lat && (t as any).lng) || t.location_name) ? (
+        {(poster || doer) && (spot.data || ((t).lat && (t).lng) || t.location_name) ? (
           <Card style={{ gap: 8 }}>
             {spot.data ? <Row gap={8}><Icon name="send" size={15} color={c.muted2} /><View style={{ flex: 1 }}><T size={12} weight="bold" color={c.muted2}>{poster ? "exact spot · only you and whoever takes it see this" : "exact spot"}</T><T size={15} weight="bold" asis>{spot.data}</T></View></Row> : null}
             {doer || (poster && t.claimer_id) ? <Button small kind="soft" icon="pin" label="open in maps" onPress={() => {
-              const lat = (t as any).lat, lng = (t as any).lng, q = encodeURIComponent(t.location_name ?? "");
+              const lat = (t).lat, lng = (t).lng, q = encodeURIComponent(t.location_name ?? "");
               const apple = Platform.OS === "ios" || (Platform.OS === "web" && typeof navigator !== "undefined" && /iPhone|iPad|Macintosh/.test(navigator.userAgent));
               const url = apple ? (lat && lng ? `https://maps.apple.com/?daddr=${lat},${lng}&dirflg=w` : `https://maps.apple.com/?q=${q}`) : (lat && lng ? `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=walking` : `https://www.google.com/maps/search/?api=1&query=${q}`);
               Linking.openURL(url).catch(() => {});
@@ -111,7 +111,7 @@ export default function TaskScreen() {
   }
 
   // ---------- poster, nobody yet ----------
-  if (t.status === "cancelled" && (t as any).expired && poster) {
+  if (t.status === "cancelled" && (t).expired && poster) {
     return (
       <Screen title="your task">
         <Card>
@@ -154,7 +154,7 @@ export default function TaskScreen() {
 
   const people = [t.poster, t.claimer].filter(Boolean) as { id: string; full_name: string; avatar_path: string | null }[];
   const top = (
-    <View style={{ marginHorizontal: 12, padding: 13, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 11, shadowColor: fx.ink, shadowOpacity: 0.07, shadowRadius: 9, shadowOffset: { width: 0, height: 6 } }}>
+    <View style={{ marginHorizontal: 12, padding: 13, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 11, shadowColor: fx.ink, shadowOpacity: 0.07, shadowRadius: 9, shadowOffset: { width: 0, height: 6 } }}>
       <Row><T size={15} weight="black" asis lines={1} style={{ flex: 1 }}>{t.title}</T><T size={20} weight="display" color={c.money}>{pay}</T></Row>
       <StepBar segs={segments(t.kind, t.status, t.step)} />
       <Row gap={7}><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.status === "completed" ? c.money : c.rose }} /><T size={13} weight="black" asis color={needs ? c.roseInk : c.ink}>{v.status}</T></Row>

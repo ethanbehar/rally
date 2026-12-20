@@ -255,13 +255,13 @@ export function EventForm({ frame, report, restore }: FormProps) {
         perks: { ...perks, food_note: food.trim() || undefined, swag_first: perks.swag ? swagN : undefined, prizes: perks.raffle ? prizes.filter((p) => p.n.trim()) : undefined },
         ...(coverIsFlyer ? { flyer_code: flyCode } : {}), cohost_org_ids: co, comments_on: comments === "on", ...(rush && (hostOrg as any)?.kind === "greek" ? { rush: true } : {}), visibility: sees === "org" && !host ? "campus" : sees, publish_at: later ? later.toISOString() : null,
       } as any);
-      const id = (e as any).id as string;
+      const id = (e).id as string;
       const more_ = series ? dates.filter((d) => d.t.trim()) : [];
       const extra = (o: Omit<SeriesDate, "at" | "t">) => ({ note: o.note?.trim() || null, capacity: o.cap ?? null, signups_open_at: o.openAt?.toISOString() ?? null, announce_at: o.announceAt?.toISOString() ?? null });
       if (more_.length) await api.setEventDates(id, [{ starts_at: start.toISOString(), title: title.trim(), cover_path, ...extra(firstOpt) }, ...more_.map((d) => ({ starts_at: d.at.toISOString(), title: d.t.trim(), ...extra(d) }))]);
       if (sees === "invite") {
         let ids = [...inv];
-        if (invMembers && host) { const o = await api.org(host); ids = [...ids, ...((o as any).members ?? []).map((m: any) => m.user.id)]; }
+        if (invMembers && host) { const o = await api.org(host); ids = [...ids, ...((o).members ?? []).map((m: any) => m.user.id)]; }
         if (ids.length) await api.inviteToEvent(id, [...new Set(ids)]);
       }
       qc.invalidateQueries({ queryKey: ["feed"] });
@@ -457,11 +457,11 @@ export function EventForm({ frame, report, restore }: FormProps) {
               </View>
             ) : null}
             {/* this event can take fewer ways than the club usually does: cash at the door only, say */}
-            {tix && moneyReady && ((hostOrg as any).pay_methods ?? []).length > 1 ? (
+            {tix && moneyReady && ((hostOrg).pay_methods ?? []).length > 1 ? (
               <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6, paddingLeft: 43, paddingRight: 12, paddingBottom: 8, marginTop: -4 }}>
                 <T size={12.5} weight="semi" color={c.muted2}>people pay by</T>
-                {(((hostOrg as any).pay_methods ?? []) as string[]).map((m) => {
-                  const cur = tixWays ?? ((hostOrg as any).pay_methods as string[]);
+                {(((hostOrg).pay_methods ?? []) as string[]).map((m) => {
+                  const cur = tixWays ?? ((hostOrg).pay_methods as string[]);
                   const on = cur.includes(m);
                   return (
                     <Pressable key={m} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => { const next = on ? cur.filter((x) => x !== m) : [...cur, m]; if (next.length) setTixWays(next); }}
@@ -497,7 +497,7 @@ export function EventForm({ frame, report, restore }: FormProps) {
             <T size={12} color={c.muted}>{suMode === "first" ? `the first ${suCap} get in, the rest go on a waitlist · you can still swap people before you publish` : "everyone signs up, you choose who gets in from the sheet, then publish"}</T>
           </View>
         ) : null}
-        {(hostOrg as any)?.kind === "greek" ? (
+        {(hostOrg)?.kind === "greek" ? (
           <View style={{ marginHorizontal: 16, paddingVertical: 6, borderTopWidth: 1, borderTopColor: c.div }}>
             <LineRow label="rush event" sub={rush ? "on the rush calendar for everyone rushing · whoever checks in lands on your rush list" : "put it on the rush calendar, and add whoever checks in to your rush list"}
               right={<Toggle on={rush} onPress={() => { const n = !rush; setRush(n); if (n) setSees("campus"); }} label="Rush event" />} />

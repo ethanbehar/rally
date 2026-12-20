@@ -63,9 +63,9 @@ export default function EventScreen() {
   const people = useEventPeople(id);
   const [optMine, setOptMine] = useState<"saved" | "going" | null | undefined>(undefined);
   const dateMine = useMyDateRsvps();
-  const tixOn = !!(ev.data as any)?.org_id && ((ev.data as any)?.ticket_cents ?? 0) > 0;
+  const tixOn = !!(ev.data)?.org_id && ((ev.data)?.ticket_cents ?? 0) > 0;
   const tix = useQuery({ queryKey: ["payOptions", "ticket", (ev.data as any)?.id], queryFn: () => api.payOptions("ticket", (ev.data as any).id), enabled: tixOn });
-  const orgOf = (ev.data as any)?.org_id as string | undefined;
+  const orgOf = (ev.data)?.org_id as string | undefined;
   useEffect(() => { if (id && ev.data) track("event_view", { event: id, org: orgOf ?? null }); }, [id, !!ev.data]);
   // an event that was combined into a series opens the series instead
   useEffect(() => { const to = (ev.data as any)?.merged_into; if (to) router.replace(`/event/${to}` as never); }, [(ev.data as any)?.merged_into]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -114,7 +114,7 @@ export default function EventScreen() {
   const summary = useQuery({ queryKey: ["event", id, "rating"], queryFn: () => api.eventRatingSummary(id), enabled: !!isHost.data });
   const checkedIn = useQuery({ queryKey: ["event", id, "checkedIn"], queryFn: () => api.eventCheckedIn(id), enabled: !!isHost.data });
   const stats = useQuery({ queryKey: ["event", id, "stats"], queryFn: () => api.eventHostStats(id), enabled: !!isHost.data, staleTime: 60_000 });
-  const evOrg = (ev.data as any)?.org_id as string | undefined;
+  const evOrg = (ev.data)?.org_id as string | undefined;
   const clubLink = useQuery({ queryKey: ["orgLink", evOrg], queryFn: () => api.orgLink(evOrg!), enabled: !!evOrg, staleTime: 3600e3 });
   if (!ev.data) return <SheetLoading />;
   // one date of a multi-date event opens as its own event (Dec 11): that date's name, photo and time, "i'm going"
@@ -129,7 +129,7 @@ export default function EventScreen() {
   const past = new Date(e.starts_at).getTime() < Date.now() - 2 * 3600e3;
   // a club's event shares as the club's short link (rallyu.app/rpi/ski/e/<code>); the event code is what finds it
   const ref = (me.data as any)?.ref_code;
-  const link = clubLink.data?.handle ? `${api.shortClubLink(clubLink.data)}/e/${(e as any).share_code ?? e.id}${ref ? `?s=${ref}` : ""}` : api.shareLink("e", e as any, ref);
+  const link = clubLink.data?.handle ? `${api.shortClubLink(clubLink.data)}/e/${(e).share_code ?? e.id}${ref ? `?s=${ref}` : ""}` : api.shareLink("e", e, ref);
   const rows = (people.data ?? []) as any[];
   const myRow = rows.find((r) => r.user?.id === me.data?.id);
   // what you just tapped shows straight away; the server catches up behind it (and it rolls back if that fails)
@@ -171,7 +171,7 @@ export default function EventScreen() {
       // ever opens above it) and the details slide up over it
       under={
         <View style={{ height: coverH, backgroundColor: c.blue }}>
-          <EventCover e={e as any} />
+          <EventCover e={e} />
           <LinearGradient pointerEvents="none" colors={["rgba(30,20,15,0.55)", "rgba(30,20,15,0)"]} style={{ position: "absolute", top: 0, left: 0, right: 0, height: 120 }} />
         </View>
       }
@@ -330,7 +330,7 @@ export default function EventScreen() {
         ) : (
           <Pressable accessibilityRole="button" accessibilityLabel="You're going. Change" onPress={() => setChanging(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 52, paddingLeft: 8, paddingRight: 16, borderRadius: rad.md, ...cardFill(c), opacity: pressed ? 0.8 : 1 })}>
             <View>
-              <Avatar name={(me.data as any)?.full_name ?? "you"} path={(me.data as any)?.avatar_path} id={(me.data as any)?.id} size={38} />
+              <Avatar name={(me.data)?.full_name ?? "you"} path={(me.data)?.avatar_path} id={(me.data)?.id} size={38} />
               <View style={{ position: "absolute", right: -3, bottom: -3, width: 18, height: 18, borderRadius: 9, backgroundColor: c.ink, borderWidth: 2, borderColor: c.pink, alignItems: "center", justifyContent: "center" }}><Icon name="check" size={9} color={c.bg} stroke={3.2} /></View>
             </View>
             <View style={{ flex: 1 }}><T size={15} weight="black">you're going</T><T size={12} color={c.muted2}>it's on your calendar{going.length > 1 ? ` · with ${going.length - 1} other${going.length === 2 ? "" : "s"}` : ""}</T></View>

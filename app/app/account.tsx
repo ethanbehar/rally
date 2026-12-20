@@ -83,7 +83,7 @@ export default function Account() {
   useEffect(() => {
     const p = me.data; if (!p || filled.current) return;
     filled.current = true;
-    setD({ bio: p.bio ?? "", major: p.major ?? "", hometown: p.hometown ?? "", instagram: (p as any).instagram ?? "", linkedin: (p as any).linkedin ?? "", song: p.album_url ?? "", mine: p.album_mine ? "1" : "" });
+    setD({ bio: p.bio ?? "", major: p.major ?? "", hometown: p.hometown ?? "", instagram: (p).instagram ?? "", linkedin: (p).linkedin ?? "", song: p.album_url ?? "", mine: p.album_mine ? "1" : "" });
     setPro(proParse(p.pronouns ?? "")); setInts(p.interests ?? []); setYear(p.class_year ?? null); setAlt(p.personal_email ?? ""); setNameDraft(p.full_name);
   }, [me.data]);
   const school = useSchool();
@@ -93,7 +93,7 @@ export default function Account() {
   const daysLeft = p.name_changed_at ? Math.ceil((new Date(p.name_changed_at).getTime() + 60 * 864e5 - Date.now()) / 864e5) : 0;
   const mine = homes.data?.mine ?? null;
   const locked = mine?.can_switch_at && new Date(mine.can_switch_at) > new Date() ? new Date(mine.can_switch_at).toLocaleDateString(undefined, { month: "short", day: "numeric" }).toLowerCase() : null;
-  const dirty = d.bio !== (p.bio ?? "") || d.major !== (p.major ?? "") || d.hometown !== (p.hometown ?? "") || (igHandle(d.instagram) ?? (d.instagram ?? "").trim()) !== ((p as any).instagram ?? "") || (liSlug(d.linkedin) ?? (d.linkedin ?? "").trim()) !== ((p as any).linkedin ?? "") || (d.song ?? "") !== (p.album_url ?? "") || !!d.mine !== !!p.album_mine
+  const dirty = d.bio !== (p.bio ?? "") || d.major !== (p.major ?? "") || d.hometown !== (p.hometown ?? "") || (igHandle(d.instagram) ?? (d.instagram ?? "").trim()) !== ((p).instagram ?? "") || (liSlug(d.linkedin) ?? (d.linkedin ?? "").trim()) !== ((p).linkedin ?? "") || (d.song ?? "") !== (p.album_url ?? "") || !!d.mine !== !!p.album_mine
     || proText(pro) !== (proText(proParse(p.pronouns ?? ""))) || ints.join() !== (p.interests ?? []).join() || year !== (p.class_year ?? null) || alt.trim().toLowerCase() !== (p.personal_email ?? "");
 
   const photo = async (kind: "avatar" | "banner") => {
@@ -216,7 +216,7 @@ export default function Account() {
               grad school, time off */}
           <View style={{ gap: 8 }}>
             <YearStrip year={year} onPick={setYear} chip={chip} />
-            {(p as any).role !== "alum" ? (
+            {(p).role !== "alum" ? (
               <Pressable accessibilityLabel="Graduating" onPress={() => router.push("/graduating" as never)} style={({ pressed }) => ({ minHeight: 46, flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 12, borderRadius: rad.md, ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) })}>
                 <Icon name="cap" size={15} color={c.muted} />
                 <T size={13.5} weight="bold" lines={1} style={{ flex: 1 }}>{(p as any).grad_student ? "grad school" : (p as any).grad_status === "away" ? "time off" : (p as any).grad_status === "graduating" ? "graduating" : `graduating ${(p as any).grad_month === 12 ? "december" : "may"} '${String(p.class_year ?? "").slice(2)}`}{(p as any).grad_student ? ` · ${(p as any).grad_month === 12 ? "dec" : "may"} '${String(p.class_year ?? "").slice(2)}` : ""}</T>
@@ -248,12 +248,12 @@ export default function Account() {
               </Row>
               {k === "instagram" ? (
                 <>
-                  <Field saved={ok("instagram", igHandle(d.instagram) ?? "", (p as any).instagram ?? "") && !igBad} value={d.instagram ?? ""} onChangeText={(v) => { touch("instagram"); setD({ ...d, instagram: v }); }} autoCapitalize="none" autoCorrect={false} placeholder="@yourhandle" maxLength={40} autoFocus={extra === "instagram"} style={{ minHeight: 42 }} />
+                  <Field saved={ok("instagram", igHandle(d.instagram) ?? "", (p).instagram ?? "") && !igBad} value={d.instagram ?? ""} onChangeText={(v) => { touch("instagram"); setD({ ...d, instagram: v }); }} autoCapitalize="none" autoCorrect={false} placeholder="@yourhandle" maxLength={40} autoFocus={extra === "instagram"} style={{ minHeight: 42 }} />
                   {igBad ? <T size={12} color={c.danger}>that doesn't look like an instagram handle</T> : null}
                 </>
               ) : k === "linkedin" ? (
                 <>
-                  <Field saved={ok("linkedin", liSlug(d.linkedin) ?? "", (p as any).linkedin ?? "") && !liBad} value={d.linkedin ?? ""} onChangeText={(v) => { touch("linkedin"); setD({ ...d, linkedin: v }); }} autoCapitalize="none" autoCorrect={false} placeholder="paste your profile link" maxLength={140} autoFocus={extra === "linkedin"} style={{ minHeight: 42 }} />
+                  <Field saved={ok("linkedin", liSlug(d.linkedin) ?? "", (p).linkedin ?? "") && !liBad} value={d.linkedin ?? ""} onChangeText={(v) => { touch("linkedin"); setD({ ...d, linkedin: v }); }} autoCapitalize="none" autoCorrect={false} placeholder="paste your profile link" maxLength={140} autoFocus={extra === "linkedin"} style={{ minHeight: 42 }} />
                   {liBad ? <T size={12} color={c.roseInk}>paste the link from your LinkedIn profile (linkedin.com/in/…)</T> : null}
                 </>
               ) : (

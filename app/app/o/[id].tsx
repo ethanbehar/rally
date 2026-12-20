@@ -15,7 +15,7 @@ import { useColors, rad } from "@/lib/theme";
 export default function PublicOrg() {
   const c = useColors();
   const { id, s: ref } = useLocalSearchParams<{ id: string; s?: string }>();
-  const q = useQuery({ queryKey: ["publicOrg", id], queryFn: async () => (await supabase.rpc("public_org_by", { k: id })).data as any });
+  const q = useQuery({ queryKey: ["publicOrg", id], queryFn: async () => (await supabase.rpc("public_org_by", { k: id })).data });
   useEffect(() => { if (id) api.logShareOpen(id, "org", ref); }, [id]);   // eslint-disable-line react-hooks/exhaustive-deps
   const o = q.data;
   // clubs now live at /clubs/<school>/<slug>; send old links there

@@ -31,7 +31,7 @@ export function LiveTaskBar() {
   if (!t || !me.data) return null;
   const doer = t.claimer_id === me.data.id;
   const other = doer ? t.poster : t.claimer;
-  const pay = taskPay(t as any);
+  const pay = taskPay(t);
   const v = doer ? doerView(t.kind, t.status, t.step, firstName(other?.full_name), pay) : posterView(t.kind, t.status, t.step, firstName(other?.full_name), pay);
   const needs = !doer && t.status === "review";
   if (slim) return (
@@ -47,7 +47,7 @@ export function LiveTaskBar() {
   );
   return (
     <Pressable accessibilityLabel="Open task chat" onPress={() => router.push(`/task/${t.id}`)}
-      style={{ position: "absolute", left: 12, right: 12, bottom: 100, padding: 11, paddingRight: 8, borderRadius: 18, backgroundColor: needs ? "#5a3a3d" : c.ink, gap: 9, shadowColor: fx.shadow, shadowOpacity: 0.28, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } }}>
+      style={{ position: "absolute", left: 12, right: 12, bottom: 100, padding: 11, paddingRight: 8, borderRadius: rad.lg, backgroundColor: needs ? "#5a3a3d" : c.ink, gap: 9, shadowColor: fx.shadow, shadowOpacity: 0.28, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
         <Avatar name={other?.full_name ?? "?"} path={other?.avatar_path} id={other?.id} size={36} />
         <View style={{ flex: 1 }}>

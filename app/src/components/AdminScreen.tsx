@@ -661,7 +661,7 @@ function DropQueuePanel() {
           const photo = d.kind === "photo" || d.kind === "vote";
           const mi = movable.findIndex((m) => m.day === d.day);
           return (
-            <Pressable key={d.day} disabled={d.locked} onPress={() => setEdit({ day: d.day, body: d.body ?? "", kind: (d.kind as any) === "photo" || d.kind === "vote" ? "text" : (d.kind as "text" | "scale" | "pick"), a: d.options?.[0] ?? "", b: d.options?.[1] ?? "", custom: d.custom })}
+            <Pressable key={d.day} disabled={d.locked} onPress={() => setEdit({ day: d.day, body: d.body ?? "", kind: (d.kind) === "photo" || d.kind === "vote" ? "text" : (d.kind as "text" | "scale" | "pick"), a: d.options?.[0] ?? "", b: d.options?.[1] ?? "", custom: d.custom })}
               style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 58, paddingLeft: 12, paddingRight: 6, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : i === 0 ? c.butter : "transparent" })}>
               <View style={{ width: 44, alignItems: "center" }}>
                 <T size={11.5} weight="bold" color={i === 0 ? c.butterInk : c.muted2}>{i === 0 ? "today" : l.dow}</T>

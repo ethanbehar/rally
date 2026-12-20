@@ -44,22 +44,22 @@ export default function Join() {
         const e = (p.email ?? saved?.email ?? "").trim().toLowerCase();
         if (e) {
           setEmail(e);
-          const r = (await supabase.rpc("email_check", { e })).data as any;
+          const r = (await supabase.rpc("email_check", { e })).data;
           if (r?.state === "open") { router.replace(`/sign-in?prefill=${encodeURIComponent(e)}`); return; }
           if (r?.state === "waitlist") {
             setSt({ key: r.key, name: r.name, count: r.count });
             if (r.joined) {
-              const m = (await supabase.rpc("waitlist_me", { e })).data as any;
+              const m = (await supabase.rpc("waitlist_me", { e })).data;
               if (m) { setSt({ key: m.key, name: m.name, count: m.count, position: m.position, code: m.code, brought: m.brought }); setRepDone(!!m.rep); }
               setJoined(true);
             } else if (!r.name) setNeedName(true);
           }
         } else if (refCode) {
-          const r = (await supabase.rpc("ref_info", { code: refCode })).data as any;
+          const r = (await supabase.rpc("ref_info", { code: refCode })).data;
           // a friend's link: their school's list if they're waiting; if they're already on rally we don't know your school yet
           if (r?.key) setSt({ key: r.key, name: r.name, count: r.count ?? 0 });
         } else if (p.school) {
-          const r = (await supabase.rpc("waitlist_count", { k: p.school })).data as any;
+          const r = (await supabase.rpc("waitlist_count", { k: p.school })).data;
           if (r) setSt({ key: r.key, name: r.name, count: r.count, open: r.open });
         }
       } catch { /* the page still works without the lookups */ }
@@ -72,13 +72,13 @@ export default function Join() {
     if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(e)) { toast("enter your school email"); return; }
     setBusy(true);
     try {
-      const chk = (await supabase.rpc("email_check", { e })).data as any;
+      const chk = (await supabase.rpc("email_check", { e })).data;
       if (chk?.state === "open") { router.replace(`/sign-in?prefill=${encodeURIComponent(e)}`); return; }
       if (chk?.state !== "waitlist") { toast("use your school email so we count you for your school"); return; }
       if (!chk.name && nm.trim().length < 2) { setSt({ key: chk.key, name: null, count: chk.count }); setNeedName(true); return; }
       const { data, error } = await supabase.rpc("join_waitlist", { e, nm: nm.trim() || null, r: refCode || null });
       if (error) throw error;
-      const r = data as any;
+      const r = data;
       setSt({ key: r.key, name: r.name, count: r.count, position: r.position, code: r.code, brought: r.brought }); setJoined(true); setNeedName(false);
       AsyncStorage.setItem(SAVED, JSON.stringify({ email: e })).catch(() => {});
     } catch (er) { toast(friendlyError(er)); } finally { setBusy(false); }

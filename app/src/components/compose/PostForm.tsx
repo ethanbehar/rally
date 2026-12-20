@@ -41,7 +41,7 @@ export function PostForm({ frame, report, restore, setKind }: FormProps) {
   const [busy, setBusy] = useState(false);
   const [interest, setInterest] = useState<string | null>(null);
   const [whereOpen, setWhereOpen] = useState(false);
-  const mineInt = ((me.data as any)?.interests ?? []) as string[];
+  const mineInt = ((me.data)?.interests ?? []) as string[];
   useEffect(() => { report({ title, body }); }, [title, body, report]);
   // as you type, the type follows your words until you pick one yourself
   useEffect(() => { if (chosen) return; const g = guessType(`${title} ${body}`); if (g) setType(g); }, [title, body, chosen]);
@@ -50,7 +50,7 @@ export function PostForm({ frame, report, restore, setKind }: FormProps) {
   useEffect(() => { if (priceTyped.current) return; const m = /\$\s?(\d+(?:\.\d{1,2})?)/.exec(`${title} ${body}`); if (m) setPrice(m[1]); }, [title, body]);
   const T_ = PTYPES.find((x) => x.key === type)!;
   const listing = LISTING.includes(type);
-  const schoolName = (school.data as any)?.short_name ?? "your school";
+  const schoolName = (school.data)?.short_name ?? "your school";
   const shout = type === "shoutout";
   const free = /\bfree\b/i.test(`${title} ${body}`);
   const ready = shout ? title.trim().length >= 2 && body.trim().length >= 4 : type === "place" || type === "deal" ? title.trim().length >= 2 && body.trim().length >= 3 : type === "sell" ? title.trim().length >= 3 && (price.trim() !== "" || !!trade?.trim()) : title.trim().length >= 3;
@@ -102,9 +102,9 @@ export function PostForm({ frame, report, restore, setKind }: FormProps) {
       {/* where it goes (and who it's from), first */}
       <Pressable accessibilityRole="button" accessibilityLabel="Where it goes" disabled={listing || type === "opening" ? false : false} onPress={() => setWhereOpen(true)}
         style={({ pressed }) => ({ ...box, flexDirection: "row", alignItems: "center", gap: 10, padding: 10, backgroundColor: pressed ? c.press : c.card })}>
-        <Avatar name={(me.data as any)?.full_name ?? "you"} path={(me.data as any)?.avatar_path} id={(me.data as any)?.id} size={34} />
+        <Avatar name={(me.data)?.full_name ?? "you"} path={(me.data)?.avatar_path} id={(me.data)?.id} size={34} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <T size={11.5} color={c.muted2} lines={1} asis>{((me.data as any)?.full_name ?? "you").split(" ")[0]} · {listing && type !== "opening" ? "listing on" : "posting to"}</T>
+          <T size={11.5} color={c.muted2} lines={1} asis>{((me.data)?.full_name ?? "you").split(" ")[0]} · {listing && type !== "opening" ? "listing on" : "posting to"}</T>
           <T size={15} weight="bold" lines={1} asis>{dest}{type === "opening" ? <T size={13} weight="semi" color={c.muted2}> + stays on opportunities</T> : null}</T>
         </View>
         <Icon name="chevron" size={13} color={c.muted2} />

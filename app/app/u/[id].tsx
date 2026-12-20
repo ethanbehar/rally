@@ -82,12 +82,12 @@ export default function ProfileScreen() {
   const [noteOpen, setNoteOpen] = useState(false);
   const [nick, setNick] = useState("");
   const [memo, setMemo] = useState("");
-  const shareName = (p.data as any)?.full_name;
+  const shareName = (p.data)?.full_name;
   useEffect(() => {
     if (share === "1" && shareName) shareUrl(`https://${process.env.EXPO_PUBLIC_DOMAIN}/u/${id}`).catch(() => {});
   }, [share, shareName, id]);
   if (!p.data || !me.data) return <SheetLoading {...known} />;
-  const u = p.data as any;
+  const u = p.data;
   const isMe = u.id === me.data.id;
   const state = (links.data ?? {})[u.id] ?? ((friends.data ?? []).some((f) => f.id === u.id) ? "friends" : "none");
   const slim = { height: 36, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 } as const;
@@ -106,7 +106,7 @@ export default function ProfileScreen() {
       <T size={12} weight="bold" color={c.muted2}>more</T>
     </Pressable>
   );   // only ones that have happened, and you both said going
-  const myInts: string[] = (me.data as any).interests ?? [];
+  const myInts: string[] = (me.data).interests ?? [];
   const shared: string[] = ((u.interests ?? []) as string[]).filter((x) => myInts.includes(x));
   const ints: string[] = [...shared, ...((u.interests ?? []) as string[]).filter((x) => !shared.includes(x))];
   const mutualLine = [mf.length ? `${mf.length} friend${mf.length > 1 ? "s" : ""}` : "", mo.length ? `${mo.length} org${mo.length > 1 ? "s" : ""}` : "", mc.length ? `${mc.length} class${mc.length > 1 ? "es" : ""}` : ""].filter(Boolean).join(" · ");
@@ -133,7 +133,7 @@ export default function ProfileScreen() {
       <View style={{ alignSelf: "flex-start", marginTop: -52, borderRadius: 52, borderWidth: 4, borderColor: c.bg }}><Avatar name={u.full_name} path={u.avatar_path} id={u.id} size={96} /></View>
       <View style={{ gap: 6, marginTop: -2 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-          <T size={30} weight="display" asis>{u.full_name}</T>{u.verified ? <VerifiedBadge size={18} /> : null}{u.founding ? <FoundingBadge /> : null}{(u as any).ride ? <View style={{ marginLeft: 4 }}><PersonRide name={u.full_name} path={u.avatar_path} id={u.id} ride={(u as any).ride} size={30} /></View> : null}
+          <T size={30} weight="display" asis>{u.full_name}</T>{u.verified ? <VerifiedBadge size={18} /> : null}{u.founding ? <FoundingBadge /> : null}{(u).ride ? <View style={{ marginLeft: 4 }}><PersonRide name={u.full_name} path={u.avatar_path} id={u.id} ride={(u).ride} size={30} /></View> : null}
         </View>
         {isMe ? <T size={12.5} weight="bold" color={c.muted2}>this is what others see</T> : note.data?.nickname ? <T size={12.5} weight="bold" color={c.muted2} asis>you call them {note.data.nickname}</T> : null}
         {u.bio ? <T size={15.5} asis color={c.muted2}>{u.bio}</T> : <T size={13.5} color={c.faint}>{lineOf("emptyBio", u.id)}</T>}
@@ -149,13 +149,13 @@ export default function ProfileScreen() {
         {u.major ? <T size={14} weight="bold" color={c.muted2} asis lines={1}>{u.major}</T> : null}
         <ChallengeBadges userId={u.id} />
         {/* what they're into. ones you share come first and say so; each opens that interest's page */}
-        {ints.length || u.class_year || u.instagram || (u as any).linkedin ? (
+        {ints.length || u.class_year || u.instagram || (u).linkedin ? (
           <View style={{ gap: 6, marginTop: 2 }}>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
               {/* their year first (a cap, tap for your class space if it's yours), a thin line, then what they're into */}
               {u.class_year ? (
                 <Pressable accessibilityLabel={`Class of ${u.class_year}`} disabled={me.data?.class_year !== u.class_year} onPress={() => router.push("/class" as never)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
-                  <Icon name="cap" size={13} color={c.ink} /><T size={13} weight="bold">{(u as any).role === "alum" ? "alum " : ""}'{String(u.class_year).slice(2)}</T>
+                  <Icon name="cap" size={13} color={c.ink} /><T size={13} weight="bold">{(u).role === "alum" ? "alum " : ""}'{String(u.class_year).slice(2)}</T>
                 </Pressable>
               ) : null}
               {u.class_year && ints.length ? <View style={{ width: 1.5, height: 18, alignSelf: "center", borderRadius: 1, backgroundColor: c.grey1, marginHorizontal: 2 }} /> : null}
@@ -168,7 +168,7 @@ export default function ProfileScreen() {
                 );
               })}
               <IgChip handle={u.instagram} height={30} />
-              <LinkedInChip slug={(u as any).linkedin} height={30} />
+              <LinkedInChip slug={(u).linkedin} height={30} />
             </View>
           </View>
         ) : null}
@@ -326,7 +326,7 @@ export default function ProfileScreen() {
         <ActionList items={[
           { label: note.data?.nickname || note.data?.note ? "edit nickname and note" : "add a nickname or note", icon: "edit" as const, onPress: () => { setMenu(false); setNick(note.data?.nickname ?? ""); setMemo(note.data?.note ?? ""); setNoteOpen(true); } },
           { label: "share profile", icon: "share" as const, onPress: () => { setMenu(false); shareUrl(`https://${process.env.EXPO_PUBLIC_DOMAIN}/u/${u.id}`).catch(() => {}); } },
-          ...(founding.data ? [{ label: (u as any).founding ? "take back the founding badge" : `make a founding member · ${Math.max(0, founding.data.cap - founding.data.used)} of ${founding.data.cap} left`, icon: "star" as const, onPress: async () => { setMenu(false); try { await api.foundingSet(u.id, !(u as any).founding); founding.refetch(); p.refetch(); toast((u as any).founding ? "badge removed" : "founding member · they've been told"); } catch (e) { toast(friendlyError(e)); } } }] : []),
+          ...(founding.data ? [{ label: (u).founding ? "take back the founding badge" : `make a founding member · ${Math.max(0, founding.data.cap - founding.data.used)} of ${founding.data.cap} left`, icon: "star" as const, onPress: async () => { setMenu(false); try { await api.foundingSet(u.id, !(u).founding); founding.refetch(); p.refetch(); toast((u).founding ? "badge removed" : "founding member · they've been told"); } catch (e) { toast(friendlyError(e)); } } }] : []),
           { label: canMod ? "take their photo down · mods only" : "report", icon: (canMod ? "trash" : "flag") as "flag", onPress: () => { setMenu(false); setRep(true); } },
           { label: "block", icon: "close" as const, danger: true, onPress: async () => { setMenu(false); try { await api.blockUser(u.id); toast("blocked · they can't see you or message you"); qc.invalidateQueries(); router.back(); } catch (e) { toast(friendlyError(e)); } } },
         ]} />

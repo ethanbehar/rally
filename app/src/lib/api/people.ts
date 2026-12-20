@@ -73,7 +73,7 @@ export async function friends(): Promise<Pick<Profile, "id" | "full_name" | "ava
   if (!ids.length) return [];
   const sch = await keepTo();
   const q = supabase.from("profile_cards").select(card).in("id", ids);
-  return (check(await (sch ? q.eq("school_id", sch) : q)) ?? []) as any;
+  return (check(await (sch ? q.eq("school_id", sch) : q)) ?? []);
 }
 export async function friendRequests() {
   const sch = await keepTo();

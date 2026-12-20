@@ -39,7 +39,7 @@ export const acceptRequest = async (threadId: string) => check(await supabase.rp
 export const declineRequest = async (threadId: string) => check(await supabase.rpc("decline_request", { t: threadId }));
 export const markRead = async (t: string) => check(await supabase.rpc("mark_read", { t }));
 /** When i last read a chat (before opening it now marks it read). */
-export const myLastRead = async (t: string) => { const { data } = await supabase.from("thread_members").select("last_read_at").eq("thread_id", t).eq("user_id", await uid()).maybeSingle(); return ((data as any)?.last_read_at ?? null) as string | null; };
+export const myLastRead = async (t: string) => { const { data } = await supabase.from("thread_members").select("last_read_at").eq("thread_id", t).eq("user_id", await uid()).maybeSingle(); return ((data)?.last_read_at ?? null) as string | null; };
 export const groupInviteCode = async (t: string) => check(await supabase.rpc("group_invite_code", { t })) as string;
 export const resetGroupLink = async (t: string) => check(await supabase.rpc("reset_group_link", { t })) as string;
 export const joinGroup = async (code: string) => check(await supabase.rpc("join_group", { code })) as string;
@@ -303,7 +303,7 @@ export async function friendsInOrgs(): Promise<Record<string, { id: string; full
   const by = new Map(fr.map((f) => [f.id, f]));
   const r = await supabase.from("org_members").select("org_id, user_id").in("user_id", fr.slice(0, 200).map((f) => f.id)).eq("status", "active");
   const out: Record<string, { id: string; full_name: string; avatar_path: string | null }[]> = {};
-  for (const m of (r.data ?? []) as { org_id: string; user_id: string }[]) { const f = by.get(m.user_id); if (f) (out[m.org_id] ??= []).push({ id: f.id, full_name: f.full_name, avatar_path: (f as any).avatar_path ?? null }); }
+  for (const m of (r.data ?? []) as { org_id: string; user_id: string }[]) { const f = by.get(m.user_id); if (f) (out[m.org_id] ??= []).push({ id: f.id, full_name: f.full_name, avatar_path: (f).avatar_path ?? null }); }
   for (const k of Object.keys(out)) out[k] = byCloseness(out[k], (x) => x.id, score);
   return out;
 }

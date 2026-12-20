@@ -27,7 +27,7 @@ export default function Visit() {
         supabase.rpc("public_orgs", { short: school }),
       ]);
       const [qa, inc] = await Promise.all([supabase.rpc("public_answers", { short: school }), supabase.rpc("incoming_public", { short: school })]);
-      return { school: ((s.data ?? []) as any[])[0] ?? null, week: (ev.data ?? 0) as number, orgs: (og.data ?? []) as any[], answers: (qa.data ?? []) as any[], inc: (inc.data ?? null) as any };
+      return { school: ((s.data ?? []) as any[])[0] ?? null, week: (ev.data ?? 0) as number, orgs: (og.data ?? []) as any[], answers: (qa.data ?? []) as any[], inc: (inc.data ?? null) };
     },
   });
   // schools you've looked at, kept on this device, so you can flip between them and see them side by side
@@ -44,7 +44,7 @@ export default function Visit() {
     const orgs = (og.data ?? []) as any[];
     const kinds = Object.entries(orgs.reduce((a: Record<string, number>, o: any) => { a[o.category] = (a[o.category] ?? 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => k);
     const week = (ev.data ?? 0) as number;
-    return { key: k, name: (((sc.data ?? []) as any[])[0]?.short_name ?? k.toUpperCase()) as string, city: (((sc.data ?? []) as any[])[0]?.city ?? null) as string | null, week, orgs: orgs.length, kinds, answers: ((qa.data ?? []) as any[]).length, guides: (inc.data as any)?.guides ?? 0 };
+    return { key: k, name: (((sc.data ?? []) as any[])[0]?.short_name ?? k.toUpperCase()) as string, city: (((sc.data ?? []) as any[])[0]?.city ?? null) as string | null, week, orgs: orgs.length, kinds, answers: ((qa.data ?? []) as any[]).length, guides: (inc.data)?.guides ?? 0 };
   }, staleTime: 300_000 })) });
   useSiteScroll();
   if (q.isLoading) return <View style={{ flex: 1, backgroundColor: c.bg }}><Loading /></View>;
@@ -101,7 +101,7 @@ export default function Visit() {
           </View>
           <View style={{ flexDirection: "row", justifyContent: "center", paddingVertical: 10, paddingHorizontal: 8 }}>
             {["ski", "trivia", "bagels"].map((f, i) => (
-              <View key={f} style={{ width: "36%", maxWidth: 230, aspectRatio: 0.78, marginLeft: i ? -18 : 0, marginTop: [10, 0, 16][i], borderRadius: 8, overflow: "hidden", backgroundColor: fx.cream, transform: [{ rotate: `${[-5, 2, 6][i]}deg` }], zIndex: i === 1 ? 2 : 1, shadowColor: fx.shadow, shadowOpacity: 0.22, shadowRadius: 14, shadowOffset: { width: 0, height: 8 } }}>
+              <View key={f} style={{ width: "36%", maxWidth: 230, aspectRatio: 0.78, marginLeft: i ? -18 : 0, marginTop: [10, 0, 16][i], borderRadius: rad.sm, overflow: "hidden", backgroundColor: fx.cream, transform: [{ rotate: `${[-5, 2, 6][i]}deg` }], zIndex: i === 1 ? 2 : 1, shadowColor: fx.shadow, shadowOpacity: 0.22, shadowRadius: 14, shadowOffset: { width: 0, height: 8 } }}>
                 <Image source={{ uri: `/site/flyer-${f}.jpg` }} style={{ flex: 1 }} contentFit="cover" />
               </View>
             ))}

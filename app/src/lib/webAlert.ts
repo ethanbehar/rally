@@ -7,7 +7,7 @@ type Btn = { text?: string; style?: "default" | "cancel" | "destructive"; onPres
 
 export function installWebAlert() {
   if (Platform.OS !== "web" || typeof document === "undefined") return;
-  (Alert as any).alert = (title: string, message?: string, buttons?: Btn[]) => {
+  (Alert).alert = (title: string, message?: string, buttons?: Btn[]) => {
     const dark = isDark();
     const col = dark ? { bg: "#30271f", ink: "#F3EBE3", muted: "#A8968A", soft: "#3d3229", danger: "#EDA3AA" } : { bg: "#fffdf6", ink: "#4E3A2E", muted: "#6E5A50", soft: "#f1e6d8", danger: "#B4434E" };
     const css = (el: HTMLElement, st: Partial<CSSStyleDeclaration>) => { Object.assign(el.style, st); return el; };

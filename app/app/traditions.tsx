@@ -45,7 +45,7 @@ export function TraditionsList({ page }: { page?: boolean }) {
       {q.isLoading ? <Loading /> : !rows.length ? <Empty title="nothing written down yet" sub={mod ? "add the first one: what it is, when it happens, how to take part" : "the team here is still writing these up"} /> : rows.map((t) => (
         <View key={t.id} style={{ padding: 14, gap: 6, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: t.done ? c.ink : c.edge }}>
           <Row gap={10}>
-            <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: t.done }} accessibilityLabel={`Done ${t.title}`} hitSlop={8} onPress={() => mark(t)} style={{ width: 28, height: 28, borderRadius: 8, borderWidth: 2, borderColor: c.ink, ...pol(c, t.done ? c.ink : "transparent"), alignItems: "center", justifyContent: "center" }}>{t.done ? <Icon name="check" size={14} color={c.bg} stroke={3} /> : null}</Pressable>
+            <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: t.done }} accessibilityLabel={`Done ${t.title}`} hitSlop={8} onPress={() => mark(t)} style={{ width: 28, height: 28, borderRadius: rad.sm, borderWidth: 2, borderColor: c.ink, ...pol(c, t.done ? c.ink : "transparent"), alignItems: "center", justifyContent: "center" }}>{t.done ? <Icon name="check" size={14} color={c.bg} stroke={3} /> : null}</Pressable>
             <View style={{ flex: 1 }}>
               <T size={17} weight="display" asis>{t.title}</T>
               {t.when_text ? <T size={12.5} weight="bold" color={c.roseInk} asis>{t.when_text}</T> : null}

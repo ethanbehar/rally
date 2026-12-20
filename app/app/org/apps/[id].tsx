@@ -134,7 +134,7 @@ export default function Applications() {
             return (
               <Pressable key={a.id} onPress={() => setOpen(a)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderTopWidth: n ? 1 : 0, borderTopColor: c.div, ...pol(c, pressed ? c.press : on ? c.soft : "transparent")})}>
                 <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={`Select ${a.full_name}`} hitSlop={10} onPress={() => setPicked(on ? picked.filter((x) => x !== a.id) : [...picked, a.id])}
-                  style={{ width: 24, height: 24, borderRadius: 7, ...(on ? polishedInk(c) : polished(c)), alignItems: "center", justifyContent: "center" }}>
+                  style={{ width: 24, height: 24, borderRadius: rad.sm, ...(on ? polishedInk(c) : polished(c)), alignItems: "center", justifyContent: "center" }}>
                   {on ? <Icon name="check" size={13} color={c.bg} stroke={3} /> : null}
                 </Pressable>
                 <Avatar name={a.full_name} path={a.avatar_path} id={a.user_id} size={40} />

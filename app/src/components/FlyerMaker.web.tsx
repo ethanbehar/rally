@@ -4,7 +4,7 @@ import qrcode from "qrcode-generator";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Modal } from "react-native";
 import { ALL_LOOKS, GR, PAL, PHS, PRESETS, SEARCH_WORDS, THEMES, themeFor, type FlyBg, type FlyPreset } from "@/lib/flyerData";
-import { useColors, fx } from "@/lib/theme";
+import { useColors, fx, rad } from "@/lib/theme";
 
 export type FlyerCtx = { title: string; when: string; place: string; free: string; host: string; details?: string; dates?: { d: string; t: string }[]; link?: string };
 type Box = { id: string; kind: "text" | "img"; text?: string; src?: string; x: number; y: number; size?: number; w?: number; align?: "left" | "center" | "right"; color?: string; color2?: string; font?: "clean" | "hand" | "serif"; rad?: string; logo?: boolean };
@@ -284,7 +284,7 @@ export function FlyerMaker({ open, onClose, ctx, org, onUse, onTitle }: {
   const chip = (on: boolean): CSSProperties => ({ height: 36, padding: "0 14px", borderRadius: 18, border: `1px solid ${on ? c.ink : c.line}`, background: on ? c.ink : c.card, color: on ? c.bg : c.ink, fontFamily: bold, fontSize: 14, flex: "none", cursor: "pointer" });
   const lbl: CSSProperties = { fontFamily: bold, fontSize: 13, color: c.roseInk };
   const input: CSSProperties = { width: "100%", boxSizing: "border-box", height: 46, border: 0, borderBottom: `1px solid ${c.line}`, background: "transparent", fontFamily: font, fontSize: 16, color: c.ink, outline: "none", padding: "0 2px" };
-  const small: CSSProperties = { height: 38, minWidth: 38, padding: "0 12px", borderRadius: 10, border: `1px solid ${c.line}`, background: c.card, color: c.ink, fontFamily: bold, fontSize: 14, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6 };
+  const small: CSSProperties = { height: 38, minWidth: 38, padding: "0 12px", borderRadius: rad.md, border: `1px solid ${c.line}`, background: c.card, color: c.ink, fontFamily: bold, fontSize: 14, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6 };
   const dot = (bg: string, ring: boolean, size = 38): CSSProperties => ({ width: size, height: size, borderRadius: size / 2, background: bg, border: `2px solid ${c.bg}`, boxShadow: `0 0 0 1.5px ${ring ? c.ink : c.line}`, cursor: "pointer", flex: "none", padding: 0 });
   const ico = (d: string, s = 18) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
   const grid = (list: FlyPreset[], withTheme?: boolean): ReactNode => (
@@ -293,7 +293,7 @@ export function FlyerMaker({ open, onClose, ctx, org, onUse, onTitle }: {
         const on = look.preset === p.id;
         return (
           <button key={p.id} onClick={() => pick(p)} style={{ border: 0, background: "transparent", padding: 0, textAlign: "left", cursor: "pointer", display: "flex", flexDirection: "column", gap: 4 }}>
-            <span style={{ display: "block", aspectRatio: "4 / 5", borderRadius: 12, overflow: "hidden", background: c.soft, boxShadow: `0 0 0 2px ${on ? c.ink : "transparent"}` }}>{thumbs[p.id] ? <img src={thumbs[p.id]} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : null}</span>
+            <span style={{ display: "block", aspectRatio: "4 / 5", borderRadius: rad.md, overflow: "hidden", background: c.soft, boxShadow: `0 0 0 2px ${on ? c.ink : "transparent"}` }}>{thumbs[p.id] ? <img src={thumbs[p.id]} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : null}</span>
             <span style={{ fontFamily: bold, fontSize: 12.5, color: c.ink }}>{p.name}</span>
             {withTheme ? <span style={{ fontFamily: font, fontSize: 11.5, color: c.muted2, marginTop: -3 }}>{p.theme}</span> : null}
           </button>
@@ -318,7 +318,7 @@ export function FlyerMaker({ open, onClose, ctx, org, onUse, onTitle }: {
           <button onClick={finish} style={{ height: 38, padding: "0 18px", borderRadius: 19, border: `1.5px solid ${c.ink}`, background: "transparent", color: c.ink, fontFamily: bold, fontSize: 15, cursor: "pointer" }}>done</button>
         </div>
         <div style={{ flex: 1, overflowY: "auto", WebkitOverflowScrolling: "touch", padding: "4px 16px calc(env(safe-area-inset-bottom, 0px) + 28px)", display: "flex", flexDirection: "column", gap: 12 } as CSSProperties}>
-          <div ref={stage} data-flystage="1" onPointerDown={stageDown} style={{ flex: "none", alignSelf: "center", width: "100%", maxWidth: 380, aspectRatio: "4 / 5", position: "relative", borderRadius: 18, overflow: "hidden", background: c.soft, boxShadow: "0 10px 30px rgba(40,20,10,0.16)" }}>
+          <div ref={stage} data-flystage="1" onPointerDown={stageDown} style={{ flex: "none", alignSelf: "center", width: "100%", maxWidth: 380, aspectRatio: "4 / 5", position: "relative", borderRadius: rad.lg, overflow: "hidden", background: c.soft, boxShadow: "0 10px 30px rgba(40,20,10,0.16)" }}>
             {img ? <img src={img} alt="Flyer preview" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", display: "block", pointerEvents: "none" }} /> : null}
             <span data-flyguide="v" aria-hidden style={{ position: "absolute", left: "50%", top: 0, bottom: 0, width: 1, background: fx.rose, opacity: 0, pointerEvents: "none" }} />
             <span data-flyguide="h" aria-hidden style={{ position: "absolute", top: "50%", left: 0, right: 0, height: 1, background: fx.rose, opacity: 0, pointerEvents: "none" }} />
@@ -373,9 +373,9 @@ export function FlyerMaker({ open, onClose, ctx, org, onUse, onTitle }: {
           ) : (
             <>
               <span style={{ fontFamily: font, fontSize: 13, color: c.muted2, textAlign: "center" }}>{note || "tap any text on the flyer to change it"}</span>
-              <div role="tablist" style={{ flex: "none", display: "flex", padding: 4, borderRadius: 14, background: c.soft }}>
+              <div role="tablist" style={{ flex: "none", display: "flex", padding: 4, borderRadius: rad.md, background: c.soft }}>
                 {([["looks", "looks", "M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"], ["text", "text", "M5 6V4h14v2M12 4v16M9 20h6"], ["style", "colors & style", "M12 3a9 9 0 1 0 0 18c1.1 0 1.5-.8 1.5-1.6 0-1.2-1-1.4-1-2.6 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3zM7.5 12h.01M10 7.5h.01M15 7.5h.01"]] as const).map(([id, label, d]) => (
-                  <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} style={{ flex: 1, height: 54, borderRadius: 11, border: 0, cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 3, background: tab === id ? c.card : "transparent", boxShadow: tab === id ? "0 1px 4px rgba(78,68,64,0.14)" : "none", color: tab === id ? c.ink : c.roseInk, fontFamily: bold, fontSize: 12.5 }}>{ico(d)}{label}</button>
+                  <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} style={{ flex: 1, height: 54, borderRadius: rad.md, border: 0, cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 3, background: tab === id ? c.card : "transparent", boxShadow: tab === id ? "0 1px 4px rgba(78,68,64,0.14)" : "none", color: tab === id ? c.ink : c.roseInk, fontFamily: bold, fontSize: 12.5 }}>{ico(d)}{label}</button>
                 ))}
               </div>
             </>
@@ -384,7 +384,7 @@ export function FlyerMaker({ open, onClose, ctx, org, onUse, onTitle }: {
           {tab === "looks" && !selB && !cur ? (showBrowse ? (
             <>
               <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                <input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search flyer looks" placeholder="search looks · formal, snow, retro…" autoComplete="off" style={{ ...input, height: 42, borderRadius: 12, border: 0, background: c.soft, padding: "0 12px", flex: 1, userSelect: "text", WebkitUserSelect: "text" } as CSSProperties} />
+                <input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search flyer looks" placeholder="search looks · formal, snow, retro…" autoComplete="off" style={{ ...input, height: 42, borderRadius: rad.md, border: 0, background: c.soft, padding: "0 12px", flex: 1, userSelect: "text", WebkitUserSelect: "text" } as CSSProperties} />
                 <button onClick={() => { setBrowse(false); setQ(""); }} style={small}>done</button>
               </div>
               {fq ? (
@@ -408,8 +408,8 @@ export function FlyerMaker({ open, onClose, ctx, org, onUse, onTitle }: {
               )}
             </>
           ) : (
-            <button onClick={() => setBrowse(true)} style={{ display: "flex", alignItems: "center", gap: 12, padding: 10, borderRadius: 16, border: `1px solid ${c.div}`, background: c.card, cursor: "pointer", textAlign: "left" }}>
-              <span aria-hidden style={{ width: 46, height: 58, borderRadius: 8, flex: "none", background: img ? `url(${img}) center / cover` : c.soft }} />
+            <button onClick={() => setBrowse(true)} style={{ display: "flex", alignItems: "center", gap: 12, padding: 10, borderRadius: rad.lg, border: `1px solid ${c.div}`, background: c.card, cursor: "pointer", textAlign: "left" }}>
+              <span aria-hidden style={{ width: 46, height: 58, borderRadius: rad.sm, flex: "none", background: img ? `url(${img}) center / cover` : c.soft }} />
               <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 2 }}><span style={{ fontFamily: font, fontSize: 12.5, color: c.muted2 }}>look</span><span style={{ fontFamily: bold, fontSize: 15, color: c.ink }}>{curLook ? `${curLook.name} · ${curLook.theme}` : "custom"}</span></span>
               <span style={{ ...small, background: c.soft, border: 0 }}>{ico("M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4", 15)}change</span>
             </button>
@@ -442,10 +442,10 @@ export function FlyerMaker({ open, onClose, ctx, org, onUse, onTitle }: {
               <span style={{ display: "flex", alignItems: "center", gap: 18 }}>{circ("ink", "text")}{circ("acc", "highlight")}<span style={{ flex: 1 }} /><button onClick={() => set({ inkO: "", accO: "" })} style={{ ...lbl, border: 0, background: "transparent", cursor: "pointer" }}>reset</button></span>
               <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 4 }}>
                 <span style={lbl}>background</span>
-                <span style={{ display: "inline-flex", padding: 3, borderRadius: 18, background: c.soft }}>{([["photos", "photos"], ["grads", "gradients"], ["custom", "make your own"]] as const).map(([id, label]) => <button key={id} aria-pressed={bgTab === id} onClick={() => { setBgTab(id); if (id === "custom") set({ bg: "custom" }); }} style={{ height: 30, padding: "0 12px", borderRadius: 15, border: 0, cursor: "pointer", fontFamily: bold, fontSize: 13, color: c.ink, background: bgTab === id ? c.card : "transparent", boxShadow: bgTab === id ? "0 1px 3px rgba(78,68,64,0.14)" : "none" }}>{label}</button>)}</span>
+                <span style={{ display: "inline-flex", padding: 3, borderRadius: rad.lg, background: c.soft }}>{([["photos", "photos"], ["grads", "gradients"], ["custom", "make your own"]] as const).map(([id, label]) => <button key={id} aria-pressed={bgTab === id} onClick={() => { setBgTab(id); if (id === "custom") set({ bg: "custom" }); }} style={{ height: 30, padding: "0 12px", borderRadius: 15, border: 0, cursor: "pointer", fontFamily: bold, fontSize: 13, color: c.ink, background: bgTab === id ? c.card : "transparent", boxShadow: bgTab === id ? "0 1px 3px rgba(78,68,64,0.14)" : "none" }}>{label}</button>)}</span>
               </span>
               {bgTab !== "custom" ? (
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 10 }}>{(bgTab === "photos" ? PHS : GR).map((b) => <button key={b.k} aria-label={`${b.name} background`} aria-pressed={look.bg === b.k} onClick={() => set({ bg: b.k })} style={{ aspectRatio: "4 / 5", borderRadius: 12, border: `2px solid ${c.bg}`, boxShadow: `0 0 0 2px ${look.bg === b.k ? c.ink : "transparent"}`, background: swatch(b), cursor: "pointer", padding: 0 }} />)}</div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 10 }}>{(bgTab === "photos" ? PHS : GR).map((b) => <button key={b.k} aria-label={`${b.name} background`} aria-pressed={look.bg === b.k} onClick={() => set({ bg: b.k })} style={{ aspectRatio: "4 / 5", borderRadius: rad.md, border: `2px solid ${c.bg}`, boxShadow: `0 0 0 2px ${look.bg === b.k ? c.ink : "transparent"}`, background: swatch(b), cursor: "pointer", padding: 0 }} />)}</div>
               ) : (
                 <>
                   <span style={lbl}>first color</span><div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>{PAL.map((p) => <button key={p} aria-label={p} onClick={() => set({ c1: p, bg: "custom" })} style={dot(p, look.c1 === p, 32)} />)}</div>

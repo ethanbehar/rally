@@ -92,11 +92,11 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
     [{ label: "mark the whole org as read", icon: "eye", onPress: async () => {
       try { const ts = ((qcAll.getQueryData(["threads"]) ?? []) as api.ThreadRow[]).filter((t) => t.org_id === o.id && t.unread); await Promise.all(ts.map((t) => api.markRead(t.id))); await markBoardSeen(o.id); qcAll.invalidateQueries({ queryKey: ["threads"] }); toast("all caught up"); } catch (e) { toast(friendlyError(e)); }
     } }],
-    [{ label: `about the ${orgWord(o as any)}`, icon: "layers", onPress: () => setAbout(true) }, { label: `${orgWord(o as any)} page`, icon: "list", onPress: () => router.push(`/org/${o.id}`) }, ...(officer ? [{ label: "org settings", icon: "gear", onPress: () => router.push(`/org/manage/${o.id}` as never) } as HoldItem] : [])],
+    [{ label: `about the ${orgWord(o)}`, icon: "layers", onPress: () => setAbout(true) }, { label: `${orgWord(o)} page`, icon: "list", onPress: () => router.push(`/org/${o.id}`) }, ...(officer ? [{ label: "org settings", icon: "gear", onPress: () => router.push(`/org/manage/${o.id}` as never) } as HoldItem] : [])],
     // rally's own account isn't one you leave: being on the team is what puts you in it
     ...(mine && mine.role !== "owner" && !((o as any).is_rally || String((o as any).slug ?? "").startsWith("rally-team-")) ? [[{ label: "leave the org", icon: "close", danger: true, onPress: () => Alert.alert(`leave ${o.name}?`, mine.role === "officer" ? "you're an officer here. leaving drops that too, and someone would have to add you back." : "you'll leave its chats. you can join again later.", [{ text: "stay", style: "cancel" as const }, { text: "leave", style: "destructive" as const, onPress: async () => { try { await api.leaveOrg(o.id); qcAll.invalidateQueries({ queryKey: ["myOrgs"] }); qcAll.invalidateQueries({ queryKey: ["threads"] }); qcAll.invalidateQueries({ queryKey: ["org", o.id] }); toast(`you left ${o.name}`); } catch (e) { toast(friendlyError(e)); } } }]) } as HoldItem]] : []),
   ] });
-  const events = (((q.data as any)?.events ?? []) as any[]).filter((e) => !api.eventOver(e)).slice(0, 6);
+  const events = (((q.data)?.events ?? []) as any[]).filter((e) => !api.eventOver(e)).slice(0, 6);
   const albumsN = (albumsQ.data ?? []).length + (((q.data as any)?.page?.gallery ?? []) as unknown[]).length;
   const waiting = (inbox.data ?? []).filter((m) => !m.reply).length;
   const head = (k: string, title: string, extra: HoldItem[] = []) => {
@@ -293,7 +293,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
           {mine?.title || officer ? <T size={13} color={c.muted2}>you're {mine?.title ?? mine?.role} here</T> : null}
         </View>
         <Row gap={8}>
-          {([[`${orgWord(o as any)} page`, "list", () => { setAbout(false); router.push(`/org/${o.id}`); }],
+          {([[`${orgWord(o)} page`, "list", () => { setAbout(false); router.push(`/org/${o.id}`); }],
             ["invite", "addfriend", invite],
             ["notifications", "bell", () => { setAbout(false); router.push("/settings"); }],
             ...(officer ? [["insights", "poll", () => { setAbout(false); router.push(`/org/tools/${o.id}?tab=insights` as never); }]] : [])] as [string, any, () => void][]).map(([l, icon, go]) => (

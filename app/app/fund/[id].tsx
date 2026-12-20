@@ -67,7 +67,7 @@ function FundView({ id }: { id: string }) {
           <T size={30} weight="display" style={{ flex: 1 }}>{dollars(f.raised_cents)}</T>
           <T size={14} weight="bold" color={c.muted2}>of {dollars(f.goal_cents)}</T>
         </Row>
-        <View style={{ height: 14, borderRadius: 7, backgroundColor: c.soft, overflow: "hidden" }}><View style={{ width: `${Math.max(3, pct * 100)}%`, height: "100%", borderRadius: 7, backgroundColor: c.sageInk }} /></View>
+        <View style={{ height: 14, borderRadius: 7, backgroundColor: c.soft, overflow: "hidden" }}><View style={{ width: `${Math.max(3, pct * 100)}%`, height: "100%", borderRadius: rad.sm, backgroundColor: c.sageInk }} /></View>
         <T size={13} weight="bold" color={c.muted2}>{[`${f.supporters} ${f.supporters === 1 ? "supporter" : "supporters"}`, f.closed ? "ended" : days != null ? (days <= 0 ? "ends today" : `${days} ${days === 1 ? "day" : "days"} left`) : null, pct >= 1 ? "goal reached" : null].filter(Boolean).join(" · ")}</T>
       </View>
       {!f.closed ? (

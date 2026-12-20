@@ -41,7 +41,7 @@ export default function Board() {
   const me = useMe();
   const org = useOrg(id);
   const q = useQuery({ queryKey: ["boardPosts", id], queryFn: () => api.boardPosts(id), enabled: !!id });
-  const o = org.data?.org as any;
+  const o = org.data?.org;
   const members = ((org.data?.members ?? []) as any[]);
   const mine = members.find((m) => m.user?.id === me.data?.id);
   const officer = !!mine && mine.role !== "member";

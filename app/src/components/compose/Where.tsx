@@ -64,7 +64,7 @@ export function WhereField({ value, onChange, note, online, onOnlineX, link, onL
       </Animated.View>
       {sugs.length ? (
         <View style={{ height: 0, zIndex: 30 }}>
-          <View accessibilityRole="list" style={{ position: "absolute", top: -6, left: 22, right: 0, padding: 6, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, shadowColor: fx.ink, shadowOpacity: 0.16, shadowRadius: 28, shadowOffset: { width: 0, height: 12 }, elevation: 8 }}>
+          <View accessibilityRole="list" style={{ position: "absolute", top: -6, left: 22, right: 0, padding: 6, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, shadowColor: fx.ink, shadowOpacity: 0.16, shadowRadius: 28, shadowOffset: { width: 0, height: 12 }, elevation: 8 }}>
             {sugs.map(([name, full]) => (
               <Pressable key={name} onPress={() => { onChange({ ...value, place: name + " " }); setFocus(false); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingHorizontal: 10, paddingVertical: 6, borderRadius: rad.sm, ...pol(c, pressed ? c.soft : "transparent")})}>
                 <Icon name="home" size={14} color={c.muted2} />

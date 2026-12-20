@@ -40,7 +40,7 @@ export default function ServiceScreen() {
   const [tagText, setTagText] = useState("");
   const [linkText, setLinkText] = useState("");
   const sid = q.data?.id;
-  useEffect(() => { const d = q.data as any; if (d) { setTagText((d.tags ?? []).join(", ")); setLinkText(d.link ?? ""); } }, [sid]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const d = q.data; if (d) { setTagText((d.tags ?? []).join(", ")); setLinkText(d.link ?? ""); } }, [sid]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!q.data || !me.data) return <Screen title=""><Loading /></Screen>;
   const s = q.data;
   const mine = s.provider_id === me.data.id;

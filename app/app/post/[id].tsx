@@ -22,11 +22,11 @@ export default function PostScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   useEffect(() => { trackItem(`post:${id}`); }, [id]);   // what you open shapes your order and what trends
   const qc = useQueryClient();
-  const q = useQuery({ initialData: () => ((qc.getQueryData<any[]>(["feed"]) ?? []).find((i) => i.type === "post" && i.post.id === id) as any)?.post, initialDataUpdatedAt: 0, queryKey: ["post", id], queryFn: async () => (await supabase.from("posts").select("*, author:profiles!posts_author_id_fkey(id, full_name, avatar_path), org:orgs(id, name, initials, logo_path, color, kind)").eq("id", id).single()).data });
+  const q = useQuery({ initialData: () => ((qc.getQueryData<any[]>(["feed"]) ?? []).find((i) => i.type === "post" && i.post.id === id))?.post, initialDataUpdatedAt: 0, queryKey: ["post", id], queryFn: async () => (await supabase.from("posts").select("*, author:profiles!posts_author_id_fkey(id, full_name, avatar_path), org:orgs(id, name, initials, logo_path, color, kind)").eq("id", id).single()).data });
   const [at, setAt] = useState<number | null>(null);
   const me = useMe();
-  const mine = !!me.data && (q.data as any)?.author_id === me.data.id;
-  const photos: string[] = (q.data as any)?.kind === "recap" ? ((q.data as any).image_paths ?? []) : [];
+  const mine = !!me.data && (q.data)?.author_id === me.data.id;
+  const photos: string[] = (q.data)?.kind === "recap" ? ((q.data).image_paths ?? []) : [];
   return (
     <Screen title="" right={mine ? <Pressable accessibilityRole="button" accessibilityLabel="Edit" hitSlop={10} onPress={() => router.push({ pathname: "/edit", params: { kind: "post", id } } as never)}><T size={14} weight="bold">edit</T></Pressable> : undefined}>
       {q.data ? <PostCard post={q.data} here /> : <Loading />}

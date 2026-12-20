@@ -18,7 +18,7 @@ export default function House() {
   const [day, setDay] = useState<number | null>(null);
   const [cal, setCal] = useState<CalEvent | null>(null);
   if (!q.data) return <Screen title=""><Loading /></Screen>;
-  const events = ((q.data as any).events ?? []) as any[];
+  const events = ((q.data).events ?? []) as any[];
   const inMonth = events.filter((e) => { const d = new Date(e.starts_at); return d.getFullYear() === month.getFullYear() && d.getMonth() === month.getMonth(); });
   const byDay = (n: number) => inMonth.filter((e) => new Date(e.starts_at).getDate() === n);
   const first = (month.getDay() + 6) % 7, days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();

@@ -146,7 +146,7 @@ export default function Home() {
   // something counts as seen once most of it has sat on screen for a moment
   const viewCfg = useRef({ itemVisiblePercentThreshold: 55, minimumViewTime: 700 }).current;
   const onViewable = useRef(({ viewableItems }: { viewableItems: { item: RowItem }[] }) => {
-    for (const v of viewableItems) { const i = v.item as any; if (i && (i.type === "event" || i.type === "task" || i.type === "post" || i.type === "date")) api.markSeen(api.seenKey(i)); }
+    for (const v of viewableItems) { const i = v.item; if (i && (i.type === "event" || i.type === "task" || i.type === "post" || i.type === "date")) api.markSeen(api.seenKey(i)); }
   }).current;
   const scrollY = useRef(new Animated.Value(0)).current;
   const [menu, setMenu] = useState<{ kind: "event" | "task" | "post"; id: string; title: string; link: string; event?: CalEvent; owner?: { key: string; name: string; userId?: string }; /** theirs to change */ mine?: boolean } | null>(null);
@@ -163,8 +163,8 @@ export default function Home() {
   useEffect(() => { AsyncStorage.getItem("rally.muted").then((v) => v && setMuted(JSON.parse(v))).catch(() => {}); }, []);
   const mute = (key: string, name: string) => { const next = { ...muted, [key]: name }; setMuted(next); AsyncStorage.setItem("rally.muted", JSON.stringify(next)).catch(() => {}); };
   const ownerOf = (i: api.FeedItem): { key: string; name: string; userId?: string } | undefined => {
-    if (i.type === "event") { const e = i.event as any; return e.org_id ? { key: "org:" + e.org_id, name: e.org?.name ?? "this org" } : e.host_user_id ? { key: "user:" + e.host_user_id, name: firstName(e.host?.full_name) || "this person", userId: e.host_user_id } : undefined; }
-    if (i.type === "task") { const t = i.task as any; return { key: "user:" + t.poster_id, name: firstName(t.poster?.full_name) || "this person", userId: t.poster_id }; }
+    if (i.type === "event") { const e = i.event; return e.org_id ? { key: "org:" + e.org_id, name: e.org?.name ?? "this org" } : e.host_user_id ? { key: "user:" + e.host_user_id, name: firstName(e.host?.full_name) || "this person", userId: e.host_user_id } : undefined; }
+    if (i.type === "task") { const t = i.task; return { key: "user:" + t.poster_id, name: firstName(t.poster?.full_name) || "this person", userId: t.poster_id }; }
     if (i.type === "post") { const p = i.post; return p.org?.id ? { key: "org:" + p.org.id, name: p.org.name } : p.author?.id ? { key: "user:" + p.author.id, name: firstName(p.author.full_name), userId: p.author.id } : undefined; }
     return undefined;
   };
@@ -195,7 +195,7 @@ export default function Home() {
   const picked = useRef(false);
   const setSort = (v: "you" | "clubs" | "tasks") => { picked.current = true; setSortRaw(v); };
   useEffect(() => { if (!picked.current && (school.data as any)?.focus === "clubs" && ((myOrgs.data ?? []) as unknown[]).length >= 2) setSortRaw("clubs"); }, [school.data, myOrgs.data]);   // everything picked for you, or only what your own clubs are putting on
-  const items = (feed.data ?? []).filter((i) => { const o = ownerOf(i); return !o || !muted[o.key] || (i.type === "task" && i.task.poster_id === me.data?.id); }).filter((i) => { const k = i.type + ("event" in i ? i.event.id : "task" in i ? i.task.id : "post" in i ? i.post.id : ""); return !hidden[k] || justHid[k]; }).filter((i) => !(i.type === "update" && hidden["event" + (i as any).update.event_id]));
+  const items = (feed.data ?? []).filter((i) => { const o = ownerOf(i); return !o || !muted[o.key] || (i.type === "task" && i.task.poster_id === me.data?.id); }).filter((i) => { const k = i.type + ("event" in i ? i.event.id : "task" in i ? i.task.id : "post" in i ? i.post.id : ""); return !hidden[k] || justHid[k]; }).filter((i) => !(i.type === "update" && hidden["event" + (i).update.event_id]));
   // "still going?" for saved events starting within 12 hours
   const checkins = useMemo(() => items.filter((i): i is Extract<api.FeedItem, { type: "event" }> =>
     i.type === "event" && i.mine === "saved" && !answered[i.event.id] &&
@@ -249,7 +249,7 @@ export default function Home() {
     return { ...h, going: it?.total ?? 0 };
   });
   const taskItems = items.filter((i): i is Extract<api.FeedItem, { type: "task" }> => i.type === "task" && i.task.poster_id !== me.data?.id);
-  const firstTaskId = (items.find((i) => i.type === "task") as any)?.task?.id as string | undefined;
+  const firstTaskId = (items.find((i) => i.type === "task"))?.task?.id as string | undefined;
   const taskTotal = taskItems.reduce((a, i) => a + i.task.pay_cents, 0), taskCount = taskItems.length;
 
   // the daily drop: one question for everyone, today. a soft lavender card with the question in big type; answer it
@@ -326,7 +326,7 @@ export default function Home() {
             {voteDay && d.theme ? <T size={13} color={c.muted2} asis>{d.theme}</T> : null}
           </Pressable>
           {voteDay ? votePicker : d.kind === "pick" && d.options ? (
-            <PickTally options={d.options} tally={d.tally} mine={d.mine} friends={d.friends as any} onPick={postDrop} onOpen={() => router.push("/drop")} compact />
+            <PickTally options={d.options} tally={d.tally} mine={d.mine} friends={d.friends} onPick={postDrop} onOpen={() => router.push("/drop")} compact />
           ) : null}
           {voteDay ? null : photoDay ? (
             answered ? (
@@ -455,7 +455,7 @@ export default function Home() {
   type RowItem = api.FeedItem | { type: "shout"; s: api.Shoutout } | { type: "todo" } | { type: "drop" } | { type: "week" } | { type: "taste" } | { type: "rate" } | { type: "clubsQuiet" } | { type: "tasksQuiet" } | { type: "goal" } | { type: "fund" };
   // the orgs you're in (clubs, greek, official ones alike) and the ones you only follow
   const clubIds = new Set([...((myOrgs.data ?? []) as any[]).map((m) => m.org?.id ?? m.org_id), ...(follows.data ?? [])].filter(Boolean));
-  const fromMyClubs = (i: api.FeedItem) => (i.type === "event" ? clubIds.has((i.event as any).org_id) : i.type === "post" ? clubIds.has(i.post.org?.id ?? i.post.org_id) : i.type === "update" ? clubIds.has(i.update.event?.org?.id) : false);
+  const fromMyClubs = (i: api.FeedItem) => (i.type === "event" ? clubIds.has((i.event).org_id) : i.type === "post" ? clubIds.has(i.post.org?.id ?? i.post.org_id) : i.type === "update" ? clubIds.has(i.update.event?.org?.id) : false);
   // my orgs with nothing new: say so in one line, then carry on with the rest of campus rather than an empty page
   const mine_ = sort === "clubs" ? (items as api.FeedItem[]).filter(fromMyClubs) : [];
   // tasks: only the paid tasks people have posted, so there's one place on home to look for work
@@ -488,7 +488,7 @@ export default function Home() {
     if (photoEv.length >= 5) {
       const s = signalsNow();
       for (const r of photoEv) {
-        const e = r.event as any, soon = new Date(e.starts_at).getTime() - Date.now() < 36 * 3600e3;
+        const e = r.event, soon = new Date(e.starts_at).getTime() - Date.now() < 36 * 3600e3;
         const matters = r.trending || r.saved.length > 0 || !!r.mine || soon || r.total >= 10 || (e.org_id && (s.orgs[e.org_id] ?? 0) >= 5);
         if (!matters) compactEv.add(e.id);
       }
@@ -583,7 +583,7 @@ export default function Home() {
           </Pressable>
         ) : null}
         <Row gap={7} style={{ paddingHorizontal: 6, height: 40 }}>
-          {school.data ? <CommunityTitle icon="cap" name={school.data?.short_name ?? ""} color={(school.data as any)?.color} canSwitch={!!isAdmin.data} admin={!!school.data && school.data.home === false} onPress={() => setSpaceOpen(!spaceOpen)} label="Switch community"  /> : <View style={{ height: 40, flex: 1 }} />}
+          {school.data ? <CommunityTitle icon="cap" name={school.data?.short_name ?? ""} color={(school.data)?.color} canSwitch={!!isAdmin.data} admin={!!school.data && school.data.home === false} onPress={() => setSpaceOpen(!spaceOpen)} label="Switch community"  /> : <View style={{ height: 40, flex: 1 }} />}
           <View style={{ flex: 1 }} />
           {/* for you: everything, picked for you. my orgs: only what the orgs you're in or follow are putting on */}
           <View style={{ width: 164 }}><PillSwitch options={[["you", "for you"], ["clubs", "my orgs"]] as const} value={sort} onChange={(k) => { setSort(k); toTop(); }} tone={c.denim} height={30} round flat /></View>
@@ -602,7 +602,7 @@ export default function Home() {
                   <Svg width={34} height={34} viewBox="0 0 34 34"><Path d="M12 34 C15 28 18 30 21 26 C24 22 27 25 30 20 C32 17 34 18 34 18 L34 34 Z" fill={c.blue} /></Svg>
                 </View>
               ) : null}
-              {b.grad ? <LinearGradient colors={b.grad as unknown as [string, string]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: 17 }} /> : null}
+              {b.grad ? <LinearGradient colors={b.grad as unknown as [string, string]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: rad.lg }} /> : null}
               {/* in its own layer, so the gradient (drawn absolutely) never covers it */}
               <View><Icon name={b.icon} size={b.ring ? 15 : 17} color={b.ink} /></View>
               {fresh2[b.k] ? <View style={{ position: "absolute", top: -1, right: -1, width: 11, height: 11, borderRadius: 6, backgroundColor: c.rose, borderWidth: 2, borderColor: c.bg }} /> : null}
@@ -698,7 +698,7 @@ export default function Home() {
                  <View style={{ flex: 1, height: 1, backgroundColor: c.line }} />
                </View>
              ) :
-             item.type === "event" ? <EventCard pod={pods.data?.[item.event.id]} compact={compactEv.has(item.event.id)} item={item} onShare={() => setSharing({ title: item.event.title, link: `/event/${item.event.id}` })} onMenu={() => setMenu({ kind: "event", id: item.event.id, title: item.event.title, link: `/event/${item.event.id}`, event: item.event, owner: ownerOf(item), mine: !!me.data && ((item.event as any).created_by === me.data.id || (item.event as any).host_user_id === me.data.id) })} onSave={(e, next) => save.mutate([e.id, next])} /> :
+             item.type === "event" ? <EventCard pod={pods.data?.[item.event.id]} compact={compactEv.has(item.event.id)} item={item} onShare={() => setSharing({ title: item.event.title, link: `/event/${item.event.id}` })} onMenu={() => setMenu({ kind: "event", id: item.event.id, title: item.event.title, link: `/event/${item.event.id}`, event: item.event, owner: ownerOf(item), mine: !!me.data && ((item.event).created_by === me.data.id || (item.event).host_user_id === me.data.id) })} onSave={(e, next) => save.mutate([e.id, next])} /> :
              item.type === "task" ? <View style={{ gap: 10 }}>
                {item.task.id === firstTaskId && taskCount && sort === "tasks" ? (
                  <T size={13} weight="bold" color={c.muted2} style={{ paddingHorizontal: 4 }}>{taskCount} open {taskCount === 1 ? "task" : "tasks"} · <T size={13} weight="black" color={c.money}>{dollars(taskTotal)}</T> up for grabs</T>
@@ -715,7 +715,7 @@ export default function Home() {
              item.type === "date" ? <DateCard event={item.event} date={item.date} /> :
              item.type === "listing" ? <ListingCard l={item.listing} /> :
              // an update is about an event, so holding it gives that event's menu
-             <UpdateCard update={item.update} onMenu={item.update.event ? () => { const ev = item.update.event as any; setMenu({ kind: "event", id: item.update.event_id, title: ev.title, link: `/event/${item.update.event_id}`, event: ev, owner: ev.org_id ? { key: "org:" + ev.org_id, name: ev.org?.name ?? "this org" } : undefined }); } : undefined} />}
+             <UpdateCard update={item.update} onMenu={item.update.event ? () => { const ev = item.update.event; setMenu({ kind: "event", id: item.update.event_id, title: ev.title, link: `/event/${item.update.event_id}`, event: ev, owner: ev.org_id ? { key: "org:" + ev.org_id, name: ev.org?.name ?? "this org" } : undefined }); } : undefined} />}
           </HideSwap>; };
   return (
     <TabIn style={{ backgroundColor: c.bg }} next={() => router.navigate("/social")} nextTab prev={null}>
@@ -768,7 +768,7 @@ export default function Home() {
       />
       </Animated.View>
       {titleBar}
-      <PhotoWeekSheet open={photoOpen} onClose={() => setPhotoOpen(false)} theme={drop.data?.theme ?? (drop.data as any)?.potw?.status?.theme} onSent={() => { drop.refetch(); qc.invalidateQueries({ queryKey: ["potwStatus"] }); }} />
+      <PhotoWeekSheet open={photoOpen} onClose={() => setPhotoOpen(false)} theme={drop.data?.theme ?? (drop.data)?.potw?.status?.theme} onSent={() => { drop.refetch(); qc.invalidateQueries({ queryKey: ["potwStatus"] }); }} />
       {fresh ? (
         <Pop style={{ position: "absolute", top: insets.top + 50, left: 0, right: 0, alignItems: "center", zIndex: 7 }}>
           {/* quiet: a small cream chip just under the title bar, not a dark button over the feed */}
@@ -801,14 +801,14 @@ export default function Home() {
           { label: "send to friends", icon: "send", onPress: () => { const m = menu; setMenu(null); setSharing({ title: m.title, link: m.link }); } },
           ...(menu.event ? [{ label: "add to calendar", icon: "cal" as const, onPress: () => { const m = menu; setMenu(null); setCal(m.event!); } }] : []),
           { label: "not interested", icon: "eyeOff", onPress: () => { hide(menu.kind + menu.id); setMenu(null); } },
-                ] as any : []}
+                ] : []}
         more={menu ? [
 
           // the heavier things, kept off the first menu
           ...(menu.owner ? [{ label: `mute ${menu.owner.name}`, icon: "bellOff" as const, onPress: () => { const o = menu.owner!; setMenu(null); mute(o.key, o.name); toast(`muted · you won't see ${o.name} in your feed. undo it in settings`); } }] : []),
           { label: canMod ? "remove · mods only" : "report", icon: canMod ? "trash" : "flag", danger: true, onPress: () => { const m = menu; setMenu(null); setRep({ type: m.kind, id: m.id }); } },
           ...(menu.owner?.userId ? [{ label: `block ${menu.owner.name}`, icon: "close" as const, danger: true, onPress: async () => { const o = menu.owner!; setMenu(null); try { await api.blockUser(o.userId!); feed.refetch(); toast("blocked · they can't see you or message you"); } catch (e) { toast(friendlyError(e)); } } }] : []),
-        ] as any : []} />
+        ] : []} />
       <ShareSheet item={sharing} onClose={() => setSharing(null)} />
       <OrgPeekHost />
       <CalendarSheet event={cal} onClose={() => setCal(null)} />

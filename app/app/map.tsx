@@ -71,7 +71,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
   // the map belongs to the school you're looking at: its middle, how far in it opens, its areas
   const campus = useCampus();
   const school = useSchool();
-  const visiting = (school.data as any)?.home === false;   // an admin looking at another school: the map opens there, not on them
+  const visiting = (school.data)?.home === false;   // an admin looking at another school: the map opens there, not on them
   const CAMPUS = useMemo(() => ({ latitude: campus.lat, longitude: campus.lng }), [campus.lat, campus.lng]);
   const SPAN = campus.span;
   // as far as the map goes by default: campus (and its other areas) plus the town around it
@@ -352,7 +352,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
   const found = q.trim() ? [
     ...shown.filter((l) => hit(l.user?.full_name) || hit(l.place_name)).map((l) => ({ key: "f" + l.user_id, title: l.user?.full_name ?? "friend", sub: l.heading ? "near " + l.heading : l.place_name ?? "on campus", go: () => openFriend(l) })),
     ...today.filter((e) => hit(e.title) || hit(e.location_name)).map((e) => ({ key: "e" + e.key, title: e.title, sub: `${short(e.starts_at)} · ${e.location_name ?? "on campus"}`, go: () => openEvent(e) })),
-    ...tasks.filter((t) => hit(t.title)).map((t) => ({ key: "t" + t.id, title: t.title, sub: `${taskPay(t as any)} · paid task`, go: () => router.push(`/task/${t.id}`) })),
+    ...tasks.filter((t) => hit(t.title)).map((t) => ({ key: "t" + t.id, title: t.title, sub: `${taskPay(t)} · paid task`, go: () => router.push(`/task/${t.id}`) })),
     ...(pins.data ?? []).filter((p) => hit(p.body) || hit(p.location_name)).map((p) => ({ key: "p" + p.id, title: p.body, sub: p.location_name ?? "pin", go: () => { clear(); setPinSel(p.id); fly(p.lat, p.lng); snap(true); } })),
   ].slice(0, 8) : [];
 
@@ -382,7 +382,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
   // anything that would sit on top of something else (two friends in one building, a friend at an event, a task next
   // door) shares one bubble at any zoom. what you picked steps out. a bubble in the middle of the map comes into focus
   // like anything else and opens into a little row of what's in it: up to three, then +N (Dec 11)
-  const picked1 = (k: string, id: string) => (k === "f" && who?.user_id === id) || (k === "e" && (ev as any)?.key === id) || (k === "t" && taskSel === id);
+  const picked1 = (k: string, id: string) => (k === "f" && who?.user_id === id) || (k === "e" && (ev)?.key === id) || (k === "t" && taskSel === id);
   type SItem = { k: "f" | "e" | "t"; lat: number; lng: number; id: string; o: any };
   const stacks: SItem[][] = mixed ? [] : bunch<SItem>([
     ...(layers.friends ? shown : []).map((l: any) => ({ k: "f" as const, lat: l.lat, lng: l.lng, id: l.user_id as string, o: l })),
@@ -435,12 +435,12 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
             </View>
           </Marker>
         ) : null}
-        {bunch((layers.events ? today : []).filter((e) => e.lat && e.lng && (!mixed || (ev as any)?.key === e.key) && !stacked.has("e" + e.key)), (e) => e, (e) => (ev as any)?.key === e.key).map((grp) => grp.length > 1 ? (
+        {bunch((layers.events ? today : []).filter((e) => e.lat && e.lng && (!mixed || (ev)?.key === e.key) && !stacked.has("e" + e.key)), (e) => e, (e) => (ev)?.key === e.key).map((grp) => grp.length > 1 ? (
           <Marker key={"eg" + grp[0].id} coordinate={mid(grp)} zIndex={3} onPress={() => zoomInto(grp)}>
             {bubble(grp.length, <Icon name="cal" size={20} color={fx.ink} />)}
           </Marker>
         ) : grp.map((e) => (
-          <Marker key={"e" + e.key} coordinate={{ latitude: e.lat, longitude: e.lng }} onPress={() => openEvent(e)} zIndex={(ev as any)?.key === e.key ? 60 : nearEv === e.key ? 50 : 4}>
+          <Marker key={"e" + e.key} coordinate={{ latitude: e.lat, longitude: e.lng }} onPress={() => openEvent(e)} zIndex={(ev)?.key === e.key ? 60 : nearEv === e.key ? 50 : 4}>
             <View style={[{ alignItems: "center", transform: [{ scale: nearEv === e.key ? 1.12 : 1 }] }, EASE_FOCUS]}>
               <View style={[{ borderRadius: 14.5, borderWidth: 2.5, borderColor: nearEv === e.key ? fx.cream : "transparent", shadowColor: fx.shadowDeep, shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }, EASE_FOCUS]}><View style={{ width: 50, height: 50, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.pink }}>{e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : null}</View></View>
               <Animated.View style={{ marginTop: -9, paddingHorizontal: 7, height: 18, borderRadius: 9, justifyContent: "center", backgroundColor: "rgba(60,50,46,0.85)", opacity: timesIn, transform: [{ scale: timesIn.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }] }}><T size={10.5} weight="bold" color={fx.cream}>{short(e.starts_at)}</T></Animated.View>
@@ -467,7 +467,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
             return (
               <Marker key={"t" + g[0].id} coordinate={{ latitude: g[0].lat, longitude: g[0].lng }} zIndex={selIdx >= 0 ? 60 : g.some((x) => x.id === nearTask) ? 50 : 5}
                 onPress={() => { const next = g[(selIdx + 1) % g.length]; clear(); setTaskSel(next.id); fly(next.lat, next.lng); settle(SMALL); }}>
-                <MapTaskPin price={taskPay(t as any)} on={selIdx >= 0 || g.some((x) => x.id === nearTask)} count={g.length} />
+                <MapTaskPin price={taskPay(t)} on={selIdx >= 0 || g.some((x) => x.id === nearTask)} count={g.length} />
               </Marker>
             );
           });
@@ -497,7 +497,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
                     <Pressable key={x.k + x.id} accessibilityLabel={x.k === "f" ? x.o.user?.full_name : x.o.title} onPress={() => (x.k === "f" ? openFriend(x.o) : x.k === "e" ? openEvent(x.o) : (clear(), setTaskSel(x.id), fly(x.lat, x.lng), settle(SMALL)))}>
                       {x.k === "f" ? <Avatar name={x.o.user?.full_name ?? "?"} path={x.o.user?.avatar_path} id={x.id} size={40} />
                         : x.k === "e" ? <View style={{ width: 40, height: 40, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.pink }}>{x.o.cover_path ? <Image source={{ uri: publicUrl("media", x.o.cover_path)! }} style={{ width: 40, height: 40 }} contentFit="cover" /> : <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><Icon name="cal" size={18} color={c.ink} /></View>}</View>
-                        : <MapTaskPin price={taskPay(x.o as any)} size={40} />}
+                        : <MapTaskPin price={taskPay(x.o)} size={40} />}
                     </Pressable>
                   ))}
                   {g.length > 3 ? <Pressable accessibilityLabel={`${g.length - 3} more`} onPress={() => zoomInto(g)} style={{ minWidth: 40, height: 40, paddingHorizontal: 8, borderRadius: 20, backgroundColor: fx.ink, alignItems: "center", justifyContent: "center" }}><T size={14} weight="black" color={fx.cream}>+{g.length - 3}</T></Pressable> : null}
@@ -509,7 +509,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
         })}
         {mixed ? bunch([
           ...(layers.friends ? shown : []).filter((l) => who?.user_id !== l.user_id).map((l) => ({ k: "f" as const, lat: l.lat, lng: l.lng, id: l.user_id, f: l })),
-          ...(layers.events ? today : []).filter((e) => e.lat && e.lng && (ev as any)?.key !== e.key).map((e) => ({ k: "e" as const, lat: e.lat, lng: e.lng, id: e.key, f: null })),
+          ...(layers.events ? today : []).filter((e) => e.lat && e.lng && (ev)?.key !== e.key).map((e) => ({ k: "e" as const, lat: e.lat, lng: e.lng, id: e.key, f: null })),
           ...(layers.tasks ? tasks : []).filter((t) => t.lat && t.lng && t.id !== taskSel).map((t) => ({ k: "t" as const, lat: t.lat, lng: t.lng, id: t.id, f: null })),
         ], (x2) => x2, () => false, span * 0.2).map((grp) => {
           const fr = grp.filter((g) => g.k === "f"), evN = grp.filter((g) => g.k === "e").length, tkN = grp.filter((g) => g.k === "t").length;
@@ -596,7 +596,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
               <View style={{ position: "absolute", width: 44, height: 44, alignItems: "flex-end", justifyContent: "center", transform: [{ rotate: `${deg}deg` }] }}>
                 <View style={{ width: 0, height: 0, borderTopWidth: 5, borderBottomWidth: 5, borderLeftWidth: 7, borderTopColor: "transparent", borderBottomColor: "transparent", borderLeftColor: "rgba(255,253,246,0.95)", marginRight: -4 }} />
               </View>
-              <View style={{ borderRadius: 18, opacity: 0.9, shadowColor: fx.shadowDeep, shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} id={l.user?.id} size={34} /></View>
+              <View style={{ borderRadius: rad.lg, opacity: 0.9, shadowColor: fx.shadowDeep, shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } }}><Avatar name={l.user?.full_name ?? "?"} path={l.user?.avatar_path} id={l.user?.id} size={34} /></View>
             </View>
             <View style={{ marginTop: 1, paddingHorizontal: 6, height: 17, borderRadius: 9, justifyContent: "center", backgroundColor: "rgba(31,26,24,0.6)" }}>
               <T size={10} weight="bold" color={fx.cream}>{mi < 10 ? mi.toFixed(1) : Math.round(mi)} mi</T>
@@ -658,7 +658,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
             <Pressable accessibilityLabel="Open the card" onPress={() => settle(openAt.current || OPEN)} style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9 }}>
               {who ? <Avatar name={who.user?.full_name ?? "?"} path={who.user?.avatar_path} id={who.user?.id} size={32} />
                 : ev ? <Icon name="cal" size={17} color={c.ink} />
-                : selectedTask ? <Icon name={taskPay(selectedTask as any).startsWith("$") ? "dollar" : "heart"} size={17} color={c.ink} />
+                : selectedTask ? <Icon name={taskPay(selectedTask).startsWith("$") ? "dollar" : "heart"} size={17} color={c.ink} />
                 : <Icon name="pin" size={17} color={c.ink} />}
               <T size={16.5} weight="black" asis lines={1} style={{ flexShrink: 1 }}>{who ? who.user?.full_name : ev ? ev.title : selectedTask ? selectedTask.title : selectedPin?.body ?? "pin"}</T>
             </Pressable>
@@ -743,7 +743,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
                   <T size={19} weight="display" asis>{selectedTask.title}</T>
                   <T size={13} color={c.muted2} asis>{[selectedTask.kind === "pickup" && selectedTask.from_name ? `${selectedTask.from_name} → ${selectedTask.to_name ?? ""}` : selectedTask.location_name, selectedTask.est_minutes ? `~${selectedTask.est_minutes} min` : null, selectedTask.poster?.full_name ? "from " + firstName(selectedTask.poster.full_name) : null].filter(Boolean).join(" · ")}</T>
                 </View>
-                <T size={24} weight="display" color={c.money}>{taskPay(selectedTask as any)}</T>
+                <T size={24} weight="display" color={c.money}>{taskPay(selectedTask)}</T>
               </View>
               {/* more than one task in this building: step between them here (tapping the pin again does too) */}
               {(() => {
@@ -795,7 +795,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
                 {allOut && !group ? <Pressable hitSlop={10} onPress={() => setAllOut(false)}><T size={13} weight="bold" color={c.muted2}>show fewer</T></Pressable> : <T size={13} weight="bold" color={c.muted2}>{shown.length} out</T>}
               </View>
               {groupMenu ? (
-                <View style={{ borderRadius: 18, backgroundColor: c.card, paddingVertical: 6, shadowColor: fx.shadow, shadowOpacity: 0.16, shadowRadius: 20, shadowOffset: { width: 0, height: 8 } }}>
+                <View style={{ borderRadius: rad.lg, backgroundColor: c.card, paddingVertical: 6, shadowColor: fx.shadow, shadowOpacity: 0.16, shadowRadius: 20, shadowOffset: { width: 0, height: 8 } }}>
                   {[{ id: null as string | null, name: "all friends" }, ...chatGroups].map((g) => (
                     <Pressable key={g.id ?? "all"} onPress={() => { setGroup(g.id); setGroupMenu(false); }} style={{ flexDirection: "row", alignItems: "center", height: 46, paddingHorizontal: 16 }}>
                       <T size={15.5} weight={group === g.id ? "bold" : "regular"} asis style={{ flex: 1 }}>{g.name}</T>
@@ -843,7 +843,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
                 ))}
                 {tasks.slice(0, 4).map((t) => (
                   <Pressable key={t.id} onPress={() => router.push(`/task/${t.id}`)} style={{ width: 150, height: 150, borderRadius: rad.xl, overflow: "hidden", backgroundColor: "#d9bd92", justifyContent: "flex-end", padding: 10 }}>
-                    <View style={{ position: "absolute", left: 8, top: 8, paddingHorizontal: 8, height: 22, borderRadius: rad.sm, justifyContent: "center", backgroundColor: "rgba(80,70,66,0.75)" }}><T size={11.5} weight="bold" color={fx.cream}>{taskPay(t as any)}</T></View>
+                    <View style={{ position: "absolute", left: 8, top: 8, paddingHorizontal: 8, height: 22, borderRadius: rad.sm, justifyContent: "center", backgroundColor: "rgba(80,70,66,0.75)" }}><T size={11.5} weight="bold" color={fx.cream}>{taskPay(t)}</T></View>
                     <View style={{ position: "absolute", right: 8, top: 8, paddingHorizontal: 8, height: 22, borderRadius: rad.sm, justifyContent: "center", backgroundColor: fx.cream }}><T size={11} weight="bold" color="#6B4A1A">paid task</T></View>
                     <T size={15} weight="bold" color={fx.cream} asis lines={3}>{t.title}</T>
                   </Pressable>
@@ -906,7 +906,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
             </Pressable>
           );
           const card = { borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" as const };
-          const off = !!(me.data as any) && (me.data as any).share_off_campus === false;
+          const off = !!(me.data) && (me.data).share_off_campus === false;
           return (
             <>
               <T size={13} weight="black" color={c.muted}>share my location</T>

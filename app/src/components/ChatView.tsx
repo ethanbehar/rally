@@ -460,9 +460,9 @@ export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemo
           </View>
         )}
         renderItem={({ item: { m, first } }) => {
-          if (m.kind === "system" && (m.meta as any)?.type === "board") {
+          if (m.kind === "system" && (m.meta)?.type === "board") {
             // something went up on the org's board: a quiet dashed card, tap to see it
-            const bm = m.meta as any;
+            const bm = m.meta;
             return (
               <Pressable accessibilityLabel={`${m.body}: ${bm.title}`} onPress={() => boardOf && router.push(`/board/${boardOf}?post=${bm.post_id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, marginTop: 14, marginBottom: 4, marginHorizontal: 6, padding: 12, borderRadius: rad.md, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.dimPink, backgroundColor: pressed ? c.press : "transparent" })}>
                 <View style={{ width: 34, height: 34, borderRadius: rad.sm, backgroundColor: c.pink, alignItems: "center", justifyContent: "center" }}><Icon name="megaphone" size={15} color={c.pinkInk} /></View>
@@ -475,10 +475,10 @@ export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemo
             );
           }
           if (m.kind === "system") {
-            const money = !!(m.meta as any)?.money;
+            const money = !!(m.meta)?.money;
             // "Ethan pinned a message" and "made an earlier message an ask" go to that message when tapped
-            const to = (m.meta as any)?.message_id as string | undefined;
-            const goTo = to ? () => { const i = rows.findIndex((r) => r.m.id === to); if (i >= 0) list.current?.scrollToIndex({ index: i, animated: true, viewPosition: 0.3 }); else if ((m.meta as any)?.type === "pin") setPinsOpen(true); else toast("that one's further up than this chat has loaded"); } : undefined;
+            const to = (m.meta)?.message_id as string | undefined;
+            const goTo = to ? () => { const i = rows.findIndex((r) => r.m.id === to); if (i >= 0) list.current?.scrollToIndex({ index: i, animated: true, viewPosition: 0.3 }); else if ((m.meta)?.type === "pin") setPinsOpen(true); else toast("that one's further up than this chat has loaded"); } : undefined;
             return (
               <Pressable disabled={!goTo} onPress={goTo} accessibilityRole={goTo ? "button" : undefined} accessibilityHint={goTo ? "Goes to the message" : undefined} style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 12, marginBottom: 4 }}>
                 <View style={{ flex: 1, height: 1, backgroundColor: c.div }} />
@@ -492,7 +492,7 @@ export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemo
               </Pressable>
             );
           }
-          if (m.deleted_at && (m.meta as any)?.unsent) {
+          if (m.deleted_at && (m.meta)?.unsent) {
             // unsent: a quiet line where it was, so replies to it still make sense
             const by = m.sender_id === myId ? "you" : (() => { const p = byId.get(m.sender_id ?? ""); return p ? labelOf(p) : "someone"; })();
             return <View style={{ flexDirection: "row", gap: 12, marginTop: first ? 10 : 2 }}><View style={{ width: 38 }} /><T size={13} color={c.faint} style={{ fontStyle: "italic" }} asis>{by} unsent a message</T></View>;
@@ -503,7 +503,7 @@ export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemo
           const counts = new Map<api.Reaction, { n: number; mine: boolean }>();
           (m.reactions ?? []).forEach((r: any) => { const x = counts.get(r.reaction) ?? { n: 0, mine: false }; counts.set(r.reaction, { n: x.n + 1, mine: x.mine || r.user_id === myId }); });
           // a message that just arrived rises into place; older ones are simply there
-          const pend = (m as any).pending as undefined | "sending" | "failed";
+          const pend = (m).pending as undefined | "sending" | "failed";
           const fresh = !pend && Date.now() - new Date(m.created_at).getTime() < 4000;
           const Wrap = fresh ? Appear : View;
           return (
@@ -733,7 +733,7 @@ function PersonSheet({ person, onClose }: { person: Person | null; onClose: () =
   const friends = useFriends();
   const locs = useLive(useFriendLocations().data as any[] | undefined);
   if (!person) return <Sheet open={false} onClose={onClose}><View /></Sheet>;
-  const p = prof.data as any;
+  const p = prof.data;
   const isFriend = (friends.data ?? []).some((f) => f.id === person.id);
   const loc = (locs as any[]).find((l) => l.user_id === person.id);
   const first = person.full_name.split(" ")[0];

@@ -13,7 +13,7 @@ import { useColors, rad } from "@/lib/theme";
 export default function PublicVote() {
   const c = useColors();
   const { id, s: ref } = useLocalSearchParams<{ id: string; s?: string }>();
-  const q = useQuery({ queryKey: ["publicVote", id], queryFn: async () => (await supabase.rpc("public_vote_by", { k: id })).data as any, refetchInterval: 8000 });
+  const q = useQuery({ queryKey: ["publicVote", id], queryFn: async () => (await supabase.rpc("public_vote_by", { k: id })).data, refetchInterval: 8000 });
   useEffect(() => { if (id) api.logShareOpen(id, "vote", ref); }, [id]);   // eslint-disable-line react-hooks/exhaustive-deps
   const v = q.data;
   if (q.isLoading) return <View style={{ flex: 1, backgroundColor: c.bg }} />;

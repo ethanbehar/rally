@@ -102,7 +102,7 @@ export async function feed(): Promise<FeedItem[]> {
   try { for (const c of (await myInterests())?.categories ?? []) likes.set(c.name, c.score); } catch { /* the feed works without it */ }
   const top = Math.max(1, ...likes.values());
   let mySaid: string[] = [];
-  try { mySaid = (((await supabase.from("profiles").select("interests").eq("id", me_).maybeSingle()).data as any)?.interests ?? []) as string[]; } catch { /* none */ }
+  try { mySaid = (((await supabase.from("profiles").select("interests").eq("id", me_).maybeSingle()).data)?.interests ?? []) as string[]; } catch { /* none */ }
   // and so does being free: events that don't clash with your classes or busy times come up a little sooner
   let blocks: ClassBlock[] = [];
   try { blocks = await classBlocks(me_); } catch { /* no schedule, no nudge */ }
@@ -189,7 +189,7 @@ export async function feed(): Promise<FeedItem[]> {
   };
   const fresh: FeedItem[] = [], resting: FeedItem[] = [];
   for (const e of (ev.data ?? []) as EventRow[]) {
-    if (eventOver(e as any)) continue;   // it ended (or started over two hours ago with no end time): it's not "today" any more
+    if (eventOver(e)) continue;   // it ended (or started over two hours ago with no end time): it's not "today" any more
     const b = byEvent.get(e.id) ?? { saved: [], savedIds: [], total: 0, mine: null };
     const at = eventAt(e, !!b.mine);
     (at ? fresh : resting).push({ type: "event", at: at ?? e.created_at, event: e, ...b, talk: talk.get("event:" + e.id) });
@@ -210,7 +210,7 @@ export async function feed(): Promise<FeedItem[]> {
     if (t.expires_at && new Date(t.expires_at).getTime() < now) continue;   // past its time: it has come down
     // an open task is still news: it counts as posted within the last day while it's open, and as just now once it's
     // due within 18 hours (like an event coming back round), so open tasks don't sink under newer events and posts
-    const made = new Date(t.created_at).getTime(), due = (t as any).due_at ? new Date((t as any).due_at).getTime() : null;
+    const made = new Date(t.created_at).getTime(), due = (t).due_at ? new Date((t).due_at).getTime() : null;
     const at = due != null && due - now <= 18 * H && due > now ? Math.max(made, now - 1 * H) : Math.max(made, now - 20 * H);
     fresh.push({ type: "task", at: new Date(at).toISOString(), task: t });
   }
@@ -225,7 +225,7 @@ export async function feed(): Promise<FeedItem[]> {
   // a PSA is news for now: it leaves the feed after two days (it stays on its page and on the poster's profile)
   for (const p of (posts.data ?? []).filter((p: any) => (p.author || p.org) && (!p.interest || mySaid.includes(p.interest) || p.author_id === me_) && !(p.tag === "headsup" && now - new Date(p.created_at).getTime() > 48 * H)) as any[]) (now - new Date(p.created_at).getTime() < 7 * 24 * H ? fresh : resting).push({ type: "post", at: p.created_at, post: p, talk: talk.get("post:" + p.id) });
   for (const u of (updates.data ?? []).filter((u: any) => u.event && mySaved.has(u.event_id)) as any[]) fresh.push({ type: "update", at: u.created_at, update: u });
-  for (const l of ((sells as any).data ?? []) as Listing[]) if (l.seller) fresh.push({ type: "listing", at: l.created_at, listing: l });
+  for (const l of ((sells).data ?? []) as Listing[]) if (l.seller) fresh.push({ type: "listing", at: l.created_at, listing: l });
   // ---- your order. everything starts at its time (when it was posted, or when an event comes back round) and is
   // moved up by hours for what makes it yours: the org and the person behind it, friends on it, it trending, the kind
   // of thing you use most. orgs you always scroll past drift down a little. nothing is hidden by this.
@@ -235,7 +235,7 @@ export async function feed(): Promise<FeedItem[]> {
   }
   const boost = (i: FeedItem): number => {
     if (i.type === "event") {
-      const e = i.event as any, k = `event:${e.id}`;
+      const e = i.event, k = `event:${e.id}`;
       return 14 * sc.org(e.org_id) + 10 * sc.person(e.host_user_id) + 18 * sc.trending(k) + 6 * Math.min(3, sc.friends(k)) + 3 * sc.type("event") - 8 * sc.ignored(e.org_id);
     }
     if (i.type === "post") {
@@ -243,13 +243,13 @@ export async function feed(): Promise<FeedItem[]> {
       // a post about one of your interests, and a recap (a lot more if you were there), count as yours too (Dec 11:
       // recaps and interest posts all sat at the bottom, under every event that had come back round)
       const said = p.interest && mySaid.includes(p.interest) ? 10 : 0;
-      const recap = p.kind === "recap" ? ((p as any).went ? 24 : 8) : 0;
+      const recap = p.kind === "recap" ? ((p).went ? 24 : 8) : 0;
       return 12 * sc.org(p.org_id) + 10 * sc.person(p.author_id) + 6 * sc.cat(p.org?.category) + 18 * sc.trending(k) + 6 * Math.min(3, sc.friends(k)) + 3 * sc.type("post") - 8 * sc.ignored(p.org_id) + said + recap;
     }
     if (i.type === "task") {
       // tasks don't collect upvotes or friends, so they used to sink under every event and post. what matters for a
       // task is that it's still open, soon and worth it: it rises as its due time gets close and with the pay
-      const t = i.task as any, due = t.due_at ? new Date(t.due_at).getTime() - now : null;
+      const t = i.task, due = t.due_at ? new Date(t.due_at).getTime() - now : null;
       const soon = due == null ? 0 : due < 0 ? 0 : due < 6 * H ? 16 : due < 24 * H ? 10 : due < 72 * H ? 4 : 0;
       const pay = (t.pay_cents ?? 0) >= 3000 ? 8 : (t.pay_cents ?? 0) >= 1500 ? 5 : (t.pay_cents ?? 0) >= 500 ? 2 : 0;
       return 8 * sc.person(t.poster_id) + 3 * sc.type("task") + soon + pay + 6;
@@ -264,7 +264,7 @@ export async function feed(): Promise<FeedItem[]> {
   // feed, the rest live on their profile and in the marketplace. orgs posting events aren't limited this way (a club's
   // calendar is the point); posts by the same person are.
   {
-    const whoOf = (i: FeedItem): string | null => i.type === "listing" ? "u:" + i.listing.seller_id : i.type === "post" ? "u:" + (i.post.author_id ?? "") : i.type === "task" ? "u:" + (i.task as any).poster_id : null;
+    const whoOf = (i: FeedItem): string | null => i.type === "listing" ? "u:" + i.listing.seller_id : i.type === "post" ? "u:" + (i.post.author_id ?? "") : i.type === "task" ? "u:" + (i.task).poster_id : null;
     const seenWho = new Map<string, number>();
     const drop = new Set<FeedItem>();
     for (const i of [...fresh, ...resting].sort((a2, b2) => (rankAt.get(b2) ?? 0) - (rankAt.get(a2) ?? 0))) {
@@ -278,7 +278,7 @@ export async function feed(): Promise<FeedItem[]> {
   const byRank = (a: FeedItem, b: FeedItem) => (rankAt.get(b) ?? 0) - (rankAt.get(a) ?? 0);
   // two things from the same org don't sit back to back when something else is close behind
   const spread = (xs: FeedItem[]) => {
-    const orgOf = (i: FeedItem) => (i.type === "event" ? (i.event as any).org_id : i.type === "post" ? i.post.org_id : null) as string | null;
+    const orgOf = (i: FeedItem) => (i.type === "event" ? (i.event).org_id : i.type === "post" ? i.post.org_id : null) as string | null;
     const out = [...xs];
     for (let n = 1; n < out.length; n++) {
       const o = orgOf(out[n]);

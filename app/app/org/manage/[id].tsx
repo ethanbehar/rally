@@ -63,7 +63,7 @@ export default function ManageOrg() {
   const invitable = (friends.data ?? []).filter((f) => !inOrg.has(f.id) && !(requests.data ?? []).some((r) => r.user_id === f.id));
 
   // april and may, or straight from the reminder: an owner in their last year is asked who takes over
-  const handoff = mine?.role === "owner" && (handoffParam === "1" || ((me.data as any)?.class_year === new Date().getFullYear() && [3, 4].includes(new Date().getMonth())));
+  const handoff = mine?.role === "owner" && (handoffParam === "1" || ((me.data)?.class_year === new Date().getFullYear() && [3, 4].includes(new Date().getMonth())));
   const waitingPay = (charges.data ?? []).filter((x) => x.status === "claimed" || x.status === "pending");
   const agreed = (charges.data ?? []).filter((x) => x.status === "agreed");
   const sent = (charges.data ?? []).some((x) => x.status === "submitted");
@@ -94,13 +94,13 @@ export default function ManageOrg() {
       <Segmented look="tabs" options={(o.kind === "greek" ? [["people", "people"], ["rush", "rush"], ["dues", "dues"], ["attendance", "attendance"]] : [["people", "people"], ["dues", "dues"], ["attendance", "attendance"]]) as [Tab, string][]} value={tab} onChange={setTab} />
 
       {/* the rush chair's dashboard: who came to which rush nights, and where each person stands */}
-      {tab === "rush" ? <RushDash org={o as any} titles={members.map((m) => (m as any).title ?? "").filter(Boolean)} /> : null}
+      {tab === "rush" ? <RushDash org={o} titles={members.map((m) => (m).title ?? "").filter(Boolean)} /> : null}
 
       {tab === "people" ? (
         <>
           {/* the fastest way to fill a club: the email list officers already have */}
           <BulkInviteCard org={{ id: o.id, name: o.name }} compact={members.length > 8} />
-          <TeamsCard orgId={o.id} members={members as any} officer meId={me.data?.id} />
+          <TeamsCard orgId={o.id} members={members} officer meId={me.data?.id} />
           {/* the owner is graduating: pass it on before the logins leave with them */}
           {handoff ? (
             <Card style={{ gap: 8, borderColor: c.roseInk }}>
@@ -127,7 +127,7 @@ export default function ManageOrg() {
             </Row>
           ))}
           <Row><T size={13} weight="black" color={c.muted2} style={{ flex: 1 }}>{members.length} members</T><Button small kind="outline" label="export" onPress={() => {
-            const csv = "name,role,title\n" + members.map((m) => [m.user.full_name, m.role, (m as any).title ?? ""].map((x) => `"${String(x).replace(/"/g, '""')}"`).join(",")).join("\n");
+            const csv = "name,role,title\n" + members.map((m) => [m.user.full_name, m.role, (m).title ?? ""].map((x) => `"${String(x).replace(/"/g, '""')}"`).join(",")).join("\n");
             if (Platform.OS === "web") { const a = document.createElement("a"); a.href = "data:text/csv;charset=utf-8," + encodeURIComponent(csv); a.download = "members.csv"; document.body.appendChild(a); a.click(); a.remove(); toast("members.csv downloaded"); }
             else Share.share({ message: csv }).catch(() => {});
           }} /><Button small kind="soft" icon="plus" label="invite" onPress={() => setInviteOpen(true)} /></Row>
@@ -303,7 +303,7 @@ export default function ManageOrg() {
         {/* a label, nothing more: it shows next to their name and on the org's page */}
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
           {["president", "vice president", "treasurer", "secretary", "social chair", "project lead", "team lead", "committee member"].map((t) => (
-            <Pressable key={t} onPress={() => setText(t)} style={{ height: 30, paddingHorizontal: 10, borderRadius: 8, ...pk(c, text === t), justifyContent: "center" }}><T size={12.5} weight="bold" color={text === t ? c.bg : c.ink}>{t}</T></Pressable>
+            <Pressable key={t} onPress={() => setText(t)} style={{ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, ...pk(c, text === t), justifyContent: "center" }}><T size={12.5} weight="bold" color={text === t ? c.bg : c.ink}>{t}</T></Pressable>
           ))}
         </View>
         <Button label={text.trim() ? "save" : "save with no title"} onPress={() => run(() => api.setMemberTitle(id, picked!.user.id, text.trim() || null)).then((ok) => { if (ok) { setTitleOpen(false); setPicked(null); } })} />

@@ -46,7 +46,7 @@ export function SpaceMenu({ open, onClose }: { open: boolean; onClose: () => voi
     <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 50 }}>
       <Pressable accessibilityLabel="Close" onPress={onClose} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(40,20,10,0.25)" }} />
       <Pop style={{ position: "absolute", top: insets.top + 58, left: 12, width: 306 }}>
-        <View style={{ borderRadius: 16, backgroundColor: c.card, padding: 8, shadowColor: fx.shadow, shadowOpacity: 0.22, shadowRadius: 28, shadowOffset: { width: 0, height: 12 } }}>
+        <View style={{ borderRadius: rad.lg, backgroundColor: c.card, padding: 8, shadowColor: fx.shadow, shadowOpacity: 0.22, shadowRadius: 28, shadowOffset: { width: 0, height: 12 } }}>
           <T size={11} weight="bold" color={c.muted2} style={{ paddingHorizontal: 10, paddingTop: 8, paddingBottom: 6 }}>switch community</T>
           {/* with lots of schools: a search box, and the list scrolls */}
           {all.length > 6 ? (

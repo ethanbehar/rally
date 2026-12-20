@@ -19,7 +19,7 @@ export default function OrgSetup() {
   const o = q.data?.org as (api.Org & { page?: api.OrgPage }) | undefined;
   if (!o) return <Screen title=""><Loading /></Screen>;
   const members = (q.data?.members ?? []).length;
-  const events = ((q.data as any)?.events ?? []).length;
+  const events = ((q.data)?.events ?? []).length;
   const steps: { key: string; icon: IconName; title: string; sub: string; done: boolean; go: () => void }[] = [
     { key: "page", icon: "edit", title: "make your page yours", sub: "banner and a line", done: !!o.page?.banner_path || !!o.about, go: () => router.push(`/org/tools/${o.id}?tab=page` as never) },
     { key: "invite", icon: "addfriend", title: "bring your members in", sub: "paste your email list", done: members > 1, go: () => setBulk(true) },

@@ -42,7 +42,7 @@ export default function Chat() {
   // sideways moves between pages: on to campus, or back to the chat list. pulling the chat down is what goes to the next unread chat
   const side = useSideSwipe(() => { router.dismissAll?.(); router.navigate("/campus"); }, () => (router.canGoBack() ? router.back() : router.replace("/social")), false, { next: true }, true);
   const locs = useFriendLocations();
-  const aboutId = (th.data as any)?.about_task as string | null | undefined;
+  const aboutId = (th.data)?.about_task as string | null | undefined;
   const about = useQuery({ queryKey: ["task", aboutId], queryFn: () => api.task(aboutId!), enabled: !!aboutId });
   // the chat slides in from the right when it opens (it used to just appear). swiped in, your finger already
   // brought it across, so it's simply there
@@ -52,7 +52,7 @@ export default function Chat() {
   const [chan, setChan] = useState(false);
   const [sw, setSw] = useState(false);
   const [pinsTick, setPinsTick] = useState(0);
-  const chanOrgId = (th.data as any)?.org_id as string | null | undefined;
+  const chanOrgId = (th.data)?.org_id as string | null | undefined;
   const chanOrgQ = useQuery({ queryKey: ["org", chanOrgId], queryFn: () => api.org(chanOrgId!), enabled: !!chanOrgId });
   const chanOrg = chanOrgQ.data?.org as { name: string } | undefined;
   // titles beside names in an org's channels (president, treasurer…), and new board posts since you last looked
@@ -62,9 +62,9 @@ export default function Chat() {
   // opened from a channel's menu in the list: bring up what was asked for
   useEffect(() => { const t = setTimeout(() => { if (open === "events") setEvents(true); else if (open === "shared") setShared(true); else if (open === "pins") setPinsTick((n) => n + 1); }, 450); return () => clearTimeout(t); }, [open]);   // eslint-disable-line react-hooks/exhaustive-deps
   const muted = useQuery({ queryKey: ["thread", id, "muted"], queryFn: () => api.chatMuted(id) });
-  const homeId = (th.data as any)?.home_id as string | null | undefined;
+  const homeId = (th.data)?.home_id as string | null | undefined;
   const ras = useQuery({ queryKey: ["thread", id, "ras"], queryFn: () => api.threadRAs(id), enabled: !!homeId });
-  const spaceMods = useSpaceMods(id, !!th.data && !(th.data as any).org_id && (th.data as any).kind !== "dm");
+  const spaceMods = useSpaceMods(id, !!th.data && !(th.data).org_id && (th.data).kind !== "dm");
   const guides = useQuery({ queryKey: ["thread", id, "guides"], queryFn: () => api.threadGuides(id), enabled: !!(th.data as any)?.class_year });
   const [rename, setRename] = useState(false);
   const [shared, setShared] = useState(false);
@@ -73,7 +73,7 @@ export default function Chat() {
   const [name, setName] = useState("");
   // when i'd last read this chat before opening it now (opening it marks it read), for the "catch me up" line
   // (the chat's own messages hook reads it from the server before marking the chat read)
-  const since = useQuery<string | null>({ queryKey: ["readBefore", id], queryFn: () => null as any, enabled: false, staleTime: Infinity }).data;
+  const since = useQuery<string | null>({ queryKey: ["readBefore", id], queryFn: () => null, enabled: false, staleTime: Infinity }).data;
   const plansQ = usePlans();
   if (!th.data || !me.data) return <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}><Loading /></SafeAreaView>;
   const t = th.data;
@@ -85,17 +85,17 @@ export default function Chat() {
   // a chat that began with "ask" on a task keeps that task at the top for both of you
   const aboutCard = about.data ? (
     <Pressable accessibilityLabel="Open the task" onPress={() => router.push(`/task/${about.data!.id}`)} style={({ pressed }) => ({ margin: 12, marginBottom: 0, padding: 12, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
-      <View style={{ width: 38, height: 38, borderRadius: rad.md, backgroundColor: c.butter, alignItems: "center", justifyContent: "center" }}><Icon name={taskPay(about.data as any).startsWith("$") ? "dollar" : "heart"} size={17} color={c.butterInk} /></View>
+      <View style={{ width: 38, height: 38, borderRadius: rad.md, backgroundColor: c.butter, alignItems: "center", justifyContent: "center" }}><Icon name={taskPay(about.data).startsWith("$") ? "dollar" : "heart"} size={17} color={c.butterInk} /></View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <T size={11.5} weight="bold" color={c.muted2}>{about.data.poster_id === me.data?.id ? "asking about your task" : "you asked about this task"}{about.data.status !== "open" ? " · no longer open" : ""}</T>
         <T size={14.5} weight="bold" asis lines={1}>{about.data.title}</T>
       </View>
-      <T size={14} weight="black" color={c.money}>{taskPay(about.data as any)}</T>
+      <T size={14} weight="black" color={c.money}>{taskPay(about.data)}</T>
       <Icon name="chevron" size={12} color={c.muted} />
     </Pressable>
   ) : null;
   // pull down: the next unread chat, or if you're caught up, the next one down your list
-  const listed = (all.data ?? []).filter((x) => x.kind !== "task" && !x.home_id && !(x as any).request && (x.last || x.org_id)).sort((a, b) => b.last_message_at.localeCompare(a.last_message_at));
+  const listed = (all.data ?? []).filter((x) => x.kind !== "task" && !x.home_id && !(x).request && (x.last || x.org_id)).sort((a, b) => b.last_message_at.localeCompare(a.last_message_at));
   const at = listed.findIndex((x) => x.id === t.id);
   const next = listed.find((x) => x.unread && x.id !== t.id) ?? (listed.length > 1 ? listed[(at + 1) % listed.length] : undefined);
   const nextName = next ? (next.name ? (next.kind === "org_channel" ? "# " + next.name : next.name) : next.members.map((m) => m.user).filter((u) => u.id !== me.data!.id).map((u) => u.full_name.split(" ")[0]).join(", ")) : "";
@@ -136,9 +136,9 @@ export default function Chat() {
           {t.kind === "org_channel" ? null : group && others.length > 1 ? <GroupAvatar people={others} size={36} /> : <Avatar name={title} path={dm?.avatar_path} size={36} />}
           <View style={{ flex: 1, minWidth: 0 }}>
             <Row gap={4}>
-              {(t as any).forum ? <Icon name="chat" size={17} color={c.muted} /> : t.kind === "org_channel" ? <T size={21} color={c.muted} style={{ marginTop: -2 }}>#</T> : null}
+              {(t).forum ? <Icon name="chat" size={17} color={c.muted} /> : t.kind === "org_channel" ? <T size={21} color={c.muted} style={{ marginTop: -2 }}>#</T> : null}
               <T size={t.kind === "org_channel" ? 17 : 16} weight="black" asis lines={1} style={{ flexShrink: 1 }}>{t.kind === "org_channel" ? (t.name ?? "general") : title}</T>
-              {(t as any).officers_only ? <Icon name="lock" size={12} color={c.muted} /> : null}
+              {(t).officers_only ? <Icon name="lock" size={12} color={c.muted} /> : null}
               <View style={canSwitch ? { transform: [{ rotate: sw ? "-90deg" : "90deg" }] } : undefined}><Icon name="chevron" size={11} color={c.muted} stroke={2.6} /></View>
             </Row>
             <T size={12} color={c.muted2} asis lines={1}>{/* who it is or where it lives, never a head count */}{t.kind === "dm" ? "direct message" : t.kind === "org_channel" ? (chanOrg?.name ?? "channel") : group ? others.map((o) => o.full_name.split(" ")[0]).join(", ") : homeId ? "your hall" : (t as any).class_year ? "your class" : "group chat"}{muted.data ? " · muted" : ""}</T>
@@ -170,10 +170,10 @@ export default function Chat() {
             ) : null}
           </View>
         }
-        top={<>{aboutCard}{(t as any).fades_at ? (
+        top={<>{aboutCard}{(t).fades_at ? (
           <Pressable accessibilityRole="button" onPress={async () => { try { await api.chatKeep(t.id); th.refetch(); qc.invalidateQueries({ queryKey: ["threads"] }); toast("kept · it's a regular group chat now"); } catch (e) { toast(friendlyError(e)); } }} style={{ marginHorizontal: 12, marginTop: 6, flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 8, paddingHorizontal: 12, borderRadius: rad.md, ...pol(c, c.soft)}}>
             <Icon name="clock" size={13} color={c.muted2} />
-            <T size={12.5} color={c.muted2} style={{ flex: 1 }} asis>this plan's chat leaves your messages {new Date((t as any).fades_at) < new Date() ? "now" : new Date((t as any).fades_at).toLocaleDateString("en-US", { weekday: "long" }).toLowerCase()}, unless you keep talking</T>
+            <T size={12.5} color={c.muted2} style={{ flex: 1 }} asis>this plan's chat leaves your messages {new Date((t).fades_at) < new Date() ? "now" : new Date((t).fades_at).toLocaleDateString("en-US", { weekday: "long" }).toLowerCase()}, unless you keep talking</T>
             <T size={12.5} weight="bold" color={c.roseInk}>keep it</T>
           </Pressable>
         ) : null}{dm && (t as api.ThreadRow).request ? (
@@ -210,7 +210,7 @@ export default function Chat() {
                 const on = x.id === t.id;
                 return (
                   <Pressable key={x.id} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { setSw(false); if (!on) router.replace(`/chat/${x.id}` as never); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 46, paddingHorizontal: 12, borderRadius: rad.md, ...pol(c, on ? c.soft : pressed ? c.press : "transparent")})}>
-                    {(x as any).officers_only ? <Icon name="lock" size={15} color={c.muted} /> : (x as any).forum ? <Icon name="chat" size={15} color={c.muted} /> : <T size={18} color={c.muted} style={{ width: 16, textAlign: "center", marginTop: -1 }}>#</T>}
+                    {(x).officers_only ? <Icon name="lock" size={15} color={c.muted} /> : (x).forum ? <Icon name="chat" size={15} color={c.muted} /> : <T size={18} color={c.muted} style={{ width: 16, textAlign: "center", marginTop: -1 }}>#</T>}
                     <T size={15.5} weight={x.unread && !on ? "black" : "semi"} asis lines={1} style={{ flex: 1 }}>{x.name ?? "general"}</T>
                     {x.unread && !on ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.alert }} /> : null}
                   </Pressable>
@@ -230,7 +230,7 @@ export default function Chat() {
         {events ? <SharedEvents threadId={t.id} onOpen={() => setEvents(false)} /> : null}
         <Button kind="soft" icon="plus" label="make a plan" onPress={() => { setEvents(false); router.push("/compose?kind=event"); }} />
       </Sheet>
-      <ChannelSheet channel={chan ? { id: t.id, name: t.name, org_id: t.org_id, officers_only: (t as any).officers_only } : null} onClose={() => setChan(false)}
+      <ChannelSheet channel={chan ? { id: t.id, name: t.name, org_id: t.org_id, officers_only: (t).officers_only } : null} onClose={() => setChan(false)}
         onPins={() => setPinsTick((n) => n + 1)} onEvents={() => setEvents(true)} onShared={() => setShared(true)} />
       <PlanSheet open={planning} onClose={() => setPlanning(false)} fromChat={group ? { id: t.id, name: title, count: people.length } : null} />
       <Sheet open={menu} onClose={() => setMenu(false)}>
@@ -248,7 +248,7 @@ export default function Chat() {
         </Row>
         {/* your location in this chat: off until you turn it on; leaving the chat ends it */}
         {group ? (() => {
-          const on = !!((t as any).members ?? []).find((m: any) => m.user_id === me.data!.id)?.share_location;
+          const on = !!((t).members ?? []).find((m: any) => m.user_id === me.data!.id)?.share_location;
           const all = me.data!.location_mode === "friends", off = me.data!.location_mode === "off";
           return (
             <Pressable accessibilityRole="switch" accessibilityState={{ checked: on || all }} disabled={all} onPress={() => run(async () => { await api.setChatLocation(t.id, !on); await th.refetch(); qc.invalidateQueries({ queryKey: ["threads"] }); }, on ? "your location is off for this chat" : off ? "on · you're on ghost right now, so nobody sees you yet" : "friends in this chat can see you on the map")}

@@ -21,6 +21,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { Platform, Pressable, Text, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { startAutoFade } from "@/lib/autoFade";
 import { ToastProvider } from "@/components/ui";
 import { DoneOverlay } from "@/components/DoneOverlay";
 import { useMe } from "@/hooks/data";
@@ -45,7 +46,7 @@ const sheetOpts = { presentation: "transparentModal", animation: "none", content
 function Gate() {
   // website mode (see siteScroll.ts) follows what is on screen from the first render on. runs after any website
   // page underneath has registered itself, so it never switches the mode off for one that is really showing.
-  useEffect(() => { syncSiteScroll(); installKeyboardGuard(); }, []);
+  useEffect(() => { syncSiteScroll(); installKeyboardGuard(); startAutoFade(); }, []);
   const { session, ready } = useSession();
   const me = useMe();
   const seg = useSegments();
@@ -178,7 +179,7 @@ export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Pro
       {/* face down, hanging in from the left edge of the screen */}
       <Image source={POSES.facedown} style={{ position: "absolute", left: 0, top: "18%", width: 130, height: 130 }} contentFit="contain" />
       <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 4 }}>
-        <View style={{ paddingHorizontal: 14, paddingVertical: 9, borderRadius: 14, backgroundColor: fx.cream, borderWidth: 1.5, borderColor: fx.ink }}>
+        <View style={{ paddingHorizontal: 14, paddingVertical: 9, borderRadius: rad.md, backgroundColor: fx.cream, borderWidth: 1.5, borderColor: fx.ink }}>
           <Text maxFontSizeMultiplier={1.3} style={{ fontSize: 16, fontWeight: "800", color: fx.ink }}>something broke. wasn't me.</Text>
         </View>
       </View>

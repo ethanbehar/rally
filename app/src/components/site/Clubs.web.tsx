@@ -14,7 +14,7 @@ import type { OrgHours } from "@/lib/api";
 import { logOrgClick, logOrgWebView, logShareOpen } from "@/lib/api";
 import type { OrgPage } from "@/lib/api";
 
-import { colorKey, fx, inkOn, lightPalette, pastelFor } from "@/lib/theme";
+import { colorKey, fx, inkOn, lightPalette, pastelFor, rad } from "@/lib/theme";
 type Built = { short: string; name: string; city: string | null; added?: string; clubs: { slug: string; name: string; tagline: string | null; about: string | null; category: string; unclaimed: boolean }[] };
 const BUILT = SITE as unknown as Built[];
 export const builtSchool = (k: string) => BUILT.find((s) => schoolKey(s.short) === schoolKey(String(k))) ?? null;
@@ -276,7 +276,7 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
   // ?s=<code>: who shared it. Their share is counted, and if this visitor signs up, it's credited to them
   const sharer = typeof location !== "undefined" ? (new URLSearchParams(location.search).get("s") ?? "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 20) : "";
   const [sharedBy, setSharedBy] = useState<{ first: string; avatar_path: string | null } | null>(null);
-  useEffect(() => { if (sharer) supabase.rpc("sharer", { code: sharer }).then(({ data }) => setSharedBy((data as any) ?? null), () => {}); }, [sharer]);
+  useEffect(() => { if (sharer) supabase.rpc("sharer", { code: sharer }).then(({ data }) => setSharedBy((data) ?? null), () => {}); }, [sharer]);
   useEffect(() => { if (c?.id && sharer) { logShareOpen(c.id, "org", sharer); try { localStorage.setItem("rally.ref", sharer); } catch { /* private mode */ } } }, [c?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (c?.id) supabase.rpc("public_org_hours", { o: c.id }).then(({ data }) => setHours((data ?? []) as OrgHours[]), () => {}); }, [c?.id]);
   const k = schoolKey(school);
@@ -322,8 +322,8 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
           <div className="club-grid">
             <div>
               {about ? <p className="club-about">{about}</p> : <p className="club-about" style={{ color: fx.inkSoft }}>{name} is a student organization at {built?.name ?? short}. its officers haven't written about it yet.</p>}
-              {vid ? <div className="club-sec"><iframe title={`${name} video`} src={vid} style={{ width: "100%", aspectRatio: "16 / 9", border: 0, borderRadius: 16 }} allow="encrypted-media; picture-in-picture" allowFullScreen /></div>
-                : c?.page?.video_path ? <div className="club-sec"><video src={publicUrl("media", c.page.video_path)!} controls playsInline style={{ width: "100%", borderRadius: 16 }} /></div> : null}
+              {vid ? <div className="club-sec"><iframe title={`${name} video`} src={vid} style={{ width: "100%", aspectRatio: "16 / 9", border: 0, borderRadius: rad.lg }} allow="encrypted-media; picture-in-picture" allowFullScreen /></div>
+                : c?.page?.video_path ? <div className="club-sec"><video src={publicUrl("media", c.page.video_path)!} controls playsInline style={{ width: "100%", borderRadius: rad.lg }} /></div> : null}
               {/* the page the club built in the app: its blocks, and its sub-pages as tabs */}
               {c?.page ? <div className="club-sec"><ClubBlocks page={c.page as OrgPage} name={name} eventsCount={(c as any)?.events_count ?? 0} joinHref={sharer ? `/join?r=${sharer}` : "/join"} hours={hours} orgId={c.id} events={(c?.events ?? []) as WebEv[]} /></div> : null}
               {/* weekly hours, when the page has no block for them */}

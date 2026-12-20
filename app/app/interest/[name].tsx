@@ -68,7 +68,7 @@ export default function InterestPage() {
     ?? publicUrl("media", theEvents.find((e) => e.cover_path)?.cover_path) ?? publicUrl("media", (theOrgs.find((o: any) => o.page?.banner_path) as any)?.page?.banner_path);
   const back = () => (router.canGoBack() ? router.back() : router.replace("/social"));
   const joinBtn = (small?: boolean) => (
-    <Pressable accessibilityLabel={on ? "Take it off your interests" : "Add to your interests"} onPress={toggle} style={({ pressed }) => ({ height: small ? 32 : 40, paddingHorizontal: small ? 12 : 16, borderRadius: 20, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: on ? "rgba(255,253,246,0.25)" : fx.cream, borderWidth: on ? 1 : 0, borderColor: "rgba(255,253,246,0.6)", opacity: pressed ? 0.8 : 1 })}>
+    <Pressable accessibilityLabel={on ? "Take it off your interests" : "Add to your interests"} onPress={toggle} style={({ pressed }) => ({ height: small ? 32 : 40, paddingHorizontal: small ? 12 : 16, borderRadius: rad.xl, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: on ? "rgba(255,253,246,0.25)" : fx.cream, borderWidth: on ? 1 : 0, borderColor: "rgba(255,253,246,0.6)", opacity: pressed ? 0.8 : 1 })}>
       <Icon name={on ? "check" : "plus"} size={13} color={on ? fx.cream : c.ink} stroke={2.6} />
       <T size={14} weight="black" color={on ? fx.cream : c.ink}>{on ? "into it" : "i'm into this"}</T>
     </Pressable>
@@ -139,7 +139,7 @@ export default function InterestPage() {
               <Pressable key={o.id} onPress={() => router.push(`/org/${o.id}` as never)} style={({ pressed }) => ({ width: 168, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div, opacity: pressed ? 0.8 : 1 })}>
                 <View style={{ height: 100 }}><OrgBanner org={o} banner={o.page?.banner_path ?? null} /></View>
                 <View style={{ padding: 10, paddingTop: 0, marginTop: -18, gap: 4 }}>
-                  <View style={{ alignSelf: "flex-start", borderRadius: 11, borderWidth: 2, borderColor: c.card }}><Avatar name={o.name} path={o.logo_path} id={o.id} size={34} square bg={o.color} /></View>
+                  <View style={{ alignSelf: "flex-start", borderRadius: rad.md, borderWidth: 2, borderColor: c.card }}><Avatar name={o.name} path={o.logo_path} id={o.id} size={34} square bg={o.color} /></View>
                   <T size={14} weight="black" asis lines={1}>{o.name}</T><T size={12} color={c.muted2}>{o.members?.[0]?.count ?? 0} members</T>
                 </View>
               </Pressable>

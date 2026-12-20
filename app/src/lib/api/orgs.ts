@@ -177,13 +177,13 @@ export type LiveVote = { id: string; event_id: string; question: string; options
 export async function liveVote(eventId: string): Promise<LiveVote | null> {
   const r = await supabase.from("live_votes").select("*").eq("event_id", eventId).order("created_at", { ascending: false }).limit(1).maybeSingle();
   if (r.error || !r.data) return null;
-  const v = r.data as any;
+  const v = r.data;
   const [mine, res] = await Promise.all([
     supabase.from("live_ballots").select("option_idx").eq("vote_id", v.id).maybeSingle(),
     supabase.rpc("live_vote_results", { v: v.id }),
   ]);
   const rows = (res.data ?? []) as { option_idx: number; votes: number }[];
-  return { id: v.id, event_id: v.event_id, question: v.question, options: v.options, open: v.open, mine: (mine.data as any)?.option_idx ?? null, results: rows.length ? v.options.map((_: string, i: number) => rows.find((x) => x.option_idx === i)?.votes ?? 0) : null };
+  return { id: v.id, event_id: v.event_id, question: v.question, options: v.options, open: v.open, mine: (mine.data)?.option_idx ?? null, results: rows.length ? v.options.map((_: string, i: number) => rows.find((x) => x.option_idx === i)?.votes ?? 0) : null };
 }
 export const startLiveVote = async (eventId: string, question: string, options: string[]) => check(await supabase.rpc("start_live_vote", { e: eventId, question, options })) as string;
 export const closeLiveVote = async (voteId: string) => check(await supabase.rpc("close_live_vote", { v: voteId }));

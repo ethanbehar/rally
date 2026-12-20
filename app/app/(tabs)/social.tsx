@@ -248,12 +248,12 @@ export default function Social() {
     if (!m) return "say hi";
     if (m.kind === "system") return m.body ?? "";
     // just the message, like a text thread: no name in front, yours or anyone's
-    if (m.deleted_at && (m.meta as any)?.unsent) return "unsent a message";
+    if (m.deleted_at && (m.meta)?.unsent) return "unsent a message";
     // a sticker reads as the words on it
     const st = m.body?.match(/^\[\[(?:duck:)?([^\]]{1,24})\]\]$/)?.[1];
     if (st) return duckSticker(m.body)?.[1] ?? st;
     // something from rally sent into the chat reads as what it is, not as its title or a web address
-    if (m.kind === "share" || (m.meta as any)?.event_id) return "sent an event";
+    if (m.kind === "share" || (m.meta)?.event_id) return "sent an event";
     const shared = m.body?.match(/https:\/\/[^\s/]+\/(?:[a-z0-9-]+\/[a-z0-9-]+\/)?(e|event|task|post)\/[0-9a-z-]+/i)?.[1]?.toLowerCase();
     if (shared) { const note = m.body!.replace(/https:\/\/\S+/, "").trim(); return note && !note.startsWith("\u200b") ? note : shared === "task" ? "sent a task" : shared === "post" ? "sent a post" : "sent an event"; }
     return m.kind === "photo" ? "sent a photo" : m.body ?? "";
@@ -314,7 +314,7 @@ export default function Social() {
     return <RailItem key={key} on={on} n={n} onPress={onPress} onHold={onHold ? () => { swallowRelease(); onHold(); } : undefined} label={label}>{child}</RailItem>;
   };
   const [spaceHold, setSpaceHold] = useState<null | "@class" | "@inc" | "@home" | "@int">(null);
-  const glassBox = { backgroundColor: "rgba(255,253,246,0.6)", borderRadius: 12, shadowColor: fx.shadow, shadowOpacity: 0.12, shadowRadius: 20, shadowOffset: { width: 0, height: 6 }, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(18px) saturate(1.4)", WebkitBackdropFilter: "blur(18px) saturate(1.4)" } as object) : {}) } as const;
+  const glassBox = { backgroundColor: "rgba(255,253,246,0.6)", borderRadius: rad.md, shadowColor: fx.shadow, shadowOpacity: 0.12, shadowRadius: 20, shadowOffset: { width: 0, height: 6 }, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(18px) saturate(1.4)", WebkitBackdropFilter: "blur(18px) saturate(1.4)" } as object) : {}) } as const;
   const shortName = (n: string) => { const [a, ...r] = n.trim().split(/\s+/); return r.length ? `${a} ${r[r.length - 1][0]}` : a; };
 
   // the search panel: friends, recent chats and your orgs while it's empty; chats, people and orgs as you type
@@ -401,7 +401,7 @@ export default function Social() {
                     {first ? <Avatar name={who?.full_name ?? "someone"} path={who?.avatar_path} id={who?.id} size={38} /> : <View style={{ width: 38 }} />}
                     <View style={{ flex: 1, gap: 2 }}>
                       {first ? <T size={15} weight="bold" asis lines={1}>{who?.full_name ?? "someone"}</T> : null}
-                      <T size={15} asis lines={3}>{m.kind === "photo" ? "photo" : api.plainMentions(m.body ?? "", (t?.members ?? []).map((x) => x.user) as any)}</T>
+                      <T size={15} asis lines={3}>{m.kind === "photo" ? "photo" : api.plainMentions(m.body ?? "", (t?.members ?? []).map((x) => x.user))}</T>
                     </View>
                   </View>
                 );
@@ -526,7 +526,7 @@ export default function Social() {
               ) : null}
             </View>, `Class of ${incYY}, incoming students`) : null}
           {/* your interests: one tile, and inside it a chat for each (everyone at school into it) */}
-          {((me.data as any)?.interests ?? []).length ? railItem("int", space === "@int", all.filter((t) => t.category === "interest" && t.unread).length, () => setSpace("@int"), () => setSpaceHold("@int"),
+          {((me.data)?.interests ?? []).length ? railItem("int", space === "@int", all.filter((t) => t.category === "interest" && t.unread).length, () => setSpace("@int"), () => setSpaceHold("@int"),
             <SpaceAvatar bg={c.butter} icon="star" />, "Your interests") : null}
           {railItem("home", space === "@home", all.filter((t) => t.home_id && t.unread).length, () => setSpace("@home"), () => setSpaceHold("@home"),
             <SpaceAvatar bg={hasHome ? c.blue : c.soft} icon="home" faded={!hasHome} />, "Where you live")}
@@ -570,7 +570,7 @@ export default function Social() {
           </Row>
         )}
         <Animated.FlatList
-          ref={chatList as any}
+          ref={chatList}
           style={{ flex: 1, opacity: switchIn.interpolate({ inputRange: [0, 1], outputRange: [1, 0.82] }) as unknown as number }}
           data={listRows as any[]}
           keyExtractor={(t: any) => ("cat" in t ? "cat:" + t.cat : "head" in t ? "head:" + t.head : t.id)}
@@ -618,14 +618,14 @@ export default function Social() {
                       </Pressable>
                     );
                   })}
-                  {folderNames.length && ((me.data as any)?.interests ?? []).length ? <View style={{ width: 1.5, height: 18, borderRadius: 1, backgroundColor: c.grey1, marginHorizontal: 2 }} /> : null}
-                  {((me.data as any)?.interests ?? []).map((k: string) => (
+                  {folderNames.length && ((me.data)?.interests ?? []).length ? <View style={{ width: 1.5, height: 18, borderRadius: 1, backgroundColor: c.grey1, marginHorizontal: 2 }} /> : null}
+                  {((me.data)?.interests ?? []).map((k: string) => (
                     <Pressable key={k} accessibilityRole="link" onPress={() => router.push(`/interest/${encodeURIComponent(k)}` as never)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
                       <Icon name={interestIcon(k)} size={13} color={c.ink} /><T size={13} weight="bold" asis>{k}</T>
                     </Pressable>
                   ))}
                   <Pressable accessibilityRole="button" accessibilityLabel="Add interests" onPress={() => router.push("/account?at=interests" as never)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 4, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
-                    <Icon name="plus" size={11} color={c.ink} stroke={2.6} /><T size={13} weight="bold">{((me.data as any)?.interests ?? []).length ? "interest" : "add your interests"}</T>
+                    <Icon name="plus" size={11} color={c.ink} stroke={2.6} /><T size={13} weight="bold">{((me.data)?.interests ?? []).length ? "interest" : "add your interests"}</T>
                   </Pressable>
                 </ScrollView>
               </View>
@@ -646,7 +646,7 @@ export default function Social() {
             {live.map((t) => {
               const doer = t.claimer_id === myId;
               const other = doer ? t.poster : t.claimer;
-              const v = doer ? doerView(t.kind, t.status, t.step, firstName(other?.full_name), taskPay(t as any)) : posterView(t.kind, t.status, t.step, firstName(other?.full_name), taskPay(t as any));
+              const v = doer ? doerView(t.kind, t.status, t.step, firstName(other?.full_name), taskPay(t)) : posterView(t.kind, t.status, t.step, firstName(other?.full_name), taskPay(t));
               const needs = !doer && t.status === "review";
               return (
                 <Pressable key={t.id} onPress={() => router.push(`/task/${t.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, padding: 10, borderRadius: rad.md, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
@@ -655,7 +655,7 @@ export default function Social() {
                     <View style={{ position: "absolute", right: -3, bottom: -3, width: 19, height: 19, borderRadius: 10, borderWidth: 2, borderColor: c.bg, backgroundColor: c.money, alignItems: "center", justifyContent: "center" }}><T size={10} weight="black" color={fx.cream}>$</T></View>
                   </View>
                   <View style={{ flex: 1, gap: 3 }}>
-                    <Row gap={6}><T size={14} weight="black" asis lines={1} style={{ flex: 1 }}>{t.title}</T><T size={13} weight="black" color={c.money}>{taskPay(t as any)}</T></Row>
+                    <Row gap={6}><T size={14} weight="black" asis lines={1} style={{ flex: 1 }}>{t.title}</T><T size={13} weight="black" color={c.money}>{taskPay(t)}</T></Row>
                     <T size={12.5} weight="bold" asis color={needs ? c.roseInk : c.ink} lines={1}>{v.status}</T>
                     <StepBar segs={segments(t.kind, t.status, t.step)} labels={false} height={3} />
                   </View>
@@ -712,7 +712,7 @@ export default function Social() {
               <Pressable onPress={() => openChat(t.id)} onLongPress={() => { swallowRelease(); setChanFor({ id: t.id, name: t.name, org_id: t.org_id, officers_only: t.officers_only, unread: t.unread, category: t.category ?? null, forum: t.forum }); }} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, marginHorizontal: 2, paddingHorizontal: 8, borderRadius: rad.sm, backgroundColor: on ? c.card : pressed && !swiping ? c.press : "transparent" })}>
                 {t.forum ? <View style={{ width: 20, alignItems: "center" }}><Icon name="chat" size={16} color={on || t.unread ? c.muted2 : c.muted} /></View> : <T size={21} weight="regular" color={on || t.unread ? c.muted2 : c.muted} style={{ width: 20, textAlign: "center", marginTop: -2, fontFamily: undefined, opacity: 0.85 }}>#</T>}
                 <T size={16} weight={on || t.unread ? "bold" : "semi"} color={on || t.unread ? c.ink : c.muted2} asis lines={1} style={{ flex: 1 }}>{t.name ?? "general"}</T>
-                {(t as any).officers_only ? <Icon name="lock" size={12} color={c.muted} /> : null}
+                {(t).officers_only ? <Icon name="lock" size={12} color={c.muted} /> : null}
                 {askIn.has(t.id) ? askMark : null}
               </Pressable>
             );

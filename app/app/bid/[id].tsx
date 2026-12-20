@@ -23,7 +23,7 @@ function BidDay() {
   const [busy, setBusy] = useState(false);
   const pop = useRef(new Animated.Value(0)).current;
   useEffect(() => { pop.setValue(0); Animated.timing(pop, { toValue: 1, duration: 520, easing: Easing.out(Easing.back(1.5)), useNativeDriver: true }).start(); }, [step, pop]);
-  const o = q.data?.org as any;
+  const o = q.data?.org;
   if (!o) return <View style={{ flex: 1, backgroundColor: c.pink }}><Loading /></View>;
   if (step === 3) return <Welcome orgId={id} />;
   const respond = async (yes: boolean) => {
@@ -67,7 +67,7 @@ function Welcome({ orgId }: { orgId: string }) {
   const toast = useToast();
   const q = useOrg(orgId);
   const [going, setGoing] = useState<Record<string, boolean>>({});
-  const o = q.data?.org as any;
+  const o = q.data?.org;
   const members = ((q.data?.members ?? []) as any[]);
   const nme = members.find((m) => /new member|educator|\bnme\b/i.test(m.title ?? "")) ?? members.find((m) => m.role === "owner");
   const week = ((q.data?.events ?? []) as api.EventRow[]).filter((e) => { const t = new Date(e.starts_at).getTime(); return t > Date.now() - 3 * 36e5 && t < Date.now() + 10 * 864e5; }).slice(0, 6);

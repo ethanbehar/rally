@@ -74,8 +74,8 @@ export async function elections(orgId: string): Promise<Election[]> {
       supabase.rpc("election_turnout", { e: e.id }),
       e.open ? Promise.resolve({ data: [] as any[] }) : supabase.rpc("election_results", { e: e.id }),
     ]);
-    const rows = ((res as any).data ?? []) as { candidate_id: string; votes: number }[];
-    return { ...e, mine: (mine.data as any)?.candidate_id ?? null, turnout: (turnout.data as number) ?? 0, results: e.open ? null : Object.fromEntries(rows.map((x) => [x.candidate_id, x.votes])) } as Election;
+    const rows = ((res).data ?? []) as { candidate_id: string; votes: number }[];
+    return { ...e, mine: (mine.data)?.candidate_id ?? null, turnout: (turnout.data as number) ?? 0, results: e.open ? null : Object.fromEntries(rows.map((x) => [x.candidate_id, x.votes])) } as Election;
   }));
 }
 export const startElection = async (orgId: string, position: string) => check(await supabase.rpc("start_election", { o: orgId, pos: position }));

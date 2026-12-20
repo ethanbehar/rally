@@ -145,7 +145,7 @@ export default function OrgScreen() {
     } under={
       // the banner is pinned behind the page: pulled down it stretches, with no gap above it
       <View style={{ height: HEAD + 60, overflow: "hidden" }}>
-        <BannerCycle paths={[pg.banner_path, ...(pg.banners ?? [])].filter(Boolean) as string[]} fallback={<OrgBanner org={o as any} banner={null} />} />
+        <BannerCycle paths={[pg.banner_path, ...(pg.banners ?? [])].filter(Boolean) as string[]} fallback={<OrgBanner org={o} banner={null} />} />
         {/* the same shading as an event card, so the name reads in cream over any picture or colour */}
         <LinearGradient colors={["rgba(30,20,15,0.34)", "rgba(30,20,15,0)", "rgba(30,20,15,0.12)", "rgba(30,20,15,0.72)"]} locations={[0, 0.25, 0.48, 0.8]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
       </View>
@@ -196,7 +196,7 @@ export default function OrgScreen() {
       </View>
       {/* below the club's own page, on its first tab only: the live stuff (what's next, who runs it, the board) */}
       {(pageTab ?? navs[0]?.id) === navs[0]?.id ? <>
-      {o.kind === "greek" ? <ChapterCard org={o as any} members={members as any} /> : null}
+      {o.kind === "greek" ? <ChapterCard org={o} members={members} /> : null}
       <RenewBanner orgId={o.id} name={o.name} />
       <OrgFunds orgId={o.id} officer={!!mine && mine.role !== "member"} />
       <OrgRoles orgId={o.id} member={!!mine} />
@@ -260,7 +260,7 @@ export default function OrgScreen() {
           )}
         </Card>
       ) : null}
-      <OrgChart orgId={o.id} members={members as any} meId={me.data?.id} noLeaders={(pg.sections ?? []).some((x) => x.kind === "team")} />
+      <OrgChart orgId={o.id} members={members} meId={me.data?.id} noLeaders={(pg.sections ?? []).some((x) => x.kind === "team")} />
       {pg.cta_label && pg.cta_url ? <Button label={pg.cta_label} onPress={() => Linking.openURL(pg.cta_url!).catch(() => {})} /> : null}
       {pg.video_path ? <Clip uri={publicUrl("media", pg.video_path)!} /> : null}
       {pg.video_url ? <Pressable accessibilityLabel="About-us video" onPress={() => openVideo(pg.video_url)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}><View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.pink, alignItems: "center", justifyContent: "center" }}><View style={{ marginLeft: 3 }}><Icon name="chevron" size={16} color={c.ink} stroke={3} /></View></View><View style={{ flex: 1 }}><T size={15} weight="black">watch our video</T><T size={12.5} color={c.muted2}>a quick look at what we do</T></View></Pressable> : null}
@@ -307,7 +307,7 @@ export default function OrgScreen() {
             { label: "manage", icon: "tool" as const, onPress: () => { setMoreOpen(false); router.push(`/org/manage/${o.id}`); } },
             { label: "dashboard", icon: "poll" as const, onPress: () => { setMoreOpen(false); router.push(`/organize/${o.id}`); } },
             { label: "start a club challenge", icon: "chart" as const, onPress: () => { setMoreOpen(false); router.push(`/challenge/new?org=${o.id}` as never); } },
-            { label: `notifications · ${({ now: "as it happens", daily: "daily summary", all: "everything" } as const)[((mine as any)?.notify_mode ?? "now") as api.NotifyMode]}`, icon: "bell" as const, onPress: () => { setMoreOpen(false); setNotifyOpen(true); } },
+            { label: `notifications · ${({ now: "as it happens", daily: "daily summary", all: "everything" } as const)[((mine)?.notify_mode ?? "now") as api.NotifyMode]}`, icon: "bell" as const, onPress: () => { setMoreOpen(false); setNotifyOpen(true); } },
             { label: "page, inbox and announcements", icon: "edit" as const, onPress: () => { setMoreOpen(false); router.push(`/org/tools/${o.id}`); } },
             { label: cycle.data ? `applications · ${cycle.data.applicants ?? 0} applied` : "take applications", icon: "idcard" as const, onPress: () => { setMoreOpen(false); router.push(`/org/apps/${o.id}` as never); } },
           ] : []),
@@ -332,16 +332,16 @@ export default function OrgScreen() {
         ))}
       </Sheet>
       <Sheet open={peopleOpen} onClose={() => setPeopleOpen(false)} title={`${total} member${total === 1 ? "" : "s"}`}>
-        <MembersList members={members as any} total={total} isMember={!!mine} isOfficer={!!mine && mine.role !== "member"} onGo={() => setPeopleOpen(false)} />
+        <MembersList members={members} total={total} isMember={!!mine} isOfficer={!!mine && mine.role !== "member"} onGo={() => setPeopleOpen(false)} />
       </Sheet>
-      <JoinSheet org={o as any} open={joinOpen && !mine} invited={status.data === "invited"} onClose={() => setJoinOpen(false)} onDone={() => { q.refetch(); status.refetch(); }} />
+      <JoinSheet org={o} open={joinOpen && !mine} invited={status.data === "invited"} onClose={() => setJoinOpen(false)} onDone={() => { q.refetch(); status.refetch(); }} />
       <Sheet open={leaveAsk} onClose={() => setLeaveAsk(false)} title={`leave ${o.name}?`} sub="you'll come off the member list and out of the chat">
         <Row gap={8}>
           <Button kind="outline" label="stay" style={{ flex: 1 }} onPress={() => setLeaveAsk(false)} />
           <Button label="leave" style={{ flex: 1 }} loading={busy} onPress={async () => { setLeaveAsk(false); await join(); }} />
         </Row>
       </Sheet>
-      <OrgWelcome orgId={o.id} member={!!mine && (mine as any).status !== "requested" && (mine as any).status !== "invited"} />
+      <OrgWelcome orgId={o.id} member={!!mine && (mine).status !== "requested" && (mine).status !== "invited"} />
     </SheetScreen>
   );
 }

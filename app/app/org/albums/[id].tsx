@@ -30,7 +30,7 @@ export default function OrgAlbums() {
           // the new style: the photos fill the tile and the name sits on them in a frosted strip
           <Pressable key={a.event_id} accessibilityLabel={a.title} onPress={() => router.push(`/recap/${a.event_id}`)} style={({ pressed }) => ({ width: tile, height: tile * 1.2, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
             <AlbumCover photos={a.photos} size={tile} height={tile * 1.2} radius={16} />
-            <View style={[{ position: "absolute", left: 6, right: 6, bottom: 6, borderRadius: 11, paddingVertical: 8, paddingHorizontal: 10, gap: 1 }, frost(c.card) as any]}>
+            <View style={[{ position: "absolute", left: 6, right: 6, bottom: 6, borderRadius: rad.md, paddingVertical: 8, paddingHorizontal: 10, gap: 1 }, frost(c.card)]}>
               <T size={14} weight="bold" asis lines={1}>{a.title}</T>
               <T size={12} color={c.muted2}>{date(a.starts_at)} · {a.photos.length} photo{a.photos.length === 1 ? "" : "s"}</T>
             </View>

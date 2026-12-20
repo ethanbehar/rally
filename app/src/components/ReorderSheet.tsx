@@ -103,7 +103,7 @@ export function ReorderSheet({ orgId, open, onClose }: { orgId: string | null; o
             const up = i === lift;
             return (
               <Animated.View key={it.id} style={style}>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 10, height: H - 6, marginTop: 3, paddingLeft: 12, borderRadius: 10, backgroundColor: c.card, ...(up ? { shadowColor: fx.shadow, shadowOpacity: 0.16, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } } : {}) }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 10, height: H - 6, marginTop: 3, paddingLeft: 12, borderRadius: rad.md, backgroundColor: c.card, ...(up ? { shadowColor: fx.shadow, shadowOpacity: 0.16, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } } : {}) }}>
                   {it.forum ? <Icon name="chat" size={15} color={c.muted} /> : <T size={18} color={c.muted} style={{ width: 15, textAlign: "center" }}>#</T>}
                   <T size={15.5} weight="semi" asis lines={1} style={{ flex: 1 }}>{it.name}</T>
                   {it.locked ? <Icon name="lock" size={12} color={c.muted} /> : null}

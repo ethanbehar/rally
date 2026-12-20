@@ -63,7 +63,7 @@ export default function Drop() {
           <T size={24} weight="display" asis style={{ lineHeight: 29 }}>{d.prompt}</T>
           {d.kind === "pick" && d.options ? (
             <View style={{ gap: 8 }}>
-              <PickTally options={d.options} tally={d.tally} mine={d.mine} friends={d.friends as any} onPick={post} />
+              <PickTally options={d.options} tally={d.tally} mine={d.mine} friends={d.friends} onPick={post} />
               {d.mine ? <T size={12.5} color={c.muted2}>{Object.values(d.tally ?? {}).reduce((x, y) => x + y, 0).toLocaleString()} picked</T> : <T size={12.5} color={c.muted2}>pick one to see the tally</T>}
             </View>
           ) : d.mine && d.kind === "scale" ? (
@@ -182,7 +182,7 @@ function FriendAnswers({ friends, kind, options, onHold }: { friends: DropFriend
       ))}
       {more.length && !all ? (
         <Pressable accessibilityRole="button" onPress={() => setAll(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 10, paddingHorizontal: 12, borderTopWidth: 1, borderTopColor: c.div, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
-          <View style={{ flexDirection: "row" }}>{more.slice(0, 4).map((f, i) => <View key={f.user_id} style={{ marginLeft: i ? -7 : 0, borderRadius: 12, borderWidth: 2, borderColor: c.soft }}><Avatar name={f.user.full_name} path={f.user.avatar_path} id={f.user.id} size={22} /></View>)}</View>
+          <View style={{ flexDirection: "row" }}>{more.slice(0, 4).map((f, i) => <View key={f.user_id} style={{ marginLeft: i ? -7 : 0, borderRadius: rad.md, borderWidth: 2, borderColor: c.soft }}><Avatar name={f.user.full_name} path={f.user.avatar_path} id={f.user.id} size={22} /></View>)}</View>
           <T size={13} weight="bold" style={{ flex: 1 }}>{more.length} more</T>
           <View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={11} color={c.muted2} /></View>
         </Pressable>

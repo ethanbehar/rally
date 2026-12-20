@@ -158,7 +158,7 @@ export default function Greek() {
               {o.rush_next ? <Tag bg={"rgba(255,253,246,0.95)"} fg={c.roseInk} style={{ position: "absolute", right: 10, top: 10 }}>rush {dayLabel(o.rush_next)}</Tag> : null}
             </View>
             <View style={{ paddingHorizontal: 12, paddingBottom: 12, marginTop: -22, gap: 6 }}>
-              <View style={{ alignSelf: "flex-start", borderRadius: 13, borderWidth: 3, borderColor: c.card }}><Avatar name={o.name} path={o.logo_path} id={o.id} size={44} square bg={o.color ?? undefined} /></View>
+              <View style={{ alignSelf: "flex-start", borderRadius: rad.md, borderWidth: 3, borderColor: c.card }}><Avatar name={o.name} path={o.logo_path} id={o.id} size={44} square bg={o.color ?? undefined} /></View>
               <View><T size={16.5} weight="black" asis>{o.name}</T>{o.tagline ? <T size={13} color={c.muted2} asis lines={2}>{o.tagline}</T> : null}</View>
               <Row gap={6} style={{ flexWrap: "wrap" }}>{facts.map((f) => <View key={f} style={{ height: 24, paddingHorizontal: 9, borderRadius: rad.sm, justifyContent: "center", ...polished(c) }}><T size={12} weight="bold">{f}</T></View>)}</Row>
               <Row gap={8}>

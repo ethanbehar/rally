@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { View } from "react-native";
 import { ADDRESS, COMPANY, CONTACT, SitePage } from "@/components/Site";
 import { T } from "@/components/ui";
-import { useColors } from "@/lib/theme";
+import { useColors, rad } from "@/lib/theme";
 
 // Rally's privacy policy. It follows the outline of the policy drafted by the founders, with every statement
 // checked against what the app actually does: what it stores, who can read it, and which outside services it uses.
@@ -147,7 +147,7 @@ export default function Privacy() {
           this policy explains what {COMPANY} ("rally", "we") collects when you use the rally app and rallyu.app, why, who can see it, and the choices you have. if you don't agree with it, please don't use rally. questions: {CONTACT}.
         </T>
       </View>
-      <View style={{ backgroundColor: c.card, borderWidth: 1, borderColor: c.edge, borderRadius: 18, padding: 20, gap: 14 }}>
+      <View style={{ backgroundColor: c.card, borderWidth: 1, borderColor: c.edge, borderRadius: rad.lg, padding: 20, gap: 14 }}>
         {PROMISES.map(([big, small]) => (
           <View key={big} style={{ gap: 2 }}>
             <T size={22} weight="display" style={{ lineHeight: 27 }}>{big}</T>

@@ -31,8 +31,8 @@ export function TwoStep({ role }: { role: "admin" | "mod" }) {
         for (const x of (f.data?.all ?? []).filter((x) => x.status !== "verified")) await supabase.auth.mfa.unenroll({ factorId: x.id });
         const e = await supabase.auth.mfa.enroll({ factorType: "totp", friendlyName: `rally ${Date.now()}`, issuer: "rally" } as never);
         if (e.error) throw e.error;
-        const t = (e.data as any).totp;
-        setSetup({ id: (e.data as any).id, qr: t.qr_code, secret: t.secret, uri: t.uri });
+        const t = (e.data).totp;
+        setSetup({ id: (e.data).id, qr: t.qr_code, secret: t.secret, uri: t.uri });
       } catch (err: any) { toast(err?.message ?? "couldn't start two-step sign-in"); }
       finally { setReady(true); }
     })();

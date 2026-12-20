@@ -212,7 +212,7 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
   const tabX = useRef<number[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const hostName = e.org?.name ?? e.host?.full_name ?? "rally";
-  const goHost = () => (e.org ? peekOrg(e.org as any) : e.host && router.push(`/u/${e.host.id}`));
+  const goHost = () => (e.org ? peekOrg(e.org) : e.host && router.push(`/u/${e.host.id}`));
   const open = () => router.push(`/event/${e.id}`);
   const flyer = publicUrl("media", e.cover_path);
   // first a list of every date (quick to scan), then a slide per date, then the organiser's flyer if they added one
@@ -244,7 +244,7 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
     <Pressable onPress={open} onLongPress={onMenu} delayLongPress={380} onLayout={(ev) => setW(ev.nativeEvent.layout.width)} style={{ borderRadius: rad.md, overflow: "hidden", paddingTop: 12, paddingBottom: 14, gap: 10, ...cardFill(c), borderWidth: 0 }}>
       {/* a cream card like the other cards; the flyer carousel and the dated rows carry the colour */}
       <Row gap={7} style={{ paddingHorizontal: 12 }}>
-        <Pressable onLongPress={onMenu} delayLongPress={380} onPress={goHost}><Avatar name={hostName} path={e.org?.logo_path ?? e.host?.avatar_path} size={34} square={!!e.org} bg={(e.org as any)?.color} /></Pressable>
+        <Pressable onLongPress={onMenu} delayLongPress={380} onPress={goHost}><Avatar name={hostName} path={e.org?.logo_path ?? e.host?.avatar_path} size={34} square={!!e.org} bg={(e.org)?.color} /></Pressable>
         <NameRow>
           <T size={14} weight="black" asis lines={1} onPress={goHost} style={{ flexShrink: 1 }}>{hostName}</T>
           {e.org?.kind === "official" ? <View style={mid}><VerifiedBadge official /></View> : null}
@@ -289,7 +289,7 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
                     <T size={24} weight="display" color={cream} asis lines={2}>{e.title}</T>
                     {next ? <T size={13.5} weight="semi" color={cream} asis lines={1}>next up · {next.title} · {new Date(next.starts_at).toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" }).toLowerCase()}</T> : null}
                   </View>
-                  <DateList dates={dates} mine={mine.data as any} onPick={(i) => go(1 + i)} onCal={() => router.push(`/calendar?event=${e.id}` as never)} />
+                  <DateList dates={dates} mine={mine.data} onPick={(i) => go(1 + i)} onCal={() => router.push(`/calendar?event=${e.id}` as never)} />
                 </View>
               </View>
             </View>
@@ -409,7 +409,7 @@ export function DateCard({ event: e, date: d }: { event: EventRow; date: api.Eve
   const [busy, setBusy] = useState(false);
   const dates = api.sortedDates(e), idx = dates.findIndex((x) => x.id === d.id);
   const hostName = e.org?.name ?? e.host?.full_name ?? "rally";
-  const goHost = () => (e.org ? peekOrg(e.org as any) : e.host && router.push(`/u/${e.host.id}`));
+  const goHost = () => (e.org ? peekOrg(e.org) : e.host && router.push(`/u/${e.host.id}`));
   const open = () => router.push(`/event/${e.id}?date=${d.id}` as never);
   const st = api.dateSignup(d), me = mine.data?.[d.id], line = spotsLine(d, counts.data?.[d.id]);
   const sign = async () => {
@@ -431,7 +431,7 @@ export function DateCard({ event: e, date: d }: { event: EventRow; date: api.Eve
         <LinearGradient colors={["rgba(30,20,15,0.45)", "rgba(30,20,15,0)", "rgba(30,20,15,0.1)", "rgba(30,20,15,0.85)"]} locations={[0, 0.25, 0.5, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
         <View style={{ flex: 1, padding: 14, justifyContent: "space-between" }}>
           <Row gap={8}>
-            <Pressable onPress={goHost}><Avatar name={hostName} path={e.org?.logo_path ?? e.host?.avatar_path} size={30} square={!!e.org} bg={(e.org as any)?.color} /></Pressable>
+            <Pressable onPress={goHost}><Avatar name={hostName} path={e.org?.logo_path ?? e.host?.avatar_path} size={30} square={!!e.org} bg={(e.org)?.color} /></Pressable>
             <View style={{ flex: 1, minWidth: 0 }}>
               <T size={13.5} weight="black" color={cream} asis lines={1} onPress={goHost}>{hostName}</T>
               <T size={11.5} weight="semi" color={cream} asis lines={1} style={{ opacity: 0.85 }}>{idx + 1} of {dates.length} · {e.title}</T>
@@ -497,9 +497,9 @@ function OneEventCard({ item, onSave, onMenu, onShare, pod, compact }: { pod?: {
   const [who, setWho] = useState(false);
   const foot = !!(proof || e.description || item.talk?.top || (pod && pod.people > 0) || (e as any).spotted_name);
   // a video counts as the picture: the card is drawn the same, with the video moving behind the words
-  const uri = publicUrl("media", e.cover_path) ?? ((e as any).video_path ? publicUrl("media", (e as any).video_path) : null);
+  const uri = publicUrl("media", e.cover_path) ?? ((e).video_path ? publicUrl("media", (e).video_path) : null);
   const cream = fx.creamWarm;
-  const goHost = () => (e.org ? peekOrg(e.org as any) : e.host && router.push(`/u/${e.host.id}`));
+  const goHost = () => (e.org ? peekOrg(e.org) : e.host && router.push(`/u/${e.host.id}`));
   const pop = useRef(new Animated.Value(1)).current;
   const [signOpen, setSignOpen] = useState(false);
   const save = () => {
@@ -519,11 +519,11 @@ function OneEventCard({ item, onSave, onMenu, onShare, pod, compact }: { pod?: {
       {/* with a photo it's a tall poster; without one it's a short card on the host's colors, sized to what's on it.
           who saved it, the caption and the first comment sit on the picture too, under the buttons: no white strip */}
       <View style={{ minHeight: uri ? (compact ? 300 : 470) : undefined, backgroundColor: PHOTO_BG }}>
-        <EventCover e={e as any} />
+        <EventCover e={e} />
         <LinearGradient colors={uri ? ["rgba(30,20,15,0.38)", "rgba(30,20,15,0)", "rgba(30,20,15,0)", "rgba(30,20,15,0.74)"] : ["rgba(84,56,34,0.1)", "rgba(84,56,34,0.14)", "rgba(84,56,34,0.32)", "rgba(84,56,34,0.5)"]} locations={[0, 0.22, 0.5, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
         <View style={{ flex: uri ? 1 : undefined, padding: 16, justifyContent: "space-between", gap: uri ? 0 : 26 }}>
           <Row gap={7}>
-            <Pressable onLongPress={onMenu} delayLongPress={380} onPress={goHost}><Avatar name={hostName} path={e.org?.logo_path ?? e.host?.avatar_path} size={30} square={!!e.org} bg={(e.org as any)?.color} /></Pressable>
+            <Pressable onLongPress={onMenu} delayLongPress={380} onPress={goHost}><Avatar name={hostName} path={e.org?.logo_path ?? e.host?.avatar_path} size={30} square={!!e.org} bg={(e.org)?.color} /></Pressable>
             <NameRow>
               <T size={14} weight="black" color={cream} asis lines={1} onPress={goHost} style={{ flexShrink: 1 }}>{hostName}</T>
               {e.org?.kind === "official" ? <View style={mid}><VerifiedBadge official /></View> : null}
@@ -534,16 +534,16 @@ function OneEventCard({ item, onSave, onMenu, onShare, pod, compact }: { pod?: {
           </Row>
           <View style={{ gap: 9 }}>
             {/* what's good about it, as see-through tags that sit on the picture and don't shout over it */}
-            {e.free_note || (e as any).highlights?.length ? (
+            {e.free_note || (e).highlights?.length ? (
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-                {[e.free_note, ...(((e as any).highlights ?? []) as string[])].filter(Boolean).slice(0, 3).map((h) => <GlassTag key={h as string} label={h as string} />)}
+                {[e.free_note, ...(((e).highlights ?? []) as string[])].filter(Boolean).slice(0, 3).map((h) => <GlassTag key={h as string} label={h as string} />)}
               </View>
             ) : null}
             {hotEv ? <TrendTag onPhoto line={`trending · ${big(hotEv.going)} going`} /> : null}
             <T size={21} weight="display" color={cream} asis lines={3} style={{ lineHeight: 26 }}>{e.title}</T>
             <Row gap={16} style={{ flexWrap: "wrap" }}>
               <Row gap={6}><View style={{ marginTop: 1 }}><Icon name="cal" size={14} color={cream} /></View><T size={14} weight="semi" color={cream}>{when(e.starts_at)}</T></Row>
-              {e.location_name ? <Row gap={4} style={{ flexShrink: 1 }}><View style={{ marginTop: 0.5, marginLeft: -1 }}><Icon name="pin" size={14} color={cream} /></View><T size={14} weight="semi" color={cream} asis lines={1}>{e.location_name}{(e as any).meet_at ? ` · meet at ${(e as any).meet_at}` : ""}</T></Row> : null}
+              {e.location_name ? <Row gap={4} style={{ flexShrink: 1 }}><View style={{ marginTop: 0.5, marginLeft: -1 }}><Icon name="pin" size={14} color={cream} /></View><T size={14} weight="semi" color={cream} asis lines={1}>{e.location_name}{(e).meet_at ? ` · meet at ${(e).meet_at}` : ""}</T></Row> : null}
             </Row>
             <Row gap={6}>
               <Animated.View style={{ transform: [{ scale: pop }] }}>{/* saved fills the bookmark in; going (set from the event's own page) shows a check, and tapping it opens that page, where you can change it */}
@@ -589,7 +589,7 @@ export function taskBigness(task: Task, meId: string | null | undefined, here: {
   const where = placed(task as { lat?: number | null; lng?: number | null }, task.location_name, task.from_name);
   const spot = where.lat && where.lng ? { lat: where.lat, lng: where.lng } : null;
   const remote = !spot && !task.location_name && !task.from_name;
-  const soon = task.due_at ? Math.round((new Date(task.due_at).getTime() - Date.now()) / 60000) : (task as any).when_hint ? 9999 : 0;   // no time and no "tonight": asap
+  const soon = task.due_at ? Math.round((new Date(task.due_at).getTime() - Date.now()) / 60000) : (task).when_hint ? 9999 : 0;   // no time and no "tonight": asap
   const walk = here && spot ? walkMin(here, spot) : null;
   const big = !remote && task.status === "open" && task.poster_id !== meId && soon > -30 && soon <= 120 && (walk === null || walk <= 10);
   const tag = `${soon <= 10 ? "now" : soon < 60 ? `in ${soon} min` : `in ${Math.round(soon / 60)} hr`} · ${walk !== null ? `${walk} min walk` : "nearby"}`;
@@ -622,11 +622,11 @@ export function TaskCard({ task, onMenu, onShare, bigOK = true }: { task: Task; 
         </View>
       ) : (
         <>
-          <MapWindow place={task.location_name ?? task.from_name ?? task.title} kind={task.kind} label={task.kind === "pickup" ? task.from_name : task.location_name} to={task.kind === "pickup" ? task.to_name : null} near={near} big={big} at={spot} price={taskPay(task as any)} who={{ name, path: task.poster?.avatar_path ?? null }} />
+          <MapWindow place={task.location_name ?? task.from_name ?? task.title} kind={task.kind} label={task.kind === "pickup" ? task.from_name : task.location_name} to={task.kind === "pickup" ? task.to_name : null} near={near} big={big} at={spot} price={taskPay(task)} who={{ name, path: task.poster?.avatar_path ?? null }} />
           <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityRole="button" accessibilityLabel="See this task on the map" onPress={() => router.push(`/map?task=${task.id}`)} style={({ pressed }) => ({ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: pressed ? "rgba(255,253,246,0.12)" : "transparent" })} />
         </>
       )}
-      <View style={[{ padding: 13, gap: 9, borderRadius: 12 }, frost(c.card)]}>
+      <View style={[{ padding: 13, gap: 9, borderRadius: rad.md }, frost(c.card)]}>
       {big ? <View style={{ position: "absolute", left: 12, top: -238, paddingHorizontal: 12, height: 30, borderRadius: 15, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: c.wheat }}><Icon name="walk" size={14} color={c.wheatInk} /><T size={13} weight="semi" color={c.wheatInk} asis>{b.tag}</T></View> : null}
       <Row>
         <Pressable onLongPress={onMenu} delayLongPress={380} onPress={() => router.push(`/u/${task.poster_id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 7, flex: 1 }}>
@@ -646,13 +646,13 @@ export function TaskCard({ task, onMenu, onShare, bigOK = true }: { task: Task; 
           </View>
         ) : (
           <View style={{ alignItems: "flex-end" }}>
-            <T size={big ? 26 : 22} weight="display" color={c.money} style={{ lineHeight: big ? 27 : 23 }}>{taskPay(task as any)}</T>
+            <T size={big ? 26 : 22} weight="display" color={c.money} style={{ lineHeight: big ? 27 : 23 }}>{taskPay(task)}</T>
             <T size={11} weight="bold" color={c.tanInk ?? c.muted2} style={{ marginTop: -1 }}>total</T>
           </View>
         )}
       </Row>
       <View style={{ flexDirection: "row", alignItems: "center", columnGap: 14, marginTop: -3 }}>
-        <Row gap={6}><View style={{ marginTop: 1 }}><Icon name="cal" size={14} color={c.muted2} /></View><T size={14} weight="semi" asis>{big ? (soon <= 10 ? "now" : soon < 60 ? `in ${soon} min` : when(task.due_at!)) : task.due_at ? when(task.due_at) : roughWhen(task as any)}</T></Row>
+        <Row gap={6}><View style={{ marginTop: 1 }}><Icon name="cal" size={14} color={c.muted2} /></View><T size={14} weight="semi" asis>{big ? (soon <= 10 ? "now" : soon < 60 ? `in ${soon} min` : when(task.due_at!)) : task.due_at ? when(task.due_at) : roughWhen(task)}</T></Row>
         {place ? <Row gap={4} style={{ flexShrink: 1, minWidth: 0 }}><View style={{ marginTop: 0.5, marginLeft: -1 }}><Icon name="pin" size={14} color={c.muted2} /></View><T size={14} weight="semi" asis lines={1} style={{ flexShrink: 1 }}>{place}</T></Row> : null}
         {task.est_minutes ? <Row gap={6}><Icon name="clock" size={14} color={c.muted2} /><T size={14} weight="semi">~{task.est_minutes} min</T></Row> : null}
       </View>
@@ -742,7 +742,7 @@ export function PostCard({ post, onMenu, here, talk, onShare }: { post: any; onM
             </View>
           ))}
         </View>
-        {(post as any).went ? <Tag tone="matters" icon="check" style={{ position: "absolute", left: 12, bottom: 12 }}>you were there</Tag> : null}
+        {(post).went ? <Tag tone="matters" icon="check" style={{ position: "absolute", left: 12, bottom: 12 }}>you were there</Tag> : null}
         {/* who posted it, over the top of the photos like the club on an event card */}
         <LinearGradient pointerEvents="box-none" colors={["rgba(25,16,12,0.55)", "rgba(25,16,12,0)"]} style={{ position: "absolute", left: 0, right: 0, top: 0, height: 74, paddingHorizontal: 12, paddingTop: 10 }}>
           <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityRole="button" accessibilityLabel={name} onPress={() => (post.org ? peekOrg(post.org) : post.author && router.push(`/u/${post.author.id}`))} style={{ flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start" }}>
@@ -755,19 +755,19 @@ export function PostCard({ post, onMenu, here, talk, onShare }: { post: any; onM
       {/* the words go in a white strip under the photos, like the strip under an event card; the photos stay clean */}
       <View style={{ paddingHorizontal: 14, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: c.card }}>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <T size={12} weight="bold" color={c.roseInk}>{(post as any).went ? "your recap" : "recap"}</T>
+          <T size={12} weight="bold" color={c.roseInk}>{(post).went ? "your recap" : "recap"}</T>
           <T size={16} weight="black" asis lines={2} style={{ lineHeight: 20 }}>{post.title ?? "photos from the event"}</T>
           {/* a look back: who put it on, the day it happened (not when the album went up), how many photos */}
-          <T size={12.5} color={c.muted2} asis lines={1}>{name} · {wentOn((post as any).event?.starts_at ?? post.created_at)} · {photos.length} photos</T>
+          <T size={12.5} color={c.muted2} asis lines={1}>{name} · {wentOn((post).event?.starts_at ?? post.created_at)} · {photos.length} photos</T>
         </View>
         {/* the action is the photos themselves: see them all (or add yours, if you were there). following the club
             lives on its page, so every recap isn't asking you to follow someone (Dec 11) */}
-        <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityRole="button" accessibilityLabel={(post as any).went ? "Add your photos" : `See all ${photos.length} photos`} hitSlop={6}
+        <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityRole="button" accessibilityLabel={(post).went ? "Add your photos" : `See all ${photos.length} photos`} hitSlop={6}
           onPress={() => (post.event_id ? router.push(`/recap/${post.event_id}` as never) : router.push(`/post/${post.id}` as never))}
           style={({ pressed }) => ({ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, ...pol(c, pressed ? c.press : c.soft) })}>
-          {(post as any).went ? <Icon name="plus" size={13} color={c.ink} stroke={2.6} /> : null}
-          <T size={13} weight="black">{(post as any).went ? "add yours" : "see all"}</T>
-          {(post as any).went ? null : <Icon name="chevron" size={12} color={c.ink} stroke={2.6} />}
+          {(post).went ? <Icon name="plus" size={13} color={c.ink} stroke={2.6} /> : null}
+          <T size={13} weight="black">{(post).went ? "add yours" : "see all"}</T>
+          {(post).went ? null : <Icon name="chevron" size={12} color={c.ink} stroke={2.6} />}
         </Pressable>
       </View>
     </Card>
@@ -875,7 +875,7 @@ export function CheckInCard({ e, onAnswer, onMenu }: { e: EventRow; onAnswer: (g
     <Bounce scale={0.99} onPress={() => router.push(`/event/${e.id}`)} onLongPress={onMenu} style={{ paddingVertical: 11, paddingHorizontal: 10, borderRadius: rad.lg, ...cardFill(c), justifyContent: "center" }}>
       <Row gap={9}>
         <View style={{ width: 42, height: 42, borderRadius: rad.md, overflow: "hidden", ...clip, ...pol(c, c.soft)}}>
-          {e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : <OrgBanner org={(e.org as any) ?? null} />}
+          {e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ flex: 1 }} contentFit="cover" /> : <OrgBanner org={(e.org) ?? null} />}
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <T size={14.5} weight="black" asis lines={1} style={{ lineHeight: 18 }}>{e.title}</T>

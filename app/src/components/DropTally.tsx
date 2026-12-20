@@ -59,7 +59,7 @@ export function PickTally({ options, tally, mine, friends, onPick, onOpen, compa
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: "auto" }}>
                   <T size={13} weight="black" color={side.ink} style={{ flex: 1 }} lines={1}>{total > 0 ? `${Math.round((n / total) * 100)}%` : "0%"}<T size={12} weight="bold" color={c.muted2}> · {n.toLocaleString()}</T></T>
                   <View style={{ flexDirection: "row" }}>
-                    {who.slice(0, 4).map((f, i) => <View key={f.user_id} style={{ marginLeft: i ? -7 : 0, borderRadius: 12, borderWidth: 2, borderColor: side.bg }}><Avatar name={f.user.full_name} path={f.user.avatar_path} id={f.user.id} size={20} /></View>)}
+                    {who.slice(0, 4).map((f, i) => <View key={f.user_id} style={{ marginLeft: i ? -7 : 0, borderRadius: rad.md, borderWidth: 2, borderColor: side.bg }}><Avatar name={f.user.full_name} path={f.user.avatar_path} id={f.user.id} size={20} /></View>)}
                     {who.length > 4 ? <T size={11} weight="bold" color={c.muted2} style={{ marginLeft: 3, alignSelf: "center" }}>+{who.length - 4}</T> : null}
                   </View>
                 </View>

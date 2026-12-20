@@ -149,7 +149,7 @@ export default function Campus() {
     if (seg === "orgs") {
       // the order is for you: orgs your friends are in first, then ones that fit what you said you're into, then the
       // biggest. searching puts it back in a-z
-      const fin = friendsIn.data ?? {}, likes = ((meQ.data as any)?.interests ?? []) as string[];
+      const fin = friendsIn.data ?? {}, likes = ((meQ.data)?.interests ?? []) as string[];
       const fits = (o: any) => likes.some((k) => `${o.category ?? ""} ${o.name} ${o.tagline ?? ""}`.toLowerCase().includes(String(k).toLowerCase()));
       // plus what you've been opening and saving: an org whose events you keep looking at moves up
       const score = (o: any) => (fin[o.id]?.length ?? 0) * 100 + (fits(o) ? 40 : 0) + 30 * sc.orgFit(o) + Math.min(30, Number(o.members?.[0]?.count ?? 0));
@@ -228,7 +228,7 @@ export default function Campus() {
   const iconFor = (t: string): IconName => (t.startsWith("around") ? "pin" : t === "deals" ? "star" : t === "orgs" ? "people" : t === "housing" ? "home" : t === "services" ? "tool" : t === "events" ? "cal" : t === "opportunities" ? "cap" : t === "people" ? "smile" : "compass");
   const headN = (title: string, count: number, light: boolean, _i?: number, _n?: number, fresh = 0) => (
     <Row gap={7} style={{ height: 40, paddingHorizontal: 11 }}>
-      <View style={{ width: 22, height: 22, borderRadius: 7, alignItems: "center", justifyContent: "center", backgroundColor: light ? "rgba(255,253,246,0.9)" : c.soft }}><Icon name={iconFor(title)} size={12} color={c.ink} /></View>
+      <View style={{ width: 22, height: 22, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: light ? "rgba(255,253,246,0.9)" : c.soft }}><Icon name={iconFor(title)} size={12} color={c.ink} /></View>
       <T size={14} weight="black" color={light ? cream : c.ink} style={light ? SH : undefined} lines={1}>{title}</T>
       {/* with something new, the "2 new" tag stands in for the count so the title isn't cut off ("arou…") */}
       {count && !fresh ? <T size={12.5} weight="semi" color={light ? "rgba(255,253,246,0.85)" : c.muted2} style={light ? SH : undefined}>{count}</T> : null}
@@ -312,7 +312,7 @@ export default function Campus() {
                   <View style={{ position: "absolute", top: 12, left: 12, flexDirection: "row", gap: 6 }}><Tag bg={"rgba(20,14,10,0.55)"} fg={cream}>#{hot.indexOf(h) + 1}</Tag></View>
                   {h.tag ? <Tag bg={"rgba(255,253,246,0.9)"} fg={fx.ink} style={{ position: "absolute", top: 12, left: 50 }}>{h.tag}</Tag> : null}
                   <View style={{ position: "absolute", left: 14, right: 14, bottom: 14, gap: 4 }}>
-                    {h.logo ? <View style={{ alignSelf: "flex-start", marginBottom: 2, borderRadius: 10, borderWidth: 2, borderColor: cream }}><Avatar name={h.logo.name} path={h.logo.path} id={h.logo.id} size={30} square bg={h.logo.bg ?? undefined} /></View> : null}
+                    {h.logo ? <View style={{ alignSelf: "flex-start", marginBottom: 2, borderRadius: rad.md, borderWidth: 2, borderColor: cream }}><Avatar name={h.logo.name} path={h.logo.path} id={h.logo.id} size={30} square bg={h.logo.bg ?? undefined} /></View> : null}
                     <T size={16} weight="display" color={cream} asis lines={2} style={{ lineHeight: 19 }}>{h.title}</T>
                     {h.sub ? <T size={11.5} weight="semi" color={cream} asis lines={1} style={{ opacity: 0.92 }}>{h.sub}</T> : null}
                   </View>
@@ -730,7 +730,7 @@ function OrgFolder({ orgs, first }: { orgs: any[]; first: string[] }) {
         {Array.from({ length: 4 }, (_, k) => {
           const o = pick[k];
           return (
-            <View key={k} style={{ width: "46%", aspectRatio: 1, alignItems: "center", justifyContent: "center", borderRadius: 10, backgroundColor: o ? "transparent" : "rgba(78,68,64,0.06)" }}>
+            <View key={k} style={{ width: "46%", aspectRatio: 1, alignItems: "center", justifyContent: "center", borderRadius: rad.md, backgroundColor: o ? "transparent" : "rgba(78,68,64,0.06)" }}>
               {o && cell ? <Avatar name={o.name} path={o.logo_path} id={o.id} size={cell} square bg={o.color} /> : null}
             </View>
           );

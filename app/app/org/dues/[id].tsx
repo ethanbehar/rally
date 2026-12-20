@@ -18,7 +18,7 @@ function DuesIntro() {
   const qc = useQueryClient();
   const { id } = useLocalSearchParams<{ id: string }>();
   const q = useOrg(id);
-  const o = q.data?.org as any;
+  const o = q.data?.org;
   const [open, setOpen] = useState(false);
   const how: { icon: IconName; label: string }[] = [{ icon: "dollar", label: "set the amount" }, { icon: "people", label: "members pay" }, { icon: "check", label: "see who's paid" }];
   return (
@@ -27,7 +27,7 @@ function DuesIntro() {
         <LinearGradient colors={["#F6D9A8", fx.blush, c.bg]} locations={[0, 0.6, 1]} style={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 30, gap: 14 }}>
           <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace(`/org/${id}`))} style={{ width: 40, height: 40, borderRadius: rad.md, backgroundColor: "rgba(255,253,246,0.7)", alignItems: "center", justifyContent: "center" }}><Icon name="back" size={17} color={c.ink} /></Pressable>
           {/* a little receipt: what a member sees once they're marked paid */}
-          <View style={{ alignSelf: "center", width: 230, padding: 16, borderRadius: 18, backgroundColor: fx.cream, gap: 6, transform: [{ rotate: "-3deg" }], shadowColor: fx.shadow, shadowOpacity: 0.14, shadowRadius: 18, shadowOffset: { width: 0, height: 8 } }}>
+          <View style={{ alignSelf: "center", width: 230, padding: 16, borderRadius: rad.lg, backgroundColor: fx.cream, gap: 6, transform: [{ rotate: "-3deg" }], shadowColor: fx.shadow, shadowOpacity: 0.14, shadowRadius: 18, shadowOffset: { width: 0, height: 8 } }}>
             <T size={11} weight="black" color={c.muted2} style={{ letterSpacing: 1 }}>DUES · SPRING</T>
             <T size={15} weight="black" asis lines={1}>{o?.name ?? "your org"}</T>
             <T size={34} weight="display" color={c.money}>$25</T>
