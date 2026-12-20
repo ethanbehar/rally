@@ -922,3 +922,22 @@ See DESIGN.md §14–15 for the look rules. What changed in code:
   reproduce in a desktop browser, likely the standalone `html{height:calc(100% + env(safe-area-inset-top))}` rule in
   +html.tsx interacting with stack pages); hold menus for messages, channels, comments, pins; more motion; Expo
   upgrade; `as any`; off-token corners.
+
+## Dec 20, 2026 (late): holds, motion, cleanup, and the state of the Expo upgrade
+- **Holds:** `HoldSheet` (channels, the board, org events, categories, the org) and a message in a chat now use
+  `LiftMenu` (it gained `top`, `right` and `keepOpen`). Menus that need typing stay small sheets. Report sheets
+  (`FlagSheet`) are unchanged.
+- **Motion:** `src/lib/autoFade.ts` (started in app/_layout.tsx) fades in small things that appear on a page that's
+  already showing. Opt out with `data-nofade`. `Flip` for rows that move.
+- **Keyboard box:** `useVisibleArea` only reports a keyboard while a text field is focused. This is the suspected
+  cause of pages sitting in a pushed-down, cut-off box in the home-screen app (housing); not confirmed on a phone.
+- **Types and tokens:** 228 `as any` that the checker didn't need are gone (194 left, each needed today); 55 corner
+  sizes are on `rad.*` (circles and pills left alone). Scripts: /tmp/unany.py and /tmp/radii.py approach = remove all,
+  run tsc, restore only where it complains.
+- **Expo upgrade (branch `expo-upgrade`, NOT merged, NOT working):** 53 → 58 on today's main, type-clean, unit tests
+  pass, advisories 43 → 8. But `expo export` writes pages with no `<script src>` at all with this project's
+  `app/+html.tsx`, so the site never starts. An earlier note said the branch passed the smoke check: that was wrong,
+  the check had been pointed at main's server on port 4173 (run it with `PORT=4199` in the worktree). Next step for
+  whoever picks it up: find why `injectAssetsIntoHtml` (node_modules/@expo/cli/build/src/export/html.js) gets no JS
+  assets for a route, likely a change in how web output or async routes are configured in SDK 54+; then re-test the
+  tab pager (`navigateToTab` replaced `navigation.navigate` in the tab bar props) and do a phone build.
