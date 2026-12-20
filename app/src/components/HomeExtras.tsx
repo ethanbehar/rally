@@ -227,7 +227,6 @@ export function MomentCard({ strip, style }: { style?: any; strip?: boolean } = 
 // the semester recap is switched off for everyone for now (Dec 12): no card on home or your profile. admins open it
 // from settings. turn it back on by restoring the season check below.
 export const recapSeason = (_d = new Date()) => false;
-export const recapSeasonDates = (d = new Date()) => { const m = d.getMonth(), day = d.getDate(); return m === 11 || (m === 0 && day <= 7) || (m === 3 && day >= 25) || m === 4; };
 /** Enough has happened for a recap to say something: three events, or a couple plus tasks or orgs. */
 export const recapEnough = (w?: api.Wrapped | null) => !!w && (w.events >= 3 || (w.events >= 1 && w.tasks_done + w.tasks_posted + w.orgs >= 2));
 /** Where "i've opened this term's recap" is remembered. Opening it moves it off the feed and onto your profile. */
@@ -241,12 +240,6 @@ export function RecapCard({ strip, onClose, profile, style }: { style?: any; str
       kicker="your recap is ready" title="your semester on rally" sub="where you went, who with, what you joined"
       onClose={profile ? undefined : () => { AsyncStorage.setItem(recapKey(), "1").catch(() => {}); onClose?.(); }} />
   );
-}
-/** On your profile, for the rest of the season, once it's been opened or put away on the feed. */
-export function RecapOnProfile() {
-  const w = useQuery({ queryKey: ["wrapped"], queryFn: api.wrapped, staleTime: 30 * 60_000, enabled: recapSeason() });
-  if (!recapSeason() || !recapEnough(w.data)) return null;
-  return <RecapCard profile />;
 }
 
 /** Which of the cards above have something to say right now, in the order they matter, ready to sit in the "today"

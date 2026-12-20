@@ -1,4 +1,4 @@
-import { pol, polished } from "@/lib/frost";
+import { polished } from "@/lib/frost";
 // Profile fields that suggest as you type, the way LinkedIn does: start typing and pick from the list.
 import { SavedTick } from "./ui";
 import { useEffect, useRef, useState } from "react";
@@ -17,7 +17,6 @@ export const MAJORS = [
   "science, technology and society", "sustainability studies", "undeclared", "accounting", "finance", "marketing", "nursing", "political science",
   "history", "english", "sociology", "data science", "statistics", "neuroscience", "public health", "art", "film", "journalism",
 ];
-export const PRONOUNS = ["he/him", "she/her", "they/them", "he/they", "she/they", "ask me"];
 
 function Box({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
   const c = useColors();
@@ -60,22 +59,6 @@ function List({ rows, onPick }: { rows: { key: string; title: string; right?: st
         </Pressable>
       ))}
     </View>
-  );
-}
-
-/** Pick from a few. */
-export function ChipPick({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: string[] }) {
-  const c = useColors();
-  return (
-    <Box label={label}>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-        {options.map((o) => (
-          <Pressable key={o} onPress={() => onChange(value === o ? "" : o)} style={{ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", borderWidth: 1.5, borderColor: value === o ? c.ink : c.line, ...pol(c, value === o ? c.ink : c.card)}}>
-            <T size={13} weight="bold" color={value === o ? c.bg : c.ink}>{o}</T>
-          </Pressable>
-        ))}
-      </View>
-    </Box>
   );
 }
 

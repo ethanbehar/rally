@@ -2,16 +2,15 @@ import { pol, polished } from "@/lib/frost";
 // The button beside the bell: everything you have out right now (tasks waiting on someone, events you're putting
 // on, pins still up, this week's posts), one tap from anywhere on home. Saved events are on your calendar instead.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { Icon, type IconName } from "@/components/Icon";
-import { Sheet, T, useToast } from "@/components/ui";
+import { T, useToast } from "@/components/ui";
 import { HINTS } from "@/components/compose/When";
 import { friendlyError } from "@/lib/supabase";
 import * as api from "@/lib/api";
 import { ago } from "@/lib/format";
-import { useColors, rad, fx } from "@/lib/theme";
+import { useColors, rad } from "@/lib/theme";
 
 const TASK_STATUS: Record<string, string> = { open: "waiting for someone", claimed: "someone's on it", proof: "they say it's done · check it", review: "check it's done", disputed: "being sorted out" };
 
@@ -68,26 +67,6 @@ function TaskOut({ t, go, done }: { t: OutTask; go: (to: string) => void; done: 
         {open ? null : btn("open", () => go(`/task/${t.id}`), "open")}
       </View>
     </View>
-  );
-}
-
-export function YourStuffButton({ ink }: { ink: boolean }) {
-  const c = useColors();
-  const [open, setOpen] = useState(false);
-  const q = useQuery({ queryKey: ["myOut"], queryFn: api.myOut, staleTime: 30_000 });
-  const d = q.data;
-  const n = d ? d.tasks.length + d.events.length + d.pins.length + d.posts.length : 0;
-  const go = (to: string) => { setOpen(false); setTimeout(() => router.push(to as never), 200); };
-  return (
-    <>
-      <Pressable accessibilityLabel={n ? `What you have out, ${n}` : "What you have out"} onPress={() => { q.refetch(); setOpen(true); }} hitSlop={10} style={{ padding: 6 }}>
-        <Icon name="layers" size={23} color={ink ? c.ink : fx.cream} />
-        {n ? <View style={{ position: "absolute", top: 0, right: -2, minWidth: 17, height: 17, paddingHorizontal: 4, borderRadius: 9, backgroundColor: ink ? c.ink : fx.cream, alignItems: "center", justifyContent: "center" }}><T size={10} weight="semi" color={ink ? c.bg : c.ink}>{n > 9 ? "9+" : n}</T></View> : null}
-      </Pressable>
-      <Sheet open={open} onClose={() => setOpen(false)} title="what you have out" sub="saved events are on your calendar" max="94%">
-        <YourStuffList go={go} />
-      </Sheet>
-    </>
   );
 }
 

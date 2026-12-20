@@ -1,4 +1,3 @@
-import { polished } from "@/lib/frost";
 import type React from "react";
 // The campus categories as one loop: the same order in the title dropdown on every category page, and the same order
 // a sideways swipe walks through (finger left: the next one, wrapping from the last back to the first; finger right:
@@ -50,23 +49,6 @@ export function exitCats() {
   router.navigate({ pathname: "/campus", params: { seg: "home", t: String(Date.now()) } } as never);
 }
 
-/** The page title as the category switcher, for the category pages that are their own screens. */
-export function CatTitle({ current }: { current: string }) {
-  const c = useColors();
-  const cats = useCampusCats();
-  const [open, setOpen] = useState(false);
-  const cur = cats.find((x) => x.key === current);
-  return (
-    <View style={{ flex: 1, zIndex: 10 }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${cur?.title ?? current}, switch category`} onPress={() => setOpen((o) => !o)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 40, alignSelf: "flex-start" }}>
-        <T size={22} weight="display">{cur?.title ?? current}</T>
-        <View style={{ transform: [{ rotate: open ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={12} color={c.muted2} stroke={2.6} /></View>
-      </Pressable>
-      {open ? <CatMenu cats={cats} current={current} onPick={(k) => { setOpen(false); if (k.key !== current) goCat(k, true); }} style={{ top: 44, left: 0 }} /> : null}
-    </View>
-  );
-}
-
 export function CatMenu({ cats, current, onPick, style }: { cats: CampusCat[]; current: string; onPick: (c: CampusCat) => void; style?: object }) {
   const c = useColors();
   return (
@@ -78,16 +60,6 @@ export function CatMenu({ cats, current, onPick, style }: { cats: CampusCat[]; c
         </Pressable>
       ))}
     </View>
-  );
-}
-
-/** "+ add one" in a category page's header: it opens the post menu on the right tab, the one place things get added. */
-export function AddBtn({ onPress, label = "add one" }: { onPress: () => void; label?: string }) {
-  const c = useColors();
-  return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 13, borderRadius: rad.sm, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
-      <Icon name="plus" size={14} color={c.ink} stroke={2.4} /><T size={13} weight="bold">{label}</T>
-    </Pressable>
   );
 }
 

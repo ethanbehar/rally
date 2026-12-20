@@ -63,9 +63,6 @@ export function firstDuck(kind: "going" | "saved" | "joinedClub"): string | null
 // toasting you: the duck eats a slice of toast on a first time
 export const FIRST_POSE: Record<"going" | "saved" | "joinedClub", Pose> = { going: "toast", saved: "toast", joinedClub: "toast" };
 
-/** "$20 earned. look at you." */
-export const earnedLine = (dollars: string) => `${dollars} earned. look at you.`;
-
 /** Seasonal lines that take over the duck's general spots (the end of the feed, quiet pages) for a few weeks. Dates
  *  are the usual east-coast calendar; a school's own dates can replace these later. Snow days need weather, so they
  *  only show when the team turns that line on. */
@@ -76,7 +73,6 @@ export function seasonLine(d = new Date()): string | null {
   if (m === 3 && day >= 7 && day <= 22) return "spring break. the duck is out.";
   return null;
 }
-export const SNOW_DAY = "snow day. not moving.";
 
 /** One line for a spot: a different one each visit, never the same twice in a row, but steady for a minute so a
  *  page that redraws while you look at it keeps its line. */

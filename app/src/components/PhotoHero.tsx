@@ -1,6 +1,6 @@
 import type React from "react";
 import { router } from "expo-router";
-import { Platform, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "./Icon";
 import { T } from "./ui";
@@ -8,9 +8,6 @@ import { useColors } from "@/lib/theme";
 
 /** The see-through cream of the round buttons over a photo (back, and any button a page puts at the top right). */
 export const GLASS = "rgba(255,253,246,0.9)";
-
-/** One of the real photos that ship with the app (public/demo), as an address that works on the web and on a phone. */
-export const demoPhoto = (path: string) => (Platform.OS === "web" ? "/demo/" : "https://rallyu.app/demo/") + path;
 
 /** The top of a page: back, the page's title, one line under it, and an optional button on the right. (Dec 11: this
  *  used to put a stock photo behind the title; Ethan didn't like it, so it's plain now. `photo` is ignored.) */

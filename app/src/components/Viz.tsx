@@ -8,9 +8,6 @@ import { Icon, type IconName } from "@/components/Icon";
 import { Row, T } from "@/components/ui";
 import { useColors, rad, fx } from "@/lib/theme";
 
-/** Kept for older callers: shades of the one ink colour, strongest first. */
-export const SERIES = [fx.ink, "#7C7069", "#A3968C", "#C4B8AD", "#DDD3C8", "#8A7E76", "#B4A89E"];
-
 const pctOf = (v: number, total: number) => Math.round((v / Math.max(1, total)) * 100);
 
 /** Up or down against the period before, in the ink colour (no red or green). */
@@ -162,33 +159,6 @@ export function Heat({ cells }: { cells: { d: number; h: number; n: number }[] }
   );
 }
 
-/** Steps people take: each step's share of everyone who signed up, and how many were lost since the step before. */
-export function Funnel({ steps }: { steps: { label: string; n: number }[] }) {
-  const c = useColors();
-  const top = Math.max(1, steps[0]?.n ?? 1);
-  return (
-    <View>
-      {steps.map((s, i) => {
-        const prev = i ? steps[i - 1].n : null;
-        const lost = prev ? prev - s.n : 0;
-        return (
-          <Row key={s.label} gap={8} style={{ height: 34 }}>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <T size={13} weight="bold" lines={1}>{s.label}</T>
-              {i && prev ? <T size={10.5} color={c.muted2} lines={1}>{lost > 0 ? `lost ${pctOf(lost, prev)}% here` : "nobody lost here"}</T> : null}
-            </View>
-            <View style={{ width: "34%", height: 6, borderRadius: 3, backgroundColor: c.soft, overflow: "hidden" }}>
-              <View style={{ width: `${Math.max(2, (s.n / top) * 100)}%`, height: 6, borderRadius: 3, backgroundColor: c.ink }} />
-            </View>
-            <T size={12.5} weight="black" style={{ width: 34, textAlign: "right" }}>{s.n}</T>
-            <T size={12} color={c.muted2} style={{ width: 34, textAlign: "right" }}>{pctOf(s.n, top)}%</T>
-          </Row>
-        );
-      })}
-    </View>
-  );
-}
-
 /** A titled card. */
 export function Panel({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
   const c = useColors();
@@ -204,24 +174,6 @@ export function Panel({ title, sub, children }: { title: string; sub?: string; c
 export function Sub({ children }: { children: string }) {
   const c = useColors();
   return <T size={12} weight="bold" color={c.muted2} style={{ marginTop: 4 }}>{children}</T>;
-}
-
-/** Two series stacked in each column (new people under returning ones). */
-export function Stacked({ rows, labels, height = 84 }: { rows: { a: number; b: number }[]; labels?: string[]; height?: number }) {
-  const c = useColors();
-  const max = Math.max(1, ...rows.map((r) => r.a + r.b));
-  return (
-    <View style={{ gap: 4 }}>
-      <View style={{ height, flexDirection: "row", alignItems: "flex-end", gap: 2 }}>
-        {rows.map((r, i) => (
-          <View key={i} style={{ flex: 1, height: Math.max(2, ((r.a + r.b) / max) * height), borderRadius: 3, overflow: "hidden", backgroundColor: c.grey1 }}>
-            <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: `${((r.a) / Math.max(1, r.a + r.b)) * 100}%`, backgroundColor: c.ink }} />
-          </View>
-        ))}
-      </View>
-      {labels ? <Row style={{ justifyContent: "space-between" }}><T size={10.5} color={c.muted2}>{labels[0]}</T><T size={10.5} color={c.muted2}>{labels[labels.length - 1]}</T></Row> : null}
-    </View>
-  );
 }
 
 /** A grid of shares: rows are groups, columns are steps; darker is a bigger share. */

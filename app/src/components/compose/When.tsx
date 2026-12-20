@@ -26,7 +26,6 @@ export const NO_SCROLL = { dataSet: { noscroll: "1" } } as object;
 export type Hint = "tonight" | "tomorrow" | "week" | "anytime";
 export type When = { at: Date | null; end?: Date | null; hint?: Hint | null };
 export const HINTS: [Hint, string][] = [["tonight", "tonight"], ["tomorrow", "tomorrow"], ["week", "this week"], ["anytime", "anytime"]];
-export const hintLabel = (h?: string | null) => HINTS.find(([k]) => k === h)?.[1] ?? null;
 
 /** `rough` (tasks) adds "tonight / tomorrow / this week / anytime" for when an exact time doesn't matter. */
 export function WhenField({ value, onChange, event, rough, suggest, note }: { value: When; onChange: (v: When) => void; event?: boolean; rough?: boolean;

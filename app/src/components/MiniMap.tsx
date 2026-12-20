@@ -29,19 +29,6 @@ export function MapTaskPin({ price, on, size = 50, count }: { price?: string; on
   );
 }
 
-export function TaskPin({ price, big }: { price?: string; big?: boolean }) {
-  const cash = !price || price.startsWith("$");
-  const h = big ? 30 : 26;
-  return (
-    <View style={{ alignItems: "center", ...({ filter: "drop-shadow(0 3px 6px rgba(20,14,10,0.38))" } as object) }}>
-      <View style={{ height: h, minWidth: h, paddingHorizontal: cash ? (big ? 11 : 9) : 0, borderRadius: h / 2, backgroundColor: fx.cream, alignItems: "center", justifyContent: "center", zIndex: 1 }}>
-        {cash ? <T size={big ? 14.5 : 13} weight="black" color={fx.denim} asis>{price || "$"}</T> : <Icon name="handshake" size={big ? 16 : 14} color={fx.denim} stroke={2.2} />}
-      </View>
-      <View style={{ width: 9, height: 9, marginTop: -5, borderRadius: 2, backgroundColor: fx.cream, transform: [{ rotate: "45deg" }] }} />
-    </View>
-  );
-}
-
 /** The map strip at the top of a task card. */
 import { CAMPUS_AT as CAMPUS } from "@/lib/places";
 

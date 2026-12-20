@@ -5,7 +5,6 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 export type Scope = "school" | "town";
 AsyncStorage.removeItem("rally.scope").catch(() => {});
 export function setScope(_s: Scope) { /* there's only the school now */ }
-export const getScope = (): Scope => "school";
 export function useScope(): Scope { return "school"; }
 // the town post sheet is still how you check in somewhere: "check in" opens its place picker
 let opener: (() => void) | null = null;

@@ -20,14 +20,6 @@ async function save(orgId: string, l: Layout) {
   await api.setChannelLayout(orgId, l.cats, ids, of);
 }
 const find = (l: Layout, id: string) => { for (const [k, list] of l.groups) { const i = list.findIndex((x) => x.id === id); if (i >= 0) return { k, list, i }; } return null; };
-
-/** A channel up or down within its category. */
-export async function nudgeChannel(orgId: string, id: string, by: -1 | 1) {
-  const l = await load(orgId); const at = find(l, id); if (!at) return;
-  const j = at.i + by; if (j < 0 || j >= at.list.length) return;
-  [at.list[at.i], at.list[j]] = [at.list[j], at.list[at.i]];
-  await save(orgId, l);
-}
 /** A channel into another category (at the end of it); null is the top group with no header. */
 export async function moveChannel(orgId: string, id: string, to: string | null) {
   const l = await load(orgId); const at = find(l, id); if (!at) return;
@@ -55,11 +47,5 @@ export async function removeCategory(orgId: string, name: string) {
   const l = await load(orgId);
   l.groups.get(null)!.push(...(l.groups.get(name) ?? []));
   l.groups.delete(name); l.cats = l.cats.filter((k) => k !== name);
-  await save(orgId, l);
-}
-export async function nudgeCategory(orgId: string, name: string, by: -1 | 1) {
-  const l = await load(orgId); const i = l.cats.indexOf(name), j = i + by;
-  if (i < 0 || j < 0 || j >= l.cats.length) return;
-  [l.cats[i], l.cats[j]] = [l.cats[j], l.cats[i]];
   await save(orgId, l);
 }

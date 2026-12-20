@@ -54,12 +54,6 @@ export function proofLine(friendNames: string[], total: number, verb: string): s
   return `${f.join(", ")}${rest > 0 ? ` + ${rest} other${rest === 1 ? "" : "s"}` : ""} ${verb}`;
 }
 
-/** The same, as a phrase: "8h ago", "just now", or the date once it's older than a week. */
-export function agoLabel(iso: string, now = new Date()): string {
-  const a = ago(iso, now);
-  return a === "now" ? "just now" : /^\d+[mhd]$/.test(a) ? a + " ago" : a;
-}
-
 /** What to call an org by its type: "org" is the umbrella, the type picks the everyday word. */
 export function orgWord(o?: { kind?: string | null; category?: string | null } | null): "club" | "chapter" | "office" | "group" | "org" {
   if (!o) return "org";

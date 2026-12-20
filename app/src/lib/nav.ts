@@ -45,9 +45,6 @@ export function onNavScroll(e: NativeSyntheticEvent<NativeScrollEvent>, loose?: 
   else if (hidden && acc < -45) setNavHidden(false);
 }
 
-/** Spread onto a ScrollView or FlatList inside a tab. */
-export const navScroll = { onScroll: onNavScroll, scrollEventThrottle: 16 } as const;
-
 /** The round search button on the campus tab calls this; the campus screen registers what it does. */
 let focusSearch: (() => void) | null = null;
 export const onCampusSearch = (fn: (() => void) | null) => { focusSearch = fn; };

@@ -1,17 +1,16 @@
-import { pol, picked as pk } from "@/lib/frost";
+import { pol } from "@/lib/frost";
 // Activities: the things to do at places around your school, as their own list. Two taps is the whole flow:
 // save it (it lands on your "to go" list), then "went" once you've done it. No check-in, no location. Saves that sit
 // for a couple of days get a gentle "did you make it?" card. After "went" you can add a photo, and the newest photo
 // of a place becomes its cover with your name on it.
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
-import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { createContext, useContext, useMemo, useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { createContext, useContext, useState } from "react";
+import { Pressable, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { TOWN, TOWN_FILL, TOWN_INK } from "@/components/Local";
-import { Button, Faces, Loading, Row, Sheet, T, useToast } from "@/components/ui";
+import { Button, Row, Sheet, T, useToast } from "@/components/ui";
 import * as api from "@/lib/api";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
 import { useColors, rad, fx } from "@/lib/theme";
@@ -19,7 +18,6 @@ import { useColors, rad, fx } from "@/lib/theme";
 const pic = (p?: string | null) => (p ? publicUrl("media", p) : null);
 /** The picture for a place: a student's photo when there is one, otherwise the place's own. */
 export const coverOf = (x: { cover?: api.Cover; image_path: string | null }) => pic(x.cover?.path ?? x.image_path);
-const FILL = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
 
 type Ask = { visit: string; place: string; hasCover: boolean } | null;
 const AskCtx = createContext<(a: Ask) => void>(() => {});
@@ -133,92 +131,5 @@ export function WentNudge({ style, slim }: { style?: object; slim?: boolean }) {
         <Icon name="check" size={14} color={c.bg} stroke={2.8} /><T size={14} weight="bold" color={c.bg}>went</T>
       </Pressable>
     </View>
-  );
-}
-
-/** One activity: the picture, where it is, who's done it, and the two buttons. */
-function ActivityCard({ a, lit }: { a: api.Activity; lit?: boolean }) {
-  const c = useColors();
-  const w = useWent();
-  const photo = coverOf(a);
-  const meta = [a.went ? `${a.went} went` : null, a.saves ? `${a.saves} saved` : null].filter(Boolean).join(" · ");
-  return (
-    <View style={{ borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.card, borderWidth: lit ? 2 : 1, borderColor: lit ? TOWN : c.div }}>
-      <View style={{ height: 150, backgroundColor: TOWN_FILL }}>
-        {photo ? <Image source={{ uri: photo }} style={FILL} contentFit="cover" transition={200} /> : null}
-        {a.cover ? (
-          <Pressable hitSlop={8} onPress={() => router.push(`/u/${a.cover!.by_id}`)} style={{ position: "absolute", left: 8, bottom: 8, height: 22, paddingHorizontal: 8, borderRadius: rad.sm, justifyContent: "center", backgroundColor: "rgba(20,14,10,0.5)" }}>
-            <T size={11} weight="bold" color={fx.cream} asis>photo by {a.cover.by}</T>
-          </Pressable>
-        ) : null}
-        {a.done ? (
-          <View style={{ position: "absolute", right: 10, top: 10, width: 50, height: 50, borderRadius: 25, borderWidth: 2, borderColor: TOWN, backgroundColor: "rgba(255,253,246,0.92)", alignItems: "center", justifyContent: "center", transform: [{ rotate: "-9deg" }] }}>
-            <Icon name="check" size={16} color={TOWN_INK} stroke={3} /><T size={9.5} weight="black" color={TOWN_INK}>done</T>
-          </View>
-        ) : null}
-      </View>
-      <View style={{ padding: 12, gap: 3 }}>
-        <T size={19} weight="display" asis lines={2}>{a.label}</T>
-        <T size={13} weight="semi" color={TOWN_INK} asis lines={1}>{[a.place, a.area].filter(Boolean).join(" · ")}</T>
-        {a.friends.length ? (
-          <Row gap={7} style={{ marginTop: 4 }}>
-            <Faces names={a.friends.map((f) => f.full_name)} paths={a.friends.map((f) => f.avatar_path)} size={20} />
-            <T size={12.5} asis lines={1} style={{ flex: 1 }}>{a.friends[0].full_name.split(" ")[0]}{a.friends.length > 1 ? ` and ${a.friends.length - 1} more` : ""} did this</T>
-          </Row>
-        ) : meta ? <T size={12.5} color={c.muted2}>{meta}</T> : null}
-        <Row gap={8} style={{ marginTop: 8 }}>
-          {/* the two buttons never trade places: save on the left, went on the right. saving it turns "went" brown */}
-          <Pressable accessibilityLabel={a.saved ? "Saved. Take it off your list" : "Add to saved"} accessibilityState={{ selected: a.saved }} onPress={() => w.save(a)} style={({ pressed }) => ({ height: 42, paddingHorizontal: 13, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderWidth: 1.5, borderColor: a.saved ? TOWN : c.line, backgroundColor: pressed ? c.press : a.saved ? "rgba(221,150,69,0.14)" : "transparent" })}>
-            {a.saved ? null : <T size={13.5} weight="bold">add to</T>}
-            <Icon name="save" size={14} color={a.saved ? TOWN_INK : c.ink} solid={a.saved} />
-            <T size={13.5} weight="bold" color={a.saved ? TOWN_INK : c.ink}>saved</T>
-          </Pressable>
-          {a.done && !a.saved ? (
-            <View accessibilityLabel="You went" style={{ flex: 1, height: 42, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: c.soft }}>
-              <T size={14} weight="bold" color={TOWN_INK}>went</T><Icon name="check" size={15} color={TOWN_INK} stroke={2.8} />
-            </View>
-          ) : (
-            <Pressable accessibilityLabel="Went. Cross it off" onPress={() => w.went({ id: a.place_id, name: a.place, cover: a.cover }, a.label, a.id)} style={({ pressed }) => ({ flex: 1, height: 42, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, ...pk(c, !!(a.saved))})}>
-              <T size={14} weight="bold" color={a.saved ? c.bg : c.ink}>went</T><Icon name="close" size={14} color={a.saved ? c.bg : c.ink} stroke={2.8} />
-            </Pressable>
-          )}
-        </Row>
-      </View>
-    </View>
-  );
-}
-
-const FILTERS: [string, string][] = [["all", "all"], ["mine", "on my list"], ["done", "crossed off"], ["farm", "farms"], ["outdoors", "outdoors"], ["gym", "gyms"], ["food", "food"], ["date", "date ideas"], ["rain", "rainy day"], ["fun", "nights out"]];
-
-/** The activities page on campus: your nudge, then everything to do, most popular first. */
-export function ActivitiesPage({ focus, header }: { focus?: string | null; header?: React.ReactNode }) {
-  const c = useColors();
-  const q = useQuery({ queryKey: ["activities"], queryFn: api.activities });
-  const [f, setF] = useState("all");
-  const all = q.data ?? [];
-  const mine = all.filter((a) => a.saved).length, done = all.filter((a) => a.done).length;
-  const shown = useMemo(() => {
-    const l = all.filter((a) => (f === "all" ? true : f === "mine" ? a.saved : f === "done" ? a.done : a.tags.includes(f) || a.category === f));
-    // the one you tapped on the campus tile goes first
-    const i = focus && f === "all" ? l.findIndex((a) => a.id === focus) : -1;
-    return i > 0 ? [l[i], ...l.slice(0, i), ...l.slice(i + 1)] : l;
-  }, [all, f, focus]);
-  const chips = FILTERS.filter(([k]) => k === "all" || k === "mine" || k === "done" || all.some((a) => a.tags.includes(k) || a.category === k));
-  return (
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 130 }}>
-      {header}
-      <WentNudge />
-      <T size={15} weight="black" style={{ marginTop: 4 }}>all activities</T>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -12 }} contentContainerStyle={{ gap: 6, paddingHorizontal: 12 }}>
-        {chips.map(([k, l]) => (
-          <Pressable key={k} accessibilityState={{ selected: f === k }} onPress={() => setF(k)} style={{ height: 34, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center", borderWidth: 1.5, borderColor: f === k ? c.ink : c.line, ...pol(c, f === k ? c.ink : "transparent")}}>
-            <T size={13} weight="bold" color={f === k ? c.bg : c.ink}>{k === "mine" && mine ? `${l} · ${mine}` : k === "done" && done ? `${l} · ${done}` : l}</T>
-          </Pressable>
-        ))}
-      </ScrollView>
-      {q.isLoading ? <Loading kind="posts" /> : shown.length ? shown.map((a) => <ActivityCard key={a.id} a={a} lit={a.id === focus && f === "all"} />) : (
-        <T size={14} color={c.muted2} center style={{ paddingVertical: 30 }}>{f === "mine" ? "nothing on your list yet · add anything below" : f === "done" ? "nothing crossed off yet" : "nothing here yet"}</T>
-      )}
-    </ScrollView>
   );
 }

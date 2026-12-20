@@ -1,12 +1,12 @@
 // Drawing with a finger, and showing a drawing. A drawing is its strokes (colour, width, points on a 0–1000
 // square), so it's small, sharp at any size, and the same component draws it on a phone and in a browser.
 import { useRef, useState } from "react";
-import { polished, pol } from "@/lib/frost";
+import { polished } from "@/lib/frost";
 import { Platform, Pressable, View, type GestureResponderEvent } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import { Icon, type IconName } from "@/components/Icon";
 import { Avatar, Row, T } from "@/components/ui";
-import { GooseRide, RideWith, RIDES, RIDE_LABEL, type Ride } from "@/components/GooseRide";
+import { GooseRide, RideWith, RIDES, type Ride } from "@/components/GooseRide";
 import type { Stroke } from "@/lib/api";
 import { useColors, rad } from "@/lib/theme";
 
@@ -14,7 +14,6 @@ import { useColors, rad } from "@/lib/theme";
 export const INKS = ["#4E3A2E", "#C4614F", "#E0A23A", "#6699a4", "#7FA06C", "#C2737B", "#fffdf6"];
 /** Ready-made marks for people who'd rather not draw: an icon on a soft tile. */
 export const STICKERS: IconName[] = ["star", "heart", "smile", "thumb", "fist", "handshake", "cap", "globe", "camera", "megaphone", "compass", "home"];
-export const TILES = ["#E3E9EF", "#DCE5D2", "#F6E7CC", "#ffd5d8", "#F3B9A6", "#EBD7C3"];
 
 const d = (p: number[]) => {
   if (p.length < 2) return "";
@@ -113,54 +112,6 @@ export function DrawPad({ size, value, onChange, hint }: { size: number; value: 
             <Icon name="trash" size={16} color={c.ink} />
           </Pressable>
         </Row>
-      </Row>
-    </View>
-  );
-}
-
-/** Pick a ready-made mark: you or the duck, in one of the rides (the same ones as the + button). */
-export function RidePick({ value, onChange, me }: { value: string; onChange: (v: string) => void; me?: { name: string; path: string | null | undefined; id?: string } | null }) {
-  const c = useColors();
-  const cur = rideMark(value) ?? { ride: "bike" as Ride, who: "duck" as const };
-  const set = (ride: Ride, who: "me" | "duck") => onChange(`ride:${ride}:${who}`);
-  return (
-    <View style={{ gap: 14, alignItems: "center", alignSelf: "stretch" }}>
-      <View style={{ paddingVertical: 6 }}><DrawView sticker={`ride:${cur.ride}:${cur.who}`} size={170} who={me} /></View>
-      <Row gap={6} style={{ padding: 4, borderRadius: rad.md, backgroundColor: c.soft }}>
-        {(["duck", "me"] as const).map((w) => (
-          <Pressable key={w} accessibilityRole="tab" accessibilityState={{ selected: cur.who === w }} onPress={() => set(cur.ride, w)} style={{ height: 32, paddingHorizontal: 16, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: cur.who === w ? c.card : "transparent" }}>
-            <T size={13} weight={cur.who === w ? "bold" : "body"}>{w === "duck" ? "the duck" : "you"}</T>
-          </Pressable>
-        ))}
-      </Row>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "center" }}>
-        {RIDES.map((r) => (
-          <Pressable key={r} accessibilityLabel={RIDE_LABEL[r]} accessibilityState={{ selected: cur.ride === r }} onPress={() => set(r, cur.who)}
-            style={({ pressed }) => ({ width: 96, paddingVertical: 6, borderRadius: rad.md, alignItems: "center", gap: 2, ...pol(c, cur.ride === r ? c.soft : pressed ? c.press : "transparent"), borderWidth: 1.5, borderColor: cur.ride === r ? c.ink : "transparent" })}>
-            <GooseRide ride={r} height={40} play={false} />
-            <T size={12} weight={cur.ride === r ? "bold" : "body"} color={cur.ride === r ? c.ink : c.muted2}>{RIDE_LABEL[r]}</T>
-          </Pressable>
-        ))}
-      </View>
-    </View>
-  );
-}
-
-/** Pick a ready-made mark and its colour. */
-export function StickerPick({ sticker, color, onChange }: { sticker: string; color: string; onChange: (sticker: string, color: string) => void }) {
-  const c = useColors();
-  return (
-    <View style={{ gap: 12 }}>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "center" }}>
-        {STICKERS.map((s) => (
-          <Pressable key={s} accessibilityLabel={`Sticker ${s}`} accessibilityState={{ selected: sticker === s }} onPress={() => onChange(s, color)}
-            style={{ padding: 3, borderRadius: 16, borderWidth: 2, borderColor: sticker === s ? c.ink : "transparent" }}>
-            <DrawView sticker={s} color={color} size={48} />
-          </Pressable>
-        ))}
-      </View>
-      <Row gap={8} style={{ justifyContent: "center" }}>
-        {TILES.map((k) => <Pressable key={k} accessibilityLabel={`Colour ${k}`} accessibilityState={{ selected: color === k }} hitSlop={4} onPress={() => onChange(sticker, k)} style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: k, borderWidth: color === k ? 3 : 1, borderColor: color === k ? c.ink : c.edge }} />)}
       </Row>
     </View>
   );

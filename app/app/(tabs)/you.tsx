@@ -120,8 +120,6 @@ export default function You() {
   const weekStart = new Date(today.getTime() - ((today.getDay() + 6) % 7) * DAY);   // monday
   const itemsOn = (d: Date) => (week.data ?? []).filter((w) => startOfDay(new Date(w.at)).getTime() === d.getTime());
   const classesOn = (d: Date) => (classes.data ?? []).filter((b) => b.days.includes(d.getDay())).sort((x, y) => x.start_min - y.start_min);
-  const isOfficer = (m: any) => !!m.title || (m.role && m.role !== "member");
-  const myOrgs = (orgs.data ?? []) as any[];
   // the ones you help run come first; "view more" adds the rest underneath them, never mixed in
   const outBtn = { flex: 1, height: 38, borderRadius: rad.sm, borderWidth: 1, borderColor: c.grey1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 } as const;
   const bigCard = { padding: 16, borderRadius: rad.xl, backgroundColor: c.card, borderWidth: 1, borderColor: c.div } as const;

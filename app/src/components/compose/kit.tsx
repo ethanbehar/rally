@@ -12,8 +12,6 @@ import { fonts, useColors, rad, fx } from "@/lib/theme";
 export type Tint = { bg: string; ink: string };
 export const TintCtx = createContext<Tint | null>(null);
 export const useTint = () => useContext(TintCtx);
-export const tintFor = (c: ReturnType<typeof useColors>, kind: string): Tint =>
-  kind === "task" ? { bg: c.sage, ink: c.sageInk } : kind === "event" ? { bg: c.pink, ink: c.pinkInk } : kind === "pin" ? { bg: c.butter, ink: c.butterInk } : { bg: c.blue, ink: c.blueInk };
 
 /** The hairline between rows inside a card. */
 export function Hair({ inset = 16, style }: { inset?: number; style?: ViewStyle }) {
@@ -50,18 +48,6 @@ export function Stepper({ value, onMinus, onPlus, minusOff, plusOff, width = 34,
       <Pressable accessibilityLabel={`Fewer ${label}`} onPress={onMinus} style={[b, { opacity: minusOff ? 0.35 : 1 }]}><T size={18} weight="semi">−</T></Pressable>
       <T size={15} weight="semi" center style={{ minWidth: width }}>{value}</T>
       <Pressable accessibilityLabel={`More ${label}`} onPress={onPlus} style={[b, { opacity: plusOff ? 0.35 : 1 }]}><T size={18} weight="semi">+</T></Pressable>
-    </View>
-  );
-}
-
-/** The two little up/down keys beside a price. */
-export function UpDown({ onUp, onDown }: { onUp: () => void; onDown: () => void }) {
-  const c = useColors();
-  const k = { width: 28, height: 20, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" } as const;
-  return (
-    <View style={{ gap: 4 }}>
-      <Pressable accessibilityLabel="More" onPress={onUp} hitSlop={4} style={k}><View style={{ transform: [{ rotate: "-90deg" }] }}><Icon name="chevron" size={11} color={c.ink} stroke={2.6} /></View></Pressable>
-      <Pressable accessibilityLabel="Less" onPress={onDown} hitSlop={4} style={k}><View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={11} color={c.ink} stroke={2.6} /></View></Pressable>
     </View>
   );
 }

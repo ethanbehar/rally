@@ -18,7 +18,7 @@ import { useRef } from "react";
 import { Animated, Platform, Pressable, ScrollView, View } from "react-native";
 import type { EventRow, FeedItem, Task } from "@/lib/api";
 import * as api from "@/lib/api";
-import { ago, firstName, proofLine, when } from "@/lib/format";
+import { ago, proofLine, when } from "@/lib/format";
 import { friendlyError, publicUrl } from "@/lib/supabase";
 import { useColors, rad, fx } from "@/lib/theme";
 import { Icon } from "./Icon";
@@ -394,89 +394,6 @@ function DateList({ dates, mine, onPick, onCal }: { dates: api.EventDate[]; mine
         {/* all of them on a big calendar, the whole screen */}
         {onCal ? <Pressable accessibilityRole="button" hitSlop={8} onPress={onCal} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, opacity: pressed ? 0.7 : 1 })}><Icon name="cal" size={12} color={cream} /><T size={12.5} weight="bold" color={cream}>see them on a calendar</T></Pressable> : null}
       </Row>
-    </View>
-  );
-}
-
-function MiniCal({ dates, mine, onPick }: { dates: api.EventDate[]; mine?: Record<string, string>; onPick: (i: number) => void }) {
-  const c = useColors();
-  const key = (d: Date) => d.getFullYear() * 12 + d.getMonth();
-  const months = [...new Set(dates.map((d) => key(new Date(d.starts_at))))].sort((a, b) => a - b);
-  const nextIdx = Math.max(0, months.indexOf(key(new Date((dates.find((d) => new Date(d.starts_at).getTime() > Date.now()) ?? dates[0]).starts_at))));
-  const [m, setM] = useState(nextIdx);
-  const mk = months[Math.min(m, months.length - 1)], y = Math.floor(mk / 12), mo = mk % 12;
-  const first = new Date(y, mo, 1).getDay(), days = new Date(y, mo + 1, 0).getDate();
-  const byDay = new Map<number, { d: api.EventDate; i: number }>();
-  dates.forEach((d, i) => { const t = new Date(d.starts_at); if (key(t) === mk) byDay.set(t.getDate(), { d, i }); });
-  const today = new Date(), isThisMonth = key(today) === mk;
-  const cells: (number | null)[] = [...Array(first).fill(null), ...Array.from({ length: days }, (_, k) => k + 1)];
-  while (cells.length % 7) cells.push(null);
-  const arrow = (dir: -1 | 1) => {
-    const off = dir < 0 ? m <= 0 : m >= months.length - 1;
-    return (
-      <Pressable accessibilityLabel={dir < 0 ? "Earlier month" : "Later month"} hitSlop={8} disabled={off} onPress={() => setM(m + dir)} style={{ width: 24, height: 24, alignItems: "center", justifyContent: "center", opacity: off ? 0.3 : 1 }}>
-        <View style={{ transform: [{ rotate: dir < 0 ? "180deg" : "0deg" }] }}><Icon name="chevron" size={12} color={cream} stroke={2.8} /></View>
-      </Pressable>
-    );
-  };
-  // dates spread over several months: one line per month instead of flipping a month at a time (a trip a month
-  // would leave every page nearly empty). each line runs the 1st to the 31st, with that month's dates on it (Dec 11)
-  if (months.length > 1) {
-    const shownMonths = months.slice(0, 5);
-    return (
-      <View style={[GLASS as object, { height: "auto", alignItems: "stretch", justifyContent: "flex-start", paddingVertical: 8, paddingHorizontal: 10, gap: 4 }]}>
-        {shownMonths.map((mk2) => {
-          const y2 = Math.floor(mk2 / 12), mo2 = mk2 % 12, days2 = new Date(y2, mo2 + 1, 0).getDate();
-          const here = dates.map((d, i) => ({ d, i, t: new Date(d.starts_at) })).filter((x) => key(x.t) === mk2);
-          return (
-            <View key={mk2} style={{ flexDirection: "row", alignItems: "center", gap: 8, height: 26 }}>
-              <T size={11} weight="black" color={cream} style={{ width: 28, letterSpacing: 0.4 }}>{new Date(y2, mo2, 1).toLocaleDateString("en", { month: "short" }).toLowerCase()}</T>
-              <View style={{ flex: 1, height: 26, justifyContent: "center" }}>
-                <View style={{ height: 2, borderRadius: 1, backgroundColor: "rgba(255,253,246,0.35)" }} />
-                {here.map(({ d, i, t }) => {
-                  const going = mine?.[d.id], past = t.getTime() < Date.now() - 3 * 3600e3;
-                  return (
-                    <Pressable key={d.id} accessibilityRole="button" accessibilityLabel={`${d.title}, ${dayPill(d.starts_at)}`} onPress={() => onPick(i)}
-                      style={{ position: "absolute", left: `${((t.getDate() - 1) / (days2 - 1)) * 100}%`, marginLeft: -12, width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center", opacity: past ? 0.45 : 1, backgroundColor: going ? c.pink : "rgba(255,253,246,0.95)" }}>
-                      <T size={10.5} weight="black" color={going ? c.pinkInk : fx.ink}>{t.getDate()}</T>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-          );
-        })}
-        {months.length > 5 ? <T size={11} weight="bold" color={cream} style={{ textAlign: "center" }}>+{months.length - 5} more months</T> : null}
-      </View>
-    );
-  }
-  return (
-    <View style={[GLASS as object, { height: "auto", alignItems: "stretch", justifyContent: "flex-start", padding: 8, gap: 3 }]}>
-      <Row gap={4} style={{ justifyContent: "space-between" }}>
-        {arrow(-1)}
-        <T size={12.5} weight="black" color={cream}>{new Date(y, mo, 1).toLocaleDateString("en", { month: "long" }).toLowerCase()}{y !== today.getFullYear() ? ` ${y}` : ""} · {byDay.size} {byDay.size === 1 ? "date" : "dates"}</T>
-        {arrow(1)}
-      </Row>
-      <Row>{["s", "m", "t", "w", "t", "f", "s"].map((l, k) => <View key={k} style={{ flex: 1, alignItems: "center" }}><T size={9.5} weight="black" color={cream} style={{ opacity: 0.7 }}>{l}</T></View>)}</Row>
-      {Array.from({ length: cells.length / 7 }, (_, r) => (
-        <Row key={r}>
-          {cells.slice(r * 7, r * 7 + 7).map((n, k) => {
-            const hit = n ? byDay.get(n) : undefined, going = hit && mine?.[hit.d.id], past = hit && new Date(hit.d.starts_at).getTime() < Date.now() - 3 * 3600e3;
-            const isToday = isThisMonth && n === today.getDate();
-            return (
-              <View key={k} style={{ flex: 1, alignItems: "center" }}>
-                {n ? (
-                  <Pressable disabled={!hit} accessibilityRole={hit ? "button" : undefined} accessibilityLabel={hit ? `${hit.d.title}, ${dayPill(hit.d.starts_at)}` : undefined} onPress={() => hit && onPick(hit.i)}
-                    style={{ width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", opacity: past ? 0.45 : 1,
-                      backgroundColor: going ? c.pink : hit ? "rgba(255,253,246,0.92)" : "transparent", borderWidth: isToday && !hit ? 1 : 0, borderColor: cream }}>
-                    <T size={10.5} weight={hit ? "black" : "semi"} color={going ? c.pinkInk : hit ? fx.ink : cream}>{n}</T>
-                  </Pressable>
-                ) : <View style={{ width: 22, height: 22 }} />}
-              </View>
-            );
-          })}
-        </Row>
-      ))}
     </View>
   );
 }
@@ -1016,8 +933,6 @@ export function TasteCard({ onDone }: { onDone: (picked: string[]) => void }) {
     </Bounce>
   );
 }
-
-export const firstOf = firstName;
 
 /** Something for sale or trade, in the feed (Dec 11): selling works all year without a market tab that has to look
  *  full. The author line, the photo if there is one, what it is and the price (or what they'd trade for). */

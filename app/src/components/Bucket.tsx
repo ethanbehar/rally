@@ -1,16 +1,15 @@
-import { polished } from "@/lib/frost";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Platform, Pressable, TextInput, View } from "react-native";
+import { Platform, Pressable, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { TOWN_INK } from "@/components/Local";
 import { Row, Sheet, T, useToast } from "@/components/ui";
 import * as api from "@/lib/api";
 import { openOutside } from "@/lib/outside";
 import { friendlyError } from "@/lib/supabase";
-import { fonts, useColors, rad, fx } from "@/lib/theme";
+import { useColors, rad, fx } from "@/lib/theme";
 
 // the list borrows Sprints' look (our to-do app): quiet white cards, a square gold check, and a way to get the full app
 const GOLD = "#C4A25E";
@@ -90,62 +89,6 @@ function SprintsSheet({ open, onClose }: { open: boolean; onClose: () => void })
 }
 
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" }).toLowerCase();
-
-/** Things you want to do while you're here, and the ones you've done. Add your own, or take an idea from a place. */
-export function BucketList() {
-  const c = useColors();
-  const toast = useToast();
-  const qc = useQueryClient();
-  const list = useQuery({ queryKey: ["bucket"], queryFn: api.bucket });
-  const ideas = useQuery({ queryKey: ["bucketIdeas"], queryFn: api.bucketIdeas });
-  const [text, setText] = useState("");
-  const refresh = () => { qc.invalidateQueries({ queryKey: ["bucket"] }); qc.invalidateQueries({ queryKey: ["bucketIdeas"] }); };
-  const add = async (label: string, place?: string | null) => { if (label.trim().length < 2) return; try { await api.addBucket(label, place); setText(""); refresh(); } catch (e) { toast(friendlyError(e)); } };
-  const todo = (list.data ?? []).filter((b) => !b.done_at), done = (list.data ?? []).filter((b) => b.done_at);
-  const row = (b: api.BucketItem) => (
-    <View key={b.id} style={{ flexDirection: "row", alignItems: "center", gap: 11, minHeight: 46, paddingHorizontal: 12, borderRadius: 8, backgroundColor: c.card, shadowColor: "#0f0f0f", shadowOpacity: 0.07, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, borderWidth: 1, borderColor: c.div }}>
-      <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: !!b.done_at }} accessibilityLabel={b.label} hitSlop={8} onPress={async () => { try { await api.tickBucket(b.id, !b.done_at); refresh(); if (!b.done_at) toast("crossed off"); } catch (e) { toast(friendlyError(e)); } }}>
-        <Check on={!!b.done_at} />
-      </Pressable>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <T size={15} weight="semi" asis lines={2} style={b.done_at ? { textDecorationLine: "line-through", opacity: 0.55 } : undefined}>{b.label}</T>
-        {b.done_at ? <T size={12} color={c.muted2}>done {day(b.done_at)}</T> : null}
-      </View>
-      <Pressable accessibilityLabel="Remove" hitSlop={8} onPress={async () => { try { await api.dropBucket(b.id); refresh(); } catch (e) { toast(friendlyError(e)); } }}><Icon name="close" size={12} color={c.muted} stroke={2.6} /></Pressable>
-    </View>
-  );
-  return (
-    <View style={{ gap: 10 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, paddingLeft: 10, paddingRight: 6, borderRadius: rad.sm, backgroundColor: c.soft }}>
-        <View style={{ width: 19, height: 19, borderRadius: 5, backgroundColor: c.card, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={12} color={c.muted2} stroke={2.4} /></View>
-        <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Add to your bucket list" value={text} onChangeText={(v) => setText(v.slice(0, 60))} onSubmitEditing={() => add(text)} placeholder="add your own · e.g. go skydiving" placeholderTextColor={c.ph} returnKeyType="done"
-          style={{ flex: 1, minHeight: 44, fontSize: 16, fontFamily: fonts.bodySemi, color: c.ink }} />
-        {text.trim().length > 1 ? <Pressable onPress={() => add(text)} style={{ height: 32, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: GOLD, justifyContent: "center" }}><T size={13} weight="bold" color={fx.white}>add</T></Pressable> : null}
-      </View>
-      {todo.map(row)}
-      {!todo.length && !done.length ? <T size={13.5} color={c.muted2} style={{ paddingHorizontal: 4 }}>nothing on it yet · add your own or grab an idea below</T> : null}
-      {ideas.data?.length ? (
-        <View style={{ gap: 8, marginTop: 6 }}>
-          <T size={15} weight="display">ideas from around here</T>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-            {ideas.data.map((i) => (
-              <Pressable key={i.label} onPress={() => add(i.label, i.place_id)} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 12, borderRadius: rad.sm, ...polished(c) }}>
-                <T size={13} weight="bold" asis>{i.label}</T><T size={12} weight="bold" color={TOWN_INK}>+</T>
-              </Pressable>
-            ))}
-          </View>
-        </View>
-      ) : null}
-      {done.length ? (
-        <View style={{ gap: 8, marginTop: 6 }}>
-          <T size={15} weight="display">done · {done.length}</T>
-          {done.map(row)}
-        </View>
-      ) : null}
-      <View style={{ marginTop: 10 }}><GetSprints /></View>
-    </View>
-  );
-}
 
 /** The bucket list on a profile: what they've done (and, on your own, what's next). Replaces recommendations. */
 export function BucketCard({ userId, own, boxed }: { userId: string; own?: boolean; boxed?: boolean }) {

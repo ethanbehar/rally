@@ -53,31 +53,8 @@ export function FreshSheet({ items, at, onClose }: { items: Fresh[]; at: number 
 
 const lbl = (m: number) => { const x = m % 1440; const h = Math.floor(x / 60), mm = x % 60; return `${((h + 11) % 12) + 1}${mm ? ":" + String(mm).padStart(2, "0") : ""}${h < 12 ? "am" : "pm"}`; };
 const DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
-export function openState(h: api.CampusHours, now = new Date()) {
-  const m = now.getHours() * 60 + now.getMinutes();
-  const today = h.days.includes(now.getDay()), yest = h.days.includes((now.getDay() + 6) % 7);
-  if (today && m >= h.open_min && m < h.close_min) return { open: true, note: `till ${lbl(h.close_min)}` };
-  if (yest && h.close_min > 1440 && m < h.close_min - 1440) return { open: true, note: `till ${lbl(h.close_min)}` };
-  return { open: false, note: today && m < h.open_min ? `opens ${lbl(h.open_min)}` : "closed" };
-}
 
 type Place = { name: string; kind: api.CampusHours["kind"]; building: string | null; note: string | null; rows: api.CampusHours[] };
-/** Is this place open now, and when does that change? A place can have different hours on different days. */
-function placeState(p: Place, now = new Date()) {
-  for (const r of p.rows) { const s = openState(r, now); if (s.open) {
-    const left = (r.close_min >= now.getHours() * 60 + now.getMinutes() ? r.close_min : r.close_min - 1440) - (now.getHours() * 60 + now.getMinutes());
-    return { open: true, soon: left <= 45, note: left <= 45 ? `closes in ${left} min` : `open till ${lbl(r.close_min)}` };
-  } }
-  const m = now.getHours() * 60 + now.getMinutes();
-  const later = p.rows.filter((r) => r.days.includes(now.getDay()) && r.open_min > m).sort((a, b) => a.open_min - b.open_min)[0];
-  if (later) return { open: false, soon: later.open_min - m <= 45, note: `opens ${lbl(later.open_min)}` };
-  for (let k = 1; k <= 6; k++) {
-    const d = (now.getDay() + k) % 7;
-    const r = p.rows.filter((x) => x.days.includes(d)).sort((a, b) => a.open_min - b.open_min)[0];
-    if (r) return { open: false, soon: false, note: `opens ${k === 1 ? "tomorrow" : DAYS[d]} ${lbl(r.open_min)}` };
-  }
-  return { open: false, soon: false, note: "closed" };
-}
 /** The week for one place, with days that share hours folded together: "mon–thu 8 am – 2 am". */
 function week(p: Place) {
   const out: { days: string; hours: string; today: boolean }[] = [];

@@ -372,16 +372,6 @@ export function LiveDot({ size = 8, color }: { size?: number; color?: string }) 
   );
 }
 
-/** A row that tints under the finger, like the prototype's list rows. */
-export function PressRow({ children, onPress, onLongPress, style, label }: { children: ReactNode; onPress?: () => void; onLongPress?: () => void; style?: StyleProp<ViewStyle>; label?: string }) {
-  const c = useColors();
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} onLongPress={onLongPress} style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: pressed ? c.press : "transparent" }, style]}>
-      {children}
-    </Pressable>
-  );
-}
-
 /** A pill you can toggle (34 tall; ink when on). */
 export function Chip({ label, on, onPress, icon, asis }: { label: string; on?: boolean; onPress?: () => void; icon?: IconName; asis?: boolean }) {
   const c = useColors();
@@ -467,11 +457,6 @@ export function Toggle({ value, onValueChange, disabled, accessibilityLabel }: {
 export function Row({ children, gap = 10, style }: { children: ReactNode; gap?: number; style?: StyleProp<ViewStyle> }) {
   return <View style={[{ flexDirection: "row", alignItems: "center", gap }, style]}>{children}</View>;
 }
-
-export const Divider = () => {
-  const c = useColors();
-  return <View style={{ height: 1, backgroundColor: c.div }} />;
-};
 
 /** System card header: bigger display text, no icon tile (matches the prototype). */
 export function SectionHead({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
@@ -692,18 +677,6 @@ export function Founding({ size = 18 }: { size?: number } = {}) {
 /** The goose. */
 export function Logo({ height = 44 }: { height?: number }) {
   return <Image source={require("../../assets/goose.png")} style={{ height, width: height * (400 / 388) }} contentFit="contain" />;
-}
-export function HeroTitle({ title, sub, right }: { title: string; sub?: string; right?: ReactNode }) {
-  return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-      <Logo height={42} />
-      <View style={{ flex: 1 }}>
-        <T size={30} weight="display" color={fx.cream} style={{ textShadowColor: "rgba(60,40,30,0.3)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>{title}</T>
-        {sub ? <T size={13} weight="semi" color={fx.cream} style={{ opacity: 0.95, textShadowColor: "rgba(60,40,30,0.3)", textShadowRadius: 4 }}>{sub}</T> : null}
-      </View>
-      {right}
-    </View>
-  );
 }
 /** The cream sheet that rides up over the hero. */
 /** The frosted cream of the home and map cards (Dec 11: popups too): the screen behind shows through, softly blurred,

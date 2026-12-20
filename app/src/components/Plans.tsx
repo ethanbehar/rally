@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { TodayCard } from "@/components/TodayStrip";
-import { Avatar, Button, Faces, Field, GroupAvatar, Row, Sheet, T, useToast } from "@/components/ui";
+import { Avatar, Button, Field, GroupAvatar, Row, Sheet, T, useToast } from "@/components/ui";
 import { useCloseness, useFriends, useMe, useThreads } from "@/hooks/data";
 import { found } from "@/lib/fold";
 import * as api from "@/lib/api";
@@ -240,53 +240,6 @@ export async function answerPlan(qc: ReturnType<typeof useQueryClient>, p: api.P
     toast(yes ? `you're in · it's in your calendar${p.at ? ` for ${planWhen(p.at)}` : ""} · there's a chat for it` : "got it · they'll know you can't");
     qc.invalidateQueries({ queryKey: ["plans"] }); qc.invalidateQueries({ queryKey: ["week"] }); qc.invalidateQueries({ queryKey: ["threads"] }); qc.invalidateQueries({ queryKey: ["plan", p.id] });
   } catch (e) { undo1(); undo2(); justAnswered.delete(p.id); toast(friendlyError(e)); }
-}
-
-/** On home: plans you're in or were asked to, one tap to answer, and the way to make one. */
-export function PlansRow() {
-  const c = useColors();
-  const toast = useToast();
-  const plans = usePlans();
-  const [making, setMaking] = useState(false);
-  const rows = plans.data ?? [];
-  const qcRow = useQueryClient();
-  const meRow = useMe();
-  const answer = (p: api.Plan, yes: boolean) => answerPlan(qcRow, p, yes, toast, meRow.data?.id);
-  if (!rows.length) return null;   // nothing to show: making one lives in the header, by the swap button
-  return (
-    <View style={{ marginBottom: 10 }}>
-      {rows.length ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingHorizontal: 14 }}>
-          {rows.map((p) => {
-            const inn = p.people.filter((x) => x.status === "in");
-            return (
-              <Pressable key={p.id} accessibilityLabel={`${p.host.full_name}: ${p.what}`} onPress={() => router.push(`/plan/${p.id}` as never)} style={({ pressed }) => ({ width: 250, padding: 12, gap: 8, borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: p.me === "asked" ? c.ink : c.edge })}>
-                <Row gap={8}>
-                  <Avatar name={p.host.full_name} path={p.host.avatar_path} id={p.host.id} size={30} />
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <T size={14.5} weight="black" asis lines={1}>{p.what}</T>
-                    <T size={12} color={c.muted2} asis lines={1}>{p.mine ? "your plan" : p.host.full_name.split(" ")[0]} · {planWhen(p.at)}{p.place ? ` · ${p.place}` : ""}</T>
-                  </View>
-                </Row>
-                <Row gap={8}>
-                  <Faces names={inn.map((x) => x.full_name)} paths={inn.map((x) => x.avatar_path)} size={22} />
-                  <T size={12.5} weight="bold" color={c.muted2} style={{ flex: 1 }}>{p.seats ? `${inn.length} of ${p.seats} in` : `${inn.length} in`}</T>
-                  {p.me === "asked" || (!p.me && !p.mine) ? (
-                    <>
-                      <Pressable accessibilityLabel="Can't make it" hitSlop={6} onPress={() => answer(p, false)} style={{ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", ...pol(c, c.soft)}}><T size={12.5} weight="bold">can't</T></Pressable>
-                      <Pressable accessibilityLabel="I'm in" hitSlop={6} onPress={() => answer(p, true)} style={{ height: 30, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", ...pol(c, c.ink)}}><T size={12.5} weight="bold" color={c.bg}>i'm in</T></Pressable>
-                    </>
-                  ) : <T size={12.5} weight="bold" color={c.muted2}>{p.mine ? "" : "you're in"}</T>}
-                </Row>
-              </Pressable>
-            );
-          })}
-          <Pressable accessibilityLabel="Make a plan" onPress={() => setMaking(true)} style={({ pressed }) => ({ width: 96, borderRadius: rad.lg, alignItems: "center", justifyContent: "center", gap: 4, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}><Icon name="plus" size={18} color={c.ink} /><T size={12} weight="bold">new plan</T></Pressable>
-        </ScrollView>
-      ) : null}
-      <PlanSheet open={making} onClose={() => setMaking(false)} />
-    </View>
-  );
 }
 
 /** One plan as a card for home's "today" strip: who, what, when, and your answer in a tap. */

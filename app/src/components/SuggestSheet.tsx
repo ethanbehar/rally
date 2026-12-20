@@ -105,15 +105,3 @@ export function SuggestSheet({ open, onClose, start = "event", prefill, only }: 
     </Sheet>
   );
 }
-
-/** The quiet row that opens it. */
-export function SuggestRow({ label = "heard about something? tell us", start, prefill, quiet }: { label?: string; start?: Kind; prefill?: string; /** a footer line: small, plain, no underline */ quiet?: boolean }) {
-  const c = useColors();
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <T size={quiet ? 12.5 : 13} weight={quiet ? "body" : "bold"} color={c.muted2} center onPress={() => setOpen(true)} style={{ paddingVertical: quiet ? 12 : 8, textDecorationLine: quiet ? "none" : "underline" }}>{label}</T>
-      <SuggestSheet open={open} onClose={() => setOpen(false)} start={start} prefill={prefill} />
-    </>
-  );
-}

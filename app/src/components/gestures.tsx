@@ -5,7 +5,7 @@ import { GooseRun } from "./GooseRun";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Animated, Dimensions, Easing, PanResponder, Platform, Text, View, type GestureResponderEvent, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useColors, fx } from "@/lib/theme";
+import { fx } from "@/lib/theme";
 
 const web = Platform.OS === "web";
 // on the web a touch event keeps its position on the first touch, not on the event itself
@@ -182,43 +182,6 @@ export function useDragDown(onClose: () => void) {
   return { y, x, head, handlers: web ? {} : pan.panHandlers, body: web ? {} : body, onScroll, locked, card };
 }
 
-/** A knob on a line with a few stops: tap a stop or drag the knob and it snaps to the nearest. */
-export function StopSlider<K extends string>({ stops, value, onChange }: { stops: readonly (readonly [K, string])[]; value: K; onChange: (k: K) => void }) {
-  const c = useColors();
-  const [w, setW] = useState(0);
-  const left = useRef(0);
-  const box = useRef<View>(null);
-  const n = stops.length;
-  const idx = Math.max(0, stops.findIndex((s) => s[0] === value));
-  const x = useRef(new Animated.Value(idx)).current;
-  const dragging = useRef(false);
-  const seg = w / n;
-  const toIdx = (pageX: number) => Math.max(0, Math.min(n - 1, (pageX - left.current - seg / 2) / seg));
-  if (!dragging.current) Animated.timing(x, { toValue: idx, duration: 220, easing: Easing.bezier(0.2, 0.8, 0.3, 1), useNativeDriver: false }).start();
-  const pan = useMemo(() => PanResponder.create({
-    onStartShouldSetPanResponder: () => true,
-    onMoveShouldSetPanResponder: () => true,
-    onPanResponderTerminationRequest: () => false,
-    onPanResponderGrant: (e) => { dragging.current = true; box.current?.measureInWindow((px) => { left.current = px; x.setValue(toIdx(e.nativeEvent.pageX)); }); },
-    onPanResponderMove: (e) => x.setValue(toIdx(e.nativeEvent.pageX)),
-    onPanResponderRelease: (e) => { dragging.current = false; const i = Math.round(toIdx(e.nativeEvent.pageX)); Animated.timing(x, { toValue: i, duration: 180, useNativeDriver: false }).start(); onChange(stops[i][0]); },
-  }), [w, n, stops, onChange]);   // eslint-disable-line react-hooks/exhaustive-deps
-  return (
-    <View ref={box} onLayout={(e) => setW(e.nativeEvent.layout.width)} {...pan.panHandlers} accessibilityRole="adjustable" style={{ paddingTop: 2 }}>
-      <View style={{ position: "absolute", left: seg / 2, right: seg / 2, top: 11, height: 2, backgroundColor: c.ink }} />
-      <View style={{ flexDirection: "row" }}>
-        {stops.map(([k, label]) => (
-          <View key={k} style={{ flex: 1, alignItems: "center", gap: 8 }}>
-            <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: c.ink, marginVertical: 2 }} />
-            <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: k === value ? "Figtree_700Bold" : "Figtree_600SemiBold", fontSize: 12, color: k === value ? c.ink : c.muted2, textTransform: "lowercase" }}>{label}</Text>
-          </View>
-        ))}
-      </View>
-      {w ? <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: seg / 2 - 12, width: 24, height: 24, borderRadius: 12, backgroundColor: c.card, borderWidth: 6, borderColor: c.ink, shadowColor: fx.shadow, shadowOpacity: 0.2, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, transform: [{ translateX: Animated.multiply(x, seg) }] }} /> : null}
-    </View>
-  );
-}
-
 /** Swipe left, right or down on something (photos, stories). Taps still go through to what is underneath. */
 export function useSwipe(on: { left?: () => void; right?: () => void; down?: () => void }) {
   const ref = useRef(on);
@@ -230,50 +193,6 @@ export function useSwipe(on: { left?: () => void; right?: () => void; down?: () 
       else if (g.dy > 60) ref.current.down?.();
     },
   }), []).panHandlers;
-}
-
-/**
- * Swipe in from the left edge to go back, the screen following your finger. The phone build gets this from the
- * system; this is for the web app.
- */
-export function useEdgeBack(onBack: () => void) {
-  const x = useRef(new Animated.Value(0)).current;
-  const back = useRef(onBack);
-  back.current = onBack;
-  const pan = useMemo(() => PanResponder.create({
-    onStartShouldSetPanResponder: () => true,
-    onMoveShouldSetPanResponder: () => true,
-    onPanResponderMove: (_, g) => x.setValue(Math.max(0, g.dx)),
-    onPanResponderRelease: (_, g) => {
-      if (g.dx > 90 || g.vx > 0.8) Animated.timing(x, { toValue: 420, duration: 200, easing: Easing.in(Easing.quad), useNativeDriver: false }).start(() => back.current());
-      else Animated.timing(x, { toValue: 0, duration: 280, easing: Easing.bezier(0.16, 1, 0.3, 1), useNativeDriver: false }).start();
-    },
-    onPanResponderTerminate: () => Animated.timing(x, { toValue: 0, duration: 200, useNativeDriver: false }).start(),
-  }), [x]);
-  // phones already have their own swipe-from-the-edge to go back, in the browser and in a home-screen web app.
-  // a second one of ours on top of it moved the page twice (the contents slid off their own background) and went
-  // back two pages, so there is no strip any more: the phone's own gesture does it.
-  void pan;
-  const strip: ReactNode = null;
-  return { x, strip };
-}
-
-/** Drag sideways on a number to change it: every few points of travel is one step. */
-export function DragNumber({ value, step, min, max, onChange, children }: { value: number; step: number; min: number; max: number; onChange: (n: number) => void; children: ReactNode }) {
-  const start = useRef(value);
-  const cur = useRef(value);
-  cur.current = value;
-  const pan = useMemo(() => PanResponder.create({
-    onStartShouldSetPanResponder: () => true,
-    onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 4,
-    onPanResponderTerminationRequest: () => false,
-    onPanResponderGrant: () => { start.current = cur.current; },
-    onPanResponderMove: (_, g) => {
-      const next = Math.max(min, Math.min(max, start.current + Math.round(g.dx / 9) * step));
-      if (next !== cur.current) onChange(next);
-    },
-  }), [step, min, max, onChange]);
-  return <View {...pan.panHandlers} accessibilityRole="adjustable">{children}</View>;
 }
 
 /**

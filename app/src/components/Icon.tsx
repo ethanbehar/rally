@@ -1,4 +1,4 @@
-import Svg, { Path, Circle } from "react-native-svg";
+import Svg, { Path } from "react-native-svg";
 
 import { fx } from "@/lib/theme";
 // Stroke icons as single path strings (same set as the prototype).
@@ -121,14 +121,6 @@ export function Icon({ name, d, size = 18, color = fx.ink, stroke = 2.2, fill = 
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke={fill === "none" ? color : "none"} strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round">
       <Path d={path} fill={fill === "none" ? "none" : color} />
-    </Svg>
-  );
-}
-
-export function Dot({ size = 8, color }: { size?: number; color: string }) {
-  return (
-    <Svg width={size} height={size}>
-      <Circle cx={size / 2} cy={size / 2} r={size / 2} fill={color} />
     </Svg>
   );
 }
