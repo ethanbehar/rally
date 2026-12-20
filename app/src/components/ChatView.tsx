@@ -508,7 +508,6 @@ export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemo
               {first ? <Pressable accessibilityLabel={`About ${who.full_name}`} disabled={!who.id || who.id === myId} onPress={() => setPerson(who)}><Avatar name={who.full_name} path={who.avatar_path} id={who.id} size={38} /></Pressable> : <View style={{ width: 38 }} />}
               <View style={{ flex: 1, gap: 3 }}>
                 {first ? <Row gap={8} style={{ alignItems: "baseline" }}><T size={15} weight="bold" asis onPress={who.id && who.id !== myId ? () => setPerson(who) : undefined}>{who.full_name}</T>{ras?.has(who.id) ? <View style={{ paddingHorizontal: 6, height: 17, borderRadius: 6, backgroundColor: c.pink, justifyContent: "center", alignSelf: "center" }}><T size={10.5} weight="black" color={c.pinkInk} asis>RA</T></View> : null}{tags?.get(who.id) ? <View style={{ paddingHorizontal: 7, height: 18, borderRadius: 9, backgroundColor: c.blue, justifyContent: "center", alignSelf: "center" }}><T size={10.5} weight="black" color={c.blueInk} asis>{tags.get(who.id)}</T></View> : null}{roles?.get(who.id) ? <View style={{ paddingHorizontal: 8, height: 19, borderRadius: 10, backgroundColor: c.pink, justifyContent: "center", alignSelf: "center" }}><T size={11} weight="bold" color={c.pinkInk}>{roles.get(who.id)}</T></View> : null}<T size={11} color={c.faint}>{clock(new Date(m.created_at))}</T></Row> : null}
-                {m.body && /https:\/\/\S+/.test(m.body) ? <SharedLink url={m.body.match(/https:\/\/\S+/)![0].replace(/[),.!?]+$/, "")} /> : null}
                 {m.kind === "photo" && m.image_path ? <PhotoMsg path={m.image_path} caption={meta.proof ? "proof photo" : undefined} /> : null}
                 {m.kind === "share" && meta.type === "poll" && meta.poll_id ? <PollCard id={meta.poll_id} myId={myId} />
                   : m.kind === "share" && meta.type === "checklist" && (meta as any).checklist_id ? <ChecklistCard id={(meta as any).checklist_id} myId={myId} people={people} />
@@ -519,6 +518,8 @@ export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemo
                   : stickerOf(m.body) ? <View style={{ alignSelf: "flex-start", paddingHorizontal: 18, height: 52, borderRadius: 26, justifyContent: "center", backgroundColor: c[(STICKERS.find((x) => x[0] === stickerOf(m.body))?.[1] ?? "pink") as "pink"] as string, transform: [{ rotate: "-3deg" }], marginVertical: 4 }}><T size={20} weight="display">{stickerOf(m.body)}</T></View>
                   : m.body && sharedText(m.body) !== null ? (sharedText(m.body) ? <Linked text={sharedText(m.body)!} people={people} myId={myId} onPerson={setPerson} /> : null)
                   : m.body ? <Linked text={m.body} people={people} myId={myId} onPerson={setPerson} /> : null}
+                {/* the card for a link goes under the words, the way Messages does it */}
+                {m.body && /https:\/\/\S+/.test(m.body) ? <SharedLink url={m.body.match(/https:\/\/\S+/)![0].replace(/[),.!?]+$/, "")} /> : null}
                 {m.edited_at ? <T size={11.5} color={c.faint} onPress={() => setHistory(m)}>edited</T> : null}
                 {askOf.get(m.id) ? (() => { const a = askOf.get(m.id)!; const n = a.answered.length + a.waiting.length; return (
                   <Row gap={6} style={{ marginTop: 2 }}>
@@ -775,7 +776,19 @@ export function SharedPhotos({ threadId }: { threadId: string }) {
 function LinkPreview({ url }: { url: string }) {
   const c = useColors();
   const q = useQuery({ queryKey: ["linkPreview", url], queryFn: () => api.linkPreview(url), staleTime: 3600_000, retry: false });
-  if (!q.data?.ok) return null;
+  if (!q.data?.ok) {
+    // a page we can't read (a google doc needs you signed in, say): still a card, with where it goes
+    if (q.isLoading) return null;
+    let host = ""; try { host = new URL(url).hostname.replace(/^www\./, ""); } catch { return null; }
+    const KNOWN: Record<string, string> = { "docs.google.com": /\/spreadsheets\//.test(url) ? "Google Sheets" : /\/presentation\//.test(url) ? "Google Slides" : /\/forms\//.test(url) ? "Google Forms" : "Google Docs", "drive.google.com": "Google Drive", "forms.gle": "Google Forms", "notion.so": "Notion", "canva.com": "Canva", "figma.com": "Figma", "zoom.us": "Zoom", "dropbox.com": "Dropbox" };
+    const name = KNOWN[host] ?? KNOWN[host.split(".").slice(-2).join(".")] ?? host;
+    return (
+      <Pressable accessibilityLabel={`Open ${name}`} onPress={() => Linking.openURL(url).catch(() => {})} style={({ pressed }) => ({ marginTop: 6, maxWidth: 280, flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
+        <View style={{ width: 34, height: 34, borderRadius: rad.sm, backgroundColor: c.denimSoft, alignItems: "center", justifyContent: "center" }}><Icon name="external" size={15} color={c.denim} /></View>
+        <View style={{ flex: 1, minWidth: 0 }}><T size={14} weight="bold" asis lines={1}>{name}</T><T size={12} color={c.muted2} asis lines={1}>tap to open</T></View>
+      </Pressable>
+    );
+  }
   return (
     <Pressable accessibilityLabel={`Open ${q.data.title}`} onPress={() => Linking.openURL(url).catch(() => {})} style={({ pressed }) => ({ marginTop: 6, maxWidth: 280, borderRadius: rad.md, overflow: "hidden", backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
       {q.data.image ? <Image source={{ uri: q.data.image }} style={{ height: 130, ...pol(c, c.soft)}} contentFit="cover" /> : null}

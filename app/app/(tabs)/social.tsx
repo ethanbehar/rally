@@ -636,15 +636,18 @@ export default function Social() {
                 </ScrollView>
                 {projOpen ? (
                   // the chats inside, like an org's channels: the group's faces and its name on one line, no preview
-                  <View style={{ marginLeft: 14, marginBottom: 4 }}>
+                  <View style={{ marginHorizontal: 4, marginBottom: 4 }}>
                     {projects.map((t) => {
                       const on = lastOpen === t.id;
                       return (
-                        <Pressable key={t.id} onPress={() => openChat(t.id)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 46, paddingVertical: 4, paddingHorizontal: 8, borderRadius: rad.sm, backgroundColor: on ? c.card : pressed && !swiping ? c.press : "transparent" })}>
-                          <GroupAvatar people={t.members.filter((m) => m.user.id !== myId).map((m) => m.user)} size={28} />
+                        <Pressable key={t.id} onPress={() => openChat(t.id)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 61, paddingHorizontal: 8, borderRadius: rad.md, backgroundColor: on ? c.card : pressed && !swiping ? c.press : "transparent" })}>
+                          <View>
+                            <GroupAvatar people={t.members.filter((m) => m.user.id !== myId).map((m) => m.user)} size={44} />
+                            <View style={{ position: "absolute", right: -3, bottom: -2, width: 18, height: 18, borderRadius: 9, backgroundColor: c.ink, borderWidth: 2, borderColor: c.bg, alignItems: "center", justifyContent: "center" }}><Icon name="folder" size={9} color={c.bg} /></View>
+                          </View>
                           <View style={{ flex: 1, minWidth: 0 }}>
                             <T size={15} weight={t.unread || on ? "bold" : "semi"} color={c.ink} asis lines={1}>{t.name}</T>
-                            {t.last ? <T size={12.5} color={c.muted2} asis lines={1}>{preview(t)}</T> : null}
+                            {t.last ? <T size={13.5} color={c.muted2} asis lines={1}>{preview(t)}</T> : null}
                           </View>
                           {t.unread ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.alert }} /> : null}
                         </Pressable>
@@ -707,7 +710,7 @@ export default function Social() {
               <Button kind="outline" label="find friends" onPress={() => router.push("/friends")} />
             </View>
           ))}
-        renderItem={({ item }: { item: any }) => {
+        renderItem={({ item, index }: { item: any; index: number }) => {
           if ("head" in item) {
             const h = item as HeadRow;
             return (
@@ -743,10 +746,10 @@ export default function Social() {
           }
           const on = lastOpen === t.id;
           return (
-            <Flip id={t.id} group="chats">
-            <Pressable onPress={() => openChat(t.id)} onLongPress={() => { swallowRelease(); setNewFolder(""); setMenuFor(t); }} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, height: 56, marginHorizontal: 4, paddingHorizontal: 8, borderRadius: rad.md, backgroundColor: on ? c.card : pressed && !swiping ? c.press : "transparent" })}>
-              {/* slimmer rows (Dec 20): 56 tall with a 40 face, so the list sits closer to the project rows above it */}
-              {t.kind === "group" && !(t as any).class_year ? <GroupAvatar people={t.members.filter((m) => m.user.id !== myId).map((m) => m.user)} size={40} /> : <Avatar name={titleOf(t)} path={t.kind === "dm" ? av?.avatar_path : null} size={40} />}
+            <Flip id={t.id} at={index} group="chats">
+            <Pressable onPress={() => openChat(t.id)} onLongPress={() => { swallowRelease(); setNewFolder(""); setMenuFor(t); }} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 61, marginHorizontal: 4, paddingHorizontal: 8, borderRadius: rad.md, backgroundColor: on ? c.card : pressed && !swiping ? c.press : "transparent" })}>
+              {/* 61 tall with a 44 face (Dec 20: 64/46 read a little fat, 56/40 too thin). project rows above are the same size */}
+              {t.kind === "group" && !(t as any).class_year ? <GroupAvatar people={t.members.filter((m) => m.user.id !== myId).map((m) => m.user)} size={44} /> : <Avatar name={titleOf(t)} path={t.kind === "dm" ? av?.avatar_path : null} size={44} />}
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Row gap={6}>
                   <T size={15} weight={t.unread ? "black" : "semi"} color={c.ink} asis lines={1} style={{ flex: 1 }}>{t.kind === "org_channel" ? "# " + titleOf(t) : t.kind === "dm" ? shortName(titleOf(t)) : titleOf(t)}</T>

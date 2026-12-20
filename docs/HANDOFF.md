@@ -897,3 +897,18 @@ See DESIGN.md §14–15 for the look rules. What changed in code:
 - `Motion.tsx`: `Appear`, `Flip`.
 - Still open: Expo upgrade (branch `expo-upgrade`, 32 type errors, phone build untested), ~490 `as any`, off-token
   corner sizes, converting the remaining hold sheets and adding motion to the remaining lists and menus.
+
+## Dec 20, 2026 (evening)
+- **Full-width feed TRIAL:** `src/lib/look.ts` → `FULL_WIDTH_FEED = true`. Set it to `false` to go back to inset
+  cards; nothing else needs changing (`EdgeRow` in app/(tabs)/index.tsx reads it).
+- `Flip` now takes `at` (the row's index) and only glides when that changes. The first version measured positions and
+  set every chat row off when a chat opened or a page slid.
+- Chat rows 61/44, project chats the same size with a folder mark. Home panel has a plain handle (tape removed).
+- Link cards sit under the message text; a link that can't be read (Google Docs and the like) gets a small named card.
+- Daily drop and photo of the week keep the warm centred look in every state; photo of the week sits further down the
+  feed, is always open, votes can change until "next", three rounds (migration 303). Names have no full stop after
+  the last initial (migration 304 + `shortName`). `when()` says "tmrw" and "tues".
+- **Reported by Ethan, not fixed yet:** swiping between campus category pages leaves a blank page mid-swipe; banners
+  on category pages (housing) sit below a blank strip at the top and the page is cut off at the bottom on his iPhone;
+  pasting a link should show its card in the message box before sending; the rest of the press-and-hold sheets and
+  list animations; Expo upgrade; `as any`; off-token corners.

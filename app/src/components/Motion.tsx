@@ -14,7 +14,7 @@ export function Appear({ children, style, from = 6, ms = 200, delay = 0 }: { chi
 }
 
 // where each row sat the last time it was drawn, by group and id (its offset inside its list, so scrolling doesn't count)
-const seen = new Map<string, { top: number; left: number }>();
+const seen = new Map<string, { top: number; left: number; at: number }>();
 /** where an element sits inside the thing that scrolls it (every View is its own offset parent on the web, so
  *  offsetTop is no use): its box against the scroller's, plus how far the scroller has scrolled */
 function place(el: HTMLElement) {
@@ -27,22 +27,21 @@ function place(el: HTMLElement) {
 }
 const useIso = Platform.OS === "web" && typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
-export function Flip({ id, group = "list", children, style }: { id: string; /** rows only compare with rows of the same group */ group?: string; children: ReactNode; style?: StyleProp<ViewStyle> }) {
+export function Flip({ id, at, group = "list", children, style }: { id: string; /** its place in the list (0, 1, 2…): the row only glides when this changes */ at: number; /** rows only compare with rows of the same group */ group?: string; children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const ref = useRef<View>(null);
   const key = group + ":" + id;
   useIso(() => {
     if (Platform.OS !== "web") return;
     const el = ref.current as unknown as HTMLElement | null;
     if (!el || typeof el.animate !== "function") return;
-    const now = place(el);
     const was = seen.get(key);
-    seen.set(key, now);
-    if (!was) { el.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 200, easing: "cubic-bezier(0.2,0.8,0.2,1)" }); return; }
+    if (was && was.at === at) return;                 // same place: nothing moved, whatever the page around it is doing
+    const now = place(el);
+    seen.set(key, { ...now, at });
+    if (!was) return;                                  // first time on screen: just be there
     const dy = was.top - now.top, dx = was.left - now.left;
-    if (!dy && !dx) return;
-    if (Math.abs(dy) > 1200) return;   // a different screenful, not a move worth showing
-    el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: 260, easing: "cubic-bezier(0.2,0.8,0.2,1)" });
+    if (!dy || Math.abs(dx) > 2 || Math.abs(dy) > 900) return;   // sideways means the page slid, not the row
+    el.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 260, easing: "cubic-bezier(0.2,0.8,0.2,1)" });
   });
-  useEffect(() => () => { setTimeout(() => seen.delete(key), 0); }, [key]);
   return <View ref={ref} style={style}>{children}</View>;
 }

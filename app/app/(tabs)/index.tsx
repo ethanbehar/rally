@@ -35,6 +35,30 @@ import { PlanSheet } from "@/components/Plans";
 import { usePocket } from "@/components/OutOfPocket";
 import { PickTally } from "@/components/DropTally";
 import { GoalCard, WelcomeCard, useHomeCards, useHomeLook, useLiveGoal } from "@/components/HomeExtras";
+import { FULL_WIDTH_FEED } from "@/lib/look";
+
+// the edge-to-edge trial (src/lib/look.ts): a feed row with no side gap and a thin line under it. on the web it also
+// squares off whatever wide rounded shell the card inside has (cards build their own corners in a dozen places, so
+// this measures instead of editing each one; that is what keeps the trial a one-line switch)
+function EdgeRow({ children, index, bg, line }: { children: React.ReactNode; index: number; bg: string; line: string }) {
+  const ref = useRef<View>(null);
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    const el = ref.current as unknown as HTMLElement | null;
+    if (!el?.querySelectorAll) return;
+    const square = () => {
+      const W = el.getBoundingClientRect().width;
+      for (const n of Array.from(el.querySelectorAll("div")) as HTMLElement[]) {
+        const r = parseFloat(getComputedStyle(n).borderTopLeftRadius) || 0;
+        if (r >= 8 && r < 100 && n.getBoundingClientRect().width >= W - 40) { n.style.borderRadius = "0px"; n.style.borderLeftWidth = "0px"; n.style.borderRightWidth = "0px"; }
+      }
+    };
+    square();
+    const t = setTimeout(square, 600);   // once more after the card has finished laying out
+    return () => clearTimeout(t);
+  });
+  return <View ref={ref} style={{ backgroundColor: bg, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: line, marginBottom: 8, position: "relative", zIndex: 1000 - index }}>{children}</View>;
+}
 import { DealCheckCard, useDealCheck } from "@/components/DealCheck";
 import { DropNotesRow, type DropFriend } from "@/components/DropNotes";
 import { Icon } from "@/components/Icon";
@@ -248,7 +272,7 @@ export default function Home() {
       st.open && !st.entered ? (
         <Pressable onPress={() => setPhotoOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, opacity: pressed ? 0.8 : 1 })}>
           <View style={{ width: 32, height: 32, borderRadius: rad.sm, backgroundColor: c.pinkLight, alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={15} color={c.ink} /></View>
-          <View style={{ flex: 1, minWidth: 0, gap: 4 }}><Row gap={8}><Tag tone="now">photo of the week</Tag><Row gap={4}><Icon name="clock" size={12} color={c.muted2} /><T size={12} weight="bold" color={c.muted2}>{hoursLeft}h left</T></Row></Row><T size={14.5} weight="bold" asis lines={1}>{d.theme}</T></View>
+          <View style={{ flex: 1, minWidth: 0, gap: 6, alignItems: "center" }}><Row gap={8}><Tag tone="now">photo of the week</Tag><Row gap={4}><Icon name="clock" size={12} color={c.muted2} /><T size={12} weight="bold" color={c.muted2}>{hoursLeft}h left</T></Row></Row><T size={21} weight="display" asis center lines={2} style={{ lineHeight: 26 }}>{d.theme}</T></View>
           <Icon name="chevron" size={12} color={c.muted2} />
         </Pressable>
       ) : st.voting && pairs.length === 2 ? (
@@ -256,7 +280,7 @@ export default function Home() {
         <View style={{ gap: 10 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
             <View style={{ width: 32, height: 32, borderRadius: rad.sm, backgroundColor: c.blue, alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={15} color={c.ink} /></View>
-            <View style={{ flex: 1, minWidth: 0, gap: 4 }}><Row gap={8}><Tag tone="now">photo of the week</Tag><Row gap={4}><Icon name="clock" size={12} color={c.muted2} /><T size={12} weight="bold" color={c.muted2}>{hoursLeft}h left</T></Row></Row><T size={14.5} weight="bold" asis lines={1}>{d.theme}</T></View>
+            <View style={{ flex: 1, minWidth: 0, gap: 6, alignItems: "center" }}><Row gap={8}><Tag tone="now">photo of the week</Tag><Row gap={4}><Icon name="clock" size={12} color={c.muted2} /><T size={12} weight="bold" color={c.muted2}>{hoursLeft}h left</T></Row></Row><T size={21} weight="display" asis center lines={2} style={{ lineHeight: 26 }}>{d.theme}</T></View>
           </View>
           {votePicker}
         </View>
@@ -284,19 +308,21 @@ export default function Home() {
             </View>
             <T size={13.5} weight="black" color={c.roseInk}>{drawOpen.mine ? "see them" : "draw"}</T>
           </Pressable>
-        ) : potwLine ? <View style={{ padding: 12, borderRadius: rad.lg, ...cardFill(c) }}>{potwLine}</View> : null;
+        ) : potwLine ? <View style={{ padding: 14, paddingVertical: 18, borderRadius: rad.lg, ...cardFill(c), backgroundColor: c.wheatSoft }}>{potwLine}</View> : null;
     return { week, card: (
       // a plain card like the rest of the feed, the duck small in the corner
       <View>
         {/* not answered yet: the card wears a warm wash and the question sits in the middle with its answers right
             under it, so it asks to be tapped. once you've answered it goes back to a plain card. (Dec 20) */}
-        <View style={{ borderRadius: rad.lg, ...cardFill(c), borderWidth: 1, padding: 14, gap: 10, ...(ask ? { backgroundColor: c.wheatSoft, paddingVertical: 18 } : null) }}>
-          <Pressable onPress={() => router.push("/drop")} style={{ gap: 6, paddingRight: ask ? 0 : 54, alignItems: ask ? "center" : "flex-start" }}>
+        <View style={{ borderRadius: rad.lg, ...cardFill(c), borderWidth: 1, padding: 14, gap: 10, backgroundColor: c.wheatSoft, paddingVertical: 18 }}>
+          {/* the warm, centred look stays after you've answered and on the photo days too (Dec 20: it only showed
+              while the question was unanswered, so the card changed character once you tapped) */}
+          <Pressable onPress={() => router.push("/drop")} style={{ gap: 6, alignItems: "center" }}>
             <Row gap={8}>
               <Tag tone="now">{photoDay || voteDay ? "photo of the week" : "daily drop"}</Tag>
               <Row gap={4}><Icon name="clock" size={12} color={c.muted2} /><T size={12} weight="bold" color={c.muted2}>{photoDay ? "till fri" : voteDay ? "till sun" : `${hoursLeft}h left`}</T></Row>
             </Row>
-            <T size={ask ? 24 : 22} weight="display" asis center={ask} style={{ lineHeight: ask ? 29 : 26, ...(ask ? { paddingHorizontal: 8, marginTop: 4 } : null) }}>{d.prompt}</T>
+            <T size={ask ? 24 : 21} weight="display" asis center style={{ lineHeight: ask ? 29 : 26, paddingHorizontal: 8, marginTop: 4 }}>{d.prompt}</T>
             {voteDay && d.theme ? <T size={13} color={c.muted2} asis>{d.theme}</T> : null}
           </Pressable>
           {voteDay ? votePicker : d.kind === "pick" && d.options ? (
@@ -546,12 +572,9 @@ export default function Home() {
       <View style={{ height: 186 + insets.top }}>
       </View>
       <HeroSheet glass style={{ paddingHorizontal: 8 }}>
-        {/* two bits of tape holding the card onto the photo, a little crooked, the way a flyer goes up on a wall. (Was a
-            frosted capsule with two neat pills: too polished. Dec 20) */}
-        <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: -9, flexDirection: "row", justifyContent: "center", gap: 10 }}>
-          <View style={{ width: 46, height: 17, borderRadius: 1.5, backgroundColor: fx.rose, opacity: 0.88, transform: [{ rotate: "-5deg" }] }} />
-          <View style={{ width: 40, height: 17, borderRadius: 1.5, backgroundColor: "#6699a4", opacity: 0.88, transform: [{ rotate: "4deg" }, { translateY: 1 }] }} />
-        </View>
+        {/* a plain little handle, like every sheet in the app (the frosted capsule read as too polished, the tape as
+            too much: Dec 20) */}
+        <View pointerEvents="none" style={{ alignItems: "center", marginTop: -4, marginBottom: 2 }}><View style={{ width: 38, height: 5, borderRadius: 3, backgroundColor: c.grey1 }} /></View>
         {me.data?.incoming ? (
           <Pressable onPress={() => router.push("/class")} style={({ pressed }) => ({ margin: 6, padding: 16, borderRadius: rad.xl, ...cardFill(c), opacity: pressed ? 0.8 : 1, gap: 6 })}>
             <T size={20} weight="display">welcome to the class of '{String(me.data.class_year ?? "").slice(2)}</T>
@@ -737,7 +760,10 @@ export default function Home() {
         renderItem={({ item, index }) => (
           // each row sits above the one after it, so a card's soft shadow isn't cut off square by the next row's
           // cream background (that cut showed as square corners under every card, Dec 11)
-          <View style={{ backgroundColor: c.bg, paddingHorizontal: 14, paddingBottom: 10, position: "relative", zIndex: 1000 - index }}><Appear delay={Math.min(index, 5) * 70}>{renderFeedCard(item, index)}</Appear></View>
+          FULL_WIDTH_FEED
+            // the edge-to-edge trial (src/lib/look.ts): no side gap, square corners, a thin line between posts
+            ? <EdgeRow index={index} bg={c.bg} line={c.div}><Appear delay={Math.min(index, 5) * 70}>{renderFeedCard(item, index)}</Appear></EdgeRow>
+            : <View style={{ backgroundColor: c.bg, paddingHorizontal: 14, paddingBottom: 10, position: "relative", zIndex: 1000 - index }}><Appear delay={Math.min(index, 5) * 70}>{renderFeedCard(item, index)}</Appear></View>
         )}
       />
       </Animated.View>

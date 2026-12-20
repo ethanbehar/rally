@@ -94,7 +94,7 @@ export function ShareSheet({ item, onClose }: { item: Shareable | null; onClose:
           {rows.map((r, i) => {
             const on = !!picked[r.key];
             return (
-              <Flip key={r.key} id={r.key} group="send">
+              <Flip key={r.key} id={r.key} at={i} group="send">
               <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={r.name} onPress={() => setPicked({ ...picked, [r.key]: !on })}
                 style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingHorizontal: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
                 <Avatar name={r.name} path={r.path} size={32} />
