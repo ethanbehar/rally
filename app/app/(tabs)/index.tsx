@@ -102,7 +102,6 @@ export default function Home() {
   const [answered, setAnswered] = useState<Record<string, boolean>>({});
   const [tasteDone, setTasteDone] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
-  const [voteOpen, setVoteOpen] = useState(false);
   const [gradDone, setGradDone] = useState(false);
   const [pulling, setPulling] = useState(false);   // the spinner is only for a pull you made, never a quiet background check
   const qc = useQueryClient();
@@ -233,7 +232,7 @@ export default function Home() {
   // and friends' answers appear as little speech lines under it
   const hoursLeft = 24 - new Date().getHours();
   const postDrop = async (body: string) => { if (drop.data?.kind === "song" && !isMusicLink(body)) { toast(`paste ${MUSIC_HINT}`); return; } try { await api.answerDrop(body); setDropText(""); drop.refetch(); } catch (e) { toast(friendlyError(e)); } };
-  const dropCard = drop.data ? (() => {
+  const dropParts = drop.data ? (() => {
     const d = drop.data!;
     const who = d.friends.filter((f) => f.user) as DropFriend[];
     const me_ = me.data;
@@ -247,19 +246,19 @@ export default function Home() {
     // friday and sunday: the day's question, plus a line about photo of the week
     const potwLine = !photoDay && !voteDay && d.theme && st ? (
       st.open && !st.entered ? (
-        <Pressable onPress={() => setPhotoOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: rad.md, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
+        <Pressable onPress={() => setPhotoOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, opacity: pressed ? 0.8 : 1 })}>
           <View style={{ width: 32, height: 32, borderRadius: rad.sm, backgroundColor: c.pinkLight, alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={15} color={c.ink} /></View>
           <View style={{ flex: 1, minWidth: 0 }}><T size={12} weight="bold" color={c.muted2}>photo of the week · closes tonight</T><T size={14.5} weight="bold" asis lines={1}>{d.theme}</T></View>
           <Icon name="chevron" size={12} color={c.muted2} />
         </Pressable>
       ) : st.voting && pairs.length === 2 ? (
-        <View style={{ gap: 8, padding: 10, borderRadius: rad.md, backgroundColor: c.soft }}>
-          <Pressable onPress={() => setVoteOpen(!voteOpen)} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+        // always open: the two photos to pick between are just there, no "vote" button to find first (Dec 20)
+        <View style={{ gap: 10 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
             <View style={{ width: 32, height: 32, borderRadius: rad.sm, backgroundColor: c.blue, alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={15} color={c.ink} /></View>
             <View style={{ flex: 1, minWidth: 0 }}><T size={12} weight="bold" color={c.muted2}>photo of the week · voting till tonight</T><T size={14.5} weight="bold" asis lines={1}>{d.theme}</T></View>
-            <T size={13} weight="black" color={c.muted2}>{voteOpen ? "close" : "vote"}</T>
-          </Pressable>
-          {voteOpen ? votePicker : null}
+          </View>
+          {votePicker}
         </View>
       ) : null
     ) : null;
@@ -274,7 +273,19 @@ export default function Home() {
         {who.length > 3 ? <T size={12.5} weight="bold" color={c.muted2}>+{who.length - 3}</T> : null}
       </Row>
     ) : null;
-    return (
+    // the week's creative thing is its own card, further down the feed than the question (Dec 20: they sat on top of
+    // each other and read as one thing). a drawing week if one is open, otherwise photo of the week
+    const week = drawOpen ? (
+          <Pressable accessibilityRole="button" onPress={() => router.push("/draw" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.lg, ...cardFill(c), opacity: pressed ? 0.85 : 1 })}>
+            <View style={{ width: 40, height: 40, borderRadius: rad.md, backgroundColor: c.pinkLight, alignItems: "center", justifyContent: "center", transform: [{ rotate: "-4deg" }] }}><Icon name="palette" size={19} color={c.ink} /></View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <T size={12} weight="bold" color={c.muted2}>drawing of the week{drawOpen.n ? ` · ${drawOpen.n} in` : ""}</T>
+              <T size={15.5} weight="bold" asis lines={1}>{drawOpen.prompt}</T>
+            </View>
+            <T size={13.5} weight="black" color={c.roseInk}>{drawOpen.mine ? "see them" : "draw"}</T>
+          </Pressable>
+        ) : potwLine ? <View style={{ padding: 12, borderRadius: rad.lg, ...cardFill(c) }}>{potwLine}</View> : null;
+    return { week, card: (
       // a plain card like the rest of the feed, the duck small in the corner
       <View>
         {/* not answered yet: the card wears a warm wash and the question sits in the middle with its answers right
@@ -283,7 +294,7 @@ export default function Home() {
           <Pressable onPress={() => router.push("/drop")} style={{ gap: 6, paddingRight: ask ? 0 : 54, alignItems: ask ? "center" : "flex-start" }}>
             <Row gap={8}>
               <Tag tone="now">{photoDay || voteDay ? "photo of the week" : "daily drop"}</Tag>
-              <Row gap={4}><Icon name="clock" size={12} color={c.muted2} /><T size={12} weight="bold" color={c.muted2}>{photoDay ? "till fri" : voteDay ? "till sun" : `${hoursLeft}h`}</T></Row>
+              <Row gap={4}><Icon name="clock" size={12} color={c.muted2} /><T size={12} weight="bold" color={c.muted2}>{photoDay ? "till fri" : voteDay ? "till sun" : `${hoursLeft}h left`}</T></Row>
             </Row>
             <T size={ask ? 24 : 22} weight="display" asis center={ask} style={{ lineHeight: ask ? 29 : 26, ...(ask ? { paddingHorizontal: 8, marginTop: 4 } : null) }}>{d.prompt}</T>
             {voteDay && d.theme ? <T size={13} color={c.muted2} asis>{d.theme}</T> : null}
@@ -327,21 +338,10 @@ export default function Home() {
           )}
         </View>
         <Image source={require("../../assets/goose.png")} pointerEvents="none" style={{ position: "absolute", top: 12, right: 14, width: 34 * (400 / 388), height: 34 }} contentFit="contain" />
-        {/* the week's creative thing is its own card under the question, never tucked inside it (Dec 20): a drawing week
-            if one is open, otherwise photo of the week. on the photo-only days the card above already is that card */}
-        {drawOpen ? (
-          <Pressable accessibilityRole="button" onPress={() => router.push("/draw" as never)} style={({ pressed }) => ({ marginTop: 10, flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.lg, ...cardFill(c), opacity: pressed ? 0.85 : 1 })}>
-            <View style={{ width: 40, height: 40, borderRadius: rad.md, backgroundColor: c.pinkLight, alignItems: "center", justifyContent: "center", transform: [{ rotate: "-4deg" }] }}><Icon name="palette" size={19} color={c.ink} /></View>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <T size={12} weight="bold" color={c.muted2}>drawing of the week{drawOpen.n ? ` · ${drawOpen.n} in` : ""}</T>
-              <T size={15.5} weight="bold" asis lines={1}>{drawOpen.prompt}</T>
-            </View>
-            <T size={13.5} weight="black" color={c.roseInk}>{drawOpen.mine ? "see them" : "draw"}</T>
-          </Pressable>
-        ) : potwLine ? <View style={{ marginTop: 10, padding: 4, borderRadius: rad.lg, ...cardFill(c) }}>{potwLine}</View> : null}
       </View>
-    );
+    ) };
   })() : null;
+  const dropCard = dropParts?.card ?? null, weekCard = dropParts?.week ?? null;
   // after something you went to: one tap, no stars. it goes to the host as totals and steers what the feed shows you
   const toRate = useQuery({ queryKey: ["eventToRate"], queryFn: api.eventToRate, staleTime: 10 * 60_000 });
   // liked it: the card turns into a quick note to the host, posted as a comment on the event where others can agree
@@ -426,7 +426,7 @@ export default function Home() {
   </Card>
 ) : null;
   // the prototype threads these two between posts instead of stacking them above the feed
-  type RowItem = api.FeedItem | { type: "shout"; s: api.Shoutout } | { type: "todo" } | { type: "drop" } | { type: "taste" } | { type: "rate" } | { type: "clubsQuiet" } | { type: "tasksQuiet" } | { type: "goal" } | { type: "fund" };
+  type RowItem = api.FeedItem | { type: "shout"; s: api.Shoutout } | { type: "todo" } | { type: "drop" } | { type: "week" } | { type: "taste" } | { type: "rate" } | { type: "clubsQuiet" } | { type: "tasksQuiet" } | { type: "goal" } | { type: "fund" };
   // the orgs you're in (clubs, greek, official ones alike) and the ones you only follow
   const clubIds = new Set([...((myOrgs.data ?? []) as any[]).map((m) => m.org?.id ?? m.org_id), ...(follows.data ?? [])].filter(Boolean));
   const fromMyClubs = (i: api.FeedItem) => (i.type === "event" ? clubIds.has((i.event as any).org_id) : i.type === "post" ? clubIds.has(i.post.org?.id ?? i.post.org_id) : i.type === "update" ? clubIds.has(i.update.event?.org?.id) : false);
@@ -437,6 +437,8 @@ export default function Home() {
   const rows: RowItem[] = sort === "tasks" ? (tasksOnly.length || !feed.data ? tasksOnly : [{ type: "tasksQuiet" } as RowItem]) : sort === "clubs" ? (mine_.length || !items.length ? mine_ : [{ type: "clubsQuiet" } as RowItem, ...items]) : [...items];
   if (sort === "you" && todoCard) rows.splice(Math.min(1, rows.length), 0, { type: "todo" });
   if (sort === "you" && dropCard) rows.splice(Math.min(4, rows.length), 0, { type: "drop" });
+  // a good few posts later, so the two don't sit together
+  if (sort === "you" && weekCard) rows.splice(Math.min(11, rows.length), 0, { type: "week" });
   // a school-wide goal is something going on, not something waiting on you, so it lives in the feed, not "today"
   if (sort === "you" && hasGoal) rows.splice(Math.min(2, rows.length), 0, { type: "goal" });
   // a club fundraiser a mod boosted: one card in the feed among everything else, from the club, not a banner over home
@@ -664,7 +666,7 @@ export default function Home() {
                 </Row>
                 <View style={{ height: 1, backgroundColor: c.div }} />
               </View>
-            ) : item.type === "shout" ? <ShoutoutCard s={(item as { s: api.Shoutout }).s} /> : item.type === "rate" ? rateCard : item.type === "todo" ? todoCard : item.type === "drop" ? dropCard : item.type === "goal" ? <GoalCard feed /> : item.type === "fund" ? <FundBoostCard /> :
+            ) : item.type === "shout" ? <ShoutoutCard s={(item as { s: api.Shoutout }).s} /> : item.type === "rate" ? rateCard : item.type === "todo" ? todoCard : item.type === "drop" ? dropCard : item.type === "week" ? weekCard : item.type === "goal" ? <GoalCard feed /> : item.type === "fund" ? <FundBoostCard /> :
              item.type === "taste" ? <TasteCard onDone={async (picked) => { setTasteDone(true); try { await api.updateMe({ interests: picked }); qc.invalidateQueries({ queryKey: ["me"] }); toast("got it · your feed will lean that way"); } catch (e) { toast(friendlyError(e)); } }} /> :
              item.type === "caught" ? (
                <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8, paddingHorizontal: 6 }}>

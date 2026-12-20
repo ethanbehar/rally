@@ -151,20 +151,21 @@ export function PotwPair({ pair, onDone, height = 150 }: { pair: api.PotwPairIte
   const c = useColors();
   const toast = useToast();
   const [picked, setPicked] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
   const [a, b] = pair;
   useEffect(() => { setPicked(null); }, [a?.id, b?.id]);
   if (!a || !b) return null;
   const round = a.round ?? 1, rounds = Math.max(round, a.rounds ?? 1);
-  // your pick shows the instant you tap (and whose photos they were); it saves behind that, and "next" moves on when
-  // you're ready, so there's no wait after a tap (Dec 12)
-  const saving = useRef<Promise<unknown> | null>(null);
-  const choose = (w: string, l: string) => {
-    if (picked) return;
-    setPicked(w); tap();
-    saving.current = api.potwPick(w, l).catch((e) => toast(friendlyError(e)));
+  // tap to pick, tap the other to change your mind; nothing is saved until "next" (Dec 20: the first tap used to
+  // lock it in)
+  const choose = (w: string, _l: string) => { if (sending || picked === "neither") return; setPicked(w); tap(); };
+  const next = async () => {
+    if (!picked || picked === "neither" || sending) return;
+    setSending(true);
+    try { await api.potwPick(picked, picked === a.id ? b.id : a.id); } catch (e) { toast(friendlyError(e)); }
+    setSending(false); onDone();
   };
-  const next = async () => { await saving.current; saving.current = null; onDone(); };
-  const neither = async () => { if (picked) return; setPicked("neither"); tap(); try { await api.potwSkip(a.id, b.id); } catch (e) { toast(friendlyError(e)); } onDone(); };
+  const neither = async () => { if (sending) return; setPicked("neither"); tap(); try { await api.potwSkip(a.id, b.id); } catch (e) { toast(friendlyError(e)); } onDone(); };
   const flag = async (id: string) => { try { await api.potwFlag(id); toast("thanks · we'll take a look"); onDone(); } catch (e) { toast(friendlyError(e)); } };
   const tile = (me: api.PotwPairItem, other: api.PotwPairItem, tilt: number, letter: string) => {
     const mine = picked === me.id;
