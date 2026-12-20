@@ -266,7 +266,7 @@ export default function Home() {
     const mineNote: DropFriend | null = d.mine && me_ ? { user_id: me_.id, body: d.mine, user: { id: me_.id, full_name: me_.full_name, avatar_path: me_.avatar_path ?? null } } : null;
     const pairs = (pair.data ?? []) as { id: string; image_path: string }[];
     const votePicker = pairs.length === 2 ? <PotwPair pair={pairs} onDone={() => { pair.refetch(); drop.refetch(); }} height={voteDay ? 150 : 120} />
-      : (st?.my_votes ?? 0) > 0 ? <PotwDone votes={st?.my_votes ?? 0} /> : <T size={13} weight="bold" color={c.muted2}>not enough photos to vote on yet</T>;
+      : (st?.my_votes ?? 0) > 0 ? <Appear><PotwDone votes={st?.my_votes ?? 0} /></Appear> : <T size={13} weight="bold" color={c.muted2}>not enough photos to vote on yet</T>;
     // friday and sunday: the day's question, plus a line about photo of the week
     const potwLine = !photoDay && !voteDay && d.theme && st ? (
       st.open && !st.entered ? (
@@ -275,7 +275,8 @@ export default function Home() {
           <View style={{ flex: 1, minWidth: 0, gap: 6, alignItems: "center" }}><Row gap={8}><Tag tone="now">photo of the week</Tag><Row gap={4}><Icon name="clock" size={12} color={c.muted2} /><T size={12} weight="bold" color={c.muted2}>{hoursLeft}h left</T></Row></Row><T size={21} weight="display" asis center lines={2} style={{ lineHeight: 26 }}>{d.theme}</T></View>
           <Icon name="chevron" size={12} color={c.muted2} />
         </Pressable>
-      ) : st.voting && pairs.length === 2 ? (
+      ) : st.voting && (pairs.length === 2 || (st.my_votes ?? 0) > 0) ? (
+        // once you've voted the card stays where it is and says so (Dec 20: it used to vanish, and the feed jumped)
         // always open: the two photos to pick between are just there, no "vote" button to find first (Dec 20)
         <View style={{ gap: 10 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
