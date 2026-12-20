@@ -880,3 +880,20 @@ a brand person. Everything below was type-checked, tested (8/8) and crawled (all
   web builds and passes the smoke check, advisories 43 → 8, but 32 type errors remain (tab pager, lists, splash, video,
   Stripe identity) and no phone build has been tried. Not merged.
 - **Not done:** the ~490 `as any` and the off-token corner sizes. Sample data left in place as asked.
+
+## Dec 20, 2026 (later): no shadows, hand-made touches, price for two, shares as cards
+
+See DESIGN.md §14–15 for the look rules. What changed in code:
+- `frost.ts`: no shadows on anything in the page; `fadeEdge()` for scrollers; `glassCard` is solid.
+- Migration 302: `events.pair_cents`, `org_charges.seats`, `pay_start(kind_, ref, method_, seats_ default 1)`,
+  `money_text()`. PaySheet offers "just me / me + a friend" when a price for two is set (EventForm has the control).
+  Fixed: prices like $10 showed as $1 in `public_event_facts` (zeros were trimmed).
+- `api/preview.js`: title says "<name> invited you · <event>" when the link carries `?s=<share code>`.
+- Chats draw rally links as cards (`SharedLink` → `EventShare`/`TaskShare`/`PostShare` in ChatView). `ShareSheet`
+  always sends events as cards, marks the chat read and refreshes it.
+- Home: tape on the panel, weekly photo/drawing card under the daily drop, sticky-note answers (`DropNote`,
+  `NoteWall`), task card plane opens send-to-friends.
+- Social: rows 56/40, chat hold opens `LiftMenu` (folders in a small sheet), chips and rail fade at the edges.
+- `Motion.tsx`: `Appear`, `Flip`.
+- Still open: Expo upgrade (branch `expo-upgrade`, 32 type errors, phone build untested), ~490 `as any`, off-token
+  corner sizes, converting the remaining hold sheets and adding motion to the remaining lists and menus.

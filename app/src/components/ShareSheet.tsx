@@ -1,6 +1,7 @@
 import { pol, polished, polishedInk } from "@/lib/frost";
 import { shareUrl } from "@/lib/shareUrl";
 import { queryClient } from "@/lib/queryClient";
+import { Flip } from "./Motion";
 import { found } from "@/lib/fold";
 import { useEffect, useRef, useState } from "react";
 import { Animated, Dimensions, Easing, Pressable, TextInput, View } from "react-native";
@@ -87,12 +88,14 @@ export function ShareSheet({ item, onClose }: { item: Shareable | null; onClose:
           {rows.map((r, i) => {
             const on = !!picked[r.key];
             return (
-              <Pressable key={r.key} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={r.name} onPress={() => setPicked({ ...picked, [r.key]: !on })}
+              <Flip key={r.key} id={r.key} group="send">
+              <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={r.name} onPress={() => setPicked({ ...picked, [r.key]: !on })}
                 style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingHorizontal: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
                 <Avatar name={r.name} path={r.path} size={32} />
                 <View style={{ flex: 1, minWidth: 0 }}><T size={14.5} weight="bold" asis lines={1}>{r.name}</T>{r.group ? <T size={11.5} color={c.muted2}>group chat</T> : null}</View>
                 <View style={{ width: 22, height: 22, borderRadius: 11, ...(on ? polishedInk(c) : polished(c)), alignItems: "center", justifyContent: "center" }}>{on ? <Icon name="check" size={11} color={c.bg} stroke={3} /> : null}</View>
               </Pressable>
+              </Flip>
             );
           })}
         </View>

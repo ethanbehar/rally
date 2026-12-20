@@ -175,3 +175,12 @@ smaller. Don't repeat a number the card already shows big (the claim button says
 - **The week's photo or drawing is its own card** under the daily drop, never inside it. A drawing week takes the slot
   when one is open; otherwise photo of the week.
 - **Things from rally sent into a chat are cards** (event, task, post) with details one per line, never bare links.
+
+## 15. Motion and holds (Dec 20, later)
+- **Nothing jumps.** Something that appears uses `<Appear>`; a row that can change place uses `<Flip id=…>` (both in
+  src/components/Motion.tsx). Under 300ms, a few pixels, no bounce. Done so far: chat rows, "send to friends" rows,
+  the posting-as menu. Every new list or menu should use them; older ones get converted as they're touched.
+- **Press and hold lifts the thing** (`LiftMenu`): it grows out of where you pressed, sits in the middle with its
+  actions in one list under it, can be nudged around, and goes back if you pull it down or tap outside. Done: home
+  posts and chats. Still bottom sheets, to convert: a message inside a chat, org channels, comments, map pins.
+  Anything that needs typing (a folder name) stays a small sheet opened from the menu.

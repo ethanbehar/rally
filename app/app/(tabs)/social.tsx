@@ -42,6 +42,8 @@ import { navGone, onNavScroll, onTabReset } from "@/lib/nav";
 import { MapPane } from "../map";
 import { MAP_ON_CAMPUS } from "@/lib/flags";
 import { useDrop, swallowRelease } from "@/components/gestures";
+import { LiftMenu } from "@/components/LiftMenu";
+import { Flip } from "@/components/Motion";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { fonts, useColors, rad, fx } from "@/lib/theme";
@@ -140,6 +142,7 @@ export default function Social() {
   const folders = useChatFolders();
   const [openFolder, setOpenFolder] = useState<string | null>(null);
   const [menuFor, setMenuFor] = useState<api.ThreadRow | null>(null);
+  const [folderFor, setFolderFor] = useState<api.ThreadRow | null>(null);
   const [menuMuted, setMenuMuted] = useState(false);
   useEffect(() => { setMenuMuted(false); if (menuFor) api.chatMuted(menuFor.id).then(setMenuMuted).catch(() => {}); }, [menuFor]);
   const [newFolder, setNewFolder] = useState("");   // null = messages, otherwise an org's channels
@@ -740,6 +743,7 @@ export default function Social() {
           }
           const on = lastOpen === t.id;
           return (
+            <Flip id={t.id} group="chats">
             <Pressable onPress={() => openChat(t.id)} onLongPress={() => { swallowRelease(); setNewFolder(""); setMenuFor(t); }} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, height: 56, marginHorizontal: 4, paddingHorizontal: 8, borderRadius: rad.md, backgroundColor: on ? c.card : pressed && !swiping ? c.press : "transparent" })}>
               {/* slimmer rows (Dec 20): 56 tall with a 40 face, so the list sits closer to the project rows above it */}
               {t.kind === "group" && !(t as any).class_year ? <GroupAvatar people={t.members.filter((m) => m.user.id !== myId).map((m) => m.user)} size={40} /> : <Avatar name={titleOf(t)} path={t.kind === "dm" ? av?.avatar_path : null} size={40} />}
@@ -754,6 +758,7 @@ export default function Social() {
                 </Row>
               </View>
             </Pressable>
+            </Flip>
           );
         }}
         />
@@ -761,10 +766,20 @@ export default function Social() {
       </View>
         {drop.down ? <Pressable accessibilityLabel="Bring the chats back up" onPress={drop.raise} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} /> : null}
       </Animated.View>
-      <Sheet open={!!menuFor} onClose={() => setMenuFor(null)} title={menuFor ? titleOf(menuFor) : ""} sub={menuFor?.kind === "org_channel" ? "channel" : "only you see your folders"}>
-        {menuFor ? (
-          <>
-            <ActionList items={[
+      {/* press and hold a chat: it lifts out like a post does on home, with what you can do under it (Dec 20: was a
+          sheet from the bottom). folders need a text box, so "move to a folder" opens the small sheet below */}
+      <LiftMenu open={!!menuFor && !folderFor} onClose={() => setMenuFor(null)} onOpen={menuFor ? () => openChat(menuFor.id) : undefined}
+        preview={menuFor ? (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 11, padding: 12, backgroundColor: c.card }}>
+            {menuFor.kind === "group" && !(menuFor as any).class_year ? <GroupAvatar people={menuFor.members.filter((m) => m.user.id !== myId).map((m) => m.user)} size={44} /> : <Avatar name={titleOf(menuFor)} path={menuFor.kind === "dm" ? avatarOf(menuFor)?.avatar_path : null} size={44} />}
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <T size={16} weight="bold" asis lines={1}>{titleOf(menuFor)}</T>
+              <T size={13.5} asis lines={2} color={c.muted2}>{preview(menuFor)}</T>
+            </View>
+          </View>
+        ) : null}
+        items={menuFor ? [
+
               menuFor.unread
                 ? { label: "mark as read", icon: "check" as const, onPress: async () => { const t = menuFor; setMenuFor(null); try { await api.markRead(t.id); threads.refetch(); } catch (e) { toast(friendlyError(e)); } } }
                 : { label: "mark unread", icon: "eye" as const, onPress: async () => { const t = menuFor; setMenuFor(null); try { await api.markUnread(t.id); threads.refetch(); } catch (e) { toast(friendlyError(e)); } } },
@@ -772,21 +787,25 @@ export default function Social() {
               { label: menuMuted ? "unmute" : menuFor.kind === "org_channel" ? "mute channel" : "mute chat", icon: (menuMuted ? "bell" : "bellOff") as "bell", onPress: async () => { const t = menuFor; setMenuFor(null); try { await api.setChatMuted(t.id, !menuMuted); qcSocial.invalidateQueries({ queryKey: ["thread", t.id, "muted"] }); toast(menuMuted ? "notifications back on" : "muted · you won't be notified"); } catch (e) { toast(friendlyError(e)); } } },
               { label: "notification settings", icon: "gear" as const, onPress: () => { setMenuFor(null); router.push("/settings"); } },
               { label: "copy link", icon: "link" as const, onPress: async () => { const url = `https://${process.env.EXPO_PUBLIC_DOMAIN}/chat/${menuFor.id}`; setMenuFor(null); try { if (Platform.OS === "web") { await navigator.clipboard.writeText(url); toast("link copied"); } else await Share.share({ message: url }); } catch { toast("couldn't copy the link"); } } },
-            ]} />
+              ...(menuFor.kind !== "org_channel" ? [{ label: folderOf(menuFor) ? `in "${folderOf(menuFor)}" · move` : "move to a folder", icon: "folder" as const, onPress: () => { setFolderFor(menuFor); } }] : []),
+        ] : []} />
+      <Sheet open={!!folderFor} onClose={() => { setFolderFor(null); setMenuFor(null); }} title={folderFor ? titleOf(folderFor) : ""} sub="only you see your folders">
+        {folderFor ? (
+          <>
             <T size={13} weight="black" color={c.muted2}>folder</T>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
               {folderNames.map((f) => {
-                const on = folderOf(menuFor) === f;
-                return <Pressable key={f} onPress={async () => { try { await api.setChatFolder(menuFor.id, on ? null : f); folders.refetch(); setMenuFor(null); } catch (e) { toast(friendlyError(e)); } }} style={{ minHeight: 40, paddingHorizontal: 14, borderRadius: rad.xl, justifyContent: "center", ...pol(c, on ? c.ink : c.soft)}}><T size={13.5} weight="bold" color={on ? c.bg : c.ink} asis>{f}</T></Pressable>;
+                const on = folderOf(folderFor) === f;
+                return <Pressable key={f} onPress={async () => { try { await api.setChatFolder(folderFor.id, on ? null : f); folders.refetch(); setMenuFor(null); } catch (e) { toast(friendlyError(e)); } }} style={{ minHeight: 40, paddingHorizontal: 14, borderRadius: rad.xl, justifyContent: "center", ...pol(c, on ? c.ink : c.soft)}}><T size={13.5} weight="bold" color={on ? c.bg : c.ink} asis>{f}</T></Pressable>;
               })}
             </View>
             <Row>
               <View style={{ flex: 1, height: 46, borderRadius: rad.md, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, justifyContent: "center", paddingHorizontal: 12 }}>
                 <TextInput maxFontSizeMultiplier={1.3} value={newFolder} onChangeText={setNewFolder} placeholder="new folder name" placeholderTextColor={c.ph} maxLength={24} style={{ fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
               </View>
-              <Button small label="add" disabled={!newFolder.trim()} onPress={async () => { try { await api.setChatFolder(menuFor.id, newFolder.trim().toLowerCase()); folders.refetch(); setMenuFor(null); } catch (e) { toast(friendlyError(e)); } }} />
+              <Button small label="add" disabled={!newFolder.trim()} onPress={async () => { try { await api.setChatFolder(folderFor.id, newFolder.trim().toLowerCase()); folders.refetch(); setMenuFor(null); } catch (e) { toast(friendlyError(e)); } }} />
             </Row>
-            {folderOf(menuFor) ? <T size={13} weight="black" color={c.muted2} onPress={async () => { try { await api.setChatFolder(menuFor.id, null); folders.refetch(); setMenuFor(null); } catch (e) { toast(friendlyError(e)); } }}>take it out of {folderOf(menuFor)}</T> : null}
+            {folderOf(folderFor) ? <T size={13} weight="black" color={c.muted2} onPress={async () => { try { await api.setChatFolder(folderFor.id, null); folders.refetch(); setMenuFor(null); } catch (e) { toast(friendlyError(e)); } }}>take it out of {folderOf(folderFor)}</T> : null}
           </>
         ) : null}
       </Sheet>
