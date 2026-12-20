@@ -9,7 +9,7 @@ import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
 import { useColors, rad } from "@/lib/theme";
 import { Icon, type IconName } from "./Icon";
-import { Button, Field, Loading, Row, Sheet, T, useToast } from "./ui";
+import { Button, Field, Loading, PillSwitch, Row, Sheet, T, useToast } from "./ui";
 
 export type PayFor = { kind: "dues" | "ticket"; ref: string } | null;
 const money = (cents: number) => `$${(cents / 100).toFixed(cents % 100 ? 2 : 0)}`;
@@ -23,8 +23,13 @@ export function PaySheet({ target, onClose, onDone }: { target: PayFor; onClose:
   const [sid, setSid] = useState("");
   const [editSid, setEditSid] = useState(false);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { if (!target) { setPick(null); setSid(""); setEditSid(false); } }, [target]);
-  const o = q.data;
+  // "me + a friend": when the host set a price for two, one payment can cover both
+  const [seats, setSeats] = useState<1 | 2>(1);
+  useEffect(() => { if (!target) { setPick(null); setSid(""); setEditSid(false); setSeats(1); } }, [target]);
+  const raw = q.data;
+  const canPair = target?.kind === "ticket" && !!raw?.pair_cents;
+  // everything below reads the amount from here, so the sheet, venmo and the buttons all show the price being paid
+  const o = raw ? { ...raw, amount_cents: canPair && seats === 2 ? raw.pair_cents! : raw.amount_cents } : raw;
   const acct = o?.acct_label ?? "student account";
   const after = () => { q.refetch(); qc.invalidateQueries({ queryKey: ["myDues"] }); qc.invalidateQueries({ queryKey: ["orgDues"] }); qc.invalidateQueries({ queryKey: ["myCharges"] }); onDone?.(); };
   const run = async (fn: () => Promise<unknown>, ok?: string) => { setBusy(true); try { await fn(); if (ok) toast(ok); after(); return true; } catch (e) { toast(friendlyError(e)); return false; } finally { setBusy(false); } };
@@ -62,6 +67,7 @@ export function PaySheet({ target, onClose, onDone }: { target: PayFor; onClose:
         <T size={14} color={c.muted2}>this org hasn't said how it takes payments yet. ask an officer.</T>
       ) : (
         <View style={{ gap: 10 }}>
+          {canPair ? <PillSwitch round options={[["1", `just me · ${money(raw!.amount_cents)}`], ["2", `me + a friend · ${money(raw!.pair_cents!)}`]] as const} value={String(seats) as "1" | "2"} onChange={(k) => setSeats(k === "2" ? 2 : 1)} height={40} size={13.5} /> : null}
           {o.methods.map((m) => {
             const on = pick === m, d = METHODS[m];
             return (
@@ -86,7 +92,7 @@ export function PaySheet({ target, onClose, onDone }: { target: PayFor; onClose:
                       setBusy(true);
                       try {
                         if (!(o.sid_end && !editSid)) await api.setStudentId(sid);
-                        await api.payStart(target!.kind, target!.ref, "account");
+                        await api.payStart(target!.kind, target!.ref, "account", seats);
                         toast(`done · it'll be on your ${acct} bill`); setEditSid(false); after();
                       } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
                     }} />
@@ -95,18 +101,18 @@ export function PaySheet({ target, onClose, onDone }: { target: PayFor; onClose:
                 {on && m === "venmo" ? (
                   <View style={{ gap: 8, paddingHorizontal: 12, paddingBottom: 12 }}>
                     <Button icon="external" label={`open venmo · ${money(o.amount_cents)}`} onPress={() => venmoUrl && Linking.openURL(venmoUrl)} />
-                    <Button kind="outline" label={busy ? "one sec…" : "i sent it"} disabled={busy} onPress={() => run(() => api.payStart(target!.kind, target!.ref, "venmo"), "thanks · the treasurer will confirm it")} />
+                    <Button kind="outline" label={busy ? "one sec…" : "i sent it"} disabled={busy} onPress={() => run(() => api.payStart(target!.kind, target!.ref, "venmo", seats), "thanks · the treasurer will confirm it")} />
                   </View>
                 ) : null}
                 {on && m === "link" ? (
                   <View style={{ gap: 8, paddingHorizontal: 12, paddingBottom: 12 }}>
                     <Button icon="external" label={`open the payment page · ${money(o.amount_cents)}`} onPress={() => o.link && Linking.openURL(o.link)} />
-                    <Button kind="outline" label={busy ? "one sec…" : "i paid there"} disabled={busy} onPress={() => run(() => api.payStart(target!.kind, target!.ref, "link"), "thanks · the treasurer will confirm it")} />
+                    <Button kind="outline" label={busy ? "one sec…" : "i paid there"} disabled={busy} onPress={() => run(() => api.payStart(target!.kind, target!.ref, "link", seats), "thanks · the treasurer will confirm it")} />
                   </View>
                 ) : null}
                 {on && m === "cash" ? (
                   <View style={{ paddingHorizontal: 12, paddingBottom: 12 }}>
-                    <Button label={busy ? "one sec…" : "i'll pay in person"} disabled={busy} onPress={() => run(() => api.payStart(target!.kind, target!.ref, "cash"), "noted · an officer will mark it when you pay")} />
+                    <Button label={busy ? "one sec…" : "i'll pay in person"} disabled={busy} onPress={() => run(() => api.payStart(target!.kind, target!.ref, "cash", seats), "noted · an officer will mark it when you pay")} />
                   </View>
                 ) : null}
               </View>

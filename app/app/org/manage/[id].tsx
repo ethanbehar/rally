@@ -229,7 +229,7 @@ export default function ManageOrg() {
                   <Avatar name={ch.full_name} path={ch.avatar_path} id={ch.user_id} size={34} />
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <T size={14.5} weight="bold" asis lines={1}>{ch.full_name}</T>
-                    <T size={12.5} color={c.muted2} asis lines={1}>${(ch.amount_cents / 100).toFixed(2)} · {ch.title} · {ch.method === "venmo" ? "venmo" : ch.method === "link" ? "paid online" : "cash"}</T>
+                    <T size={12.5} color={c.muted2} asis lines={1}>${(ch.amount_cents / 100).toFixed(2)}{ch.seats === 2 ? " for 2" : ""} · {ch.title} · {ch.method === "venmo" ? "venmo" : ch.method === "link" ? "paid online" : "cash"}</T>
                   </View>
                   <Row gap={6}>
                     <Button small kind="outline" label="no" onPress={() => run(() => api.paySettle(ch.id, false)).then(() => { charges.refetch(); dues.refetch(); })} />

@@ -21,5 +21,6 @@ test("a message that forwards as it is", () => {
   assert.deepEqual(costBits({ ...base, price: "$5", highlights: ["free pizza", "dj", "raffle"] }), ["$5", "free pizza", "dj"]);
   const msg = groupChatText({ title: "Pitch Night", when: "sat 10pm", where: "Union", going: 42 }, { ...base, price: "$5", highlights: ["free pizza"], spots_left: 6, bring: "a laptop" }, "https://rallyu.app/e/abc");
   assert.equal(msg, "Pitch Night\nsat 10pm · Union\n$5 · free pizza · 6 spots left · 42 going\nbring: a laptop\nhttps://rallyu.app/e/abc");
+  assert.deepEqual(costBits({ ...base, price: "$10", pair_price: "$16", highlights: ["dj"] }), ["$10", "2 for $16", "dj"]);
   assert.equal(groupChatText({ title: "Hike", when: "sun 9am" }, null, "https://rallyu.app/e/x"), "Hike\nsun 9am\nhttps://rallyu.app/e/x");
 });

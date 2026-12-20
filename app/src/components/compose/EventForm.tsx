@@ -185,6 +185,8 @@ export function EventForm({ frame, report, restore }: FormProps) {
   const [rain, setRain] = useState<string | null>(null);
   const [tix, setTix] = useState(false);
   const [tixPrice, setTixPrice] = useState(5);
+  // a price for two ("bring a friend"): off until the host turns it on; starts a bit under two tickets
+  const [pairPrice, setPairPrice] = useState<number | null>(null);
   const [tixLink, setTixLink] = useState("");
   const [tixWays, setTixWays] = useState<string[] | null>(null);   // which of the club's ways this event takes (null: all of them)
   const [money, setMoney] = useState(false);
@@ -248,7 +250,7 @@ export function EventForm({ frame, report, restore }: FormProps) {
         virtual_link: virt?.trim() || null, rain_location: rain?.trim() || null, ...((online ? null : pinSpot) ?? spotFor(where.place) ?? {}),
         cover_path, ...(video_path ? { video_path } : {}), org_id: host, highlights: hl,
         signup_required: su, signup_mode: suMode, capacity: su ? suCap : spots, signups_close_at: su && closeOn ? closeAt.toISOString() : null,
-        ticket_cents: tix && moneyReady ? tixPrice * 100 : 0, pay_methods: tix && moneyReady && tixWays ? tixWays : null, ticket_link: tixLink.trim() || null, guests_max: guests, signup_form: form.trim() || null,
+        ticket_cents: tix && moneyReady ? tixPrice * 100 : 0, ...(tix && moneyReady && pairPrice ? { pair_cents: pairPrice * 100 } : null), pay_methods: tix && moneyReady && tixWays ? tixWays : null, ticket_link: tixLink.trim() || null, guests_max: guests, signup_form: form.trim() || null,
         free_note: [perks.food || perks.drinks ? food.trim() || [perks.food ? "free food" : "", perks.drinks ? "free drinks" : ""].filter(Boolean).join(" & ") : "", perks.swag ? `free swag for the first ${swagN}` : ""].filter(Boolean).join(" · ") || null,
         perks: { ...perks, food_note: food.trim() || undefined, swag_first: perks.swag ? swagN : undefined, prizes: perks.raffle ? prizes.filter((p) => p.n.trim()) : undefined },
         ...(coverIsFlyer ? { flyer_code: flyCode } : {}), cohost_org_ids: co, comments_on: comments === "on", ...(rush && (hostOrg as any)?.kind === "greek" ? { rush: true } : {}), visibility: sees === "org" && !host ? "campus" : sees, publish_at: later ? later.toISOString() : null,
@@ -438,6 +440,22 @@ export function EventForm({ frame, report, restore }: FormProps) {
                 </>
               ) : <Pressable accessibilityRole="button" onPress={() => setMoneyOpen(true)} style={({ pressed }) => ({ height: 32, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) })}><Icon name="dollar" size={13} color={c.ink} /><T size={13} weight="semi">set up money</T></Pressable>}
             </View>
+            {/* bring a friend: one price that covers two, so going together is the cheaper choice */}
+            {tix && moneyReady ? (
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingLeft: 43, paddingRight: 12, paddingBottom: 8, marginTop: -4 }}>
+                <T size={12.5} weight="semi" color={c.muted2} style={{ flex: 1 }}>{pairPrice ? "price for two" : "cheaper with a friend?"}</T>
+                {pairPrice ? (
+                  <>
+                    <Pressable hitSlop={8} accessibilityLabel="Less for two" onPress={() => setPairPrice(Math.max(1, pairPrice - 1))} style={{ width: 28, height: 28, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...polished(c) }}><T size={14} weight="semi">−</T></Pressable>
+                    <T size={15} weight="semi" color={c.money} center style={{ minWidth: 36 }}>${pairPrice}</T>
+                    <Pressable hitSlop={8} accessibilityLabel="More for two" onPress={() => setPairPrice(Math.min(400, pairPrice + 1))} style={{ width: 28, height: 28, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...polished(c) }}><T size={14} weight="semi">+</T></Pressable>
+                    <Pressable hitSlop={8} accessibilityLabel="No price for two" onPress={() => setPairPrice(null)}><T size={12.5} weight="bold" color={c.muted2}>off</T></Pressable>
+                  </>
+                ) : (
+                  <Pressable accessibilityRole="button" onPress={() => setPairPrice(Math.max(1, Math.round(tixPrice * 1.6)))} style={({ pressed }) => ({ height: 28, paddingHorizontal: 10, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...polished(c), opacity: pressed ? 0.8 : 1 })}><T size={12.5} weight="bold">add a price for two</T></Pressable>
+                )}
+              </View>
+            ) : null}
             {/* this event can take fewer ways than the club usually does: cash at the door only, say */}
             {tix && moneyReady && ((hostOrg as any).pay_methods ?? []).length > 1 ? (
               <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6, paddingLeft: 43, paddingRight: 12, paddingBottom: 8, marginTop: -4 }}>

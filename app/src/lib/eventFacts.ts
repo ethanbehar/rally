@@ -3,7 +3,7 @@
 // before they'll commit. So the link itself should answer the questions, and give a reason to answer now.)
 // The same wording is used in the link preview (api/preview.js keeps its own copy: it can't import app code), on the
 // public event page and in "copy for the group chat".
-export type EventFacts = { price: string | null; free_note: string | null; highlights: string[]; bring: string | null; signup: boolean; closes_at: string | null; spots_left: number | null };
+export type EventFacts = { price: string | null; /** "$16": the price for two, when there is one */ pair_price?: string | null; free_note: string | null; highlights: string[]; bring: string | null; signup: boolean; closes_at: string | null; spots_left: number | null };
 
 /** "by tonight", "by tomorrow", "by fri": only when it's within the week */
 export function closesText(iso: string | null, now = Date.now()): string | null {
@@ -28,7 +28,7 @@ export function costBits(f: EventFacts | null | undefined): string[] {
   if (!f) return [];
   const perks = (f.highlights ?? []).filter(Boolean).slice(0, 2);
   // "free" next to "free pizza" reads fine; a paid event leads with its price
-  return [f.price, ...perks].filter((x): x is string => !!x);
+  return [f.price, f.pair_price ? `2 for ${f.pair_price}` : null, ...perks].filter((x): x is string => !!x);
 }
 
 /** A message that can be forwarded as it is: what, when and where, what it costs, the reason to answer, the link. */

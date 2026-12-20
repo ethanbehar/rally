@@ -30,12 +30,16 @@ module.exports = async (req, res) => {
       const e = ((await rpc("public_event_by", { k: id })) || [])[0];
       if (e) {
         title = e.title;
+        // a link shared by a person says so: people decide on who's asking as much as on what it is (the page itself
+        // already greets them with "<name> invited you"). ?s=<their share code> is on links copied from the app
+        const sc = String(req.query.s || "").slice(0, 40);
+        if (sc && sc !== "qr") { const w = await rpc("sharer", { code: sc }).catch(() => null); if (w && w.first) title = `${w.first} invited you · ${e.title}`; }
         // the preview answers what the group chat would ask (when, where, how much, what's free) and gives a reason to
         // answer now (few spots, sign-ups closing), so nobody has to open the link to decide. same wording as
         // src/lib/eventFacts.ts
         const f = (await rpc("public_event_facts", { k: id })) || {};
         const left = f.spots_left === 0 ? "full · waitlist open" : f.spots_left != null && f.spots_left <= 10 ? `${f.spots_left} spot${f.spots_left === 1 ? "" : "s"} left` : closesText(f.closes_at);
-        desc = [whenText(e.starts_at), e.location_name, f.price, ...(f.highlights || []).slice(0, 2), left, e.going_count > 2 ? `${e.going_count} going` : null,
+        desc = [whenText(e.starts_at), e.location_name, f.price, f.pair_price ? "2 for " + f.pair_price : null, ...(f.highlights || []).slice(0, 2), left, e.going_count > 2 ? `${e.going_count} going` : null,
           !f.price && !(f.highlights || []).length && !left && e.host_name ? "hosted by " + e.host_name : null].filter(Boolean).join(" · ");
         image = img(e.cover_path);
         // a real page for search engines: what, when, where and who, and the event marked up so it can show as one
