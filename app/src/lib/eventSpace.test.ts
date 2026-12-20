@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { itemsText, nowIndex, parseItems, parseSchedule, parseTime, scheduleText } from "./eventSpace.ts";
+import { formKey, itemsText, nowIndex, parseItems, parsePoll, parseSchedule, parseTime, pollText, scheduleText } from "./eventSpace.ts";
 
 test("times the way people type them", () => {
   assert.equal(parseTime("7pm"), "19:00");
@@ -32,4 +32,13 @@ test("links, checklists and contacts", () => {
   assert.deepEqual(parseItems("waiver | https://x.co/w\nbring your id", "checklist"), [{ label: "waiver", url: "https://x.co/w" }, { label: "bring your id" }]);
   assert.deepEqual(parseItems("Maya R · trip lead · 518-555-0101\nski patrol | 802 555 0199", "contacts"), [{ label: "Maya R", role: "trip lead", phone: "518-555-0101" }, { label: "ski patrol", phone: "802 555 0199" }]);
   assert.equal(itemsText([{ label: "Maya R", role: "trip lead", phone: "518-555-0101" }]), "Maya R · trip lead · 518-555-0101");
+});
+
+test("yearly forms and polls", () => {
+  assert.deepEqual(parseItems("emergency contact form | https://x.co/e | yearly\ntrip waiver | https://x.co/w", "checklist"), [{ label: "emergency contact form", url: "https://x.co/e", keep: true }, { label: "trip waiver", url: "https://x.co/w" }]);
+  assert.equal(formKey("  Emergency  Contact Form "), "emergency contact form");
+  assert.equal(itemsText([{ label: "season waiver", keep: true }]), "season waiver · yearly");
+  const p = parsePoll("best act so far?\n- DJ Sam\nthe headliner\n\nopen mic");
+  assert.deepEqual(p, { question: "best act so far?", options: ["DJ Sam", "the headliner", "open mic"] });
+  assert.equal(pollText(p.question, p.options), "best act so far?\nDJ Sam\nthe headliner\nopen mic");
 });

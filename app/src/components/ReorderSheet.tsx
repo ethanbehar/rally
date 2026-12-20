@@ -2,6 +2,7 @@ import { pol } from "@/lib/frost";
 // "Reorder channels" for officers: the org's channels and categories as one list. Drag a channel by its handle to
 // move it, including up or down past a category's name to put it in that category; categories move with the arrows
 // beside them (taking their channels along). Nothing changes for anyone until you tap done.
+import { chanName } from "@/lib/format";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Animated, PanResponder, Pressable, View } from "react-native";
@@ -28,7 +29,7 @@ export function ReorderSheet({ orgId, open, onClose }: { orgId: string | null; o
     if (!open || !orgId) { setItems(null); return; }
     api.channelLayout(orgId).then(({ cats, chans }) => {
       const all = [...cats]; for (const ch of chans) if (ch.category && !all.includes(ch.category)) all.push(ch.category);
-      const row = (ch: (typeof chans)[number]): Item => ({ kind: "chan", id: ch.id, name: ch.name ?? "general", forum: ch.forum, locked: ch.officers_only });
+      const row = (ch: (typeof chans)[number]): Item => ({ kind: "chan", id: ch.id, name: chanName(ch.name), forum: ch.forum, locked: ch.officers_only });
       const out: Item[] = [{ kind: "cat", name: null }, ...chans.filter((x) => !x.category).map(row)];
       for (const k of all) out.push({ kind: "cat", name: k }, ...chans.filter((x) => x.category === k).map(row));
       setItems(out);

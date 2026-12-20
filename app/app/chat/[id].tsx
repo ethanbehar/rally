@@ -1,4 +1,5 @@
 import { Tag } from "@/components/Tag";
+import { chanName } from "@/lib/format";
 import { pol, polished } from "@/lib/frost";
 import { PlanSheet, usePlans } from "@/components/Plans";
 import { DuckSays } from "@/components/DuckSays";
@@ -19,7 +20,7 @@ import { ChatView, SharedEvents, SharedPhotos } from "@/components/ChatView";
 import { MapView, Marker } from "@/components/Map";
 import { Icon } from "@/components/Icon";
 import { Avatar, Button, Field, GroupAvatar, Loading, Row, Sheet, T, useToast } from "@/components/ui";
-import { useFriendLocations, useFriends, useMe, useThread, useThreads } from "@/hooks/data";
+import { useFriendLocations, useFriends, useMe, useOrgLive, useThread, useThreads } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
 import { useColors, rad, fx } from "@/lib/theme";
@@ -55,6 +56,10 @@ export default function Chat() {
   const chanOrgId = (th.data)?.org_id as string | null | undefined;
   const chanOrgQ = useQuery({ queryKey: ["org", chanOrgId], queryFn: () => api.org(chanOrgId!), enabled: !!chanOrgId });
   const chanOrg = chanOrgQ.data?.org as { name: string } | undefined;
+  // the org has something on right now (or within the hour): its chats say so at the top, so the main chat is the
+  // live chat for the event and nobody needs a separate one
+  const orgLive = useOrgLive();
+  const liveHere = chanOrgId ? orgLive.data?.[chanOrgId] ?? null : null;
   // titles beside names in an org's channels (president, treasurer…), and new board posts since you last looked
   const roles = new Map<string, string>(((chanOrgQ.data?.members ?? []) as any[]).filter((m) => m.user && (m.title || m.role !== "member")).map((m) => [m.user.id, (m.title || (m.role === "owner" ? "owner" : "officer")).toLowerCase()]));
   const boardNewIn = useBoardNew();
@@ -137,7 +142,7 @@ export default function Chat() {
           <View style={{ flex: 1, minWidth: 0 }}>
             <Row gap={4}>
               {(t).forum ? <Icon name="chat" size={17} color={c.muted} /> : t.kind === "org_channel" ? <T size={21} color={c.muted} style={{ marginTop: -2 }}>#</T> : null}
-              <T size={t.kind === "org_channel" ? 17 : 16} weight="black" asis lines={1} style={{ flexShrink: 1 }}>{t.kind === "org_channel" ? (t.name ?? "general") : title}</T>
+              <T size={t.kind === "org_channel" ? 17 : 16} weight="black" asis lines={1} style={{ flexShrink: 1 }}>{t.kind === "org_channel" ? chanName(t.name) : title}</T>
               {(t).officers_only ? <Icon name="lock" size={12} color={c.muted} /> : null}
               <View style={canSwitch ? { transform: [{ rotate: sw ? "-90deg" : "90deg" }] } : undefined}><Icon name="chevron" size={11} color={c.muted} stroke={2.6} /></View>
             </Row>
@@ -152,6 +157,16 @@ export default function Chat() {
         <Pressable accessibilityLabel="Events in this chat" onPress={() => setEvents(true)} hitSlop={4} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="cal" size={20} color={c.ink} /></Pressable>
         <Pressable accessibilityLabel="Chat details" onPress={() => (isChannel ? setChan(true) : setMenu(true))} hitSlop={4} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="more" size={20} color={c.ink} /></Pressable>
       </Row>
+      {liveHere && !peek ? (
+        <Pressable accessibilityRole="link" accessibilityLabel={`${liveHere.now ? "Happening now" : "Starting soon"}: ${liveHere.event.title}`} onPress={() => router.push(`/event/${liveHere.event.id}` as never)}
+          style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 40, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: c.div, backgroundColor: pressed ? c.press : c.bg })}>
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: liveHere.now ? c.rose : c.muted }} />
+          <T size={13} weight="black" color={liveHere.now ? c.roseInk : c.muted2}>{liveHere.now ? "happening now" : "starting soon"}</T>
+          <T size={14} weight="bold" asis lines={1} style={{ flex: 1 }}>{liveHere.event.title}</T>
+          {liveHere.going ? <T size={12.5} color={c.muted2}>{liveHere.going} going</T> : null}
+          <Icon name="chevron" size={11} color={c.muted2} />
+        </Pressable>
+      ) : null}
       {(t as any).forum ? <ForumView threadId={t.id} openPost={forumPost} startNew={forumNew === "1"} myId={me.data.id} canModerate={roles.has(me.data.id)} /> : <ChatView canGame={!peek && !t.org_id && !homeId && !(t as any).class_year} planChat={(plansQ.data ?? []).some((p) => p.thread_id === t.id)} canAsk={!peek && (group || (t.kind === "org_channel" && roles.has(me.data.id)) || (t.kind === "group" && !(t as any).class_year && !homeId))} since={peek ? null : since} replyStart={replyStart ?? null} canRemove={iModerate} boardOf={t.org_id} roles={roles} pinsTick={pinsTick} threadId={t.id} people={people} ras={raSet} tags={guideTags} locked={locked}
         intro={
           // Discord-style: an empty chat says who it's with and that this is the start, instead of a blank page
@@ -211,7 +226,7 @@ export default function Chat() {
                 return (
                   <Pressable key={x.id} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { setSw(false); if (!on) router.replace(`/chat/${x.id}` as never); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 46, paddingHorizontal: 12, borderRadius: rad.md, ...pol(c, on ? c.soft : pressed ? c.press : "transparent")})}>
                     {(x).officers_only ? <Icon name="lock" size={15} color={c.muted} /> : (x).forum ? <Icon name="chat" size={15} color={c.muted} /> : <T size={18} color={c.muted} style={{ width: 16, textAlign: "center", marginTop: -1 }}>#</T>}
-                    <T size={15.5} weight={x.unread && !on ? "black" : "semi"} asis lines={1} style={{ flex: 1 }}>{x.name ?? "general"}</T>
+                    <T size={15.5} weight={x.unread && !on ? "black" : "semi"} asis lines={1} style={{ flex: 1 }}>{chanName(x.name)}</T>
                     {x.unread && !on ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.alert }} /> : null}
                   </Pressable>
                 );

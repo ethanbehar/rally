@@ -1,4 +1,5 @@
 import { interestIcon } from "@/lib/interestIcons";
+import { chanName } from "@/lib/format";
 import { patchCache } from "@/lib/queryClient";
 import { found } from "@/lib/fold";
 import { polished, pol, polishedInk, picked as pk, fadeEdge } from "@/lib/frost";
@@ -47,6 +48,9 @@ import { Flip } from "@/components/Motion";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { fonts, useColors, rad, fx } from "@/lib/theme";
+
+// a channel nobody has written in for a month (never the main chat): marked "quiet" so dead ones are easy to spot and tidy
+const quietChan = (t: api.ThreadRow) => !!t.org_id && !!t.name && t.name !== "general" && !t.unread && Date.now() - new Date(t.last_message_at).getTime() > 30 * 864e5;
 
 export default function Social() {
   const c = useColors();
@@ -324,7 +328,7 @@ export default function Social() {
   const chatRow = (t: api.ThreadRow) => {
     const org = t.org_id ? (orgs.data ?? []).map((m: any) => m.org).find((o: any) => o.id === t.org_id) : null;
     const who = avatarOf(t);
-    return { key: "c" + t.id, title: org ? `# ${t.name ?? "general"}` : titleOf(t), sub: org ? org.name : t.last ? preview(t) : null,
+    return { key: "c" + t.id, title: org ? `# ${chanName(t.name)}` : titleOf(t), sub: org ? org.name : t.last ? preview(t) : null,
       avatar: org ? { name: org.name, path: org.logo_path, square: true, bg: org.color } : t.kind === "dm" && who ? { name: who.full_name, path: who.avatar_path } : { name: titleOf(t), square: true },
       onPress: () => openChat(t.id) };
   };
@@ -380,7 +384,7 @@ export default function Social() {
         const t = d === "board" ? null : all.find((x) => x.id === d);
         const org = space && !isSpaceKey(space) ? spaceOrg : null;
         const isDm = !!t && !t.org_id && !t.home_id && t.kind === "dm";
-        const name = d === "board" ? "board" : d === clsId ? "class-chat" : t ? (t.org_id || t.home_id ? (t.name ?? "general") : titleOf(t)) : (inc.data?.channels ?? []).find((x) => x.id === d)?.name ?? "chat";
+        const name = d === "board" ? "board" : d === clsId ? "class-chat" : t ? (t.org_id || t.home_id ? chanName(t.name) : titleOf(t)) : (inc.data?.channels ?? []).find((x) => x.id === d)?.name ?? "chat";
         return (
           <View style={{ flex: 1, backgroundColor: c.bg }}>
             <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 12, paddingBottom: 10, flexDirection: "row", alignItems: "center", gap: 10, borderBottomWidth: 1, borderBottomColor: c.div }}>
@@ -711,7 +715,8 @@ export default function Social() {
             return (
               <Pressable onPress={() => openChat(t.id)} onLongPress={() => { swallowRelease(); setChanFor({ id: t.id, name: t.name, org_id: t.org_id, officers_only: t.officers_only, unread: t.unread, category: t.category ?? null, forum: t.forum }); }} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, marginHorizontal: 2, paddingHorizontal: 8, borderRadius: rad.sm, backgroundColor: on ? c.card : pressed && !swiping ? c.press : "transparent" })}>
                 {t.forum ? <View style={{ width: 20, alignItems: "center" }}><Icon name="chat" size={16} color={on || t.unread ? c.muted2 : c.muted} /></View> : <T size={21} weight="regular" color={on || t.unread ? c.muted2 : c.muted} style={{ width: 20, textAlign: "center", marginTop: -2, fontFamily: undefined, opacity: 0.85 }}>#</T>}
-                <T size={16} weight={on || t.unread ? "bold" : "semi"} color={on || t.unread ? c.ink : c.muted2} asis lines={1} style={{ flex: 1 }}>{t.name ?? "general"}</T>
+                <T size={16} weight={on || t.unread ? "bold" : "semi"} color={on || t.unread ? c.ink : c.muted2} asis lines={1} style={{ flex: 1 }}>{chanName(t.name)}</T>
+                {quietChan(t) ? <T size={11.5} color={c.muted}>quiet</T> : null}
                 {(t).officers_only ? <Icon name="lock" size={12} color={c.muted} /> : null}
                 {askIn.has(t.id) ? askMark : null}
               </Pressable>

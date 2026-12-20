@@ -103,6 +103,9 @@ function ComingUpCard() {
   );
 }
 
+// set when you finish voting on photo of the week in this visit (see potwFinished)
+let votedThisVisit = false;
+
 export default function Home() {
   const c = useColors();
   const canMod = useCanModerate();   // a mod removes (marked) instead of reporting to themselves
@@ -265,9 +268,12 @@ export default function Home() {
     const answered = photoDay ? !!st?.entered : !!d.mine;
     const mineNote: DropFriend | null = d.mine && me_ ? { user_id: me_.id, body: d.mine, user: { id: me_.id, full_name: me_.full_name, avatar_path: me_.avatar_path ?? null } } : null;
     const pairs = (pair.data ?? []) as { id: string; image_path: string }[];
-    const votePicker = pairs.length === 2 ? <PotwPair pair={pairs} onDone={() => { pair.refetch(); drop.refetch(); }} height={voteDay ? 150 : 120} />
+    const votePicker = pairs.length === 2 ? <PotwPair pair={pairs} onDone={() => { votedThisVisit = true; pair.refetch(); drop.refetch(); }} height={voteDay ? 150 : 120} />
       : (st?.my_votes ?? 0) > 0 ? <Appear><PotwDone votes={st?.my_votes ?? 0} /></Appear> : <T size={13} weight="bold" color={c.muted2}>not enough photos to vote on yet</T>;
     // friday and sunday: the day's question, plus a line about photo of the week
+    // voted on everything in an earlier visit: the card has done its job and leaves the feed. the "done" tick only
+    // stays for the visit you voted in, so it never vanishes under your thumb
+    const potwFinished = pair.isFetched && pairs.length !== 2 && (st?.my_votes ?? 0) > 0 && !votedThisVisit;
     const potwLine = !photoDay && !voteDay && d.theme && st ? (
       st.open && !st.entered ? (
         <Pressable onPress={() => setPhotoOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, opacity: pressed ? 0.8 : 1 })}>
@@ -309,7 +315,7 @@ export default function Home() {
             </View>
             <T size={13.5} weight="black" color={c.roseInk}>{drawOpen.mine ? "see them" : "draw"}</T>
           </Pressable>
-        ) : potwLine ? <View style={{ padding: 14, paddingVertical: 18, borderRadius: rad.lg, ...cardFill(c), backgroundColor: c.wheatSoft }}>{potwLine}</View> : null;
+        ) : potwLine && !potwFinished ? <View style={{ padding: 14, paddingVertical: 18, borderRadius: rad.lg, ...cardFill(c), backgroundColor: c.wheatSoft }}>{potwLine}</View> : null;
     return { week, card: (
       // a plain card like the rest of the feed, the duck small in the corner
       <View>

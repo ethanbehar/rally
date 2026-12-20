@@ -78,3 +78,6 @@ export function swapSoon(now = new Date()): boolean {
 /** A count that fits a small button: 999, 1.2k, 12k, 1.2m. */
 export const shortCount = (n: number) =>
   n < 1000 ? String(n) : n < 10_000 ? `${(Math.floor(n / 100) / 10).toString()}k` : n < 1_000_000 ? `${Math.floor(n / 1000)}k` : `${Math.floor(n / 100_000) / 10}m`;
+
+/** how a channel's name reads. every org starts with one chat (stored as "general"); it shows as "main chat" so it's clearly the place to talk, not one channel among many */
+export const chanName = (n?: string | null) => (!n || n === "general" ? "main chat" : n);

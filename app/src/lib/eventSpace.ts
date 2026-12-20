@@ -4,7 +4,7 @@
 //   links / checklist:  "survey | https://…"    (the link is optional on a checklist)
 //   contacts:  "Maya R · trip lead · 518-555-0101"
 export type Row = { at: string; what: string; where?: string };
-export type Item = { label: string; url?: string; role?: string; phone?: string };
+export type Item = { label: string; url?: string; role?: string; phone?: string; keep?: boolean };
 
 /** "7", "7pm", "7:30 pm", "19:15", "noon" → "HH:MM", or null when it isn't a time */
 export function parseTime(s: string): string | null {
@@ -38,6 +38,9 @@ export function parseSchedule(text: string): Row[] {
 export const scheduleText = (rows: Row[] = []) => rows.map((r) => [showTime(r.at), r.what, r.where].filter(Boolean).join(" · ")).join("\n");
 
 const URL = /^(https?:\/\/|www\.)\S+$/i;
+const YEARLY = /^(yearly|once a year|every year|annual)$/i;
+/** how a yearly form is remembered across an org's events: its name, tidied */
+export const formKey = (label: string) => label.trim().toLowerCase().replace(/\s+/g, " ").slice(0, 80);
 const link = (u: string) => (/^https?:\/\//i.test(u) ? u : "https://" + u);
 export function parseItems(text: string, kind: "links" | "checklist" | "contacts"): Item[] {
   const out: Item[] = [];
@@ -51,14 +54,24 @@ export function parseItems(text: string, kind: "links" | "checklist" | "contacts
       out.push({ label: rest[0].slice(0, 60), ...(rest[1] ? { role: rest[1].slice(0, 40) } : null), ...(phone ? { phone } : null) });
     } else {
       const url = raw.find((x) => URL.test(x));
+      // "… | yearly" (or "once a year") on a checklist: a form you only do once a year for this org
+      const yearly = kind === "checklist" ? raw.find((x) => YEARLY.test(x)) : undefined;
+      if (yearly) raw.splice(raw.indexOf(yearly), 1);
       const label = raw.filter((x) => x !== url)[0] ?? (url ? url.replace(/^(https?:\/\/)?(www\.)?/i, "").split("/")[0] : "");
       if (!label || (kind === "links" && !url)) continue;
-      out.push({ label: label.slice(0, 80), ...(url ? { url: link(url) } : null) });
+      out.push({ label: label.slice(0, 80), ...(url ? { url: link(url) } : null), ...(yearly ? { keep: true } : null) });
     }
   }
   return out.slice(0, 40);
 }
-export const itemsText = (items: Item[] = []) => items.map((i) => [i.label, i.role, i.phone, i.url].filter(Boolean).join(" · ")).join("\n");
+export const itemsText = (items: Item[] = []) => items.map((i) => [i.label, i.role, i.phone, i.url, i.keep ? "yearly" : null].filter(Boolean).join(" · ")).join("\n");
+
+/** a poll typed as lines: the question first, then one choice per line (2 to 6) */
+export function parsePoll(text: string): { question: string; options: string[] } {
+  const lines = text.split("\n").map((x) => x.trim()).filter(Boolean);
+  return { question: (lines[0] ?? "").slice(0, 140), options: lines.slice(1, 7).map((x) => x.replace(/^[-•*]\s*/, "").slice(0, 60)) };
+}
+export const pollText = (q?: string, options: string[] = []) => [q, ...options].filter(Boolean).join("\n");
 
 /** Which row of a schedule is on right now: the last one that has started, on the event's own day. -1 = none yet. */
 export function nowIndex(rows: Row[], eventStart: Date, now = new Date()): number {
