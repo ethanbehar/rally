@@ -851,3 +851,32 @@ a brand person. Everything below was type-checked, tested (8/8) and crawled (all
   (`select public.remove_demo_data()` clears them; destructive, so it's his call); Expo upgrade to clear 45
   build-tool advisories; a content security policy; revoking signed-out access to lookup helpers such as
   `is_verified`/`are_friends`; splitting `api.ts` and `compose.tsx`; the 596 `as any`; off-token corner sizes.
+
+## Dec 20, 2026 (afternoon): matte theme, banner, sharing answers, file split
+
+- **Matte everywhere.** `src/lib/frost.ts` tokens (`polished`, `polishedInk`, `polishedTone`, `softGloss`) are now flat
+  fills with one small shadow; `matte` is the no-edge version. Post menu tabs = soft track + card thumb. Post button is
+  a flat `c.roseFill` (new token, readable with cream words). `c.muted` darkened a hair for contrast. DESIGN.md §11.
+- **`TopBanner`** (src/components/TopBanner.tsx): things that arrive on their own drop from the top like a phone
+  notification. `InvitePrompt` uses it (was a half-screen sheet). Tap = open, pull down = detail + both answers, flick
+  up or wait 7s = gone.
+- **`LiftMenu`:** one list with a thicker rule before the heavy actions; the whole layer closes it (the scroller used
+  to swallow outside taps on the web, so you got stuck).
+- **Buttons are 44 tall** (`Button`, and 36 hand-built ones brought down from 46–52).
+- **Feed:** tapping a person's post opens the comments sheet; `/post/[id]` is for links and notifications. Task and
+  person-post titles are body type; text-only person posts are flat. DESIGN.md §12–13.
+- **Sharing answers the group chat** (from Eventbrite's 2026 Social Study: most people find events through friends, and
+  about half need the details first). Migration 301 `public_event_facts(k)` returns price, what's free, what to bring,
+  spots left and sign-up deadline for public events only. Used by `api/preview.js` (the link preview's description),
+  the public page `/e/[id]`, and "for the group chat" on the event page (copies one forwardable message).
+  Wording lives in `src/lib/eventFacts.ts` (tested); `api/preview.js` keeps its own copy.
+- **Security:** migration 300 limits ten lookup helpers about people to signed-in callers. `vercel.json` has a content
+  security policy (script sources: self, Stripe, cdnjs for Leaflet, Apple MapKit). If you add a script from a new
+  host, add it there or it won't load. `/tmp/cspcrawl.js`-style check: inject the header and crawl every route.
+- **Files split.** `src/lib/api.ts` is now a barrel over `src/lib/api/{core,people,admin,feed,events,orgs,chat,money,
+  campus}.ts`. `app/compose.tsx` keeps the sheet; forms are in `src/components/compose/{TaskForm,EventForm,PostForm,
+  PinForm,shared}.tsx`. No behaviour change.
+- **Dependencies:** postcss and tar pinned to patched versions (`overrides`). Branch `expo-upgrade` has Expo 53 → 58:
+  web builds and passes the smoke check, advisories 43 → 8, but 32 type errors remain (tab pager, lists, splash, video,
+  Stripe identity) and no phone build has been tried. Not merged.
+- **Not done:** the ~490 `as any` and the off-token corner sizes. Sample data left in place as asked.

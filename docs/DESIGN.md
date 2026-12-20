@@ -149,3 +149,12 @@ smaller. Don't repeat a number the card already shows big (the claim button says
   down. Order: when, where, how long / price.
 - Feed cards keep one short inline line (two or three items at most); stacking there makes every card taller.
 - Side by side only for things that are one thought: a title with its price, a start and end time.
+
+## 13. Voices in the feed (Dec 20)
+- A flyer is loud, a person is quiet. Events and org announcements keep the big display type. Anything a person says
+  (a task, their own post) uses body type at 17 bold, so it reads like them talking, not a headline.
+- A person's words with no picture sit flat on the page (`FLAT` in FeedCards: no box or shadow, a hairline under).
+  Cards are kept for things with a shape of their own: an event, a task with its map, photos, the daily drop.
+- Cards stay inset (not edge to edge). Going full width was considered and left: the inset is part of what makes rally
+  look like rally, and the flat text posts already give the feed the quick, plain scroll.
+- The daily drop card shows who answered as faces and a count, and the time left as a clock and a number. No sentences.

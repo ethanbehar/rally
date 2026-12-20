@@ -637,7 +637,8 @@ export function TaskCard({ task, onMenu, bigOK = true }: { task: Task; onMenu?: 
       </Row>
       {/* the title and what it pays share one line's height, so a one-line title leaves no gap under it */}
       <Row gap={10} style={{ alignItems: "flex-start" }}>
-        <T size={big ? 21 : 19} weight="display" asis style={{ flex: 1, lineHeight: big ? 26 : 23 }}>{task.title}</T>
+        {/* a task is a person asking, so it reads like something they said, not a headline (Dec 20). flyers keep the big type */}
+        <T size={big ? 18 : 17} weight="bold" asis style={{ flex: 1, lineHeight: big ? 24 : 22 }}>{task.title}</T>
         {task.pay_cents === 0 && (task as any).reward_text ? (
           // paid in something other than money: the same spot and the same reading order as a price, as a small tag
           <View style={{ maxWidth: "44%", height: 26, paddingHorizontal: 9, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: c.butter }}>
@@ -771,9 +772,11 @@ export function PostCard({ post, onMenu, here, talk, onShare }: { post: any; onM
       </View>
     </Card>
   );
+  // words only, from a person, in the feed (not on its own page): flat on the page instead of a card
+  const flat = !here && !img && !photos.length && !post.org && !isNewOrg && post.kind !== "recap";
   return (
     <CardHold.Provider value={onMenu}>
-    <Card style={img || photos.length > 1 ? [ART, { borderWidth: 0 }] : ART} onLongPress={onMenu} onPress={here && !(post.kind === "recap" && post.event_id) && !isNewOrg ? undefined : () => (trackItem(`post:${post.id}`, "open", "feed"), isNewOrg && post.org ? router.push(`/org/${post.org.id}`) : post.kind === "recap" && post.event_id ? router.push(`/recap/${post.event_id}`) : post.interest ? router.push(`/interest/${encodeURIComponent(post.interest)}` as never) : void (openComments({ type: "post", id: post.id, title: post.title ?? name, by: name, byPath: post.org?.logo_path ?? post.author?.avatar_path, body: post.body }) || router.push(`/post/${post.id}` as never)))}>
+    <Card style={img || photos.length > 1 ? [ART, { borderWidth: 0 }] : flat ? [ART, FLAT, { borderBottomColor: c.div }] : ART} onLongPress={onMenu} onPress={here && !(post.kind === "recap" && post.event_id) && !isNewOrg ? undefined : () => (trackItem(`post:${post.id}`, "open", "feed"), isNewOrg && post.org ? router.push(`/org/${post.org.id}`) : post.kind === "recap" && post.event_id ? router.push(`/recap/${post.event_id}`) : post.interest ? router.push(`/interest/${encodeURIComponent(post.interest)}` as never) : void (openComments({ type: "post", id: post.id, title: post.title ?? name, by: name, byPath: post.org?.logo_path ?? post.author?.avatar_path, body: post.body }) || router.push(`/post/${post.id}` as never)))}>
       {/* trending: a small tag on the photo's corner (or above the words when there's no photo); the counts are
           already on the buttons, so it just says so */}
       {hot && !img && photos.length <= 1 ? <TrendTag line="trending" /> : null}
@@ -808,7 +811,8 @@ export function PostCard({ post, onMenu, here, talk, onShare }: { post: any; onM
             <T size={12} weight="bold" color={isNews || isNewOrg ? c.roseInk : c.muted2}>{kindLine}</T>
           </View>
         ) : undefined} />
-      {post.title ? <T size={21} weight="display" asis>{post.title}</T> : null}
+      {/* an org's post is an announcement (big type); a person's is them talking (their voice, smaller) */}
+      {post.title ? (post.org ? <T size={20} weight="display" asis>{post.title}</T> : <T size={17} weight="bold" asis style={{ lineHeight: 22 }}>{post.title}</T>) : null}
       {post.sub ? <T size={12.5} weight="bold" color={c.muted2} asis>{post.sub}</T> : null}
       {post.kind === "recap" ? <T size={12.5} weight="black" color={c.roseInk}>recap{photos.length ? ` · ${photos.length} ${photos.length === 1 ? "photo" : "photos"}` : ""}</T> : null}
       {post.body ? (isNewOrg ? <T size={14.5} lines={4} asis><Name>{name}</Name> {post.body}</T> : <Caption name={name} text={post.body} lines={3} onComments={() => openComments({ type: "post", id: post.id, title: post.title ?? name, by: name, byPath: post.org?.logo_path ?? post.author?.avatar_path, body: post.body })} />) : null}
@@ -860,6 +864,10 @@ export function UpdateCard({ update, onMenu }: { update: any; onMenu?: () => voi
 
 /** "still going?" check-in for something you saved that starts soon. */
 const ART = { borderRadius: rad.md, paddingVertical: 13, paddingHorizontal: 14 } as const;
+/** A person's words with no picture sit straight on the page, like a line in a conversation: no box, no shadow, a
+ *  hairline under it. Cards are for things with a shape of their own (an event's flyer, a task with its map, photos).
+ *  It keeps the feed quick to scroll and lets the flyers stand out. (Dec 20, docs/DESIGN.md §13) */
+const FLAT = { backgroundColor: "transparent", borderWidth: 0, borderBottomWidth: 1, borderRadius: 0, paddingHorizontal: 4, shadowOpacity: 0, boxShadow: "none" } as object;
 
 export function CheckInCard({ e, onAnswer, onMenu }: { e: EventRow; onAnswer: (going: boolean) => void; onMenu?: () => void }) {
   const c = useColors();
