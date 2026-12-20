@@ -17,7 +17,7 @@ export function PinSelector({ value, onChange }: { value: Key; onChange: (k: Key
   const idx = Math.max(0, PIN_STOPS.findIndex((s) => s.key === value));
   const [hover, setHover] = useState(idx);
   const x = useRef(new Animated.Value(0)).current;
-  const track = useRef<View>(null);
+  const track = useRef<import("react").ComponentRef<typeof View>>(null);
   const left = useRef(0);
   const seg = (w - 8) / n;
   const xFor = (i: number) => 4 + seg * i + (seg - KNOB) / 2;

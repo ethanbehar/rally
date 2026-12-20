@@ -15,7 +15,7 @@ export type SwipePhoto = { key: string; path: string; by?: string | null; byPath
 export function PhotoSwiper({ photos, at, onAt, onClose, actions }: { photos: SwipePhoto[]; at: number | null; onAt: (i: number) => void; onClose: () => void;
   /** buttons along the bottom for the photo showing */ actions?: (p: SwipePhoto, i: number) => ReactNode }) {
   const { width, height } = useWindowDimensions();
-  const list = useRef<FlatList<SwipePhoto>>(null);
+  const list = useRef<import("react").ComponentRef<typeof FlatList<SwipePhoto>>>(null);
   const [shown, setShown] = useState(at ?? 0);
   const open = at !== null && !!photos.length;
   useEffect(() => { if (at !== null) setShown(at); }, [at]);

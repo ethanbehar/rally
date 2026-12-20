@@ -207,8 +207,8 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
   const [who, setWho] = useState(false);
   const [at, setAt] = useState(0);
   const [w, setW] = useState(0);
-  const strip = useRef<ScrollView>(null);
-  const tabsRef = useRef<ScrollView>(null);
+  const strip = useRef<import("react").ComponentRef<typeof ScrollView>>(null);
+  const tabsRef = useRef<import("react").ComponentRef<typeof ScrollView>>(null);
   const tabX = useRef<number[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const hostName = e.org?.name ?? e.host?.full_name ?? "rally";

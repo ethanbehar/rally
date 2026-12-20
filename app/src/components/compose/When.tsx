@@ -275,7 +275,7 @@ function Wheel({ items, index, onChange, loop = true, label }: { items: string[]
   const n = items.length;
   const REP = loop ? 7 : 1, MID = loop ? 3 : 0;     // copies of the list; we live in the middle one
   const list = useMemo(() => Array.from({ length: n * REP }, (_, k) => items[k % n]), [items, n, REP]);
-  const ref = useRef<ScrollView>(null);
+  const ref = useRef<import("react").ComponentRef<typeof ScrollView>>(null);
   const [y, setY] = useState((MID * n + index) * ROW);
   const yRef = useRef(y);
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null);

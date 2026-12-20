@@ -319,7 +319,7 @@ export default function Social() {
 
   // the search panel: friends, recent chats and your orgs while it's empty; chats, people and orgs as you type
   const [finding, setFinding] = useState(false);
-  const barRef = useRef<View>(null);
+  const barRef = useRef<import("react").ComponentRef<typeof View>>(null);
   const [from, setFrom] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const chatRow = (t: api.ThreadRow) => {
     const org = t.org_id ? (orgs.data ?? []).map((m: any) => m.org).find((o: any) => o.id === t.org_id) : null;
@@ -578,7 +578,7 @@ export default function Social() {
           onScroll={(e) => { drop.onScroll(e); onNavScroll(e, true); const y = e.nativeEvent.contentOffset.y; scrolledRef.current = y > 40; const n = e.nativeEvent; const u = y > 2 && (n.contentSize?.height ?? 1e9) > (n.layoutMeasurement?.height ?? 0) + 6; if (u !== under) setUnder(u);  }}
           scrollEventThrottle={16}
           contentContainerStyle={{ padding: 4, paddingLeft: space ? 8 : 4, paddingRight: space ? 12 : 4, paddingBottom: 96, ...BOUNCE }}
-          ListFooterComponent={space && !isSpaceKey(space) ? <OrgPane orgId={space} part="foot" /> : null}
+          ListFooterComponent={space && !isSpaceKey(space) ? <OrgPane orgId={space} part="foot" /> : undefined}
           ListHeaderComponent={<View>
             {isSpaceKey(space) ? <SpacePane space={space} selected={lastOpen} onOpen={openChat} onGuide={() => setGuideOpen(true)} onHoldHeader={() => setSpaceHold(space)} onHoldChannel={(ch) => setChanFor({ id: ch.id, name: ch.name, org_id: null, unread: ch.unread })} />
               : space ? <OrgPane orgId={space} q={q} onQ={setQ} boardOn={lastOpen === "board"} onBoard={() => openBoard(space)} onChannelsHold={() => { swallowRelease(); setCatTop(true); }} onChannelsFold={setChShut} /> : null}

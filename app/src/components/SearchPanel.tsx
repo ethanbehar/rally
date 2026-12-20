@@ -44,7 +44,7 @@ export function SearchPanel({ open, onClose, placeholder, store, suggest, result
   const insets = useSafeAreaInsets();
   const [q, setQ] = useState(initial);
   const [recent, setRecent] = useState<string[]>([]);
-  const input = useRef<TextInput>(null);
+  const input = useRef<import("react").ComponentRef<typeof TextInput>>(null);
   const up = useRef(new Animated.Value(0)).current;
   const [shown, setShown] = useState(open);
   useEffect(() => { AsyncStorage.getItem(store).then((v) => { if (v) setRecent(JSON.parse(v)); }).catch(() => {}); }, [store]);

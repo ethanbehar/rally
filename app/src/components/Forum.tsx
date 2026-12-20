@@ -52,7 +52,7 @@ export function ForumView({ threadId, openPost, startNew, myId, canModerate }: {
             <Pressable accessibilityRole="button" onPress={() => setStarting(true)} hitSlop={8} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 4, opacity: pressed ? 0.8 : 1 })}><Icon name="plus" size={13} color={c.ink} stroke={2.6} /><T size={14} weight="bold">new</T></Pressable>
           </Row>
         }
-        ListEmptyComponent={q.isLoading ? null : (
+        ListEmptyComponent={q.isLoading ? undefined : (
           <View style={{ alignItems: "center", gap: 6, paddingTop: 50, paddingHorizontal: 30 }}>
             <Icon name="chat" size={26} color={c.muted} />
             <T size={16} weight="black" center>start the first thread</T>
@@ -66,7 +66,7 @@ export function ForumView({ threadId, openPost, startNew, myId, canModerate }: {
             <T size={13} weight="bold" color={c.muted2} style={{ paddingHorizontal: 12, paddingTop: 12 }} onPress={() => setShowOld(!showOld)}>{showOld ? "hide archived" : `${archived.length} archived · no replies for a week`}</T>
             {showOld ? archived.map((p) => row(p, true)) : null}
           </View>
-        ) : null}
+        ) : undefined}
       />
       <Sheet open={starting} onClose={() => setStarting(false)} title="new thread" sub="it archives after a week with no replies">
         <Field value={title} onChangeText={setTitle} placeholder="what's it about? e.g. ride to the slopes saturday" maxLength={120} />

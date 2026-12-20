@@ -40,8 +40,8 @@ export function WhereField({ value, onChange, note, online, onOnlineX, link, onL
   const sugs = focus ? suggestPlaces(value.place) : [];
   const has = !!value.place.trim();
   // pressing post with no place brings you here: it flashes and takes the cursor
-  const input = useRef<TextInput>(null);
-  const row = useRef<View>(null);
+  const input = useRef<import("react").ComponentRef<typeof TextInput>>(null);
+  const row = useRef<import("react").ComponentRef<typeof View>>(null);
   const glow = useRef(new Animated.Value(0)).current;
   useEffect(() => onNudge("where", () => {
     scrollToNode(row.current);

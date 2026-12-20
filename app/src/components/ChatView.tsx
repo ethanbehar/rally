@@ -267,7 +267,7 @@ export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemo
   const [boxW, setBoxW] = useState(0);
   const [boxH, setBoxH] = useState(40);
   const kb = useVisibleArea();
-  const box = useRef<TextInput>(null);
+  const box = useRef<import("react").ComponentRef<typeof TextInput>>(null);
   // the keyboard coming up keeps the newest message in view
   useEffect(() => { if (kb) setTimeout(() => list.current?.scrollToEnd({ animated: false }), 30); }, [kb?.height]);   // eslint-disable-line react-hooks/exhaustive-deps
   // @mentions: typing @ offers the people in this chat; the name goes into the box, and <@id> into the message
@@ -291,7 +291,7 @@ export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemo
   const [freeOpen, setFreeOpen] = useState(false);
   const [pq, setPq] = useState("");
   const [opts, setOpts] = useState(["", ""]);
-  const list = useRef<FlatList>(null);
+  const list = useRef<import("react").ComponentRef<typeof FlatList<any>>>(null);
   // drag the little bar above the box down to slide this chat away and open the next one, like the prototype
   const pullY = useRef(new Animated.Value(0)).current;
   const fade = useRef(new Animated.Value(1)).current;
@@ -451,7 +451,7 @@ export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemo
         keyExtractor={(r) => r.m.id}
         onScrollToIndexFailed={() => {}}
         contentContainerStyle={[{ padding: 14, gap: 2 }, BOUNCE, !rows.length && intro ? { flexGrow: 1, justifyContent: "flex-end" } : null]}
-        ListEmptyComponent={msgs.isSuccess && intro ? <View>{intro}</View> : null}
+        ListEmptyComponent={msgs.isSuccess && intro ? <View>{intro}</View> : undefined}
         CellRendererComponent={({ item, children, index: _i, ...rest }: any) => (
           <View {...rest}>
             {/* the day, on a thin line across the chat (not a pill) */}

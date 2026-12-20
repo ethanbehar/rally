@@ -32,7 +32,7 @@ export default function Join() {
   const [repNote, setRepNote] = useState("");
   const [repDone, setRepDone] = useState(false);
   const [tour, setTour] = useState(0);
-  const tourRef = useRef<ScrollView>(null);
+  const tourRef = useRef<import("react").ComponentRef<typeof ScrollView>>(null);
   const W = Math.min(width, 560) - 40;
 
   // where we start: a shared link's school, this phone's earlier sign-up, or the email from sign-in

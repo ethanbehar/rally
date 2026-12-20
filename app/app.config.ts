@@ -11,7 +11,6 @@ const config: ExpoConfig = {
   orientation: "portrait",
   icon: "./assets/icon.png",
   userInterfaceStyle: "automatic",
-  splash: { image: "./assets/splash.png", resizeMode: "contain", backgroundColor: "#faf6ee" },
   ios: {
     bundleIdentifier: bundleId,
     supportsTablet: false,
@@ -38,6 +37,7 @@ const config: ExpoConfig = {
   plugins: [
     "expo-router",
     "expo-font",
+    ["expo-splash-screen", { image: "./assets/splash.png", resizeMode: "contain", backgroundColor: "#faf6ee" }],
     ["expo-location", { isIosBackgroundLocationEnabled: true }],
     ["expo-image-picker", { cameraPermission: "Take a profile photo, a pin photo, or proof that a task is done." }],
     ["expo-contacts", { contactsPermission: "rally checks your contacts to find friends who are already here. Numbers are scrambled on your phone first and are never stored." }],

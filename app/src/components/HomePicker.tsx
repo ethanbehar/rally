@@ -52,7 +52,7 @@ export function HomePicker({ onDone, onCancel, onRemove }: { onDone?: () => void
     if (best && best !== area) { keepScroll(); setPick(best); }
   };
   // picking an area off the map must not move the page: hold the scroll where it was while the list re-draws
-  const mapBox = useRef<View>(null);
+  const mapBox = useRef<import("react").ComponentRef<typeof View>>(null);
   const keepScroll = () => {
     if (Platform.OS !== "web") return;
     let el = (mapBox.current as unknown as HTMLElement | null)?.parentElement ?? null;

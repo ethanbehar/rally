@@ -41,7 +41,7 @@ import { FULL_WIDTH_FEED } from "@/lib/look";
 // squares off whatever wide rounded shell the card inside has (cards build their own corners in a dozen places, so
 // this measures instead of editing each one; that is what keeps the trial a one-line switch)
 function EdgeRow({ children, index, bg, line }: { children: React.ReactNode; index: number; bg: string; line: string }) {
-  const ref = useRef<View>(null);
+  const ref = useRef<import("react").ComponentRef<typeof View>>(null);
   useEffect(() => {
     if (Platform.OS !== "web") return;
     const el = ref.current as unknown as HTMLElement | null;
@@ -121,7 +121,7 @@ export default function Home() {
   const bellN = useBellCount();
   const shouts = useQuery({ queryKey: ["shoutouts"], queryFn: api.shoutoutsList });
   const [dropText, setDropText] = useState("");
-  const dropInput = useRef<TextInput>(null);   // tapping a friend's sealed answer jumps here
+  const dropInput = useRef<import("react").ComponentRef<typeof TextInput>>(null);   // tapping a friend's sealed answer jumps here
   const insets = useSafeAreaInsets();
   const [answered, setAnswered] = useState<Record<string, boolean>>({});
   const [tasteDone, setTasteDone] = useState(false);
@@ -171,7 +171,7 @@ export default function Home() {
   const [cal, setCal] = useState<CalEvent | null>(null);
   const [sharing, setSharing] = useState<Shareable | null>(null);
   const [rep, setRep] = useState<{ type: "event" | "task" | "post"; id: string } | null>(null);
-  const list = useRef<FlatList>(null);
+  const list = useRef<import("react").ComponentRef<typeof FlatList<any>>>(null);
   const toTop = () => { heldAt.current = null; list.current?.scrollToOffset({ offset: 0, animated: true }); };
   useFocusEffect(useCallback(() => { onStatusTap(toTop); return () => onStatusTap(null); }, []));
   useFocusEffect(useCallback(() => { onTabReset(() => { setSpaceOpen(false); setMenu(null); setPhotoOpen(false); toTop(); }); return () => onTabReset(null); }, []));

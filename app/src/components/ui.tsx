@@ -877,7 +877,7 @@ export function Sheet({ more, onMore, open, onClose, children, title, sub, max =
 /** The three dots, and the small menu that drops from them right where they are (the page or popup behind stays as it is). */
 export function DotsMenu({ items, size = 34, tone = "soft" }: { items: { label: string; icon?: IconName; onPress: () => void; danger?: boolean }[]; size?: number; /** "glass" sits over a photo */ tone?: "soft" | "glass" }) {
   const c = useColors();
-  const btn = useRef<View>(null);
+  const btn = useRef<import("react").ComponentRef<typeof View>>(null);
   const [at, setAt] = useState<{ top: number; right: number } | null>(null);
   const show = () => btn.current?.measureInWindow((x, y, w, h) => { const W = Dimensions.get("window").width; setAt({ top: y + h + 6, right: Math.max(8, W - (x + w)) }); });
   return (

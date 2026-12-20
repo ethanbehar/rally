@@ -247,7 +247,7 @@ export function useDrop(max: number, onDown?: () => void, onUp?: () => void, /**
  *  prototype's switchers work. Spread `row` on the row and give each choice `item(i)` so its place is known. */
 export function useDragPick(onPick: (i: number) => void) {
   const pick = useRef(onPick); pick.current = onPick;
-  const ref = useRef<View>(null);
+  const ref = useRef<import("react").ComponentRef<typeof View>>(null);
   const boxes = useRef<{ x: number; w: number }[]>([]);
   const g = useRef({ left: 0, x0: 0, y0: 0, on: false, last: -1 });
   const px = (e: GestureResponderEvent) => { const n = e.nativeEvent; return (n.touches?.[0]?.pageX ?? n.changedTouches?.[0]?.pageX ?? n.pageX) as number; };
@@ -271,7 +271,7 @@ export function useDragPick(onPick: (i: number) => void) {
 export function useSlidePick(n: number, index: number, onPick: (i: number) => void) {
   const pos = useRef(new Animated.Value(index)).current;
   const pick = useRef(onPick); pick.current = onPick;
-  const ref = useRef<View>(null);
+  const ref = useRef<import("react").ComponentRef<typeof View>>(null);
   const g = useRef({ left: 0, w: 0, x0: 0, y0: 0, on: false, dead: false, last: index });
   const px = (e: GestureResponderEvent) => { const n_ = e.nativeEvent; return (n_.touches?.[0]?.pageX ?? n_.changedTouches?.[0]?.pageX ?? n_.pageX) as number; };
   useEffect(() => { if (!g.current.on) Animated.spring(pos, { toValue: index, useNativeDriver: false, speed: 20, bounciness: 6 }).start(); }, [index]);   // eslint-disable-line react-hooks/exhaustive-deps
