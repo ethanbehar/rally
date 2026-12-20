@@ -6,6 +6,7 @@ import { SuggestSheet } from "@/components/SuggestSheet";
 import { rulesOk } from "@/components/RulesCheck";
 import { announcePosted } from "@/lib/posted";
 import { showDone } from "@/components/DoneOverlay";
+import { paymentsLive } from "@/lib/money";
 import { found } from "@/lib/fold";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -32,7 +33,7 @@ import { useDragDown, useSlidePick } from "@/components/gestures";
 import { Icon } from "@/components/Icon";
 import { PinSelector } from "@/components/PinSelector";
 import { Avatar, Button, Row, Sheet, T, useToast, CloseX, floatGap, floatCorners, Left } from "@/components/ui";
-import { useBalance, useFriends, useMe, useMyOrgs, useOrgs, useSchool } from "@/hooks/data";
+import { useBalance, useFriends, useMe, useMyOrgs, useOrgs, useSchool , useIsAdmin } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { setTrackSection } from "@/lib/track";
 import { useVisibleArea } from "@/lib/keyboard";
@@ -329,7 +330,11 @@ function TaskForm({ frame, report, restore }: FormProps) {
   const [hereAt, setHereAt] = useState<Spot | null>(null);
   useEffect(() => { currentSpot({ quiet: true }).then((s) => s && setHereAt(s)).catch(() => {}); }, []);
   useEffect(() => { setPinAt(null); }, [where.place]);      // a new place name re-centres the map
-  const [other, setOther] = useState(false);
+  // paying through rally needs Stripe's live key; until then a task is a trade ("pizza", "$10 cash"), except for admins
+  const adminPay = useIsAdmin();
+  const canPay = paymentsLive || !!adminPay.data;
+  const [otherPicked, setOther] = useState(false);
+  const other = otherPicked || !canPay;
   const [reward, setReward] = useState("");
   const [photos, setPhotos] = useState<string[]>([]);
   const [src, setSrc] = useState<"card" | "balance">("card");
@@ -404,7 +409,7 @@ function TaskForm({ frame, report, restore }: FormProps) {
       <TitleBox id="rl-task-details" title={title} setTitle={setTitle} body={body} setBody={setBody} ask="what do you need done?" detailsPh="add details · what to bring, anything tricky" />
     </FormCard>
     {/* what it's worth: the usual amounts as one-tap picks, "other" for anything else, or a trade */}
-    <SecLabel right={<Pressable accessibilityRole="button" hitSlop={8} onPress={() => setOther(!other)}><T size={12.5} weight="bold" color={c.roseInk}>{other ? "pay instead" : "or trade"}</T></Pressable>}>{other ? "you'll give" : "you'll pay"}</SecLabel>
+    <SecLabel right={canPay ? <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setOther(!other)}><T size={12.5} weight="bold" color={c.roseInk}>{other ? "pay instead" : "or trade"}</T></Pressable> : <T size={12.5} weight="bold" color={c.muted2}>paying in rally opens soon</T>}>{other ? "you'll give" : "you'll pay"}</SecLabel>
     {other ? (
       <FormCard>
         <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="What you'll give" value={reward} onChangeText={(v) => setReward(v.slice(0, 18))} placeholder="pizza, a coffee, a ride…" placeholderTextColor={c.ph} autoFocus
