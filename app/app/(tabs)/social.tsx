@@ -28,7 +28,7 @@ import { CategorySheet } from "@/components/CategorySheet";
 import { HoldSheet } from "@/components/HoldSheet";
 import { useBoardNew } from "@/lib/boardSeen";
 import { SpacesSheet } from "@/components/SpacesSheet";
-import { Avatar, BOUNCE, Button, Empty, GroupAvatar, Loading, Row, Sheet, SpaceAvatar, T, TabIn, useToast, ActionList, Logo } from "@/components/ui";
+import { Avatar, BOUNCE, Button, Empty, GroupAvatar, Loading, Row, Sheet, SpaceAvatar, T, TabIn, useToast, Logo } from "@/components/ui";
 import { useNotifications, useActiveTasks, useFeed, useFriendLocations, usePins, useChatFolders, useClassSpace, useFriends, useMe, useMyOrgs, useOrgLive, useThreads, useCampus } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { useAsksWaiting } from "@/components/Asks";
@@ -92,8 +92,6 @@ export default function Social() {
   const [q, setQ] = useState("");
   const qcSocial = useQueryClient();
   const [picker, setPicker] = useState(false);
-  const [projOpen, setProjOpen] = useState(true);
-  const [projMenu, setProjMenu] = useState(false);   // press and hold "projects": start one, mark them read, fold it
   // the incoming class: current students can help as guides
   const inc = useQuery({ queryKey: ["incomingSpace"], queryFn: api.incomingSpace });
   const [guideOpen, setGuideOpen] = useState(false);
@@ -223,9 +221,8 @@ export default function Social() {
   const waiting = all.filter((t) => t.kind === "dm" && t.pending && !!t.last);   // ones i sent that they haven't accepted
   const folderOf = (t: api.ThreadRow) => (folders.data ?? {})[t.id] ?? null;
   const folderNames = [...new Set(Object.values(folders.data ?? {}))].filter((f): f is string => typeof f === "string" && !!f.trim()).sort();   // a chat with no folder isn't a folder
-  const projects = all.filter((t) => t.project);
   // like iMessage, a conversation shows up once something has been said in it (channels always do)
-  const rows = all.filter((t) => t.id !== clsId && !t.home_id && t.category !== "interest" && !isRequest(t) && (!!t.last || !!t.org_id) && (q.trim() || !t.project)).filter((t) => (space || q.trim() ? true : folderOf(t) === openFolder)).filter((t) => (space ? t.org_id === space : !t.org_id)).filter((t) => {
+  const rows = all.filter((t) => t.id !== clsId && !t.home_id && t.category !== "interest" && !isRequest(t) && (!!t.last || !!t.org_id || !!t.project)).filter((t) => (space || q.trim() ? true : folderOf(t) === openFolder)).filter((t) => (space ? t.org_id === space : !t.org_id)).filter((t) => {
     if (!q.trim()) return true;
     const label = t.name ?? t.members.map((m) => m.user.full_name).join(" ");
     return found(label, q);
@@ -255,6 +252,10 @@ export default function Social() {
     // a sticker reads as the words on it
     const st = m.body?.match(/^\[\[(?:duck:)?([^\]]{1,24})\]\]$/)?.[1];
     if (st) return duckSticker(m.body)?.[1] ?? st;
+    // something from rally sent into the chat reads as what it is, not as its title or a web address
+    if (m.kind === "share" || (m.meta as any)?.event_id) return "sent an event";
+    const shared = m.body?.match(/https:\/\/[^\s/]+\/(?:[a-z0-9-]+\/[a-z0-9-]+\/)?(e|event|task|post)\/[0-9a-z-]+/i)?.[1]?.toLowerCase();
+    if (shared) { const note = m.body!.replace(/https:\/\/\S+/, "").trim(); return note && !note.startsWith("\u200b") ? note : shared === "task" ? "sent a task" : shared === "post" ? "sent a post" : "sent an event"; }
     return m.kind === "photo" ? "sent a photo" : m.body ?? "";
   };
 
@@ -608,13 +609,6 @@ export default function Social() {
             {!space && !q.trim() && !openFolder ? (
               <View>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} style={fadeEdge("right")} contentContainerStyle={{ gap: 6, paddingLeft: 10, paddingRight: 30, paddingVertical: 6, alignItems: "center" }}>
-                  {projects.length ? (
-                    <Pressable accessibilityRole="button" accessibilityState={{ expanded: projOpen }} accessibilityHint="Press and hold for more" onPress={() => setProjOpen(!projOpen)} onLongPress={() => { swallowRelease(); setProjMenu(true); }} delayLongPress={380}
-                      style={({ pressed }) => ({ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, ...(projOpen ? polishedInk(c) : polished(c)), opacity: pressed ? 0.8 : 1 })}>
-                      <Icon name="folder" size={13} color={projOpen ? c.bg : c.ink} /><T size={13} weight="bold" color={projOpen ? c.bg : c.ink}>projects {projects.length}</T>
-                      {projects.some((t) => t.unread) ? <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: c.alert }} /> : null}
-                    </Pressable>
-                  ) : null}
                   {folderNames.map((f) => {
                     const inside = all.filter((t) => folderOf(t) === f);
                     return (
@@ -624,7 +618,7 @@ export default function Social() {
                       </Pressable>
                     );
                   })}
-                  {(projects.length || folderNames.length) && ((me.data as any)?.interests ?? []).length ? <View style={{ width: 1.5, height: 18, borderRadius: 1, backgroundColor: c.grey1, marginHorizontal: 2 }} /> : null}
+                  {folderNames.length && ((me.data as any)?.interests ?? []).length ? <View style={{ width: 1.5, height: 18, borderRadius: 1, backgroundColor: c.grey1, marginHorizontal: 2 }} /> : null}
                   {((me.data as any)?.interests ?? []).map((k: string) => (
                     <Pressable key={k} accessibilityRole="link" onPress={() => router.push(`/interest/${encodeURIComponent(k)}` as never)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
                       <Icon name={interestIcon(k)} size={13} color={c.ink} /><T size={13} weight="bold" asis>{k}</T>
@@ -634,27 +628,6 @@ export default function Social() {
                     <Icon name="plus" size={11} color={c.ink} stroke={2.6} /><T size={13} weight="bold">{((me.data as any)?.interests ?? []).length ? "interest" : "add your interests"}</T>
                   </Pressable>
                 </ScrollView>
-                {projOpen ? (
-                  // the chats inside, like an org's channels: the group's faces and its name on one line, no preview
-                  <View style={{ marginHorizontal: 4, marginBottom: 4 }}>
-                    {projects.map((t) => {
-                      const on = lastOpen === t.id;
-                      return (
-                        <Pressable key={t.id} onPress={() => openChat(t.id)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 61, paddingHorizontal: 8, borderRadius: rad.md, backgroundColor: on ? c.card : pressed && !swiping ? c.press : "transparent" })}>
-                          <View>
-                            <GroupAvatar people={t.members.filter((m) => m.user.id !== myId).map((m) => m.user)} size={44} />
-                            <View style={{ position: "absolute", right: -3, bottom: -2, width: 18, height: 18, borderRadius: 9, backgroundColor: c.ink, borderWidth: 2, borderColor: c.bg, alignItems: "center", justifyContent: "center" }}><Icon name="folder" size={9} color={c.bg} /></View>
-                          </View>
-                          <View style={{ flex: 1, minWidth: 0 }}>
-                            <T size={15} weight={t.unread || on ? "bold" : "semi"} color={c.ink} asis lines={1}>{t.name}</T>
-                            {t.last ? <T size={13.5} color={c.muted2} asis lines={1}>{preview(t)}</T> : null}
-                          </View>
-                          {t.unread ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.alert }} /> : null}
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                ) : null}
               </View>
             ) : null}
             {!space && (requests.length || waiting.length) ? (
@@ -750,6 +723,7 @@ export default function Social() {
             <Pressable onPress={() => openChat(t.id)} onLongPress={() => { swallowRelease(); setNewFolder(""); setMenuFor(t); }} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 61, marginHorizontal: 4, paddingHorizontal: 8, borderRadius: rad.md, backgroundColor: on ? c.card : pressed && !swiping ? c.press : "transparent" })}>
               {/* 61 tall with a 44 face (Dec 20: 64/46 read a little fat, 56/40 too thin). project rows above are the same size */}
               {t.kind === "group" && !(t as any).class_year ? <GroupAvatar people={t.members.filter((m) => m.user.id !== myId).map((m) => m.user)} size={44} /> : <Avatar name={titleOf(t)} path={t.kind === "dm" ? av?.avatar_path : null} size={44} />}
+              {t.project ? <View pointerEvents="none" style={{ position: "absolute", left: 38, bottom: 8, width: 18, height: 18, borderRadius: 9, backgroundColor: c.ink, borderWidth: 2, borderColor: c.bg, alignItems: "center", justifyContent: "center" }}><Icon name="folder" size={9} color={c.bg} /></View> : null}
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Row gap={6}>
                   <T size={15} weight={t.unread ? "black" : "semi"} color={c.ink} asis lines={1} style={{ flex: 1 }}>{t.kind === "org_channel" ? "# " + titleOf(t) : t.kind === "dm" ? shortName(titleOf(t)) : titleOf(t)}</T>
@@ -816,6 +790,7 @@ export default function Social() {
         <View>
           {([
             ["new group chat", "people", () => setPicker(true)],
+            ["start a project", "folder", () => setProj({ name: "", people: [], orgs: [] })],
             ["find an org", "search", () => router.push(`/campus?seg=orgs&t=${Date.now()}`)],
             ["your spaces", "home", () => setSpacesOpen(true)],
             ["start an org", "plus", () => router.push("/org/new")],
@@ -896,13 +871,6 @@ export default function Social() {
             })}
           </View>
         ) : null}
-      </Sheet>
-      <Sheet open={projMenu} onClose={() => setProjMenu(false)} title="projects" sub="chats for getting one thing done">
-        <ActionList items={[
-          { label: "start a project", icon: "plus", onPress: () => { setProjMenu(false); setProj({ name: "", people: [], orgs: [] }); } },
-          ...(projects.some((t) => t.unread) ? [{ label: "mark them all read", icon: "check" as const, onPress: async () => { setProjMenu(false); await Promise.all(projects.filter((t) => t.unread).map((t) => api.markRead(t.id).catch(() => {}))); threads.refetch(); } }] : []),
-          { label: projOpen ? "fold the folder" : "open the folder", icon: "folder", onPress: () => { setProjMenu(false); setProjOpen(!projOpen); } },
-        ] as never} />
       </Sheet>
       <Sheet open={picker} onClose={() => setPicker(false)} title="new message">
         {picker ? <NewChat onDone={() => setPicker(false)} /> : null}

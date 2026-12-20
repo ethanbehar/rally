@@ -180,9 +180,9 @@ export function PotwPair({ pair, onDone, height = 150 }: { pair: api.PotwPairIte
             </View>
           ) : null}
         </View>
-        {/* the polaroid's strip: a letter while you choose, then whose photo it was */}
+        {/* the polaroid's strip: always a letter. names used to show once you tapped one, but a pick can now be changed until "next", so showing whose it is would let the name sway the vote (Dec 20) */}
         <View style={{ height: 24, alignItems: "center", justifyContent: "center" }}>
-          <T size={13} weight="black" color={picked ? c.ink : c.muted2} asis lines={1}>{picked ? (me.author ? `${me.author}'s` : "photo " + letter.toLowerCase()) : `photo ${letter.toLowerCase()}`}</T>
+          <T size={13} weight="black" color={picked ? c.ink : c.muted2} asis lines={1}>{`photo ${letter.toLowerCase()}`}</T>
         </View>
       </Pressable>
     );

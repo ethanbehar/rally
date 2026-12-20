@@ -406,6 +406,10 @@ export function useSwiping() {
  *  gives a little and springs back. Spread `handlers` on the page and move it by `x`. */
 export function useSideSwipe(next?: (() => void) | null, prev?: (() => void) | null, off?: boolean, tabs?: { next?: boolean; prev?: boolean }, follow?: boolean, peek?: boolean, inPlace?: boolean) {
   const x = useRef(new Animated.Value(0)).current;
+  // for a page that changes in place (a campus category): how see-through it is while one hands over to the next.
+  // it rides on x so the screen that owns the page can read it (`x.fade`)
+  const fade = useRef(new Animated.Value(1)).current;
+  (x as Animated.Value & { fade?: Animated.Value }).fade = fade;
   // peek: the next page (a chat) slides in from the right edge under your finger, and opens once it's most of the
   // way across. `ghost` is how far it still is from the left edge (the screen's width when it's out of sight)
   const ghost = useRef(new Animated.Value(Dimensions.get("window").width)).current;
@@ -479,16 +483,28 @@ export function useSideSwipe(next?: (() => void) | null, prev?: (() => void) | n
       if (fn.current.follow && go) {
         const W = Dimensions.get("window").width;
         const out = c.dx < 0 ? -W : W;
+        if (fn.current.inPlace && out < 0) {
+          // on to the next category: there's only one page, so sliding it all the way off left a blank screen before
+          // the next one came in (Dec 20). now it drifts a little and fades, the next one drifts in and fades up:
+          // one quick hand-over, nothing empty in between
+          Animated.parallel([
+            Animated.timing(x, { toValue: -W * 0.22, duration: 130, easing: Easing.in(Easing.quad), useNativeDriver: false }),
+            Animated.timing(fade, { toValue: 0, duration: 130, easing: Easing.in(Easing.quad), useNativeDriver: false }),
+          ]).start(() => {
+            swiped.current = Date.now(); go();
+            x.setValue(W * 0.22);
+            Animated.parallel([
+              Animated.timing(x, { toValue: 0, duration: 220, easing: Easing.out(Easing.cubic), useNativeDriver: false }),
+              Animated.timing(fade, { toValue: 1, duration: 200, easing: Easing.out(Easing.quad), useNativeDriver: false }),
+            ]).start();
+          });
+          return;
+        }
         Animated.timing(x, { toValue: out, duration: 180, easing: Easing.out(Easing.quad), useNativeDriver: false }).start(() => {
           if (fn.current.inPlace) {
-            // the page changes inside the same screen (a campus category): the new one comes in from the side the
-            // finger was heading away from
+            // closing (dragged right): the page underneath is already showing, so it's simply done
             swiped.current = Date.now(); go();
-            // closing (dragged right): the page underneath is already showing, so it's simply done. on to the next
-            // one (dragged left): it comes in from the right, like a side page
-            if (out > 0) { x.setValue(0); return; }
-            x.setValue(W);
-            Animated.timing(x, { toValue: 0, duration: 240, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+            x.setValue(0);
             return;
           }
           go();

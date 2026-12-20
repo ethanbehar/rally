@@ -248,6 +248,21 @@ export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemo
   const myId = me.data?.id ?? "";
   const msgs = useMessages(threadId);
   const [draft, setDraft] = useState("");
+  // a link you paste (or type and follow with a space or return) leaves the text and becomes its card inside the
+  // message box, the way Messages does it. the x on the card turns it back into plain text. it's sent as the link.
+  const [linkCard, setLinkCard] = useState<string | null>(null);
+  const [noCard, setNoCard] = useState<string | null>(null);   // a link that was turned back into text: leave it alone
+  const onType = (t: string) => {
+    if (!linkCard && !editing) {
+      const m = t.match(/https:\/\/\S{8,}/);
+      if (m) {
+        const at = m.index ?? 0, u = m[0].replace(/[),.!?]+$/, "");
+        const pasted = t.length - draft.length >= 8, ended = /\s/.test(t.charAt(at + m[0].length));
+        if ((pasted || ended) && u !== noCard) { setLinkCard(u); setDraft((t.slice(0, at) + t.slice(at + m[0].length)).replace(/[ \t]{2,}/g, " ").replace(/^\s+/, "")); return; }
+      }
+    }
+    setDraft(t);
+  };
   const [boxW, setBoxW] = useState(0);
   const [boxH, setBoxH] = useState(40);
   const kb = useVisibleArea();
@@ -379,7 +394,8 @@ export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemo
       await run(() => api.editMessage(m.id, b));
       return;
     }
-    let b = encode(draft.trim());
+    let b = encode([draft.trim(), linkCard].filter(Boolean).join("\n"));
+    setLinkCard(null); setNoCard(null);
     // "everyone: check in tonight" sends "check in tonight" as an ask
     const ask = !!canAsk && /^everyone\s*:\s*\S/i.test(b);
     if (ask) b = b.replace(/^everyone\s*:\s*/i, "");
@@ -588,15 +604,21 @@ export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemo
         <Row gap={4} style={{ minHeight: 50, paddingVertical: 4, paddingLeft: 8, paddingRight: 6, borderRadius: rad.lg, ...polished(c), alignItems: "flex-end" }}>
           {canPhoto ? <Pressable accessibilityLabel="Stickers, photos and more" hitSlop={8} onPress={() => (canPoll ? setAdd(true) : photo())} style={({ pressed }) => ({ width: 38, height: 40, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.96 : 1 }] })}><View style={{ width: 32, height: 32, borderRadius: 16, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={16} color={c.ink} stroke={2.2} /></View></Pressable> : null}
           <View style={{ flex: 1 }} onLayout={(e) => setBoxW(e.nativeEvent.layout.width)}>
+            {linkCard ? (
+              <View style={{ alignSelf: "flex-start", maxWidth: 280, marginTop: 6, marginLeft: 4, marginRight: 10 }}>
+                <SharedLink url={linkCard} />
+                <Pressable accessibilityLabel="Turn the card back into a plain link" hitSlop={8} onPress={() => { const u = linkCard; setNoCard(u); setLinkCard(null); setDraft((d) => (d ? d + " " : "") + u); }} style={{ position: "absolute", top: -4, right: -8, width: 22, height: 22, borderRadius: 11, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={10} color={c.bg} stroke={3} /></Pressable>
+              </View>
+            ) : null}
             {/* a hidden copy of the text at the box's width: its height is how tall the box should be */}
             <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width: boxW || undefined, opacity: 0 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
               <Text maxFontSizeMultiplier={1.3} onLayout={(e) => setBoxH(Math.min(MAX_BOX, Math.max(40, Math.ceil(e.nativeEvent.layout.height))))} style={{ paddingHorizontal: 6, paddingTop: 10, paddingBottom: 10, fontSize: 16, lineHeight: 20, fontFamily: fonts.body }}>{draft + "\u200b"}</Text>
             </View>
-            <TextInput maxFontSizeMultiplier={1.3} ref={box} value={draft} onChangeText={setDraft} maxLength={4000} placeholder={placeholder} placeholderTextColor={c.ph} multiline {...({ rows: 1 } as object)} style={[{ height: boxH, minHeight: 40, maxHeight: MAX_BOX, paddingHorizontal: 6, paddingTop: 10, paddingBottom: 10, fontSize: 16, lineHeight: 20, color: c.ink, fontFamily: fonts.body }, Platform.OS === "web" ? ({ outlineStyle: "none", resize: "none" } as object) : null]} />
+            <TextInput maxFontSizeMultiplier={1.3} ref={box} value={draft} onChangeText={onType} maxLength={4000} placeholder={placeholder} placeholderTextColor={c.ph} multiline {...({ rows: 1 } as object)} style={[{ height: boxH, minHeight: 40, maxHeight: MAX_BOX, paddingHorizontal: 6, paddingTop: 10, paddingBottom: 10, fontSize: 16, lineHeight: 20, color: c.ink, fontFamily: fonts.body }, Platform.OS === "web" ? ({ outlineStyle: "none", resize: "none" } as object) : null]} />
           </View>
           {/* the arrow fills in, a warm brown, once there's something to send */}
           <Pressable accessibilityLabel="Send message" hitSlop={12} onPress={send} style={({ pressed }) => ({ width: 34, height: 34, marginRight: 3, marginBottom: 3, borderRadius: 17, alignItems: "center", justifyContent: "center", ...pol(c, draft.trim() ? c.ink : c.soft), transform: [{ rotate: "-90deg" }, { scale: pressed && draft.trim() ? 0.9 : 1 }] })}>
-            <Icon name="arrow" size={18} color={draft.trim() ? c.bg : c.faint} stroke={2.4} />
+            <Icon name="arrow" size={18} color={draft.trim() || linkCard ? c.bg : c.faint} stroke={2.4} />
           </Pressable>
         </Row>
         )}

@@ -603,7 +603,7 @@ export default function Campus() {
       )}
       </Animated.View>
       {showHome ? null : (
-      <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.bg, shadowColor: fx.shadow, shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 }, transform: [{ translateX: pageX ?? 0 }] }}>
+      <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.bg, shadowColor: fx.shadow, shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 }, opacity: (pageX as (Animated.Value & { fade?: Animated.Value }) | null)?.fade ?? 1, transform: [{ translateX: pageX ?? 0 }] }}>
       {/* a plain page like deals: back, the title (tap to switch category), its action. the search bar only while searching */}
       <View style={{ flex: 1, backgroundColor: c.bg }}>
       <View style={{ zIndex: 5 }}>

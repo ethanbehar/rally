@@ -912,3 +912,13 @@ See DESIGN.md §14–15 for the look rules. What changed in code:
   on category pages (housing) sit below a blank strip at the top and the page is cut off at the bottom on his iPhone;
   pasting a link should show its card in the message box before sending; the rest of the press-and-hold sheets and
   list animations; Expo upgrade; `as any`; off-token corners.
+- (Dec 20, 15:45) Feed back to inset cards (`FULL_WIDTH_FEED = false`). Campus category swipe hands over with a short
+  drift and fade (`x.fade` from `useSideSwipe`, read in campus.tsx) instead of sliding a single page off and back.
+  A pasted link becomes its card inside the chat's message box (`linkCard` in ChatView; the x turns it back to text).
+  Chat list previews say "sent a post / task / event". Project chats are ordinary rows in the list (folder mark on
+  the face, same time, hold menu and pinning); the projects chip is gone and "start a project" is in the + sheet.
+  Photo of the week stays "photo a / photo b" the whole time.
+- Still open: housing page inset on Ethan's iPhone home-screen app (blank strip at top, cut off at bottom; could not
+  reproduce in a desktop browser, likely the standalone `html{height:calc(100% + env(safe-area-inset-top))}` rule in
+  +html.tsx interacting with stack pages); hold menus for messages, channels, comments, pins; more motion; Expo
+  upgrade; `as any`; off-token corners.
