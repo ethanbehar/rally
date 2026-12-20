@@ -243,7 +243,7 @@ function Hire() {
     <>
       <View style={[box, { backgroundColor: K.moss, borderColor: K.moss, gap: 8 }]}>
         <T size={18} weight="black" color={K.mossInk}>need something done?</T>
-        <T size={14} color={K.mossInk}>raking, moving a couch, painting a room, helping with a laptop. post it and students nearby can pick it up, for a lot less than a company charges.</T>
+        <T size={14} color={K.mossInk}>raking, moving a couch, laptop help. post it and a student nearby picks it up, for less than a company charges.</T>
         <Button label="post a job" onPress={() => setOpen(true)} />
       </View>
       <Chips list={[["neighbors", "neighbors"], ["shifts", "part-time shifts"], ["students", "students for hire"]] as ["neighbors" | "shifts" | "students", string][]} value={who} onChange={setWho} />

@@ -129,7 +129,7 @@ export default function Join() {
               {st?.open ? <T size={32} weight="display" asis>rally is open at {short}</T> : st && st.count > 0 ? (
                 <T size={32} weight="display" asis style={{ lineHeight: 36 }}>{st.count} {st.count === 1 ? "student" : "students"} at {short} {st.count === 1 ? "is" : "are"} waiting for rally</T>
               ) : <T size={32} weight="display" asis style={{ lineHeight: 36 }}>{st?.name ? `rally isn't at ${short} yet` : "get rally"}</T>}
-              <T size={15} color={c.muted2}>{st?.open ? "sign in with your school email." : st?.name ? "join with your school email. we count you for your school and tell you when it opens." : "enter your school email. if rally is open at your school you go straight in; if it isn't yet, we save your spot and tell you when it opens."}</T>
+              <T size={15} color={c.muted2}>{st?.open ? "sign in with your school email." : st?.name ? "join with your school email. we'll tell you when your school opens." : "enter your school email. open at your school? you're in. not yet? we save your spot."}</T>
             </View>
             <Field value={email} onChangeText={setEmail} placeholder="you@school.edu" autoCapitalize="none" autoComplete="email" keyboardType="email-address" />
             {needName ? <Field value={nm} onChangeText={setNm} placeholder="what's your school called?" autoCapitalize="words" maxLength={120} /> : null}

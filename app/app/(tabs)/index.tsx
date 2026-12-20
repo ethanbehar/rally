@@ -531,7 +531,7 @@ export default function Home() {
         {me.data?.incoming ? (
           <Pressable onPress={() => router.push("/class")} style={({ pressed }) => ({ margin: 6, padding: 16, borderRadius: rad.xl, ...cardFill(c), opacity: pressed ? 0.8 : 1, gap: 6 })}>
             <T size={20} weight="display">welcome to the class of '{String(me.data.class_year ?? "").slice(2)}</T>
-            <T size={14} color={c.blueInk}>meet the people you'll start with, and ask current students anything in #ask-upperclassmen. the rest of campus opens once your school email works.</T>
+            <T size={14} color={c.blueInk}>meet your class and ask current students anything. the rest of campus opens when your school email works.</T>
             <T size={14} weight="black">open your class space ›</T>
           </Pressable>
         ) : null}

@@ -890,7 +890,7 @@ export default function Social() {
         <View style={{ gap: 12 }}>
           <SpaceAvatar bg={c.coral} label={incYY} size={56} />
           <T size={24} weight="display">help the class of {incYY}</T>
-          <T size={14} color={c.muted2}>incoming students have their own class chat. guides hang out in #ask-upperclassmen and answer what they can. no dms, no schedule.</T>
+          <T size={14} color={c.muted2}>incoming students get a class chat. guides answer questions in #ask-upperclassmen. no dms, no schedule.</T>
           <View style={{ padding: 14, borderRadius: rad.lg, backgroundColor: c.card, gap: 8 }}>
             <Row gap={6} style={{ flexWrap: "wrap" }}><T size={14}>· you show up with a</T><View style={{ paddingHorizontal: 8, height: 22, borderRadius: 11, backgroundColor: c.blue, justifyContent: "center" }}><T size={12} weight="black" color={c.blueInk}>guide{me.data?.class_year ? " · '" + String(me.data.class_year).slice(2) : ""}</T></View><T size={14}>tag</T></Row>
             <T size={14}>· incoming students see your first name and year</T>

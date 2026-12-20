@@ -27,7 +27,7 @@ export default function Alumni() {
         <View style={{ padding: 18, borderRadius: rad.xl, backgroundColor: c.blue, gap: 8 }}>
           <Icon name="star" size={22} color={c.ink} />
           <T size={22} weight="display">opens when you graduate</T>
-          <T size={14.5} color={c.blueInk}>alumni keep their friends, chats and orgs, and get a space to find each other by class year. your school email usually shuts off after graduation, so add a personal email before then to keep your account.</T>
+          <T size={14.5} color={c.blueInk}>you keep your friends, chats and orgs after you graduate. add a personal email first: your school one usually shuts off.</T>
         </View>
         <Button label="add a personal email" onPress={() => router.push("/settings")} />
       </Screen>

@@ -178,7 +178,7 @@ export function OrgHoursSection({ orgId, canEdit, label = "every week", onColor 
                 </Row>
                 <T size={12.5} color={c.muted2}>a week with none? mark it from the hours once they're up.</T>
               </>
-            ) : <T size={12.5} color={c.muted2}>you'll set each week's days and times (or say there are none). on sunday evening you get a reminder if the coming week isn't set.</T>}
+            ) : <T size={12.5} color={c.muted2}>you set the days and times each week. we remind you sunday evening if next week isn't set.</T>}
             <Field value={form.place} onChangeText={(v) => setForm({ ...form, place: v.slice(0, 80) })} placeholder="where · e.g. the ski shed, behind the Armory" />
             <Field value={form.note} onChangeText={(v) => setForm({ ...form, note: v.slice(0, 140) })} placeholder="anything to know · optional" />
             <Button label={form.id ? "save" : "add the hours"} onPress={save} />

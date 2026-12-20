@@ -1082,7 +1082,7 @@ function EventForm({ frame, report, restore }: FormProps) {
                       </View>
                     ))}
                     <Pressable onPress={() => setPrizes([...prizes, { n: "", c: 1 }])} style={{ alignSelf: "flex-start", height: 34, paddingHorizontal: 12, borderRadius: rad.sm, ...polished(c), flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="plus" size={13} color={c.ink} stroke={2.4} /><T size={13} weight="semi">add a prize</T></Pressable>
-                    <T size={12} color={c.muted2}>anyone can enter for free from your post. you draw winners at the event, and only people who checked in at the door can win. prizes come from you or your sponsors.</T>
+                    <T size={12} color={c.muted2}>free to enter from your post. you draw winners at the event, from people who checked in. you bring the prizes.</T>
                   </View>
                 ) : null}
               </View>

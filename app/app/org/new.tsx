@@ -85,7 +85,7 @@ export default function NewOrg() {
   return (
     <Screen title="start an org">
       <Segmented options={[["group", "a group"], ["club", "a registered club"]]} value={mode} onChange={setMode} />
-      <T size={13.5} color={c.muted2}>registered clubs are reviewed before they're listed, usually within a day. they get the official tools: dues, sign-up sheets, elections and news.</T>
+      <T size={13.5} color={c.muted2}>we review registered clubs first, usually within a day. then you get dues, sign-up sheets, elections and news.</T>
       <Row gap={14}>
         <Pressable onPress={pick} accessibilityLabel="Add a logo">
           <View>

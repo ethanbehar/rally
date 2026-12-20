@@ -266,7 +266,7 @@ export default function Settings() {
       <Sheet open={open === "delete"} onClose={close} title="delete your account" sub="this removes your profile, posts, chats and friends for good. it can't be undone.">
         {role.data ? <View style={{ padding: 12, borderRadius: rad.md, backgroundColor: c.pink }}><T size={13.5} weight="bold" color={c.pinkInk}>you're {role.data === "admin" ? "an admin" : "a campus mod"}. another admin has to take that off your account before it can be deleted.</T></View> : (
           <>
-            <T size={13.5} color={c.muted2}>money still in your rally balance is lost, so cash out first. want a copy of your things? download your data before you go.</T>
+            <T size={13.5} color={c.muted2}>cash out first: money left in your balance is lost. want a copy of your things? download your data before you go.</T>
             <Field label={`type "${DELETE_WORDS}" to confirm`} value={typed} onChangeText={setTyped} autoCapitalize="none" autoCorrect={false} placeholder={DELETE_WORDS} />
             <Button kind="danger" label="delete my account for good" loading={busy} disabled={typed.trim().toLowerCase() !== DELETE_WORDS} onPress={async () => { setBusy(true); try { await api.deleteAccount(); } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); } }} />
           </>

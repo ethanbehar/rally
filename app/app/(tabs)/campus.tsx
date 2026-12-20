@@ -230,8 +230,9 @@ export default function Campus() {
     <Row gap={7} style={{ height: 40, paddingHorizontal: 11 }}>
       <View style={{ width: 22, height: 22, borderRadius: 7, alignItems: "center", justifyContent: "center", backgroundColor: light ? "rgba(255,253,246,0.9)" : c.soft }}><Icon name={iconFor(title)} size={12} color={c.ink} /></View>
       <T size={14} weight="black" color={light ? cream : c.ink} style={light ? SH : undefined} lines={1}>{title}</T>
-      {count ? <T size={12.5} weight="semi" color={light ? "rgba(255,253,246,0.85)" : c.muted2} style={light ? SH : undefined}>{count}</T> : null}
-      {fresh ? <View style={{ paddingHorizontal: 6, height: 18, borderRadius: 6, backgroundColor: fx.roseDusk, justifyContent: "center" }}><T size={10.5} weight="black" color={cream} style={{ lineHeight: 13 }}>{fresh} new</T></View> : null}
+      {/* with something new, the "2 new" tag stands in for the count so the title isn't cut off ("arou…") */}
+      {count && !fresh ? <T size={12.5} weight="semi" color={light ? "rgba(255,253,246,0.85)" : c.muted2} style={light ? SH : undefined}>{count}</T> : null}
+      {fresh ? <Tag tone="matters">{`${fresh} new`}</Tag> : null}
       <View style={{ flex: 1 }} />
       <Icon name="chevron" size={12} color={light ? cream : c.muted2} stroke={2.6} />
     </Row>

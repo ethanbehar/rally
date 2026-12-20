@@ -89,7 +89,7 @@ export function NewChat({ onDone }: { onDone: () => void }) {
         <Button label={busy ? "opening…" : one ? (one.friend ? `message ${first(one.full_name)}` : `send ${first(one.full_name)} a message request`) : project ? "start the project" : `start a group with ${picked.length}`} asis
           disabled={project && picked.length >= 2 && projName.trim().length < 2} onPress={go} />
       ) : null}
-      {one && !one.friend ? <T size={12.5} color={c.muted2}>you're not friends yet, so this goes as a request. they can accept it or delete it, and you can send up to 3 messages until they do.</T> : null}
+      {one && !one.friend ? <T size={12.5} color={c.muted2}>you're not friends yet, so this is a request. you can send 3 messages until they accept.</T> : null}
       {mine.length ? <T size={13} weight="black" color={c.muted2}>friends</T> : null}
       {mine.slice(0, term ? 20 : 60).map(row)}
       {term.length >= 2 ? (
