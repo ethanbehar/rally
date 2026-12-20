@@ -4,10 +4,10 @@ import { BANNER_SCENES, ProfileBanner, bannerSource } from "@/components/Profile
 import { polished, pol, polishedInk } from "@/lib/frost";
 import { RidePicker } from "@/components/RidePicker";
 import { Image } from "expo-image";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { Alert, Pressable, ScrollView, View } from "react-native";
+import { Alert, Platform, Pressable, ScrollView, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { igHandle, liSlug } from "@/components/Instagram";
 import { HomePicker } from "@/components/HomePicker";
@@ -65,6 +65,15 @@ export default function Account() {
   const [nameDraft, setNameDraft] = useState("");
   const [homeOpen, setHomeOpen] = useState(false);
   const [intsOpen, setIntsOpen] = useState(false);
+  // "+ interest" on social lands here with ?at=interests: open the picker and bring it into view, instead of leaving
+  // you at the top of the profile editor to hunt for it (Dec 20)
+  const { at } = useLocalSearchParams<{ at?: string }>();
+  useEffect(() => {
+    if (at !== "interests") return;
+    setIntsOpen(true);
+    const t = setTimeout(() => { if (Platform.OS === "web" && typeof document !== "undefined") document.getElementById("interests")?.scrollIntoView({ block: "start", behavior: "smooth" }); }, 450);
+    return () => clearTimeout(t);
+  }, [at]);
   const [savedAt, setSavedAt] = useState(0);
   const [touched, setTouched] = useState<string[]>([]);
   const [hallQ, setHallQ] = useState("");
@@ -267,7 +276,7 @@ export default function Account() {
         </View>
         <View style={{ gap: 8 }}>
           <RidePicker />
-          <Row><T size={13} weight="bold" color={c.muted2} style={{ flex: 1 }}>interests</T><T size={12} color={c.muted2}>{ints.length}/8</T></Row>
+          <View nativeID="interests"><Row><T size={13} weight="bold" color={c.muted2} style={{ flex: 1 }}>interests</T><T size={12} color={c.muted2}>{ints.length}/8</T></Row></View>
           {/* yours, as filled pills (tap one to take it off), and a pill to add more */}
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
             {ints.map((x) => (

@@ -624,7 +624,7 @@ export default function Social() {
                       <Icon name={interestIcon(k)} size={13} color={c.ink} /><T size={13} weight="bold" asis>{k}</T>
                     </Pressable>
                   ))}
-                  <Pressable accessibilityRole="button" accessibilityLabel="Add interests" onPress={() => router.push("/account" as never)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 4, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Add interests" onPress={() => router.push("/account?at=interests" as never)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 4, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
                     <Icon name="plus" size={11} color={c.ink} stroke={2.6} /><T size={13} weight="bold">{((me.data as any)?.interests ?? []).length ? "interest" : "add your interests"}</T>
                   </Pressable>
                 </ScrollView>

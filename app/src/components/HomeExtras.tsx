@@ -186,7 +186,11 @@ export function useLiveGoal() {
 export function GoalCard({ style }: { style?: any; feed?: boolean } = {}) {
   const c = useColors();
   const g = useLiveGoal();
-  if (!g) return null;
+  // it used to sit in the feed for as long as the goal ran, with no way to put it away (Dec 20). the x hides this
+  // goal for good on this phone; a new goal shows again
+  const [hidden, setHidden] = useState<string | null | undefined>(undefined);
+  useEffect(() => { AsyncStorage.getItem("rally.goalHidden").then((v) => setHidden(v), () => setHidden(null)); }, []);
+  if (!g || hidden === undefined || hidden === String((g as { id?: string }).id ?? g.title)) return null;
   const pct = Math.max(0.02, Math.min(1, g.count / g.target));
   const done = g.count >= g.target;
   const how = g.blurb ?? (g.kind === "visits" ? "post a \"been there\" to add one" : g.kind === "checkins" ? "check in at any event to add one" : "everyone's in on this one");
@@ -198,6 +202,7 @@ export function GoalCard({ style }: { style?: any; feed?: boolean } = {}) {
           <T size={12} weight="bold" color={c.muted2} asis lines={1}>{g.org_name ?? "a goal for everyone here"}</T>
           <T size={15.5} weight="black" asis lines={2}>{g.title}</T>
         </View>
+        <Pressable accessibilityLabel="Hide this goal" hitSlop={10} onPress={() => { const k = String((g as { id?: string }).id ?? g.title); setHidden(k); AsyncStorage.setItem("rally.goalHidden", k).catch(() => {}); }} style={{ alignSelf: "flex-start", padding: 2 }}><Icon name="close" size={13} color={c.muted2} /></Pressable>
       </Row>
       <View style={{ height: 8, borderRadius: 4, backgroundColor: c.soft, overflow: "hidden", ...clip }}><View style={{ width: `${Math.round(pct * 100)}%`, height: 8, borderRadius: 4, backgroundColor: done ? c.sageInk : c.blueInk }} /></View>
       <Row gap={8}>
