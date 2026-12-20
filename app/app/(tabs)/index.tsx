@@ -248,7 +248,7 @@ export default function Home() {
       st.open && !st.entered ? (
         <Pressable onPress={() => setPhotoOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, opacity: pressed ? 0.8 : 1 })}>
           <View style={{ width: 32, height: 32, borderRadius: rad.sm, backgroundColor: c.pinkLight, alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={15} color={c.ink} /></View>
-          <View style={{ flex: 1, minWidth: 0 }}><T size={12} weight="bold" color={c.muted2}>photo of the week · closes tonight</T><T size={14.5} weight="bold" asis lines={1}>{d.theme}</T></View>
+          <View style={{ flex: 1, minWidth: 0, gap: 4 }}><Row gap={8}><Tag tone="now">photo of the week</Tag><Row gap={4}><Icon name="clock" size={12} color={c.muted2} /><T size={12} weight="bold" color={c.muted2}>{hoursLeft}h left</T></Row></Row><T size={14.5} weight="bold" asis lines={1}>{d.theme}</T></View>
           <Icon name="chevron" size={12} color={c.muted2} />
         </Pressable>
       ) : st.voting && pairs.length === 2 ? (
@@ -256,7 +256,7 @@ export default function Home() {
         <View style={{ gap: 10 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
             <View style={{ width: 32, height: 32, borderRadius: rad.sm, backgroundColor: c.blue, alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={15} color={c.ink} /></View>
-            <View style={{ flex: 1, minWidth: 0 }}><T size={12} weight="bold" color={c.muted2}>photo of the week · voting till tonight</T><T size={14.5} weight="bold" asis lines={1}>{d.theme}</T></View>
+            <View style={{ flex: 1, minWidth: 0, gap: 4 }}><Row gap={8}><Tag tone="now">photo of the week</Tag><Row gap={4}><Icon name="clock" size={12} color={c.muted2} /><T size={12} weight="bold" color={c.muted2}>{hoursLeft}h left</T></Row></Row><T size={14.5} weight="bold" asis lines={1}>{d.theme}</T></View>
           </View>
           {votePicker}
         </View>
