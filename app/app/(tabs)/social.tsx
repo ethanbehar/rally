@@ -318,6 +318,8 @@ export default function Social() {
     return <RailItem key={key} on={on} n={n} onPress={onPress} onHold={onHold ? () => { swallowRelease(); onHold(); } : undefined} label={label}>{child}</RailItem>;
   };
   const [spaceHold, setSpaceHold] = useState<null | "@class" | "@inc" | "@home" | "@int">(null);
+  // an org you've applied to: holding it does something too, like every other one on the rail
+  const [appHold, setAppHold] = useState<null | { cycle: string; org: string; name: string }>(null);
   const glassBox = { backgroundColor: "rgba(255,253,246,0.6)", borderRadius: rad.md, shadowColor: fx.shadow, shadowOpacity: 0.12, shadowRadius: 20, shadowOffset: { width: 0, height: 6 }, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(18px) saturate(1.4)", WebkitBackdropFilter: "blur(18px) saturate(1.4)" } as object) : {}) } as const;
   const shortName = (n: string) => { const [a, ...r] = n.trim().split(/\s+/); return r.length ? `${a} ${r[r.length - 1][0]}` : a; };
 
@@ -350,6 +352,10 @@ export default function Social() {
   return (
     <>
     <ChannelSheet channel={chanFor} onClose={() => setChanFor(null)} />
+    <HoldSheet open={!!appHold} onClose={() => setAppHold(null)} title={appHold?.name ?? ""} sub="you've applied · waiting to hear back" groups={[[
+      { label: "see my application", icon: "open", onPress: () => appHold && router.push(`/apply/${appHold.cycle}` as never) },
+      { label: "open the org's page", icon: "people", onPress: () => appHold && router.push(`/org/${appHold.org}` as never) },
+    ]]} />
     {(() => {
       // holding a space on the strip: read it all, open its full page, and its own one-off (move, step out)
       const k = spaceHold;
@@ -544,7 +550,7 @@ export default function Social() {
           <RailOrgs orgs={shown} live={(id) => { const l = orgLive.data?.[id]; return l ? (l.now ? "now" : "soon") : null; }} active={space} unread={mentionsIn} dot={newIn} onOpen={(id) => setSpace(id)} onLock={setRailLock} onOrder={(ids) => setOrgOrder([...ids, ...orgList.map((m: any) => m.org.id).filter((x: string) => !ids.includes(x))])} refCode={(me.data as any)?.ref_code}
             onRead={async (id) => { try { await Promise.all(all.filter((t) => t.org_id === id && t.unread).map((t) => api.markRead(t.id))); } catch (e) { toast(friendlyError(e)); } threads.refetch(); }} />
           {/* clubs you've applied to sit under your clubs until you hear back: faded, with where you are on them */}
-          {(myApps.data ?? []).filter((x) => x.status === "active").map((x) => railItem("app" + x.id, false, 0, () => router.push(`/apply/${x.cycle_id}` as never),
+          {(myApps.data ?? []).filter((x) => x.status === "active").map((x) => railItem("app" + x.id, false, 0, () => router.push(`/apply/${x.cycle_id}` as never), () => setAppHold({ cycle: x.cycle_id, org: x.org_id, name: x.org_name }),
             <View style={{ width: 50, height: 50 }}>
               <View style={{ opacity: 0.55 }}><Avatar name={x.org_name} path={x.logo_path} id={x.org_id} size={50} square bg={x.color} /></View>
               <View style={{ position: "absolute", right: -4, bottom: -4, width: 20, height: 20, borderRadius: 10, backgroundColor: x.round_kind === "interview" ? c.pinkLight : c.butter, borderWidth: 2, borderColor: c.warm, alignItems: "center", justifyContent: "center" }}>
@@ -581,7 +587,7 @@ export default function Social() {
           showsVerticalScrollIndicator={false}
           onScroll={(e) => { drop.onScroll(e); onNavScroll(e, true); const y = e.nativeEvent.contentOffset.y; scrolledRef.current = y > 40; const n = e.nativeEvent; const u = y > 2 && (n.contentSize?.height ?? 1e9) > (n.layoutMeasurement?.height ?? 0) + 6; if (u !== under) setUnder(u);  }}
           scrollEventThrottle={16}
-          contentContainerStyle={{ padding: 4, paddingLeft: space ? 8 : 4, paddingRight: space ? 12 : 4, paddingBottom: 96, ...BOUNCE }}
+          contentContainerStyle={{ padding: 4, paddingLeft: space ? 8 : 4, paddingRight: space ? 12 : 4, paddingBottom: 76, ...BOUNCE }}
           ListFooterComponent={space && !isSpaceKey(space) ? <OrgPane orgId={space} part="foot" /> : null}
           ListHeaderComponent={<View>
             {isSpaceKey(space) ? <SpacePane space={space} selected={lastOpen} onOpen={openChat} onGuide={() => setGuideOpen(true)} onHoldHeader={() => setSpaceHold(space)} onHoldChannel={(ch) => setChanFor({ id: ch.id, name: ch.name, org_id: null, unread: ch.unread })} />

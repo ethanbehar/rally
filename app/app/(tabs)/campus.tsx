@@ -632,7 +632,7 @@ export default function Campus() {
       {listSeg === "places" || listSeg === "activities" ? (
         // around town: the places, or the things to do at them (what used to be its own activities page)
         <View style={{ flex: 1 }}>
-          <View style={{ paddingHorizontal: 12, paddingTop: 2 }}>
+          <View style={{ paddingHorizontal: 12, paddingTop: 2, paddingBottom: 10 }}>
             {/* the other two halves of "around town": what you want to do, and where you've been */}
             <Row gap={8} style={{ marginTop: 10 }}>
               <Pressable accessibilityRole="button" onPress={() => router.push("/list")} style={({ pressed }) => ({ flex: 1, height: 38, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, ...pol(c, pressed ? c.line : c.soft)})}><Icon name="save" size={14} color={c.ink} /><T size={13} weight="bold">my list</T></Pressable>

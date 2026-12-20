@@ -982,3 +982,19 @@ See DESIGN.md §14–15 for the look rules. What changed in code:
 - **Removed.** The Sprints link in the bucket list and `public/sprints/` (in git history).
 - Not done: `expo-upgrade` branch still exports pages without script tags; 194 loose casts; FlagSheet and map-pin
   holds still on the old sheet; none of this batch has been checked on a phone.
+
+## Dec 20, 6:30pm: tasks and small fixes
+
+- **Task pill** (`LiveTaskBar`): one small pill only, arrow right, tap opens the task chat; it rides `navHide` so it
+  moves with the page bar. Status lines no longer start "next ·" (`NOW` in taskFlow.ts).
+- **Claiming**: the card's claim button opens the task page only; the page's button claims in one tap (the second
+  confirm sheet is gone, so is the "how it goes" strip). While you're on a task every claim button is pale and says
+  "finish the task you're on first" (`useBusyOnTask`). The claim icon is a tick in a ring.
+- **Doing a task**: the card over the task chat has a "directions" button (Apple/Google Maps to the pin) and the
+  exact spot. The task chat swipes back like any chat. NOT built: a map view of the task or sharing the doer's
+  live location; the three taps of a pickup (picked up / on my way / delivered) are unchanged because they mirror
+  `task_steps()` in the database.
+- **Hold menu**: `lib/holdState.ts` is true while it's open; `useSideSwipe` and the tab pager won't start a swipe.
+- Around town: the three buttons have room under them and the place search sticks to the top. An org you've applied
+  to has a hold menu on the rail. Messages list bottom padding 96 -> 76 (the "too much white space under the chats"
+  report is not confirmed fixed).
