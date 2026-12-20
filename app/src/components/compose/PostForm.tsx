@@ -99,16 +99,6 @@ export function PostForm({ frame, report, restore, setKind }: FormProps) {
   const input = (h: number) => [{ minHeight: h, paddingHorizontal: 16, fontSize: 15.5, fontFamily: fonts.body, color: c.ink }, NO_RING];
   const body_ = (
     <>
-      {/* where it goes (and who it's from), first */}
-      <Pressable accessibilityRole="button" accessibilityLabel="Where it goes" disabled={listing || type === "opening" ? false : false} onPress={() => setWhereOpen(true)}
-        style={({ pressed }) => ({ ...box, flexDirection: "row", alignItems: "center", gap: 10, padding: 10, backgroundColor: pressed ? c.press : c.card })}>
-        <Avatar name={(me.data)?.full_name ?? "you"} path={(me.data)?.avatar_path} id={(me.data)?.id} size={34} />
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <T size={11.5} color={c.muted2} lines={1} asis>{((me.data)?.full_name ?? "you").split(" ")[0]} · {listing && type !== "opening" ? "listing on" : "posting to"}</T>
-          <T size={15} weight="bold" lines={1} asis>{dest}{type === "opening" ? <T size={13} weight="semi" color={c.muted2}> + stays on opportunities</T> : null}</T>
-        </View>
-        <Icon name="chevron" size={13} color={c.muted2} />
-      </Pressable>
       {/* the words */}
       <View style={{ ...box, overflow: "hidden" }}>
         <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel={shout ? "Who you're thanking" : "Headline"} value={title} onChangeText={(v) => setTitle(v.slice(0, shout ? 60 : 100))} placeholder={chosen || title || body ? T_.ph : "what's up?"} placeholderTextColor={c.ph}
@@ -165,15 +155,22 @@ export function PostForm({ frame, report, restore, setKind }: FormProps) {
           </View>
         </View>
       ) : (
-        <Pressable accessibilityRole="button" accessibilityLabel={`It's a ${T_.label}. Change`} onPress={() => setPicking(true)} style={({ pressed }) => ({ ...box, flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8, paddingHorizontal: 12, backgroundColor: pressed ? c.press : c.card })}>
-          <T size={13} weight="semi" color={c.muted2}>it's a</T>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 32, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: c.ink }}>
-            <Icon name={T_.icon} size={15} color={c.bg} /><T size={14} weight="bold" color={c.bg} asis>{T_.label}</T>
-          </View>
-          {!chosen && !(title || body) ? <T size={12} color={c.muted2}>picks itself as you type</T> : null}
-          <View style={{ flex: 1 }} />
-          <T size={13.5} weight="bold" color={c.roseInk}>change</T>
-        </Pressable>
+        // under the words, one quiet row: what kind of post it is, who sees it, and a photo. nothing has to be picked
+        // before you can type and post (Dec 20: the "posting to" card and the "it's a" card used to sit above and
+        // below the box and made a plain post feel like a form)
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`It's a ${T_.label}. Change`} onPress={() => setPicking(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.press : c.card })}>
+            <Icon name={T_.icon} size={15} color={c.roseInk} /><T size={13.5} weight="bold" asis>{chosen || title || body ? T_.label : "add a type"}</T><Icon name="chevron" size={10} color={c.muted2} />
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Where it goes" onPress={() => setWhereOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.press : c.card, flexShrink: 1 })}>
+            <Icon name="people" size={15} color={c.roseInk} /><T size={13.5} weight="bold" asis lines={1} style={{ flexShrink: 1 }}>{dest}</T><Icon name="chevron" size={10} color={c.muted2} />
+          </Pressable>
+          {shout || type === "wish" || type === "place" || type === "deal" || photo ? null : (
+            <Pressable accessibilityRole="button" accessibilityLabel="Add a photo" onPress={async () => { const got = await pickPhotos(1); if (got[0]) setPhoto(got[0]); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.press : c.card })}>
+              <Icon name="camera" size={15} color={c.roseInk} /><T size={13.5} weight="bold">photo</T>
+            </Pressable>
+          )}
+        </View>
       )}
       {/* a PSA about something happening right now (free food, lost and found) can sit on the map for a few hours, and
           free stuff on the map shows up in "free right now" on home */}
@@ -186,14 +183,13 @@ export function PostForm({ frame, report, restore, setKind }: FormProps) {
       ) : null}
       {shout || type === "wish" || type === "place" || type === "deal" ? null : (
         <View style={{ gap: 6 }}>
-          <T size={12.5} weight="black" color={c.muted} style={{ paddingHorizontal: 2 }}>add if you need it</T>
           <Row gap={6}>
             {photo ? (
               <View>
                 <Image source={{ uri: photo }} style={{ width: 64, height: 64, borderRadius: rad.md }} />
                 <Pressable hitSlop={8} accessibilityLabel="Remove photo" onPress={() => setPhoto(null)} style={{ position: "absolute", right: -6, top: -6, width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: c.card, ...pol(c, c.ink), alignItems: "center", justifyContent: "center" }}><Icon name="close" size={9} color={c.bg} stroke={3} /></Pressable>
               </View>
-            ) : <Chip label="a photo" on={false} onPress={async () => { const got = await pickPhotos(1); if (got[0]) setPhoto(got[0]); }} />}
+            ) : null}
           </Row>
         </View>
       )}

@@ -27,7 +27,7 @@ export default function Compose() {
   const insets = useSafeAreaInsets();
   const { height: H } = useWindowDimensions();
   const params = useLocalSearchParams<{ kind?: Kind; title?: string; body?: string }>();
-  const [kind, setKind] = useState<Kind>(params.kind ?? "task");
+  const [kind, setKind] = useState<Kind>(params.kind ?? "post");
   // which tab of the post menu taps came from, for the analytics view
   useEffect(() => { setTrackSection(kind); }, [kind]);
   useEffect(() => () => setTrackSection(""), []);
@@ -57,7 +57,7 @@ export default function Compose() {
   // a plan is a small private event (your friends or a chat, not campus), so it's a tab here too (home keeps its shortcut)
   // "list" puts something on the campus page: a service people book from you, or a place or deal that's missing
   // four tabs (Dec 10): event, task, plan, post. "list" became types inside post (a service, a place, a deal, a wish…)
-  const TABS: [Kind, string, "dollar" | "star" | "pin" | "chat" | "people" | "map"][] = [["event", "event", "star"], ["task", "task", "dollar"], ["plan", "plan", "people"], ["post", "post", "chat"]];
+  const TABS: [Kind, string, "dollar" | "star" | "pin" | "chat" | "people" | "map"][] = [["post", "post", "chat"], ["event", "event", "star"], ["task", "task", "dollar"], ["plan", "plan", "people"]];
   const tabOf = (k: Kind): Kind => (k === "pin" || k === "list" ? "post" : k);
   const slide = useSlidePick(TABS.length, TABS.findIndex((t) => t[0] === tabOf(kind)), (i) => { const k = TABS[i]?.[0]; if (k) { setKind(k); setShowDrafts(false); } });
   const [rowW, setRowW] = useState(0);
@@ -88,7 +88,7 @@ export default function Compose() {
         {/* the post button: a flat fill (rose for making, denim for plans) and one small shadow. no glass, no rim (Dec 20) */}
         <Pressable accessibilityRole="button" disabled={bar.busy || (!bar.ready && !bar.onBlocked)} onPress={bar.ready ? bar.onPost : bar.onBlocked}
           style={({ pressed }) => ({ flex: 1, height: 48, borderRadius: rad.lg, alignItems: "center", justifyContent: "center", paddingHorizontal: 10, flexDirection: "row", gap: 8,
-            backgroundColor: kind === "plan" ? c.denim : c.roseFill, ...matte, opacity: bar.ready ? (pressed ? 0.85 : 1) : 0.45, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+            backgroundColor: c.roseFill, ...matte, opacity: bar.ready ? (pressed ? 0.85 : 1) : 0.45, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
           <Icon name="send" size={17} color="#FFF8EC" />
           <T size={15.5} weight="black" color="#FFF8EC" lines={1}>{bar.busy ? "posting…" : bar.label}</T>
         </Pressable>
@@ -118,19 +118,19 @@ export default function Compose() {
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 2 }}>
             {/* the tabs, the way an iPhone's segmented control looks: a flat soft track and a plain card-coloured thumb with
                 one small shadow. the open tab shows its icon and name; the others an icon with a tiny name. (matte, Dec 20) */}
-            <View style={{ flex: 1, padding: 3, borderRadius: rad.lg, backgroundColor: c.soft }}>
+            <View style={{ flex: 1, padding: 3, borderRadius: rad.lg }}>
               <View {...slide.row} onLayout={(e) => { slide.row.onLayout(e); setRowW(e.nativeEvent.layout.width); }} onTouchStart={(e) => { inTabs.current = true; slide.row.onTouchStart(e); }} style={{ flexDirection: "row", gap: 4 }}>
                 {TABS.map(([k, label, icon], i) => {
                   const on = tabOf(kind) === k;
                   // everything rides on the slide position, so a tap or a drag glides: the open tab widens, its bright pane
                   // fades in, and its icon-and-name line cross-fades with the small stacked one
                   const near = slide.pos.interpolate({ inputRange: [i - 1, i, i + 1], outputRange: [0, 1, 0], extrapolate: "clamp" });
-                  const ink = kind === "plan" ? c.denim : c.roseInk;
+                  const ink = c.roseInk;   // one colour for every kind (plan used to turn the sheet blue)
                   return (
                     <Animated.View key={k} style={{ flex: near.interpolate({ inputRange: [0, 1], outputRange: [1, 2.2] }) as unknown as number, height: 44 }}>
                       <Pressable accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label} onPress={() => { setKind(k); setShowDrafts(false); }}
                         style={({ pressed }) => ({ flex: 1, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: pressed && !on ? "rgba(255,255,255,0.4)" : "transparent" })}>
-                        <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: rad.md + 1, backgroundColor: c.card, ...matte, opacity: near }} />
+                        <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: rad.md + 1, backgroundColor: c.soft, opacity: near }} />
                         <Animated.View pointerEvents="none" style={{ position: "absolute", alignItems: "center", gap: 1, opacity: near.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 0, 0] }) }}>
                           <Icon name={icon} size={15} color={ink} />
                           <T size={10} weight="bold" color={ink} style={{ lineHeight: 11 }}>{label}</T>

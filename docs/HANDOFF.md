@@ -998,3 +998,14 @@ See DESIGN.md §14–15 for the look rules. What changed in code:
 - Around town: the three buttons have room under them and the place search sticks to the top. An org you've applied
   to has a hold menu on the rail. Messages list bottom padding 96 -> 76 (the "too much white space under the chats"
   report is not confirmed fixed).
+
+## Dec 20, 7pm: posting made plain
+
+- The + sheet opens on **post**: one text box, then one row of small buttons under it (type, who sees it, photo).
+  Nothing has to be picked before typing. Tab order is post, event, task, plan. Every kind is rose (plan no longer
+  turns the sheet blue) and the tab strip has no tray behind it, only the open tab is filled.
+- Daily drop and photo of the week are ordinary white cards with rally's author line (`CardKicker`).
+- Durations: `aboutMins` in format.ts ("~30m", "~1h 30m").
+- The claim icon (`hand` in Icon.tsx) is a rounded square with a tick breaking out of the corner.
+- Not built: an in-app photo picker (a web app can only open the phone's own picker, it can't show the camera roll
+  inside the page) or photo search; the daily drop answers page as a campus-wall board.

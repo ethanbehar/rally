@@ -89,7 +89,8 @@ export const I = {
   // one outline, no separate fingers, so it carries the same weight as send and chat beside it (Dec 20)
   // (it was a hand: first with every finger, too busy; then a mitten, which looked wrong. a tick in a ring says
   // "i'll take it" with the same weight as send and chat, Dec 20)
-  hand: "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM8.3 12.2l2.6 2.6 4.9-5.3",
+  // a rounded square with a big loose tick that breaks out of its corner: rally's own mark for "i'll take it"
+  hand: "M20.5 12.5v4a4 4 0 0 1-4 4h-9a4 4 0 0 1-4-4v-9a4 4 0 0 1 4-4h6.2M8 11.6l3.3 3.6L21 4.2",
   smile: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.2 14.2a4.6 4.6 0 0 0 7.6 0M9 9.5h.01M15 9.5h.01",
   reply: "M9 7L4 12l5 5M4 12h10a6 6 0 0 1 6 6v1",
   trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
