@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { polished, pol, picked as pk } from "@/lib/frost";
+import { polished, picked as pk } from "@/lib/frost";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Platform, Pressable, ScrollView, View } from "react-native";
@@ -217,8 +217,6 @@ export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a m
       </Sheet>
       {q.isLoading ? <Loading /> : !d ? <Empty quiet title="no numbers yet" sub="they show up as people use rally" /> : (() => {
         // a habit: on an average day, what share of this period's people opened rally
-        const avgDay = d.daily.length ? d.daily.reduce((a, x) => a + x.people, 0) / d.daily.length : 0;
-        const habit = d.people && days !== "1" ? Math.round((avgDay / d.people) * 100) : null;
         const U = qp.data ?? d;   // the "using it" numbers, split by phase
         const pctOfActive = (n: number) => Math.round((n / Math.max(1, d.people)) * 100);
         return (

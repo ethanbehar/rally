@@ -9,7 +9,7 @@ import { Platform, Pressable, ScrollView, View } from "react-native";
 import { GoldenEgg, ordinal } from "@/components/EggHunt";
 import { Icon } from "@/components/Icon";
 import { QR } from "@/components/QR";
-import { Avatar, Button, Empty, Field, Loading, Row, Screen, Sheet, T, useToast } from "@/components/ui";
+import { Button, Empty, Field, Loading, Row, Screen, Sheet, T, useToast } from "@/components/ui";
 import { useIsAdmin } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";

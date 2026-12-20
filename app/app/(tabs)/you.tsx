@@ -5,7 +5,6 @@ import { ProfileBanner } from "@/components/ProfileBanner";
 import { FoundingBadge } from "@/components/Founding";
 import SettingsPage from "../settings";
 import { PeekCtx } from "@/lib/peek";
-import { IgChip } from "@/components/Instagram";
 import { usePassToken } from "@/components/PassCheckIn";
 import { Scanner } from "@/components/Scanner";
 import { LinearGradient } from "expo-linear-gradient";
@@ -15,15 +14,14 @@ import { QR } from "@/components/QR";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { calendarLinked, canLinkCalendar, importBusy, linkCalendar, syncOut, unlinkCalendar } from "@/lib/calLink";
-import { Image as Banner } from "expo-image";
-import { Animated, Image, Linking, Platform, Pressable, ScrollView, Share, View } from "react-native";
+import { Animated, Linking, Platform, Pressable, ScrollView, Share, View } from "react-native";
 import { Icon } from "@/components/Icon";
-import { ActionList, Avatar, BANNERS, Card, Hero, HeroBack, Loading, Row, Sheet, T, TabIn, VerifiedBadge, Founding, useToast, BannerBack, PillSwitch } from "@/components/ui";
+import { Loading, Row, Sheet, T, TabIn, VerifiedBadge, useToast, BannerBack, PillSwitch } from "@/components/ui";
 import { DaySheet, WeekRows, snapAfter } from "@/components/ProfileWeek";
 import { BucketCard } from "@/components/Bucket";
-import { useBalance, useClassBlocks, useFriends, useLedger, useMe, useMyOrgs, useMyWeek, useShareGroups } from "@/hooks/data";
+import { useBalance, useClassBlocks, useLedger, useMe, useMyOrgs, useMyWeek } from "@/hooks/data";
 import * as api from "@/lib/api";
-import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
+import { friendlyError } from "@/lib/supabase";
 import { dollars } from "@/lib/taskFlow";
 import { navHide, onNavScroll, onStatusTap } from "@/lib/nav";
 import { useColors, rad, fx } from "@/lib/theme";
@@ -45,14 +43,6 @@ async function exportWeeks(items: api.WeekItem[]) {
   return true;
 }
 
-function SoftButton({ label, icon, onPress, flex }: { label?: string; icon?: Parameters<typeof Icon>[0]["name"]; onPress: () => void; flex?: boolean }) {
-  const c = useColors();
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label ?? icon} onPress={onPress} style={({ pressed }) => ({ flex: flex ? 1 : undefined, minWidth: 36, height: 36, paddingHorizontal: label ? 14 : 0, borderRadius: rad.sm, ...pol(c, c.soft), alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
-      {icon ? <Icon name={icon} size={17} color={c.ink} /> : <T size={14} weight="bold">{label}</T>}
-    </Pressable>
-  );
-}
 
 /** Which two weeks the calendar shows: a strip you drag sideways. The one in the middle is showing; the weeks
  *  either side peek in and fade out under the arrows. */
@@ -121,9 +111,6 @@ export default function You() {
   const passTok = usePassToken(pass && passTab === "mine");
   const pageY = useRef(new Animated.Value(0)).current;   // how far the page has scrolled: fades the header's backdrop in, stretches the banner on a pull
   const insets = useSafeAreaInsets();
-  const [allOrgs, setAllOrgs] = useState(false);
-  const friends = useFriends();
-  const groups = useShareGroups();
   const [day, setDay] = useState<Date | null>(null);   // the day whose sheet is open
   const today = useMemo(() => startOfDay(new Date()), []);
   if (!me.data) return <View style={{ flex: 1, backgroundColor: c.bg }}><Loading /></View>;
@@ -133,24 +120,13 @@ export default function You() {
   const weekStart = new Date(today.getTime() - ((today.getDay() + 6) % 7) * DAY);   // monday
   const itemsOn = (d: Date) => (week.data ?? []).filter((w) => startOfDay(new Date(w.at)).getTime() === d.getTime());
   const classesOn = (d: Date) => (classes.data ?? []).filter((b) => b.days.includes(d.getDay())).sort((x, y) => x.start_min - y.start_min);
-  const closeIds = new Set(((groups.data ?? []) as any[]).filter((g) => g.name === "close friends").flatMap((g) => (g.members ?? []).map((m: any) => m.user_id)));
-  const allFriends = friends.data ?? [];
-  const people = (closeIds.size ? allFriends.filter((f) => closeIds.has(f.id)) : allFriends).slice(0, 8);
-  const seeChips = [p.pronouns, p.hometown ? "from " + p.hometown : null].filter(Boolean) as string[];
   const isOfficer = (m: any) => !!m.title || (m.role && m.role !== "member");
   const myOrgs = (orgs.data ?? []) as any[];
-  const officerOrgs = myOrgs.filter(isOfficer);
-  const orgsHidden = !!((p as any).privacy ?? {}).orgs;
   // the ones you help run come first; "view more" adds the rest underneath them, never mixed in
-  const firstOrgs = officerOrgs.length ? officerOrgs : myOrgs.slice(0, 3);
-  const restOrgs = myOrgs.filter((m) => !firstOrgs.includes(m));
-  const shownOrgs = allOrgs ? [...firstOrgs, ...restOrgs] : firstOrgs;
-  const wkBtn = { width: 30, height: 30, borderRadius: rad.sm, borderWidth: 1, borderColor: c.grey1, alignItems: "center", justifyContent: "center" } as const;
   const outBtn = { flex: 1, height: 38, borderRadius: rad.sm, borderWidth: 1, borderColor: c.grey1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 } as const;
   const bigCard = { padding: 16, borderRadius: rad.xl, backgroundColor: c.card, borderWidth: 1, borderColor: c.div } as const;
 
   const HEAD_H = Math.max(insets.top - 12, 6) + 4 + 46 + 10;
-  const clearBg = c.bg.startsWith("#2") ? "rgba(33,26,22,0)" : "rgba(250,246,238,0)";
   const head = (ink: boolean) => {
     const col = ink ? c.ink : fx.cream;
     const glow = ink ? undefined : { textShadowColor: "rgba(60,40,30,0.4)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } };

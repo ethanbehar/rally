@@ -1,4 +1,4 @@
-import { pol, polished, picked as pk } from "@/lib/frost";
+import { polished, picked as pk } from "@/lib/frost";
 import { useEffect, useRef } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { Icon } from "@/components/Icon";

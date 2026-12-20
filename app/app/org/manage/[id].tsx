@@ -1,4 +1,4 @@
-import { pol, polished, polishedInk, picked as pk } from "@/lib/frost";
+import { polished, polishedInk, picked as pk } from "@/lib/frost";
 import { RushDash } from "@/components/RushDash";
 import { WelcomeNoteField } from "@/components/OrgWelcome";
 import { router, useLocalSearchParams } from "expo-router";

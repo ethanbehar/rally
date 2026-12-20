@@ -1,5 +1,4 @@
 import { Linking } from "react-native";
-import { router } from "expo-router";
 import { Block, CONTACT, COMPANY, SitePage } from "@/components/Site";
 import { T } from "@/components/ui";
 import { openOutside } from "@/lib/outside";

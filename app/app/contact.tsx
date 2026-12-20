@@ -1,5 +1,5 @@
 import { Linking, Pressable, View } from "react-native";
-import { ADDRESS, Block, COMPANY, CONTACT, P, SitePage } from "@/components/Site";
+import { ADDRESS, Block, COMPANY, CONTACT, SitePage } from "@/components/Site";
 import { T } from "@/components/ui";
 import { useColors, rad } from "@/lib/theme";
 

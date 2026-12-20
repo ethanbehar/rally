@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import * as api from "@/lib/api";
 import { useColors } from "@/lib/theme";
-import { T, useToast } from "./ui";
+import { useToast } from "./ui";
 import { Icon } from "./Icon";
 
 export function useDealCheck() { return useQuery({ queryKey: ["dealToCheck"], queryFn: api.dealToCheck, staleTime: 10 * 60_000 }); }

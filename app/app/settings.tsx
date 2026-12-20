@@ -3,13 +3,12 @@ import { GooseRide } from "@/components/GooseRide";
 // you (photo, name, bio, where you live, the check) lives on one page, /account.
 import { lineFor } from "@/lib/duck";
 import { polished, pol } from "@/lib/frost";
-import { recapSeason } from "@/components/HomeExtras";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { SuggestSheet } from "@/components/SuggestSheet";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Linking, Modal, Platform, Pressable, Share, View, useWindowDimensions } from "react-native";
+import { Animated, Easing, Modal, Platform, Pressable, Share, View, useWindowDimensions } from "react-native";
 import { BringRallySheet } from "@/components/BringRally";
 import { Icon, type IconName } from "@/components/Icon";
 import { Avatar, Button, Field, Loading, Logo, Row, Screen, Segmented, Sheet, T, useToast, Toggle as Switch } from "@/components/ui";
@@ -32,7 +31,6 @@ const NOTIFY: [string, string, string][] = [
   ["fun", "daily drop & photo of the week", "the day's question, photo results, your drawings and quests"],
 ];
 const DELETE_WORDS = "delete my account";
-const SITE = `https://${process.env.EXPO_PUBLIC_DOMAIN ?? "rallyu.app"}`;
 /** Policies and help live on the website; open them there, outside the app. */
 const outside = openOutside;
 

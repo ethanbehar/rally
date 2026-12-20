@@ -1,18 +1,17 @@
 // "your spaces" from social's + menu: your class, student groups anyone can join, and where you live.
 // Everything you can be part of without an invite, in one place.
-import { lineFor } from "@/lib/duck";
 import { polished, pol } from "@/lib/frost";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Pressable, TextInput, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { useMe, useMyOrgs, useOrgs } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
-import { fonts, useColors, rad } from "@/lib/theme";
+import { useColors, rad } from "@/lib/theme";
 import { Icon } from "./Icon";
 import { HomePicker } from "./HomePicker";
-import { Row, Sheet, SpaceAvatar, T, useToast, useFirstDuck } from "./ui";
+import { Sheet, SpaceAvatar, T, useToast, useFirstDuck } from "./ui";
 
 export function SpacesSheet({ open, onClose, onOpenOrg }: { open: boolean; onClose: () => void; onOpenOrg: (id: string) => void }) {
   const c = useColors();
@@ -23,7 +22,6 @@ export function SpacesSheet({ open, onClose, onOpenOrg }: { open: boolean; onClo
   const orgs = useOrgs();
   const mine = useMyOrgs();
   const homes = useQuery({ queryKey: ["homes"], queryFn: api.homes, enabled: open });
-  const [find, setFind] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [moving, setMoving] = useState(false);
   const yr = me.data?.class_year;
@@ -32,7 +30,6 @@ export function SpacesSheet({ open, onClose, onOpenOrg }: { open: boolean; onClo
   const [allGroups, setAllGroups] = useState(false);
   const shownGroups = allGroups ? groups : groups.slice(0, 12);
   const home = homes.data?.mine ?? null;
-  const halls = (homes.data?.homes ?? []).filter((h) => h.id !== home?.id && (!find.trim() || h.name.toLowerCase().includes(find.trim().toLowerCase())));
   const join = async (o: any) => {
     if (myIds.has(o.id)) { onClose(); onOpenOrg(o.id); return; }
     setBusy(o.id);

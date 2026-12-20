@@ -6,7 +6,7 @@ import { Animated, Easing, Modal, Platform, Pressable, Share, View } from "react
 import Svg, { Path, Rect } from "react-native-svg";
 import { Button, T, useToast } from "@/components/ui";
 import * as api from "@/lib/api";
-import { rad, useColors } from "@/lib/theme";
+import { useColors } from "@/lib/theme";
 
 const DENIM = "#6699a4", DEEP = "#4d7f8a", STITCH = "#F2CF85";
 

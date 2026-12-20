@@ -1,8 +1,8 @@
 // "when": a day from a two-week calendar (more weeks on tap) and a time on three small wheels, in a popup.
 // Events lead with picking a date, since an event starting this second is rare; tasks lead with "now".
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { polished, pol, polishedInk, picked } from "@/lib/frost";
-import { Animated, Easing, PanResponder, Platform, Pressable, ScrollView, View } from "react-native";
+import { Animated, Easing, Platform, Pressable, ScrollView, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { tap as tick } from "@/lib/haptics";
 import { Icon } from "@/components/Icon";

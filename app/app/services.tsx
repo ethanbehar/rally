@@ -1,16 +1,14 @@
 import { Tag } from "@/components/Tag";
 import { router } from "expo-router";
-import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Pressable, View, useWindowDimensions } from "react-native";
 import { Image } from "expo-image";
 import { Icon } from "@/components/Icon";
 import { publicUrl } from "@/lib/supabase";
-import { Avatar, Button, Empty, Field, Loading, Row, Screen, Segmented, Sheet, T, VerifiedBadge, useToast } from "@/components/ui";
+import { Avatar, Empty, Loading, Row, Screen, T, VerifiedBadge } from "@/components/ui";
 import { useMe, useServices } from "@/hooks/data";
 import { CatBanner, exitCats, goCat, nextCat, useCampusCats } from "@/components/CampusCats";
 import * as api from "@/lib/api";
-import { friendlyError } from "@/lib/supabase";
 import { useColors, rad } from "@/lib/theme";
 
 export const price = (cents: number) => (cents ? `$${(cents / 100).toFixed(cents % 100 ? 2 : 0)}` : "free");
@@ -18,8 +16,6 @@ export const price = (cents: number) => (cents ? `$${(cents / 100).toFixed(cents
 /** Things students offer each other: tutoring, haircuts, photos. Pick a time to book. */
 export default function Services() {
   const c = useColors();
-  const toast = useToast();
-  const qc = useQueryClient();
   const me = useMe();
   const q = useServices();
   const [cat, setCat] = useState<api.ServiceCategory | "all">("all");

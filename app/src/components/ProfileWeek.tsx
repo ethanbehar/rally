@@ -90,7 +90,6 @@ export function WeekRows({ weekStart, offset, today, classesOn, itemsOn, onDay }
   const { width } = useWindowDimensions();
   const colW = Math.floor((Math.min(width, 520) - 28 - 12) / 3);
   const [at, setAt] = useState<Record<string, number>>({});
-  const rows = useRef<Record<number, any>>({});
   // both weeks share one height (the taller one's), so the rows line up and don't jump as you page
   const [hs, setHs] = useState<Record<string, number>>({});
   const rowH = Math.max(150, hs[`${offset}`] ?? 0, hs[`${offset + 1}`] ?? 0);

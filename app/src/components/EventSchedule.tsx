@@ -11,7 +11,6 @@ import { Button, Row, Sheet, T, useToast } from "./ui";
 import { Icon } from "./Icon";
 import { DatePick } from "./DatePick";
 import { spotsLine, useDateCounts } from "./FeedCards";
-import { router } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { publicUrl } from "@/lib/supabase";
 

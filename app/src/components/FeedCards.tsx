@@ -1,7 +1,7 @@
 import { tap } from "@/lib/haptics";
 import { Tag } from "@/components/Tag";
 import { SpottedBy } from "./TipBox";
-import { cardFill, polished, pol, clip, polishedInk, glassBtn, picked as pk } from "@/lib/frost";
+import { cardFill, polished, pol, clip, polishedInk, picked as pk } from "@/lib/frost";
 import { frost } from "@/lib/frost";
 import { trackItem } from "@/lib/signals";
 import { EventCover } from "@/components/EventCover";
@@ -18,14 +18,13 @@ import { useRef } from "react";
 import { Animated, Platform, Pressable, ScrollView, View } from "react-native";
 import type { EventRow, FeedItem, Task } from "@/lib/api";
 import * as api from "@/lib/api";
-import { agoLabel, ago, firstName, proofLine, when } from "@/lib/format";
+import { ago, firstName, proofLine, when } from "@/lib/format";
 import { friendlyError, publicUrl } from "@/lib/supabase";
-import { dollars } from "@/lib/taskFlow";
 import { useColors, rad, fx } from "@/lib/theme";
 import { Icon } from "./Icon";
 import { useFriendLocations, useFriends, useMe, useMyDateRsvps, useMyOrgs, useSuggestions, useWarmProfiles } from "@/hooks/data";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Appear, Avatar, Bounce, Button, Card, Faces, Name, Row, Sheet, T, useToast, VerifiedBadge } from "./ui";
+import { Appear, Avatar, Bounce, Card, Faces, Name, Row, Sheet, T, useToast, VerifiedBadge } from "./ui";
 import { Upvote } from "./Engage";
 import { peekOrg } from "./OrgPeek";
 import { OrgBanner } from "./OrgBanner";
@@ -696,7 +695,6 @@ export function TaskCard({ task, onMenu, bigOK = true }: { task: Task; onMenu?: 
   const { soon, spot, remote } = b;
   const big = bigOK && b.big;
   const place = task.kind === "pickup" && task.from_name ? `${task.from_name} → ${task.to_name ?? ""}` : task.location_name;
-  const meta = [task.due_at ? when(task.due_at) : roughWhen(task as any), task.kind === "pickup" && task.from_name ? `${task.from_name} → ${task.to_name ?? ""}` : task.location_name, task.est_minutes ? `~${task.est_minutes} min` : null].filter(Boolean).join(" · ");
   return (
     <CardHold.Provider value={onMenu}>
     <Card style={[ART, { padding: 0, paddingVertical: 0, paddingHorizontal: 0, gap: 0, overflow: "hidden", borderWidth: 0 }, big ? { borderRadius: rad.xl } : null]} onLongPress={onMenu} onPress={() => { trackItem(`task:${task.id}`, "open", "feed"); openTaskPreview(task); }}>
@@ -812,7 +810,6 @@ export function PostCard({ post, onMenu, here, talk, onShare }: { post: any; onM
   // one small line under the name says what kind of post this is
   const kindLine: string | null = isNewOrg ? "new org" : isNews ? (post.news_cat ? newsCatLabel(post.news_cat) : "news") : api.postTagLabel(post.tag);
   const photos: string[] = post.kind === "recap" ? (post.image_paths ?? []) : [];
-  const [remind, setRemind] = useState(false);
   // a recap with a few photos is the prototype's "went to" card: the collage, one line, and "remind me" for the next one
   // a recap: the photos on top, clean, and a white strip under them with what it was and a follow for the next one
   if (post.kind === "recap" && photos.length > 1) return (

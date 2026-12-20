@@ -1,6 +1,5 @@
 // Joining an org, said plainly before you commit. Joining makes you a member: you're on the list, in the chat,
 // and dues apply. "follow" is the light option: their events and news in your feed, nothing else.
-import { lineFor } from "@/lib/duck";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { View } from "react-native";

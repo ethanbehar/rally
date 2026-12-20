@@ -6,14 +6,12 @@ import { LINES } from "@/lib/duck";
 import { TraditionsList } from "../traditions";
 import { searchInterests } from "@/lib/interests";
 import { found } from "@/lib/fold";
-import { useHomeLook } from "@/components/HomeExtras";
 import { Image } from "expo-image";
-import { shortName, swapSoon } from "@/lib/format";
+import { swapSoon } from "@/lib/format";
 import { LocalExplore } from "@/components/Local";
 import { WentHost, WentNudge, coverOf } from "@/components/Activities";
 import { QuestBanner } from "@/components/Quests";
 import { openCheckIn, useScope } from "@/lib/scope";
-import { track } from "@/lib/track";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { FreshSheet } from "@/components/CampusSheets";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -23,11 +21,10 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { LinearGradient } from "expo-linear-gradient";
 import { TaskCard } from "@/components/FeedCards";
 import { Icon, type IconName } from "@/components/Icon";
-import { Appear, Avatar, BANNERS, Button, Empty, Hero, Logo, Row, Bounce, Segmented, T, TabIn, useToast, stretchUp, BannerBack } from "@/components/ui";
-import { useListings, useDeals, useFeed, useOrgs, usePhotoOfWeek, useSchool, useServices, useSuggestions, useMyOrgs, useMe } from "@/hooks/data";
+import { Appear, Avatar, BANNERS, Empty, Logo, Row, Bounce, T, TabIn, BannerBack } from "@/components/ui";
+import { useListings, useDeals, useFeed, useOrgs, useSchool, useServices, useSuggestions, useMyOrgs, useMe } from "@/hooks/data";
 import { when } from "@/lib/format";
-import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
-import * as ImagePicker from "expo-image-picker";
+import { publicUrl } from "@/lib/supabase";
 import * as api from "@/lib/api";
 import { dollars, taskPay } from "@/lib/taskFlow";
 import { useQuery } from "@tanstack/react-query";
@@ -38,40 +35,16 @@ import { useDrop } from "@/components/gestures";
 import { ThingsCatalog } from "@/components/Things";
 import { CatBanner, TOWN_TABS, goCat, nextCat, useCampusCats } from "@/components/CampusCats";
 import { MapPane } from "../map";
-import { fonts, heroGradient, shadow, useColors, rad, fx } from "@/lib/theme";
+import { heroGradient, shadow, useColors, rad, fx } from "@/lib/theme";
 
 type Seg = "home" | "activities" | "events" | "places" | "orgs" | "tasks" | "people";
 // swiping left inside a section walks through these and round again; swiping right closes the section
 const CAT_PLACES = (city?: string | null) => "around " + (city ?? "town").split(",")[0].toLowerCase();
-const SUBS = ["events", "places", "orgs", "people"] as const;   // tasks have their own tile further down
 
 /** Is this time on the day that's `d` days from today? */
 const sameDay = (iso: string, d: number) => { const a = new Date(iso), b = new Date(Date.now() + d * 864e5); return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); };
 
 /** The school's wall of marks, as a widget beside orgs: how many marks, and a way to add yours. */
-function WallTile({ height }: { height: number }) {
-  const c = useColors();
-  const look = useHomeLook();
-  const n = look.data?.wall_n ?? 0;
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel="The wall" onPress={() => router.push("/wall" as never)}
-      style={({ pressed }) => ({ height, borderRadius: rad.lg, padding: 12, paddingTop: 9, justifyContent: "space-between", backgroundColor: c.card, borderWidth: 1, borderColor: c.div, opacity: pressed ? 0.8 : 1 })}>
-      <Row gap={7}>
-        <View style={{ width: 22, height: 22, borderRadius: 7, alignItems: "center", justifyContent: "center", ...pol(c, c.soft)}}><Icon name="edit" size={12} color={c.ink} /></View>
-        <T size={14} weight="black">the wall</T>
-        <View style={{ flex: 1 }} />
-        <Icon name="chevron" size={12} color={c.muted2} stroke={2.6} />
-      </Row>
-      <View style={{ gap: 1 }}>
-        <T size={40} weight="display" style={{ lineHeight: 42 }}>{n}</T>
-        <T size={13} weight="bold" color={c.muted2}>{n === 1 ? "drawing" : "drawings"} from people here</T>
-      </View>
-      <View style={{ height: 36, borderRadius: rad.sm, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6 }}>
-        <Icon name="edit" size={13} color={c.ink} /><T size={13.5} weight="bold">{look.data?.wall ? "see it" : "draw yours"}</T>
-      </View>
-    </Pressable>
-  );
-}
 
 
 export default function Campus() {
@@ -135,7 +108,6 @@ export default function Campus() {
   const opps = useQuery({ queryKey: ["opportunities"], queryFn: api.opportunities, staleTime: 5 * 60_000 });
   const school = useSchool();
   const local = useQuery({ queryKey: ["localPlaces"], queryFn: api.localPlaces });
-  const passport = useQuery({ queryKey: ["passport"], queryFn: () => api.passport() });
   const acts = useQuery({ queryKey: ["activities"], queryFn: api.activities });
   const [townView, setTownView] = useState<"places" | "things" | "traditions">("places");
   useEffect(() => { if (params.town) setTownView(params.town); }, [params.town, params.t]);
@@ -144,22 +116,12 @@ export default function Campus() {
   const deals = useDeals();
   // which optional pages have anything in them here: empty ones stay out of the menu and search until they do
   const pages = useQuery({ queryKey: ["pageCounts"], queryFn: api.pageCounts, staleTime: 10 * 60_000 });
-  const potw = usePhotoOfWeek();
   const searchRef = useRef<TextInput>(null);
   useFocusEffect(useCallback(() => { onStatusTap(() => pageRef.current?.scrollTo({ y: 0, animated: true })); return () => onStatusTap(null); }, []));
   useFocusEffect(useCallback(() => {
     onTabReset(() => { setSeg("home"); setQ(""); setMenu(false); setHotStart(0); setFreshAt(null); searchRef.current?.blur(); requestAnimationFrame(() => pageRef.current?.scrollTo({ y: 0, animated: true })); });
     return () => onTabReset(null);
   }, []));
-  const toast = useToast();
-  const [submitting, setSubmitting] = useState(false);
-  const submitPhoto = async () => {
-    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.85 });
-    if (r.canceled) return;
-    setSubmitting(true);
-    try { const path = await uploadImage("media", r.assets[0].uri, "potw"); await api.submitPhoto(path, ""); toast("you're in · voting opens friday"); }
-    catch (e) { toast(friendlyError(e)); } finally { setSubmitting(false); }
-  };
   // the last few things you searched, kept on this phone
   const [recent, setRecent] = useState<string[]>([]);
   const pageY = useRef(new Animated.Value(0)).current;   // pulled past the top, the banner stretches to fill the gap
@@ -175,8 +137,6 @@ export default function Campus() {
   useFocusEffect(useCallback(() => () => { if (MAP_ON_CAMPUS && dropRef.current.down) { dropRef.current.raise(); navGone.setValue(0); } }, []));
   const bandMid = Math.round(CARD_TOP / 2) + 14;
   useEffect(() => { AsyncStorage.getItem("rally.searches").then((v) => v && setRecent(JSON.parse(v))).catch(() => {}); }, []);
-  const keep = (list: string[]) => { setRecent(list); AsyncStorage.setItem("rally.searches", JSON.stringify(list)).catch(() => {}); };
-  const remember = () => { const t = q.trim().toLowerCase(); if (t.length > 1 && t !== recent[0]) track("search", { q: t.slice(0, 60) }); if (t.length > 1) keep([t, ...recent.filter((r) => r !== t)].slice(0, 6)); };
   const pageRef = useRef<ScrollView>(null);
   useEffect(() => { onCampusSearch(() => { setFrom(null); setFinding(true); }); return () => onCampusSearch(null); }, []);
   const match = (s?: string | null) => found(s, q);
@@ -217,7 +177,6 @@ export default function Campus() {
   const banner = school.data?.banner_path ?? null;
   const showHome = seg === "home" && !q.trim();
   const listSeg: Exclude<Seg, "home"> = seg === "home" ? "events" : seg;
-  const hotW = Math.min(360, (typeof window !== "undefined" && (window as any).innerWidth ? (window as any).innerWidth : 390) - 44);
   const cats = useCampusCats(CAT_PLACES(school.data?.city));
   const CAT: Record<Exclude<Seg, "home">, { title: string; sub: string; action: string; icon: any; act: () => void }> = {
     activities: { title: "activities", sub: "things to do around here", action: "your list", icon: "save", act: () => router.push("/list") },
@@ -251,37 +210,14 @@ export default function Campus() {
   const FILL = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
   const cream = fx.cream;
   /** The strip across the top of every tile: name, how many, and a chevron. */
-  const tileHead = (title: string, count: number, light: boolean, fresh?: number) => (
-    <Row gap={6} style={{ height: 34, paddingHorizontal: 10 }}>
-      <T size={14} weight="black" color={light ? cream : c.ink}>{title}</T>
-      {count ? <T size={12.5} weight="semi" color={light ? "rgba(255,253,246,0.85)" : c.muted2}>{count}</T> : null}
-      {fresh ? <View style={{ paddingHorizontal: 6, height: 18, borderRadius: 6, backgroundColor: c.alert, justifyContent: "center" }}><T size={10.5} weight="black" color={cream} style={{ lineHeight: 13 }}>{fresh} new</T></View> : null}
-      <View style={{ flex: 1 }} />
-      <OpenDot light={light} />
-    </Row>
-  );
   // widgets, like a phone home screen: all the same size, two to a row, nearly square
   const TILE = { height: Math.round(((Math.min(winW, 560) - 36) / 2) * 1.08), borderRadius: rad.lg, overflow: "hidden" } as const;
   // a soft shadow under the strip's words so they read on any photo sliding under them
   const SH = { textShadowColor: "rgba(20,14,10,0.45)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } };
-  const go = (key: Exclude<Seg, "home"> | "services") => (key === "services" ? router.push("/services") : setSeg(key));
   /** A photo tile you can swipe through: the trending few, then an arrow to see them all. Tapping one opens the
    *  expanded page with that one up first. */
-  const photoTile = (key: Exclude<Seg, "home">, title: string, count: number, list: Hot[], empty: string) => (
-    <View key={key} style={{ flex: 1 }}>
-      <SwipeTile list={list} empty={empty} height={TILE.height} head={() => headN(title, count, true)} wash={WASH} onOpen={(i) => (key === "places" ? setSeg("places") : openAt(key, i))} />
-    </View>
-  );
   /** A paper tile: its own content under the strip. */
-  const cardTile = (key: Exclude<Seg, "home"> | "services", title: string, count: number, body: React.ReactNode) => (
-    <View key={key} style={{ flex: 1 }}><Bounce label={title} scale={0.97} onPress={() => go(key)} style={{ ...TILE, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
-      {body}
-    </Bounce></View>
-  );
-  const org0 = hotFor("orgs")[0] ? (orgs.data ?? []).find((o) => o.id === hotFor("orgs")[0].id) : undefined;
-  const org0Banner = publicUrl("media", ((org0 as any)?.page as api.OrgPage | undefined)?.banner_path);
   const sublets = useListings("sublet");
-  const sub0 = (sublets.data ?? [])[0];
   const greeks = (orgs.data ?? []).filter((o) => o.kind === "greek").slice(0, 6);
   const greekIds = new Set((orgs.data ?? []).filter((o) => o.kind === "greek").map((o) => o.id));
   const rush = items.filter((i: any) => i.type === "event" && greekIds.has(i.event?.org_id) && /rush|recruit|bid day|bid night/i.test(i.event?.title ?? "")
@@ -300,14 +236,12 @@ export default function Campus() {
       <Icon name="chevron" size={12} color={light ? cream : c.muted2} stroke={2.6} />
     </Row>
   );
-  const svc0 = (services.data ?? [])[0];
   // what's new this week, for the little pink "2 new" on each tile
   const wk = Date.now() - 7 * 864e5;
   const newer = (xs: { created_at: string }[] | undefined) => (xs ?? []).filter((x) => new Date(x.created_at).getTime() > wk).length;
   const lords = useQuery({ queryKey: ["landlords"], queryFn: api.landlords });
   const short = (n?: string | null) => { const [a, b] = (n ?? "").split(" "); return b ? `${a} ${b[0]}.` : a ?? ""; };
   const nextOf = (orgId: string) => items.filter((x: any) => x.type === "event" && x.event.org?.id === orgId && new Date(x.event.starts_at).getTime() > Date.now()).map((x: any) => x.event).sort((a: any, b: any) => a.starts_at.localeCompare(b.starts_at))[0];
-  const deal0 = (deals.data ?? [])[0];
 
   // the search page grows out of the bar that was tapped
   const barRef = useRef<View>(null);
@@ -386,7 +320,6 @@ export default function Campus() {
             {listSeg === "activities" ? null : <T size={15} weight="black" style={{ marginTop: 6 }}>all {CAT[listSeg].title}</T>}
           </View>
   );
-  const hasCats = orgCats.length > 1 || hasGroups || !!greekIds.size;
   const myOrgIds = new Set(((mineOrgs.data ?? []) as any[]).map((m) => m.org?.id));
   /** the org catalog's list: the type picked, what's typed in its search, in the order picked */
   const orgList = (all: any[]) => {
@@ -779,40 +712,8 @@ export default function Campus() {
 }
 
 /** Pages through a few photo cards inside a tile. The last page is an arrow to the full list. */
-function SwipeTile({ list, empty, height, head, wash, onOpen }: { list: { id: string; title: string; sub?: string; photo: string | null; wash: number; n?: number }[]; empty: string; height: number; head: (i: number) => React.ReactNode; wash: [string, string, string][]; onOpen: (i: number) => void }) {
-  const c = useColors();
-  const cream = fx.cream;
-  const FILL = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
-  return (
-    <Pager n={list.length} height={height} bg={c.map} label={list[0]?.title ?? empty} onOpen={onOpen} head={head} page={(k) => { const h = list[k]; return (
-      <>
-        <LinearGradient colors={wash[(h?.wash ?? 0) % wash.length]} start={{ x: 0, y: 0 }} end={{ x: 0.7, y: 1 }} style={FILL} />
-        {h?.photo ? <Image source={{ uri: h.photo }} style={FILL} contentFit="cover" transition={250} /> : null}
-        <LinearGradient colors={["rgba(20,14,10,0.5)", "rgba(20,14,10,0)", "rgba(20,14,10,0)", "rgba(20,14,10,0.62)"]} locations={[0, 0.2, 0.55, 1]} style={FILL} />
-        {h?.n ? (
-          <View style={{ position: "absolute", left: 9, top: 40, width: 40, height: 40, borderRadius: rad.sm, backgroundColor: "rgba(255,253,246,0.94)", alignItems: "center", justifyContent: "center" }}>
-            <View style={{ transform: [{ rotate: "-90deg" }] }}><Icon name="chevron" size={13} color={c.rose} stroke={2.6} /></View>
-            <T size={14} weight="black" color={fx.ink} style={{ lineHeight: 15 }}>{h.n}</T>
-          </View>
-        ) : null}
-        <View style={{ position: "absolute", left: 11, right: 11, bottom: 11, gap: 4 }}>
-          <T size={18} weight="black" asis lines={2} color={cream} style={{ letterSpacing: 0.2, lineHeight: 20 }}>{h?.title ?? empty}</T>
-          {h?.sub ? <T size={12} weight="semi" asis lines={1} color={cream} style={{ opacity: 0.92 }}>{h.sub}</T> : null}
-        </View>
-      </>
-    ); }} />
-  );
-}
 
 /** The open arrow on a tile's top strip: a small round button, cream on a photo, soft on paper. */
-function OpenDot({ light }: { light?: boolean }) {
-  const c = useColors();
-  return (
-    <View style={{ width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: light ? "rgba(255,253,246,0.92)" : c.soft }}>
-      <Icon name="chevron" size={10} color={c.ink} stroke={2.8} />
-    </View>
-  );
-}
 
 /** The org directory's tile: four logos in a frosted square, the way a folder of apps looks, trending ones first. */
 function OrgFolder({ orgs, first }: { orgs: any[]; first: string[] }) {

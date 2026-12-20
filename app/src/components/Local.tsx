@@ -10,7 +10,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
 import { Icon } from "@/components/Icon";
-import { Avatar, Bounce, Button, Faces, Field, Loading, Logo, Row, Sheet, T, useToast, SEARCH_BOX } from "@/components/ui";
+import { Avatar, Bounce, Button, Faces, Field, Loading, Row, Sheet, T, useToast, SEARCH_BOX } from "@/components/ui";
 import { useSchool } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago } from "@/lib/format";

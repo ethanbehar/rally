@@ -14,8 +14,6 @@ import { usePlans, planWhen } from "@/components/Plans";
 import { Avatar, Button, Faces, Row, Sheet, T, useToast } from "@/components/ui";
 import { Icon } from "@/components/Icon";
 import { LinearGradient } from "expo-linear-gradient";
-import * as api from "@/lib/api";
-import { friendlyError } from "@/lib/supabase";
 import { rad, useColors } from "@/lib/theme";
 import { useScope } from "@/lib/scope";
 

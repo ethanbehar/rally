@@ -5,25 +5,24 @@ import { pol, polished, polishedTone } from "@/lib/frost";
 // them (friends, clubs, classes, events you both went to) and the roles they hold.
 import { shareUrl } from "@/lib/shareUrl";
 import { ProfileBanner } from "@/components/ProfileBanner";
-import { lineFor, lineOf } from "@/lib/duck";
+import { lineOf } from "@/lib/duck";
 import { PersonRide } from "@/components/GooseRide";
 import { FoundingBadge } from "@/components/Founding";
 import { IgChip, LinkedInChip } from "@/components/Instagram";
 import { CloseFriendChip } from "@/components/CloseFriend";
 import { Image } from "expo-image";
-import { LinearGradient } from "expo-linear-gradient";
 import { BucketCard } from "@/components/Bucket";
 import { router, useLocalSearchParams } from "expo-router";
 import { PassCheckIn } from "@/components/PassCheckIn";
 import { ChallengeBadges } from "@/components/Things";
 import { trackItem } from "@/lib/signals";
 import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Pressable, ScrollView, Share, View } from "react-native";
+import { Animated, Easing, Pressable, ScrollView, View } from "react-native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Icon } from "@/components/Icon";
 import { OrgPeekHost, peekOrg } from "@/components/OrgPeek";
 import { ReportSheet } from "@/components/ReportSheet";
-import { ActionList, Avatar, Button, Field, Loading, Screen, Sheet, T, VerifiedBadge, Founding, useToast, SheetScreen, SheetLoading, Row, useCanModerate } from "@/components/ui";
+import { ActionList, Avatar, Button, Field, Sheet, T, VerifiedBadge, useToast, SheetScreen, SheetLoading, Row, useCanModerate } from "@/components/ui";
 import { useFriendLinks, useFriends, useKnown, useMe, useProfile, useSchool, useCloseness, useMyOrgs } from "@/hooks/data";
 import { ProgramLines } from "@/components/Programs";
 import * as api from "@/lib/api";
@@ -110,7 +109,6 @@ export default function ProfileScreen() {
   const myInts: string[] = (me.data as any).interests ?? [];
   const shared: string[] = ((u.interests ?? []) as string[]).filter((x) => myInts.includes(x));
   const ints: string[] = [...shared, ...((u.interests ?? []) as string[]).filter((x) => !shared.includes(x))];
-  const pills = [u.class_year ? (((u as any).role === "alum" ? "alum · " : ((u as any).grad_student ? "grad student · " : "")) + `class of '${String(u.class_year).slice(2)}`) : null, u.major, u.pronouns, u.hometown ? "from " + u.hometown : null].filter(Boolean) as string[];
   const mutualLine = [mf.length ? `${mf.length} friend${mf.length > 1 ? "s" : ""}` : "", mo.length ? `${mo.length} org${mo.length > 1 ? "s" : ""}` : "", mc.length ? `${mc.length} class${mc.length > 1 ? "es" : ""}` : ""].filter(Boolean).join(" · ");
   const stats = [
     pk.tasks ? { icon: "star" as const, top: `${pk.tasks} task${pk.tasks > 1 ? "s" : ""} done`, sub: pk.would_again != null ? `${pk.would_again}% would ask again` : "on rally" } : null,

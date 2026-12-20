@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { Icon, type IconName } from "@/components/Icon";
-import { Avatar, Button, Empty, Loading, Row, T, VerifiedBadge, withSide, OfficialTag } from "@/components/ui";
+import { Avatar, Button, Empty, Loading, Row, T, withSide, OfficialTag } from "@/components/ui";
 import { useMe, useOrg, useOrgAttendance, useOrgDues, useOrgPoints, useOrgRequests } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { when } from "@/lib/format";

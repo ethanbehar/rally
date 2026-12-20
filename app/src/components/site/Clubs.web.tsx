@@ -7,7 +7,6 @@ import { found } from "@/lib/fold";
 import Head from "expo-router/head";
 import { useEffect, useMemo, useState } from "react";
 import { publicUrl, supabase } from "@/lib/supabase";
-import { when } from "@/lib/format";
 import SITE from "@/generated/site.json";
 import { Go, SiteShell } from "./SiteChrome.web";
 import { ClubBlocks, HeroBanners, HoursList, BLOCK_CSS, WebCal, type WebEv } from "./ClubBlocks.web";

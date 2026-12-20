@@ -4,7 +4,7 @@ import { shareUrl } from "@/lib/shareUrl";
 import { polished, pol } from "@/lib/frost";
 import { router } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Pressable, Share, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { Icon, type IconName } from "@/components/Icon";
 import { Row, Screen, Steps, T, useToast } from "@/components/ui";
 import { GooseBuggy } from "@/components/GooseBuggy";

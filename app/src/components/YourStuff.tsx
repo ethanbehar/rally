@@ -75,22 +75,9 @@ export function YourStuffButton({ ink }: { ink: boolean }) {
   const c = useColors();
   const [open, setOpen] = useState(false);
   const q = useQuery({ queryKey: ["myOut"], queryFn: api.myOut, staleTime: 30_000 });
-  const qc = useQueryClient();
-  const refresh = () => { q.refetch(); for (const k of ["activeTasks", "feed"]) qc.invalidateQueries({ queryKey: [k] }); };
   const d = q.data;
   const n = d ? d.tasks.length + d.events.length + d.pins.length + d.posts.length : 0;
   const go = (to: string) => { setOpen(false); setTimeout(() => router.push(to as never), 200); };
-  const row = (key: string, icon: IconName, tint: { bg: string; ink: string }, title: string, sub: string, to: string) => (
-    <Pressable key={key} accessibilityRole="button" onPress={() => go(to)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 58, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent" })}>
-      <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: tint.bg, alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={16} color={tint.ink} /></View>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <T size={15} weight="semi" asis lines={1}>{title}</T>
-        <T size={12.5} color={c.muted2} lines={1}>{sub}</T>
-      </View>
-      <Icon name="chevron" size={12} color={c.muted} />
-    </Pressable>
-  );
-  const when = (iso: string) => new Date(iso).toLocaleString("en", { weekday: "short", hour: "numeric", minute: "2-digit" }).toLowerCase();
   return (
     <>
       <Pressable accessibilityLabel={n ? `What you have out, ${n}` : "What you have out"} onPress={() => { q.refetch(); setOpen(true); }} hitSlop={10} style={{ padding: 6 }}>

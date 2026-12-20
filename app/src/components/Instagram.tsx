@@ -1,4 +1,4 @@
-import { pol, polished } from "@/lib/frost";
+import { polished } from "@/lib/frost";
 import { Linking, Pressable } from "react-native";
 import { Icon } from "@/components/Icon";
 import { T } from "@/components/ui";

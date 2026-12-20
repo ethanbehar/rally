@@ -12,7 +12,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
-import Svg, { Path } from "react-native-svg";
 import { lazy, Suspense, useMemo, useEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, Platform, Pressable, ScrollView, TextInput, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -20,7 +19,7 @@ import { Clip } from "@/components/Clip";
 import { Chip, Choice, FormCard, Hair, SecLabel, IconInput, LineRow, Slide, Stepper, Toggle, Label } from "@/components/compose/kit";
 import { MoneySetup } from "@/components/compose/MoneySetup";
 import { RichEditor, richBold, richList } from "@/components/compose/RichEditor";
-import { DURS, PayAmount } from "@/components/compose/TaskBits";
+import { PayAmount } from "@/components/compose/TaskBits";
 // how long a task takes: five plain choices
 const DUR_OPTS = [["15", "15m"], ["30", "30m"], ["60", "1h"], ["120", "2h"], ["240", "½ day"]] as const;
 import { WhenField, dayLabel, timeLabel, type When } from "@/components/compose/When";
@@ -31,9 +30,8 @@ import { DatePick } from "@/components/DatePick";
 const FlyerMaker = lazy(() => import("@/components/FlyerMaker").then((m) => ({ default: m.FlyerMaker })));
 import { useDragDown, useSlidePick } from "@/components/gestures";
 import { Icon } from "@/components/Icon";
-import { MapView, Marker } from "@/components/Map";
 import { PinSelector } from "@/components/PinSelector";
-import { Avatar, Button, Field, Row, Segmented, Sheet, T, useToast, CloseX, floatGap, floatCorners, Left } from "@/components/ui";
+import { Avatar, Button, Row, Sheet, T, useToast, CloseX, floatGap, floatCorners, Left } from "@/components/ui";
 import { useBalance, useFriends, useMe, useMyOrgs, useOrgs, useSchool } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { setTrackSection } from "@/lib/track";
@@ -710,7 +708,6 @@ function EventForm({ frame, report, restore }: FormProps) {
   const [series, setSeries] = useState(false);
   const [dates, setDates] = useState<SeriesDate[]>([]);
   const [firstOpt, setFirstOpt] = useState<Omit<SeriesDate, "at" | "t">>({});
-  const [editDate, setEditDate] = useState<number | null>(null);
   const [guests, setGuests] = useState(0);
   const [form, setForm] = useState("");
   const [perks, setPerks] = useState<Record<string, boolean>>({});
@@ -1397,15 +1394,6 @@ function PlanTab({ frame }: FormProps) {
   </>, { label: f.label, ready: f.ready, busy: f.busy, onPost: f.send, scheduled: false, onSchedule: () => toast("plans go out right away") })}</>;
 }
 
-function PostOrPin({ value, setKind }: { value: "post" | "pin"; setKind?: (k: Kind) => void }) {
-  const c = useColors();
-  return (
-    <View style={{ gap: 4 }}>
-      <Slide options={[["post", "say something"], ["pin", "right now, on the map"]] as const} value={value} onChange={(v) => setKind?.(v)} />
-      <T size={12} color={c.muted2} style={{ paddingHorizontal: 4 }}>{value === "pin" ? "free food, a pickup game, something lost or found · sits on the map for a few hours" : "a question, a heads up, looking for someone, a shoutout · stays in the feed"}</T>
-    </View>
-  );
-}
 
 function PinForm({ frame, report, restore, setKind }: FormProps) {
   const c = useColors();

@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { Icon } from "@/components/Icon";
-import { Empty, Loading, Row, Screen, Segmented, T } from "@/components/ui";
+import { Empty, Loading, Screen, Segmented, T } from "@/components/ui";
 import { useMe } from "@/hooks/data";
 import { ago, when } from "@/lib/format";
 import { supabase } from "@/lib/supabase";

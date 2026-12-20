@@ -2,7 +2,6 @@ import { pol, polished } from "@/lib/frost";
 // The bell's panel: one place for what needs you, what you have out, and everything else. Nobody opens a
 // notifications page, so the bell opens this instead, and its count is only for things that are waiting on you.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Icon, type IconName } from "@/components/Icon";

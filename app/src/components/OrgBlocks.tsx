@@ -18,7 +18,6 @@ import { RoundSteps, dueLine } from "./Rounds";
 import { useQuery } from "@tanstack/react-query";
 import { accentOf, playerFor, suggestedOrder, countdownTo, daysUntil, socialOf, ACCENTS, BLOCKS, GROUPS, LOOKS, MAX_BLOCKS, MAX_INNER, MAX_TABS, blocksOn, cleanBlock, hasContent, linkFor, navTabs, newBlock, newId, pageOfItem, parentOf, tabsOf, youtubeThumb } from "@/lib/orgBlocks";
 import { frost, polished, pol } from "@/lib/frost";
-import { when } from "@/lib/format";
 import { pickPhoto } from "@/lib/pickPhoto";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
 import { fx, rad, useColors } from "@/lib/theme";
@@ -315,15 +314,6 @@ function BlockView({ b, accent, events, orgName, orgId, canEdit, onJoin, empty, 
 
 type ListRow = { icon?: IconName; thumb?: React.ReactNode; lead?: boolean; over?: string; title: string; sub?: string; tag?: string; onPress?: () => void; trail?: "chevron" | "external" };
 /** An event with no photo: its date, in the page colour. */
-function DateSquare({ iso, color, on }: { iso: string; color: string; on: string }) {
-  const d = new Date(iso);
-  return (
-    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: color }}>
-      <T size={10.5} weight="black" color={on}>{d.toLocaleDateString("en", { month: "short" }).toLowerCase()}</T>
-      <T size={18} weight="display" color={on} style={{ lineHeight: 20 }}>{d.getDate()}</T>
-    </View>
-  );
-}
 
 function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJoin, w, onOpenPage }: { b: PageSection; items: BlockItem[]; ink: string; sub: string; accent: string; onColor: boolean; events: Ev[]; orgName: string; orgId: string; onJoin?: () => void; w: number; onOpenPage?: (id: string) => void }) {
   // a tap on one of the page's links: officers see which ones get tapped (org tools › page)

@@ -6,9 +6,8 @@ import { cardFill } from "@/lib/frost";
 import { router } from "expo-router";
 import { Pressable, View } from "react-native";
 import { Icon } from "@/components/Icon";
-import { Avatar, Row, T, useToast } from "@/components/ui";
+import { Row, T, useToast } from "@/components/ui";
 import * as api from "@/lib/api";
-import { ago } from "@/lib/format";
 import { friendlyError } from "@/lib/supabase";
 import { useColors, rad } from "@/lib/theme";
 

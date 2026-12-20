@@ -8,7 +8,7 @@ import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
-import { TOWN, TOWN_FILL, TOWN_INK } from "@/components/Local";
+import { TOWN_FILL, TOWN_INK } from "@/components/Local";
 import { WentHost, coverOf, useAskPhoto } from "@/components/Activities";
 import { Check } from "@/components/Bucket";
 import { Icon } from "@/components/Icon";

@@ -3,14 +3,14 @@
 import { rulesOk } from "@/components/RulesCheck";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Pressable, View, useWindowDimensions } from "react-native";
-import { DrawPad, RidePick } from "@/components/Draw";
+import { View, useWindowDimensions } from "react-native";
+import { DrawPad } from "@/components/Draw";
 import { seasonRide } from "@/components/GooseRide";
 import { useMe } from "@/hooks/data";
-import { Button, Row, T, useToast } from "@/components/ui";
+import { Button, T, useToast } from "@/components/ui";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
-import { useColors, rad } from "@/lib/theme";
+import { useColors } from "@/lib/theme";
 
 export function MarkMaker({ week, drawOnly, hint, label = "add it", onDone }: { week: string | null; drawOnly?: boolean; hint?: string; label?: string; onDone?: (status: api.Mark["status"]) => void }) {
   const c = useColors();

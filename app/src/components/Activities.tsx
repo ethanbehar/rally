@@ -11,7 +11,6 @@ import { createContext, useContext, useMemo, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { TOWN, TOWN_FILL, TOWN_INK } from "@/components/Local";
-import { QuestBanner } from "@/components/Quests";
 import { Button, Faces, Loading, Row, Sheet, T, useToast } from "@/components/ui";
 import * as api from "@/lib/api";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";

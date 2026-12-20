@@ -2,27 +2,25 @@ import * as Clipboard from "expo-clipboard";
 import { polished, pol, cardFill, polishedInk } from "@/lib/frost";
 import { Tag } from "@/components/Tag";
 import { ShareSheet } from "./ShareSheet";
-import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSwiping } from "./gestures";
 import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { friendlyError } from "@/lib/supabase";
-import { ago, orgWord } from "@/lib/format";
+import { orgWord } from "@/lib/format";
 import { MembersList } from "./MembersList";
-import { Alert, Platform, Pressable, ScrollView, Share, TextInput, View } from "react-native";
+import { Alert, Pressable, Share, TextInput, View } from "react-native";
 import { fonts, useColors, rad, fx } from "@/lib/theme";
 import React, { useEffect, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useFriends, useMe, useOrg, useOrgLive } from "@/hooks/data";
+import { useMe, useOrg, useOrgLive } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { when } from "@/lib/format";
-import { publicUrl } from "@/lib/supabase";
 import { OrgBanner } from "./OrgBanner";
 import { AlbumsFolder } from "./Albums";
 import { useBoardNew } from "@/lib/boardSeen";
 import { Icon } from "./Icon";
-import { Avatar, BANNERS, Faces, Row, Sheet, T, useToast } from "./ui";
+import { Avatar, Faces, Row, Sheet, T, useToast } from "./ui";
 import { HoldSheet, type HoldItem } from "./HoldSheet";
 import { PaySheet, type PayFor } from "./PaySheet";
 import type { IconName } from "./Icon";
@@ -64,7 +62,6 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
   const clubUrl = useQuery({ queryKey: ["clubShareUrl", orgId, (me.data as any)?.ref_code], queryFn: () => api.clubShareUrl({ id: orgId }, (me.data as any)?.ref_code), enabled: shareOrg }).data;
   const [reviewOpen, setReviewOpen] = useState(false);
   const [people, setPeople] = useState(false);
-  const friends = useFriends();
   const liveAll = useOrgLive();
   const live = liveAll.data?.[orgId] ?? null;
   const findBox = useRef<TextInput>(null);
@@ -102,7 +99,6 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
   const events = (((q.data as any)?.events ?? []) as any[]).filter((e) => !api.eventOver(e)).slice(0, 6);
   const albumsN = (albumsQ.data ?? []).length + (((q.data as any)?.page?.gallery ?? []) as unknown[]).length;
   const waiting = (inbox.data ?? []).filter((m) => !m.reply).length;
-  const label = { paddingHorizontal: 10, paddingTop: 16, paddingBottom: 4 };
   const head = (k: string, title: string, extra: HoldItem[] = []) => {
     const shut = folded.includes(k);
     return (

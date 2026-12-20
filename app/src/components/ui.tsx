@@ -2,7 +2,7 @@
 // for names and titles that keep their capitals.
 import { Image } from "expo-image";
 import { cardFill, polished, polishedTone, polishedInk, pol, softGloss } from "@/lib/frost";
-import { router, useFocusEffect, usePathname } from "expo-router";
+import { router, usePathname } from "expo-router";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode, memo } from "react";
 import {
   ActivityIndicator, Animated, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView,
@@ -23,7 +23,6 @@ import { DuckSays } from "./DuckSays";
 import { FIRST_POSE, POSES, firstDuck, lineFor, type Pose } from "@/lib/duck";
 import { tap, thump } from "@/lib/haptics";
 import { navPull } from "@/lib/nav";
-import { GooseBoat } from "./GooseBoat";
 import { Overlay } from "./Overlay";
 import { justSwipedOpen, usePeek } from "@/lib/peek";
 import { ToastLayer } from "./ToastLayer";
@@ -67,7 +66,7 @@ export const floatCorners = (inset: number) => {
   return { borderTopLeftRadius: top, borderTopRightRadius: top, borderBottomLeftRadius: bottom, borderBottomRightRadius: bottom } as const;
 };
 export const BOUNCE = web ? ({ minHeight: "100.5%" } as const) : undefined;
-import { useDragPick, useSideSwipe, useDragDown, useEdgeBack, swallowRelease, useSlidePick } from "./gestures";
+import { useDragPick, useSideSwipe, useDragDown, swallowRelease, useSlidePick } from "./gestures";
 
 // ---------- text ----------
 type TProps = { children?: ReactNode; size?: number; weight?: "regular" | "body" | "semi" | "bold" | "black" | "display"; color?: string; asis?: boolean; style?: StyleProp<TextStyle>; lines?: number; center?: boolean; onPress?: () => void };
@@ -150,7 +149,6 @@ export function withSide<P extends object>(Page: (p: P) => ReactNode) {
 
 export function Screen({ children, title, titleNode, next, onLeave, hero, back = true, right, scroll = true, pad = true, shiftY }: { children: ReactNode; title?: string; /** drawn in place of the title (a switcher) */ titleNode?: ReactNode; next?: () => void; onLeave?: () => void; /** a full-width banner at the very top (under the status bar) that scrolls away with the page, like a website */ hero?: ReactNode; back?: boolean; right?: ReactNode; scroll?: boolean; pad?: boolean; shiftY?: Animated.Value }) {
   const c = useColors();
-  const close = () => (router.canGoBack() ? router.back() : router.replace("/"));
   const body = <View style={{ padding: pad ? 16 : 0, gap: 14, paddingBottom: 56 }}>{children}</View>;
   return (
     <SideFrame canClose={back} next={next} onLeave={onLeave}>
@@ -280,14 +278,6 @@ export function Appear({ children, delay = 0, from = 14, style }: { children: Re
 const bez = (p: readonly [number, number, number, number]) => Easing.bezier(p[0], p[1], p[2], p[3]);
 
 /** A pushed screen slides in from the right on the web (the native stack already does this). */
-function PushIn({ children }: { children: ReactNode }) {
-  const v = useRef(new Animated.Value(Platform.OS === "web" ? 0 : 1)).current;
-  useEffect(() => {
-    if (Platform.OS === "web") Animated.timing(v, { toValue: 1, duration: 380, easing: bez(ease.sheet), useNativeDriver: false }).start();
-  }, [v]);
-  if (Platform.OS !== "web") return <View style={{ flex: 1 }}>{children}</View>;
-  return <Animated.View style={{ flex: 1, transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }] }}>{children}</Animated.View>;
-}
 
 /** A tab's content fades up a few points each time the tab is opened. */
 export function TabIn({ children, style, next, prev, swipeOff, nextTab, prevTab, follow, peek, page, onX }: { children: ReactNode; style?: StyleProp<ViewStyle>; next?: (() => void) | null; prev?: (() => void) | null; swipeOff?: boolean; nextTab?: boolean; prevTab?: boolean; follow?: boolean; peek?: ReactNode; /** a page inside this tab (a campus category): changing it slides the new one in, and swipes change it in place */ page?: string; /** hands over how far the inner page is dragged, so the tab can move just that page (and keep its home underneath) */ onX?: (x: Animated.Value) => void }) {
@@ -312,8 +302,6 @@ export function TabIn({ children, style, next, prev, swipeOff, nextTab, prevTab,
     sw.x.setValue(wasHome ? W : page === "home" ? -W * 0.3 : W);
     Animated.timing(sw.x, { toValue: 0, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
   }, [page]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const path = usePathname();
-  const at = TAB_PAGES.findIndex((t) => (t.path === "/" ? path === "/" : path.startsWith(t.path)));
   return (
     <Animated.View {...sw.handlers} style={[{ flex: 1 }, style, { transform: [{ translateX: onX && page !== undefined && page !== "home" ? navPull.interpolate({ inputRange: [-1, 1], outputRange: [22, -22] }) : Animated.add(sw.x, navPull.interpolate({ inputRange: [-1, 1], outputRange: [22, -22] })) }] }]}>
       {/* (the tab next door is the real page, sliding alongside: no stand-in here, which used to cover it with a blank) */}
@@ -324,25 +312,6 @@ export function TabIn({ children, style, next, prev, swipeOff, nextTab, prevTab,
         <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: 0, width: "100%", zIndex: 50, transform: [{ translateX: sw.ghost }], opacity: sw.ghost.interpolate({ inputRange: [Dimensions.get("window").width - 2, Dimensions.get("window").width - 1], outputRange: [1, 0], extrapolate: "clamp" }), shadowColor: fx.shadow, shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 } }}>{peek}</Animated.View>
       ) : null}
     </Animated.View>
-  );
-}
-const TAB_PAGES = [
-  { path: "/", title: "rally", photo: "campus" }, { path: "/social", title: "social", photo: null },
-  { path: "/campus", title: "campus", photo: "campus" }, { path: "/you", title: "you", photo: "profile" },
-] as const;
-function TabGhost({ page, side }: { page: (typeof TAB_PAGES)[number]; side: "left" | "right" }) {
-  const c = useColors();
-  const insets = useSafeAreaInsets();
-  const fill = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
-  return (
-    <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, width: "100%", [side]: "-100%", backgroundColor: c.bg, overflow: "hidden" }}>
-      <View style={{ height: 170 + insets.top }}>
-        <LinearGradient colors={heroGradient as unknown as [string, string, string]} start={{ x: 0, y: 0.2 }} end={{ x: 1, y: 0.8 }} style={fill} />
-        {page.photo ? <Image source={BANNERS[page.photo]} style={fill} contentFit="cover" /> : null}
-        <LinearGradient colors={["rgba(30,20,15,0.4)", "rgba(30,20,15,0.1)"]} style={fill} />
-      </View>
-      <View style={{ marginTop: -24, flex: 1, borderTopLeftRadius: rad.xl, borderTopRightRadius: rad.xl, backgroundColor: c.bg }} />
-    </View>
   );
 }
 
@@ -567,7 +536,6 @@ export function IconButton({ name, onPress, label, size = 20, bg, square }: { na
 /** One choice out of a few. As `tabs` it is the prototype's underline row (quiet labels on a hairline, the chosen
  *  one bold with an ink bar that grows in) for switching what a page shows; otherwise it is a row of pills for forms. */
 export function Segmented<K extends string>({ options, value, onChange, look = "chips" }: { options: [K, string][]; value: K; onChange: (k: K) => void; look?: "tabs" | "chips" }) {
-  const c = useColors();
   // hold and drag across the choices to switch, as well as tapping one
   const dp = useDragPick((i) => { const k = options[i]?.[0]; if (k !== undefined && k !== value) { tap(); onChange(k); } });
   if (look === "chips") {

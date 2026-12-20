@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Platform, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { Icon, type IconName } from "./Icon";
 import { T } from "./ui";
 import * as api from "@/lib/api";
@@ -119,13 +119,6 @@ const WASHES: Record<string, [string, string]> = {
   deals: ["#C99A4E", "#EFCF9F"], services: ["#8E7A6A", "#DCC0A4"], housing: ["#6F7F5E", "#C9D6B4"],
 };
 
-// each category's own photo, behind its banner when nothing there has a picture yet: real people and places,
-// not a plain colour
-const CAT_PHOTOS: Record<string, string> = {
-  events: "ev/choir.jpg", places: "ev/coffee.jpg", orgs: "ev/trail.jpg", people: "jump.jpg", opportunities: "ev/hack2.jpg",
-  deals: "ev/bbq2.jpg", services: "ev/photog.jpg", housing: "peoples.jpg",
-};
-const catPhoto = (k: string) => CAT_PHOTOS[k] ? (Platform.OS === "web" ? "/demo/" : "https://rallyu.app/demo/") + CAT_PHOTOS[k] : null;
 
 /** The top of every category page: a picture (the top thing there, or the category's own photo), the title you tap to
  *  switch category, one line about it, a few live numbers, back, and its add button. */

@@ -4,14 +4,9 @@ import { shareUrl } from "@/lib/shareUrl";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import { useState } from "react";
-import { Alert, Pressable, ScrollView, Share, View, useWindowDimensions } from "react-native";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Icon, type IconName } from "@/components/Icon";
-import { Button, Field, Row, Sheet, T, useToast } from "@/components/ui";
-import { useIsAdmin } from "@/hooks/data";
+import { Pressable, ScrollView, View, useWindowDimensions } from "react-native";
+import { Row, Sheet, T } from "@/components/ui";
 import * as api from "@/lib/api";
-import { friendlyError } from "@/lib/supabase";
 import { useColors, rad, fx } from "@/lib/theme";
 
 const FILL = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
@@ -57,8 +52,6 @@ export function FreshSheet({ items, at, onClose }: { items: Fresh[]; at: number 
 }
 
 const lbl = (m: number) => { const x = m % 1440; const h = Math.floor(x / 60), mm = x % 60; return `${((h + 11) % 12) + 1}${mm ? ":" + String(mm).padStart(2, "0") : ""}${h < 12 ? "am" : "pm"}`; };
-const KINDS = ["food", "study", "gym", "services", "shops", "other"] as const;
-const ICON: Record<string, IconName> = { food: "smile", study: "cap", gym: "heart", services: "tool", shops: "box", other: "pin" };
 const DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 export function openState(h: api.CampusHours, now = new Date()) {
   const m = now.getHours() * 60 + now.getMinutes();

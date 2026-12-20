@@ -7,7 +7,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useRef, useState } from "react";
-import { Alert, Linking, Pressable, View } from "react-native";
+import { Alert, Pressable, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { ReportSheet } from "@/components/ReportSheet";
 import { MapView, Marker } from "@/components/Map";
@@ -34,7 +34,6 @@ export default function Market() {
   // the marketplace: things (move-out swap), housing, and borrowing & lending, one page with three tabs
   const [tab, setTab] = useState<api.Listing["kind"] | "borrow">(params.kind === "sublet" ? "sublet" : (params.kind as string) === "borrow" ? "borrow" : "item");
   const kind: api.Listing["kind"] = tab === "borrow" ? "item" : tab;
-  const setKind = (k: api.Listing["kind"]) => setTab(k);
   const [lend, setLend] = useState(false);
   const q = useListings(kind);
   const [open, setOpen] = useState<api.Listing | null>(null);

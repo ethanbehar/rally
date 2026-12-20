@@ -8,7 +8,6 @@ import { Animated, Easing, Platform, Pressable, TextInput, View } from "react-na
 import { Icon } from "@/components/Icon";
 import { MapView, Marker } from "@/components/Map";
 import * as api from "@/lib/api";
-import { tap } from "@/lib/haptics";
 import { friendlyError } from "@/lib/supabase";
 import { fonts, useColors, rad, fx } from "@/lib/theme";
 import { Row, T, useToast, PillSwitch } from "./ui";
@@ -38,7 +37,6 @@ export function HomePicker({ onDone, onCancel, onRemove }: { onDone?: () => void
   const area = pick ?? (mine?.kind === "off" ? mine.area : null);
   const slide = useRef(new Animated.Value(offCampus ? 1 : 0)).current;
   useEffect(() => { Animated.timing(slide, { toValue: offCampus ? 1 : 0, duration: 220, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(); }, [offCampus, slide]);
-  const [w, setW] = useState(0);
   const choice = offCampus ? (off && area ? { id: off.id, a: area as string | null, label: `off campus · ${area}` } : null) : (hall ? { id: hall, a: null, label: all.find((h) => h.id === hall)?.name ?? "your hall" } : null);
   const changed = !!choice && !(mine && mine.id === choice.id && (mine.kind !== "off" || mine.area === choice.a));
   const done = async () => {

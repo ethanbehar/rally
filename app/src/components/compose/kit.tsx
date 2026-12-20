@@ -1,7 +1,7 @@
 import { pol, picked, cardFill } from "@/lib/frost";
 import { PillSwitch } from "@/components/ui";
 // Small pieces shared by the three posting forms, drawn to the prototype's sizes (its z25 hairline, x8 rows, switches).
-import { createContext, useContext, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useRef, type ReactNode } from "react";
 import { Animated, Easing, Pressable, TextInput, View, type ViewStyle } from "react-native";
 import { Icon, type IconName } from "@/components/Icon";
 import { T, Left } from "@/components/ui";

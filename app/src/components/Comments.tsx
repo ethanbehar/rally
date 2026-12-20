@@ -7,7 +7,7 @@ import { FlagSheet, type FlagTarget } from "./FlagSheet";
 import * as api from "@/lib/api";
 import { ago, firstName } from "@/lib/format";
 import { friendlyError } from "@/lib/supabase";
-import { fonts, useColors, rad, fx } from "@/lib/theme";
+import { fonts, useColors, rad } from "@/lib/theme";
 import { Icon } from "./Icon";
 import { Avatar, Row, T, useToast, Left } from "./ui";
 

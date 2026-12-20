@@ -41,8 +41,6 @@ export default function OrgTools() {
   const [rmWho, setRmWho] = useState<Record<string, boolean>>({});
   const [rmDays, setRmDays] = useState<0 | 7 | 30>(0);
   useEffect(() => { if (id) api.sweepOrgRooms(id).catch(() => {}); }, [id]);
-  const follows = useQuery({ queryKey: ["orgFollow", id], queryFn: () => api.orgFollow(id), enabled: !!id });
-  const board = useQuery({ queryKey: ["orgPosts", id], queryFn: () => api.orgPosts(id), enabled: !!id });
   const [tagline, setTagline] = useState("");
   const [about, setAbout] = useState("");
   const [page, setPage] = useState<api.OrgPage>({});

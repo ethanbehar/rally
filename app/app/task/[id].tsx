@@ -1,7 +1,6 @@
 import { pol, polished } from "@/lib/frost";
 import { taskPay, roughWhen } from "@/lib/taskFlow";
 import { YourStuffList } from "@/components/YourStuff";
-import { HINTS } from "@/components/compose/When";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { trackItem } from "@/lib/signals";
@@ -19,7 +18,7 @@ import * as api from "@/lib/api";
 import { firstName, when } from "@/lib/format";
 import { registerForPush } from "@/lib/push";
 import { friendlyError, uploadImage } from "@/lib/supabase";
-import { STEPS, doerView, dollars, posterView, segments } from "@/lib/taskFlow";
+import { STEPS, doerView, posterView, segments } from "@/lib/taskFlow";
 import { useColors, rad, fx } from "@/lib/theme";
 
 import { Rich } from "@/components/Rich";

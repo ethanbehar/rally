@@ -1,17 +1,16 @@
 import { pol, polished } from "@/lib/frost";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Image } from "expo-image";
+import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { useFriends, useMe } from "@/hooks/data";
 import { when } from "@/lib/format";
 import * as api from "@/lib/api";
-import { friendlyError, publicUrl } from "@/lib/supabase";
+import { friendlyError } from "@/lib/supabase";
 import { useColors, rad, fx } from "@/lib/theme";
 import { Icon } from "./Icon";
 import { OrgBanner } from "./OrgBanner";
-import { Avatar, BANNERS, Button, Field, Row, Sheet, T, VerifiedBadge, OfficialTag, useToast } from "./ui";
+import { Avatar, Button, Field, Row, Sheet, T, OfficialTag, useToast } from "./ui";
 
 type Peek = { id: string; name: string; logo_path?: string | null; color?: string; kind?: string } | null;
 let current: Peek = null;
@@ -25,7 +24,6 @@ export function peekOrg(org: NonNullable<Peek>) { current = org; subs[subs.lengt
 export function OrgPeekHost() {
   const c = useColors();
   const toast = useToast();
-  const qc = useQueryClient();
   const me = useMe();
   const friends = useFriends();
   const friendIds = new Set((friends.data ?? []).map((f) => f.id));
@@ -38,7 +36,6 @@ export function OrgPeekHost() {
   const close = () => { current = null; setOrg(null); setAsk(false); };
   const o = (full.data?.org ?? org) as any;
   const mine = ((full.data?.members ?? []) as any[]).some((m) => m.user?.id === me.data?.id);
-  const banner = publicUrl("media", (o?.page as api.OrgPage | undefined)?.banner_path);
   const kind = o?.kind === "greek" ? "greek" : o?.kind === "official" ? "official" : "club";
   // joining is explained on the page before you commit, so here it opens the page with the join sheet up
   const join = () => { if (!o) return; if (mine) { close(); router.push(`/org/${o.id}`); return; } close(); router.push(`/org/${o.id}?join=1`); };

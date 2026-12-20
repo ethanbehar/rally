@@ -3,7 +3,7 @@
 // went, and the one next step ("see it"). It fades on its own after a moment or with a tap (Dec 12). Small instant
 // things (a like, a save, "i'm in") keep their toast.
 import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Pressable, View } from "react-native";
+import { Animated, Pressable, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { T } from "@/components/ui";
 import { cardFill, polishedInk, polished } from "@/lib/frost";

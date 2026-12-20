@@ -20,7 +20,6 @@ const pageY = (e: GestureResponderEvent) => { const n = e.nativeEvent as any; re
 // There the pull is read from the bounce itself. Other browsers stop dead at the top, so the pull is done by hand.
 const rubber = web && typeof navigator !== "undefined" && (/iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && (navigator.maxTouchPoints ?? 0) > 1));
 export function usePull(onRefresh: () => unknown, offset = 6) {
-  const c = useColors();
   const top = useSafeAreaInsets().top + offset;
   const y = useRef(new Animated.Value(0)).current;        // how far it's pulled (drives the note and the banner's stretch)
   const hold = useRef(new Animated.Value(0)).current;     // the list held down a little while new stuff loads

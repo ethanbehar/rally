@@ -10,7 +10,7 @@ import { Platform, Pressable, ScrollView, View, useWindowDimensions } from "reac
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CalendarSheet } from "@/components/CalendarSheet";
 import { Icon } from "@/components/Icon";
-import { Avatar, Loading, Logo, T, useToast } from "@/components/ui";
+import { Avatar, Logo, T, useToast } from "@/components/ui";
 import { useSession } from "@/hooks/session";
 import * as api from "@/lib/api";
 import { when } from "@/lib/format";

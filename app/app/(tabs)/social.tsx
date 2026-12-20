@@ -16,9 +16,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Animated, Easing, FlatList, Platform, Pressable, RefreshControl, ScrollView, Share, TextInput, View, useWindowDimensions } from "react-native";
+import { Animated, Easing, Platform, Pressable, ScrollView, Share, TextInput, View, useWindowDimensions } from "react-native";
 import { Icon } from "@/components/Icon";
-import { MapView, Marker } from "@/components/Map";
 import { StepBar } from "@/components/StepBar";
 import { OrgPane } from "@/components/OrgPane";
 import { SpacePane, isSpaceKey } from "@/components/SpacePane";
@@ -29,18 +28,16 @@ import { CategorySheet } from "@/components/CategorySheet";
 import { HoldSheet } from "@/components/HoldSheet";
 import { useBoardNew } from "@/lib/boardSeen";
 import { SpacesSheet } from "@/components/SpacesSheet";
-import { Avatar, BOUNCE, Button, Empty, GroupAvatar, Hero, HeroTitle, LiveDot, Loading, Row, Sheet, SpaceAvatar, T, TabIn, useToast, ActionList, Logo } from "@/components/ui";
+import { Avatar, BOUNCE, Button, Empty, GroupAvatar, Loading, Row, Sheet, SpaceAvatar, T, TabIn, useToast, ActionList, Logo } from "@/components/ui";
 import { useNotifications, useActiveTasks, useFeed, useFriendLocations, usePins, useChatFolders, useClassSpace, useFriends, useMe, useMyOrgs, useOrgLive, useThreads, useCampus } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { useAsksWaiting } from "@/components/Asks";
 import { useGamesMyTurn } from "@/components/Games";
 import { ago, firstName } from "@/lib/format";
-import { friendlyError, publicUrl } from "@/lib/supabase";
+import { friendlyError } from "@/lib/supabase";
 import { placed } from "@/lib/places";
 import { useLive, whereText } from "@/lib/live";
-import { PIN_STOPS } from "@/lib/pins";
-import { Image } from "expo-image";
-import { doerView, dollars, posterView, segments } from "@/lib/taskFlow";
+import { doerView, posterView, segments } from "@/lib/taskFlow";
 import { navGone, onNavScroll, onTabReset } from "@/lib/nav";
 import { MapPane } from "../map";
 import { MAP_ON_CAMPUS } from "@/lib/flags";
@@ -217,7 +214,6 @@ export default function Social() {
   }, [orgs.data, seenLoaded]);   // eslint-disable-line react-hooks/exhaustive-deps
   // the red dot on an org is for new board posts; chatter alone shows nothing (the channels inside go bold)
   const newIn = (orgId: string) => boardNewIn(orgId) > 0;
-  const friendIds = new Set((friends.data ?? []).map((f) => f.id));
   // a first message from someone you don't know (the server decides who that is) waits here until you answer it
   const isRequest = (t: api.ThreadRow) => t.kind === "dm" && !!t.request;
   const requests = all.filter(isRequest);

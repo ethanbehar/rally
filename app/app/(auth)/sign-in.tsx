@@ -4,7 +4,7 @@ import { Pressable, ScrollView, TextInput, View } from "react-native";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Button, Field, Screen, Sheet, T, useToast, Row, BANNERS, Logo } from "@/components/ui";
+import { Button, T, useToast, Row, BANNERS, Logo } from "@/components/ui";
 import * as api from "@/lib/api";
 import { friendlyError, supabase } from "@/lib/supabase";
 import { fonts, useColors, rad, fx } from "@/lib/theme";

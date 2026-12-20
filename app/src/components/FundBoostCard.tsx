@@ -2,11 +2,10 @@ import { Tag } from "@/components/Tag";
 // A club fundraiser a campus mod boosted for 48 hours: one card in the home feed, clearly the club's ask.
 import { useQuery } from "@tanstack/react-query";
 import { Author } from "@/components/FeedCards";
-import { Icon } from "@/components/Icon";
 import { cardFill, pol, clip } from "@/lib/frost";
 import { router } from "expo-router";
 import { Pressable, View } from "react-native";
-import { Avatar, Row, T } from "@/components/ui";
+import { Row, T } from "@/components/ui";
 import * as api from "@/lib/api";
 import { rad, useColors } from "@/lib/theme";
 

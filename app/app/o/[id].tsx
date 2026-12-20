@@ -5,10 +5,9 @@ import { Image } from "expo-image";
 import Head from "expo-router/head";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect } from "react";
-import { Pressable, ScrollView, View } from "react-native";
-import { Avatar, Loading, Row, T } from "@/components/ui";
+import { ScrollView, View } from "react-native";
+import { Avatar, Row, T } from "@/components/ui";
 import { GetRally } from "@/components/GetRally";
-import { when } from "@/lib/format";
 import { publicUrl, supabase } from "@/lib/supabase";
 import { useColors, rad } from "@/lib/theme";
 

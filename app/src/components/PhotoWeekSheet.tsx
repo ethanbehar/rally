@@ -6,7 +6,7 @@ import * as ImagePicker from "expo-image-picker";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { publicUrl } from "@/lib/supabase";
-import { Image, Platform, Pressable, Text, View, useWindowDimensions } from "react-native";
+import { Image, Platform, Pressable, View, useWindowDimensions } from "react-native";
 import { Icon } from "@/components/Icon";
 import { LinearGradient } from "expo-linear-gradient";
 import { Row, Sheet, T, useToast } from "@/components/ui";

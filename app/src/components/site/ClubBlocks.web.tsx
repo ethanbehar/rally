@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import type { OrgHours, OrgPage, PageSection } from "@/lib/api";
 import { logOrgClick } from "@/lib/api";
 import { lineFor, openNow } from "@/components/OrgHours";
-import { accentOf, countdownTo, daysUntil, socialOf, ACCENTS, blocksOn, hasContent, linkFor, navTabs, pageOfItem, parentOf, tabsOf, videoEmbed } from "@/lib/orgBlocks";
+import { accentOf, countdownTo, daysUntil, socialOf, blocksOn, hasContent, linkFor, navTabs, pageOfItem, parentOf, tabsOf, videoEmbed } from "@/lib/orgBlocks";
 import { publicUrl } from "@/lib/supabase";
 
 const media = (p?: string | null) => (!p ? "" : p.startsWith("avatar:") ? publicUrl("avatars", p.slice(7))! : publicUrl("media", p)!);

@@ -2,16 +2,11 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { useEffect, useState } from "react";
-import { TextInput } from "react-native";
-import { useQueryClient } from "@tanstack/react-query";
-import { useToast } from "@/components/ui";
-import { friendlyError } from "@/lib/supabase";
-import { fonts, rad } from "@/lib/theme";
-import { Pressable, View } from "react-native";
+import { rad } from "@/lib/theme";
+import { View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { Board, EventsBoard, TOWN, TOWN_FILL, TOWN_INK } from "@/components/Local";
-import { BucketList } from "@/components/Bucket";
-import { WentHost, coverOf, useWent } from "@/components/Activities";
+import { WentHost } from "@/components/Activities";
 import { Button, Empty, Loading, Row, Screen, Segmented, T } from "@/components/ui";
 import * as api from "@/lib/api";
 import { publicUrl } from "@/lib/supabase";
@@ -34,7 +29,6 @@ function Passport() {
   const q = useQuery({ queryKey: ["passport", u ?? "me"], queryFn: () => api.passport(u) });
   const pp = q.data;
   const mine = !u;
-  const w = useWent();
   if (q.isLoading) return <Screen title="passport"><Loading /></Screen>;
   if (!pp) return <Screen title="passport"><Empty title="can't open this passport" sub="you can see your friends' passports" /></Screen>;
   return (

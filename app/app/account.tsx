@@ -2,7 +2,6 @@
 // (or your school). Replaces the old "edit profile" popup, the separate name popup and the where-you-live page.
 import { BANNER_SCENES, ProfileBanner, bannerSource } from "@/components/ProfileBanner";
 import { polished, pol, polishedInk } from "@/lib/frost";
-import { GOOSE_SCENES } from "@/components/ui";
 import { RidePicker } from "@/components/RidePicker";
 import { Image } from "expo-image";
 import { router } from "expo-router";
@@ -12,16 +11,16 @@ import { Alert, Pressable, ScrollView, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { igHandle, liSlug } from "@/components/Instagram";
 import { HomePicker } from "@/components/HomePicker";
-import { HometownField, MAJORS, SuggestField } from "@/components/Suggest";
+import { HometownField } from "@/components/Suggest";
 import { ProgramsEditor } from "@/components/Programs";
-import { Avatar, BANNERS, Button, Field, Loading, Row, Screen, T, useToast, Toggle as Switch, SheetScreen, SheetLoading, VerifiedBadge, Sheet, ActionList, DotsMenu } from "@/components/ui";
+import { Avatar, Button, Field, Row, T, useToast, SheetScreen, SheetLoading, VerifiedBadge, Sheet } from "@/components/ui";
 import { useMe, useSchool } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { isAlbumLink } from "@/lib/music";
 import { Song } from "@/components/Song";
 import { shortName } from "@/lib/names";
 import { pickPhoto } from "@/lib/pickPhoto";
-import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
+import { friendlyError, uploadImage } from "@/lib/supabase";
 import { useColors, rad, fx } from "@/lib/theme";
 
 import { fromActivity, INTEREST_GROUPS } from "@/lib/interests";
@@ -68,10 +67,6 @@ export default function Account() {
   const [intsOpen, setIntsOpen] = useState(false);
   const [savedAt, setSavedAt] = useState(0);
   const [touched, setTouched] = useState<string[]>([]);
-  const saveRef = useRef<null | (() => Promise<void>)>(null);
-  const sig = JSON.stringify([d, pro, ints, year, alt]);
-  const [menu, setMenu] = useState(false);
-  const [offCampus, setOffCampus] = useState(false);
   const [hallQ, setHallQ] = useState("");
   // what you've typed is filled in once, when your profile first arrives. it is never refilled after that, so
   // changing your photo half-way through doesn't throw away the rest of what you were editing
@@ -88,9 +83,6 @@ export default function Account() {
   const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: ["me"] }), qc.invalidateQueries({ queryKey: ["threads"] })]);   // interests come with their chats
   const daysLeft = p.name_changed_at ? Math.ceil((new Date(p.name_changed_at).getTime() + 60 * 864e5 - Date.now()) / 864e5) : 0;
   const mine = homes.data?.mine ?? null;
-  const all = homes.data?.homes ?? [];
-  const off = all.find((h) => h.kind === "off");
-  const halls = all.filter((h) => h.kind === "hall" && h.name.toLowerCase().includes(hallQ.trim().toLowerCase()));
   const locked = mine?.can_switch_at && new Date(mine.can_switch_at) > new Date() ? new Date(mine.can_switch_at).toLocaleDateString(undefined, { month: "short", day: "numeric" }).toLowerCase() : null;
   const dirty = d.bio !== (p.bio ?? "") || d.major !== (p.major ?? "") || d.hometown !== (p.hometown ?? "") || (igHandle(d.instagram) ?? (d.instagram ?? "").trim()) !== ((p as any).instagram ?? "") || (liSlug(d.linkedin) ?? (d.linkedin ?? "").trim()) !== ((p as any).linkedin ?? "") || (d.song ?? "") !== (p.album_url ?? "") || !!d.mine !== !!p.album_mine
     || proText(pro) !== (proText(proParse(p.pronouns ?? ""))) || ints.join() !== (p.interests ?? []).join() || year !== (p.class_year ?? null) || alt.trim().toLowerCase() !== (p.personal_email ?? "");

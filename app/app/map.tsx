@@ -2,7 +2,6 @@ import { Tag } from "@/components/Tag";
 import { pol } from "@/lib/frost";
 import { found as foundIn } from "@/lib/fold";
 import { CloseFriendChip } from "@/components/CloseFriend";
-import { lineFor } from "@/lib/duck";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { taskPay } from "@/lib/taskFlow";
 import { LinearGradient } from "expo-linear-gradient";
@@ -24,12 +23,11 @@ import { useLive, whereText } from "@/lib/live";
 import { useFeed, useFriendLocations, useMe, usePins, useShareGroups, useThreads, useCloseness, useCampus, useSchool } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { useRecents } from "@/lib/recents";
-import { ago, firstName, when } from "@/lib/format";
+import { ago, firstName } from "@/lib/format";
 import { askForLocation, currentSpot, locationLevel, stopSharing, type LocLevel } from "@/lib/location";
 import { PIN_STOPS } from "@/lib/pins";
 import { friendlyError, publicUrl } from "@/lib/supabase";
 import { clock } from "@/lib/format";
-import { dollars } from "@/lib/taskFlow";
 import { fonts, useColors, rad, fx } from "@/lib/theme";
 
 const pageY = (e: any) => e.nativeEvent?.touches?.[0]?.pageY ?? e.nativeEvent?.pageY ?? 0;
@@ -281,7 +279,6 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
   }, [CAMPUS.latitude, CAMPUS.longitude]);   // eslint-disable-line react-hooks/exhaustive-deps
   const places2 = [{ name: "main campus", lat: campus.lat, lng: campus.lng, span: SPAN }, ...campus.areas];
   const goArea = (i: number) => { const a = places2[i]; if (!a) return; setAreaAt(i); clear(); flying.current = Date.now(); map.current?.animateToRegion?.({ latitude: a.lat, longitude: a.lng, latitudeDelta: a.span || SPAN, longitudeDelta: a.span || SPAN }, 900); };
-  const seeAway = () => { setAway(true); flying.current = Date.now(); setTimeout(() => map.current?.fitToCoordinates?.([CAMPUS, ...offCampus.map((l) => ({ latitude: l.lat, longitude: l.lng }))], { edgePadding: { top: 120, right: 60, bottom: 220, left: 60 }, animated: true }), 60); };
   // jump straight to a friend who's off the map: the campus limit lifts, then the map lands on them with their card up
   const jumpTo = (l: any) => { setAwayAt({ latitude: l.lat, longitude: l.lng }); setAway(true); setEv(null); setPinSel(null); setTaskSel(null); setWho(l); flying.current = Date.now(); setTimeout(() => { map.current?.animateToRegion?.({ latitude: l.lat - 0.0011, longitude: l.lng, latitudeDelta: 0.006, longitudeDelta: 0.006 }, 0); settle(CARD); }, 80); };
   const backHome = () => { clear(); settle(TUCK); flying.current = Date.now(); setAwayAt(null); map.current?.animateToRegion?.({ ...CAMPUS, latitudeDelta: SPAN, longitudeDelta: SPAN }, 500); setAreaAt(0); setTimeout(() => setAway(false), 700); };

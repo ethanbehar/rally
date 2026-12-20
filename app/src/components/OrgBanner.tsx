@@ -4,7 +4,7 @@ import { Image } from "expo-image";
 import { View } from "react-native";
 import { publicUrl } from "@/lib/supabase";
 import { LinearGradient } from "expo-linear-gradient";
-import { colorKey, fx, inkOn, pastelFor, useColors } from "@/lib/theme";
+import { colorKey, inkOn, pastelFor, useColors } from "@/lib/theme";
 
 const FILL = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
 /** a warm beige laid over generated backgrounds (blurred logos, colour washes), so they read beige, not grey */

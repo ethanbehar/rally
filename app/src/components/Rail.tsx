@@ -9,7 +9,7 @@ import { Icon, type IconName } from "@/components/Icon";
 import { Avatar, T } from "@/components/ui";
 import * as api from "@/lib/api";
 import { tap, thump } from "@/lib/haptics";
-import { fonts, useColors, rad, fx } from "@/lib/theme";
+import { useColors, rad, fx } from "@/lib/theme";
 
 const STEP = 58;
 // no grey tap square, text selection or picture callout while holding an icon on a phone

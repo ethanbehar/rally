@@ -7,7 +7,7 @@ import { Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_700
 import { Outfit_700Bold } from "@expo-google-fonts/outfit";
 import { Caveat_700Bold } from "@expo-google-fonts/caveat";
 import { StripeProvider } from "@/lib/pay";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { clearCache, persistCache, restoreCache } from "@/lib/cachePersist";
 import Constants from "expo-constants";
 import { useFonts } from "expo-font";

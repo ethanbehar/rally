@@ -253,7 +253,6 @@ export function RecapOnProfile() {
  *  strip as cards you slide through (so they share one card's height instead of stacking above the feed). */
 export function useHomeCards(school?: string | null): React.ReactNode[] {
   const look = useHomeLook();
-  const me = useMe();
   const plans = usePlans();
   const asks = useAsksWaiting();
   const hunt = useHunt();
@@ -273,7 +272,6 @@ export function useHomeCards(school?: string | null): React.ReactNode[] {
   const soon = Date.now() + 18 * 3_600_000;
   for (const p of plans.data ?? []) if (justAnswered.has(p.id) || p.me === "asked" || (!p.me && !p.mine) || !p.at || new Date(p.at).getTime() < soon) out.push(<PlanCard key={"plan" + p.id} p={p} />);
   if (hunt.data && !hunt.data.done) out.push(<EggHuntCard key="hunt" />);
-  const made = (me.data as any)?.created_at as string | undefined;
   const w = look.data?.week, party = look.data?.party;
   if (party && flags.party !== party.key) out.push(<MilestoneCard key="party" strip school={school} onClose={() => setFlags({ ...flags, party: party.key })} />);
   // the welcome card is taller than the strip's cards, so it sits under the strip, not in it

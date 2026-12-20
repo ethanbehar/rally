@@ -1,8 +1,7 @@
 // The task form's own controls: the "how long" wheel and the "you pay" amount you can type, step, or pull.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Animated, PanResponder, Pressable, TextInput, View } from "react-native";
 import { T } from "@/components/ui";
-import { UpDown } from "@/components/compose/kit";
 import { useColors } from "@/lib/theme";
 
 const NO_SCROLL = { dataSet: { noscroll: "1" } } as object;

@@ -19,7 +19,7 @@ import { useHomeLook } from "@/components/HomeExtras";
 import { Avatar, Loading, Sheet, T, useToast, ModOnly } from "@/components/ui";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
-import { useColors, useIsDark, rad, shadow } from "@/lib/theme";
+import { useColors, useIsDark, shadow } from "@/lib/theme";
 
 // a sticker is drawn in the ink that goes with the colour it was picked in, with no tile behind it
 const STICKER_INK: Record<string, string> = { "#E3E9EF": "#6699a4", "#DCE5D2": "#7FA06C", "#F6E7CC": "#D18F2A", "#ffd5d8": "#C2737B", "#F3B9A6": "#C4614F", "#EBD7C3": "#94603B", "#C9E2E8": "#6699a4", "#FFF0C4": "#D18F2A" };

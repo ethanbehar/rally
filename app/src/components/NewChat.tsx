@@ -6,7 +6,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { Icon } from "./Icon";
-import { Avatar, Button, Row, T, useToast, Segmented } from "./ui";
+import { Avatar, Button, T, useToast, Segmented } from "./ui";
 import { useFriends, useSchool } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";

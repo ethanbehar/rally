@@ -13,7 +13,7 @@ import * as api from "@/lib/api";
 import { polished, polishedInk, softGloss } from "@/lib/frost";
 import { tap } from "@/lib/haptics";
 import { taskPay } from "@/lib/taskFlow";
-import { fx, rad, useColors } from "@/lib/theme";
+import { rad, useColors } from "@/lib/theme";
 
 const PAPER = "#FFFDF6", RULE = "rgba(86,106,124,0.18)", RED = "rgba(114,44,71,0.55)";
 

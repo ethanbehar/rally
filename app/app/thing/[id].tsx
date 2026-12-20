@@ -11,7 +11,7 @@ import { Linking, Platform, Pressable, View, useWindowDimensions } from "react-n
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "@/components/Icon";
 import { catIcon } from "@/components/Things";
-import { Avatar, Button, Empty, Field, Loading, Row, Screen, Sheet, T, useCanModerate, useToast } from "@/components/ui";
+import { Button, Empty, Field, Loading, Row, Screen, Sheet, T, useCanModerate, useToast } from "@/components/ui";
 import * as api from "@/lib/api";
 import { ago } from "@/lib/format";
 import { currentSpot } from "@/lib/location";

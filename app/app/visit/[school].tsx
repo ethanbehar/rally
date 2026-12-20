@@ -3,7 +3,6 @@ import { schoolKey } from "@/lib/schoolKey";
 import { PageHead } from "@/components/site/PageHead";
 import { Image } from "expo-image";
 import { useSiteScroll } from "@/lib/siteScroll";
-import { LinearGradient } from "expo-linear-gradient";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -11,8 +10,7 @@ import { useEffect, useState } from "react";
 import { Linking, Platform, Pressable, ScrollView, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { Avatar, Button, Loading, Logo, Row, T } from "@/components/ui";
-import { when } from "@/lib/format";
-import { publicUrl, supabase } from "@/lib/supabase";
+import { supabase } from "@/lib/supabase";
 import { useColors, rad, fx } from "@/lib/theme";
 
 /** What's on at a school, for people without an account: prospective students, families, visitors.

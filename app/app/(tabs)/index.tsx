@@ -3,14 +3,13 @@ import { Tag } from "@/components/Tag";
 import { signalsNow, trackItem } from "@/lib/signals";
 import { cardFill, polished, pol, softPane, softGloss } from "@/lib/frost";
 import { HideSwap } from "@/components/HideSwap";
-import { LINES, POSES, lineFor } from "@/lib/duck";
-import { DuckSays } from "@/components/DuckSays";
+import { LINES, POSES } from "@/lib/duck";
 import { tap } from "@/lib/haptics";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Dimensions, FlatList, Platform, Pressable, RefreshControl, Share, Text, TextInput, View } from "react-native";
+import { Animated, Dimensions, FlatList, Platform, Pressable, RefreshControl, TextInput, View } from "react-native";
 import { usePull } from "@/components/gestures";
 import { Image } from "expo-image";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -24,45 +23,41 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PhotoWeekSheet, PotwPair, PotwDone } from "@/components/PhotoWeekSheet";
 import { FundBoostCard } from "@/components/FundBoostCard";
 import { useChallengeToday } from "@/components/Things";
-import { CheckInCard, EventCard, PostCard, TaskCard, TasteCard, UpdateCard, FromRally, washFor, taskBigness, ListingCard, DateCard } from "@/components/FeedCards";
+import { CheckInCard, EventCard, PostCard, TaskCard, TasteCard, UpdateCard, FromRally, taskBigness, ListingCard, DateCard } from "@/components/FeedCards";
 import { useHereQuiet } from "@/hooks/useHereQuiet";
 import { TodayCard, TodayStrip } from "@/components/TodayStrip";
 import { ShoutoutCard } from "@/components/ShoutoutCard";
 import { NewPlaceCard } from "@/components/NewPlaceCard";
 import { useBellCount } from "@/components/YouPanel";
-import { EventCover } from "@/components/EventCover";
 import { GradTile, HUES, hueFor } from "@/components/GradTile";
 import { DrawField } from "@/components/DrawField";
 import { PlanSheet } from "@/components/Plans";
 import { usePocket } from "@/components/OutOfPocket";
-import { GooseRide, seasonRide, type Ride } from "@/components/GooseRide";
 import { PickTally } from "@/components/DropTally";
 import { GoalCard, WelcomeCard, useHomeCards, useHomeLook, useLiveGoal } from "@/components/HomeExtras";
 import { DealCheckCard, useDealCheck } from "@/components/DealCheck";
 import { DropNotesRow, answeredLine, type DropFriend } from "@/components/DropNotes";
 import { Icon } from "@/components/Icon";
 import { useFreeNowCard } from "@/components/FreeNow";
-import { ActionList, Button, Sheet, Appear, Avatar, Badge, Pop, BANNERS, gooseScene, gooseSceneKey, Card, Empty, Hero, HeroSheet, Logo, Loading, Nudge, VerifiedBadge, Row, SectionHead, T, TabIn, useToast, Bounce, useCanModerate, useFirstDuck, PillSwitch } from "@/components/ui";
-import { useAction, usePhotoOfWeek, useDailyDrop, useFeed, useFriendLocations, useListings, useMe, useMyOrgs, useMyWeek, useNotifications, usePins, useSchool, useIsAdmin } from "@/hooks/data";
+import { ActionList, Button, Sheet, Appear, Avatar, Pop, gooseScene, gooseSceneKey, Card, Empty, Hero, HeroSheet, Logo, Loading, Nudge, Row, SectionHead, T, TabIn, useToast, Bounce, useCanModerate, useFirstDuck, PillSwitch } from "@/components/ui";
+import { useAction, usePhotoOfWeek, useDailyDrop, useFeed, useFriendLocations, useMe, useMyOrgs, useMyWeek, usePins, useSchool, useIsAdmin } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { MUSIC_HINT, isMusicLink } from "@/lib/music";
 import { ago, firstName, when, shortName, swapSoon } from "@/lib/format";
 import { TownFeed } from "@/components/Local";
-import { setScope, useScope } from "@/lib/scope";
+import { useScope } from "@/lib/scope";
 import { SpaceMenu } from "@/components/SpaceMenu";
 import Svg, { Path } from "react-native-svg";
 import { AdminTag, CommunityTitle } from "@/components/CommunityTitle";
 import { quoteFor } from "@/lib/quotes";
 import { PIN_STOPS } from "@/lib/pins";
-import { friendlyError, publicUrl, supabase, uploadImage } from "@/lib/supabase";
-import * as ImagePicker from "expo-image-picker";
+import { friendlyError, publicUrl, supabase } from "@/lib/supabase";
 import { navHide, onNavScroll, onStatusTap, onTabReset } from "@/lib/nav";
 import { fonts, useColors, rad, fx } from "@/lib/theme";
 import { dollars } from "@/lib/taskFlow";
 
 
 // the goose rides in the first time home is shown, then just sits there
-let rodeOnce = false;
 /** "tomorrow: killington 7am, a plan at 9" (or your next few saved things): one line on home that opens your calendar. */
 function ComingUpCard() {
   const c = useColors();
@@ -92,15 +87,11 @@ export default function Home() {
   const feed = useFeed();
   const pins = usePins();
   const locs = useFriendLocations();
-  const notes = useNotifications();
   const school = useSchool();
   const week = useMyWeek();
-  const swap = useListings("item");
-  const swapOpen = (swap.data ?? []).filter((l) => l.status === "active");
   const me = useMe();
   const myOrgs = useMyOrgs();
   const follows = useQuery({ queryKey: ["myFollows", me.data?.id], enabled: !!me.data?.id, queryFn: async () => (((await supabase.from("org_follows").select("org_id").eq("user_id", me.data!.id)).data ?? []) as { org_id: string }[]).map((r) => r.org_id) });
-  const run = ((myOrgs.data ?? []) as any[]).find((m) => m.role === "owner" || m.role === "officer");
   const drop = useDailyDrop();
   const hereQ = useHereQuiet();
   const bellN = useBellCount();
@@ -117,8 +108,6 @@ export default function Home() {
   const qc = useQueryClient();
   const town = useScope() === "town";   // the town side: same page, the town's banner and feed
   const isAdmin = useIsAdmin();
-  const schools = useQuery({ queryKey: ["adminSchools"], queryFn: api.adminSchools, enabled: !!isAdmin.data });
-  const townName = (school.data?.city ?? "town").split(",")[0];
   // saving shows at once; the server catches up behind it, and it flips back only if that fails
   // the feed isn't refetched after a save: the card updates where it is, so it doesn't jump away under your thumb (Dec 11)
   const saveRun = useAction(async (id: string, next: "saved" | null) => (next ? api.rsvp(id, next) : api.unsave(id)), [["myWeek"]]);
@@ -196,7 +185,6 @@ export default function Home() {
   }, [firstKey]);
   // the bell is for things that need you (a friend request, your task was claimed, an event you saved changed).
   // unread chats already show on the social tab, so they aren't counted here a second time.
-  const unreadNotes = (notes.data ?? []).filter((n: any) => !n.read_at && n.kind !== "message").length;
 
   // "something to do": friends out + live pins nearby
   const todo = [
@@ -221,7 +209,6 @@ export default function Home() {
   const covers = potw.data?.image_path ? [potw.data.image_path] : todays ? [todays.path] : school.data?.banner_path ? [school.data.banner_path] : [];
   const heroCover = covers[0];
   const sceneSwap = look.data?.art?.[gooseSceneKey()];
-  const ride = (look.data?.ride ?? seasonRide()) as Ride | "none";
   const winW = Dimensions.get("window").width;
   const hasGoal = !!useLiveGoal();
   const funds = useQuery({ queryKey: ["funds", "live"], queryFn: api.fundsLive, staleTime: 5 * 60_000 });
@@ -234,12 +221,10 @@ export default function Home() {
   // how many are going together to each event on screen, for the line on its card
   const evIds = useMemo(() => items.filter((i) => i.type === "event").map((i: any) => i.event.id as string).slice(0, 40), [items]);
   const pods = useQuery({ queryKey: ["podCounts", evIds.join(",")], queryFn: () => api.podCounts(evIds), enabled: evIds.length > 0, staleTime: 2 * 60_000 });
-  useEffect(() => { const t = setTimeout(() => { rodeOnce = true; }, 2600); return () => clearTimeout(t); }, []);
   const hosting = (week.data ?? []).filter((w) => w.kind === "hosting").slice(0, 2).map((h) => {
     const it = items.find((i) => i.type === "event" && i.event.id === h.id) as Extract<api.FeedItem, { type: "event" }> | undefined;
     return { ...h, going: it?.total ?? 0 };
   });
-  const openTasks = items.some((i) => i.type === "task");
   const taskItems = items.filter((i): i is Extract<api.FeedItem, { type: "task" }> => i.type === "task" && i.task.poster_id !== me.data?.id);
   const firstTaskId = (items.find((i) => i.type === "task") as any)?.task?.id as string | undefined;
   const taskTotal = taskItems.reduce((a, i) => a + i.task.pay_cents, 0), taskCount = taskItems.length;
@@ -418,8 +403,6 @@ export default function Home() {
 ) : null;
   // the prototype threads these two between posts instead of stacking them above the feed
   type RowItem = api.FeedItem | { type: "shout"; s: api.Shoutout } | { type: "todo" } | { type: "drop" } | { type: "taste" } | { type: "rate" } | { type: "clubsQuiet" } | { type: "tasksQuiet" } | { type: "goal" } | { type: "fund" };
-  const at = (i: api.FeedItem) => ("event" in i ? i.event.starts_at : "task" in i ? i.task.due_at ?? i.task.created_at : "");
-  const placed = (i: api.FeedItem) => ("event" in i ? !!i.event.location_name : "task" in i ? !!(i.task.location_name ?? i.task.from_name) : false);
   // the orgs you're in (clubs, greek, official ones alike) and the ones you only follow
   const clubIds = new Set([...((myOrgs.data ?? []) as any[]).map((m) => m.org?.id ?? m.org_id), ...(follows.data ?? [])].filter(Boolean));
   const fromMyClubs = (i: api.FeedItem) => (i.type === "event" ? clubIds.has((i.event as any).org_id) : i.type === "post" ? clubIds.has(i.post.org?.id ?? i.post.org_id) : i.type === "update" ? clubIds.has(i.update.event?.org?.id) : false);

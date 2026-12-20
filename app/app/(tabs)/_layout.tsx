@@ -13,7 +13,7 @@ import { Tabs, router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import * as api from "@/lib/api";
-import { Animated, Dimensions, Easing, Platform, Pressable, View, useWindowDimensions } from "react-native";
+import { Animated, Dimensions, Easing, Platform, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, type IconName } from "@/components/Icon";
 import { LiveTaskBar } from "@/components/LiveTaskBar";
@@ -124,7 +124,6 @@ const QUICK: { label: string; icon: IconName; tint: "butter" | "soft" | "tan" | 
 function PostButton({ bottom, barBottom, tab }: { bottom: number; barBottom: number; tab: string }) {
   const c = useColors();
   const town = useScope() === "town";
-  const dark = useIsDark();
   const [open, setOpen] = useState(false);
   // while the plane is off flying (Takeoff), the + has no duck on it; it lands back after
   // the duck on the + is the ride picked in the look settings (by the season unless set)
@@ -141,7 +140,6 @@ function PostButton({ bottom, barBottom, tab }: { bottom: number; barBottom: num
     Animated.timing(fade, { toValue: open ? 1 : 0, duration: 200, useNativeDriver: false }).start();
   }, [open, turn, fade]);
   const pick = (to: string) => { setOpen(false); if (to === "#checkin") openCheckIn(); else router.push(to as never); };
-  const dock = { position: "absolute" as const, right: 18, bottom, transform: [{ translateX: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, 6] }) }, { translateY: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, bottom - barBottom + 2] }) }, { scale: navHide.interpolate({ inputRange: [0, 1], outputRange: [1, 0.793] }) }] };
   // one round button that changes with the tab instead of popping in and out: the + on home turns and fades into the
   // search on campus, and on tabs with neither it shrinks away (Dec 11)
   const mode: "plus" | "search" | null = tab === "index" ? "plus" : tab === "campus" && !(town || inCat) ? "search" : null;

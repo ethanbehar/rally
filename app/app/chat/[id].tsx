@@ -11,7 +11,6 @@ import { useEffect, useState } from "react";
 import { Alert, Animated, Dimensions, Easing, Platform, Pressable, ScrollView, Share, View } from "react-native";
 import { useSideSwipe } from "@/components/gestures";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { useVisibleArea } from "@/lib/keyboard";
 import { useBoardNew } from "@/lib/boardSeen";
 import { ChannelSheet } from "@/components/ChannelSheet";
 import { Overlay } from "@/components/Overlay";
@@ -19,7 +18,7 @@ import { ForumView } from "@/components/Forum";
 import { ChatView, SharedEvents, SharedPhotos } from "@/components/ChatView";
 import { MapView, Marker } from "@/components/Map";
 import { Icon } from "@/components/Icon";
-import { Avatar, Button, Field, GroupAvatar, IconButton, Loading, Row, Sheet, T, useToast } from "@/components/ui";
+import { Avatar, Button, Field, GroupAvatar, Loading, Row, Sheet, T, useToast } from "@/components/ui";
 import { useFriendLocations, useFriends, useMe, useThread, useThreads } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
@@ -39,11 +38,8 @@ export default function Chat() {
   const friends = useFriends();
   const all = useThreads();
   // with the keyboard up the page fits the part of the screen you can see (no sliding, no gap)
-  const seen = useVisibleArea();
   const insets = useSafeAreaInsets();
   // sideways moves between pages: on to campus, or back to the chat list. pulling the chat down is what goes to the next unread chat
-  const chats = (all.data ?? []).filter((x) => x.kind !== "task" && !x.org_id);
-  const here = chats.findIndex((x) => x.id === id);
   const side = useSideSwipe(() => { router.dismissAll?.(); router.navigate("/campus"); }, () => (router.canGoBack() ? router.back() : router.replace("/social")), false, { next: true }, true);
   const locs = useFriendLocations();
   const aboutId = (th.data as any)?.about_task as string | null | undefined;

@@ -1,4 +1,4 @@
-import { pol, polished } from "@/lib/frost";
+import { polished } from "@/lib/frost";
 // "open your mail" on the sign-in screen: one tap to the mail app you use, so you can grab the code and come back.
 // The first time it offers what your school's mail runs on (the server works that out for any school) and lets
 // you pick another; after that it remembers.

@@ -1,4 +1,4 @@
-import { pol, polished, polishedInk, polishedTone } from "@/lib/frost";
+import { polished, polishedInk, polishedTone } from "@/lib/frost";
 import { tap } from "@/lib/haptics";
 // Your own mark on a friend: whether they're one of your close friends (in any of your lists), shown only to you,
 // on their profile and their map card. Tap to change which of your lists they're in. They're never notified, though

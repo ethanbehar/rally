@@ -4,7 +4,7 @@ import * as api from "@/lib/api";
 import Head from "expo-router/head";
 import { useLocalSearchParams } from "expo-router";
 import { ScrollView, View } from "react-native";
-import { Loading, T } from "@/components/ui";
+import { T } from "@/components/ui";
 import { GetRally } from "@/components/GetRally";
 import { supabase } from "@/lib/supabase";
 import { useColors, rad } from "@/lib/theme";
