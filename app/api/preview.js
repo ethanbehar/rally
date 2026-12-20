@@ -12,6 +12,15 @@ const rpc = async (fn, body) => {
 const whenText = (iso, tz) => {
   try { return new Date(iso).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: tz || "America/New_York" }).replace(":00", ""); } catch { return ""; }
 };
+const closesText = (iso, tz) => {
+  if (!iso) return null;
+  const ms = new Date(iso).getTime() - Date.now();
+  if (ms <= 0 || ms > 7 * 864e5) return null;
+  const d = (x) => new Date(x).toLocaleDateString("en-US", { timeZone: tz || "America/New_York" });
+  if (d(iso) === d(Date.now())) return "sign up today";
+  if (d(iso) === d(Date.now() + 864e5)) return "sign up by tomorrow";
+  return "sign up by " + new Date(iso).toLocaleDateString("en-US", { weekday: "short", timeZone: tz || "America/New_York" }).toLowerCase();
+};
 
 module.exports = async (req, res) => {
   const kind = String(req.query.kind || "e"), id = String(req.query.id || "").slice(0, 80);
@@ -21,7 +30,13 @@ module.exports = async (req, res) => {
       const e = ((await rpc("public_event_by", { k: id })) || [])[0];
       if (e) {
         title = e.title;
-        desc = [whenText(e.starts_at), e.location_name, e.host_name ? "hosted by " + e.host_name : null].filter(Boolean).join(" · ") + (e.going_count > 2 ? ` · ${e.going_count} going` : "");
+        // the preview answers what the group chat would ask (when, where, how much, what's free) and gives a reason to
+        // answer now (few spots, sign-ups closing), so nobody has to open the link to decide. same wording as
+        // src/lib/eventFacts.ts
+        const f = (await rpc("public_event_facts", { k: id })) || {};
+        const left = f.spots_left === 0 ? "full · waitlist open" : f.spots_left != null && f.spots_left <= 10 ? `${f.spots_left} spot${f.spots_left === 1 ? "" : "s"} left` : closesText(f.closes_at);
+        desc = [whenText(e.starts_at), e.location_name, f.price, ...(f.highlights || []).slice(0, 2), left, e.going_count > 2 ? `${e.going_count} going` : null,
+          !f.price && !(f.highlights || []).length && !left && e.host_name ? "hosted by " + e.host_name : null].filter(Boolean).join(" · ");
         image = img(e.cover_path);
         // a real page for search engines: what, when, where and who, and the event marked up so it can show as one
         const when = whenText(e.starts_at);

@@ -36,6 +36,8 @@ import { SignUpSheet } from "@/components/SignUpSheet";
 import { Face, RateThumbs } from "@/components/RateThumbs";
 import { EventPhotos } from "@/components/Albums";
 import { openComments } from "@/components/CommentsSheet";
+import { groupChatText } from "@/lib/eventFacts";
+import { publicEventFacts } from "@/lib/eventFactsApi";
 import { ago } from "@/lib/format";
 import { maybeAskNotify } from "@/components/NotifyPrompt";
 import { useColors, rad, fx } from "@/lib/theme";
@@ -82,6 +84,8 @@ export default function EventScreen() {
   const [more, setMore] = useState(false);
   const [qrBig, setQrBig] = useState<"door" | "link" | null>(null);
   const shareStats = useQuery({ queryKey: ["shareStats", id], queryFn: () => api.eventShareStats(id), enabled: more });
+  // "for the group chat": the event as one forwardable message (what, when, where, cost, why answer now, link)
+  const chatFacts = useQuery({ queryKey: ["publicEventFacts", id], queryFn: () => publicEventFacts(String(id)), enabled: !!id, staleTime: 60_000 });
   const pod = useQuery({ queryKey: ["eventPod", id], queryFn: () => api.eventPod(id), enabled: !!id });
   const [podBusy, setPodBusy] = useState(false);
   const [spotOpen, setSpotOpen] = useState(false);
@@ -514,6 +518,9 @@ export default function EventScreen() {
       <Row gap={8} style={{ paddingHorizontal: 2 }}>
         <Icon name="link" size={15} color={c.muted2} />
         <T size={13} color={c.muted2} asis lines={1} style={{ flex: 1 }}>{link.replace("https://", "").split("?")[0]}</T>
+        <Pressable accessibilityRole="button" accessibilityLabel="Copy a message for the group chat" onPress={async () => { trackItem(`event:${e.id}`, "share"); const msg = groupChatText({ title: e.title, when: when(e.starts_at), where: e.location_name }, chatFacts.data, link); try { await Clipboard.setStringAsync(msg); toast("copied · paste it in the chat"); } catch { Share.share({ message: msg }); } }} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
+          <T size={12.5} weight="bold">for the group chat</T>
+        </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="Copy link" onPress={async () => { trackItem(`event:${e.id}`, "share"); try { await Clipboard.setStringAsync(link); toast("link copied"); } catch { Share.share({ message: link }); } }} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
           <T size={12.5} weight="bold">copy</T>
         </Pressable>

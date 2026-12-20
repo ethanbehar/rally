@@ -14,6 +14,8 @@ import { Avatar, Logo, T, useToast } from "@/components/ui";
 import { useSession } from "@/hooks/session";
 import * as api from "@/lib/api";
 import { when } from "@/lib/format";
+import { costBits, groupChatText, urgency } from "@/lib/eventFacts";
+import { publicEventFacts } from "@/lib/eventFactsApi";
 import { publicUrl, supabase } from "@/lib/supabase";
 import { useColors, rad, fx } from "@/lib/theme";
 
@@ -43,6 +45,8 @@ export default function PublicEvent() {
   const q = useQuery({ queryKey: ["publicEvent", id], queryFn: async () => (await supabase.rpc("public_event_by", { k: id })).data?.[0] ?? null });
   useEffect(() => { if (id) api.logShareOpen(id, "event", ref); }, [id]);   // eslint-disable-line react-hooks/exhaustive-deps
   // opened from someone's link: say who ("Maya invited you")
+  // what the group chat asks next: how much, what's free, how many spots, by when (see src/lib/eventFacts.ts)
+  const facts = useQuery({ queryKey: ["publicEventFacts", id], queryFn: () => publicEventFacts(String(id)), enabled: !!id, staleTime: 60_000 });
   const who = useQuery({ queryKey: ["sharer", ref], queryFn: async () => (await supabase.rpc("sharer", { code: ref })).data as { first: string } | null, enabled: !!ref });
   const e = q.data as any;
   // a plain page while it loads, not the app's loading screen: this is the website
@@ -63,7 +67,9 @@ export default function PublicEvent() {
   const go = () => router.push((session ? `/event/${e.id}${ref ? `?from=${encodeURIComponent(ref)}` : ""}` : "/join") as never);
   const share = async () => {
     const url = `https://${process.env.EXPO_PUBLIC_DOMAIN}/e/${e.share_code ?? e.id}`;
-    try { if (Platform.OS === "web" && (navigator as any).share) await (navigator as any).share({ title: e.title, url }); else if (Platform.OS === "web") { await navigator.clipboard.writeText(url); toast("link copied"); } } catch { /* closed */ }
+    // one message that can be forwarded as it is: what, when, where, what it costs, why answer now, and the link
+    const msg = groupChatText({ title: e.title, when: when(e.starts_at), where: e.location_name, going: e.going_count }, facts.data, url);
+    try { if (Platform.OS === "web" && (navigator as any).share) await (navigator as any).share({ text: msg }); else if (Platform.OS === "web") { await navigator.clipboard.writeText(msg); toast("copied · paste it in the chat"); } } catch { /* closed */ }
   };
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
@@ -111,14 +117,18 @@ export default function PublicEvent() {
             <View style={{ flex: 1, minWidth: 0, paddingVertical: 14, paddingHorizontal: 14, gap: 5, justifyContent: "center" }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}><Icon name="clock" size={14} color={c.muted2} /><T size={15} weight="bold" asis lines={1} style={{ flexShrink: 1 }}>{when(e.starts_at)}</T></View>
               {e.location_name ? <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}><Icon name="pin" size={14} color={c.muted2} /><T size={15} weight="bold" asis lines={1} style={{ flexShrink: 1 }}>{e.location_name}</T></View> : null}
+              {costBits(facts.data).length ? <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}><Icon name="dollar" size={14} color={c.muted2} /><T size={15} weight="bold" asis lines={1} style={{ flexShrink: 1 }}>{costBits(facts.data).join(" · ")}</T></View> : null}
+              {facts.data?.bring ? <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}><Icon name="box" size={14} color={c.muted2} /><T size={14.5} asis lines={1} style={{ flexShrink: 1 }}>bring {facts.data.bring}</T></View> : null}
               {e.going_count ? <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}><Icon name="social" size={14} color={c.muted2} /><T size={14} color={c.muted2}>{e.going_count} going so far</T></View> : null}
+              {/* the reason to answer now, when there is one */}
+              {urgency(facts.data) ? <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}><Icon name="clock" size={14} color={c.roseInk} /><T size={14.5} weight="bold" color={c.roseInk} asis>{urgency(facts.data)}</T></View> : null}
             </View>
           </View>
 
           <View style={{ paddingHorizontal: 14, paddingTop: 12, gap: 12 }}>
             <View style={{ flexDirection: "row", gap: 8 }}>
               <Pressable accessibilityRole="button" onPress={() => setCal(true)} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) })}><Icon name="cal" size={15} color={c.ink} /><T size={13.5} weight="bold">add to calendar</T></Pressable>
-              <Pressable accessibilityRole="button" onPress={share} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) })}><Icon name="send" size={14} color={c.ink} /><T size={13.5} weight="bold">send to a friend</T></Pressable>
+              <Pressable accessibilityRole="button" onPress={share} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) })}><Icon name="send" size={14} color={c.ink} /><T size={13.5} weight="bold">send to the group chat</T></Pressable>
             </View>
             {e.description ? (
               <View style={{ padding: 16, borderRadius: rad.xl, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 6 }}>
