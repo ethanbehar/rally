@@ -188,6 +188,7 @@ function TaskShare({ id }: { id: string }) {
   return (
     <Pressable onPress={() => router.push(`/task/${id}`)} style={{ padding: 11, gap: 8, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, maxWidth: 300 }}>
       <Row gap={10}>
+        {t.poster ? <Avatar name={t.poster.full_name ?? "someone"} path={t.poster.avatar_path} size={26} /> : null}
         <T size={15} weight="bold" asis lines={2} style={{ flex: 1 }}>{t.title}</T>
         {pay ? <T size={16} weight="display" color={c.money} asis>{pay}</T> : null}
       </Row>
@@ -215,6 +216,14 @@ function PostShare({ id }: { id: string }) {
 }
 /** A link to something on rally (an event, a task, a post) drawn as its card; anything else gets the web preview. */
 const RALLY_LINK = new RegExp(`https://(?:www\\.)?${(process.env.EXPO_PUBLIC_DOMAIN ?? "rallyu.app").replace(/\./g, "\\.")}/(?:[a-z0-9-]+/[a-z0-9-]+/)?(e|event|task|post)/([0-9a-f]{8}-[0-9a-f-]{27})`, "i");
+/** For a message that carries a rally link: the words to show next to its card. The link itself is never shown (the
+ *  card is the link), and neither is the thing's own title when that's all the sender "wrote". null = not a share. */
+function sharedText(body: string): string | null {
+  const m = body.match(RALLY_LINK);
+  if (!m) return null;
+  const rest = body.replace(/https:\/\/\S+/, "").trim();
+  return rest.startsWith("\u200b") ? "" : rest;   // a share with no note of your own is sent with a marker in front of the title
+}
 function SharedLink({ url }: { url: string }) {
   const m = url.match(RALLY_LINK);
   if (m) { const kind = m[1].toLowerCase(), id = m[2]; return kind === "task" ? <TaskShare id={id} /> : kind === "post" ? <PostShare id={id} /> : <EventShare id={id} />; }
@@ -508,6 +517,7 @@ export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemo
                   : duckSticker(m.body) ? <Image source={duckSticker(m.body)![2]} accessibilityLabel={`Sticker: ${duckSticker(m.body)![1]}`} style={{ width: 140, height: 140, marginVertical: 2 }} contentFit="contain" />
                   : gooseKind(m.body) ? <GooseNote kind={gooseKind(m.body)!} />
                   : stickerOf(m.body) ? <View style={{ alignSelf: "flex-start", paddingHorizontal: 18, height: 52, borderRadius: 26, justifyContent: "center", backgroundColor: c[(STICKERS.find((x) => x[0] === stickerOf(m.body))?.[1] ?? "pink") as "pink"] as string, transform: [{ rotate: "-3deg" }], marginVertical: 4 }}><T size={20} weight="display">{stickerOf(m.body)}</T></View>
+                  : m.body && sharedText(m.body) !== null ? (sharedText(m.body) ? <Linked text={sharedText(m.body)!} people={people} myId={myId} onPerson={setPerson} /> : null)
                   : m.body ? <Linked text={m.body} people={people} myId={myId} onPerson={setPerson} /> : null}
                 {m.edited_at ? <T size={11.5} color={c.faint} onPress={() => setHistory(m)}>edited</T> : null}
                 {askOf.get(m.id) ? (() => { const a = askOf.get(m.id)!; const n = a.answered.length + a.waiting.length; return (

@@ -8,15 +8,17 @@ export function clock(d: Date): string {
   return `${h % 12 || 12}${m ? ":" + String(m).padStart(2, "0") : ""}${h < 12 ? "am" : "pm"}`;
 }
 
-/** "tonight 7pm", "tomorrow 10am", "friday 8pm", "sat, dec 12" */
+/** The short way people text it (Dec 20): "tmrw", "tues", "thurs", not the whole word. */
+const SHORT_DAYS = ["sun", "mon", "tues", "wed", "thurs", "fri", "sat"];
+/** "tonight 7pm", "tmrw 10am", "fri 8pm", "sat, dec 12" */
 export function when(iso: string, now = new Date()): string {
   const d = new Date(iso);
   const day0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   // rounded, not floored: across a clock change a day is 23 or 25 hours long
   const diff = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - day0) / 864e5);
   if (diff === 0) return (d.getHours() >= 17 ? "tonight " : "today ") + clock(d);
-  if (diff === 1) return "tomorrow " + clock(d);
-  if (diff > 1 && diff < 7) return DAYS[d.getDay()] + " " + clock(d);
+  if (diff === 1) return "tmrw " + clock(d);
+  if (diff > 1 && diff < 7) return SHORT_DAYS[d.getDay()] + " " + clock(d);
   if (diff === -1) return "yesterday";
   // a week or more out, the weekday alone would read as this week's: say the date, then the time
   if (diff >= 7) return `${DAYS[d.getDay()].slice(0, 3)}, ${MONTHS[d.getMonth()]} ${d.getDate()} · ${clock(d)}`;
@@ -43,7 +45,7 @@ export function initials(name: string): string {
 
 export const firstName = (n?: string | null) => (n || "").split(" ")[0];
 /** "Alex Park" → "Alex P." : how a person is credited where everyone at school can see it. */
-export const shortName = (n?: string | null) => { const p = (n || "").trim().split(/\s+/).filter(Boolean); return p.length > 1 ? `${p[0]} ${p[p.length - 1][0].toUpperCase()}.` : p[0] ?? ""; };
+export const shortName = (n?: string | null) => { const p = (n || "").trim().split(/\s+/).filter(Boolean); return p.length > 1 ? `${p[0]} ${p[p.length - 1][0].toUpperCase()}` : p[0] ?? ""; };
 
 /** "Maya + 12 others saved" style proof line from friend names and a total. */
 export function proofLine(friendNames: string[], total: number, verb: string): string {

@@ -18,7 +18,7 @@ function me(auth: string | null | undefined): string {
   return meId;
 }
 
-export const shortName = (n: string) => { const p = n.trim().split(/\s+/).filter(Boolean); return p.length > 1 ? `${p[0]} ${p[p.length - 1][0].toUpperCase()}.` : n; };
+export const shortName = (n: string) => { const p = n.trim().split(/\s+/).filter(Boolean); return p.length > 1 ? `${p[0]} ${p[p.length - 1][0].toUpperCase()}` : n; };
 
 function walk(v: unknown, mine: string): void {
   if (Array.isArray(v)) { for (const x of v) walk(x, mine); return; }

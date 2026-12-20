@@ -10,7 +10,7 @@ import { fonts, useColors, rad } from "@/lib/theme";
 import { Icon } from "./Icon";
 import { Avatar, Button, Field, Row, Sheet, T, useToast } from "./ui";
 
-const shortName = (n?: string | null) => { const [a, b] = (n ?? "someone").split(" "); return b ? `${a} ${b[0]}.` : a; };
+const shortName = (n?: string | null) => { const [a, b] = (n ?? "someone").split(" "); return b ? `${a} ${b[0]}` : a; };
 const WEEK = 7 * 864e5;
 
 export function ForumView({ threadId, openPost, startNew, myId, canModerate }: { threadId: string; openPost?: string; startNew?: boolean; myId: string; canModerate?: boolean }) {

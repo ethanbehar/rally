@@ -242,7 +242,7 @@ export default function Campus() {
   const wk = Date.now() - 7 * 864e5;
   const newer = (xs: { created_at: string }[] | undefined) => (xs ?? []).filter((x) => new Date(x.created_at).getTime() > wk).length;
   const lords = useQuery({ queryKey: ["landlords"], queryFn: api.landlords });
-  const short = (n?: string | null) => { const [a, b] = (n ?? "").split(" "); return b ? `${a} ${b[0]}.` : a ?? ""; };
+  const short = (n?: string | null) => { const [a, b] = (n ?? "").split(" "); return b ? `${a} ${b[0]}` : a ?? ""; };
   const nextOf = (orgId: string) => items.filter((x: any) => x.type === "event" && x.event.org?.id === orgId && new Date(x.event.starts_at).getTime() > Date.now()).map((x: any) => x.event).sort((a: any, b: any) => a.starts_at.localeCompare(b.starts_at))[0];
 
   // the search page grows out of the bar that was tapped

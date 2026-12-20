@@ -190,7 +190,7 @@ function PostCard({ p, myId, role, focus, onReact, act }: { p: api.BoardPost; my
     </View>
   );
 }
-const shortName = (n: string) => { const [a, b] = n.split(" "); return b ? `${a} ${b[0]}.` : a; };
+const shortName = (n: string) => { const [a, b] = n.split(" "); return b ? `${a} ${b[0]}` : a; };
 
 /** Officers posting: pick what it is, then a short form for it. */
 function Composer({ orgId, step, setStep, done }: { orgId: string; step: "pick" | Kind | "recap"; setStep: (s: null | "pick" | Kind | "recap") => void; done: () => void }) {

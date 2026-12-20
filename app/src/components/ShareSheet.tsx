@@ -1,7 +1,7 @@
 import { pol, polished, polishedInk } from "@/lib/frost";
 import { shareUrl } from "@/lib/shareUrl";
 import { queryClient } from "@/lib/queryClient";
-import { Flip } from "./Motion";
+import { Appear, Flip } from "./Motion";
 import { found } from "@/lib/fold";
 import { useEffect, useRef, useState } from "react";
 import { Animated, Dimensions, Easing, Pressable, TextInput, View } from "react-native";
@@ -27,6 +27,8 @@ export function ShareSheet({ item, onClose }: { item: Shareable | null; onClose:
   const [picked, setPicked] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
   const [q, setQ] = useState("");
+  // a line of your own to go with it ("we should go"); optional
+  const [note, setNote] = useState("");
   // searching: the popup grows to nearly the full screen as the keyboard comes up, and shows more people
   const [seeking, setSeeking] = useState(false);
   const grow = useRef(new Animated.Value(0)).current;
@@ -49,7 +51,7 @@ export function ShareSheet({ item, onClose }: { item: Shareable | null; onClose:
   const rows = find ? all.filter((r) => found(r.name, find)).slice(0, 12)
     : [...chosen, ...all.filter((r) => !picked[r.key])].slice(0, Math.max(seeking ? 12 : 5, chosen.length));
   const n = chosen.length;
-  const close = () => { setPicked({}); setQ(""); onClose(); };
+  const close = () => { setPicked({}); setQ(""); setNote(""); onClose(); };
   const send = async () => {
     if (!item) return;
     setBusy(true);
@@ -59,7 +61,11 @@ export function ShareSheet({ item, onClose }: { item: Shareable | null; onClose:
         // an event always goes in as its card, whoever opened this sheet (some callers only passed the link, so it
         // arrived as a bare link, Dec 20)
         const evId = item.eventId ?? item.link.match(/^\/event\/([0-9a-f]{8}-[0-9a-f-]{27})/i)?.[1];
-        if (evId) await api.shareEvent(thread, evId); else await api.sendMessage(thread, `${item.title}\n${url}`);
+        // the card carries the title and details, so the message is your note (or nothing you'd see) plus the link.
+        // \u200b marks "no note": older copies of the app still show the title, this one shows the card alone
+        const mine = note.trim();
+        if (evId) { await api.shareEvent(thread, evId); if (mine) await api.sendMessage(thread, mine); }
+        else await api.sendMessage(thread, mine ? `${mine}\n${url}` : `\u200b${item.title}\n${url}`);
         // you sent it, so it isn't unread for you; and the chat (if it's open somewhere) shows it straight away
         await api.markRead(thread).catch(() => {});
         queryClient.invalidateQueries({ queryKey: ["messages", thread] });
@@ -100,6 +106,13 @@ export function ShareSheet({ item, onClose }: { item: Shareable | null; onClose:
           })}
         </View>
       ) : <T size={14} color={c.muted2} center style={{ paddingVertical: 14 }}>{find ? "no friend or group chat by that name" : "add friends to send things inside rally"}</T>}
+      {n ? (
+        <Appear>
+          <View style={{ minHeight: 42, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, justifyContent: "center", paddingHorizontal: 12 }}>
+            <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Add a message" value={note} onChangeText={setNote} placeholder="add a message (optional)" placeholderTextColor={c.ph} maxLength={200} style={{ fontSize: 16, color: c.ink, fontFamily: fonts.body, outlineStyle: "none" } as object} />
+          </View>
+        </Appear>
+      ) : null}
       <View style={{ flexDirection: "row", gap: 8 }}>
         <Pressable accessibilityLabel="Share to another app" onPress={outside} style={({ pressed }) => ({ height: 40, paddingHorizontal: 14, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, flex: n ? undefined : 1, ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) })}>
           <Icon name="upload" size={14} color={c.ink} /><T size={13} weight="bold">{n ? "share" : "share"}</T>
