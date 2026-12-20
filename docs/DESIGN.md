@@ -125,3 +125,9 @@ smaller. Don't repeat a number the card already shows big (the claim button says
 - **Taps feel instant:** change the cache first, then save, and roll back on error (`patchCache`, `useSoon`,
   `api.updateMe` does it for you).
 - **Map markers:** no outline; a cream ring only when focused.
+
+## 10. Words (Dec 20)
+- Helper text is one short line a person can read in two seconds. If it needs a second sentence, the screen is doing
+  too much; fix the screen.
+- "rally" is always lowercase, including in phone permission pop-ups and the app name.
+- Small tags on tiles use the shared `Tag` (cream text on `roseDusk` or `wheat` is too faint to read).

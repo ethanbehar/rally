@@ -820,3 +820,34 @@ built-in drawn scenes; RPI's traditions written up.
 - **Task index cards** (`app/task-cards.tsx`): open tasks one per full-screen card, index-card style (cream paper,
   red rule). Front: pay, title, when, where. Tap flips (scaleX) to a ruled back with the details and who posted it.
   Swipe for the next; "claim it" and "ask" under the card. Home's "in paid tasks near you" strip opens it.
+
+## Dec 20, 2026 (overnight): pre-release audit through several lenses
+
+Reviewed the whole app as a student, an impatient reader, a club officer, a coder, a security reviewer, a designer and
+a brand person. Everything below was type-checked, tested (8/8) and crawled (all 124 screens, signed in and out).
+
+- **Security.** Migration 299 `lock_cron_jobs`: three scheduled jobs (`incoming_turnover`, `open_incoming_spaces`,
+  `interview_remind`) could be run by anyone; now only the scheduler can. Upload size caps on storage buckets that had
+  none. `vercel.json` sends the standard security headers. Checked and found fine: every table has row security; a
+  signed-out visitor reads only `schools`; another school's student sees nothing of yours; sign-up sheets and
+  emergency contacts are hosts-only; no secrets in the app bundle.
+- **Local database caveat.** The test database lacks Supabase's default grants, so to test what users can see, first
+  run `grant all on all tables in schema public to anon, authenticated;` (and the same for sequences).
+- **Payments guard** (`src/lib/money.ts`, `paymentsLive`): the task form only offers "pay through rally" when the site
+  is built with Stripe's live key (or you're an admin). Until then a task is a trade and the header says "paying in
+  rally opens soon". Turns on by itself once `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` starts with `pk_live`.
+- **Cleanup.** ~200 unused imports, ~125 unused variables and 46 unused components/helpers removed (about 750 lines),
+  `src/lib/holidays.ts` deleted. 35 colour codes swapped for theme tokens. `app.config.ts` says "rally" in lowercase
+  everywhere a phone shows it. Helper scripts: `tsc --noUnusedLocals --noUnusedParameters` finds the next batch.
+- **Copy.** Long helper sentences on join, compose, new org, new chat, social, settings, alumni and hours cut to one
+  short line. Rule (also in DESIGN.md): helper text is one line a person can read in two seconds.
+- **Campus tiles:** the count hides when a "new" tag shows (titles were cut off); the tag is the shared `Tag`.
+- **Flows run on Postgres as real users, all passing:** trip with a cap, waiver, bus, waitlist and 12-hour offer;
+  sign-up sheet (hosts only); announcement (officers only, members notified); dues (officers create and mark paid);
+  check-in (hosts open, rotating code, wrong code refused); task post → claim → steps → proof → confirm, with
+  strangers, self-claims, double claims and direct edits to pay all refused; an unfunded paid task is hidden and
+  can't be claimed.
+- **Left for Ethan (not done on purpose):** demo students and the two demo cron jobs are still in the database
+  (`select public.remove_demo_data()` clears them; destructive, so it's his call); Expo upgrade to clear 45
+  build-tool advisories; a content security policy; revoking signed-out access to lookup helpers such as
+  `is_verified`/`are_friends`; splitting `api.ts` and `compose.tsx`; the 596 `as any`; off-token corner sizes.
