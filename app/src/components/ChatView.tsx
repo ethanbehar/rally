@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { aboutMins } from "@/lib/format";
 import { Tag } from "@/components/Tag";
 import { FreeGrid } from "./FreeGrid";
 import { polished, pol, polishedInk } from "@/lib/frost";
@@ -196,7 +197,7 @@ function TaskShare({ id }: { id: string }) {
       <View style={{ gap: 5 }}>
         {t.due_at ? line("cal", when(t.due_at)) : null}
         {t.location_name || t.from_name ? line("pin", t.from_name && t.to_name ? `${t.from_name} → ${t.to_name}` : t.location_name) : null}
-        {t.est_minutes ? line("clock", `~${t.est_minutes} min`) : null}
+        {t.est_minutes ? line("clock", aboutMins(t.est_minutes)) : null}
       </View>
     </Pressable>
   );

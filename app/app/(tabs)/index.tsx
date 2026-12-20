@@ -107,7 +107,14 @@ function ComingUpCard() {
 // quiet line of words (it was a pill, a clock and a count side by side, which read as three things, Dec 20)
 function CardKicker({ label, left }: { label: string; left: string }) {
   const c = useColors();
-  return <T size={12.5} weight="bold" color={c.muted2} center asis><T size={12.5} weight="black" color={c.roseInk} asis>{label}</T>{"  ·  "}{left}</T>;
+  // the same small author line every post has: rally posted it. then what it is and how long is left
+  return (
+    <Row gap={8} style={{ alignSelf: "stretch" }}>
+      <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: c.wheatSoft, alignItems: "center", justifyContent: "center", overflow: "hidden" }}><Logo height={20} /></View>
+      <T size={14} weight="bold" asis>rally</T>
+      <T size={12.5} color={c.muted2} asis lines={1} style={{ flex: 1 }}>{label} · {left}</T>
+    </Row>
+  );
 }
 
 // set when you finish voting on photo of the week in this visit (see potwFinished)
@@ -324,13 +331,13 @@ export default function Home() {
             </View>
             <T size={13.5} weight="black" color={c.roseInk}>{drawOpen.mine ? "see them" : "draw"}</T>
           </Pressable>
-        ) : potwLine && !potwFinished ? <View style={{ padding: 14, paddingVertical: 18, borderRadius: rad.lg, ...cardFill(c), backgroundColor: c.wheatSoft }}>{potwLine}</View> : null;
+        ) : potwLine && !potwFinished ? <View style={{ padding: 14, paddingVertical: 18, borderRadius: rad.lg, ...cardFill(c) }}>{potwLine}</View> : null;
     return { week, card: (
       // a plain card like the rest of the feed, the duck small in the corner
       <View>
         {/* not answered yet: the card wears a warm wash and the question sits in the middle with its answers right
             under it, so it asks to be tapped. once you've answered it goes back to a plain card. (Dec 20) */}
-        <View style={{ borderRadius: rad.lg, ...cardFill(c), borderWidth: 1, padding: 14, gap: 10, backgroundColor: c.wheatSoft, paddingVertical: 18 }}>
+        <View style={{ borderRadius: rad.lg, ...cardFill(c), borderWidth: 1, padding: 14, gap: 10 }}>
           {/* the warm, centred look stays after you've answered and on the photo days too (Dec 20: it only showed
               while the question was unanswered, so the card changed character once you tapped) */}
           <Pressable onPress={() => router.push("/drop")} style={{ gap: 6, alignItems: "center" }}>

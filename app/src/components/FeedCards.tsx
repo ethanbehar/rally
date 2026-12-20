@@ -1,4 +1,5 @@
 import { tap } from "@/lib/haptics";
+import { aboutMins } from "@/lib/format";
 import { Tag } from "@/components/Tag";
 import { SpottedBy } from "./TipBox";
 import { cardFill, polished, pol, clip, polishedInk, picked as pk } from "@/lib/frost";
@@ -655,7 +656,7 @@ export function TaskCard({ task, onMenu, onShare, bigOK = true }: { task: Task; 
       <View style={{ flexDirection: "row", alignItems: "center", columnGap: 14, marginTop: -3 }}>
         <Row gap={6}><View style={{ marginTop: 1 }}><Icon name="cal" size={14} color={c.muted2} /></View><T size={14} weight="semi" asis>{big ? (soon <= 10 ? "now" : soon < 60 ? `in ${soon} min` : when(task.due_at!)) : task.due_at ? when(task.due_at) : roughWhen(task)}</T></Row>
         {place ? <Row gap={4} style={{ flexShrink: 1, minWidth: 0 }}><View style={{ marginTop: 0.5, marginLeft: -1 }}><Icon name="pin" size={14} color={c.muted2} /></View><T size={14} weight="semi" asis lines={1} style={{ flexShrink: 1 }}>{place}</T></Row> : null}
-        {task.est_minutes ? <Row gap={6}><Icon name="clock" size={14} color={c.muted2} /><T size={14} weight="semi">~{task.est_minutes} min</T></Row> : null}
+        {task.est_minutes ? <Row gap={6}><Icon name="clock" size={14} color={c.muted2} /><T size={14} weight="semi">{aboutMins(task.est_minutes)}</T></Row> : null}
       </View>
       {task.details && big ? <T size={14} color={c.ink} lines={3} asis style={{ lineHeight: 20, marginTop: -2 }}>{task.details.replace(/==|\*\*/g, "")}</T> : null}
       <Row gap={8}>

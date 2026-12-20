@@ -1,4 +1,5 @@
 import { pol, polished } from "@/lib/frost";
+import { aboutMins } from "@/lib/format";
 import { taskPay, roughWhen } from "@/lib/taskFlow";
 import { YourStuffList } from "@/components/YourStuff";
 import * as ImagePicker from "expo-image-picker";
@@ -77,7 +78,7 @@ export default function TaskScreen() {
         </Row>
         <Card style={{ gap: 0, padding: 0 }}>
           {[
-            ["clock", t.due_at ? when(t.due_at) : roughWhen(t), t.est_minutes ? `takes ~${t.est_minutes} min` : ""],
+            ["clock", t.due_at ? when(t.due_at) : roughWhen(t), t.est_minutes ? `takes ${aboutMins(t.est_minutes)}` : ""],
             ["pin", t.kind === "pickup" && t.from_name ? `${t.from_name} → ${t.to_name ?? ""}` : t.location_name ?? "", ""],
             [t.kind === "pickup" ? "box" : "tool", t.kind, ""],
           ].filter((r) => r[1]).map(([ic, a, b], i) => (

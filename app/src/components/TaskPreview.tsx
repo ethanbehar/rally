@@ -1,6 +1,7 @@
 import { pol, polished } from "@/lib/frost";
 // Tapping a task opens this from the bottom: a strip of the map with where it is, who's asking, the pay, what's
 // involved, and the two things you'd do: claim it, or ask the poster something privately first.
+import { aboutMins } from "@/lib/format";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
@@ -66,7 +67,7 @@ export function TaskPreviewHost() {
       <View style={{ gap: 7 }}>
         <Row gap={9}><Icon name="cal" size={15} color={c.muted2} /><T size={14} weight="semi" asis>{t.due_at ? when(t.due_at) : roughWhen(t)}</T></Row>
         {t.location_name || t.from_name ? <Row gap={9}><Icon name="pin" size={15} color={c.muted2} /><T size={14} weight="semi" asis lines={1} style={{ flex: 1 }}>{t.kind === "pickup" && t.from_name ? `${t.from_name} → ${t.to_name ?? ""}` : t.location_name}</T></Row> : null}
-        {t.est_minutes ? <Row gap={9}><Icon name="clock" size={15} color={c.muted2} /><T size={14} weight="semi">~{t.est_minutes} min</T></Row> : null}
+        {t.est_minutes ? <Row gap={9}><Icon name="clock" size={15} color={c.muted2} /><T size={14} weight="semi">{aboutMins(t.est_minutes)}</T></Row> : null}
       </View>
       {t.details ? <T size={14.5} asis>{String(t.details).replace(/==|\*\*/g, "")}</T> : null}
       {mine ? (

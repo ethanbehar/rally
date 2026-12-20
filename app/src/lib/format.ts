@@ -81,3 +81,6 @@ export const shortCount = (n: number) =>
 
 /** how a channel's name reads. every org starts with one chat (stored as "general"); it shows as "main chat" so it's clearly the place to talk, not one channel among many */
 export const chanName = (n?: string | null) => (!n || n === "general" ? "main chat" : n);
+
+/** about how long something takes, short: "~30m", "~1h 30m", "~2h" */
+export const aboutMins = (m: number) => { const h = Math.floor(m / 60), r = Math.round(m % 60); return "~" + (h ? `${h}h${r ? ` ${r}m` : ""}` : `${r}m`); };
