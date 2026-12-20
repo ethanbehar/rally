@@ -5,13 +5,13 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 export const lightPalette = {
   bg: "#faf6ee", card: "#fffdf6", paper: "#fffdf6", soft: "#F1E8DA", warm: "#FAF6EE",
-  ink: "#4E3A2E", muted: "#8A6450", muted2: "#6E5A50", faint: "#806A5E",
+  ink: "#4E3A2E", muted: "#845F4B", muted2: "#6E5A50", faint: "#806A5E",
   line: "#E5C9C2", div: "#F1E8DA", grey1: "#d8cbc2", grey3: "#F1E8DA",
   // pink is now the notification badge's rose, with cream on it. the old light pink is kept as pinkLight (and its
   // text colour as pinkLightInk) in case we want it back somewhere
   // pinkLight / pinkLightInk mirror pink for places that must stay the soft pink; roseDeep is the darker rose
   // (the colour dates are written in) we tried as the accent, kept in case
-  pink: "#F3E3EA", pinkInk: "#722C47", roseInk: "#722C47", rose: "#C2737B", roseSoft: "#C2737B", roseDeep: "#722C47", pinkLight: "#F3E3EA", pinkLightInk: "#722C47",
+  pink: "#F3E3EA", pinkInk: "#722C47", roseInk: "#722C47", rose: "#C2737B", roseFill: "#A85A64", roseSoft: "#C2737B", roseDeep: "#722C47", pinkLight: "#F3E3EA", pinkLightInk: "#722C47",
   blue: "#E3E9EF", blueInk: "#566A7C", butter: "#F6E7CC", butterInk: "#7E5210",
   tan: "#F3E9DD", tanInk: "#80522F", sage: "#E9EFE4", lav: "#E3E9EF",
   // honey is the beak's colour, for small moments only. alert is every unread count and dot: the pink ink, dark enough for
@@ -37,7 +37,7 @@ const dark: typeof light = {
   bg: "#211a16", card: "#30271f", paper: "#2d251e", soft: "#3a3029", warm: "#211A16",
   ink: "#F3EBE3", muted: "#B89F8E", muted2: "#A8968A", faint: "#9A8A80",
   line: "#5A4B40", div: "#3A3029", grey1: "#4A413A", grey3: "#3A3029",
-  pink: "#4D2D32", pinkInk: "#F4A9B6", roseInk: "#EDA3AA", rose: "#D98C93", roseSoft: "#D98C93", roseDeep: "#722C47", pinkLight: "#4D2D32", pinkLightInk: "#F4A9B6",
+  pink: "#4D2D32", pinkInk: "#F4A9B6", roseInk: "#EDA3AA", rose: "#D98C93", roseFill: "#A85A64", roseSoft: "#D98C93", roseDeep: "#722C47", pinkLight: "#4D2D32", pinkLightInk: "#F4A9B6",
   blue: "#263A40", blueInk: "#A9C8D2", butter: "#3F3220", butterInk: "#F2CF85",
   tan: "#45382e", tanInk: "#D9A67D", sage: "#2C3A28", lav: "#263A40",
   honey: "#E5B472",

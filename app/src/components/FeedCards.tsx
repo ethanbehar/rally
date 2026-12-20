@@ -773,7 +773,7 @@ export function PostCard({ post, onMenu, here, talk, onShare }: { post: any; onM
   );
   return (
     <CardHold.Provider value={onMenu}>
-    <Card style={img || photos.length > 1 ? [ART, { borderWidth: 0 }] : ART} onLongPress={onMenu} onPress={here && !(post.kind === "recap" && post.event_id) && !isNewOrg ? undefined : () => (trackItem(`post:${post.id}`, "open", "feed"), isNewOrg && post.org ? router.push(`/org/${post.org.id}`) : post.kind === "recap" && post.event_id ? router.push(`/recap/${post.event_id}`) : post.interest ? router.push(`/interest/${encodeURIComponent(post.interest)}` as never) : router.push(`/post/${post.id}` as never))}>
+    <Card style={img || photos.length > 1 ? [ART, { borderWidth: 0 }] : ART} onLongPress={onMenu} onPress={here && !(post.kind === "recap" && post.event_id) && !isNewOrg ? undefined : () => (trackItem(`post:${post.id}`, "open", "feed"), isNewOrg && post.org ? router.push(`/org/${post.org.id}`) : post.kind === "recap" && post.event_id ? router.push(`/recap/${post.event_id}`) : post.interest ? router.push(`/interest/${encodeURIComponent(post.interest)}` as never) : void (openComments({ type: "post", id: post.id, title: post.title ?? name, by: name, byPath: post.org?.logo_path ?? post.author?.avatar_path, body: post.body }) || router.push(`/post/${post.id}` as never)))}>
       {/* trending: a small tag on the photo's corner (or above the words when there's no photo); the counts are
           already on the buttons, so it just says so */}
       {hot && !img && photos.length <= 1 ? <TrendTag line="trending" /> : null}

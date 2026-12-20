@@ -1,7 +1,7 @@
 // The posting menu: a card that rises from the + button with four tabs (event, task, plan, post).
 // Built to the prototype's composer row for row; see src/components/compose for the pieces.
 import { usePlanForm } from "@/components/Plans";
-import { polished, pol, polishedInk, picked as pk, cardFill } from "@/lib/frost";
+import { polished, pol, polishedInk, picked as pk, cardFill, matte } from "@/lib/frost";
 import { SuggestSheet } from "@/components/SuggestSheet";
 import { rulesOk } from "@/components/RulesCheck";
 import { announcePosted } from "@/lib/posted";
@@ -123,21 +123,19 @@ export default function Compose() {
       {bar.note ? <T size={12} weight="body" color={c.muted2} asis center style={{ marginBottom: -4 }}>{bar.note}</T> : null}
       <View style={{ flexDirection: "row", gap: 8 }}>
         <Pressable accessibilityLabel={`Drafts${drafts.length ? `, ${drafts.length}` : ""}`} onPress={() => setShowDrafts(!showDrafts)}
-          style={{ width: 52, height: 52, borderRadius: rad.lg, ...pk(c, showDrafts), alignItems: "center", justifyContent: "center" }}>
+          style={{ width: 48, height: 48, borderRadius: rad.lg, ...pk(c, showDrafts), alignItems: "center", justifyContent: "center" }}>
           <Icon name="folder" size={19} color={showDrafts ? c.bg : c.muted2} />
           {drafts.length ? <View style={{ position: "absolute", top: 5, right: 6, minWidth: 16, height: 16, paddingHorizontal: 4, borderRadius: 8, backgroundColor: c.alert, alignItems: "center", justifyContent: "center" }}><T size={10} weight="semi" color={fx.white} style={{ lineHeight: 12 }}>{drafts.length}</T></View> : null}
         </Pressable>
-        {/* the post button: clear rose glass, lit from the top-left corner, with a thin bright rim */}
+        {/* the post button: a flat fill (rose for making, denim for plans) and one small shadow. no glass, no rim (Dec 20) */}
         <Pressable accessibilityRole="button" disabled={bar.busy || (!bar.ready && !bar.onBlocked)} onPress={bar.ready ? bar.onPost : bar.onBlocked}
-          style={({ pressed }) => ({ flex: 1, height: 52, borderRadius: rad.lg, overflow: "hidden", alignItems: "center", justifyContent: "center", paddingHorizontal: 10, flexDirection: "row", gap: 8,
-            borderWidth: 1, borderColor: "rgba(255,255,255,0.38)", opacity: bar.ready ? 1 : 0.5, transform: [{ scale: pressed ? 0.96 : 1 }],
-            shadowColor: kind === "plan" ? c.denim : c.rose, shadowOpacity: bar.ready ? 0.3 : 0, shadowRadius: 12, shadowOffset: { width: 0, height: 6 },
-            ...(Platform.OS === "web" ? ({ backgroundImage: kind === "plan" ? "radial-gradient(120% 140% at 20% 0%, rgba(128,150,172,0.95), rgba(78,98,118,0.96) 60%)" : "radial-gradient(120% 140% at 20% 0%, rgba(222,156,163,0.92), rgba(186,104,114,0.94) 60%)" } as object) : { backgroundColor: kind === "plan" ? c.denim : c.rose }) })}>
+          style={({ pressed }) => ({ flex: 1, height: 48, borderRadius: rad.lg, alignItems: "center", justifyContent: "center", paddingHorizontal: 10, flexDirection: "row", gap: 8,
+            backgroundColor: kind === "plan" ? c.denim : c.roseFill, ...matte, opacity: bar.ready ? (pressed ? 0.85 : 1) : 0.45, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
           <Icon name="send" size={17} color="#FFF8EC" />
           <T size={15.5} weight="black" color="#FFF8EC" lines={1}>{bar.busy ? "posting…" : bar.label}</T>
         </Pressable>
         <Pressable accessibilityLabel="Schedule post" accessibilityState={{ selected: bar.scheduled }} onPress={bar.onSchedule}
-          style={{ width: 52, height: 52, borderRadius: rad.lg, ...pk(c, !!bar.scheduled, c.rose), alignItems: "center", justifyContent: "center" }}>
+          style={{ width: 48, height: 48, borderRadius: rad.lg, ...pk(c, !!bar.scheduled, c.roseFill), alignItems: "center", justifyContent: "center" }}>
           <Icon name="clock" size={19} color={bar.scheduled ? fx.cream : c.muted2} />
         </Pressable>
       </View>
@@ -160,9 +158,9 @@ export default function Compose() {
         <View {...drag.head(() => inTabs.current)} {...({ onTouchStartCapture: () => { inTabs.current = false; } } as object)} style={{ gap: 10 }}>
           <View style={{ marginTop: -10, marginHorizontal: -14, marginBottom: -8, height: 22, alignItems: "center", justifyContent: "center" }}><View style={{ width: 38, height: 5, borderRadius: 3, backgroundColor: c.grey1 }} /></View>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 2 }}>
-            {/* frosted glass row: the open tab is a brighter pane with its icon and name; the others are an icon with a tiny name */}
-            {/* the tabs sit on a polished glass pane on the sheet itself (the pink wave band behind them is gone, Dec 11) */}
-            <View style={{ flex: 1, padding: 4, borderRadius: rad.lg, ...(polished(c) as object), backgroundColor: kind === "plan" ? "rgba(227,233,239,0.55)" : "rgba(243,227,234,0.5)" }}>
+            {/* the tabs, the way an iPhone's segmented control looks: a flat soft track and a plain card-coloured thumb with
+                one small shadow. the open tab shows its icon and name; the others an icon with a tiny name. (matte, Dec 20) */}
+            <View style={{ flex: 1, padding: 3, borderRadius: rad.lg, backgroundColor: c.soft }}>
               <View {...slide.row} onLayout={(e) => { slide.row.onLayout(e); setRowW(e.nativeEvent.layout.width); }} onTouchStart={(e) => { inTabs.current = true; slide.row.onTouchStart(e); }} style={{ flexDirection: "row", gap: 4 }}>
                 {TABS.map(([k, label, icon], i) => {
                   const on = tabOf(kind) === k;
@@ -174,7 +172,7 @@ export default function Compose() {
                     <Animated.View key={k} style={{ flex: near.interpolate({ inputRange: [0, 1], outputRange: [1, 2.2] }) as unknown as number, height: 44 }}>
                       <Pressable accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label} onPress={() => { setKind(k); setShowDrafts(false); }}
                         style={({ pressed }) => ({ flex: 1, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: pressed && !on ? "rgba(255,255,255,0.4)" : "transparent" })}>
-                        <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: rad.md, backgroundColor: "rgba(255,255,255,0.92)", borderWidth: 1, borderColor: "rgba(255,255,255,1)", shadowColor: c.rose, shadowOpacity: 0.16, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, opacity: near }} />
+                        <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: rad.md + 1, backgroundColor: c.card, ...matte, opacity: near }} />
                         <Animated.View pointerEvents="none" style={{ position: "absolute", alignItems: "center", gap: 1, opacity: near.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 0, 0] }) }}>
                           <Icon name={icon} size={15} color={ink} />
                           <T size={10} weight="bold" color={ink} style={{ lineHeight: 11 }}>{label}</T>
@@ -1128,8 +1126,8 @@ function EventForm({ frame, report, restore }: FormProps) {
       <Sheet open={laterOpen} onClose={() => setLaterOpen(false)} title="post it later" sub="only you and your officers see it until then">
         <DatePick value={later ?? new Date(Date.now() + 86400e3)} onChange={setLater} onClose={() => setLaterOpen(false)} />
         <View style={{ flexDirection: "row", gap: 8 }}>
-          {later ? <Pressable onPress={() => { setLater(null); setLaterOpen(false); }} style={{ height: 48, paddingHorizontal: 18, borderRadius: rad.md, ...pol(c, c.soft), justifyContent: "center" }}><T size={14} weight="semi">post now instead</T></Pressable> : null}
-          <Pressable onPress={() => { if (!later) setLater(new Date(Date.now() + 86400e3)); setLaterOpen(false); }} style={{ flex: 1, height: 48, borderRadius: rad.md, ...pol(c, c.ink), alignItems: "center", justifyContent: "center" }}><T size={14} weight="semi" color={c.bg}>done</T></Pressable>
+          {later ? <Pressable onPress={() => { setLater(null); setLaterOpen(false); }} style={{ height: 44, paddingHorizontal: 18, borderRadius: rad.md, ...pol(c, c.soft), justifyContent: "center" }}><T size={14} weight="semi">post now instead</T></Pressable> : null}
+          <Pressable onPress={() => { if (!later) setLater(new Date(Date.now() + 86400e3)); setLaterOpen(false); }} style={{ flex: 1, height: 44, borderRadius: rad.md, ...pol(c, c.ink), alignItems: "center", justifyContent: "center" }}><T size={14} weight="semi" color={c.bg}>done</T></Pressable>
         </View>
       </Sheet>
     </>

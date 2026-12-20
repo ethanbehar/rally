@@ -289,7 +289,7 @@ export default function Home() {
             ) : (
               <>
                 {who.length ? <T size={13} weight="bold" color={c.muted2} asis>{answeredLine(who).replace("answered", "sent one")}. send yours to see theirs</T> : null}
-                <Pressable onPress={() => setPhotoOpen(true)} style={({ pressed }) => ({ height: 50, borderRadius: rad.md, ...pol(c, c.ink), flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, opacity: pressed ? 0.8 : 1 })}>
+                <Pressable onPress={() => setPhotoOpen(true)} style={({ pressed }) => ({ height: 44, borderRadius: rad.md, ...pol(c, c.ink), flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, opacity: pressed ? 0.8 : 1 })}>
                   <Icon name="camera" size={17} color={c.bg} /><T size={15} weight="bold" color={c.bg}>pick a photo</T>
                 </Pressable>
               </>

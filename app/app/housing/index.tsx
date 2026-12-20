@@ -113,7 +113,7 @@ export default function Housing() {
               <T size={15} weight="black" color={c.money}>${Math.round(l.price_cents / 100)}/mo</T>
             </Pressable>
           ))}
-          <Pressable accessibilityRole="button" onPress={() => router.push("/market?kind=sublet" as never)} style={({ pressed }) => ({ height: 46, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
+          <Pressable accessibilityRole="button" onPress={() => router.push("/market?kind=sublet" as never)} style={({ pressed }) => ({ height: 44, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
             <T size={14} weight="bold">list a sublet, or see photos and the map</T>
           </Pressable>
         </>

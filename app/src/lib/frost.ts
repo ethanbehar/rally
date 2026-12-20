@@ -14,24 +14,28 @@ export const cardFill = (c: { card: string; bg: string }) => c.bg !== "#faf6ee"
     ? ({ backgroundColor: c.card, borderWidth: 1, borderColor: "rgba(78,68,64,0.06)", boxShadow: "0 1px 2px rgba(78,68,64,0.05), 0 5px 14px rgba(78,68,64,0.07)" } as object)
     : { backgroundColor: c.card, borderWidth: 1, borderColor: "rgba(78,68,64,0.06)", shadowColor: "#4E3A2E", shadowOpacity: 0.07, shadowRadius: 14, shadowOffset: { width: 0, height: 5 } };
 
-/** The polished button (Dec 11), the light-mode twin of the glass buttons on an event card's photo: a pane of frosted
+/** MATTE SINCE DEC 20. Ethan found the glass look (bright white rims, top highlights, see-through panes) too glossy
+ *  everywhere it showed: the home switch, the post menu's tabs, the post button. The names below are kept so every
+ *  screen picked up the change at once, but they now mean: a flat fill, a hairline or no edge, and one small soft
+ *  shadow. No rims, no inner highlights, no see-through. Don't add shine back; see docs/DESIGN.md §11.
+ *  (Buttons that sit on a photo still use glassBtn: they need the blur to stay readable.)
+ *
+ *  The light button (was "polished", Dec 11), the light-mode twin of the glass buttons on an event card's photo: a pane of frosted
  *  white with a bright rim, a hairline edge and a small soft shadow, instead of a flat beige block. */
 export const polished = (c: { bg: string }) => c.bg !== "#faf6ee"
-  ? { backgroundColor: "rgba(255,240,220,0.08)", borderWidth: 1, borderColor: "rgba(255,240,220,0.14)" }
+  ? { backgroundColor: "rgba(255,240,220,0.08)", borderWidth: 1, borderColor: "rgba(255,240,220,0.12)" }
   : Platform.OS === "web"
-    ? ({ backgroundColor: "rgba(255,255,255,0.62)", borderWidth: 1, borderColor: "rgba(255,255,255,0.95)", boxShadow: "0 0 0 0.5px rgba(78,68,64,0.14), 0 2px 6px rgba(78,68,64,0.08), inset 0 1px 0 rgba(255,255,255,0.9)" } as object)
-    : { backgroundColor: "#FFFDF8", borderWidth: 1, borderColor: "rgba(78,68,64,0.12)", shadowColor: "#4E3A2E", shadowOpacity: 0.08, shadowRadius: 5, shadowOffset: { width: 0, height: 2 } };
+    ? ({ backgroundColor: "#FFFDF6", borderWidth: 1, borderColor: "rgba(78,68,64,0.10)", boxShadow: "0 1px 2px rgba(78,68,64,0.06)" } as object)
+    : { backgroundColor: "#FFFDF6", borderWidth: 1, borderColor: "rgba(78,68,64,0.10)", shadowColor: "#4E3A2E", shadowOpacity: 0.06, shadowRadius: 2, shadowOffset: { width: 0, height: 1 } };
 /** A tappable surface's fill: the polished pane where it used to be flat beige (c.soft), otherwise the colour given
  *  (picked = ink, pressed = press, and so on). The 1px clear border keeps picked and unpicked the same size. (Dec 11) */
 /** The polished dark button (Dec 11): the same ink colour with a faint bright rim, a soft highlight along the top
  *  edge and a small shadow, so it looks like a pressed pane rather than a flat brown block. */
 export const polishedInk = (c: { bg: string; ink: string }) => c.bg !== "#faf6ee"
-  ? (Platform.OS === "web"
-    ? ({ backgroundColor: c.ink, borderWidth: 1, borderColor: "rgba(255,255,255,0.35)", boxShadow: "0 2px 8px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.6)" } as object)
-    : { backgroundColor: c.ink, borderWidth: 1, borderColor: "rgba(255,255,255,0.35)" })
+  ? { backgroundColor: c.ink, borderWidth: 1, borderColor: "rgba(255,255,255,0.12)" }
   : Platform.OS === "web"
-    ? ({ backgroundColor: c.ink, borderWidth: 1, borderColor: "rgba(255,255,255,0.10)", boxShadow: "0 0 0 0.5px rgba(40,30,25,0.35), 0 2px 6px rgba(40,30,25,0.16), 0 6px 14px rgba(40,30,25,0.10), inset 0 1px 0 rgba(255,255,255,0.16)" } as object)
-    : { backgroundColor: c.ink, borderWidth: 1, borderColor: "rgba(255,255,255,0.10)", shadowColor: "#2A1E19", shadowOpacity: 0.18, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } };
+    ? ({ backgroundColor: c.ink, borderWidth: 1, borderColor: "transparent", boxShadow: "0 1px 2px rgba(40,30,25,0.18)" } as object)
+    : { backgroundColor: c.ink, borderWidth: 1, borderColor: "transparent", shadowColor: "#2A1E19", shadowOpacity: 0.16, shadowRadius: 2, shadowOffset: { width: 0, height: 1 } };
 export const pol = (c: { bg: string; soft: string; ink?: string }, bg: string) => bg === c.soft ? polished(c) : c.ink && bg === c.ink ? polishedInk(c as { bg: string; ink: string }) : { backgroundColor: bg, borderWidth: 1, borderColor: "transparent" };
 
 /** Safari on iPhone ignores rounded corners when it clips a photo (it skips the clip once the photo gets its own
@@ -61,7 +65,13 @@ export const softPane = (c: { bg: string; card: string }) => c.bg !== "#faf6ee"
 /** A light touch of the polish for a coloured shape that keeps its own fill (the swap button's pink, the home switch's
  *  denim pill): a soft bright rim, a faint highlight along the top and a small shadow. Less than polishedTone. */
 export const softGloss = (c: { bg: string }) => c.bg !== "#faf6ee"
-  ? { borderWidth: 1, borderColor: "rgba(255,255,255,0.18)" }
+  ? { borderWidth: 1, borderColor: "rgba(255,255,255,0.10)" }
   : Platform.OS === "web"
-    ? ({ borderWidth: 1, borderColor: "rgba(255,255,255,0.55)", boxShadow: "0 1px 3px rgba(78,68,64,0.12), inset 0 1px 0 rgba(255,255,255,0.35)" } as object)
-    : { borderWidth: 1, borderColor: "rgba(255,255,255,0.55)", shadowColor: "#4E3A2E", shadowOpacity: 0.1, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } };
+    ? ({ borderWidth: 1, borderColor: "transparent", boxShadow: "0 1px 2px rgba(78,68,64,0.10)" } as object)
+    : { borderWidth: 1, borderColor: "transparent", shadowColor: "#4E3A2E", shadowOpacity: 0.1, shadowRadius: 2, shadowOffset: { width: 0, height: 1 } };
+
+/** No shine at all: a flat fill with the faintest drop shadow so it still reads as the thing that slides. For the
+ *  picked side of the home feed's for you / my orgs switch, which read too glossy with any rim or highlight. (Dec 20) */
+export const matte = (Platform.OS === "web"
+  ? { boxShadow: "0 1px 2px rgba(78,68,64,0.10)" }
+  : { shadowColor: "#4E3A2E", shadowOpacity: 0.1, shadowRadius: 2, shadowOffset: { width: 0, height: 1 } }) as object;

@@ -87,7 +87,7 @@ export function SignUpSheet({ event, open, onClose }: { event: api.EventRow | nu
           {gq.trim().length >= 2 ? <Button small kind="soft" label={`add "${gq.trim()}" by name`} onPress={() => pick(gq.trim())} /> : <T size={12.5} color={c.muted2}>type a name. if they're on rally they'll be asked to confirm; if not, their name is enough.</T>}
         </View>
       ) : count < max ? (
-        <Pressable onPress={() => setAdding(true)} style={{ height: 46, borderRadius: rad.md, ...polished(c), alignItems: "center", justifyContent: "center" }}><T size={14} weight="bold">+ bring a guest</T></Pressable>
+        <Pressable onPress={() => setAdding(true)} style={{ height: 44, borderRadius: rad.md, ...polished(c), alignItems: "center", justifyContent: "center" }}><T size={14} weight="bold">+ bring a guest</T></Pressable>
       ) : null}
     </View>
   ) : null;

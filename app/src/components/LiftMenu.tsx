@@ -33,7 +33,7 @@ export function LiftMenu({ open, onClose, preview, onOpen, items, more }: {
   if (!shown) return null;
   const groups = [items, more ?? []].filter((g) => g.length);
   // the post gets what's left after the menu, and shrinks to fit if it's tall
-  const menuH = groups.reduce((n, g) => n + g.length * 46 + 8, 0);
+  const menuH = groups.reduce((n, g) => n + g.length * 46, 0) + (groups.length - 1) * 7;
   const room = Math.max(220, H - insets.top - insets.bottom - menuH - 48);
   const row = (it: LiftItem, i: number) => (
     <Pressable key={it.label} accessibilityRole="button" onPress={() => { onClose(); setTimeout(it.onPress, 180); }}
@@ -46,25 +46,31 @@ export function LiftMenu({ open, onClose, preview, onOpen, items, more }: {
     // its own layer over everything, the tab bar and the + included
     <Modal transparent visible animationType="none" onRequestClose={onClose} statusBarTranslucent>
     <View style={{ flex: 1 }}>
-      <Animated.View style={[{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(30,20,15,0.32)", opacity: a },
-        Platform.OS === "web" ? ({ backdropFilter: "blur(14px) saturate(1.2)", WebkitBackdropFilter: "blur(14px) saturate(1.2)" } as object) : null]}>
-        <Pressable accessibilityLabel="Close" style={{ flex: 1 }} onPress={onClose} />
-      </Animated.View>
-      <ScrollView pointerEvents="box-none" contentContainerStyle={{ flexGrow: 1, justifyContent: "center", paddingTop: insets.top + 20, paddingBottom: insets.bottom + 20, paddingHorizontal: 14, gap: 12 }}>
+      <Animated.View pointerEvents="none" style={[{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(30,20,15,0.32)", opacity: a },
+        Platform.OS === "web" ? ({ backdropFilter: "blur(14px) saturate(1.2)", WebkitBackdropFilter: "blur(14px) saturate(1.2)" } as object) : null]} />
+      {/* the whole layer closes it: the list scrolls over the dim, so the empty space around the post has to close too
+          (on the web the scroller swallowed taps meant for the dim behind it, and you were stuck, Dec 20) */}
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1 }}>
+        <Pressable accessibilityLabel="Close" onPress={onClose} style={{ flexGrow: 1, justifyContent: "center", paddingTop: insets.top + 20, paddingBottom: insets.bottom + 20, paddingHorizontal: 14, gap: 12 }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Open it" onPress={() => { onClose(); if (onOpen) setTimeout(onOpen, 160); }}>
           <Animated.View pointerEvents="none" style={{ maxHeight: room, overflow: "hidden", borderRadius: rad.md, opacity: a, transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }],
             shadowColor: "#1e140f", shadowOpacity: 0.28, shadowRadius: 22, shadowOffset: { width: 0, height: 10 } }}>
             {preview}
           </Animated.View>
         </Pressable>
-        <Animated.View style={{ alignSelf: "flex-start", width: Math.min(W - 28, 290), gap: 8, opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [-8, 0] }) }, { scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }] }}>
-          {groups.map((g, gi) => (
-            <View key={gi} style={[{ borderRadius: rad.lg, overflow: "hidden", backgroundColor: "rgba(255,253,246,0.94)", borderWidth: 1, borderColor: "rgba(255,255,255,0.7)" },
-              Platform.OS === "web" ? ({ backdropFilter: "blur(20px)", WebkitBackdropFilter: "blur(20px)", boxShadow: "0 8px 30px rgba(30,20,15,0.18)" } as object) : null]}>
-              {g.map(row)}
-            </View>
-          ))}
+        <Animated.View style={{ alignSelf: "flex-start", width: Math.min(W - 28, 290), opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [-8, 0] }) }, { scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }] }}>
+          {/* one list, the way an iPhone does it: the heavier ones sit under a thicker rule, not in a second box */}
+          <View style={[{ borderRadius: rad.lg, overflow: "hidden", backgroundColor: "rgba(255,253,246,0.94)", borderWidth: 1, borderColor: "rgba(255,255,255,0.7)" },
+            Platform.OS === "web" ? ({ backdropFilter: "blur(20px)", WebkitBackdropFilter: "blur(20px)", boxShadow: "0 8px 30px rgba(30,20,15,0.18)" } as object) : null]}>
+            {groups.map((g, gi) => (
+              <View key={gi}>
+                {gi ? <View style={{ height: 7, backgroundColor: "rgba(78,68,64,0.10)" }} /> : null}
+                {g.map(row)}
+              </View>
+            ))}
+          </View>
         </Animated.View>
+        </Pressable>
       </ScrollView>
     </View>
     </Modal>

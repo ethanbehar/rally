@@ -14,6 +14,8 @@ import { useMe } from "@/hooks/data";
 import { publicUrl, supabase } from "@/lib/supabase";
 import { useColors, rad, fx } from "@/lib/theme";
 
+// The feed opens a post's comments as a sheet (quick, you stay in the feed, the way Instagram does it). This page is
+// where a post lands from outside the feed: a link, a notification, a share, or "open" in the hold menu. (Dec 20)
 export default function PostScreen() {
   const c = useColors();
   const insets = useSafeAreaInsets();

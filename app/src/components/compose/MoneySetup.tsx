@@ -42,7 +42,7 @@ export function MoneySetup({ org, open, onClose, onDone, start = ["tickets"] }: 
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
   const btn = (label: string, onPress: () => void, dark?: boolean, off?: boolean) => (
-    <Pressable disabled={off} onPress={onPress} style={{ flex: dark ? 1 : undefined, height: 48, paddingHorizontal: 18, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...pol(c, dark ? (off ? c.soft : c.ink) : c.soft)}}>
+    <Pressable disabled={off} onPress={onPress} style={{ flex: dark ? 1 : undefined, height: 44, paddingHorizontal: 18, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...pol(c, dark ? (off ? c.soft : c.ink) : c.soft)}}>
       <T size={14} weight="semi" color={dark ? (off ? c.faint : c.bg) : c.ink}>{label}</T>
     </Pressable>
   );

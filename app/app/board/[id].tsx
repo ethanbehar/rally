@@ -167,7 +167,7 @@ function PostCard({ p, myId, role, focus, onReact, act }: { p: api.BoardPost; my
             const picked = myVote === i;
             const show = myVote !== undefined;
             return (
-              <Pressable key={i} accessibilityRole="button" accessibilityLabel={`Vote for ${opt}`} onPress={() => act(() => api.votePostPoll(p.id, i))} style={({ pressed }) => ({ height: 46, borderRadius: rad.md, ...pol(c, c.soft), overflow: "hidden", justifyContent: "center", borderWidth: 1.5, borderColor: picked ? c.ink : "transparent", transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+              <Pressable key={i} accessibilityRole="button" accessibilityLabel={`Vote for ${opt}`} onPress={() => act(() => api.votePostPoll(p.id, i))} style={({ pressed }) => ({ height: 44, borderRadius: rad.md, ...pol(c, c.soft), overflow: "hidden", justifyContent: "center", borderWidth: 1.5, borderColor: picked ? c.ink : "transparent", transform: [{ scale: pressed ? 0.96 : 1 }] })}>
                 {show ? <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${votes.length ? (n / votes.length) * 100 : 0}%`, backgroundColor: picked ? c.pink : c.tan }} /> : null}
                 <Row style={{ paddingHorizontal: 14 }}><T size={15} weight="bold" asis style={{ flex: 1 }}>{opt}</T>{show ? <T size={13.5} weight="black" color={c.muted2}>{n}</T> : null}</Row>
               </Pressable>

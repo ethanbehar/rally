@@ -1,20 +1,19 @@
 import { useMe } from "@/hooks/data";
 import { answerPlan } from "@/components/Plans";
-import { Tag } from "@/components/Tag";
-// A friend invited you to something (a plan): the first time you see it, on opening the app or while you're in it,
-// it comes up from the bottom as its own card, so it doesn't get lost in the today strip. Half the screen, not all of
-// it: you can answer (i'm in / can't) or put it off ("decide later" or swipe it down), and then it lives in today like
-// before. Each invite comes up once; several at a time come one after another.
+// A friend invited you to something (a plan): the first time you see it, a slim banner drops in from the top like a
+// phone notification (TopBanner). It never covers the page: tap "i'm in" to answer, tap the banner to open the plan,
+// pull it down for the detail and "can't", or flick it away / ignore it and it tucks itself up. Either way it's still
+// in today. Each invite shows once; several come one after another. (Was a half-screen sheet until Dec 20.)
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { usePlans, planWhen } from "@/components/Plans";
-import { Avatar, Button, Faces, Row, Sheet, T, useToast } from "@/components/ui";
+import { Avatar, Faces, Row, T, useToast } from "@/components/ui";
+import { TopBanner } from "@/components/TopBanner";
 import { Icon } from "@/components/Icon";
-import { LinearGradient } from "expo-linear-gradient";
-import { rad, useColors } from "@/lib/theme";
+import { useColors } from "@/lib/theme";
 import { useScope } from "@/lib/scope";
 
 const KEY = "rally.invitesSeen";
@@ -26,46 +25,35 @@ export function InvitePrompt() {
   const qc = useQueryClient();
   const plans = usePlans();
   const [seen, setSeen] = useState<string[] | null>(null);
-  const [busy, setBusy] = useState(false);
   useEffect(() => { AsyncStorage.getItem(KEY).then((v) => setSeen(v ? JSON.parse(v) : []), () => setSeen([])); }, []);
   // waiting on you, someone else's, not cancelled, still ahead, not already shown
   const next = seen ? (plans.data ?? []).find((p) => !p.mine && !p.cancelled && p.me === "asked" && (!p.at || new Date(p.at).getTime() > Date.now() - 3600e3) && !seen.includes(p.id)) : null;
   const done = (id: string) => { const s = [...(seen ?? []), id].slice(-200); setSeen(s); AsyncStorage.setItem(KEY, JSON.stringify(s)).catch(() => {}); };
   const meP = useMe();
-  // the sheet closes straight away; the answer saves behind it (and comes back if it fails)
-  const answer = (yes: boolean) => { if (!next) return; const p = next; done(p.id); void answerPlan(qc, p, yes, toast, meP.data?.id); };
+  // the banner leaves straight away; the answer saves behind it (and comes back if it fails)
+  const answer = (yes: boolean) => { if (!next) return; void answerPlan(qc, next, yes, toast, meP.data?.id); };
   if (!next || town) return null;
   const inn = next.people.filter((x) => x.status === "in");
+  const first = next.host.full_name.split(" ")[0];
   return (
-    <Sheet open onClose={() => done(next.id)}>
-      <View style={{ gap: 14, paddingBottom: 4 }}>
-        {/* plans are about people, so the invite is denim (docs/DESIGN.md): a soft denim wash with who and what on it */}
-        <View style={{ borderRadius: rad.lg, overflow: "hidden", padding: 16, gap: 12 }}>
-          <LinearGradient colors={[c.denimSoft, c.denimSoft, c.card]} locations={[0, 0.55, 1]} start={{ x: 0, y: 0 }} end={{ x: 0.4, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
-          <Row gap={10}>
-            <Avatar name={next.host.full_name} path={next.host.avatar_path} id={next.host.id} size={44} />
-            <Tag bg={c.denim} fg="#FFF8EC">{next.host.full_name.split(" ")[0]} invited you</Tag>
+    <TopBanner
+      id={next.id}
+      left={<Avatar name={next.host.full_name} path={next.host.avatar_path} id={next.host.id} size={40} />}
+      title={`${first} invited you`}
+      sub={[next.what, planWhen(next.at)].filter(Boolean).join(" · ")}
+      onOpen={() => router.push(`/plan/${next.id}` as never)}
+      onClose={() => done(next.id)}
+      yes={{ label: "i'm in", onPress: () => answer(true) }}
+      no={{ label: "can't", onPress: () => answer(false) }}
+      more={
+        <View style={{ gap: 6 }}>
+          {next.place ? <Row gap={8}><Icon name="pin" size={14} color={c.denim} /><T size={14} weight="bold" asis lines={1} style={{ flex: 1 }}>{next.place}</T></Row> : null}
+          <Row gap={8}>
+            {inn.length ? <Faces names={inn.map((x) => x.full_name)} size={20} /> : <Icon name="people" size={14} color={c.denim} />}
+            <T size={13.5} asis color={c.muted2}>{inn.length ? `${inn.map((x) => x.full_name.split(" ")[0]).slice(0, 3).join(", ")}${inn.length > 3 ? ` +${inn.length - 3}` : ""} ${inn.length === 1 ? "is" : "are"} in` : "you'd be the first one in"}{next.seats ? ` · ${next.seats} spots` : ""}</T>
           </Row>
-          <T size={28} weight="display" asis lines={3} style={{ lineHeight: 32 }}>{next.what}</T>
-          <View style={{ gap: 6 }}>
-            <Row gap={8}><Icon name="clock" size={15} color={c.denim} /><T size={15} weight="bold" asis>{planWhen(next.at)}</T></Row>
-            {next.place ? <Row gap={8}><Icon name="pin" size={15} color={c.denim} /><T size={15} weight="bold" asis>{next.place}</T></Row> : null}
-            {next.stops?.length ? <Row gap={8}><Icon name="list" size={15} color={c.denim} /><T size={14.5} asis style={{ flex: 1 }}>then {next.stops.map((x) => x.what).join(", then ")}</T></Row> : null}
-            <Row gap={8}>
-              {inn.length ? <Faces names={inn.map((x) => x.full_name)} size={22} /> : <Icon name="people" size={15} color={c.denim} />}
-              <T size={14} asis color={c.muted2}>{inn.length ? `${inn.map((x) => x.full_name.split(" ")[0]).slice(0, 3).join(", ")}${inn.length > 3 ? ` +${inn.length - 3}` : ""} ${inn.length === 1 ? "is" : "are"} in` : "you'd be the first one in"}{next.seats ? ` · ${next.seats} spots` : ""}</T>
-            </Row>
-          </View>
         </View>
-        <Row gap={10}>
-          <Button kind="soft" label="can't" style={{ flex: 1 }} disabled={busy} onPress={() => answer(false)} />
-          <Button kind="denim" label="i'm in" icon="check" style={{ flex: 1.6 }} loading={busy} onPress={() => answer(true)} />
-        </Row>
-        <Row gap={22} style={{ justifyContent: "center" }}>
-          <Pressable hitSlop={8} onPress={() => { done(next.id); router.push(`/plan/${next.id}` as never); }}><T size={13.5} weight="bold" color={c.muted2}>see the plan</T></Pressable>
-          <Pressable hitSlop={8} onPress={() => done(next.id)}><T size={13.5} weight="bold" color={c.muted2}>decide later</T></Pressable>
-        </Row>
-      </View>
-    </Sheet>
+      }
+    />
   );
 }

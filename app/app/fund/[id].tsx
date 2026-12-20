@@ -163,7 +163,7 @@ function GiveSheet({ f, onClose }: { f: api.FundPage; onClose: () => void }) {
     <Sheet open onClose={onClose} title={`give to ${f.title}`} sub={f.cause ?? f.org.name}>
       <View style={{ gap: 12 }}>
         <Row gap={6} style={{ flexWrap: "wrap" }}>
-          {[500, 1000, 2000, 5000].map((a) => <Pressable key={a} onPress={() => { setAmt(a); setOther(""); }} style={{ flex: 1, minWidth: 64, height: 46, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...pol(c, !other && amt === a ? c.ink : c.soft)}}><T size={16} weight="black" color={!other && amt === a ? c.bg : c.ink}>{dollars(a)}</T></Pressable>)}
+          {[500, 1000, 2000, 5000].map((a) => <Pressable key={a} onPress={() => { setAmt(a); setOther(""); }} style={{ flex: 1, minWidth: 64, height: 44, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...pol(c, !other && amt === a ? c.ink : c.soft)}}><T size={16} weight="black" color={!other && amt === a ? c.bg : c.ink}>{dollars(a)}</T></Pressable>)}
         </Row>
         <Field value={other} onChangeText={setOther} keyboardType="decimal-pad" placeholder="another amount" maxLength={7} />
         <T size={13} weight="bold" color={c.muted2}>how</T>

@@ -944,7 +944,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
           <View style={{ flex: 1, height: 46, borderRadius: rad.md, backgroundColor: c.soft, justifyContent: "center", paddingHorizontal: 12 }}>
             <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Where you are" value={atName} onChangeText={setAtName} placeholder="i'm at… · e.g. the union" placeholderTextColor={c.ph} maxLength={40} style={{ fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
           </View>
-          <Pressable accessibilityLabel="Set where you are" disabled={!atName.trim()} onPress={async () => { try { await api.setPlaceName(atName); setAtName(""); setSeeOpen(false); locs.refetch(); toast("updated · friends see where you are"); } catch (e) { toast(friendlyError(e)); } }} style={{ height: 46, paddingHorizontal: 16, borderRadius: rad.md, ...pol(c, c.ink), justifyContent: "center", opacity: atName.trim() ? 1 : 0.4 }}><T size={14} weight="bold" color={c.bg}>set</T></Pressable>
+          <Pressable accessibilityLabel="Set where you are" disabled={!atName.trim()} onPress={async () => { try { await api.setPlaceName(atName); setAtName(""); setSeeOpen(false); locs.refetch(); toast("updated · friends see where you are"); } catch (e) { toast(friendlyError(e)); } }} style={{ height: 44, paddingHorizontal: 16, borderRadius: rad.md, ...pol(c, c.ink), justifyContent: "center", opacity: atName.trim() ? 1 : 0.4 }}><T size={14} weight="bold" color={c.bg}>set</T></Pressable>
         </View>
         {/* who can see you right now, and which of them share back: so you decide if you mind one-way */}
         {!hidden ? (() => {

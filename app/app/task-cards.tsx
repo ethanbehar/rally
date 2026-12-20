@@ -100,10 +100,10 @@ export default function TaskCards() {
             {tasks.map((t) => <Card key={t.id} t={t} w={W} h={cardH} />)}
           </ScrollView>
           <Row gap={10} style={{ paddingHorizontal: 16, marginTop: 16 }}>
-            <Pressable accessibilityRole="button" onPress={() => cur && router.push(`/task/${cur.id}?ask=1` as never)} style={({ pressed }) => ({ flex: 1, height: 50, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
+            <Pressable accessibilityRole="button" onPress={() => cur && router.push(`/task/${cur.id}?ask=1` as never)} style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
               <Icon name="chat" size={16} color={c.ink} /><T size={15} weight="bold">ask</T>
             </Pressable>
-            <Pressable accessibilityRole="button" onPress={() => cur && router.push(`/task/${cur.id}` as never)} style={({ pressed }) => ({ flex: 2, height: 50, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, ...polishedInk(c), opacity: pressed ? 0.8 : 1 })}>
+            <Pressable accessibilityRole="button" onPress={() => cur && router.push(`/task/${cur.id}` as never)} style={({ pressed }) => ({ flex: 2, height: 44, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, ...polishedInk(c), opacity: pressed ? 0.8 : 1 })}>
               <Icon name="hand" size={16} color={c.bg} /><T size={15} weight="bold" color={c.bg}>claim it</T>
             </Pressable>
           </Row>

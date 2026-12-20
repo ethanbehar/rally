@@ -145,7 +145,7 @@ export default function Visit() {
               <View style={{ flexDirection: "row" }}>{(d.inc.faces ?? []).slice(0, 4).map((f: any, i: number) => <View key={i} style={{ marginLeft: i ? -10 : 0, borderRadius: rad.xl, borderWidth: 2, borderColor: c.pink }}><Avatar name={f.name} path={f.avatar_path} size={34} /></View>)}</View>
               <T size={13.5} weight="bold" color={c.pinkInk} style={{ flex: 1 }}>{d.inc.guides} current students · {d.inc.admitted} admitted</T>
             </Row>
-            <Pressable accessibilityRole="button" onPress={() => router.push(`/incoming/${school}` as never)} style={({ pressed }) => ({ height: 46, borderRadius: rad.md, backgroundColor: pressed ? fx.inkDeep : INK, alignItems: "center", justifyContent: "center" })}><T size={15} weight="bold" color={fx.cream}>i got in · join my class</T></Pressable>
+            <Pressable accessibilityRole="button" onPress={() => router.push(`/incoming/${school}` as never)} style={({ pressed }) => ({ height: 44, borderRadius: rad.md, backgroundColor: pressed ? fx.inkDeep : INK, alignItems: "center", justifyContent: "center" })}><T size={15} weight="bold" color={fx.cream}>i got in · join my class</T></Pressable>
             <T size={12.5} color={c.pinkInk}>questions happen inside rally, with an account. current students are verified by their school email.</T>
           </View>
         ) : (

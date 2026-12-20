@@ -60,17 +60,19 @@ export function TaskPreviewHost() {
           <View style={{ alignItems: "flex-end", maxWidth: "40%" }}><T size={11.5} weight="bold" color={c.muted2}>paid in</T><T size={16} weight="black" color={c.money} asis style={{ textAlign: "right" }}>{t.reward_text}</T></View>
         ) : <T size={26} weight="display" color={c.money}>{taskPay(t)}</T>}
       </Row>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 16, rowGap: 6 }}>
-        <Row gap={6}><Icon name="cal" size={14} color={c.muted2} /><T size={14} weight="semi" asis>{t.due_at ? when(t.due_at) : roughWhen(t as any)}</T></Row>
-        {t.location_name || t.from_name ? <Row gap={6}><Icon name="pin" size={14} color={c.muted2} /><T size={14} weight="semi" asis>{t.kind === "pickup" && t.from_name ? `${t.from_name} → ${t.to_name ?? ""}` : t.location_name}</T></Row> : null}
-        {t.est_minutes ? <Row gap={6}><Icon name="clock" size={14} color={c.muted2} /><T size={14} weight="semi">~{t.est_minutes} min</T></Row> : null}
+      {/* details one per line with the icon down the left edge: the eye runs straight down instead of reading across
+          (docs/DESIGN.md §12). feed cards keep one short line; anything you opened to read gets the stack. */}
+      <View style={{ gap: 7 }}>
+        <Row gap={9}><Icon name="cal" size={15} color={c.muted2} /><T size={14} weight="semi" asis>{t.due_at ? when(t.due_at) : roughWhen(t as any)}</T></Row>
+        {t.location_name || t.from_name ? <Row gap={9}><Icon name="pin" size={15} color={c.muted2} /><T size={14} weight="semi" asis lines={1} style={{ flex: 1 }}>{t.kind === "pickup" && t.from_name ? `${t.from_name} → ${t.to_name ?? ""}` : t.location_name}</T></Row> : null}
+        {t.est_minutes ? <Row gap={9}><Icon name="clock" size={15} color={c.muted2} /><T size={14} weight="semi">~{t.est_minutes} min</T></Row> : null}
       </View>
       {t.details ? <T size={14.5} asis>{String(t.details).replace(/==|\*\*/g, "")}</T> : null}
       {mine ? (
-        <Pressable onPress={() => { close(); router.push(`/task/${t.id}`); }} style={{ height: 48, borderRadius: rad.md, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><T size={15} weight="bold">yours · open it</T></Pressable>
+        <Pressable onPress={() => { close(); router.push(`/task/${t.id}`); }} style={{ height: 44, borderRadius: rad.md, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><T size={15} weight="bold">yours · open it</T></Pressable>
       ) : (
         <Row gap={8}>
-          <Pressable accessibilityRole="button" onPress={() => { close(); router.push(`/task/${t.id}?claim=1`); }} style={({ pressed }) => ({ flex: 1, height: 50, borderRadius: rad.md, ...pol(c, pressed ? fx.inkDeep : c.ink), flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center" })}>
+          <Pressable accessibilityRole="button" onPress={() => { close(); router.push(`/task/${t.id}?claim=1`); }} style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: rad.md, ...pol(c, pressed ? fx.inkDeep : c.ink), flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center" })}>
             <Icon name="hand" size={15} color={c.bg} stroke={2.4} /><T size={15.5} weight="bold" color={c.bg}>claim</T>
           </Pressable>
           <Pressable accessibilityLabel={`Ask ${firstName(name)} a question`} disabled={asking} onPress={ask} style={({ pressed }) => ({ height: 50, paddingHorizontal: 16, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 7, ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) })}>
@@ -78,7 +80,6 @@ export function TaskPreviewHost() {
           </Pressable>
         </Row>
       )}
-      <T size={12} color={c.muted2} center asis>questions go to {firstName(name)} privately, not under the post</T>
     </Sheet>
   );
 }

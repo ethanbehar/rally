@@ -138,7 +138,7 @@ export function PhotoWeekSheet({ open, onClose, theme, onSent }: { open: boolean
           <T size={12} color={c.muted2}>one photo each · a new one replaces yours · make sure everyone in it is cool with it</T>
         </>
       )}
-      <Pressable accessibilityRole="button" disabled={!uri || busy} onPress={send} style={({ pressed }) => ({ height: 50, borderRadius: rad.md, overflow: "hidden", alignItems: "center", justifyContent: "center", ...pol(c, uri ? c.ink : c.soft), transform: [{ scale: pressed ? 0.96 : 1 }], opacity: busy ? 0.8 : 1 })}>
+      <Pressable accessibilityRole="button" disabled={!uri || busy} onPress={send} style={({ pressed }) => ({ height: 44, borderRadius: rad.md, overflow: "hidden", alignItems: "center", justifyContent: "center", ...pol(c, uri ? c.ink : c.soft), transform: [{ scale: pressed ? 0.96 : 1 }], opacity: busy ? 0.8 : 1 })}>
         <T size={15} weight="bold" color={uri ? c.bg : c.faint}>{busy ? "sending…" : st.data?.entered ? "swap it in" : "send it in"}</T>
       </Pressable>
     </Sheet>

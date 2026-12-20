@@ -103,7 +103,7 @@ export function StoryStrip() {
           <View style={{ position: "absolute", top: insets.top + 8, left: 12 }}><Pressable accessibilityLabel="Discard" hitSlop={10} onPress={() => setDraft(null)}><Icon name="close" size={24} color={CREAM} /></Pressable></View>
           <View style={{ position: "absolute", left: 12, right: 12, bottom: insets.bottom + 16, flexDirection: "row", gap: 8, alignItems: "center" }}>
             <TextInput maxFontSizeMultiplier={1.3} value={caption} onChangeText={setCaption} placeholder="say something · optional" placeholderTextColor="rgba(255,251,242,0.7)" maxLength={120} style={{ flex: 1, height: 48, borderRadius: rad.md, paddingHorizontal: 14, backgroundColor: "rgba(255,251,242,0.18)", color: CREAM, fontSize: 16, fontFamily: fonts.body }} />
-            <Pressable accessibilityRole="button" disabled={busy} onPress={post} style={{ height: 48, paddingHorizontal: 18, borderRadius: rad.md, backgroundColor: CREAM, justifyContent: "center", opacity: busy ? 0.6 : 1 }}><T size={15} weight="black" color={fx.ink}>{busy ? "posting" : "share"}</T></Pressable>
+            <Pressable accessibilityRole="button" disabled={busy} onPress={post} style={{ height: 44, paddingHorizontal: 18, borderRadius: rad.md, backgroundColor: CREAM, justifyContent: "center", opacity: busy ? 0.6 : 1 }}><T size={15} weight="black" color={fx.ink}>{busy ? "posting" : "share"}</T></Pressable>
           </View>
         </View>
       </Modal>

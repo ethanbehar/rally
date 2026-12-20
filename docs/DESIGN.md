@@ -131,3 +131,21 @@ smaller. Don't repeat a number the card already shows big (the claim button says
   too much; fix the screen.
 - "rally" is always lowercase, including in phone permission pop-ups and the app name.
 - Small tags on tiles use the shared `Tag` (cream text on `roseDusk` or `wheat` is too faint to read).
+
+## 11. Matte, not glass (Dec 20)
+- Controls are flat: a plain fill, a hairline or no edge, and one small soft shadow. No bright white rims, no inner
+  highlights, no see-through panes, no gradients on buttons. The tokens in `src/lib/frost.ts` (`polished`,
+  `polishedInk`, `polishedTone`, `softGloss`, `matte`) all mean this now; use them, don't hand-roll shine.
+- Sliders look like an iPhone's segmented control: a `c.soft` track and a card-coloured (or toned) thumb with `matte`.
+- Buttons on a photo are the one exception (`glassBtn`): they need the blur to stay readable.
+- A filled rose button that carries words uses `c.roseFill` (cream on plain `c.rose` is too faint to read). Plain
+  `c.rose` is for icon-only buttons like the +.
+- Buttons are 44 tall (36 small). Don't hand-build taller ones; the post bar's 48 is the only exception.
+- Things that arrive on their own (an invite, a spot opening) come as a `TopBanner` from the top, never a sheet over
+  the page. Sheets are for things the person opened. Menus are one list; heavier actions sit under a thicker rule.
+
+## 12. Listing details (Dec 20)
+- Anything you opened to read (a sheet, a page): one detail per line, icon on the left edge, so the eye runs straight
+  down. Order: when, where, how long / price.
+- Feed cards keep one short inline line (two or three items at most); stacking there makes every card taller.
+- Side by side only for things that are one thought: a title with its price, a start and end time.

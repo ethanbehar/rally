@@ -77,7 +77,7 @@ export function PhotoSwiper({ photos, at, onAt, onClose, actions }: { photos: Sw
 /** A button for the bottom of the viewer. */
 export function SwipeButton({ label, icon, onPress, main }: { label: string; icon: "download" | "chat" | "share" | "flag" | "trash" | "people"; onPress: () => void; main?: boolean }) {
   return (
-    <Pressable accessibilityLabel={label} onPress={onPress} style={({ pressed }) => ({ flex: 1, height: 46, borderRadius: rad.md, backgroundColor: main ? fx.cream : "rgba(255,253,246,0.16)", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, opacity: pressed ? 0.8 : 1 })}>
+    <Pressable accessibilityLabel={label} onPress={onPress} style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: rad.md, backgroundColor: main ? fx.cream : "rgba(255,253,246,0.16)", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, opacity: pressed ? 0.8 : 1 })}>
       <Icon name={icon} size={15} color={main ? fx.ink : fx.cream} />
       <T size={13.5} weight="bold" color={main ? fx.ink : fx.cream}>{label}</T>
     </Pressable>

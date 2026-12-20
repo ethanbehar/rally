@@ -156,7 +156,7 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
 
       {editable ? (
         <Row gap={8}>
-          <Pressable accessibilityRole="button" accessibilityState={{ selected: editing }} onPress={() => setEditing(!editing)} style={({ pressed }) => ({ flex: 1, height: 46, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, ...pol(c, editing ? c.ink : pressed ? c.press : c.soft)})}>
+          <Pressable accessibilityRole="button" accessibilityState={{ selected: editing }} onPress={() => setEditing(!editing)} style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, ...pol(c, editing ? c.ink : pressed ? c.press : c.soft)})}>
             <Icon name={editing ? "check" : "edit"} size={16} color={editing ? c.bg : c.ink} /><T size={15} weight="bold" color={editing ? c.bg : c.ink}>{editing ? "done editing" : "edit page"}</T>
           </Pressable>
           {editing ? <>
@@ -366,7 +366,7 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
             <View style={{ flex: 1, paddingTop: 3 }}><T size={15} weight="bold" asis color={ink}>{i.a}</T>{i.b ? <T size={13.5} asis color={sub}>{i.b}</T> : null}</View>
           </Row>
         ))}
-        {onJoin ? <Pressable accessibilityRole="button" onPress={onJoin} style={({ pressed }) => ({ height: 46, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: onColor ? CREAM : accent, opacity: pressed ? 0.8 : 1 })}><T size={15} weight="bold" color={onColor ? accent : CREAM}>join {orgName}</T></Pressable> : null}
+        {onJoin ? <Pressable accessibilityRole="button" onPress={onJoin} style={({ pressed }) => ({ height: 44, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: onColor ? CREAM : accent, opacity: pressed ? 0.8 : 1 })}><T size={15} weight="bold" color={onColor ? accent : CREAM}>join {orgName}</T></Pressable> : null}
       </View>
     );
     case "faq": return <View>{items.map((i, n) => (
@@ -580,7 +580,7 @@ function ApplyBlock({ orgId, canEdit, ink, sub, accent, onColor, onJoin }: { org
   const cy = q.data;
   const strong = onColor ? CREAM : accent;
   const btn = (label: string, go: () => void, soft?: boolean) => (
-    <Pressable accessibilityRole="button" onPress={go} style={({ pressed }) => ({ height: 48, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...pol(c, soft ? (onColor ? "rgba(255,253,246,0.16)" : c.soft) : strong), opacity: pressed ? 0.8 : 1 })}>
+    <Pressable accessibilityRole="button" onPress={go} style={({ pressed }) => ({ height: 44, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...pol(c, soft ? (onColor ? "rgba(255,253,246,0.16)" : c.soft) : strong), opacity: pressed ? 0.8 : 1 })}>
       <T size={15} weight="bold" color={soft ? ink : onColor ? accent : CREAM}>{label}</T>
     </Pressable>
   );

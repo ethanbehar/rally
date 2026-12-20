@@ -86,7 +86,7 @@ export function MailButton({ email, slim }: { email: string; slim?: boolean }) {
   return (
     <View style={{ gap: 8 }}>
       {/* a way out to your mail, not the next step: outlined in brown on a light fill, so solid brown stays "continue" */}
-      <Pressable accessibilityRole="button" onPress={() => open(main)} style={({ pressed }) => ({ height: 52, borderRadius: rad.md, ...polished(c), opacity: pressed ? 0.8 : 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 })}>
+      <Pressable accessibilityRole="button" onPress={() => open(main)} style={({ pressed }) => ({ height: 44, borderRadius: rad.md, ...polished(c), opacity: pressed ? 0.8 : 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 })}>
         <T size={16} weight="bold">open {NAME[main]}</T>
         <Icon name="external" size={15} color={c.ink} stroke={2.2} />
       </Pressable>
