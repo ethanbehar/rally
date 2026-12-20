@@ -66,7 +66,7 @@ export function TodayCard({ thumb, tint, kicker, title, sub, onPress, onClose, a
   const inline = !!actions?.length && actions.length <= 2 && actions.reduce((n, a) => n + a.label.length, 0) <= 16;
   const btn = (a: NonNullable<typeof actions>[number], grow?: boolean) => (
     <Pressable key={a.label} accessibilityRole="button" accessibilityLabel={a.label} onPress={a.onPress} hitSlop={6}
-      style={({ pressed }) => ({ ...(grow ? { flex: 1 } : null), height: 30, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: a.main ? 0 : 1, borderColor: c.line, backgroundColor: a.main ? c.ink : pressed ? c.press : c.card, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+      style={({ pressed }) => ({ ...(grow ? { flex: 1 } : null), height: 30, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: a.main ? 0 : 1, borderColor: c.line, backgroundColor: a.main ? c.ink : pressed ? c.press : c.card, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, transform: [{ scale: pressed ? 0.985 : 1 }] })}>
       {a.icon && grow ? <Icon name={a.icon} size={12} color={a.main ? c.bg : c.ink} stroke={2.4} /> : null}
       <T size={12.5} weight="bold" color={a.main ? c.bg : c.ink}>{a.label}</T>
     </Pressable>

@@ -486,7 +486,7 @@ export default function Social() {
               </Pressable>
             ) : null}
           </View>
-          {space ? <Pressable accessibilityLabel="New message" onPress={() => setPicker(true)} style={({ pressed }) => [glassBox, { width: 42, height: 42, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.96 : 1 }] }]}><Icon name="compose" size={20} color={c.ink} /></Pressable> : null}
+          {space ? <Pressable accessibilityLabel="New message" onPress={() => setPicker(true)} style={({ pressed }) => [glassBox, { width: 42, height: 42, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] }]}><Icon name="compose" size={20} color={c.ink} /></Pressable> : null}
         </Row>
         </Animated.View>
       <View style={{ flex: 1, flexDirection: "row", borderTopLeftRadius: rad.xl, borderTopRightRadius: rad.xl, backgroundColor: c.warm, overflow: "hidden", shadowColor: fx.shadow, shadowOpacity: 0.12, shadowRadius: 24, shadowOffset: { width: 0, height: -8 } }}>

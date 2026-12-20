@@ -22,6 +22,7 @@ import { useEffect } from "react";
 import { Platform, Pressable, Text, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { startAutoFade } from "@/lib/autoFade";
+import { startPressPop } from "@/lib/pressPop";
 import { ToastProvider } from "@/components/ui";
 import { DoneOverlay } from "@/components/DoneOverlay";
 import { useMe } from "@/hooks/data";
@@ -46,7 +47,7 @@ const sheetOpts = { presentation: "transparentModal", animation: "none", content
 function Gate() {
   // website mode (see siteScroll.ts) follows what is on screen from the first render on. runs after any website
   // page underneath has registered itself, so it never switches the mode off for one that is really showing.
-  useEffect(() => { syncSiteScroll(); installKeyboardGuard(); startAutoFade(); }, []);
+  useEffect(() => { syncSiteScroll(); installKeyboardGuard(); startAutoFade(); startPressPop(); }, []);
   const { session, ready } = useSession();
   const me = useMe();
   const seg = useSegments();

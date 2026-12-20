@@ -211,7 +211,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
           <TextInput maxFontSizeMultiplier={1.3} ref={findBox} value={find} onChangeText={onQ} placeholder="search" placeholderTextColor={c.ph} autoCapitalize="none" style={{ flex: 1, minWidth: 0, fontSize: 15, color: c.ink, fontFamily: fonts.body }} />
           {find ? <Pressable accessibilityLabel="Clear" hitSlop={8} onPress={() => onQ?.("")}><Icon name="close" size={11} color={c.muted2} /></Pressable> : null}
         </Pressable>
-        <Pressable accessibilityLabel="Invite someone" onPress={invite} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.96 : 1 }], width: 40, height: 40, borderRadius: rad.md, backgroundColor: pressed && !swiping ? c.press : c.card, ...polished(c), alignItems: "center", justifyContent: "center" })}><Icon name="addfriend" size={17} color={c.ink} /></Pressable>
+        <Pressable accessibilityLabel="Invite someone" onPress={invite} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.985 : 1 }], width: 40, height: 40, borderRadius: rad.md, backgroundColor: pressed && !swiping ? c.press : c.card, ...polished(c), alignItems: "center", justifyContent: "center" })}><Icon name="addfriend" size={17} color={c.ink} /></Pressable>
       </Row>
       <View style={{ height: 1, backgroundColor: c.div, marginHorizontal: 4, marginTop: 10 }} />
       {officer ? (

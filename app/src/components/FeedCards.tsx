@@ -340,7 +340,7 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
       </Row>
       <View style={{ paddingHorizontal: 12, gap: 6 }}>
         <SpottedBy event={e} />
-        {proof ? <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityLabel="See who saved this" hitSlop={6} onTouchStart={(e) => e.stopPropagation()} onPressIn={(e) => e.stopPropagation?.()} onPress={() => setWho(true)} style={({ pressed }) => ({ alignSelf: "flex-start", marginHorizontal: -6, paddingHorizontal: 6, paddingVertical: 3, borderRadius: rad.sm, ...pol(c, pressed ? c.soft : "transparent"), transform: [{ scale: pressed ? 0.96 : 1 }] })}><Row gap={4}>{item.saved.length ? <Faces names={item.saved} paths={savedPaths} size={20} /> : null}<T size={13} weight="bold" color={c.muted2} asis>{proof}</T></Row></Pressable> : null}
+        {proof ? <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityLabel="See who saved this" hitSlop={6} onTouchStart={(e) => e.stopPropagation()} onPressIn={(e) => e.stopPropagation?.()} onPress={() => setWho(true)} style={({ pressed }) => ({ alignSelf: "flex-start", marginHorizontal: -6, paddingHorizontal: 6, paddingVertical: 3, borderRadius: rad.sm, ...pol(c, pressed ? c.soft : "transparent"), transform: [{ scale: pressed ? 0.985 : 1 }] })}><Row gap={4}>{item.saved.length ? <Faces names={item.saved} paths={savedPaths} size={20} /> : null}<T size={13} weight="bold" color={c.muted2} asis>{proof}</T></Row></Pressable> : null}
         {e.description ? <Caption name={hostName} text={e.description} lines={2} named onComments={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} /> : null}
         <TalkLine talk={item.talk} onOpen={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} />
       </View>
@@ -562,7 +562,7 @@ function OneEventCard({ item, onSave, onMenu, onShare, pod, compact }: { pod?: {
       {/* under the picture, as before: who saved it, going together, the caption, the first comment */}
       {foot ? <View style={{ paddingHorizontal: 14, paddingTop: 11, paddingBottom: 13, gap: 8, backgroundColor: c.card }}>
         <SpottedBy event={e} />
-        {proof ? <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityLabel="See who saved this" hitSlop={6} onTouchStart={(e) => e.stopPropagation()} onPressIn={(e) => e.stopPropagation?.()} onPress={() => setWho(true)} style={({ pressed }) => ({ alignSelf: "flex-start", marginHorizontal: -6, paddingHorizontal: 6, paddingVertical: 3, borderRadius: rad.sm, ...pol(c, pressed ? c.soft : "transparent"), transform: [{ scale: pressed ? 0.96 : 1 }] })}><Row gap={4}>{item.saved.length ? <Faces names={item.saved} paths={savedPaths} size={20} /> : null}<T size={13} weight="bold" asis>{proof}</T></Row></Pressable> : null}
+        {proof ? <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityLabel="See who saved this" hitSlop={6} onTouchStart={(e) => e.stopPropagation()} onPressIn={(e) => e.stopPropagation?.()} onPress={() => setWho(true)} style={({ pressed }) => ({ alignSelf: "flex-start", marginHorizontal: -6, paddingHorizontal: 6, paddingVertical: 3, borderRadius: rad.sm, ...pol(c, pressed ? c.soft : "transparent"), transform: [{ scale: pressed ? 0.985 : 1 }] })}><Row gap={4}>{item.saved.length ? <Faces names={item.saved} paths={savedPaths} size={20} /> : null}<T size={13} weight="bold" asis>{proof}</T></Row></Pressable> : null}
         {pod && pod.people > 0 ? (
           // going together is on the post itself, not only inside it: it's the thing that gets someone to come
           <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityLabel="Go with a group" hitSlop={6} onPress={() => router.push(`/event/${e.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 7, alignSelf: "flex-start", height: 30, paddingHorizontal: 10, borderRadius: rad.sm, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
@@ -661,7 +661,7 @@ export function TaskCard({ task, onMenu, onShare, bigOK = true }: { task: Task; 
         {mine ? (
           <View style={{ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: c.sage, flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="clock" size={14} color={c.sageInk} /><T size={13} weight="semi" color={c.sageInk}>yours · waiting for someone</T></View>
         ) : (
-          <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityRole="button" onPress={() => router.push(`/task/${task.id}?claim=1`)} style={({ pressed }) => ({ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, ...pol(c, c.ink), flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+          <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityRole="button" onPress={() => router.push(`/task/${task.id}?claim=1`)} style={({ pressed }) => ({ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, ...pol(c, c.ink), flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] })}>
             {/* an icon like every other button; the pay is already big at the top of the card, so it isn't repeated here */}
             <Icon name="hand" size={13} color={c.bg} stroke={2.4} /><T size={13} weight="black" color={c.bg}>claim</T>
           </Pressable>
@@ -886,7 +886,7 @@ export function CheckInCard({ e, onAnswer, onMenu }: { e: EventRow; onAnswer: (g
             const lit = on === (yes ? 1 : 2), main = yes && !on;
             return (
               <Pressable onLongPress={onMenu} delayLongPress={380} key={String(yes)} accessibilityRole="button" accessibilityLabel={yes ? "Yes, still going" : "Not going"} disabled={!!on} onPress={() => answer(yes)} hitSlop={4}
-                style={({ pressed }) => ({ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: main || lit ? 0 : 1, borderColor: c.line, backgroundColor: main || lit ? c.ink : pressed ? c.press : c.card, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+                style={({ pressed }) => ({ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: main || lit ? 0 : 1, borderColor: c.line, backgroundColor: main || lit ? c.ink : pressed ? c.press : c.card, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] })}>
                 <T size={12.5} weight="bold" color={main || lit ? c.bg : c.ink}>{yes ? "going" : "can't"}</T>
               </Pressable>
             );

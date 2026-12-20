@@ -489,7 +489,7 @@ export function Button({ label, onPress, kind = "ink", icon, loading, disabled, 
         // soft and outline are both the polished pane now (one light button style across the app, Dec 11)
         ...((kind === "soft" || kind === "outline") && !disabled ? polished(c) : kind === "ink" && !disabled ? polishedInk(c) : kind === "denim" && !disabled ? polishedTone(c, c.denim) : null),
         flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, opacity: pressed ? 0.8 : 1,
-        transform: [{ scale: pressed ? (small ? 0.95 : 0.98) : 1 }],
+        transform: [{ scale: pressed ? (small ? 0.98 : 0.99) : 1 }],
       }, style]}
     >
       {loading ? <ActivityIndicator color={fg} /> : <>

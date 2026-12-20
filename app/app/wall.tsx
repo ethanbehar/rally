@@ -166,7 +166,7 @@ export default function Wall() {
         {mine && mine.status === "pending" ? (
           <View style={{ height: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: c.card, justifyContent: "center", ...shadow.lift }}><T size={13.5} weight="bold" color={c.muted2}>yours is waiting for a quick look</T></View>
         ) : !mine && !wall.isLoading ? (
-          <Pressable accessibilityRole="button" onPress={() => setMaking(true)} style={({ pressed }) => ({ height: 50, paddingHorizontal: 22, borderRadius: 25, ...pol(c, c.ink), flexDirection: "row", alignItems: "center", gap: 8, transform: [{ scale: pressed ? 0.96 : 1 }], ...shadow.fab })}>
+          <Pressable accessibilityRole="button" onPress={() => setMaking(true)} style={({ pressed }) => ({ height: 50, paddingHorizontal: 22, borderRadius: 25, ...pol(c, c.ink), flexDirection: "row", alignItems: "center", gap: 8, transform: [{ scale: pressed ? 0.985 : 1 }], ...shadow.fab })}>
             <Icon name="edit" size={16} color={c.bg} /><T size={15} weight="bold" color={c.bg}>leave your mark</T>
           </Pressable>
         ) : null}

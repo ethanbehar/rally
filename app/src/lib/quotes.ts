@@ -129,12 +129,18 @@ export function setQuotes(list: string[] | null | undefined) { live = list && li
 // A new line every time a page shows one, never one of the last few you saw. It stays put for a couple of minutes
 // per spot, so a page doesn't change its line while you look at it (a re-render isn't a new visit).
 const held = new Map<string, { line: string; at: number }>();
-const recent: string[] = [];
+// what you've seen lately is kept on the phone, so closing the app doesn't start the same lines over (Dec 20: it only
+// lived in memory, so each open could repeat yesterday's line)
+const store = typeof localStorage !== "undefined" ? localStorage : null;
+const load = (): string[] => { try { const v = JSON.parse(store?.getItem("rally.quotesSeen") ?? "[]"); return Array.isArray(v) ? v.filter((x) => typeof x === "string") : []; } catch { return []; } };
+const recent: string[] = load();
 function pick(list: readonly string[]): string {
   const fresh = list.filter((l) => !recent.includes(l));
   const from = fresh.length ? fresh : list;
   const line = from[Math.floor(Math.random() * from.length)];
-  recent.push(line); if (recent.length > Math.min(30, Math.floor(list.length / 2))) recent.shift();
+  // nothing repeats until you've been through most of them
+  recent.push(line); while (recent.length > Math.floor(list.length * 0.8)) recent.shift();
+  try { store?.setItem("rally.quotesSeen", JSON.stringify(recent)); } catch { /* private mode: it just repeats sooner */ }
   return line;
 }
 
@@ -145,7 +151,11 @@ export function quoteFor(spot: string): string {
   if (h && now - h.at < 2 * 60_000) return h.line;
   const d = new Date(), hr = d.getHours();
   const season = seasonLine(d);
-  const line = season && Math.random() < 0.2 ? season
+  // a seasonal line (finals week) shows once in its week at most, never over and over
+  const wk = `${d.getFullYear()}-${Math.floor((d.getTime() - new Date(d.getFullYear(), 0, 1).getTime()) / (7 * 864e5))}`;
+  let seasonOk = false;
+  try { seasonOk = !!season && store?.getItem("rally.seasonLine") !== wk; if (seasonOk) store?.setItem("rally.seasonLine", wk); } catch { seasonOk = false; }
+  const line = season && seasonOk ? season
     : (hr >= 23 || hr < 5) && spot.startsWith("caught") && Math.random() < 0.5 ? pick(nightQuotes)
     : pick(live ? [...quotes, ...live] : quotes);
   held.set(spot, { line, at: now });

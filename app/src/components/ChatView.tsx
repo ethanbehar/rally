@@ -547,7 +547,7 @@ export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemo
                 {counts.size ? (
                   <Row gap={6} style={{ flexWrap: "wrap" }}>
                     {[...counts.entries()].map(([r, x]) => (
-                      <Pressable key={r} onPress={() => run(() => api.react(m.id, r))} accessibilityLabel={`${r}, ${x.n}`} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 30, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: 1.5, borderColor: x.mine ? c.rose : c.line, backgroundColor: x.mine ? c.pinkTint : c.card, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+                      <Pressable key={r} onPress={() => run(() => api.react(m.id, r))} accessibilityLabel={`${r}, ${x.n}`} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 30, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: 1.5, borderColor: x.mine ? c.rose : c.line, backgroundColor: x.mine ? c.pinkTint : c.card, transform: [{ scale: pressed ? 0.985 : 1 }] })}>
                         <Text maxFontSizeMultiplier={1.3} style={{ fontSize: 15 }}>{EMOJI[r] ?? "👍"}</Text>
                         <T size={12.5} weight="black" color={c.ink}>{x.n}</T>
                       </Pressable>
@@ -603,7 +603,7 @@ export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemo
       <Left value={draft} max={4000} style={{ marginRight: 12, marginBottom: 2 }} />
         {locked ? <View style={{ minHeight: 54, borderRadius: rad.lg, backgroundColor: c.soft, alignItems: "center", justifyContent: "center", paddingHorizontal: 14 }}><T size={13.5} color={c.muted2} center>{locked}</T></View> : (
         <Row gap={4} style={{ minHeight: 50, paddingVertical: 4, paddingLeft: 8, paddingRight: 6, borderRadius: rad.lg, ...polished(c), alignItems: "flex-end" }}>
-          {canPhoto ? <Pressable accessibilityLabel="Stickers, photos and more" hitSlop={8} onPress={() => (canPoll ? setAdd(true) : photo())} style={({ pressed }) => ({ width: 38, height: 40, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.96 : 1 }] })}><View style={{ width: 32, height: 32, borderRadius: 16, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={16} color={c.ink} stroke={2.2} /></View></Pressable> : null}
+          {canPhoto ? <Pressable accessibilityLabel="Stickers, photos and more" hitSlop={8} onPress={() => (canPoll ? setAdd(true) : photo())} style={({ pressed }) => ({ width: 38, height: 40, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] })}><View style={{ width: 32, height: 32, borderRadius: 16, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={16} color={c.ink} stroke={2.2} /></View></Pressable> : null}
           <View style={{ flex: 1 }} onLayout={(e) => setBoxW(e.nativeEvent.layout.width)}>
             {linkCard ? (
               <View style={{ alignSelf: "flex-start", maxWidth: 280, marginTop: 6, marginLeft: 4, marginRight: 10 }}>
@@ -652,7 +652,7 @@ export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemo
           {REACTIONS.map(([r, label]) => {
             const on = picked?.reactions?.some((x) => x.user_id === myId && x.reaction === r);
             return (
-              <Pressable key={r} accessibilityRole="button" accessibilityLabel={label} onPress={() => { const m = picked!; setPicked(null); run(() => api.react(m.id, r)); }} style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.pink : c.card, borderWidth: on ? 1.5 : 0, borderColor: c.rose, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+              <Pressable key={r} accessibilityRole="button" accessibilityLabel={label} onPress={() => { const m = picked!; setPicked(null); run(() => api.react(m.id, r)); }} style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.pink : c.card, borderWidth: on ? 1.5 : 0, borderColor: c.rose, transform: [{ scale: pressed ? 0.985 : 1 }] })}>
                 <Text maxFontSizeMultiplier={1.3} style={{ fontSize: 24 }}>{EMOJI[r]}</Text>
               </Pressable>
             );
@@ -685,7 +685,7 @@ export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemo
         <T size={13} weight="black" color={c.muted2}>the duck</T>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
           {DUCK_STICKERS.map(([key, caption, img]) => (
-            <Pressable key={key} accessibilityLabel={`Sticker ${caption}`} onPress={async () => { setAdd(false); try { await api.sendMessage(threadId, `[[duck:${key}]]`); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => ({ width: "23%", aspectRatio: 1, borderRadius: rad.md, ...(pressed ? { backgroundColor: c.press } : polished(c)), alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+            <Pressable key={key} accessibilityLabel={`Sticker ${caption}`} onPress={async () => { setAdd(false); try { await api.sendMessage(threadId, `[[duck:${key}]]`); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => ({ width: "23%", aspectRatio: 1, borderRadius: rad.md, ...(pressed ? { backgroundColor: c.press } : polished(c)), alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] })}>
               <Image source={img} style={{ width: "92%", height: "92%" }} contentFit="contain" />
             </Pressable>
           ))}
@@ -693,7 +693,7 @@ export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemo
         <T size={13} weight="black" color={c.muted2}>word stickers</T>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           {STICKERS.map(([word, tint]) => (
-            <Pressable key={word} accessibilityLabel={`Sticker ${word}`} onPress={async () => { setAdd(false); try { await api.sendMessage(threadId, `[[${word}]]`); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => ({ paddingHorizontal: 14, height: 40, borderRadius: 20, justifyContent: "center", backgroundColor: c[tint] as string, transform: [{ rotate: pressed ? "0deg" : "-2deg" }, { scale: pressed ? 0.96 : 1 }] })}>
+            <Pressable key={word} accessibilityLabel={`Sticker ${word}`} onPress={async () => { setAdd(false); try { await api.sendMessage(threadId, `[[${word}]]`); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => ({ paddingHorizontal: 14, height: 40, borderRadius: 20, justifyContent: "center", backgroundColor: c[tint] as string, transform: [{ rotate: pressed ? "0deg" : "-2deg" }, { scale: pressed ? 0.985 : 1 }] })}>
               <T size={15} weight="display">{word}</T>
             </Pressable>
           ))}

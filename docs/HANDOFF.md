@@ -954,3 +954,31 @@ See DESIGN.md §14–15 for the look rules. What changed in code:
   to look was the thing to avoid); live alerts are the existing host updates. Not built yet: polls inside the space,
   a live photo feed in the space (albums exist separately), linking real accounts in contacts, forms that carry over
   between trips, showing the next event at the top of an org's page, per-section opening times.
+
+## Dec 20, 6pm: event space extras, hold menu, tap feedback
+
+- **Event space (migration 306).** New section kinds on an event: `poll` (totals only, one changeable vote,
+  `event_poll` / `event_poll_vote`), `people` (rally accounts picked from the org's members, or your friends for a
+  personal event), `photos` (the event's album as it fills, links to /recap), `chat` (one group chat made on first
+  open by `event_room_join`). A checklist line ending `| yearly` is a once-a-year form: ticked in `org_form_checks`
+  per org, it shows done on every event of that org for 12 months. `event_block_open(b)` is the one visibility rule
+  (same as the events read policy plus the section's audience). A planning group is an event with a going-only chat
+  section; there is no separate "committee" object.
+- **Org chats.** The first chat (stored as `general`) reads "main chat" (`chanName` in format.ts). While an org's
+  event is on or within the hour, its chats show a slim "happening now" line under the header that opens the event,
+  so the main chat is the live chat. Channels stay capped at 12 per org (already in `create_org_channel`); one with
+  no message in 30 days is marked "quiet" in the list. The org page's top card falls back to the next event within
+  two weeks.
+- **Hold menu (LiftMenu).** On the web it is a fixed layer through a portal, not a Modal (the Modal handed focus back
+  on close and the browser scrolled: the jump). It sits where you pressed, clamped to fit; blur 5px; grows from 0.9.
+  While open, touchmove outside it is cancelled so the page can't scroll under a held finger.
+- **Tap feedback.** `lib/pressPop.ts`: one click listener dips whatever was tapped for 200ms (css `scale`), nothing
+  waits for it. Pressed scales toned down to 0.985. `data-nopop` opts out.
+- **Daily drop.** `drop_rarity(d)` (migration 307): how many at your school gave your answer. With 4+ answers the
+  card says "one of a kind" or "rare answer · only N of T". The card's top line is plain words (`CardKicker`).
+  Photo of the week leaves the feed once you've voted and come back (`votedThisVisit`).
+- **Quotes.** Seen lines are kept in localStorage and don't repeat until 80% have shown; a seasonal line shows once a
+  week at most (it was 20% of every visit).
+- **Removed.** The Sprints link in the bucket list and `public/sprints/` (in git history).
+- Not done: `expo-upgrade` branch still exports pages without script tags; 194 loose casts; FlagSheet and map-pin
+  holds still on the old sheet; none of this batch has been checked on a phone.
