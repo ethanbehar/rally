@@ -17,12 +17,12 @@ import * as api from "@/lib/api";
 import { firstName } from "@/lib/format";
 import { publicUrl } from "@/lib/supabase";
 import { dollars } from "@/lib/taskFlow";
-import { rad, useIsDark } from "@/lib/theme";
+import { rad, useIsDark, fx } from "@/lib/theme";
 
 // the recap's own paper colours, and deeper ones of the same hues in dark mode
 const pal = (dark: boolean) => dark
   ? { INK: "#F1E6DC", SOFT: "#CBBCB0", CARD: "#3A302A", PAPER: ["#283A3F", "#3B3524", "#40292D", "#2D3527", "#45302A", "#3A3027", "#283A3F"] }
-  : { INK: "#4E3A2E", SOFT: "#6E5A50", CARD: "#fffdf6", PAPER: ["#E3E9EF", "#F6E7CC", "#ffd5d8", "#DCE5D2", "#F3B9A6", "#EBD7C3", "#E3E9EF"] };
+  : { INK: fx.ink, SOFT: "#6E5A50", CARD: fx.cream, PAPER: [fx.denimSoft, fx.butter, "#ffd5d8", "#DCE5D2", "#F3B9A6", "#EBD7C3", fx.denimSoft] };
 const RIDES: Ride[] = ["run", "bike", "buggy", "boat", "plane", "rocket", "rocket"];
 
 /** A few photos set down like prints on a table, each tipped a little. */

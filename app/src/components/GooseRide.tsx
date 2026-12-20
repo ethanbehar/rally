@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import { Animated, Easing, Platform, View } from "react-native";
 import Svg, { Circle, Ellipse, Line, Path, Rect } from "react-native-svg";
 import { Avatar } from "./ui";
-import { useIsDark } from "@/lib/theme";
+import { useIsDark, fx } from "@/lib/theme";
 
 export const RIDES = ["bike", "buggy", "boat", "plane", "rocket", "run"] as const;
 export type Ride = (typeof RIDES)[number];
@@ -40,7 +40,7 @@ function RideArt({ ride, h, rider, ink: INK = BROWN, big = 1 }: { ride: Ride; h:
         {svg(<><Path d="M10 46 Q14 36 30 36 H96 Q114 38 114 48 Q112 60 92 60 H30 Q10 60 10 46 Z" fill="#fffdf6" stroke={INK} strokeWidth={sw} strokeLinejoin="round" /><Path d="M40 52 L22 74 H44 L62 54 Z" fill="#E3E9EF" stroke={INK} strokeWidth={sw} strokeLinejoin="round" /><Path d="M12 44 L4 26 H18 L26 38" fill="#F3B9A6" stroke={INK} strokeWidth={sw} strokeLinejoin="round" /><Circle cx={76} cy={47} r={3.4} fill="#E3E9EF" stroke={INK} strokeWidth={2} /><Circle cx={92} cy={47} r={3.4} fill="#E3E9EF" stroke={INK} strokeWidth={2} /></>)}
       </>) : ride === "rocket" ? (<>
         {svg(<><Path d="M4 44 q10 -6 18 0 q-8 6 -18 0 Z" fill="#E0A23A" stroke={INK} strokeWidth={2.4} strokeLinejoin="round" /><Path d="M22 30 H84 Q110 34 116 44 Q110 54 84 58 H22 Z" fill="#fffdf6" stroke={INK} strokeWidth={sw} strokeLinejoin="round" /><Path d="M24 30 L10 16 H34 L44 30 M24 58 L10 72 H34 L44 58" fill="#F3B9A6" stroke={INK} strokeWidth={sw} strokeLinejoin="round" /></>)}
-        <View style={{ position: "absolute", left: (60 - 15 * (big - 1)) * u, top: (28 - 15 * (big - 1)) * u, width: 30 * big * u, height: 30 * big * u, borderRadius: 15 * big * u, backgroundColor: "#E3E9EF", borderWidth: big > 1 ? Math.max(1.2, 2.4 * u) : 2.4, borderColor: INK, overflow: "hidden", alignItems: "center", justifyContent: "center" }}>
+        <View style={{ position: "absolute", left: (60 - 15 * (big - 1)) * u, top: (28 - 15 * (big - 1)) * u, width: 30 * big * u, height: 30 * big * u, borderRadius: 15 * big * u, backgroundColor: fx.denimSoft, borderWidth: big > 1 ? Math.max(1.2, 2.4 * u) : 2.4, borderColor: INK, overflow: "hidden", alignItems: "center", justifyContent: "center" }}>
           {rider ? rider(Math.round(30 * big * u)) : ( // the picture is a head on a long neck with the beak at the far right: bigger and moved left, head and beak in the middle of the window
             <Image source={require("../../assets/goose.png")} style={{ position: "absolute", left: -14 * big * u, top: 3.5 * big * u, width: 42 * big * u, height: 40.7 * big * u }} contentFit="contain" />)}
         </View>

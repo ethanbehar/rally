@@ -344,7 +344,7 @@ export default function Campus() {
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel={`Order: ${SORTS.find((x) => x[0] === orgSort)?.[1]}`} onPress={() => setSortOpen((o) => !o)}
           style={({ pressed }) => ({ height: 42, paddingHorizontal: 13, borderRadius: 21, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: sortOpen ? "#FFFDF6" : "rgba(255,253,246,0.24)", borderWidth: 1, borderColor: "rgba(255,253,246,0.5)", opacity: pressed ? 0.8 : 1 })}>
-          <Icon name="list" size={13} color={sortOpen ? "#2A211B" : "#FFFDF6"} /><T size={13} weight="bold" color={sortOpen ? "#2A211B" : "#FFFDF6"}>{SORTS.find((x) => x[0] === orgSort)?.[1]}</T>
+          <Icon name="list" size={13} color={sortOpen ? "#2A211B" : fx.cream} /><T size={13} weight="bold" color={sortOpen ? "#2A211B" : fx.cream}>{SORTS.find((x) => x[0] === orgSort)?.[1]}</T>
         </Pressable>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 12, gap: 6 }}>
@@ -354,7 +354,7 @@ export default function Campus() {
           const on = orgCat === k;
           return (
             <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setOrgCat(k)} style={{ height: 30, paddingHorizontal: 12, borderRadius: 15, justifyContent: "center", backgroundColor: on ? "#FFFDF6" : "rgba(255,253,246,0.18)", borderWidth: 1, borderColor: on ? "#FFFDF6" : "rgba(255,253,246,0.35)" }}>
-              <T size={12.5} weight={on ? "black" : "bold"} color={on ? "#2A211B" : "#FFFDF6"}>{k}</T>
+              <T size={12.5} weight={on ? "black" : "bold"} color={on ? "#2A211B" : fx.cream}>{k}</T>
             </Pressable>
           );
         })}

@@ -4,7 +4,7 @@ const domain = process.env.EXPO_PUBLIC_DOMAIN ?? "rallyu.app";
 const bundleId = process.env.IOS_BUNDLE_ID ?? "app.rallyu.rally";
 
 const config: ExpoConfig = {
-  name: "Rally",
+  name: "rally",
   slug: "rally",
   scheme: "rally",
   version: "1.0.0",
@@ -19,12 +19,12 @@ const config: ExpoConfig = {
     config: { usesNonExemptEncryption: false },
     infoPlist: {
       NSLocationWhenInUseUsageDescription:
-        "Rally shows what's happening near you and lets friends you choose see where you are.",
+        "rally shows what's happening near you and lets friends you choose see where you are.",
       NSLocationAlwaysAndWhenInUseUsageDescription:
-        "With “Always”, friends you share with still see you on the map when Rally is closed. You can turn this off anytime.",
+        "With “Always”, friends you share with still see you on the map when rally is closed. You can turn this off anytime.",
       NSCameraUsageDescription: "Take a profile photo, a photo for a pin, or proof that a task is done.",
       NSPhotoLibraryUsageDescription: "Pick photos and videos for your profile, posts, events and chats.",
-      NSContactsUsageDescription: "Rally checks your contacts to find friends who are already here. Numbers are scrambled on your phone first and are never stored.",
+      NSContactsUsageDescription: "rally checks your contacts to find friends who are already here. Numbers are scrambled on your phone first and are never stored.",
       UIBackgroundModes: ["location", "remote-notification"],
     },
     privacyManifests: {
@@ -40,10 +40,10 @@ const config: ExpoConfig = {
     "expo-font",
     ["expo-location", { isIosBackgroundLocationEnabled: true }],
     ["expo-image-picker", { cameraPermission: "Take a profile photo, a pin photo, or proof that a task is done." }],
-    ["expo-contacts", { contactsPermission: "Rally checks your contacts to find friends who are already here. Numbers are scrambled on your phone first and are never stored." }],
+    ["expo-contacts", { contactsPermission: "rally checks your contacts to find friends who are already here. Numbers are scrambled on your phone first and are never stored." }],
     "expo-video",
-    ["expo-calendar", { calendarPermission: "Link your calendar so events you save in Rally show up there and your busy times show in your week." }],
-    ["expo-notifications", { color: "#c8878b" }],
+    ["expo-calendar", { calendarPermission: "Link your calendar so events you save in rally show up there and your busy times show in your week." }],
+    ["expo-notifications", { color: "#C2737B" }],
     ["@stripe/stripe-react-native", { merchantIdentifier: `merchant.${bundleId}`, enableGooglePay: false }],
   ],
   experiments: { typedRoutes: true },

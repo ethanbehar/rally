@@ -13,7 +13,7 @@ import * as api from "@/lib/api";
 import { polished, polishedInk, softGloss } from "@/lib/frost";
 import { tap } from "@/lib/haptics";
 import { taskPay } from "@/lib/taskFlow";
-import { rad, useColors } from "@/lib/theme";
+import { rad, useColors, fx } from "@/lib/theme";
 
 const PAPER = "#FFFDF6", RULE = "rgba(86,106,124,0.18)", RED = "rgba(114,44,71,0.55)";
 
@@ -35,7 +35,7 @@ function Card({ t, w, h }: { t: api.Task & { poster?: { id: string; full_name: s
   return (
     <View style={{ width: w, height: h, paddingHorizontal: 16, justifyContent: "center" }}>
       <Pressable accessibilityRole="button" accessibilityLabel={back ? "Flip to the front" : "Flip for the details"} onPress={turn} style={{ flex: 1 }}>
-        <Animated.View style={{ flex: 1, borderRadius: rad.md, backgroundColor: PAPER, overflow: "hidden", ...softGloss(c), shadowColor: "#4E3A2E", shadowOpacity: 0.14, shadowRadius: 14, shadowOffset: { width: 0, height: 6 },
+        <Animated.View style={{ flex: 1, borderRadius: rad.md, backgroundColor: PAPER, overflow: "hidden", ...softGloss(c), shadowColor: fx.ink, shadowOpacity: 0.14, shadowRadius: 14, shadowOffset: { width: 0, height: 6 },
           transform: [{ scaleX: flip.interpolate({ inputRange: [0, 1], outputRange: [1, 0.02] }) }] }}>
           {back ? (
             // the back: ruled lines, the red one at the top, the details written on them

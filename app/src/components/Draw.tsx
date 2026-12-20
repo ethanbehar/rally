@@ -8,10 +8,10 @@ import { Icon, type IconName } from "@/components/Icon";
 import { Avatar, Row, T } from "@/components/ui";
 import { GooseRide, RideWith, RIDES, type Ride } from "@/components/GooseRide";
 import type { Stroke } from "@/lib/api";
-import { useColors, rad } from "@/lib/theme";
+import { useColors, rad, fx } from "@/lib/theme";
 
 /** What you can draw with: the app's ink, its soft colours a shade deeper so they show on cream, and the goose's beak. */
-export const INKS = ["#4E3A2E", "#C4614F", "#E0A23A", "#6699a4", "#7FA06C", "#C2737B", "#fffdf6"];
+export const INKS = [fx.ink, "#C4614F", "#E0A23A", "#6699a4", "#7FA06C", fx.rose, fx.cream];
 /** Ready-made marks for people who'd rather not draw: an icon on a soft tile. */
 export const STICKERS: IconName[] = ["star", "heart", "smile", "thumb", "fist", "handshake", "cap", "globe", "camera", "megaphone", "compass", "home"];
 

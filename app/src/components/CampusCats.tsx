@@ -12,7 +12,7 @@ import { Pressable, View } from "react-native";
 import { Icon, type IconName } from "./Icon";
 import { T } from "./ui";
 import * as api from "@/lib/api";
-import { rad, shadow, useColors } from "@/lib/theme";
+import { rad, shadow, useColors, fx } from "@/lib/theme";
 
 /** around town's own pages, along the bottom of its banner. Deals are one of them: they're local spots too. */
 export const TOWN_TABS: ["places" | "things" | "deals" | "traditions", string][] = [["places", "places"], ["things", "things to do"], ["deals", "deals"], ["traditions", "traditions"]];
@@ -145,7 +145,7 @@ export function CatBanner<K extends string>({ current, sub: _sub, photo, stats, 
               return (
                 <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => tabs.onChange(k)} style={{ paddingHorizontal: 10, justifyContent: "center" }}>
                   <T size={14} weight={on ? "black" : "bold"} color={on ? "#FFFDF6" : "rgba(255,253,246,0.72)"}>{label}</T>
-                  {on ? <View style={{ position: "absolute", left: 10, right: 10, bottom: 0, height: 3, borderTopLeftRadius: 2, borderTopRightRadius: 2, backgroundColor: "#FFFDF6" }} /> : null}
+                  {on ? <View style={{ position: "absolute", left: 10, right: 10, bottom: 0, height: 3, borderTopLeftRadius: 2, borderTopRightRadius: 2, backgroundColor: fx.cream }} /> : null}
                 </Pressable>
               );
             })}

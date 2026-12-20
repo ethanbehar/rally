@@ -2,7 +2,7 @@ import { polished } from "@/lib/frost";
 import type { ReactNode } from "react";
 import type { StyleProp, ViewStyle } from "react-native";
 import { Platform, View } from "react-native";
-import { useColors, rad } from "@/lib/theme";
+import { useColors, rad, fx } from "@/lib/theme";
 import { Icon, type IconName } from "./Icon";
 import { T } from "./ui";
 
@@ -21,7 +21,7 @@ export function Tag({ children, tone = "neutral", icon, bg, fg, style }: { child
   const c = useColors();
   const tones: Record<TagTone, [string, string]> = {
     now: [c.wheat, c.wheatInk], people: [c.denimSoft, c.denim], matters: [c.oxbloodSoft, c.oxblood], neutral: ["transparent", c.ink],
-    glass: ["rgba(255,253,246,0.2)", "#FFFDF6"], light: ["rgba(255,253,246,0.94)", c.ink],
+    glass: ["rgba(255,253,246,0.2)", fx.cream], light: ["rgba(255,253,246,0.94)", c.ink],
   };
   const [b, f] = tones[tone];
   const back = bg ?? b, ink = fg ?? f;

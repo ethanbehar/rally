@@ -1,3 +1,4 @@
+import { fx } from "@/lib/theme";
 // When a post goes out, the goose takes off in its plane from the + button, loops up the screen leaving a dotted
 // trail, and is gone. A second and a half, once per post.
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -29,7 +30,7 @@ export function Takeoff() {
     <Modal visible transparent animationType="none">
       <View pointerEvents="none" style={{ flex: 1 }}>
         {path.filter((_, i) => i % 2 === 1).map((p, j) => { const k = (j * 2 + 1) / (N - 1); return (
-          <Animated.View key={j} style={{ position: "absolute", left: p.x + 44, top: p.y + 34, width: 6, height: 6, borderRadius: 3, backgroundColor: "#fffdf6", borderWidth: 1, borderColor: "#6B5048",
+          <Animated.View key={j} style={{ position: "absolute", left: p.x + 44, top: p.y + 34, width: 6, height: 6, borderRadius: 3, backgroundColor: fx.cream, borderWidth: 1, borderColor: "#6B5048",
             opacity: t.interpolate({ inputRange: [Math.max(0, k - 0.001), Math.min(0.999, k + 0.04), Math.min(1, k + 0.3), Math.min(1, k + 0.45) + 0.0005], outputRange: [0, 1, 1, 0], extrapolate: "clamp" }) }} />
         ); })}
         {/* the plane is drawn facing right, so it's flipped to fly left */}
