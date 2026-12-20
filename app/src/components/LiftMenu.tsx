@@ -15,15 +15,17 @@ if (Platform.OS === "web" && typeof document !== "undefined") {
   document.addEventListener("pointerdown", (e) => { lastPress.x = e.clientX; lastPress.y = e.clientY; lastPress.at = Date.now(); }, { capture: true, passive: true });
 }
 
-export type LiftItem = { label: string; icon?: IconName; onPress: () => void; danger?: boolean };
+export type LiftItem = { label: string; icon?: IconName; onPress: () => void; danger?: boolean; /** a short note on the right ("on", "3") */ right?: string; /** it changes what the menu shows (a rename box): run it without closing */ keepOpen?: boolean };
 
-export function LiftMenu({ open, onClose, preview, onOpen, items, more }: {
+export function LiftMenu({ open, onClose, preview, onOpen, items, more, top }: {
   open: boolean; onClose: () => void;
   /** the post itself, drawn as it is in the feed */
   preview: ReactNode;
   /** tapping the lifted post */
   onOpen?: () => void;
   items: LiftItem[];
+  /** something between the lifted thing and the list (the row of reactions on a message) */
+  top?: ReactNode;
   /** the heavier ones (mute, report, block), in their own group under the rest */
   more?: LiftItem[];
 }) {
@@ -60,9 +62,10 @@ export function LiftMenu({ open, onClose, preview, onOpen, items, more }: {
   const menuH = groups.reduce((n, g) => n + g.length * 46, 0) + (groups.length - 1) * 7;
   const room = Math.max(220, H - insets.top - insets.bottom - menuH - 48);
   const row = (it: LiftItem, i: number) => (
-    <Pressable key={it.label} accessibilityRole="button" onPress={() => { onClose(); setTimeout(it.onPress, 180); }}
+    <Pressable key={it.label} accessibilityRole="button" onPress={() => { if (it.keepOpen) { it.onPress(); return; } onClose(); setTimeout(it.onPress, 180); }}
       style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", height: 46, paddingHorizontal: 16, borderTopWidth: i ? 0.5 : 0, borderTopColor: "rgba(78,68,64,0.14)", backgroundColor: pressed ? "rgba(78,68,64,0.08)" : "transparent" })}>
       <T size={15.5} weight="semi" color={it.danger ? c.danger : c.ink} asis style={{ flex: 1 }}>{it.label}</T>
+      {it.right ? <T size={13} color={c.muted2} asis style={{ marginRight: 8 }}>{it.right}</T> : null}
       {it.icon ? <Icon name={it.icon} size={17} color={it.danger ? c.danger : c.ink} /> : null}
     </Pressable>
   );
@@ -86,6 +89,7 @@ export function LiftMenu({ open, onClose, preview, onOpen, items, more }: {
             {preview}
           </Animated.View>
         </Pressable>
+        {top ? <Animated.View style={{ alignSelf: "flex-start", opacity: a }}>{top}</Animated.View> : null}
         <Animated.View style={{ alignSelf: "flex-start", width: Math.min(W - 28, 290), opacity: a }}>
           {/* one list, the way an iPhone does it: the heavier ones sit under a thicker rule, not in a second box */}
           <View style={[{ borderRadius: rad.lg, overflow: "hidden", backgroundColor: "rgba(255,253,246,0.94)", borderWidth: 1, borderColor: "rgba(255,255,255,0.7)" },

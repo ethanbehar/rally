@@ -1,10 +1,12 @@
-// The sheet that comes up when you hold something in social (a channel, the board, an event, a category, the org
-// itself), laid out like Discord's: what you held at the top with its picture, then rounded cards of actions,
-// grouped by what they do. Every hold menu in social uses this, so they all look and behave the same.
+// What comes up when you hold something in social (a channel, the board, an event, a category, the org itself).
+// Since Dec 20 it's the lifted menu (LiftMenu), the same as holding a post on home or a chat: the thing you held
+// rises to the middle with its actions in one list under it. When the menu needs typing (a rename box, a picker,
+// passed as children) it's a small sheet instead. Every hold menu in social uses this, so they all behave the same.
 import type { ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import { useColors, rad } from "@/lib/theme";
 import { Icon, type IconName } from "./Icon";
+import { LiftMenu } from "./LiftMenu";
 import { Row, Sheet, T } from "./ui";
 
 export type HoldItem = { label: string; icon: IconName; onPress: () => void; danger?: boolean; right?: string; keepOpen?: boolean };
@@ -17,6 +19,22 @@ export function HoldSheet({ open, onClose, pic, title, sub, groups, children }: 
   children?: ReactNode;
 }) {
   const c = useColors();
+  const gs = groups.filter((g) => g.length);
+  if (!children) {
+    return (
+      <LiftMenu open={open} onClose={onClose}
+        preview={(
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, backgroundColor: c.card }}>
+            {pic}
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <T size={17} weight="bold" asis lines={1}>{title}</T>
+              {sub ? <T size={13} color={c.muted2} asis lines={1}>{sub}</T> : null}
+            </View>
+          </View>
+        )}
+        items={gs[0] ?? []} more={gs.slice(1).flat()} />
+    );
+  }
   return (
     <Sheet open={open} onClose={onClose}>
       <Row gap={12} style={{ paddingBottom: 2 }}>

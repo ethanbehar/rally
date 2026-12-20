@@ -12,6 +12,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Animated, Easing, FlatList, KeyboardAvoidingView, PanResponder, Linking, Modal, Platform, Pressable, Share, Text, TextInput, View } from "react-native";
 import { useChecklist, useEvent, useFriendLocations, useFriends, useMe, useMessages, useOrgLive, usePoll, useTask } from "@/hooks/data";
 import { costBits, urgency } from "@/lib/eventFacts";
+import { LiftMenu } from "@/components/LiftMenu";
 import { publicEventFacts } from "@/lib/eventFactsApi";
 import { useLive, whereText } from "@/lib/live";
 import * as api from "@/lib/api";
@@ -636,8 +637,18 @@ export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemo
           </View>
         ))}
       </Sheet>
-      <Sheet open={!!picked} onClose={() => setPicked(null)}>
-        <Row gap={8} style={{ justifyContent: "center" }}>
+      {/* press and hold a message: it lifts out with the reactions and what you can do under it (Dec 20: was a sheet
+          from the bottom), the same as holding a post or a chat */}
+      <LiftMenu open={!!picked} onClose={() => setPicked(null)}
+        preview={picked ? (
+          <View style={{ padding: 12, gap: 4, backgroundColor: c.card }}>
+            <T size={13} weight="bold" color={c.muted2} asis lines={1}>{picked.sender_id === myId ? "you" : (people.find((p) => p.id === picked.sender_id)?.full_name ?? "")}</T>
+            <T size={15} asis lines={5}>{picked.body ? api.plainMentions(picked.body, people) : picked.kind === "photo" ? "photo" : ""}</T>
+          </View>
+        ) : null}
+        top={(
+          <View style={{ padding: 6, borderRadius: 30, backgroundColor: "rgba(255,253,246,0.94)" }}>
+          <Row gap={8} style={{ justifyContent: "center" }}>
           {REACTIONS.map(([r, label]) => {
             const on = picked?.reactions?.some((x) => x.user_id === myId && x.reaction === r);
             return (
@@ -647,7 +658,9 @@ export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemo
             );
           })}
         </Row>
-        <ActionList items={[
+          </View>
+        )}
+        items={picked ? [
           { label: "reply", icon: "reply" as IconName, onPress: () => { setReplyTo(picked); setPicked(null); } },
           ...(picked?.sender_id === myId && picked?.kind === "text" && picked?.body && !/^\[\[[^\]]{1,24}\]\]$/.test(picked.body) && Date.now() - new Date(picked.created_at).getTime() < 15 * 60_000
             ? [{ label: "edit", icon: "edit" as IconName, onPress: () => { const m = picked!; setPicked(null); setReplyTo(null); setEditing(m); { const t: { label: string; id: string }[] = []; const body = (m.body ?? "").replace(/<@([0-9a-f-]{36})>/g, (all: string, id: string) => { const who = people.find((x) => x.id === id); if (!who) return all; const l = labelOf(who); if (!t.some((x) => x.id === id)) t.push({ label: l, id }); return "@" + l; }); setTagged(t); setDraft(api.plainMentions(body, people)); } setTimeout(() => box.current?.focus(), 50); } }] : []),
@@ -658,8 +671,7 @@ export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemo
             ? (Date.now() - new Date(picked.created_at).getTime() < 15 * 60_000 ? [{ label: "unsend", icon: "trash" as IconName, danger: true, onPress: () => { const m = picked!; setPicked(null); run(() => api.unsendMessage(m.id)); } }] : [])
             : [...((boardOf && roles?.has(myId ?? "")) || canRemove ? [{ label: boardOf ? "remove (officer)" : "remove (moderator)", icon: "trash" as IconName, danger: true, onPress: () => { const m = picked!; setPicked(null); run(() => api.removeMessage(m.id)); } }] : []),
                { label: "report", icon: "flag" as IconName, danger: true, onPress: () => { setRep(picked); setPicked(null); } }]),
-        ]} />
-      </Sheet>
+        ] : []} />
 
       <FreeGrid threadId={threadId} open={freeOpen} onClose={() => setFreeOpen(false)} />
       <Sheet open={add} onClose={() => setAdd(false)}>

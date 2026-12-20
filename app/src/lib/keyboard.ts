@@ -13,7 +13,13 @@ export function useVisibleArea(): Seen {
     const v = window.visualViewport;
     let raf = 0;
     const read = () => {
-      const open = window.innerHeight - v.height > 120;
+      // the keyboard is only "up" while something you type in has the cursor. the sizes alone can't be trusted: in the
+      // home-screen app iOS sometimes keeps reporting a short screen after the keyboard has gone (or on a page it
+      // never opened on), and the page then sat in a box pushed down from the top and cut off at the bottom
+      // (housing, Dec 20). with nothing focused, the page always fills the screen
+      const a = document.activeElement as HTMLElement | null;
+      const typing = !!a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.isContentEditable);
+      const open = typing && window.innerHeight - v.height > 120;
       if (!open) { setSeen((s) => (s ? null : s)); if (window.scrollY) window.scrollTo(0, 0); return; }
       const top = Math.max(0, Math.round(v.offsetTop)), height = Math.round(v.height);
       setSeen((s) => (s && s.top === top && s.height === height ? s : { top, height }));
@@ -24,9 +30,9 @@ export function useVisibleArea(): Seen {
     // focusing the box: iOS scrolls the page a moment later, sometimes twice (once more to show the caret when
     // there's text in it), so look again as it does
     const focus = () => { for (const t of [60, 180, 360, 600]) setTimeout(read, t); };
-    v.addEventListener("resize", on); v.addEventListener("scroll", on); window.addEventListener("focusin", focus);
+    v.addEventListener("resize", on); v.addEventListener("scroll", on); window.addEventListener("focusin", focus); window.addEventListener("focusout", focus);
     on();
-    return () => { cancelAnimationFrame(raf); v.removeEventListener("resize", on); v.removeEventListener("scroll", on); window.removeEventListener("focusin", focus); };
+    return () => { cancelAnimationFrame(raf); v.removeEventListener("resize", on); v.removeEventListener("scroll", on); window.removeEventListener("focusin", focus); window.removeEventListener("focusout", focus); };
   }, []);
   return seen;
 }
