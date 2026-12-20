@@ -1,0 +1,637 @@
+// Part of the posting sheet (app/compose.tsx). Split out of one 1,500-line file on Dec 20.
+import { polished, pol, polishedInk, picked as pk } from "@/lib/frost";
+import { SuggestSheet } from "@/components/SuggestSheet";
+import { rulesOk } from "@/components/RulesCheck";
+import { showDone } from "@/components/DoneOverlay";
+import { found } from "@/lib/fold";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Image } from "expo-image";
+import * as ImagePicker from "expo-image-picker";
+import { router, useLocalSearchParams } from "expo-router";
+import { Suspense, useMemo, useEffect, useRef, useState } from "react";
+import { Platform, Pressable, TextInput, View } from "react-native";
+import { Clip } from "@/components/Clip";
+import { Chip, Choice, FormCard, Hair, SecLabel, IconInput, LineRow, Slide, Stepper, Toggle, Label } from "@/components/compose/kit";
+import { MoneySetup } from "@/components/compose/MoneySetup";
+import { WhenField, dayLabel, timeLabel, type When } from "@/components/compose/When";
+import { PlaceMap } from "@/components/compose/PlaceMap";
+import { WhereField, type WhereVal } from "@/components/compose/Where";
+import { DatePick } from "@/components/DatePick";
+import { Icon } from "@/components/Icon";
+import { Avatar, Row, Sheet, T, useToast } from "@/components/ui";
+import { useFriends, useMe, useMyOrgs, useOrgs, useSchool } from "@/hooks/data";
+import * as api from "@/lib/api";
+import { nudge } from "@/lib/nudge";
+import { spotFor } from "@/lib/places";
+import { friendlyError, publicUrl, supabase, uploadImage, uploadVideo } from "@/lib/supabase";
+import { fonts, useColors, rad, fx } from "@/lib/theme";
+import { FlyerMaker, HL_IDEAS, HostMenu, PERKS, Tick, TitleBox, VisLine, afterPost, useRallyAccount } from "./shared";
+import type { FormProps, SeriesDate } from "./shared";
+
+
+/** The dates of a series post, right under "when": the first date is the event itself (its time is set above), then
+ *  every other date with its own name. Each row opens for its options: a note, a seat limit, when sign-ups open and
+ *  when it gets announced. Ski club opens sign-ups before each trip and announces each one; this is where. (Dec 11) */
+function SeriesDates({ title, first, firstOpt, setFirstOpt, dates, setDates, onOff }: { title: string; first: Date | null; firstOpt: Omit<SeriesDate, "at" | "t">; setFirstOpt: (o: Omit<SeriesDate, "at" | "t">) => void; dates: SeriesDate[]; setDates: (d: SeriesDate[]) => void; onOff: () => void }) {
+  const c = useColors();
+  const toast = useToast();
+  const [open, setOpen] = useState<number | null>(null);   // which row's options are showing (-1 = the first date)
+  const [pick, setPick] = useState<string | null>(null);    // which date picker is open: "at:2", "open:-1", "ann:0"…
+  const upd = (i: number, x: Partial<SeriesDate>) => (i < 0 ? setFirstOpt({ ...firstOpt, ...x }) : setDates(dates.map((d, k) => (k === i ? { ...d, ...x } : d))));
+  const opts = (i: number) => (i < 0 ? firstOpt : dates[i]);
+  const when = (d: Date) => `${dayLabel(d).replace(",", "")} · ${timeLabel(d)}`;
+  // called as a function, not as <Options />, so the note box keeps focus while you type
+  const options = (i: number) => {
+    const o = opts(i);
+    return (
+      <View style={{ gap: 10, paddingLeft: 44, paddingRight: 4, paddingBottom: 12 }}>
+        <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Note" value={o.note ?? ""} onChangeText={(v) => upd(i, { note: v.slice(0, 60) })} placeholder="a short note · e.g. beginner night, ikon pass" placeholderTextColor={c.ph}
+          style={{ height: 40, borderRadius: rad.sm, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, paddingHorizontal: 12, fontSize: 15, fontFamily: fonts.body, color: c.ink }} />
+        <Row gap={8}>
+          <T size={13} weight="semi" style={{ flex: 1 }}>spots</T>
+          <Stepper label="spots" width={64} value={o.cap ? String(o.cap) : "no limit"} onMinus={() => upd(i, { cap: o.cap && o.cap > 5 ? o.cap - 5 : null })} onPlus={() => upd(i, { cap: (o.cap ?? 0) + 5 })} minusOff={!o.cap} />
+        </Row>
+        {(["open", "ann"] as const).map((k) => {
+          const v = k === "open" ? o.openAt : o.announceAt, key = `${k}:${i}`;
+          return (
+            <View key={k} style={{ gap: 6 }}>
+              <Row gap={6} style={{ flexWrap: "wrap" }}>
+                <T size={13} weight="semi" style={{ width: 118 }}>{k === "open" ? "sign-ups open" : "announce it"}</T>
+                <Choice label="now" on={!v} onPress={() => { upd(i, k === "open" ? { openAt: null } : { announceAt: null }); setPick(null); }} />
+                <Choice icon="clock" label={v ? when(v) : "pick a time"} on={!!v} onPress={() => { if (!v) upd(i, k === "open" ? { openAt: new Date(Math.max(Date.now() + 864e5, (i < 0 ? first : dates[i].at)?.getTime() ?? 0) - 7 * 864e5) } : { announceAt: new Date(Math.max(Date.now() + 864e5, ((i < 0 ? first : dates[i].at)?.getTime() ?? 0) - 14 * 864e5)) }); setPick(pick === key ? null : key); }} />
+              </Row>
+              {pick === key && v ? <DatePick value={v} onChange={(d) => upd(i, k === "open" ? { openAt: d } : { announceAt: d })} onClose={() => setPick(null)} /> : null}
+            </View>
+          );
+        })}
+        <T size={11.5} color={c.muted}>{"until it's announced, people see the day and \"details soon\". you can switch any of this later from the event page"}</T>
+      </View>
+    );
+  };
+  const Num = ({ n }: { n: number }) => <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: c.tanTint }}><T size={12} weight="black">{n}</T></View>;
+  const Gear = ({ i }: { i: number }) => {
+    const o = opts(i), set = !!(o.note || o.cap || o.openAt || o.announceAt);
+    return (
+      <Pressable accessibilityLabel="Options for this date" hitSlop={6} onPress={() => setOpen(open === i ? null : i)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 9, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 4, ...(open === i ? polishedInk(c) : polished(c)), ...(pressed ? { opacity: 0.8 } : null) })}>
+        <Icon name="tune" size={12} color={open === i ? c.bg : c.ink} /><T size={12} weight="bold" color={open === i ? c.bg : c.ink}>{set ? "options ·" : "options"}{set ? " set" : ""}</T>
+      </Pressable>
+    );
+  };
+  return (
+    <View style={{ paddingHorizontal: 16, paddingBottom: 12, gap: 4 }}>
+      <Row gap={8} style={{ paddingTop: 2, paddingBottom: 4 }}>
+        <T size={13} weight="black" style={{ flex: 1 }}>{dates.length + 1} dates in this post</T>
+        <Pressable hitSlop={8} onPress={onOff}><T size={12.5} weight="bold" color={c.muted2}>just one date</T></Pressable>
+      </Row>
+      {/* the first date is the event itself */}
+      <View style={{ borderTopWidth: 1, borderTopColor: c.div }}>
+        <Row gap={10} style={{ minHeight: 50 }}>
+          <Num n={1} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <T size={15} weight="semi" asis lines={1}>{title.trim() || "the first date"}</T>
+            <T size={12} color={c.muted2}>{first ? when(first) : "pick a time above"}</T>
+          </View>
+          <Gear i={-1} />
+        </Row>
+        {open === -1 ? options(-1) : null}
+      </View>
+      {dates.map((d, i) => (
+        <View key={i} style={{ borderTopWidth: 1, borderTopColor: c.div }}>
+          <Row gap={10} style={{ minHeight: 54 }}>
+            <Num n={i + 2} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel={`Name of date ${i + 2}`} value={d.t} onChangeText={(v) => upd(i, { t: v.slice(0, 60) })} placeholder={`name it · e.g. ${["Killington", "week 2", "rehearsal"][i % 3]}`} placeholderTextColor={c.ph}
+                style={{ height: 30, padding: 0, fontSize: 15, fontFamily: fonts.bodySemi, color: c.ink }} />
+              <Pressable hitSlop={4} onPress={() => setPick(pick === `at:${i}` ? null : `at:${i}`)}><T size={12} weight="semi" color={c.roseInk}>{when(d.at)} · change</T></Pressable>
+            </View>
+            <Gear i={i} />
+            <Pressable accessibilityLabel="Remove this date" hitSlop={6} onPress={() => { setDates(dates.filter((_, k) => k !== i)); setOpen(null); if (dates.length === 1) onOff(); }} style={{ width: 28, height: 28, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={14} color={c.muted2} /></Pressable>
+          </Row>
+          {pick === `at:${i}` ? <DatePick value={d.at} onChange={(v) => upd(i, { at: v })} onClose={() => setPick(null)} /> : null}
+          {open === i ? options(i) : null}
+        </View>
+      ))}
+      <Row gap={6} style={{ flexWrap: "wrap", paddingTop: 8, borderTopWidth: 1, borderTopColor: c.div }}>
+        <Choice icon="plus" label="add a date" dashed onPress={() => { const last = dates.length ? dates[dates.length - 1].at : first ?? new Date(); setDates([...dates, { at: new Date(last.getTime() + 7 * 864e5), t: "" }]); }} />
+        {/* the weekly meeting in one tap: the same day and time, every week */}
+        {([[4, "weekly × 4"], [8, "weekly × 8"], [0, "weekly all semester"]] as const).map(([n, label]) => (
+          <Choice key={label} label={label} onPress={() => {
+            const f = first ?? new Date();
+            const y = f.getFullYear(), ends = [new Date(y, 4, 8), new Date(y, 11, 14), new Date(y + 1, 4, 8)].find((d) => d.getTime() > f.getTime() + 7 * 864e5)!;
+            const count = n || Math.min(16, Math.floor((ends.getTime() - f.getTime()) / (7 * 864e5)));
+            setDates(Array.from({ length: count }, (_, k) => ({ at: new Date(f.getTime() + (k + 1) * 7 * 864e5), t: title.trim() || "weekly meeting" })));
+            toast(`added ${count} weekly dates · rename or remove any`);
+          }} />
+        ))}
+      </Row>
+    </View>
+  );
+}
+
+export function EventForm({ frame, report, restore }: FormProps) {
+  const c = useColors();
+  const toast = useToast();
+  const qc = useQueryClient();
+  const myOrgs = useMyOrgs();
+  const allOrgs = useOrgs();
+  const friends = useFriends();
+  const me = useMe();
+  useRallyAccount(myOrgs.data as any[] | undefined);
+  const officerOrgs = ((myOrgs.data ?? []) as any[]).filter((m) => m.role !== "member").map((m) => m.org as api.Org);
+  // from your club by default when you run one (you can still switch to yourself)
+  const picked = useRef(false);
+  const firstOrg = officerOrgs[0]?.id as string | undefined;
+  useEffect(() => { if (firstOrg && !picked.current) { picked.current = true; setHost(firstOrg); } }, [firstOrg]);
+  const left = useQuery({ queryKey: ["personalEventsLeft"], queryFn: async () => ((await supabase.rpc("personal_events_left")).data ?? 2) as number });
+  const ep = useLocalSearchParams<{ org?: string; rush?: string; tip?: string }>();   // "+ add a rush event" from the rush dashboard
+  const [host, setHost] = useState<string | null>(ep.org ?? null);
+  // opened from an org's board: that org hosts
+  const orgParam = useLocalSearchParams<{ org?: string }>().org;
+  useEffect(() => { if (officerOrgs[0] && host === null && !restore) setHost(officerOrgs.find((o) => o.id === orgParam)?.id ?? officerOrgs[0].id); }, [officerOrgs.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  const hostOrg = officerOrgs.find((o) => o.id === host) ?? null;
+  const [title, setTitle] = useState(restore?.kind === "event" ? restore.title : "");
+  const [body, setBody] = useState(restore?.kind === "event" ? restore.body : "");
+  const [hl, setHl] = useState<string[]>([]);
+  const [hlDraft, setHlDraft] = useState("");
+  const [hlMore, setHlMore] = useState(false);
+  const school = useSchool();
+  const [pinOpen, setPinOpen] = useState(false);
+  const [pinSpot, setPinSpot] = useState<{ lat: number; lng: number } | null>(null);   // an exact spot picked on the map
+  const [meet, setMeet] = useState<string | null>(null);   // where people gather first, when that isn't where it happens
+  const [when, setWhen] = useState<When>({ at: null, end: null });
+  // "same time as last time": the org's last event's weekday and time, on its next one
+  const lastEv = useQuery({ queryKey: ["orgLastEvent", host], queryFn: () => api.orgLastEvent(host!), enabled: !!host });
+  const sameAsLast = useMemo(() => {
+    const l = lastEv.data; if (!l) return undefined;
+    const st = new Date(l.starts_at), now = new Date();
+    const next = new Date(now); next.setHours(st.getHours(), st.getMinutes(), 0, 0);
+    let add = (st.getDay() - now.getDay() + 7) % 7; if (add === 0 && next <= now) add = 7;
+    next.setDate(next.getDate() + add);
+    const end = l.ends_at ? new Date(next.getTime() + (new Date(l.ends_at).getTime() - st.getTime())) : null;
+    return [{ label: `same as last time · ${dayLabel(next).split(",")[0]} ${timeLabel(next)}`, at: next, end }];
+  }, [lastEv.data]);
+  // who has a class then (numbers only)
+  const clash = useQuery({ queryKey: ["orgBusy", host, when.at?.getTime(), when.end?.getTime()], queryFn: () => api.orgBusyAt(host!, when.at!, when.end), enabled: !!host && !!when.at, staleTime: 60_000 });
+  const busyNote = (() => {
+    const b = clash.data; if (!b) return null;
+    if (b.officers_busy) return `${b.officers_busy} of ${b.officers} officers ${b.officers_busy === 1 ? "has" : "have"} class then`;
+    if (b.members >= 5 && b.members_busy / b.members >= 0.25) return `${b.members_busy} of ${b.members} members have class then`;
+    return null;
+  })();
+  const [where, setWhere] = useState<WhereVal>({ place: "", dir: "" });
+  const online = /^(online|zoom|virtual|remote)\b/i.test(where.place.trim());
+  const [link, setLink] = useState("");
+  const [virt, setVirt] = useState<string | null>(null);
+  const [rain, setRain] = useState<string | null>(null);
+  const [tix, setTix] = useState(false);
+  const [tixPrice, setTixPrice] = useState(5);
+  const [tixLink, setTixLink] = useState("");
+  const [tixWays, setTixWays] = useState<string[] | null>(null);   // which of the club's ways this event takes (null: all of them)
+  const [money, setMoney] = useState(false);
+  const [moneyOpen, setMoneyOpen] = useState(false);
+  const [su, setSu] = useState(false);
+  const [suCap, setSuCap] = useState(50);
+  const [suMode, setSuMode] = useState<"first" | "pick">("first");
+  const [sees, setSees] = useState<"invite" | "org" | "campus">("campus");
+  const [rush, setRush] = useState(ep.rush === "1");   // a chapter's rush event: on the rush calendar, and check-ins land on the rush list
+  const [invQ, setInvQ] = useState("");
+  const [inv, setInv] = useState<string[]>([]);
+  const [invMembers, setInvMembers] = useState(false);
+  const [spots, setSpots] = useState<number | null>(null);
+  // "add if you need it": extras stay hidden until you add them (Dec 10)
+  const [adds, setAdds] = useState<{ hl?: boolean; tix?: boolean; spots?: boolean }>({});
+  const [cover, setCover] = useState<string | null>(null);
+  const [coverIsFlyer, setCoverIsFlyer] = useState(false);
+  const [clip, setClip] = useState<{ uri: string; mime?: string | null } | null>(null);
+  const [flyOpen, setFlyOpen] = useState(false);
+  // the flyer's QR code opens this event: the code is picked now, before the event exists, and saved with it
+  const [flyCode] = useState(() => Array.from({ length: 8 }, () => "abcdefghjkmnpqrstuvwxyz23456789"[Math.floor(Math.random() * 31)]).join(""));
+  const [more, setMore] = useState(false);
+  const [closeOn, setCloseOn] = useState(false);
+  const [closeAt, setCloseAt] = useState(() => new Date(Date.now() + 2 * 86400e3));
+  const [series, setSeries] = useState(false);
+  const [dates, setDates] = useState<SeriesDate[]>([]);
+  const [firstOpt, setFirstOpt] = useState<Omit<SeriesDate, "at" | "t">>({});
+  const [guests, setGuests] = useState(0);
+  const [form, setForm] = useState("");
+  const [perks, setPerks] = useState<Record<string, boolean>>({});
+  const [food, setFood] = useState("");
+  const [swagN, setSwagN] = useState(50);
+  const [prizes, setPrizes] = useState<{ n: string; c: number }[]>([{ n: "", c: 1 }]);
+  const [coQ, setCoQ] = useState("");
+  const [co, setCo] = useState<string[]>([]);
+  const [comments, setComments] = useState<"on" | "off">("on");
+  const [later, setLater] = useState<Date | null>(null);
+  const [laterOpen, setLaterOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { report({ title, body }); }, [title, body, report]);
+  const moneyReady = !!hostOrg && (hostOrg.money_on || money);
+  // an event needs a when: without one it would show as starting the moment it was posted
+  const ready = title.trim().length >= 2 && !!when.at;
+  const addHl = () => { const v = hlDraft.trim().toLowerCase(); if (v && !hl.includes(v) && hl.length < 3) setHl([...hl, v]); setHlDraft(""); };
+
+  // one post per tap: the checks before posting take a moment, and a second tap in that moment would post twice
+  const going = useRef(false);
+  const post = async () => { if (going.current) return; going.current = true; try { await postNow(); } finally { going.current = false; } };
+  const postNow = async () => {
+    if (!(await rulesOk())) return;   // the first time only: what a mod checks for, and go back or post
+    { const bad = await api.textProblem(title, body).catch(() => null); if (bad) { toast(bad); return; } }
+    setBusy(true);
+    try {
+      if (!when.at) { toast("pick when it is"); setBusy(false); return; }
+      const start = when.at;
+      const cover_path = cover ? await uploadImage("media", cover, "events") : null;
+      const video_path = clip ? await uploadVideo(clip.uri, "events", clip.mime) : null;
+      const e = await api.createEvent({
+        title: title.trim(), description: body.trim() || null, starts_at: start.toISOString(), ends_at: when.end ? when.end.toISOString() : null,
+        location_name: online ? "online" : where.place.trim() || null, meet_at: !online && meet?.trim() ? meet.trim() : null, is_online: online, link: online ? link.trim() || null : null, directions: where.dir.trim() || null,
+        virtual_link: virt?.trim() || null, rain_location: rain?.trim() || null, ...((online ? null : pinSpot) ?? spotFor(where.place) ?? {}),
+        cover_path, ...(video_path ? { video_path } : {}), org_id: host, highlights: hl,
+        signup_required: su, signup_mode: suMode, capacity: su ? suCap : spots, signups_close_at: su && closeOn ? closeAt.toISOString() : null,
+        ticket_cents: tix && moneyReady ? tixPrice * 100 : 0, pay_methods: tix && moneyReady && tixWays ? tixWays : null, ticket_link: tixLink.trim() || null, guests_max: guests, signup_form: form.trim() || null,
+        free_note: [perks.food || perks.drinks ? food.trim() || [perks.food ? "free food" : "", perks.drinks ? "free drinks" : ""].filter(Boolean).join(" & ") : "", perks.swag ? `free swag for the first ${swagN}` : ""].filter(Boolean).join(" · ") || null,
+        perks: { ...perks, food_note: food.trim() || undefined, swag_first: perks.swag ? swagN : undefined, prizes: perks.raffle ? prizes.filter((p) => p.n.trim()) : undefined },
+        ...(coverIsFlyer ? { flyer_code: flyCode } : {}), cohost_org_ids: co, comments_on: comments === "on", ...(rush && (hostOrg as any)?.kind === "greek" ? { rush: true } : {}), visibility: sees === "org" && !host ? "campus" : sees, publish_at: later ? later.toISOString() : null,
+      } as any);
+      const id = (e as any).id as string;
+      const more_ = series ? dates.filter((d) => d.t.trim()) : [];
+      const extra = (o: Omit<SeriesDate, "at" | "t">) => ({ note: o.note?.trim() || null, capacity: o.cap ?? null, signups_open_at: o.openAt?.toISOString() ?? null, announce_at: o.announceAt?.toISOString() ?? null });
+      if (more_.length) await api.setEventDates(id, [{ starts_at: start.toISOString(), title: title.trim(), cover_path, ...extra(firstOpt) }, ...more_.map((d) => ({ starts_at: d.at.toISOString(), title: d.t.trim(), ...extra(d) }))]);
+      if (sees === "invite") {
+        let ids = [...inv];
+        if (invMembers && host) { const o = await api.org(host); ids = [...ids, ...((o as any).members ?? []).map((m: any) => m.user.id)]; }
+        if (ids.length) await api.inviteToEvent(id, [...new Set(ids)]);
+      }
+      qc.invalidateQueries({ queryKey: ["feed"] });
+      report({ title: "", body: "" });
+      showDone(later ? { title: "scheduled", sub: `it goes up ${dayLabel(later)} at ${timeLabel(later)} · it's in your calendar`, action: { label: "see it", onPress: () => router.push(`/event/${id}`) } } : { title: "your event is up", sub: "it's on home and in your calendar", action: { label: "see it", onPress: () => router.push(`/event/${id}`) } });
+      // written up from a tip: say who spotted it
+      if (ep.tip) api.tipClose(String(ep.tip), id).catch(() => {});
+      afterPost();
+    } catch (er) { toast(friendlyError(er)); } finally { setBusy(false); }
+  };
+
+  const pickMedia = async () => {
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images", "videos"], quality: 0.85 });
+    if (r.canceled) return;
+    const a = r.assets[0];
+    if (a.type === "video") { if ((a.duration ?? 0) > 61_000) { toast("keep the video under a minute"); return; } setClip({ uri: a.uri, mime: a.mimeType }); }
+    else { setCover(a.uri); setCoverIsFlyer(false); }
+  };
+  const fq = invQ.trim().toLowerCase();
+  const people = ((friends.data ?? []) as any[]).map((f: any) => f.friend ?? f).filter((p: any) => p?.id && (!fq || String(p.full_name).toLowerCase().includes(fq))).slice(0, fq ? 8 : 5);
+  const coRes = coQ.trim().length > 1 ? (allOrgs.data ?? []).filter((o) => o.id !== host && !co.includes(o.id) && found(o.name, coQ)).slice(0, 5) : [];
+  const visIdx = ["invite", "org", "campus"].indexOf(sees);
+
+  // someone else's event? you don't have to post it: tell us (the same "tell us" box as on campus, for events, deals,
+  // places) and rally's team puts it up, saying you spotted it
+  const [tipOpen, setTipOpen] = useState(false);
+  const body_ = (
+    <>
+      <SuggestSheet open={tipOpen} onClose={() => setTipOpen(false)} start="event" only={["event"]} />
+      {/* an event is from a club by default when you run one; as yourself it's for small things, with a weekly limit on campus-wide ones */}
+      <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-start" }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <HostMenu host={host} setHost={(id) => { picked.current = true; setHost(id); setTix(false); }} orgs={officerOrgs}
+            note={host ? undefined : sees === "campus" ? (left.data === 0 ? "you've used your 2 campus-wide posts this week · make it invite only" : `as yourself · ${left.data ?? 2} of 2 campus-wide posts left this week`) : "as yourself · only the people you invite see it"} />
+        </View>
+        {/* got a flyer? add a photo of it: we find the event, or post it for you */}
+        <Pressable accessibilityRole="button" accessibilityLabel="Got a flyer? Add a photo of it" onPress={() => setTipOpen(true)}
+          style={({ pressed }) => ({ height: 52, paddingHorizontal: 14, borderRadius: rad.lg, flexDirection: "row", alignItems: "center", gap: 7, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
+          <Icon name="camera" size={16} color={c.roseInk} /><T size={14} weight="bold" color={c.roseInk}>flyer</T>
+        </Pressable>
+      </View>
+      <FormCard>
+        <TitleBox id="rl-event-details" title={title} setTitle={setTitle} body={body} setBody={setBody} ask="what's happening?" detailsPh="add details · what to expect, who it's for"
+          lead={
+            // the photo comes first on an event: it's what people see in the feed and on the map
+            <Pressable accessibilityRole="button" accessibilityLabel={cover ? "Change the cover photo" : "Add a cover photo"} onPress={pickMedia}
+              style={({ pressed }) => ({ width: 64, height: 64, borderRadius: rad.md, overflow: "hidden", alignItems: "center", justifyContent: "center", gap: 2, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
+              {cover ? <Image source={{ uri: cover }} style={{ width: 64, height: 64 }} contentFit="cover" /> : <><Icon name="camera" size={18} color={c.muted} /><T size={11} weight="bold" color={c.muted}>cover</T></>}
+            </Pressable>
+          } />
+        {adds.hl || hl.length ? (<>
+        {/* highlights: the little coloured tags on the poster. tap the usual ones, or write your own */}
+        <View style={{ paddingLeft: 16, paddingRight: 12, paddingBottom: 12, gap: 8, marginTop: -4 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><Label icon="star">highlights</Label><T size={12} color={c.muted2}>tags on the post · up to 3</T></View>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+            {/* the list keeps its order when you tap one (nothing jumps to the front); ones you wrote yourself go on the end */}
+            {[...HL_IDEAS.slice(0, hlMore ? 20 : 6), ...hl.filter((h) => !HL_IDEAS.slice(0, hlMore ? 20 : 6).includes(h))].map((h) => {
+              const on = hl.includes(h);
+              return (
+                <Pressable key={h} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => (on ? setHl(hl.filter((x) => x !== h)) : hl.length < 3 ? setHl([...hl, h]) : toast("three is plenty · take one off first"))}
+                  style={{ height: 30, paddingLeft: 7, paddingRight: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, ...pk(c, on)}}>
+                  <Tick on={on} />
+                  <T size={13} weight="semi" color={on ? c.bg : c.ink}>{h}</T>
+                </Pressable>
+              );
+            })}
+            {/* your own: the same chip, you just type in it */}
+            {(
+              <View style={{ opacity: hl.length < 3 ? 1 : 0.45, height: 30, paddingLeft: 7, paddingRight: 6, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, ...polished(c) }}>
+                <Tick on={false} plus />
+                <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Your own highlight" value={hlDraft} onChangeText={(v) => setHlDraft(v.slice(0, 16).toLowerCase())} onSubmitEditing={addHl} onBlur={addHl} returnKeyType="done" editable={hl.length < 3} placeholder="your own" placeholderTextColor={c.muted2}
+                  style={[{ height: 28, width: Math.max(64, hlDraft.length * 8 + 14), padding: 0, fontSize: 12.5, fontFamily: fonts.bodySemi, color: c.ink }, Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : null]} />
+              </View>
+            )}
+            <Pressable accessibilityRole="button" onPress={() => setHlMore(!hlMore)} style={{ height: 30, paddingHorizontal: 8, justifyContent: "center" }}><T size={13} weight="semi" color={c.muted2}>{hlMore ? "fewer" : "more"}</T></Pressable>
+          </View>
+        </View>
+        </>) : null}
+      </FormCard>
+      <SecLabel>when and where</SecLabel>
+      <FormCard>
+        <WhenField value={when} onChange={setWhen} event suggest={sameAsLast} note={busyNote} />
+        {/* more than one date in one post (a ski season, weekly meetings): the dates are right here, under "when" */}
+        {series ? <SeriesDates title={title} first={when.at ?? null} firstOpt={firstOpt} setFirstOpt={setFirstOpt} dates={dates} setDates={setDates} onOff={() => { setSeries(false); setDates([]); }} /> : (
+          <Pressable accessibilityRole="button" onPress={() => { setSeries(true); if (!dates.length) setDates([{ at: new Date((when.at ?? new Date()).getTime() + 7 * 86400e3), t: "" }]); }}
+            style={({ pressed }) => ({ marginHorizontal: 16, marginBottom: 12, paddingVertical: 10, paddingHorizontal: 12, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 10, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
+            <Icon name="plus" size={15} color={c.roseInk} />
+            <View style={{ flex: 1 }}>
+              <T size={13.5} weight="bold" color={c.roseInk}>add more dates</T>
+              <T size={11.5} color={c.muted2}>one post for a trip series or weekly meetings · each date gets its own sign-ups</T>
+            </View>
+          </Pressable>
+        )}
+        <Hair />
+        <WhereField value={where} onChange={setWhere} online={online} onOnlineX={() => { setWhere({ place: "", dir: "" }); setLink(""); }} link={link} onLink={setLink}
+          note={online ? "the link only goes to people who rsvp" : null} />
+        {/* somewhere without a room number (a field, a trailhead, a spot on the quad): put a pin on the map so
+            people can find it. it's what the event's pin on the map uses, and "directions" opens to it */}
+        {!online ? (
+          <View style={{ paddingHorizontal: 16, paddingBottom: 10, gap: 8, marginTop: -4 }}>
+            {pinOpen ? (
+              <>
+                <PlaceMap start={pinSpot ?? spotFor(where.place) ?? { lat: (school.data as any)?.lat ?? 42.7302, lng: (school.data as any)?.lng ?? -73.6788 }} onMove={setPinSpot} color={c.pink} label={where.place.trim() || "the exact spot"} height={170} />
+                <View style={{ flexDirection: "row", alignItems: "center" }}>
+                  <T size={12.5} color={c.muted2} style={{ flex: 1 }}>{pinSpot ? "pin set · this is where it shows on the map" : "tap \"move the pin\", then drag the map to the spot"}</T>
+                  <Pressable hitSlop={8} onPress={() => { setPinSpot(null); setPinOpen(false); }}><T size={12.5} weight="semi" color={c.muted2}>remove</T></Pressable>
+                </View>
+              </>
+            ) : (
+              <Pressable accessibilityRole="button" onPress={() => setPinOpen(true)} style={{ flexDirection: "row", alignItems: "center", gap: 7, alignSelf: "flex-start", height: 30 }}>
+                <Icon name="pin" size={14} color={c.muted2} /><T size={13} weight="semi" color={c.muted2}>drop a pin on the map (optional)</T>
+              </Pressable>
+            )}
+          </View>
+        ) : null}
+        {/* gathering somewhere first (a trip, a hike)? that's a different place from where it happens */}
+        {!online && where.place.trim() ? (
+          meet === null ? (
+            <View style={{ flexDirection: "row", paddingLeft: 16, paddingRight: 12, paddingBottom: 10 }}>
+              <Pressable accessibilityRole="button" onPress={() => setMeet("")} style={({ pressed }) => ({ height: 32, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) })}>
+                <Icon name="plus" size={12} color={c.ink} stroke={2.8} /><T size={13} weight="semi">add a meet-up spot</T>
+              </Pressable>
+            </View>
+          ) : (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 50, paddingLeft: 16, paddingRight: 12 }}>
+              <Icon name="walk" size={16} color={c.muted2} />
+              <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Meet at" value={meet} onChangeText={(t) => setMeet(t.slice(0, 60))} placeholder="meet at · e.g. Union front steps, 8 am" placeholderTextColor={c.ph} autoFocus
+                style={{ flex: 1, minWidth: 0, minHeight: 44, fontSize: 16, fontFamily: fonts.body, color: c.ink }} />
+              <Pressable accessibilityLabel="Remove the meet-up spot" hitSlop={10} onPress={() => setMeet(null)}><Icon name="close" size={13} color={c.muted} /></Pressable>
+            </View>
+          )
+        ) : null}
+        {!online && where.place.trim() ? (
+          <View style={{ paddingLeft: 16, paddingRight: 12, gap: 8, marginTop: -2, marginBottom: 12 }}>
+            {virt !== null ? <IconInput soft icon="eye" label="virtual option" value={virt} onChangeText={setVirt} placeholder="zoom link for people at home" onX={() => setVirt(null)} maxLength={200} /> : null}
+            {rain !== null ? <IconInput soft icon="home" label="rain location" value={rain} onChangeText={setRain} placeholder="if it rains, where?" onX={() => setRain(null)} maxLength={40} /> : null}
+            {virt !== null ? <T size={11} weight="body" color={c.muted} style={{ marginLeft: 27 }}>the link only goes to people who rsvp</T> : null}
+            {virt === null || rain === null ? (
+              <View style={{ flexDirection: "row", gap: 8 }}>
+                {virt === null ? <Pressable onPress={() => setVirt("")} style={{ flex: 1, height: 40, borderRadius: rad.md, ...polished(c), flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 }}><Icon name="plus" size={13} color={c.ink} stroke={2.4} /><T size={13} weight="semi">virtual option</T></Pressable> : null}
+                {rain === null ? <Pressable onPress={() => setRain("")} style={{ flex: 1, height: 40, borderRadius: rad.md, ...polished(c), flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 }}><Icon name="plus" size={13} color={c.ink} stroke={2.4} /><T size={13} weight="semi">rain location</T></Pressable> : null}
+              </View>
+            ) : null}
+          </View>
+        ) : null}
+      </FormCard>
+      {/* add if you need it: everything optional is one tap away, and stays out of the way until then */}
+      <SecLabel>add if you need it</SecLabel>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+        {hostOrg && !(adds.tix || tix) ? <Choice icon="dollar" label="tickets" onPress={() => setAdds({ ...adds, tix: true })} /> : null}
+        {!su ? <Choice icon="list" label="sign-ups" onPress={() => setSu(true)} /> : null}
+        {!su && !(adds.spots || spots) ? <Choice icon="people" label="spot limit" onPress={() => { setAdds({ ...adds, spots: true }); setSpots(spots ?? 25); }} /> : null}
+        {!(adds.hl || hl.length) ? <Choice icon="star" label="highlights" onPress={() => setAdds({ ...adds, hl: true })} /> : null}
+        {!clip ? <Choice icon="camera" label="a video" onPress={pickMedia} /> : null}
+        <Choice icon="megaphone" label="make a flyer" onPress={() => setFlyOpen(true)} />
+        <Choice icon="heart" label="free food & perks" on={!!(perks.food || perks.drinks || perks.swag || perks.raffle)} onPress={() => setMore(true)} />
+        <Choice icon="people" label="co-hosts" on={co.length > 0} onPress={() => setMore(true)} />
+      </View>
+      <FormCard>
+        {hostOrg && (adds.tix || tix) ? (
+          <>
+            <Hair />
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, paddingLeft: 16, paddingRight: 12 }}>
+              <Icon name="dollar" size={15} color={c.muted2} />
+              <T size={14} weight="body" color={moneyReady ? c.ink : c.muted} style={{ flex: 1 }}>{moneyReady ? (tix ? "sell tickets" : "free · tap to sell tickets") : "sell tickets"}</T>
+              {moneyReady ? (
+                <>
+                  {tix ? (
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                      <Pressable hitSlop={8} accessibilityLabel="Less" onPress={() => setTixPrice(Math.max(1, tixPrice - 1))} style={{ width: 28, height: 28, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...polished(c) }}><T size={14} weight="semi">−</T></Pressable>
+                      <T size={16} weight="semi" color={c.money} center style={{ minWidth: 36 }}>${tixPrice}</T>
+                      <Pressable hitSlop={8} accessibilityLabel="More" onPress={() => setTixPrice(Math.min(200, tixPrice + 1))} style={{ width: 28, height: 28, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...polished(c) }}><T size={14} weight="semi">+</T></Pressable>
+                    </View>
+                  ) : null}
+                  <Toggle on={tix} onPress={() => setTix(!tix)} label="Sell tickets" />
+                </>
+              ) : <Pressable accessibilityRole="button" onPress={() => setMoneyOpen(true)} style={({ pressed }) => ({ height: 32, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) })}><Icon name="dollar" size={13} color={c.ink} /><T size={13} weight="semi">set up money</T></Pressable>}
+            </View>
+            {/* this event can take fewer ways than the club usually does: cash at the door only, say */}
+            {tix && moneyReady && ((hostOrg as any).pay_methods ?? []).length > 1 ? (
+              <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6, paddingLeft: 43, paddingRight: 12, paddingBottom: 8, marginTop: -4 }}>
+                <T size={12.5} weight="semi" color={c.muted2}>people pay by</T>
+                {(((hostOrg as any).pay_methods ?? []) as string[]).map((m) => {
+                  const cur = tixWays ?? ((hostOrg as any).pay_methods as string[]);
+                  const on = cur.includes(m);
+                  return (
+                    <Pressable key={m} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => { const next = on ? cur.filter((x) => x !== m) : [...cur, m]; if (next.length) setTixWays(next); }}
+                      style={{ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, ...(on ? polishedInk(c) : polished(c)), justifyContent: "center" }}>
+                      <T size={12.5} weight="semi" color={on ? c.bg : c.muted2}>{m === "account" ? "student account" : m === "link" ? "school site" : m === "cash" ? "cash at the door" : "venmo"}</T>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ) : null}
+            {tix && moneyReady ? <View style={{ paddingLeft: 16, paddingRight: 12, marginTop: -6 }}><IconInput icon="send" label="Ticket link" value={tixLink} onChangeText={setTixLink} placeholder="selling somewhere else? paste the link" maxLength={200} /></View> : null}
+          </>
+        ) : null}
+        {su ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, paddingLeft: 16, paddingRight: 12, borderTopWidth: 1, borderTopColor: c.div }}>
+          <Label icon="list" style={{ flex: 1 }}>sign-ups</Label>
+          <Toggle on={su} onPress={() => setSu(!su)} label="Take sign-ups" />
+        </View>
+        ) : null}
+        {su ? (
+          <View style={{ gap: 8, paddingLeft: 43, paddingRight: 16, paddingBottom: 12 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+              <T size={13} weight="semi">{suCap} spots</T>
+              <Stepper label="spots" value="" width={0} onMinus={() => setSuCap(Math.max(5, suCap - 5))} onPlus={() => setSuCap(Math.min(200, suCap + 5))} minusOff={suCap <= 5} plusOff={suCap >= 200} />
+            </View>
+            <View style={{ flexDirection: "row", gap: 6 }}>
+              {([["first", "first come"], ["pick", "you pick"]] as const).map(([k, l]) => (
+                <Pressable key={k} onPress={() => setSuMode(k)} style={{ flex: 1, height: 34, borderRadius: rad.sm, ...pk(c, suMode === k), alignItems: "center", justifyContent: "center" }}>
+                  <T size={12} weight="semi" color={suMode === k ? c.bg : c.ink}>{l}</T>
+                </Pressable>
+              ))}
+            </View>
+            <T size={12} color={c.muted}>{suMode === "first" ? `the first ${suCap} get in, the rest go on a waitlist · you can still swap people before you publish` : "everyone signs up, you choose who gets in from the sheet, then publish"}</T>
+          </View>
+        ) : null}
+        {(hostOrg as any)?.kind === "greek" ? (
+          <View style={{ marginHorizontal: 16, paddingVertical: 6, borderTopWidth: 1, borderTopColor: c.div }}>
+            <LineRow label="rush event" sub={rush ? "on the rush calendar for everyone rushing · whoever checks in lands on your rush list" : "put it on the rush calendar, and add whoever checks in to your rush list"}
+              right={<Toggle on={rush} onPress={() => { const n = !rush; setRush(n); if (n) setSees("campus"); }} label="Rush event" />} />
+          </View>
+        ) : null}
+        <View style={{ gap: 10, marginHorizontal: 16, paddingVertical: 14, borderTopWidth: 1, borderTopColor: c.div }}>
+          <Label icon="eye">who sees it</Label>
+          <VisLine idx={visIdx} labels={["invite only", "members", "campus"]} onPick={(i) => { const k = (["invite", "org", "campus"] as const)[i]; if (k === "org" && !host) { toast("post as an org to limit it to members"); return; } setSees(k); }} />
+          {sees === "campus" ? <T size={12} weight="body" color={c.muted} center>{rush ? "on the campus feed and the rush calendar, so people who aren't members can find it and rsvp" : "reaches followers first, then everyone as it picks up"}</T> : null}
+          {rush && sees !== "campus" ? <T size={12} weight="semi" color={c.roseInk} center>people rushing won't see it unless it's campus</T> : null}
+          {sees === "org" ? <T size={12} weight="body" color={c.muted} center>only {hostOrg?.name ?? "your org"}'s members see it</T> : null}
+          {sees === "invite" ? (
+            <View style={{ gap: 8 }}>
+              <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 2 }}><T size={14} weight="body">who's invited</T><T size={12} weight="semi" color={c.roseInk}>{inv.length || invMembers ? `${inv.length + (invMembers ? 1 : 0)} picked` : "nobody yet"}</T></View>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, borderBottomWidth: 1, borderBottomColor: c.div }}>
+                <Icon name="search" size={15} color={c.muted} />
+                <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Search friends" value={invQ} onChangeText={setInvQ} placeholder="search people and groups" placeholderTextColor={c.ph} style={{ flex: 1, minHeight: 38, fontSize: 16, fontFamily: fonts.body, color: c.ink }} />
+              </View>
+              {hostOrg ? (
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+                  <Pressable onPress={() => setInvMembers(!invMembers)} style={{ minHeight: 34, paddingLeft: 4, paddingRight: 12, borderRadius: rad.sm, ...pk(c, invMembers), flexDirection: "row", alignItems: "center", gap: 6 }}>
+                    <View style={{ width: 26, height: 26, borderRadius: rad.sm, ...polished(c), alignItems: "center", justifyContent: "center" }}><T size={9} weight="semi">ALL</T></View>
+                    <T size={12} weight="semi" color={invMembers ? c.bg : c.ink} asis>all members of {hostOrg.name}</T>
+                  </Pressable>
+                </View>
+              ) : null}
+              {people.map((p: any, i: number) => {
+                const on = inv.includes(p.id);
+                return (
+                  <Pressable key={p.id} onPress={() => setInv(on ? inv.filter((x) => x !== p.id) : [...inv, p.id])} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 46, borderTopWidth: i ? 1 : 0, borderTopColor: c.div }}>
+                    <Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={32} />
+                    <T size={14} weight="body" asis lines={1} style={{ flex: 1 }}>{p.full_name}</T>
+                    <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: on ? c.rose : c.line, backgroundColor: on ? c.rose : "transparent", alignItems: "center", justifyContent: "center" }}>{on ? <Icon name="check" size={11} color={fx.cream} stroke={3} /> : null}</View>
+                  </Pressable>
+                );
+              })}
+              {!people.length ? <T size={12.5} color={c.muted}>{fq ? "no friends called that" : "add friends to invite them here"}</T> : null}
+            </View>
+          ) : null}
+        </View>
+        {!more ? (
+          <View style={{ gap: 12, marginHorizontal: 16, paddingVertical: 14, borderTopWidth: 1, borderTopColor: c.div }}>
+            {!su && (adds.spots || spots) ? (
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginHorizontal: -4 }}>
+                <Label icon="people">spots</Label>
+                <Stepper label="spots" value={spots ? String(spots) : "any"} onMinus={() => setSpots(spots && spots > 5 ? spots - 5 : null)} onPlus={() => setSpots(Math.min(2000, (spots ?? 0) + 5))} minusOff={!spots} />
+              </View>
+            ) : null}
+            {cover || clip ? (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+              <View style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 10 }}>
+                {cover ? (
+                  <Pressable accessibilityLabel="Remove photo" onPress={() => { setCover(null); setCoverIsFlyer(false); }}>
+                    <Image source={{ uri: cover }} style={{ width: 40, height: 40, borderRadius: rad.sm }} contentFit="cover" />
+                    <View style={{ position: "absolute", right: -5, top: -5, width: 18, height: 18, borderRadius: 9, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={9} color={c.bg} stroke={3} /></View>
+                  </Pressable>
+                ) : null}
+                <View><Label icon="camera">{cover ? (coverIsFlyer ? "flyer" : "photo") : clip ? "video" : "add media"}</Label><T size={11} weight="body" color={c.muted} style={{ marginLeft: 26 }}>{cover || clip ? (coverIsFlyer ? "tap flyer to edit it" : clip ? "plays on the event, in the feed too" : "shows on the event") : "a short video gets the most looks · under a minute"}</T></View>
+              </View>
+              <Pressable onPress={() => setFlyOpen(true)} style={{ height: 44, paddingHorizontal: 12, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 7, ...polished(c) }}><Icon name="folder" size={14} color={c.ink} /><T size={13} weight="semi">flyer</T></Pressable>
+              <Pressable onPress={pickMedia} style={{ height: 44, paddingHorizontal: 12, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 7, ...polished(c) }}><Icon name="camera" size={14} color={c.ink} /><T size={13} weight="semi">photo/video</T></Pressable>
+            </View>
+            ) : null}
+            {clip ? <View style={{ gap: 6 }}><Clip uri={clip.uri} /><T size={13} weight="semi" color={c.muted2} onPress={() => setClip(null)}>remove video</T></View> : null}
+            <Pressable onPress={() => setMore(true)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, borderTopWidth: 1, borderTopColor: c.div, marginHorizontal: -2 }}>
+              <View style={{ flex: 1 }}><Label icon="more">more options</Label><T size={12} color={c.muted} lines={1} style={{ marginLeft: 26 }}>more dates, guests, perks, co-hosts</T></View>
+              <Icon name="chevron" size={13} color={c.muted} />
+            </Pressable>
+          </View>
+        ) : (
+          <View style={{ marginHorizontal: 16, paddingVertical: 14, borderTopWidth: 1, borderTopColor: c.div, gap: 4 }}>
+            <Pressable onPress={() => setMore(false)} style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 4, height: 34, marginLeft: -4, paddingRight: 10 }}><Icon name="back" size={12} color={c.muted2} /><T size={13} weight="semi" color={c.muted2}>fewer options</T></Pressable>
+            <View style={{ marginHorizontal: -16 }}>
+              {su ? (
+                <>
+                  <LineRow label="sign-ups close" sub="stop sign-ups at a set time" right={<Toggle on={closeOn} onPress={() => setCloseOn(!closeOn)} label="Sign-ups close" />} />
+                  {closeOn ? <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}><DatePick value={closeAt} onChange={setCloseAt} onClose={() => {}} /></View> : null}
+                </>
+              ) : null}
+              <Hair />
+              <LineRow label="guests" sub="people can bring a +1 · we check if they're on rally" right={<Stepper label="guests" width={58} value={guests ? `up to ${guests}` : "none"} onMinus={() => setGuests(Math.max(0, guests - 1))} onPlus={() => setGuests(Math.min(10, guests + 1))} minusOff={!guests} />} />
+              <View style={{ paddingHorizontal: 16, paddingTop: 6, gap: 6 }}>
+                <Label icon="list">sign-up form</Label>
+                <T size={11} weight="body" color={c.muted}>already using a google form or calendly? paste it and people can open it from the event</T>
+                <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Sign-up form link" value={form} onChangeText={setForm} placeholder="optional · forms.gle/…" placeholderTextColor={c.ph} autoCapitalize="none" autoCorrect={false} keyboardType="url"
+                  style={{ height: 40, borderRadius: rad.sm, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, paddingHorizontal: 12, fontSize: 16, fontFamily: fonts.body, color: c.ink }} />
+              </View>
+              <View style={{ gap: 8, paddingHorizontal: 16, paddingVertical: 12 }}>
+                <View><Label icon="heart">perks at the door</Label><T size={11} weight="body" color={c.muted}>optional · the #1 reason people actually show up</T></View>
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{PERKS.map(([k, l]) => <Chip key={k} label={l} on={!!perks[k]} onPress={() => setPerks({ ...perks, [k]: !perks[k] })} />)}</View>
+                {perks.food || perks.drinks ? <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="What food or drinks" value={food} onChangeText={(v) => setFood(v.slice(0, 50))} placeholder="what? · e.g. pizza, boba, dinosaur bbq" placeholderTextColor={c.ph} style={{ height: 44, borderRadius: rad.sm, borderWidth: 1, borderColor: c.edge, paddingHorizontal: 12, fontSize: 16, fontFamily: fonts.body, color: c.ink }} /> : null}
+                {perks.swag ? (
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, paddingLeft: 12, paddingRight: 6, borderRadius: rad.sm, borderWidth: 1, borderColor: c.edge }}>
+                    <T size={14} style={{ flex: 1 }}>first people through the door</T>
+                    <Stepper label="people" value={String(swagN)} onMinus={() => setSwagN(Math.max(5, swagN - 5))} onPlus={() => setSwagN(Math.min(500, swagN + 5))} />
+                  </View>
+                ) : null}
+                {perks.raffle ? (
+                  <View style={{ gap: 8 }}>
+                    {prizes.map((p, i) => (
+                      <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 48, paddingLeft: 12, paddingRight: 6, borderRadius: rad.sm, borderWidth: 1, borderColor: c.edge }}>
+                        <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Prize" value={p.n} onChangeText={(v) => setPrizes(prizes.map((x, k) => (k === i ? { ...x, n: v.slice(0, 40) } : x)))} placeholder="prize · e.g. airpods, a club hoodie" placeholderTextColor={c.ph} style={{ flex: 1, minWidth: 0, height: 40, fontSize: 16, fontFamily: fonts.body, color: c.ink }} />
+                        <Stepper label="winners" width={22} value={String(p.c)} onMinus={() => setPrizes(prizes.map((x, k) => (k === i ? { ...x, c: Math.max(1, x.c - 1) } : x)))} onPlus={() => setPrizes(prizes.map((x, k) => (k === i ? { ...x, c: Math.min(20, x.c + 1) } : x)))} />
+                      </View>
+                    ))}
+                    <Pressable onPress={() => setPrizes([...prizes, { n: "", c: 1 }])} style={{ alignSelf: "flex-start", height: 34, paddingHorizontal: 12, borderRadius: rad.sm, ...polished(c), flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="plus" size={13} color={c.ink} stroke={2.4} /><T size={13} weight="semi">add a prize</T></Pressable>
+                    <T size={12} color={c.muted2}>free to enter from your post. you draw winners at the event, from people who checked in. you bring the prizes.</T>
+                  </View>
+                ) : null}
+              </View>
+            </View>
+            <View style={{ gap: 8 }}>
+              <T size={14} weight="body" style={{ marginTop: 4 }}>co-host with <T size={14} color={c.muted}>· optional</T></T>
+              {co.map((id) => { const o = (allOrgs.data ?? []).find((x) => x.id === id); return o ? (
+                <View key={id} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}>
+                  <Avatar name={o.name} path={o.logo_path} id={o.id} size={32} square bg={o.color} />
+                  <T size={14} weight="body" asis lines={1} style={{ flex: 1 }}>{o.name}</T>
+                  <Pressable accessibilityLabel={`Remove ${o.name}`} onPress={() => setCo(co.filter((x) => x !== id))} style={{ width: 32, height: 32, borderRadius: rad.sm, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="close" size={11} color={c.muted2} stroke={2.6} /></Pressable>
+                </View>
+              ) : null; })}
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, borderBottomWidth: 1, borderBottomColor: c.div }}>
+                <Icon name="search" size={15} color={c.muted} />
+                <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Search for a co-host" value={coQ} onChangeText={setCoQ} placeholder="search orgs" placeholderTextColor={c.ph} style={{ flex: 1, height: 40, fontSize: 16, fontFamily: fonts.body, color: c.ink }} />
+              </View>
+              {coRes.map((o) => (
+                <Pressable key={o.id} onPress={() => { if (co.length >= 4) { toast("up to 4 co-hosts per event"); return; } setCo([...co, o.id]); setCoQ(""); }} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, borderBottomWidth: 1, borderBottomColor: c.div }}>
+                  <Avatar name={o.name} path={o.logo_path} id={o.id} size={32} square bg={o.color} />
+                  <T size={14} weight="body" asis lines={1} style={{ flex: 1 }}>{o.name}</T>
+                  <View style={{ width: 30, height: 30, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...polished(c) }}><Icon name="plus" size={13} color={c.ink} /></View>
+                </Pressable>
+              ))}
+              {coQ.trim().length > 1 && !coRes.length ? <T size={13} color={c.muted} style={{ paddingVertical: 10 }}>nothing called that yet. co-hosts need to be on rally.</T> : null}
+            </View>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 12 }}>
+              <T size={13} weight="semi" color={c.muted}>comments</T>
+              <View style={{ flex: 1 }}><Slide options={[["on", "on"], ["off", "off"]] as const} value={comments} onChange={setComments} /></View>
+            </View>
+          </View>
+        )}
+      </FormCard>
+      {flyOpen ? <Suspense fallback={null}><FlyerMaker open={flyOpen} onClose={() => setFlyOpen(false)} org={hostOrg ? { name: hostOrg.name, category: hostOrg.category ?? hostOrg.kind, logo: hostOrg.logo_path ? publicUrl("media", hostOrg.logo_path) : null } : null}
+        ctx={{ title: title.trim(), when: (when.at ?? new Date()).toLocaleString("en", { weekday: "short", hour: "numeric", minute: (when.at ?? new Date()).getMinutes() ? "2-digit" : undefined }).toLowerCase().replace(",", ""), place: where.place.trim(), free: food.trim() || hl.join(" · "), host: (me.data?.full_name ?? "").split(" ")[0].toLowerCase(), details: body, dates: [], link: `https://${process.env.EXPO_PUBLIC_DOMAIN ?? "rallyu.app"}/f/${flyCode}` }}
+        onTitle={(t) => { if (!title.trim()) setTitle(t); }} onUse={(url) => { setCover(url); setCoverIsFlyer(true); }} /></Suspense> : null}
+      <MoneySetup org={hostOrg} open={moneyOpen} onClose={() => setMoneyOpen(false)} onDone={() => { setMoneyOpen(false); setMoney(true); setTix(true); qc.invalidateQueries({ queryKey: ["myOrgs"] }); }} />
+      <Sheet open={laterOpen} onClose={() => setLaterOpen(false)} title="post it later" sub="only you and your officers see it until then">
+        <DatePick value={later ?? new Date(Date.now() + 86400e3)} onChange={setLater} onClose={() => setLaterOpen(false)} />
+        <View style={{ flexDirection: "row", gap: 8 }}>
+          {later ? <Pressable onPress={() => { setLater(null); setLaterOpen(false); }} style={{ height: 44, paddingHorizontal: 18, borderRadius: rad.md, ...pol(c, c.soft), justifyContent: "center" }}><T size={14} weight="semi">post now instead</T></Pressable> : null}
+          <Pressable onPress={() => { if (!later) setLater(new Date(Date.now() + 86400e3)); setLaterOpen(false); }} style={{ flex: 1, height: 44, borderRadius: rad.md, ...pol(c, c.ink), alignItems: "center", justifyContent: "center" }}><T size={14} weight="semi" color={c.bg}>done</T></Pressable>
+        </View>
+      </Sheet>
+    </>
+  );
+  return <>{frame(body_, { onBlocked: () => (title.trim().length < 2 ? nudge("title") : !when.at ? toast("pick a time") : undefined), label: later ? `schedule · ${dayLabel(later)}` : title.trim().length >= 2 && !when.at ? "pick a time" : series && dates.length ? `post ${dates.length + 1} events` : "post", ready, busy, onPost: post, scheduled: !!later, onSchedule: () => setLaterOpen(true) })}</>;
+}

@@ -44,7 +44,7 @@ export default function Drop() {
           <T size={24} weight="display" asis style={{ lineHeight: 29 }}>{d.prompt}</T>
           {d.kind === "vote" ? (
             <>
-              {d.theme ? <T size={13.5} color={c.butterInk} asis>this week: {d.theme}. tap the one you'd put on the banner</T> : null}
+              {d.theme ? <T size={13.5} color={c.butterInk} asis>{d.theme} · tap your pick</T> : null}
               {(pair.data ?? []).length === 2 ? <PotwPair pair={pair.data as any} onDone={() => { pair.refetch(); drop.refetch(); }} height={170} />
                 : (st?.my_votes ?? 0) > 0 || pair.isFetched ? (st?.entries ?? 2) > 1 ? <PotwDone votes={st?.my_votes ?? 0} /> : <T size={13.5} weight="bold" color={c.butterInk}>not enough photos to vote on yet</T> : null}
             </>
@@ -64,7 +64,7 @@ export default function Drop() {
           {d.kind === "pick" && d.options ? (
             <View style={{ gap: 8 }}>
               <PickTally options={d.options} tally={d.tally} mine={d.mine} friends={d.friends as any} onPick={post} />
-              {d.mine ? <T size={12.5} color={c.muted2}>{Object.values(d.tally ?? {}).reduce((x, y) => x + y, 0).toLocaleString()} picked today · your friends are on their side</T> : <T size={12.5} color={c.muted2}>pick one to see the tally</T>}
+              {d.mine ? <T size={12.5} color={c.muted2}>{Object.values(d.tally ?? {}).reduce((x, y) => x + y, 0).toLocaleString()} picked</T> : <T size={12.5} color={c.muted2}>pick one to see the tally</T>}
             </View>
           ) : d.mine && d.kind === "scale" ? (
             <View style={{ gap: 8 }}>

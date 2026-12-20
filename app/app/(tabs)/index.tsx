@@ -36,10 +36,10 @@ import { usePocket } from "@/components/OutOfPocket";
 import { PickTally } from "@/components/DropTally";
 import { GoalCard, WelcomeCard, useHomeCards, useHomeLook, useLiveGoal } from "@/components/HomeExtras";
 import { DealCheckCard, useDealCheck } from "@/components/DealCheck";
-import { DropNotesRow, answeredLine, type DropFriend } from "@/components/DropNotes";
+import { type DropFriend } from "@/components/DropNotes";
 import { Icon } from "@/components/Icon";
 import { useFreeNowCard } from "@/components/FreeNow";
-import { ActionList, Button, Sheet, Appear, Avatar, Pop, gooseScene, gooseSceneKey, Card, Empty, Hero, HeroSheet, Logo, Loading, Nudge, Row, SectionHead, T, TabIn, useToast, Bounce, useCanModerate, useFirstDuck, PillSwitch } from "@/components/ui";
+import { ActionList, Button, Sheet, Appear, Avatar, Pop, gooseScene, gooseSceneKey, Card, Empty, Hero, HeroSheet, Logo, Loading, Nudge, Row, SectionHead, T, TabIn, useToast, Bounce, useCanModerate, useFirstDuck, PillSwitch, Faces } from "@/components/ui";
 import { useAction, usePhotoOfWeek, useDailyDrop, useFeed, useFriendLocations, useMe, useMyOrgs, useMyWeek, usePins, useSchool, useIsAdmin } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { MUSIC_HINT, isMusicLink } from "@/lib/music";
@@ -263,6 +263,13 @@ export default function Home() {
         </View>
       ) : null
     ) : null;
+    // who's answered, as faces and a count, instead of a sentence about them (Dec 20: the card had too many words)
+    const dropFaces = who.length ? (
+      <Row gap={6}>
+        <Faces names={who.map((f) => f.user.full_name)} paths={who.map((f) => f.user.avatar_path ?? null)} size={24} />
+        {who.length > 3 ? <T size={12.5} weight="bold" color={c.muted2}>+{who.length - 3}</T> : null}
+      </Row>
+    ) : null;
     return (
       // a plain card like the rest of the feed, the duck small in the corner
       <View>
@@ -270,35 +277,34 @@ export default function Home() {
           <Pressable onPress={() => router.push("/drop")} style={{ gap: 6, paddingRight: 54 }}>
             <Row gap={8}>
               <Tag tone="now">{photoDay || voteDay ? "photo of the week" : "daily drop"}</Tag>
-              <T size={12} weight="bold" color={c.butterInk} style={{ opacity: 0.8 }}>{photoDay ? "open till friday night" : voteDay ? "voting all weekend" : `new one in ${hoursLeft}h`}</T>
+              <Row gap={4}><Icon name="clock" size={12} color={c.muted2} /><T size={12} weight="bold" color={c.muted2}>{photoDay ? "till fri" : voteDay ? "till sun" : `${hoursLeft}h`}</T></Row>
             </Row>
             <T size={22} weight="display" asis style={{ lineHeight: 26 }}>{d.prompt}</T>
-            {photoDay ? <T size={13} color={c.muted2}>send by friday. winner is the home banner.</T> : null}
-            {voteDay && d.theme ? <T size={13} color={c.muted2} asis>this week: {d.theme}. tap the one you'd put on the banner</T> : null}
+            {voteDay && d.theme ? <T size={13} color={c.muted2} asis>{d.theme}</T> : null}
           </Pressable>
           {voteDay ? votePicker : d.kind === "pick" && d.options ? (
             <PickTally options={d.options} tally={d.tally} mine={d.mine} friends={d.friends as any} onPick={postDrop} onOpen={() => router.push("/drop")} compact />
-          ) : (
-            <DropNotesRow friends={who} photo={photoDay} hidden={!answered} onLocked={photoDay ? () => router.push("/drop") : () => dropInput.current?.focus()}
-              mine={photoDay ? (st?.mine && me_ ? { user_id: me_.id, body: st.mine, user: { id: me_.id, full_name: me_.full_name, avatar_path: me_.avatar_path ?? null } } : null) : mineNote}
-              empty={photoDay ? "no friends have sent one yet" : undefined} />
-          )}
+          ) : null}
           {voteDay ? null : photoDay ? (
             answered ? (
-              <Row gap={10}><T size={13} weight="bold" color={c.muted2} asis style={{ flex: 1 }}>{who.length ? `${answeredLine(who).replace("answered", "sent one")}` : "you're in · voting opens saturday"}</T><Pressable onPress={() => setPhotoOpen(true)} hitSlop={6}><T size={13} weight="black" color={c.muted2}>swap it</T></Pressable></Row>
+              <Row gap={10}><View style={{ flex: 1 }}>{who.length ? dropFaces : <T size={13} weight="bold" color={c.muted2}>you're in</T>}</View><Pressable onPress={() => setPhotoOpen(true)} hitSlop={6}><T size={13} weight="black" color={c.muted2}>swap it</T></Pressable></Row>
             ) : (
               <>
-                {who.length ? <T size={13} weight="bold" color={c.muted2} asis>{answeredLine(who).replace("answered", "sent one")}. send yours to see theirs</T> : null}
+                {dropFaces}
                 <Pressable onPress={() => setPhotoOpen(true)} style={({ pressed }) => ({ height: 44, borderRadius: rad.md, ...pol(c, c.ink), flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, opacity: pressed ? 0.8 : 1 })}>
                   <Icon name="camera" size={17} color={c.bg} /><T size={15} weight="bold" color={c.bg}>pick a photo</T>
                 </Pressable>
               </>
             )
           ) : d.mine ? (
-            <Pressable onPress={() => router.push("/drop")} hitSlop={6}><T size={13} weight="bold" color={c.muted2} asis>{who.length ? `${answeredLine(who)} · see all ›` : "see the campus answers ›"}</T></Pressable>
+            <Pressable onPress={() => router.push("/drop")} hitSlop={6} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              {mineNote ? <T size={14} weight="bold" asis lines={1} style={{ flex: 1 }}>{d.kind === "song" ? "sent" : `you: ${d.mine}`}</T> : <View style={{ flex: 1 }} />}
+              {dropFaces}
+              <Icon name="chevron" size={12} color={c.muted2} />
+            </Pressable>
           ) : (
             <>
-              {who.length ? <T size={13} weight="bold" color={c.muted2} asis>{answeredLine(who)}. answer to read theirs</T> : null}
+              {dropFaces}
               {d.kind === "pick" ? null : d.kind === "scale" ? (
                 <Row gap={4}>{Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <Pressable key={n} accessibilityLabel={`${n} out of 10`} onPress={() => postDrop(String(n))} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: rad.sm, ...pol(c, pressed ? c.ink : c.soft), alignItems: "center", justifyContent: "center" })}>{({ pressed }) => <T size={14} weight="black" color={pressed ? c.bg : c.ink}>{n}</T>}</Pressable>)}</Row>
               ) : (

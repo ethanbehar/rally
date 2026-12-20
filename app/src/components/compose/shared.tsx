@@ -1,0 +1,213 @@
+// Part of the posting sheet (app/compose.tsx). Split out of one 1,500-line file on Dec 20.
+import { polished, pol, cardFill } from "@/lib/frost";
+import { announcePosted } from "@/lib/posted";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import * as ImagePicker from "expo-image-picker";
+import { router } from "expo-router";
+import { lazy, useEffect, useRef, useState, type ReactNode } from "react";
+import { Animated, Platform, Pressable, TextInput, View } from "react-native";
+import { RichEditor, richBold, richList } from "@/components/compose/RichEditor";
+import { Icon } from "@/components/Icon";
+import { Avatar, T, Left } from "@/components/ui";
+import { useMe } from "@/hooks/data";
+import * as api from "@/lib/api";
+import { onNudge, scrollToNode } from "@/lib/nudge";
+import { type PType } from "@/lib/postType";
+import { fonts, useColors, rad, fx } from "@/lib/theme";
+
+// how long a task takes: five plain choices
+export const DUR_OPTS = [["15", "15m"], ["30", "30m"], ["60", "1h"], ["120", "2h"], ["240", "½ day"]] as const;
+// the flyer maker is a big tool few people open: it loads when it is opened, not with the composer
+export const FlyerMaker = lazy(() => import("@/components/FlyerMaker").then((m) => ({ default: m.FlyerMaker })));
+
+export type Kind = "task" | "event" | "pin" | "post" | "plan" | "list";
+export type Draft = { id: string; kind: Kind; title: string; body: string; at: number };
+const DRAFTS = "rally.drafts";
+export const loadDrafts = async (): Promise<Draft[]> => { try { const v = await AsyncStorage.getItem(DRAFTS); return v ? JSON.parse(v) : []; } catch { return []; } };
+export const saveDrafts = (d: Draft[]) => AsyncStorage.setItem(DRAFTS, JSON.stringify(d.slice(0, 12))).catch(() => {});
+export const close = () => (router.canGoBack() ? router.back() : router.replace("/"));
+/** After any post: close the menu first, then send the plane off, so it flies over the feed instead of under a page. */
+export const afterPost = () => { close(); setTimeout(announcePosted, 280); qcRef.current?.invalidateQueries({ queryKey: ["myOut"] }); };
+// set by the compose screen so the shared ending can refresh "what you have out"
+export const qcRef: { current: ReturnType<typeof useQueryClient> | null } = { current: null };
+
+/** What each form hands the frame: its body, and how the bar at the bottom should read. */
+export type Bar = { label: string; ready: boolean; busy: boolean; onPost: () => void; onSchedule: () => void; scheduled: boolean; note?: string; /** post pressed before it's ready: take them to what's missing */ onBlocked?: () => void };
+export type FormProps = { frame: (body: ReactNode, bar: Bar) => ReactNode; report: (t: { title: string; body: string }) => void; restore: Draft | null; setKind?: (k: Kind) => void };
+
+export function DraftList({ drafts, kind, onBack, onPick, onDelete }: { drafts: Draft[]; kind: Kind; onBack: () => void; onPick: (d: Draft) => void; onDelete: (d: Draft) => void }) {
+  const c = useColors();
+  return (
+    <>
+      <Pressable onPress={onBack} style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, height: 40, paddingLeft: 10, paddingRight: 14, borderRadius: rad.md, ...pol(c, c.soft)}}>
+        <Icon name="back" size={14} color={c.ink} /><T size={14} weight="semi">back to your post</T>
+      </Pressable>
+      {!drafts.length ? <T size={13.5} color={c.muted2} center style={{ paddingVertical: 24 }}>no drafts · closing a post you started keeps it here</T> : null}
+      {drafts.map((d) => (
+        <View key={d.id} style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, paddingRight: 6, borderRadius: rad.md, backgroundColor: c.card }}>
+          <Pressable onPress={() => onPick(d)} style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <View style={{ width: 44, height: 44, borderRadius: rad.sm, backgroundColor: d.kind === "event" ? c.pink : d.kind === "pin" ? c.butter : c.blue, alignItems: "center", justifyContent: "center" }}><T size={11} weight="semi">{d.kind}</T></View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <T size={14} weight="semi" asis lines={1}>{d.title || d.body.replace(/\*\*/g, "")}</T>
+              <T size={12} color={c.muted}>{d.kind} · saved {new Date(d.at).toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase()}{d.kind !== kind ? ` · opens in ${d.kind}` : ""}</T>
+            </View>
+          </Pressable>
+          <Pressable accessibilityLabel="Delete draft" onPress={() => onDelete(d)} style={{ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center" }}><Icon name="trash" size={16} color={c.muted} /></Pressable>
+        </View>
+      ))}
+    </>
+  );
+}
+
+export const NO_RING = (Platform.OS === "web" ? { outlineStyle: "none" } : null) as object | null;
+/** The little circle on a pickable chip: empty until it's picked, so the chip never changes size. */
+export function Tick({ on, plus }: { on: boolean; plus?: boolean }) {
+  const c = useColors();
+  return (
+    <View style={{ width: 16, height: 16, borderRadius: 8, borderWidth: 1.5, borderColor: on ? c.ink : c.grey2, backgroundColor: on ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>
+      {on ? <Icon name="check" size={9} color={c.bg} stroke={3.4} /> : plus ? <Icon name="plus" size={8} color={c.muted2} stroke={3} /> : null}
+    </View>
+  );
+}
+// quick picks for an event's highlight tags (free food and the like have their own switches further down)
+export const HL_IDEAS = ["beginners welcome", "bring a friend", "live music", "prizes", "no experience needed", "outdoors", "snacks", "free merch", "free coffee", "21+", "bring your id", "dress up"];
+/** "posting as" you or one of the clubs you run, as a card that opens into a list. */
+/** With `fixed` it only says who (a task or a pin is always from you); there is nothing to open. `note` sits under the name. */
+export function HostMenu({ host = null, setHost, orgs = [], fixed, note }: { host?: string | null; setHost?: (id: string | null) => void; orgs?: { id: string; name: string; logo_path: string | null; color: string }[]; fixed?: boolean; note?: string }) {
+  const c = useColors();
+  const me = useMe();
+  const [open, setOpen] = useState(false);
+  const opts = [{ id: null as string | null, name: me.data?.full_name ?? "you", logo_path: me.data?.avatar_path ?? null, color: c.soft }, ...orgs];
+  const cur = opts.find((o) => o.id === host) ?? opts[0];
+  return (
+    <View style={{ borderRadius: rad.md, ...cardFill(c) }}>
+      <Pressable accessibilityRole="button" disabled={fixed || opts.length < 2} accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingLeft: 8, paddingRight: 12 }}>
+        <Avatar name={cur.name} path={cur.logo_path} id={cur.id} size={34} square={!!cur.id} bg={cur.id ? cur.color : undefined} />
+        <View style={{ flex: 1, minWidth: 0 }}><T size={11} weight="semi" color={c.muted}>posting as</T><T size={14} weight="semi" asis lines={1}>{cur.name}</T>{note ? <T size={11.5} color={c.muted2} lines={2}>{note}</T> : null}</View>
+        {fixed || opts.length < 2 ? null : <View style={{ transform: [{ rotate: open ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={12} color={c.muted} stroke={2.6} /></View>}
+      </Pressable>
+      {open && !fixed ? (
+        <View style={{ borderTopWidth: 1, borderTopColor: c.div }}>
+          {opts.map((o) => (
+            <Pressable key={o.id ?? "me"} accessibilityState={{ selected: o.id === host }} onPress={() => { setHost?.(o.id); setOpen(false); }} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingLeft: 8, paddingRight: 12 }}>
+              <Avatar name={o.name} path={o.logo_path} id={o.id} size={30} square={!!o.id} bg={o.id ? o.color : undefined} />
+              <T size={14} weight="body" asis lines={1} style={{ flex: 1 }}>{o.name}</T>
+              {o.id === host ? <Icon name="check" size={15} color={c.ink} stroke={2.6} /> : null}
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** The title line and the rich details under it, with bold and bullets (and highlights on events). */
+export function TitleBox({ title, setTitle, body, setBody, ask, detailsPh, id, extra, lead }: { title: string; setTitle: (v: string) => void; body: string; setBody: (v: string) => void; ask: string; detailsPh: string; id: string; extra?: ReactNode; /** left of the title: the event's photo square */ lead?: ReactNode }) {
+  const c = useColors();
+  const tool = { width: 32, height: 30, borderRadius: rad.sm, ...polished(c), alignItems: "center" as const, justifyContent: "center" as const };
+  const glow = useRef(new Animated.Value(0)).current;
+  const input = useRef<TextInput>(null);
+  const box = useRef<View>(null);
+  const flash = (wait: number) => {
+    const beat = (to: number, ms: number) => Animated.timing(glow, { toValue: to, duration: ms, useNativeDriver: false });
+    const a = Animated.sequence([Animated.delay(wait), beat(1, 300), beat(0, 620)]);
+    a.start();
+    return a;
+  };
+  useEffect(() => {
+    // one soft beige flash, to show where to start
+    const a = flash(380);
+    // pressing post with no title brings you back here, flashes it again and puts the cursor in it
+    const off = onNudge("title", () => { scrollToNode(box.current); flash(120); input.current?.focus(); });
+    return () => { a.stop(); off(); };
+  }, [glow]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <>
+      <Animated.View ref={box as never} style={{ flexDirection: "row", alignItems: "center", margin: 4, marginBottom: 0, ...(lead ? { paddingLeft: 8, paddingTop: 8, gap: 2 } : null), borderRadius: rad.md, backgroundColor: glow.interpolate({ inputRange: [0, 1], outputRange: ["rgba(214,190,160,0)", "rgba(214,190,160,0.28)"] }) }}>
+        {lead}
+        <TextInput ref={input} maxFontSizeMultiplier={1.3} accessibilityLabel="Title" value={title} onChangeText={(v) => setTitle(v.slice(0, 60))} placeholder={ask} placeholderTextColor={c.ph} returnKeyType="next" autoCapitalize="sentences"
+          style={{ flex: 1, minHeight: 52, paddingTop: 4, paddingLeft: 12, paddingRight: 36, fontSize: 18, fontFamily: fonts.bodySemi, color: c.ink }} />
+        {!title.trim() ? <T size={18} weight="semi" color={c.roseInk} style={{ position: "absolute", right: 14, top: 18 }}>*</T> : null}
+      </Animated.View>
+      <Left value={title} max={60} style={{ marginRight: 16, marginTop: -4 }} />
+      <View style={{ height: 1, marginTop: 2, marginBottom: 10, marginHorizontal: 16, backgroundColor: c.div }} />
+      <RichEditor id={id} value={body} onChange={setBody} placeholder={detailsPh} />
+      {body.length > 200 ? <T size={11} weight="semi" color={body.length > 260 ? c.roseInk : c.muted} style={{ alignSelf: "flex-end", marginRight: 16, marginTop: -8 }}>{body.length}/280</T> : null}
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 12, paddingBottom: 10 }}>
+        <Pressable accessibilityLabel="Bold" onPress={() => richBold(id)} style={tool}><T size={14} weight="semi" color={c.muted2} asis>B</T></Pressable>
+        <Pressable accessibilityLabel="Bulleted list" onPress={() => richList(id)} style={tool}><Icon name="list" size={14} color={c.muted2} /></Pressable>
+        {extra}
+      </View>
+    </>
+  );
+}
+
+/** A row of photos from the phone, added through the picker, each removable. */
+export async function pickPhotos(limit: number): Promise<string[]> {
+  const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.85, allowsMultipleSelection: true, selectionLimit: limit });
+  return r.canceled ? [] : r.assets.map((a) => a.uri);
+}
+
+/** Rally's team can post as the Rally account at this school: asking for it (once) puts it in the "post as" list. */
+export function useRallyAccount(mine: any[] | undefined) {
+  const qc = useQueryClient();
+  const teamRole = useQuery({ queryKey: ["myRole"], queryFn: api.myRole, staleTime: 600_000 });
+  useEffect(() => {
+    if ((teamRole.data !== "admin" && teamRole.data !== "mod") || !mine) return;
+    if (mine.some((m) => (m.org?.name ?? "").toLowerCase() === "rally" && m.role !== "member")) return;
+    api.rallyOrg().then(() => qc.invalidateQueries({ queryKey: ["myOrgs"] })).catch(() => {});
+  }, [teamRole.data, !!mine]);   // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+// ---------- event ----------
+export const PERKS: [string, string][] = [["food", "free food"], ["drinks", "free drinks"], ["swag", "free swag"], ["raffle", "raffle"]];
+/** One extra date in a series post. note/cap/openAt/announceAt are the per-date options. */
+export type SeriesDate = { at: Date; t: string; note?: string; cap?: number | null; openAt?: Date | null; announceAt?: Date | null };
+
+/** Three stops on a line (invite only · members · campus); the line fills up to the picked one. Tap or drag. */
+export function VisLine({ idx, labels, onPick }: { idx: number; labels: string[]; onPick: (i: number) => void }) {
+  const c = useColors();
+  const [w, setW] = useState(0);
+  const pos = useRef(new Animated.Value(idx)).current;
+  useEffect(() => { Animated.spring(pos, { toValue: idx, useNativeDriver: false, speed: 18, bounciness: 9 }).start(); }, [idx, pos]);
+  const third = w / 3;
+  return (
+    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ flexDirection: "row" }}>
+      <View style={{ position: "absolute", top: 8, left: "16.66%", right: "16.66%", height: 2, borderRadius: 1, backgroundColor: c.line }} />
+      {w ? <Animated.View style={{ position: "absolute", top: 8, left: third / 2, height: 2, borderRadius: 1, backgroundColor: c.ink, width: Animated.multiply(pos, third) }} /> : null}
+      {labels.map((l, i) => {
+        const reached = i <= idx;
+        return (
+          <Pressable key={l} accessibilityState={{ selected: i === idx }} onPress={() => onPick(i)} style={{ flex: 1, alignItems: "center", gap: 9, paddingBottom: 2 }}>
+            <View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: reached ? c.ink : c.card, borderWidth: reached ? 0 : 2, borderColor: c.edge }} />
+            <T size={12} weight={i === idx ? "semi" : "body"} color={reached ? c.ink : c.muted} lines={1}>{l}</T>
+          </Pressable>
+        );
+      })}
+      {w ? <Animated.View pointerEvents="none" style={{ position: "absolute", top: -5, left: 0, width: third, alignItems: "center", transform: [{ translateX: Animated.multiply(pos, third) }] }}>
+        <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: fx.cream, borderWidth: 7, borderColor: c.ink, shadowColor: fx.shadow, shadowOpacity: 0.25, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } }} />
+      </Animated.View> : null}
+    </View>
+  );
+}
+
+// ---------- pin ----------
+/** A plain post to campus, with a type that says what it's for. The type also decides where else it shows:
+ *  an opportunity is listed on the opportunities page too. */
+// ---------- post: one box, and a type the app picks as you type ----------
+// The post tab (Dec 10): you write first; the type ("it's a …") is guessed from what you write and only opened to change
+// it. Posts (ask, PSA, shoutout) move through the feed; listings (sell, service, wish, place, deal, opening) stay up on
+// campus too. Place and deal still go to a mod first.
+export const PTYPES: { key: PType; label: string; icon: "ask" | "megaphone" | "heart" | "box" | "tool" | "star" | "pin" | "dollar" | "cap"; ph: string; details: string }[] = [
+  { key: "ask", label: "ask", icon: "ask", ph: "what do you want to know?", details: "add details (optional)" },
+  { key: "psa", label: "PSA", icon: "megaphone", ph: "what should people know?", details: "where, when, anything else (optional)" },
+  { key: "shoutout", label: "shoutout", icon: "heart", ph: "who are you thanking? a first name is plenty", details: "what they did" },
+  { key: "sell", label: "sell", icon: "box", ph: "what are you selling?", details: "condition, pickup, anything else (optional)" },
+  { key: "service", label: "service", icon: "tool", ph: "what do you offer? e.g. calc 2 tutoring", details: "what people should know (optional)" },
+  { key: "wish", label: "wish", icon: "star", ph: "what should change on campus?", details: "why it matters (optional) · it goes up without your name" },
+  { key: "place", label: "place", icon: "pin", ph: "what's the place?", details: "what it is, and when it's open" },
+  { key: "deal", label: "deal", icon: "dollar", ph: "what's the deal? e.g. 15% off with a student id", details: "how to get it, and until when" },
+  { key: "opening", label: "opening", icon: "cap", ph: "what's the opening?", details: "who it's for, how to apply, the deadline" },
+];
+export const SERVICE_GUESS: [RegExp, api.ServiceCategory][] = [[/tutor|calc|chem|physics|essay|class/i, "tutoring"], [/hair|braid|nail|lash|barber/i, "hair"], [/photo|headshot|video/i, "photo"], [/fix|laptop|phone|computer|tech/i, "tech"], [/mov(e|ing)|haul/i, "moving"], [/music|guitar|piano|dj/i, "music"]];
