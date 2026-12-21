@@ -1,4 +1,5 @@
 import { pol, polished, polishedInk } from "@/lib/frost";
+import * as Clipboard from "expo-clipboard";
 import { shareUrl } from "@/lib/shareUrl";
 import { queryClient } from "@/lib/queryClient";
 import { Appear, Flip } from "./Motion";
@@ -90,18 +91,23 @@ export function ShareSheet({ item, onClose }: { item: Shareable | null; onClose:
       </View>
       {!find && rows.length ? <T size={12.5} weight="bold" color={c.muted2}>{seeking ? "friends and chats" : "recent"}</T> : null}
       {rows.length ? (
-        <View style={{ borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
+        // a grid of faces, the way Instagram's share sheet does it: tap the people, then send (Dec 20: it was a list)
+        <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: 14 }}>
           {rows.map((r, i) => {
             const on = !!picked[r.key];
             return (
-              <Flip key={r.key} id={r.key} at={i} group="send">
+              <View key={r.key} style={{ width: "33.33%", alignItems: "center" }}>
+              <Flip id={r.key} at={i} group="send">
               <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={r.name} onPress={() => setPicked({ ...picked, [r.key]: !on })}
-                style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingHorizontal: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
-                <Avatar name={r.name} path={r.path} size={32} />
-                <View style={{ flex: 1, minWidth: 0 }}><T size={14.5} weight="bold" asis lines={1}>{r.name}</T>{r.group ? <T size={11.5} color={c.muted2}>group chat</T> : null}</View>
-                <View style={{ width: 22, height: 22, borderRadius: 11, ...(on ? polishedInk(c) : polished(c)), alignItems: "center", justifyContent: "center" }}>{on ? <Icon name="check" size={11} color={c.bg} stroke={3} /> : null}</View>
+                style={({ pressed }) => ({ alignItems: "center", gap: 5, width: 96, opacity: pressed ? 0.8 : 1 })}>
+                <View style={{ borderRadius: 36, borderWidth: 2.5, borderColor: on ? c.ink : "transparent", padding: 2 }}>
+                  <Avatar name={r.name} path={r.path} size={62} />
+                  {on ? <View style={{ position: "absolute", right: -2, bottom: -2, width: 24, height: 24, borderRadius: 12, backgroundColor: c.ink, borderWidth: 2, borderColor: c.bg, alignItems: "center", justifyContent: "center" }}><Icon name="check" size={11} color={c.bg} stroke={3} /></View> : null}
+                </View>
+                <T size={12.5} weight={on ? "bold" : "semi"} asis center lines={2} style={{ lineHeight: 15 }}>{r.name}</T>
               </Pressable>
               </Flip>
+              </View>
             );
           })}
         </View>
@@ -114,6 +120,9 @@ export function ShareSheet({ item, onClose }: { item: Shareable | null; onClose:
         </Appear>
       ) : null}
       <View style={{ flexDirection: "row", gap: 8 }}>
+        <Pressable accessibilityLabel="Copy link" onPress={async () => { try { await Clipboard.setStringAsync(url); toast("link copied"); } catch { toast("couldn't copy"); } }} style={({ pressed }) => ({ height: 40, paddingHorizontal: 14, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: pressed ? c.press : c.soft })}>
+          <Icon name="link" size={14} color={c.ink} /><T size={13} weight="bold">copy</T>
+        </Pressable>
         <Pressable accessibilityLabel="Share to another app" onPress={outside} style={({ pressed }) => ({ height: 40, paddingHorizontal: 14, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, flex: n ? undefined : 1, ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) })}>
           <Icon name="upload" size={14} color={c.ink} /><T size={13} weight="bold">{n ? "share" : "share"}</T>
         </Pressable>

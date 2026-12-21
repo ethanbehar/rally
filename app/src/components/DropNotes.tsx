@@ -17,7 +17,8 @@ export function DropNote({ f, i, hidden, mine, width = 148, photo, onHold, onLoc
   const c = useColors();
   // sticky notes (Dec 20): each answer is a little note in one of four soft colours, a hair crooked, like a wall of
   // them in a dorm hallway. yours is the cream one with the dark edge
-  const NOTE = [c.wheatSoft, c.pinkLight, c.denimSoft, c.soft];
+  // one colour for every note (they were four different ones, which read as meaning something, Dec 20)
+  const NOTE = [c.wheatSoft];
   const bg = mine ? c.card : hidden ? c.soft : NOTE[i % NOTE.length];
   const tilt = mine || hidden ? "0deg" : ["-1.6deg", "1.2deg", "-0.8deg", "1.8deg"][i % 4];
   return (
@@ -95,6 +96,40 @@ export function NoteWall({ friends, format, onHold }: { friends: DropFriend[]; /
         ))}
       </View>
       {more > 0 ? <T size={12.5} weight="bold" center style={{ marginTop: 12, opacity: 0.6 }}>and {more} more</T> : null}
+    </View>
+  );
+}
+
+
+/** A this-or-that day as ONE board: split down the middle, each side its answer, its share, and the friends who
+ *  picked it pinned underneath. (it was a tally and then a separate wall of notes, Dec 20) */
+export function SplitBoard({ options, tally, mine, friends }: { options: string[]; tally: Record<string, number> | null; mine: string | null; friends: DropFriend[] }) {
+  const c = useColors();
+  const total = Object.values(tally ?? {}).reduce((x, y) => x + y, 0);
+  return (
+    <View style={{ flexDirection: "row", borderRadius: 18, backgroundColor: "rgba(120,95,75,0.07)", overflow: "hidden" }}>
+      {options.slice(0, 2).map((o, i) => {
+        const n = tally?.[o] ?? 0, pct = total ? Math.round((n / total) * 100) : 0, me_ = mine === o;
+        const who = friends.filter((f) => f.body === o);
+        return (
+          <View key={o} style={{ flex: 1, padding: 12, gap: 10, borderLeftWidth: i ? 1 : 0, borderLeftColor: "rgba(120,95,75,0.18)", backgroundColor: me_ ? c.wheatSoft : "transparent" }}>
+            <View style={{ gap: 1 }}>
+              <T size={17} weight="display" asis lines={2} style={{ lineHeight: 21 }}>{o}</T>
+              <T size={12.5} weight="bold" color={c.muted2}>{pct}% · {n}{me_ ? " · you" : ""}</T>
+            </View>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+              {who.slice(0, 9).map((f) => (
+                <Pressable key={f.user_id} accessibilityRole="link" accessibilityLabel={f.user.full_name} onPress={() => router.push(`/u/${f.user_id}`)} style={{ alignItems: "center", width: 44, gap: 2 }}>
+                  <Avatar name={f.user.full_name} path={f.user.avatar_path} id={f.user.id} size={36} />
+                  <T size={10.5} weight="bold" color={c.muted2} asis lines={1}>{f.user.full_name.split(" ")[0]}</T>
+                </Pressable>
+              ))}
+              {who.length > 9 ? <T size={12} weight="bold" color={c.muted2} style={{ alignSelf: "center" }}>+{who.length - 9}</T> : null}
+              {!who.length ? <T size={12} color={c.muted}>no friends here yet</T> : null}
+            </View>
+          </View>
+        );
+      })}
     </View>
   );
 }

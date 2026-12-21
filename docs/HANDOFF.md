@@ -1049,3 +1049,17 @@ See DESIGN.md §14–15 for the look rules. What changed in code:
 - `LiveTaskBar` sits at the left, level with the + button, and shrinks to a face when the page bar tucks. The +
   opens `/compose` (a plain post), not the task form. Selected tab is brown; claim icon is a person with arms up;
   event tab icon is the calendar.
+
+## Dec 20, 8pm
+
+- Daily drop: a this-or-that day is one board split left and right (`SplitBoard` in DropNotes.tsx) with friends'
+  faces under their side; notes are one colour; the corner duck is gone (rally's author line has it).
+- Share sheet: a grid of faces with a check ring, then copy / share / send along the bottom.
+- Plan form: the standard search box above the friends (the dashed "more" circle is gone); selection is brown.
+- Home header: "for you / my orgs" are two plain words, the open one underlined; the plan button has no bubble.
+- Task pill: the + button's twin on the left, a 58 circle with the pay, same move and shrink; open, it has a tail
+  with the other person's face (a dot when there's news) and an arrow. Not seen on screen (no active task in the
+  sample data).
+- Task card: price and favour both hang from the top right at one title line's height, so a one-line title leaves
+  no gap; a favour is set like a price ("banana bread" over a small "favor"). The task chat slides in.
+- Claim icon: one outline of a person with arms up.

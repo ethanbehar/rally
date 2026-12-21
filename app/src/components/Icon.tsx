@@ -90,8 +90,8 @@ export const I = {
   // (it was a hand: first with every finger, too busy; then a mitten, which looked wrong. a tick in a ring says
   // "i'll take it" with the same weight as send and chat, Dec 20)
   // a rounded square with a big loose tick that breaks out of its corner: rally's own mark for "i'll take it"
-  // a person with both arms up: "me, i'll take it". five strokes, the same weight as send and chat (Dec 20)
-  hand: "M12 4.2a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8zM5 5.5l3.6 6.2a4 4 0 0 0 6.8 0L19 5.5M9.2 12.5V20.5M14.8 12.5V20.5",
+  // a person with both arms up, "me, i'll take it": one outline, head joined to the body, arms with width (Dec 20)
+  hand: "M12 3.2a2.7 2.7 0 0 1 2.2 4.3l.9 1 2.9-4a1.5 1.5 0 0 1 2.5 1.7l-4.3 6.4V20a1 1 0 0 1-1 1H8.8a1 1 0 0 1-1-1v-7.4L3.5 6.2a1.5 1.5 0 0 1 2.5-1.700l2.900 4 .9-1A2.700 2.700 0 0 1 12 3.200z",
   smile: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.2 14.2a4.6 4.6 0 0 0 7.6 0M9 9.5h.01M15 9.5h.01",
   reply: "M9 7L4 12l5 5M4 12h10a6 6 0 0 1 6 6v1",
   trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",

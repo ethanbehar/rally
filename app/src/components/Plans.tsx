@@ -5,17 +5,17 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { polished, pol, polishedTone } from "@/lib/frost";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, ScrollView, TextInput, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { TodayCard } from "@/components/TodayStrip";
-import { Avatar, Button, Field, GroupAvatar, Row, Sheet, T, useToast } from "@/components/ui";
+import { Avatar, Button, Field, GroupAvatar, Row, SEARCH_BOX, Sheet, T, useToast } from "@/components/ui";
 import { useCloseness, useFriends, useMe, useThreads } from "@/hooks/data";
 import { found } from "@/lib/fold";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
 import { patchCache } from "@/lib/queryClient";
 import { tap } from "@/lib/haptics";
-import { useColors, rad } from "@/lib/theme";
+import { fonts, useColors, rad } from "@/lib/theme";
 
 export const planWhen = (iso: string | null) => {
   if (!iso) return "no set time";
@@ -156,6 +156,15 @@ export function usePlanForm({ open, onDone, fromChat, start }: { open: boolean; 
           <T size={13} weight="bold" color={c.muted2}>who · {chat ? `everyone in ${chat.name}` : picked.length ? `${picked.length} picked` : "a group chat, or friends"}</T>
           {/* one even grid: group chats first, then friends, then "more" to search everyone. picking a chat unpicks
               friends and the other way round */}
+          {/* the same search box as everywhere else, always there (it was a dashed "more" circle that opened a field
+              under the faces, Dec 20) */}
+          {all.length > 3 ? (
+            <View style={[SEARCH_BOX, { backgroundColor: c.glassBar }]}>
+              <Icon name="search" size={18} color={c.muted2} />
+              <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Search your friends" value={find.trimStart()} onChangeText={setFind} placeholder="search friends" placeholderTextColor={c.ph} autoCapitalize="none" autoCorrect={false} style={{ flex: 1, minWidth: 0, height: 44, fontSize: 16, fontFamily: fonts.body, color: c.ink }} />
+              {find.trim() ? <Pressable accessibilityLabel="Clear search" hitSlop={8} onPress={() => setFind("")}><Icon name="close" size={13} color={c.muted2} /></Pressable> : null}
+            </View>
+          ) : null}
           <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: 12, paddingVertical: 12, paddingHorizontal: 4, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
             {(find.trim() ? [] : groups).map((g) => {
               const on = chat?.id === g.id;
@@ -172,20 +181,13 @@ export function usePlanForm({ open, onDone, fromChat, start }: { open: boolean; 
               const on = !!ask[f.id];
               return (
                 <Pressable key={f.id} accessibilityLabel={`Ask ${f.full_name}`} accessibilityState={{ selected: on }} onPress={() => { setAsk({ ...ask, [f.id]: !on }); setChat(null); }} style={{ width: "25%", alignItems: "center", gap: 4 }}>
-                  <View style={{ borderRadius: 29, borderWidth: 2, borderColor: on ? c.denim : "transparent", padding: 0 }}><Avatar name={f.full_name} path={f.avatar_path} id={f.id} size={54} /></View>
-                  {on ? <View style={{ position: "absolute", top: 36, right: 12, width: 20, height: 20, borderRadius: 10, backgroundColor: c.denim, borderWidth: 2, borderColor: c.card, alignItems: "center", justifyContent: "center" }}><Icon name="check" size={10} color={c.bg} stroke={3} /></View> : null}
+                  <View style={{ borderRadius: 29, borderWidth: 2, borderColor: on ? c.ink : "transparent", padding: 0 }}><Avatar name={f.full_name} path={f.avatar_path} id={f.id} size={54} /></View>
+                  {on ? <View style={{ position: "absolute", top: 36, right: 12, width: 20, height: 20, borderRadius: 10, backgroundColor: c.ink, borderWidth: 2, borderColor: c.card, alignItems: "center", justifyContent: "center" }}><Icon name="check" size={10} color={c.bg} stroke={3} /></View> : null}
                   <T size={12} weight="bold" asis lines={1} center style={{ maxWidth: 76 }}>{String(f.full_name).split(" ")[0]}</T>
                 </Pressable>
               );
             })}
-            {all.length > 3 ? (
-              <Pressable accessibilityLabel="Search your friends" onPress={() => setFind(find ? "" : " ")} style={{ width: "25%", alignItems: "center", gap: 4 }}>
-                <View style={{ width: 54, height: 54, borderRadius: 27, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderStyle: "dashed", borderColor: c.grey1 }}><Icon name="search" size={18} color={c.muted2} /></View>
-                <T size={12} weight="bold">{find ? "close" : "more"}</T>
-              </Pressable>
-            ) : null}
           </View>
-          {find ? <Field value={find.trimStart()} onChangeText={(v) => setFind(v || " ")} placeholder={`search your ${all.length} friends`} autoCapitalize="none" autoFocus /> : null}
           {!all.length ? <T size={13.5} color={c.muted2}>add some friends first, then you can ask them along.</T> : null}
         </>
       )}

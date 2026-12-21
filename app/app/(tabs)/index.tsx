@@ -388,7 +388,6 @@ export default function Home() {
             </>
           )}
         </View>
-        <Image source={require("../../assets/goose.png")} pointerEvents="none" style={{ position: "absolute", top: 12, right: 14, width: 34 * (400 / 388), height: 34 }} contentFit="contain" />
       </View>
     ) };
   })() : null;
@@ -611,11 +610,23 @@ export default function Home() {
           {school.data ? <CommunityTitle icon="cap" name={school.data?.short_name ?? ""} color={(school.data)?.color} canSwitch={!!isAdmin.data} admin={!!school.data && school.data.home === false} onPress={() => setSpaceOpen(!spaceOpen)} label="Switch community"  /> : <View style={{ height: 40, flex: 1 }} />}
           <View style={{ flex: 1 }} />
           {/* for you: everything, picked for you. my orgs: only what the orgs you're in or follow are putting on */}
-          <View style={{ width: 164 }}><PillSwitch options={[["you", "for you"], ["clubs", "my orgs"]] as const} value={sort} onChange={(k) => { setSort(k); toTop(); }} tone={c.denim} height={30} round flat /></View>
+          {/* two plain words, the open one underlined (Dec 20: a pill slider plus round buttons beside it was a lot
+              going on up here) */}
+          <Row gap={14}>
+            {([["you", "for you"], ["clubs", "my orgs"]] as const).map(([k, label]) => {
+              const on = sort === k;
+              return (
+                <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} hitSlop={8} onPress={() => { setSort(k); toTop(); }} style={{ height: 34, justifyContent: "center" }}>
+                  <T size={15} weight={on ? "black" : "semi"} color={on ? c.ink : c.muted}>{label}</T>
+                  <View style={{ position: "absolute", left: 0, right: 0, bottom: 2, height: 2.5, borderRadius: 2, backgroundColor: on ? c.ink : "transparent" }} />
+                </Pressable>
+              );
+            })}
+          </Row>
           {/* swap: the app's pink running into its blue, corner to corner. photo of the week: quiet, in the same tint as
               the switch beside it, so the two don't compete */}
           {/* heading somewhere? ask friends along. it lives here, by the swap, not as a row on the feed */}
-          {town ? null : <Pressable accessibilityLabel="Make a plan" onPress={() => setPlanning(true)} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, ...softPane(c), alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] })}><Icon name="walk" size={17} color={c.ink} /></Pressable>}
+          {town ? null : <Pressable accessibilityLabel="Make a plan" onPress={() => setPlanning(true)} hitSlop={6} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, backgroundColor: pressed ? c.press : "transparent", alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] })}><Icon name="walk" size={17} color={c.ink} /></Pressable>}
           {/* the swap button only shows in season: six weeks before move-out and move-in until each ends */}
           {town || !swapSoon() ? null : ([
             { k: "swap" as const, label: "Move-out swap", icon: "box" as const, bg: "transparent", ink: HUES.pink.ink, grad: HUES.pink.grad as readonly string[] | null, ring: null as string | null, wave: false, go: () => router.push("/swap") },

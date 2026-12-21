@@ -642,14 +642,17 @@ export function TaskCard({ task, onMenu, onShare, bigOK = true }: { task: Task; 
         {/* a task is a person asking, so it reads like something they said, not a headline (Dec 20). flyers keep the big type */}
         <T size={big ? 18 : 17} weight="bold" asis style={{ flex: 1, lineHeight: big ? 24 : 22 }}>{task.title}</T>
         {task.pay_cents === 0 && (task as any).reward_text ? (
-          // paid in something other than money: the same spot and the same reading order as a price, as a small tag
-          <View style={{ maxWidth: "44%", height: 26, paddingHorizontal: 9, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: c.butter }}>
-            <Icon name="heart" size={12} color={c.butterInk} /><T size={13} weight="black" color={c.butterInk} asis lines={1} style={{ flexShrink: 1 }}>{(task as any).reward_text}</T>
+          // paid in something other than money: set exactly like a price (the thing, big, with a small word under
+          // it), not as a tag (Dec 20). both hang from the top right so a one-line title leaves no gap under it
+          <View style={{ alignItems: "flex-end", maxWidth: "46%", height: big ? 24 : 22, overflow: "visible" }}>
+            <T size={big ? 19 : 17} weight="display" color={c.butterInk} asis lines={1} style={{ lineHeight: big ? 24 : 22 }}>{(task as any).reward_text}</T>
+            <T size={11} weight="bold" color={c.tanInk ?? c.muted2} style={{ marginTop: -3 }}>favor</T>
           </View>
         ) : (
-          <View style={{ alignItems: "flex-end" }}>
-            <T size={big ? 26 : 22} weight="display" color={c.money} style={{ lineHeight: big ? 27 : 23 }}>{taskPay(task)}</T>
-            <T size={11} weight="bold" color={c.tanInk ?? c.muted2} style={{ marginTop: -1 }}>total</T>
+          // the price block is only as tall as one line of the title; "total" hangs below it into the next row's space
+          <View style={{ alignItems: "flex-end", height: big ? 24 : 22, overflow: "visible" }}>
+            <T size={big ? 26 : 22} weight="display" color={c.money} style={{ lineHeight: big ? 24 : 22 }}>{taskPay(task)}</T>
+            <T size={11} weight="bold" color={c.tanInk ?? c.muted2} style={{ marginTop: -3 }}>total</T>
           </View>
         )}
       </Row>

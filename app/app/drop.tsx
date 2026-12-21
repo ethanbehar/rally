@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { PickTally, sideColors } from "@/components/DropTally";
-import { DropNotesRow, NoteWall, answeredLine, type DropFriend } from "@/components/DropNotes";
+import { DropNotesRow, NoteWall, SplitBoard, answeredLine, type DropFriend } from "@/components/DropNotes";
 import { PhotoWeekSheet, PotwPair, PotwDone } from "@/components/PhotoWeekSheet";
 import { useMe } from "@/hooks/data";
 import { FlagSheet, type FlagTarget } from "@/components/FlagSheet";
@@ -63,7 +63,7 @@ export default function Drop() {
           <T size={24} weight="display" asis style={{ lineHeight: 29 }}>{d.prompt}</T>
           {d.kind === "pick" && d.options ? (
             <View style={{ gap: 8 }}>
-              <PickTally options={d.options} tally={d.tally} mine={d.mine} friends={d.friends} onPick={post} />
+              {d.mine && d.options.length === 2 ? <SplitBoard options={d.options} tally={d.tally} mine={d.mine} friends={friendsToday} /> : <PickTally options={d.options} tally={d.tally} mine={d.mine} friends={d.friends} onPick={post} />}
               {d.mine ? <T size={12.5} color={c.muted2}>{Object.values(d.tally ?? {}).reduce((x, y) => x + y, 0).toLocaleString()} picked</T> : <T size={12.5} color={c.muted2}>pick one to see the tally</T>}
             </View>
           ) : d.mine && d.kind === "scale" ? (
@@ -111,7 +111,7 @@ export default function Drop() {
           {d.kind === "photo" ? <DropNotesRow friends={friendsToday} photo hidden={!st?.entered} mine={st?.mine && me.data ? { user_id: me.data.id, body: st.mine, user: { id: me.data.id, full_name: me.data.full_name, avatar_path: me.data.avatar_path ?? null } } : null} empty="no friends have sent one yet" />
             : d.kind === "vote" ? null
             : d.mine && friendsToday.length ? null : <DropNotesRow friends={friendsToday} hidden={!d.mine} empty={d.mine ? "no friends yet today. their notes land here" : d.waiting ? `${d.waiting} ${d.waiting === 1 ? "friend has" : "friends have"} answered. answer to see what they said` : undefined} />}
-          {d.kind === "text" || d.kind === "pick" || d.kind === "scale" || d.kind === "song" ? d.mine && friendsToday.length ? (
+          {d.kind === "pick" && d.options?.length === 2 ? null : d.kind === "text" || d.kind === "pick" || d.kind === "scale" || d.kind === "song" ? d.mine && friendsToday.length ? (
             d.kind === "song" ? <FriendAnswers friends={friendsToday} kind={d.kind} options={d.options ?? null} onHold={(f) => (f.id ? setFlag({ type: "drop", id: f.id, userId: f.user_id, name: f.user.full_name }) : null)} />
             // everything but songs (which need their player): a wall of sticky notes, not a list
             : <NoteWall friends={friendsToday} format={d.kind === "scale" ? (b) => `${b} / 10` : undefined} onHold={(f) => (f.id ? setFlag({ type: "drop", id: f.id, userId: f.user_id, name: f.user.full_name }) : null)} />
