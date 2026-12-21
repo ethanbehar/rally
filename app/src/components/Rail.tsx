@@ -149,7 +149,7 @@ function OrgItem({ org, on, n, dot, live, shift, lifted, dragY, epoch, onOpen, o
   onOpen: () => void; onHold: () => void; onDrag: (dy: number) => void; onDrop: (moved: boolean) => void; onMenu: (r: { x: number; y: number; h: number }) => void; onMenuClose: () => void;
 }) {
   const c = useColors();
-  const box = useRef<View>(null);
+  const box = useRef<import("react").ComponentRef<typeof View>>(null);
   const s = useRef(new Animated.Value(1)).current;
   const sh = useRef(new Animated.Value(0)).current;
   // picked up to move, the org looks exactly as it did. it just follows the finger

@@ -83,7 +83,7 @@ export default function Board() {
           data={posts}
           keyExtractor={(p) => p.id}
           contentContainerStyle={{ padding: 12, gap: 12, paddingBottom: 60 + insets.bottom }}
-          ListHeaderComponent={step ? <Composer orgId={id} step={step} setStep={setStep} done={() => { setStep(null); refresh(); }} /> : null}
+          ListHeaderComponent={step ? <Composer orgId={id} step={step} setStep={setStep} done={() => { setStep(null); refresh(); }} /> : undefined}
           ListEmptyComponent={q.isLoading ? <Loading /> : <Empty title="nothing on the board yet" sub={officer ? "tap post to share news, a poll or a save the date" : "announcements from the officers show up here"} />}
           renderItem={({ item: p }) => <PostCard p={p} myId={me.data?.id ?? ""} role={roleOf(p.author?.id)} focus={p.id === focus} onReact={() => setReact(p.id)} act={act} />}
         />

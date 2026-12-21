@@ -29,7 +29,7 @@ export default function SignIn() {
   const [code, setCode] = useState("");
   const [codeFocus, setCodeFocus] = useState(false);
   // land in the code boxes as soon as the step appears, so the digits can be typed without a tap first
-  const codeBox = useRef<TextInput>(null);
+  const codeBox = useRef<import("react").ComponentRef<typeof TextInput>>(null);
   useEffect(() => { if (sent) { const t = setTimeout(() => codeBox.current?.focus(), 250); return () => clearTimeout(t); } }, [sent]);
   // when the last code went out: "resend" waits a minute after it, counting down, so a slow email isn't chased by a
   // second one (which also makes the first code stop working)

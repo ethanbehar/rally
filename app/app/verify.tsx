@@ -29,10 +29,11 @@ export default function Verify() {
     const t = setTimeout(() => qc.invalidateQueries({ queryKey: ["me"] }), 12_000);
     return () => clearTimeout(t);
   }, [done]); // eslint-disable-line react-hooks/exhaustive-deps
-  const { status, present, loading } = useStripeIdentity(async () => {
+  // the options type changed shape between versions of the identity sdk; the values are the same ones it reads
+  const { status, present, loading } = useStripeIdentity((async () => {
     const s = await api.startVerification();
     return { sessionId: s.session_id, ephemeralKeySecret: s.ephemeral_key, brandLogo: Platform.OS === "web" ? (undefined as never) : Image.resolveAssetSource(require("../assets/icon.png")), ...({ url: s.url } as object) };
-  });
+  }) as never);
 
   useEffect(() => {
     if (status === "FlowCompleted") {

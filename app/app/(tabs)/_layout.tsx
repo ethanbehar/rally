@@ -196,13 +196,15 @@ function PostButton({ bottom, barBottom, tab }: { bottom: number; barBottom: num
 
 import { useIsDark } from "@/lib/theme";
 import { pagerGo, statusTap, tabReset, onTabPicked } from "@/lib/nav";
-const softScene = (progress: Animated.AnimatedInterpolation<number> | Animated.Value) => ({ sceneStyle: {
+const softScene = (p0: Animated.AnimatedInterpolation<number> | Animated.Value) => { const progress = p0 as Animated.Value; return softSceneOf(progress); };
+const softSceneOf = (progress: Animated.Value) => ({ sceneStyle: {
   opacity: progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [0, 1, 0] }),
   transform: [{ translateX: progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [-28, 0, 28] }) }],
 } });
 const off = Animated.subtract(1, pagerOn);
 /** One page's place: in the swiped row while a swipe is on, otherwise the soft shift. */
-const pagedScene = (progress: Animated.AnimatedInterpolation<number> | Animated.Value, i: number) => ({ sceneStyle: {
+const pagedScene = (p0: Animated.AnimatedInterpolation<number> | Animated.Value, i: number) => pagedSceneOf(p0 as Animated.Value, i);
+const pagedSceneOf = (progress: Animated.Value, i: number) => ({ sceneStyle: {
   opacity: Animated.add(progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [0, 1, 0] }), pagerOn).interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolate: "clamp" }),
   transform: [{ translateX: Animated.add(
     Animated.multiply(pagerOn, Animated.multiply(Animated.subtract(i, pagerPos), pagerW)),
@@ -284,7 +286,7 @@ function SchoolTabs() {
           // a tapped tab arrives with a short soft shift
           sceneStyleInterpolator: ({ current }) => softScene(current.progress),
         }}
-        tabBar={({ state, navigation }) => <Bar onTab={setTabName} index={state.index} go={(n) => { const to = state.routes.findIndex((r) => r.name === n); if (to === state.index) { tabReset(); return; } if (to < 0) { navigation.navigate(n); return; } pagerGo(to, Dimensions.get("window").width, () => navigation.navigate(n)); }} unread={unread} me={me.data} bottom={Math.max(insets.bottom - 16, 12)} />}
+        tabBar={({ state, navigateToTab }) => { const goTab = (n: string) => { const r = state.routes.find((x) => x.name === n); if (r) navigateToTab(r.key); }; return ( <Bar onTab={setTabName} index={state.index} go={(n) => { const to = state.routes.findIndex((r) => r.name === n); if (to === state.index) { tabReset(); return; } if (to < 0) { goTab(n); return; } pagerGo(to, Dimensions.get("window").width, () => goTab(n)); }} unread={unread} me={me.data} bottom={Math.max(insets.bottom - 16, 12)} />); }}
       >
         {/* while you swipe, each page sits at its place in the row (see pagerPos) and the whole row follows your finger */}
         {TABS.map((t, i) => <Tabs.Screen key={t.name} name={t.name} options={{ sceneStyleInterpolator: ({ current }) => pagedScene(current.progress, i) }} />)}

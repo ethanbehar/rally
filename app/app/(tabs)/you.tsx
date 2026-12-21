@@ -49,7 +49,7 @@ async function exportWeeks(items: api.WeekItem[]) {
 function WeekStrip({ labels, at, onAt }: { labels: string[]; at: number; onAt: (i: number) => void }) {
   const c = useColors();
   const [w, setW] = useState(0);
-  const ref = useRef<ScrollView>(null);
+  const ref = useRef<import("react").ComponentRef<typeof ScrollView>>(null);
   const item = Math.round(w * 0.46), side = (w - item) / 2;
   const mine = useRef(at);
   const snap = useMemo(() => snapAfter(item || 1, () => ref.current), [item]);
@@ -85,7 +85,7 @@ export default function You() {
   const c = useColors();
   const toast = useToast();
   const [pass, setPass] = useState(false);
-  const pageTop = useRef<ScrollView>(null);
+  const pageTop = useRef<import("react").ComponentRef<typeof ScrollView>>(null);
   useFocusEffect(useCallback(() => { onStatusTap(() => pageTop.current?.scrollTo({ y: 0, animated: true })); return () => onStatusTap(null); }, []));
   const qc = useQueryClient();
   const me = useMe();

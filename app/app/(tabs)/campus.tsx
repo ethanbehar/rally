@@ -67,7 +67,7 @@ export default function Campus() {
   const [freshAt, setFreshAt] = useState<number | null>(null);
   const [menu, setMenu] = useState(false);
   const [hotStart, setHotStart] = useState(0);
-  const hotRef = useRef<ScrollView>(null);
+  const hotRef = useRef<import("react").ComponentRef<typeof ScrollView>>(null);
   const [orgCat, setOrgCat] = useState("all");
   // the org catalog: its own search box, and an order
   const [orgQ, setOrgQ] = useState("");
@@ -116,7 +116,7 @@ export default function Campus() {
   const deals = useDeals();
   // which optional pages have anything in them here: empty ones stay out of the menu and search until they do
   const pages = useQuery({ queryKey: ["pageCounts"], queryFn: api.pageCounts, staleTime: 10 * 60_000 });
-  const searchRef = useRef<TextInput>(null);
+  const searchRef = useRef<import("react").ComponentRef<typeof TextInput>>(null);
   useFocusEffect(useCallback(() => { onStatusTap(() => pageRef.current?.scrollTo({ y: 0, animated: true })); return () => onStatusTap(null); }, []));
   useFocusEffect(useCallback(() => {
     onTabReset(() => { setSeg("home"); setQ(""); setMenu(false); setHotStart(0); setFreshAt(null); searchRef.current?.blur(); requestAnimationFrame(() => pageRef.current?.scrollTo({ y: 0, animated: true })); });
@@ -137,7 +137,7 @@ export default function Campus() {
   useFocusEffect(useCallback(() => () => { if (MAP_ON_CAMPUS && dropRef.current.down) { dropRef.current.raise(); navGone.setValue(0); } }, []));
   const bandMid = Math.round(CARD_TOP / 2) + 14;
   useEffect(() => { AsyncStorage.getItem("rally.searches").then((v) => v && setRecent(JSON.parse(v))).catch(() => {}); }, []);
-  const pageRef = useRef<ScrollView>(null);
+  const pageRef = useRef<import("react").ComponentRef<typeof ScrollView>>(null);
   useEffect(() => { onCampusSearch(() => { setFrom(null); setFinding(true); }); return () => onCampusSearch(null); }, []);
   const match = (s?: string | null) => found(s, q);
 
@@ -246,7 +246,7 @@ export default function Campus() {
   const nextOf = (orgId: string) => items.filter((x: any) => x.type === "event" && x.event.org?.id === orgId && new Date(x.event.starts_at).getTime() > Date.now()).map((x: any) => x.event).sort((a: any, b: any) => a.starts_at.localeCompare(b.starts_at))[0];
 
   // the search page grows out of the bar that was tapped
-  const barRef = useRef<View>(null);
+  const barRef = useRef<import("react").ComponentRef<typeof View>>(null);
   const [from, setFrom] = useState<SearchFrom | null>(null);
   const openSearch = () => { const b = barRef.current; if (!b?.measureInWindow) { setFrom(null); setFinding(true); return; } b.measureInWindow((x, y, w, h) => { setFrom({ x, y, w, h }); setFinding(true); }); };
   const searchBar = (
@@ -671,7 +671,7 @@ export default function Campus() {
             </View>
             {evDay === null && hot.length && !q.trim() ? trendRow : null}
           </View>
-        ) : hot.length && !q.trim() ? trendRow : null}
+        ) : hot.length && !q.trim() ? trendRow : undefined}
         ListEmptyComponent={listSeg === "events" && evDay !== null
           ? <Empty title={`nothing on ${evDay === 0 ? "today" : new Date(Date.now() + evDay * 864e5).toLocaleDateString("en", { weekday: "long" }).toLowerCase()} yet`} duck={evDay === 0 ? "bed" : "plain"} says={evDay === 0 ? LINES.noEventsTonight : undefined} sub="be the one who makes the plan" action="post an event" icon="plus" onAction={() => router.push("/compose?kind=event" as never)} />
           : <Empty duck="flat" says={LINES.emptyFeed} title="nothing here yet" />}

@@ -31,7 +31,7 @@ export function PhotoViewer() {
   const [s, setS] = useState<State>(null);
   const { width: W, height: H } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const pager = useRef<ScrollView>(null);
+  const pager = useRef<import("react").ComponentRef<typeof ScrollView>>(null);
   const [at, setAt] = useState(0);
   useEffect(() => { show = setS; return () => { show = null; }; }, []);
   const away = useSwipeAway(() => setS(null), s?.kind === "photos");

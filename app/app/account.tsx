@@ -376,7 +376,7 @@ export default function Account() {
 
 function YearStrip({ year, onPick, chip }: { year: number | null | undefined; onPick: (y: number) => void; chip: (on: boolean) => object }) {
   const c = useColors();
-  const ref = useRef<ScrollView>(null);
+  const ref = useRef<import("react").ComponentRef<typeof ScrollView>>(null);
   const W = 64, STEP = W + 6;
   const years = YEARS();
   const [x, setX] = useState(0);

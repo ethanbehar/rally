@@ -64,7 +64,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
   const [people, setPeople] = useState(false);
   const liveAll = useOrgLive();
   const liveNow = liveAll.data?.[orgId] ?? null;
-  const findBox = useRef<TextInput>(null);
+  const findBox = useRef<import("react").ComponentRef<typeof TextInput>>(null);
   const [folded, setFolded] = useState<string[]>([]);
   const foldKey = "rally.orgFold." + orgId;
   useEffect(() => { AsyncStorage.getItem(foldKey).then((v) => setFolded(v ? JSON.parse(v) : [])).catch(() => {}); }, [foldKey]);

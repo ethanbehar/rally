@@ -56,7 +56,7 @@ export function DrawPad({ size, value, onChange, hint }: { size: number; value: 
   const c = useColors();
   const [ink, setInk] = useState(INKS[0]);
   const [thick, setThick] = useState(false);
-  const box = useRef<View>(null);
+  const box = useRef<import("react").ComponentRef<typeof View>>(null);
   const at = useRef({ x: 0, y: 0 });
   const live = useRef<Stroke | null>(null);
   const [, redraw] = useState(0);

@@ -17,7 +17,7 @@ export function DatePick({ value, onChange }: { value: Date; onChange: (d: Date)
   const vMon = sod(new Date(sod(value).getTime() - ((sod(value).getDay() + 6) % 7) * DAY + 36e5 * 3));
   const start = vMon.getTime() >= mon.getTime() + 14 * DAY ? vMon : mon;   // the two weeks showing
   const mins = value.getHours() * 60 + Math.round(value.getMinutes() / 15) * 15;
-  const times = useRef<ScrollView>(null);
+  const times = useRef<import("react").ComponentRef<typeof ScrollView>>(null);
   useEffect(() => { times.current?.scrollTo({ x: Math.max(0, (mins / 30 - 2) * 78), animated: false }); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const setDay = (d: Date) => { const n = new Date(d); n.setHours(value.getHours(), value.getMinutes(), 0, 0); onChange(n); };
   const setMin = (m: number) => { const n = new Date(value); n.setHours(Math.floor(m / 60), m % 60, 0, 0); onChange(n); };

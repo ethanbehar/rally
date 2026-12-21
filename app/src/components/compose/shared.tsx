@@ -108,8 +108,8 @@ export function TitleBox({ title, setTitle, body, setBody, ask, detailsPh, id, e
   const c = useColors();
   const tool = { width: 32, height: 30, borderRadius: rad.sm, ...polished(c), alignItems: "center" as const, justifyContent: "center" as const };
   const glow = useRef(new Animated.Value(0)).current;
-  const input = useRef<TextInput>(null);
-  const box = useRef<View>(null);
+  const input = useRef<import("react").ComponentRef<typeof TextInput>>(null);
+  const box = useRef<import("react").ComponentRef<typeof View>>(null);
   const flash = (wait: number) => {
     const beat = (to: number, ms: number) => Animated.timing(glow, { toValue: to, duration: ms, useNativeDriver: false });
     const a = Animated.sequence([Animated.delay(wait), beat(1, 300), beat(0, 620)]);

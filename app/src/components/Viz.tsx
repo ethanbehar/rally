@@ -204,7 +204,7 @@ export function DayBars({ days, height = 90, detail }: { days: { day: string; a:
   const [pick, setPick] = useState<number | null>(null);
   const max = Math.max(1, ...days.map((d) => d.a + (d.b ?? 0)));
   const at = pick ?? days.length - 1;
-  const ref = useRef<ScrollView>(null);
+  const ref = useRef<import("react").ComponentRef<typeof ScrollView>>(null);
   if (!days.length) return <T size={13} color={c.muted2}>nothing yet</T>;
   const dd = (s: string) => new Date(s + "T12:00:00");
   return (
@@ -245,7 +245,7 @@ export function LineChart({ points, height = 130, fmt = (n: number) => String(n)
   const c = useColors();
   const [w, setW] = useState(0);
   const [at, setAt] = useState<number | null>(null);
-  const box = useRef<View>(null);
+  const box = useRef<import("react").ComponentRef<typeof View>>(null);
   if (points.length < 2) return <T size={13} color={c.muted2}>not enough yet</T>;
   const vals = points.map((p) => p.value);
   const top = Math.max(1, ...vals, ...(ghost ?? []));
@@ -304,7 +304,7 @@ export function Section({ title, sub, pages, top, summary, icon }: { title: stri
   const c = useColors();
   const [w, setW] = useState(0);
   const [at, setAt] = useState(0);
-  const ref = useRef<ScrollView>(null);
+  const ref = useRef<import("react").ComponentRef<typeof ScrollView>>(null);
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shown = pages.filter(Boolean);
   const [open, setOpen] = useState(summary === undefined);

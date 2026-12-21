@@ -28,7 +28,7 @@ function place(el: HTMLElement) {
 const useIso = Platform.OS === "web" && typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 export function Flip({ id, at, group = "list", children, style }: { id: string; /** its place in the list (0, 1, 2…): the row only glides when this changes */ at: number; /** rows only compare with rows of the same group */ group?: string; children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  const ref = useRef<View>(null);
+  const ref = useRef<import("react").ComponentRef<typeof View>>(null);
   const key = group + ":" + id;
   useIso(() => {
     if (Platform.OS !== "web") return;
