@@ -226,7 +226,7 @@ function BlockEditor({ event, block, count, onClose, onSaved }: { event: { id: s
     : block.kind === "poll" ? (body.question && (body.options?.length ?? 0) >= 2 ? body.options!.length : 0) : block.kind === "people" ? people.length : block.kind === "photos" || block.kind === "chat" ? 1 : body.items!.length;
   // who can be picked: the org's own people for an org's event, otherwise your friends
   const pickable: { id: string; full_name: string; avatar_path: string | null; role?: string }[] = block.kind !== "people" ? []
-    : event.org_id ? ((org.data as any)?.members ?? []).map((m: any) => ({ ...m.user, role: m.title || (m.role !== "member" ? m.role : undefined) })).filter((u: any) => u?.id)
+    : event.org_id ? ((org.data)?.members ?? []).map((m: any) => ({ ...m.user, role: m.title || (m.role !== "member" ? m.role : undefined) })).filter((u: any) => u?.id)
     : (friends.data ?? []).map((f) => ({ id: f.id, full_name: f.full_name, avatar_path: f.avatar_path ?? null }));
   const typed = block.kind !== "people" && block.kind !== "photos" && block.kind !== "chat";
   const pick = async () => {

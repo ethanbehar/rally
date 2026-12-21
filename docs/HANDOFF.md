@@ -1031,3 +1031,6 @@ See DESIGN.md §14–15 for the look rules. What changed in code:
 - `lib/albumQueue.ts` uploads one at a time outside any screen; `AlbumUploadBar` (root layout) shows progress
   everywhere. A chat's menu has a "photo albums" button.
 - Not built: "make this an album?" when several photos are sent in a DM (chat sends one picture at a time today).
+- Report sheets (`FlagSheet`) use the lifted hold menu. The event page's details fade from the cover picture's own
+  colour (`lib/imageTint.ts`, `SheetScreen tint`); not checked on an event that has a cover. Casts: the removal
+  script was re-run, 194 remain and each one is needed by the type checker as the code stands.

@@ -33,7 +33,7 @@ export default function TaskScreen() {
   const q = useLiveTask(id);
   const me = useMe();
   const busyOnTask = useBusyOnTask();
-  // swipe right to go back, the same as any chat
+  // swipe right to go back, the same chat
   const side = useSideSwipe(null, () => (router.canGoBack() ? router.back() : router.replace("/social")), false, undefined, true);
   const [busy, setBusy] = useState(false);
   const [proof, setProof] = useState<string | null>(null);

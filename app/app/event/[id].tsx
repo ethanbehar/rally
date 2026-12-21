@@ -1,4 +1,5 @@
 import { tap } from "@/lib/haptics";
+import { useImageTint } from "@/lib/imageTint";
 import { Tag } from "@/components/Tag";
 import { SpottedBy } from "@/components/TipBox";
 import { polished, pol, glassBtn, cardFill } from "@/lib/frost";
@@ -117,6 +118,9 @@ export default function EventScreen() {
   const stats = useQuery({ queryKey: ["event", id, "stats"], queryFn: () => api.eventHostStats(id), enabled: !!isHost.data, staleTime: 60_000 });
   const evOrg = (ev.data)?.org_id as string | undefined;
   const clubLink = useQuery({ queryKey: ["orgLink", evOrg], queryFn: () => api.orgLink(evOrg!), enabled: !!evOrg, staleTime: 3600e3 });
+  // the details take on the picture's own colour, fading out as you read down (Dec 20). a hook, so it sits above
+  // the early return
+  const tint = useImageTint(ev.data?.cover_path ? publicUrl("media", ev.data.cover_path) : null);
   if (!ev.data) return <SheetLoading />;
   // one date of a multi-date event opens as its own event (Dec 11): that date's name, photo and time, "i'm going"
   // signs you up for just that date, and a line at the top goes back to the whole series
@@ -167,7 +171,7 @@ export default function EventScreen() {
   const owesTicket = tixOn && !!tix.data?.methods.length && !tix.data?.charge && !canEdit;
 
   return (
-    <SheetScreen underHeight={coverH}
+    <SheetScreen tint={tint} underHeight={coverH}
       // the picture or flyer is pinned behind the top of the card, edge to edge: it swells when you pull down (no gap
       // ever opens above it) and the details slide up over it
       under={

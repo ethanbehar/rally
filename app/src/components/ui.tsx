@@ -179,7 +179,7 @@ let sheetUp: { path: string; token: object } | null = null;
 /** How far a SheetScreen has scrolled, for things in its pinned bar that come in later than the bar itself. */
 export const SheetScroll = createContext<Animated.Value | null>(null);
 
-export function SheetScreen({ children, pad = true, under, underHeight, over, pinned, pinAt, header, onClose }: { /** with `under` and no underHeight: how far down the pinned bar comes in */ pinAt?: number; children: ReactNode; /** a bar that stays at the top while the page scrolls under it */ header?: ReactNode; /** called instead of closing (swipe down, tap outside): ask first, then close yourself */ onClose?: () => void; pad?: boolean; under?: ReactNode; underHeight?: number; over?: ReactNode; /** a slim bar that fades in at the top once the banner has scrolled away */ pinned?: ReactNode }) {
+export function SheetScreen({ children, pad = true, under, underHeight, over, pinned, pinAt, header, onClose, tint }: { /** the picture's own colour: the details under it fade from this (lib/imageTint) */ tint?: string | null; /** with `under` and no underHeight: how far down the pinned bar comes in */ pinAt?: number; children: ReactNode; /** a bar that stays at the top while the page scrolls under it */ header?: ReactNode; /** called instead of closing (swipe down, tap outside): ask first, then close yourself */ onClose?: () => void; pad?: boolean; under?: ReactNode; underHeight?: number; over?: ReactNode; /** a slim bar that fades in at the top once the banner has scrolled away */ pinned?: ReactNode }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const leave = () => (router.canGoBack() ? router.back() : router.replace("/"));
@@ -213,7 +213,7 @@ export function SheetScreen({ children, pad = true, under, underHeight, over, pi
             <View style={{ flexGrow: 1 }} {...drag.body}>
               {/* a clear gap the height of the picture; what rides on the picture is drawn above the scroller, below */}
               <View style={{ height: underHeight }} />
-              <View style={{ padding: 16, gap: 14, paddingBottom: 56, flexGrow: 1 }}>{children}</View>
+              <View style={[{ padding: 16, gap: 14, paddingBottom: 56, flexGrow: 1 }, tint && Platform.OS === "web" ? ({ backgroundImage: `linear-gradient(${tint}, rgba(0,0,0,0) 420px)` } as object) : null]}>{children}</View>
             </View>
           ) : <View style={{ padding: pad ? 16 : 0, paddingTop: (pad ? 30 : 0) + (header ? 62 : 0), gap: 14, paddingBottom: pad ? 56 : 0, flexGrow: 1 }} {...drag.body}>{children}</View>}
         </ScrollView>
