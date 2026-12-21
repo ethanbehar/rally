@@ -1,4 +1,5 @@
 import { tap } from "@/lib/haptics";
+import { useImageTint } from "@/lib/imageTint";
 import { Tag } from "@/components/Tag";
 import { SpottedBy } from "@/components/TipBox";
 import { polished, pol, glassBtn, cardFill } from "@/lib/frost";
@@ -36,6 +37,7 @@ import { SignUpSheet } from "@/components/SignUpSheet";
 import { Face, RateThumbs } from "@/components/RateThumbs";
 import { EventPhotos } from "@/components/Albums";
 import { openComments } from "@/components/CommentsSheet";
+import { EventSpace } from "@/components/EventSpace";
 import { groupChatText } from "@/lib/eventFacts";
 import { publicEventFacts } from "@/lib/eventFactsApi";
 import { ago } from "@/lib/format";
@@ -116,6 +118,9 @@ export default function EventScreen() {
   const stats = useQuery({ queryKey: ["event", id, "stats"], queryFn: () => api.eventHostStats(id), enabled: !!isHost.data, staleTime: 60_000 });
   const evOrg = (ev.data)?.org_id as string | undefined;
   const clubLink = useQuery({ queryKey: ["orgLink", evOrg], queryFn: () => api.orgLink(evOrg!), enabled: !!evOrg, staleTime: 3600e3 });
+  // the details take on the picture's own colour, fading out as you read down (Dec 20). a hook, so it sits above
+  // the early return
+  const tint = useImageTint(ev.data?.cover_path ? publicUrl("media", ev.data.cover_path) : null);
   if (!ev.data) return <SheetLoading />;
   // one date of a multi-date event opens as its own event (Dec 11): that date's name, photo and time, "i'm going"
   // signs you up for just that date, and a line at the top goes back to the whole series
@@ -166,7 +171,7 @@ export default function EventScreen() {
   const owesTicket = tixOn && !!tix.data?.methods.length && !tix.data?.charge && !canEdit;
 
   return (
-    <SheetScreen underHeight={coverH}
+    <SheetScreen tint={tint} underHeight={coverH}
       // the picture or flyer is pinned behind the top of the card, edge to edge: it swells when you pull down (no gap
       // ever opens above it) and the details slide up over it
       under={
@@ -286,6 +291,9 @@ export default function EventScreen() {
           {updates.data!.length > 1 ? <T size={12.5} weight="bold" color={c.muted2} onPress={() => setAllUpd(!allUpd)}>{allUpd ? "show less" : `${updates.data!.length - 1} earlier ${updates.data!.length === 2 ? "update" : "updates"}`}</T> : null}
         </View>
       ) : null}
+      {/* the event's own space: the host's sections (schedule with what's on now, lineup or map, links, contacts, a
+          checklist). see src/components/EventSpace.tsx */}
+      <EventSpace event={e} canEdit={canEdit} />
       {ended ? (
         <View style={{ padding: 14, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 10 }}>
           {mine === "going" || myRow?.checked_in_at ? (
@@ -315,8 +323,8 @@ export default function EventScreen() {
         <View style={{ padding: 14, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 10 }}>
           <T size={15} weight="black">still going?</T>
           <Row gap={8}>
-            <Pressable accessibilityRole="button" onPress={async () => { try { await api.rsvp(e.id, "not_going"); people.refetch(); toast("got it · we'll let them know"); } catch (er) { toast(friendlyError(er)); } }} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: rad.sm, ...polished(c), opacity: pressed ? 0.8 : 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, transform: [{ scale: pressed ? 0.96 : 1 }] })}><Icon name="close" size={11} color={c.ink} stroke={2.6} /><T size={14} weight="bold">can't make it</T></Pressable>
-            <Pressable accessibilityRole="button" onPress={() => set("going")} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: rad.sm, backgroundColor: c.grey3, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, transform: [{ scale: pressed ? 0.96 : 1 }] })}><Icon name="check" size={14} color={c.ink} stroke={2.6} /><T size={14} weight="bold">still going</T></Pressable>
+            <Pressable accessibilityRole="button" onPress={async () => { try { await api.rsvp(e.id, "not_going"); people.refetch(); toast("got it · we'll let them know"); } catch (er) { toast(friendlyError(er)); } }} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: rad.sm, ...polished(c), opacity: pressed ? 0.8 : 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, transform: [{ scale: pressed ? 0.985 : 1 }] })}><Icon name="close" size={11} color={c.ink} stroke={2.6} /><T size={14} weight="bold">can't make it</T></Pressable>
+            <Pressable accessibilityRole="button" onPress={() => set("going")} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: rad.sm, backgroundColor: c.grey3, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, transform: [{ scale: pressed ? 0.985 : 1 }] })}><Icon name="check" size={14} color={c.ink} stroke={2.6} /><T size={14} weight="bold">still going</T></Pressable>
           </Row>
         </View>
       ) : mine === "going" ? (

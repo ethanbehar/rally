@@ -28,7 +28,7 @@ export function Upvote({ postId }: { postId: string }) {
   const c = useColors();
   const v = useFlip(["postVotes", postId], () => api.postVotes(postId), (on) => api.votePost(postId, on));
   return (
-    <Pressable accessibilityLabel={v.count ? `Upvote, ${v.count}` : "Upvote"} accessibilityState={{ selected: v.mine }} hitSlop={8} onPress={v.flip} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 13, borderRadius: rad.sm, ...(v.mine ? polishedTone(c, c.oxblood) : polished(c)), transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+    <Pressable accessibilityLabel={v.count ? `Upvote, ${v.count}` : "Upvote"} accessibilityState={{ selected: v.mine }} hitSlop={8} onPress={v.flip} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 13, borderRadius: rad.sm, ...(v.mine ? polishedTone(c, c.oxblood) : polished(c)), transform: [{ scale: pressed ? 0.985 : 1 }] })}>
       <View style={{ transform: [{ rotate: "-90deg" }] }}><Icon name="chevron" size={13} color={v.mine ? fx.cream : c.ink} stroke={2.8} /></View>
       <T size={13.5} weight="black" color={v.mine ? fx.cream : c.ink}>{v.count ? shortCount(v.count) : "upvote"}</T>
     </Pressable>

@@ -1,9 +1,8 @@
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
-import { Pressable, View, useWindowDimensions } from "react-native";
-import { AlbumCover } from "@/components/Albums";
-import { frost } from "@/lib/frost";
+import { View, useWindowDimensions } from "react-native";
+import { AlbumTile } from "@/components/AlbumTile";
 import { Empty, Loading, Row, Screen, T } from "@/components/ui";
 import { useOrg } from "@/hooks/data";
 import * as api from "@/lib/api";
@@ -21,22 +20,13 @@ export default function OrgAlbums() {
   const gallery = ((o?.page as api.OrgPage | undefined)?.gallery ?? []) as string[];
   const W = Math.min(width, 560);
   const tile = (W - 32 - 12) / 2;
-  const date = (s: string) => new Date(s).toLocaleDateString("en", { month: "short", day: "numeric", year: new Date(s).getFullYear() === new Date().getFullYear() ? undefined : "numeric" }).toLowerCase();
   return (
     <Screen title={o ? `${o.name} albums` : "albums"}>
       {q.isLoading ? <Loading /> : !(q.data ?? []).length && !gallery.length ? <Empty title="no albums yet" sub="after an event, anyone who went can add their photos" /> : null}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
-        {(q.data ?? []).map((a) => (
-          // the new style: the photos fill the tile and the name sits on them in a frosted strip
-          <Pressable key={a.event_id} accessibilityLabel={a.title} onPress={() => router.push(`/recap/${a.event_id}`)} style={({ pressed }) => ({ width: tile, height: tile * 1.2, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
-            <AlbumCover photos={a.photos} size={tile} height={tile * 1.2} radius={16} />
-            <View style={[{ position: "absolute", left: 6, right: 6, bottom: 6, borderRadius: rad.md, paddingVertical: 8, paddingHorizontal: 10, gap: 1 }, frost(c.card)]}>
-              <T size={14} weight="bold" asis lines={1}>{a.title}</T>
-              <T size={12} color={c.muted2}>{date(a.starts_at)} · {a.photos.length} photo{a.photos.length === 1 ? "" : "s"}</T>
-            </View>
-          </Pressable>
-        ))}
+        {(q.data ?? []).map((a) => <AlbumTile key={a.event_id} album={a} size={tile} />)}
       </View>
+      <T size={13.5} weight="bold" color={c.roseInk} onPress={() => router.push("/albums" as never)} style={{ paddingVertical: 6 }}>every album on campus ›</T>
       {gallery.length ? (
         <>
           <Row><T size={15} weight="black" style={{ flex: 1 }}>on the page</T><T size={12} color={c.muted2}>{gallery.length} photos</T></Row>

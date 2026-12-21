@@ -1,4 +1,5 @@
 import { pol } from "@/lib/frost";
+import { chanName } from "@/lib/format";
 import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as ImagePicker from "expo-image-picker";
@@ -99,7 +100,7 @@ export default function HomeSpace() {
           return (
             <Pressable key={ch.id} onPress={() => router.push(`/chat/${ch.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 48, paddingHorizontal: 12, borderRadius: rad.md, ...pol(c, pressed ? c.soft : "transparent")})}>
               <View style={{ width: 18, alignItems: "center" }}><Icon name={ch.ra_only ? "megaphone" : home ? "home" : "chat"} size={16} color={c.muted2} /></View>
-              <T size={15.5} weight={ch.unread ? "black" : "regular"} asis={mine.kind === "off" && ch.name !== "general"} style={{ flex: 1 }}>{ch.name}</T>
+              <T size={15.5} weight={ch.unread ? "black" : "regular"} asis={mine.kind === "off" && ch.name !== "general"} style={{ flex: 1 }}>{chanName(ch.name)}</T>
               {ch.ra_only ? <T size={12} color={c.muted2}>from your ra</T> : home ? <T size={12} color={c.muted2}>your area</T> : null}
               {ch.unread ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.alert }} /> : null}
             </Pressable>

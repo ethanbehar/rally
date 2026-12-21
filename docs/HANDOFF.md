@@ -922,3 +922,183 @@ See DESIGN.md §14–15 for the look rules. What changed in code:
   reproduce in a desktop browser, likely the standalone `html{height:calc(100% + env(safe-area-inset-top))}` rule in
   +html.tsx interacting with stack pages); hold menus for messages, channels, comments, pins; more motion; Expo
   upgrade; `as any`; off-token corners.
+
+## Dec 20, 2026 (late): holds, motion, cleanup, and the state of the Expo upgrade
+- **Holds:** `HoldSheet` (channels, the board, org events, categories, the org) and a message in a chat now use
+  `LiftMenu` (it gained `top`, `right` and `keepOpen`). Menus that need typing stay small sheets. Report sheets
+  (`FlagSheet`) are unchanged.
+- **Motion:** `src/lib/autoFade.ts` (started in app/_layout.tsx) fades in small things that appear on a page that's
+  already showing. Opt out with `data-nofade`. `Flip` for rows that move.
+- **Keyboard box:** `useVisibleArea` only reports a keyboard while a text field is focused. This is the suspected
+  cause of pages sitting in a pushed-down, cut-off box in the home-screen app (housing); not confirmed on a phone.
+- **Types and tokens:** 228 `as any` that the checker didn't need are gone (194 left, each needed today); 55 corner
+  sizes are on `rad.*` (circles and pills left alone). Scripts: /tmp/unany.py and /tmp/radii.py approach = remove all,
+  run tsc, restore only where it complains.
+- **Expo upgrade (branch `expo-upgrade`, NOT merged, NOT working):** 53 → 58 on today's main, type-clean, unit tests
+  pass, advisories 43 → 8. But `expo export` writes pages with no `<script src>` at all with this project's
+  `app/+html.tsx`, so the site never starts. An earlier note said the branch passed the smoke check: that was wrong,
+  the check had been pointed at main's server on port 4173 (run it with `PORT=4199` in the worktree). Next step for
+  whoever picks it up: find why `injectAssetsIntoHtml` (node_modules/@expo/cli/build/src/export/html.js) gets no JS
+  assets for a route, likely a change in how web output or async routes are configured in SDK 54+; then re-test the
+  tab pager (`navigateToTab` replaced `navigation.navigate` in the tab bar props) and do a phone build.
+
+## Dec 20, 2026 (night): an event's own space (first version)
+- Migration 305: `event_blocks` (sections on an event page: schedule, note, picture, links, contacts, checklist;
+  `audience` everyone | going; 12 per event) and `event_block_checks` (your own ticks on a checklist, private).
+  Hosts = whoever made the event or the org's officers (`is_event_host`). `event_going(e)` = rsvp going or signed up.
+  Tested on Postgres as host, going, not going, another school and signed out.
+- `src/components/EventSpace.tsx` renders them on `app/event/[id].tsx` under the host's updates, and gives hosts
+  "add a section", edit, reorder, remove. Hosts type a section as plain lines; `src/lib/eventSpace.ts` (tested) turns
+  lines into rows ("7pm · DJ Sam · main stage"). The schedule marks the row that's on now, on the event's day.
+- Decided, not built: no separate live chat per event (comments and the org's channels already exist; a third place
+  to look was the thing to avoid); live alerts are the existing host updates. Not built yet: polls inside the space,
+  a live photo feed in the space (albums exist separately), linking real accounts in contacts, forms that carry over
+  between trips, showing the next event at the top of an org's page, per-section opening times.
+
+## Dec 20, 6pm: event space extras, hold menu, tap feedback
+
+- **Event space (migration 306).** New section kinds on an event: `poll` (totals only, one changeable vote,
+  `event_poll` / `event_poll_vote`), `people` (rally accounts picked from the org's members, or your friends for a
+  personal event), `photos` (the event's album as it fills, links to /recap), `chat` (one group chat made on first
+  open by `event_room_join`). A checklist line ending `| yearly` is a once-a-year form: ticked in `org_form_checks`
+  per org, it shows done on every event of that org for 12 months. `event_block_open(b)` is the one visibility rule
+  (same as the events read policy plus the section's audience). A planning group is an event with a going-only chat
+  section; there is no separate "committee" object.
+- **Org chats.** The first chat (stored as `general`) reads "main chat" (`chanName` in format.ts). While an org's
+  event is on or within the hour, its chats show a slim "happening now" line under the header that opens the event,
+  so the main chat is the live chat. Channels stay capped at 12 per org (already in `create_org_channel`); one with
+  no message in 30 days is marked "quiet" in the list. The org page's top card falls back to the next event within
+  two weeks.
+- **Hold menu (LiftMenu).** On the web it is a fixed layer through a portal, not a Modal (the Modal handed focus back
+  on close and the browser scrolled: the jump). It sits where you pressed, clamped to fit; blur 5px; grows from 0.9.
+  While open, touchmove outside it is cancelled so the page can't scroll under a held finger.
+- **Tap feedback.** `lib/pressPop.ts`: one click listener dips whatever was tapped for 200ms (css `scale`), nothing
+  waits for it. Pressed scales toned down to 0.985. `data-nopop` opts out.
+- **Daily drop.** `drop_rarity(d)` (migration 307): how many at your school gave your answer. With 4+ answers the
+  card says "one of a kind" or "rare answer · only N of T". The card's top line is plain words (`CardKicker`).
+  Photo of the week leaves the feed once you've voted and come back (`votedThisVisit`).
+- **Quotes.** Seen lines are kept in localStorage and don't repeat until 80% have shown; a seasonal line shows once a
+  week at most (it was 20% of every visit).
+- **Removed.** The Sprints link in the bucket list and `public/sprints/` (in git history).
+- Not done: `expo-upgrade` branch still exports pages without script tags; 194 loose casts; FlagSheet and map-pin
+  holds still on the old sheet; none of this batch has been checked on a phone.
+
+## Dec 20, 6:30pm: tasks and small fixes
+
+- **Task pill** (`LiveTaskBar`): one small pill only, arrow right, tap opens the task chat; it rides `navHide` so it
+  moves with the page bar. Status lines no longer start "next ·" (`NOW` in taskFlow.ts).
+- **Claiming**: the card's claim button opens the task page only; the page's button claims in one tap (the second
+  confirm sheet is gone, so is the "how it goes" strip). While you're on a task every claim button is pale and says
+  "finish the task you're on first" (`useBusyOnTask`). The claim icon is a tick in a ring.
+- **Doing a task**: the card over the task chat has a "directions" button (Apple/Google Maps to the pin) and the
+  exact spot. The task chat swipes back like any chat. NOT built: a map view of the task or sharing the doer's
+  live location; the three taps of a pickup (picked up / on my way / delivered) are unchanged because they mirror
+  `task_steps()` in the database.
+- **Hold menu**: `lib/holdState.ts` is true while it's open; `useSideSwipe` and the tab pager won't start a swipe.
+- Around town: the three buttons have room under them and the place search sticks to the top. An org you've applied
+  to has a hold menu on the rail. Messages list bottom padding 96 -> 76 (the "too much white space under the chats"
+  report is not confirmed fixed).
+
+## Dec 20, 7pm: posting made plain
+
+- The + sheet opens on **post**: one text box, then one row of small buttons under it (type, who sees it, photo).
+  Nothing has to be picked before typing. Tab order is post, event, task, plan. Every kind is rose (plan no longer
+  turns the sheet blue) and the tab strip has no tray behind it, only the open tab is filled.
+- Daily drop and photo of the week are ordinary white cards with rally's author line (`CardKicker`).
+- Durations: `aboutMins` in format.ts ("~30m", "~1h 30m").
+- The claim icon (`hand` in Icon.tsx) is a rounded square with a tick breaking out of the corner.
+- Not built: an in-app photo picker (a web app can only open the phone's own picker, it can't show the camera roll
+  inside the page) or photo search; the daily drop answers page as a campus-wall board.
+
+## Dec 20, 7:10pm: albums
+
+- `AlbumTile` (rounded-square tile, who added photos along the top with friends first) is used on an org's albums
+  page and on the new `/albums` page (every album at the school you can see, friends' ones first; linked from the
+  campus links row and from an org's albums page). `Album` now carries `who` and `org`; `campusAlbums()` in
+  api/people.ts. No join button: anyone who went to the event can add (`add_event_photos`, unchanged).
+- NOT built yet: albums for friend groups / chats (the plan: an album belongs to a chat, so everyone in the chat is
+  in it; photos only, capped per album; an upload queue with a progress bar that keeps going while you use the app;
+  "make an album?" when several photos are sent in a DM; a "yours" section on /albums).
+
+## Dec 20, 7:40pm: albums for chats (migration 308)
+
+- `chat_albums` / `chat_album_photos`: an album belongs to a chat, so its members are the chat's members (RLS via
+  `is_thread_member`). Photos only (path must end in an image extension), 500 an album, 20 albums a chat. The files
+  are in the private `chat` bucket under `<uid>/<thread>/…`, with a storage read policy for album members; screens
+  ask for signed links (`api.albumUrls`). That storage policy could not be tested locally (no storage schema here).
+- `/albums`: "yours" (chat albums) above "on campus"; `?chat=<id>` shows one chat's. "new album" = a name and a chat.
+  `/album/[id]`: add up to 50 at a time, view, hold your own to remove; the maker can delete the album.
+- `lib/albumQueue.ts` uploads one at a time outside any screen; `AlbumUploadBar` (root layout) shows progress
+  everywhere. A chat's menu has a "photo albums" button.
+- Not built: "make this an album?" when several photos are sent in a DM (chat sends one picture at a time today).
+- Report sheets (`FlagSheet`) use the lifted hold menu. The event page's details fade from the cover picture's own
+  colour (`lib/imageTint.ts`, `SheetScreen tint`); not checked on an event that has a cover. Casts: the removal
+  script was re-run, 194 remain and each one is needed by the type checker as the code stands.
+
+## Dec 20, 7:45pm: task money, multi-photo, pill
+
+- Migration 309: `task_fee_cents(pay)` = 10% + $1, charged to the poster on top of the task's pay (the `payments`
+  function holds pay + fee; the doer still earns the full pay). `request_payout`: $2 fee under $25, free at $25+,
+  instant still adds 1.5%. Client mirrors: `taskFee`, `cashOutFee` in taskFlow.ts (tested). The Stripe side is NOT
+  tested (no Stripe here; payments are still on test keys). NOT built: keeping $1 when a poster cancels after a
+  claim, an automatic payout before Stripe's balance time limit, the fee on tasks paid from a rally balance
+  (`hold_task_from_balance`). Balances are still a ledger on rally's own Stripe account, not in each student's
+  connected account; that is the open legal question, not changed here.
+- Chats: pick up to 30 photos; 1 to 3 send straight in, 4+ asks "send them" or "make an album" (album made for the
+  chat, photos queued, a message with its link).
+- `LiveTaskBar` sits at the left, level with the + button, and shrinks to a face when the page bar tucks. The +
+  opens `/compose` (a plain post), not the task form. Selected tab is brown; claim icon is a person with arms up;
+  event tab icon is the calendar.
+
+## Dec 20, 8pm
+
+- Daily drop: a this-or-that day is one board split left and right (`SplitBoard` in DropNotes.tsx) with friends'
+  faces under their side; notes are one colour; the corner duck is gone (rally's author line has it).
+- Share sheet: a grid of faces with a check ring, then copy / share / send along the bottom.
+- Plan form: the standard search box above the friends (the dashed "more" circle is gone); selection is brown.
+- Home header: "for you / my orgs" are two plain words, the open one underlined; the plan button has no bubble.
+- Task pill: the + button's twin on the left, a 58 circle with the pay, same move and shrink; open, it has a tail
+  with the other person's face (a dot when there's news) and an arrow. Not seen on screen (no active task in the
+  sample data).
+- Task card: price and favour both hang from the top right at one title line's height, so a one-line title leaves
+  no gap; a favour is set like a price ("banana bread" over a small "favor"). The task chat slides in.
+- Claim icon: one outline of a person with arms up.
+- Keyboard: iOS leaves a see-through strip (its arrows-and-tick bar) between a web page and the keys; the feed
+  showed through it under the post sheet and popups. A filler in the sheet's colour now sits behind that strip
+  (compose.tsx, `Sheet` in ui.tsx). Not checked on a phone.
+- Migration 310: a task paid from a rally balance holds pay + fee and refunds exactly what was held. A poster can
+  only cancel while a task is open, so "keep $1 after a claim" has nothing to apply to.
+- Decided, not built: no scroll bars (they're hidden app-wide on touch screens on purpose); map pins open on tap
+  and have no hold menu. The white space under the last chat measured 86px here (room for the page bar), so the
+  phone-only extra space is still unexplained.
+- Hold menu placement: the pointerdown listener now records the top edge of the pressed row/card and the lifted
+  copy sits exactly over it (it used to jump up: the parent's layout overwrote the preview's measured height with
+  the whole group's). It only moves when it has to, to fit the menu on screen; it lifts from 0.96, not 0.86.
+  Measured only on a tall feed card (which has to move to the top); not confirmed on a chat row.
+- Open question for Ethan: chat style. Recommendation is bubbles for DMs and small groups, rows (as now) for org
+  channels. Not built.
+- Chat bubbles: `ChatView bubbles` (on for DMs, groups of up to 12, task chats). Yours on the right in wheat, theirs
+  on the left in a bordered card; in a group the first message of a run carries a small first name and a 28px
+  face; cards, photos and stickers align to the side without a bubble. Org channels keep rows.
+- Task pill: the circle is the other person's face; the open tail is the status and an arrow; no dollar amount.
+- Task cards: when / where / how long are stacked one under another; a favour reads "paid in" over the thing, as in
+  the task popup; the unavailable claim button is 0.55 opacity (browner). Claim icon is head and raised arms only.
+- Daily drop and photo of the week: `FromRally` (the small rounded square) as the author line, title left-aligned
+  at 20.
+- 24 more end-of-feed lines in quotes.ts ("that's everything, the outside is still loading").
+
+## Dec 20, 9pm
+
+- Messages: one list. Pinned chats come first with a small pin by the name (the row of big pinned faces is gone);
+  the interest chips are gone from here (interests are on the rail's star); folder chips show only if you have
+  folders. The task row answers a hold.
+- Task cards: when and where in a row; how long it takes is under the price ("$40 / for ~2h"); a favour keeps the
+  time in the row. Event cards stack when and where.
+- Task circle (`LiveTaskBar`): the other person's face filling the circle, a dot for news, a small arrow while the
+  bar is open; shown only on home and campus. It no longer has a tail (the tail's tap area sat over the home tab).
+- A task you're doing shows a map of the spot at the top of its chat (`MapWindow`), tap for directions.
+- Bubbles: long links wrap. Cash-out explains the $2 in one line. task-cards and flyer screens fade up on arrival.
+- Decided: orgs that aren't on rally stay on the website catalogue, not in the app's org list.
+- Event and task forms: the section labels, the "add more dates" card with its paragraph, the end-time hint, the
+  campus caption and the "more options" subtitle are gone; "more dates" is one of the small add-ons. Title, when and
+  where now fit on the first screen of the event form.

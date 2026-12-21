@@ -135,7 +135,7 @@ export default function You() {
         <T size={26} weight="display" color={col} style={[{ flex: 1 }, glow]}>you</T>
         {/* the touch area runs past the circle to the screen's corner, so a thumb that lands a little off still opens it */}
         <Pressable accessibilityLabel="Settings" onPress={() => router.push("/settings")} style={{ paddingLeft: 5, paddingRight: 16, paddingVertical: 14, marginLeft: -5, marginRight: -16, marginVertical: -14 }}>
-          {({ pressed }) => <View style={[round, { backgroundColor: c.ink, transform: [{ scale: pressed ? 0.96 : 1 }] }]}><Icon name="gear" size={18} color={c.bg} /></View>}
+          {({ pressed }) => <View style={[round, { backgroundColor: c.ink, transform: [{ scale: pressed ? 0.985 : 1 }] }]}><Icon name="gear" size={18} color={c.bg} /></View>}
         </Pressable>
       </View>
     );

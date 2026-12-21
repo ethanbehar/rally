@@ -179,7 +179,7 @@ let sheetUp: { path: string; token: object } | null = null;
 /** How far a SheetScreen has scrolled, for things in its pinned bar that come in later than the bar itself. */
 export const SheetScroll = createContext<Animated.Value | null>(null);
 
-export function SheetScreen({ children, pad = true, under, underHeight, over, pinned, pinAt, header, onClose }: { /** with `under` and no underHeight: how far down the pinned bar comes in */ pinAt?: number; children: ReactNode; /** a bar that stays at the top while the page scrolls under it */ header?: ReactNode; /** called instead of closing (swipe down, tap outside): ask first, then close yourself */ onClose?: () => void; pad?: boolean; under?: ReactNode; underHeight?: number; over?: ReactNode; /** a slim bar that fades in at the top once the banner has scrolled away */ pinned?: ReactNode }) {
+export function SheetScreen({ children, pad = true, under, underHeight, over, pinned, pinAt, header, onClose, tint }: { /** the picture's own colour: the details under it fade from this (lib/imageTint) */ tint?: string | null; /** with `under` and no underHeight: how far down the pinned bar comes in */ pinAt?: number; children: ReactNode; /** a bar that stays at the top while the page scrolls under it */ header?: ReactNode; /** called instead of closing (swipe down, tap outside): ask first, then close yourself */ onClose?: () => void; pad?: boolean; under?: ReactNode; underHeight?: number; over?: ReactNode; /** a slim bar that fades in at the top once the banner has scrolled away */ pinned?: ReactNode }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const leave = () => (router.canGoBack() ? router.back() : router.replace("/"));
@@ -213,7 +213,7 @@ export function SheetScreen({ children, pad = true, under, underHeight, over, pi
             <View style={{ flexGrow: 1 }} {...drag.body}>
               {/* a clear gap the height of the picture; what rides on the picture is drawn above the scroller, below */}
               <View style={{ height: underHeight }} />
-              <View style={{ padding: 16, gap: 14, paddingBottom: 56, flexGrow: 1 }}>{children}</View>
+              <View style={[{ padding: 16, gap: 14, paddingBottom: 56, flexGrow: 1 }, tint && Platform.OS === "web" ? ({ backgroundImage: `linear-gradient(${tint}, rgba(0,0,0,0) 420px)` } as object) : null]}>{children}</View>
             </View>
           ) : <View style={{ padding: pad ? 16 : 0, paddingTop: (pad ? 30 : 0) + (header ? 62 : 0), gap: 14, paddingBottom: pad ? 56 : 0, flexGrow: 1 }} {...drag.body}>{children}</View>}
         </ScrollView>
@@ -489,7 +489,7 @@ export function Button({ label, onPress, kind = "ink", icon, loading, disabled, 
         // soft and outline are both the polished pane now (one light button style across the app, Dec 11)
         ...((kind === "soft" || kind === "outline") && !disabled ? polished(c) : kind === "ink" && !disabled ? polishedInk(c) : kind === "denim" && !disabled ? polishedTone(c, c.denim) : null),
         flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, opacity: pressed ? 0.8 : 1,
-        transform: [{ scale: pressed ? (small ? 0.95 : 0.98) : 1 }],
+        transform: [{ scale: pressed ? (small ? 0.98 : 0.99) : 1 }],
       }, style]}
     >
       {loading ? <ActivityIndicator color={fg} /> : <>
@@ -855,10 +855,12 @@ export function Sheet({ more, onMore, open, onClose, children, title, sub, max =
     <Modal visible={open || shown} transparent animationType="none" onRequestClose={onClose}>
       {/* a popup's touches end here: they never reach the page underneath (its pull to refresh, its swipes) */}
       <View style={{ flex: 1 }} onTouchStart={(e) => e.stopPropagation()} onTouchMove={(e) => e.stopPropagation()} onTouchEnd={(e) => e.stopPropagation()}>
+      {/* keyboard up: the strip iOS leaves see-through above the keys takes the popup's colour, so there's no gap under it */}
+      {kb ? <View pointerEvents="none" style={{ position: "absolute", left: 8, right: 8, top: kb.top + kb.height - 30, height: 240, backgroundColor: c.bg }} /> : null}
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={kb ? { position: "absolute", left: 0, right: 0, top: kb.top, height: kb.height, justifyContent: "flex-end" } : { flex: 1, justifyContent: "flex-end" }}>
         <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.scrim, opacity: up }}><Pressable accessibilityLabel="Close" onPress={onClose} style={{ flex: 1 }} /></Animated.View>
         {/* every popup floats: a rounded card clear of the bottom and the sides, the way the post composer sits */}
-        <Animated.View ref={drag.card} style={{ backgroundColor: c.bg, ...glassCard(c), ...(under ? { borderTopWidth: 0 } : null), ...floatCorners(insets.bottom), marginHorizontal: 8, marginBottom: kb ? 6 : floatGap(insets.bottom), paddingTop: 10, paddingHorizontal: 14, paddingBottom: kb ? 12 : 16 + (insets.bottom > 0 ? 10 : 0), gap: 12, maxHeight: kb ? kb.height - insets.top - 14 : max, overflow: "hidden", shadowColor: fx.shadow, shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, transform: [{ translateY: Animated.add(up.interpolate({ inputRange: [0, 1], outputRange: [680, 0] }), drag.y) }] }}>
+        <Animated.View ref={drag.card} style={{ backgroundColor: c.bg, ...glassCard(c), ...(under ? { borderTopWidth: 0 } : null), ...floatCorners(insets.bottom), marginHorizontal: 8, marginBottom: kb ? 0 : floatGap(insets.bottom), paddingTop: 10, paddingHorizontal: 14, paddingBottom: kb ? 12 : 16 + (insets.bottom > 0 ? 10 : 0), gap: 12, maxHeight: kb ? kb.height - insets.top - 14 : max, overflow: "hidden", shadowColor: fx.shadow, shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, transform: [{ translateY: Animated.add(up.interpolate({ inputRange: [0, 1], outputRange: [680, 0] }), drag.y) }] }}>
           {under ? <Animated.View pointerEvents="none" style={[{ position: "absolute", top: 0, left: 0, right: 0 }, underMove(sy, 110)]}>{under}</Animated.View> : null}
           {/* the handle and title are the grab area: drag down to dismiss */}
           <View {...drag.handlers} style={{ gap: 12, marginTop: -10, paddingTop: 10, marginHorizontal: -14, paddingHorizontal: 14 }}>

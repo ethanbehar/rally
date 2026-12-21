@@ -484,6 +484,11 @@ export const contentInsights = async (days: number, school: string | null) => ch
 export const dropPromptsAdmin = async () => ((check(await supabase.rpc("drop_prompts_admin")) ?? []) as DropPrompt[]);
 export const saveDropPrompt = async (id: string | null, body: string, kind: "text" | "scale" | "pick" | "song" = "text", options: string[] | null = null) => check(await supabase.rpc("drop_prompt_save2", { i: id, b: body, k: kind, o: options })) as string;
 export const deleteDropPrompt = async (id: string) => check(await supabase.rpc("drop_prompt_delete", { i: id }));
+/** how many at your school gave the same answer as you today (null until you've answered) */
+export async function dropRarity() {
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
+  return ((await supabase.rpc("drop_rarity", { d: day })).data ?? null) as { same: number; total: number } | null;
+}
 export async function answerDrop(body: string) { check(await supabase.from("drop_answers").insert({ body })); }
 // the weekly photo contest: send one in, vote between pairs fri–sun, the winner is next week's banner
 export type PotwStatus = { open?: boolean; voting: boolean; entered: boolean; entries: number; my_votes: number; theme?: string | null; mine?: string | null };

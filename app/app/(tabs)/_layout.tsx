@@ -99,10 +99,10 @@ export function Bar({ index, go, unread, me, bottom, onTab, tabs: TABS = TAB_LIS
           <Pressable key={t.name} accessibilityRole="tab" accessibilityLabel={t.label} accessibilityState={{ selected: on }} onPress={() => { setNavHidden(false); go(t.name); }} style={{ flex: 1 }}>
             <Animated.View style={{ height: cellH, alignItems: "center", justifyContent: "center", gap: 1 }}>
               <View style={{ height: 24, justifyContent: "center" }}>
-                {t.name === "you" && me ? <View style={{ borderRadius: rad.md, borderWidth: 1, borderColor: "rgba(78,68,64,0.15)" }}><Avatar name={me.full_name} path={me.avatar_path} size={23} /></View> : <Icon name={t.icon} size={22} color={on ? c.denim : c.muted} />}
+                {t.name === "you" && me ? <View style={{ borderRadius: rad.md, borderWidth: 1, borderColor: "rgba(78,68,64,0.15)" }}><Avatar name={me.full_name} path={me.avatar_path} size={23} /></View> : <Icon name={t.icon} size={22} color={on ? c.ink : c.muted} />}
               </View>
               <Animated.View style={{ height: labelH, opacity: labelOp, overflow: "hidden" }}>
-                <T size={12} weight="bold" color={on ? c.denim : c.muted} style={{ fontFamily: fonts.displayBold, lineHeight: 15 }}>{t.name === "campus" && town ? "local" : t.label}</T>
+                <T size={12} weight="bold" color={on ? c.ink : c.muted} style={{ fontFamily: fonts.displayBold, lineHeight: 15 }}>{t.name === "campus" && town ? "local" : t.label}</T>
               </Animated.View>
               {t.name === "social" ? <Badge n={unread} style={{ position: "absolute", top: 0, left: "50%", marginLeft: 6 }} /> : null}
             </Animated.View>
@@ -174,7 +174,7 @@ function PostButton({ bottom, barBottom, tab }: { bottom: number; barBottom: num
       <Animated.View style={{ position: "absolute", right: 18, bottom, transform: [{ translateX: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, 6] }) }, { translateY: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, bottom - barBottom + 2] }) }, { scale: navHide.interpolate({ inputRange: [0, 1], outputRange: [1, 0.793] }) }] }}>
         <Animated.View pointerEvents={mode ? "auto" : "none"} style={{ opacity: shown, transform: [{ scale: shown.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }] }}>
         <Bounce label={act === "search" ? "Search campus" : "Post something"} scale={0.9}
-          onPress={() => { if (act === "search") { setNavHidden(false); campusSearch(); } else if (town) openTownPost(); else pick("/compose?kind=task"); }}
+          onPress={() => { if (act === "search") { setNavHidden(false); campusSearch(); } else if (town) openTownPost(); else pick("/compose"); }}
           onLongPress={act === "search" ? undefined : () => { setNavHidden(false); if (town) openTownPost(); else setOpen(true); }}
           style={{ width: 58, height: 58, borderRadius: 29, backgroundColor: town ? "#DD9645" : c.rose, alignItems: "center", justifyContent: "center", ...shadow.fab, overflow: "hidden" }}>
           {/* the white search face fades in over the coral + face */}
@@ -291,12 +291,13 @@ function SchoolTabs() {
         {/* while you swipe, each page sits at its place in the row (see pagerPos) and the whole row follows your finger */}
         {TABS.map((t, i) => <Tabs.Screen key={t.name} name={t.name} options={{ sceneStyleInterpolator: ({ current }) => pagedScene(current.progress, i) }} />)}
       </Tabs>
-      <LiveTaskBar />
       {/* a friend's invite comes up as its own card wherever you are in the tabs, once */}
       <InvitePrompt />
       <Pressable accessibilityLabel="Scroll to top" onPress={statusTap} style={{ position: "absolute", top: 0, left: 0, right: 0, height: Math.max(insets.top, 24), zIndex: 40 }} />
       <Animated.View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, transform: [{ translateY: navGone.interpolate({ inputRange: [0, 1], outputRange: [0, 260] }) }] }}>
-        <PostButton tab={tabName} barBottom={Math.max(insets.bottom - 16, 12)} bottom={Math.max(insets.bottom - 16, 12) + (liveBar ? 158 : 86)} />
+        {/* the task you're on sits on the left, level with the + on the right, and tucks down with it */}
+        {tabName === "index" || tabName === "campus" ? <LiveTaskBar barBottom={Math.max(insets.bottom - 16, 12)} bottom={Math.max(insets.bottom - 16, 12) + 86} /> : null}
+        <PostButton tab={tabName} barBottom={Math.max(insets.bottom - 16, 12)} bottom={Math.max(insets.bottom - 16, 12) + 86} />
       </Animated.View>
     </View>
   );

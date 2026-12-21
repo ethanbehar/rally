@@ -1,4 +1,5 @@
 // Part of the posting sheet (app/compose.tsx). Split out of one 1,500-line file on Dec 20.
+import { dollars, taskFee } from "@/lib/taskFlow";
 import { picked as pk } from "@/lib/frost";
 import { rulesOk } from "@/components/RulesCheck";
 import { showDone } from "@/components/DoneOverlay";
@@ -140,9 +141,10 @@ export function TaskForm({ frame, report, restore }: FormProps) {
           <Choice label={payOther ? `$${pay}` : "other"} dashed on={payOther} onPress={() => setPayOther(true)} grow />
         </View>
         {payOther ? <FormCard style={{ flexDirection: "row", alignItems: "center", paddingLeft: 16, paddingRight: 10, minHeight: 56 }}><T size={15} color={c.muted2} style={{ flex: 1 }}>how much?</T><PayAmount dollars={pay} onDollars={setPay} /></FormCard> : null}
+        {/* the whole total before they pay: what the task pays plus the service fee */}
+        {pay >= 5 ? <T size={13} color={c.muted2} style={{ paddingHorizontal: 4 }}>{dollars(pay * 100)} task + {dollars(taskFee(pay * 100))} service fee = <T size={13} weight="bold" asis>{dollars(pay * 100 + taskFee(pay * 100))}</T> · held on your card, charged when it's done</T> : null}
       </View>
     )}
-    <SecLabel>when and where</SecLabel>
     <FormCard>
       <WhenField value={when} onChange={setWhen} rough />
       <Hair />
@@ -181,7 +183,6 @@ export function TaskForm({ frame, report, restore }: FormProps) {
               <PlaceMap start={mapStart ?? CAMPUS_AT} onMove={(p) => { setPinAt(p); }} color="#f6dcae" label={where.place.trim() || (hereAt ? "where you are now" : undefined)} height={320} />
               <Button label="done" onPress={() => { setPinMoved(true); setMapOpen(false); }} />
     </Sheet>
-    <SecLabel>add if you need it</SecLabel>
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
       <Choice icon="camera" label={photos.length ? `${photos.length} photo${photos.length > 1 ? "s" : ""} · add more` : "a photo"} onPress={addPhotos} />
       {!remote && drop === null ? <Choice icon="send" label="a drop-off" onPress={() => setDrop("")} /> : null}
@@ -216,7 +217,7 @@ export function TaskForm({ frame, report, restore }: FormProps) {
               {[
                 ...(saved.data ? [{ k: "saved", label: api.cardName(saved.data), sub: "your saved card", icon: "idcard" as const, on: src === "card" && !otherCard, go: () => { setSrc("card"); setOtherCard(false); } }] : []),
                 { k: "card", label: saved.data ? "a different card" : "card or apple pay", sub: "you'll enter it when you post", icon: "idcard" as const, on: src === "card" && (otherCard || !saved.data), go: () => { setSrc("card"); setOtherCard(!!saved.data); } },
-                { k: "balance", label: "rally balance", sub: balance >= pay ? `$${balance.toFixed(2)} available` : `$${balance.toFixed(2)} · not enough for $${pay}`, icon: "bank" as const, on: src === "balance", off: balance < pay, go: () => setSrc("balance") },
+                { k: "balance", label: "rally balance", sub: balance >= pay + taskFee(pay * 100) / 100 ? `$${balance.toFixed(2)} available` : `$${balance.toFixed(2)} · not enough for $${pay}`, icon: "bank" as const, on: src === "balance", off: balance < pay + taskFee(pay * 100) / 100, go: () => setSrc("balance") },
               ].map((o) => (
                 <Pressable key={o.k} accessibilityRole="radio" accessibilityState={{ checked: o.on, disabled: !!o.off }} disabled={!!o.off} onPress={() => { o.go(); setPayOpen(false); }}
                   style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60, paddingHorizontal: 14, borderRadius: rad.md, ...pk(c, !!o.on), opacity: o.off ? 0.45 : pressed ? 0.85 : 1 })}>

@@ -110,6 +110,32 @@ export const quotes = [
   "i'm busy doing nothing. it's a lot.",
   "come back later. i'll still be here. sadly.",
   "you've reached the end of the internet. campus edition.",
+  // the end of the feed: that's all there is, so go be somewhere. said sideways, never as an ad (Dec 20)
+  "that's everything. the outside is still loading, though.",
+  "nothing left down here. i checked.",
+  "you scrolled to the bottom. the pond is that way.",
+  "end of the line. grass is free, i hear.",
+  "that's the whole feed. weather's doing something, probably.",
+  "i ran out of things to show you. awkward.",
+  "the rest is happening somewhere that isn't here.",
+  "all caught up. your thumb can rest.",
+  "nothing more. i'd go for a walk but i waddle.",
+  "this is the bottom. it's nicer up there. outside, i mean.",
+  "you've seen it all. someone out there has snacks.",
+  "feed's empty. the quad isn't.",
+  "that's it. i'm closing my eyes now. you do you.",
+  "no more posts. plenty more campus.",
+  "done scrolling? the sun did a whole thing today.",
+  "you beat the feed. the prize is leaving.",
+  "bottom of the page. top of the afternoon.",
+  "nothing new. go make something worth posting.",
+  "that was all of it. somebody's probably looking for a fourth.",
+  "the feed ends. the day doesn't.",
+  "i've got nothing else. the door works, last i checked.",
+  "you're caught up. i'm going to go stand in a puddle.",
+  "end of feed. touch something that isn't glass.",
+  "that's every post. real life has no refresh button. try it anyway.",
+
 ];
 /** Late at night (11pm to 5am) the end of the feed says one of these instead. */
 export const nightQuotes = [
@@ -129,12 +155,18 @@ export function setQuotes(list: string[] | null | undefined) { live = list && li
 // A new line every time a page shows one, never one of the last few you saw. It stays put for a couple of minutes
 // per spot, so a page doesn't change its line while you look at it (a re-render isn't a new visit).
 const held = new Map<string, { line: string; at: number }>();
-const recent: string[] = [];
+// what you've seen lately is kept on the phone, so closing the app doesn't start the same lines over (Dec 20: it only
+// lived in memory, so each open could repeat yesterday's line)
+const store = typeof localStorage !== "undefined" ? localStorage : null;
+const load = (): string[] => { try { const v = JSON.parse(store?.getItem("rally.quotesSeen") ?? "[]"); return Array.isArray(v) ? v.filter((x) => typeof x === "string") : []; } catch { return []; } };
+const recent: string[] = load();
 function pick(list: readonly string[]): string {
   const fresh = list.filter((l) => !recent.includes(l));
   const from = fresh.length ? fresh : list;
   const line = from[Math.floor(Math.random() * from.length)];
-  recent.push(line); if (recent.length > Math.min(30, Math.floor(list.length / 2))) recent.shift();
+  // nothing repeats until you've been through most of them
+  recent.push(line); while (recent.length > Math.floor(list.length * 0.8)) recent.shift();
+  try { store?.setItem("rally.quotesSeen", JSON.stringify(recent)); } catch { /* private mode: it just repeats sooner */ }
   return line;
 }
 
@@ -145,7 +177,11 @@ export function quoteFor(spot: string): string {
   if (h && now - h.at < 2 * 60_000) return h.line;
   const d = new Date(), hr = d.getHours();
   const season = seasonLine(d);
-  const line = season && Math.random() < 0.2 ? season
+  // a seasonal line (finals week) shows once in its week at most, never over and over
+  const wk = `${d.getFullYear()}-${Math.floor((d.getTime() - new Date(d.getFullYear(), 0, 1).getTime()) / (7 * 864e5))}`;
+  let seasonOk = false;
+  try { seasonOk = !!season && store?.getItem("rally.seasonLine") !== wk; if (seasonOk) store?.setItem("rally.seasonLine", wk); } catch { seasonOk = false; }
+  const line = season && seasonOk ? season
     : (hr >= 23 || hr < 5) && spot.startsWith("caught") && Math.random() < 0.5 ? pick(nightQuotes)
     : pick(live ? [...quotes, ...live] : quotes);
   held.set(spot, { line, at: now });

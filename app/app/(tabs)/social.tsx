@@ -1,4 +1,5 @@
 import { interestIcon } from "@/lib/interestIcons";
+import { chanName } from "@/lib/format";
 import { patchCache } from "@/lib/queryClient";
 import { found } from "@/lib/fold";
 import { polished, pol, polishedInk, picked as pk, fadeEdge } from "@/lib/frost";
@@ -47,6 +48,9 @@ import { Flip } from "@/components/Motion";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { fonts, useColors, rad, fx } from "@/lib/theme";
+
+// a channel nobody has written in for a month (never the main chat): marked "quiet" so dead ones are easy to spot and tidy
+const quietChan = (t: api.ThreadRow) => !!t.org_id && !!t.name && t.name !== "general" && !t.unread && Date.now() - new Date(t.last_message_at).getTime() > 30 * 864e5;
 
 export default function Social() {
   const c = useColors();
@@ -285,12 +289,14 @@ export default function Social() {
   // the main list, like Messages: pinned chats ride up top as big faces, then whatever's unread under its own little
   // header, then everything else. headers only show when both halves have something in them
   const mainList = !space && !q.trim() && !openFolder;
-  const pinnedRows = mainList ? rows.filter((t) => t.pinned).slice(0, 8) : [];
+  // one list (Dec 20): pinned chats just come first, with a small pin by the name. the row of big pinned faces, the
+  // interest chips and the task row made three different things above your chats
+  const pinnedRows: api.ThreadRow[] = [];
   const listRows: (api.ThreadRow | CatRow | HeadRow)[] = (() => {
     if (mainList) {
-      const rest = rows.filter((t) => !pinnedRows.includes(t));
+      const pins = rows.filter((t) => t.pinned), rest = rows.filter((t) => !t.pinned);
       const unread = rest.filter((t) => t.unread), read = rest.filter((t) => !t.unread);
-      if (!unread.length || !read.length) return rest;
+      if (pins.length || !unread.length || !read.length) return [...pins, ...unread, ...read];
       return [{ head: "unread", n: unread.length }, ...unread, { head: "chats", n: read.length }, ...read];
     }
     if (!space || isSpaceKey(space) || q.trim()) return rows;
@@ -314,6 +320,9 @@ export default function Social() {
     return <RailItem key={key} on={on} n={n} onPress={onPress} onHold={onHold ? () => { swallowRelease(); onHold(); } : undefined} label={label}>{child}</RailItem>;
   };
   const [spaceHold, setSpaceHold] = useState<null | "@class" | "@inc" | "@home" | "@int">(null);
+  // an org you've applied to: holding it does something too, like every other one on the rail
+  const [appHold, setAppHold] = useState<null | { cycle: string; org: string; name: string }>(null);
+  const [taskHold, setTaskHold] = useState<null | { id: string; title: string; who: string }>(null);
   const glassBox = { backgroundColor: "rgba(255,253,246,0.6)", borderRadius: rad.md, shadowColor: fx.shadow, shadowOpacity: 0.12, shadowRadius: 20, shadowOffset: { width: 0, height: 6 }, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(18px) saturate(1.4)", WebkitBackdropFilter: "blur(18px) saturate(1.4)" } as object) : {}) } as const;
   const shortName = (n: string) => { const [a, ...r] = n.trim().split(/\s+/); return r.length ? `${a} ${r[r.length - 1][0]}` : a; };
 
@@ -324,7 +333,7 @@ export default function Social() {
   const chatRow = (t: api.ThreadRow) => {
     const org = t.org_id ? (orgs.data ?? []).map((m: any) => m.org).find((o: any) => o.id === t.org_id) : null;
     const who = avatarOf(t);
-    return { key: "c" + t.id, title: org ? `# ${t.name ?? "general"}` : titleOf(t), sub: org ? org.name : t.last ? preview(t) : null,
+    return { key: "c" + t.id, title: org ? `# ${chanName(t.name)}` : titleOf(t), sub: org ? org.name : t.last ? preview(t) : null,
       avatar: org ? { name: org.name, path: org.logo_path, square: true, bg: org.color } : t.kind === "dm" && who ? { name: who.full_name, path: who.avatar_path } : { name: titleOf(t), square: true },
       onPress: () => openChat(t.id) };
   };
@@ -346,6 +355,14 @@ export default function Social() {
   return (
     <>
     <ChannelSheet channel={chanFor} onClose={() => setChanFor(null)} />
+    <HoldSheet open={!!taskHold} onClose={() => setTaskHold(null)} title={taskHold?.title ?? ""} sub={taskHold?.who ? `with ${taskHold.who}` : undefined} groups={[[
+      { label: "open the task chat", icon: "chat", onPress: () => taskHold && router.push(`/task/${taskHold.id}` as never) },
+      { label: "see your tasks", icon: "dollar", onPress: () => router.push("/history" as never) },
+    ]]} />
+    <HoldSheet open={!!appHold} onClose={() => setAppHold(null)} title={appHold?.name ?? ""} sub="you've applied · waiting to hear back" groups={[[
+      { label: "see my application", icon: "open", onPress: () => appHold && router.push(`/apply/${appHold.cycle}` as never) },
+      { label: "open the org's page", icon: "people", onPress: () => appHold && router.push(`/org/${appHold.org}` as never) },
+    ]]} />
     {(() => {
       // holding a space on the strip: read it all, open its full page, and its own one-off (move, step out)
       const k = spaceHold;
@@ -380,7 +397,7 @@ export default function Social() {
         const t = d === "board" ? null : all.find((x) => x.id === d);
         const org = space && !isSpaceKey(space) ? spaceOrg : null;
         const isDm = !!t && !t.org_id && !t.home_id && t.kind === "dm";
-        const name = d === "board" ? "board" : d === clsId ? "class-chat" : t ? (t.org_id || t.home_id ? (t.name ?? "general") : titleOf(t)) : (inc.data?.channels ?? []).find((x) => x.id === d)?.name ?? "chat";
+        const name = d === "board" ? "board" : d === clsId ? "class-chat" : t ? (t.org_id || t.home_id ? chanName(t.name) : titleOf(t)) : (inc.data?.channels ?? []).find((x) => x.id === d)?.name ?? "chat";
         return (
           <View style={{ flex: 1, backgroundColor: c.bg }}>
             <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 12, paddingBottom: 10, flexDirection: "row", alignItems: "center", gap: 10, borderBottomWidth: 1, borderBottomColor: c.div }}>
@@ -482,7 +499,7 @@ export default function Social() {
               </Pressable>
             ) : null}
           </View>
-          {space ? <Pressable accessibilityLabel="New message" onPress={() => setPicker(true)} style={({ pressed }) => [glassBox, { width: 42, height: 42, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.96 : 1 }] }]}><Icon name="compose" size={20} color={c.ink} /></Pressable> : null}
+          {space ? <Pressable accessibilityLabel="New message" onPress={() => setPicker(true)} style={({ pressed }) => [glassBox, { width: 42, height: 42, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] }]}><Icon name="compose" size={20} color={c.ink} /></Pressable> : null}
         </Row>
         </Animated.View>
       <View style={{ flex: 1, flexDirection: "row", borderTopLeftRadius: rad.xl, borderTopRightRadius: rad.xl, backgroundColor: c.warm, overflow: "hidden", shadowColor: fx.shadow, shadowOpacity: 0.12, shadowRadius: 24, shadowOffset: { width: 0, height: -8 } }}>
@@ -540,7 +557,7 @@ export default function Social() {
           <RailOrgs orgs={shown} live={(id) => { const l = orgLive.data?.[id]; return l ? (l.now ? "now" : "soon") : null; }} active={space} unread={mentionsIn} dot={newIn} onOpen={(id) => setSpace(id)} onLock={setRailLock} onOrder={(ids) => setOrgOrder([...ids, ...orgList.map((m: any) => m.org.id).filter((x: string) => !ids.includes(x))])} refCode={(me.data as any)?.ref_code}
             onRead={async (id) => { try { await Promise.all(all.filter((t) => t.org_id === id && t.unread).map((t) => api.markRead(t.id))); } catch (e) { toast(friendlyError(e)); } threads.refetch(); }} />
           {/* clubs you've applied to sit under your clubs until you hear back: faded, with where you are on them */}
-          {(myApps.data ?? []).filter((x) => x.status === "active").map((x) => railItem("app" + x.id, false, 0, () => router.push(`/apply/${x.cycle_id}` as never),
+          {(myApps.data ?? []).filter((x) => x.status === "active").map((x) => railItem("app" + x.id, false, 0, () => router.push(`/apply/${x.cycle_id}` as never), () => setAppHold({ cycle: x.cycle_id, org: x.org_id, name: x.org_name }),
             <View style={{ width: 50, height: 50 }}>
               <View style={{ opacity: 0.55 }}><Avatar name={x.org_name} path={x.logo_path} id={x.org_id} size={50} square bg={x.color} /></View>
               <View style={{ position: "absolute", right: -4, bottom: -4, width: 20, height: 20, borderRadius: 10, backgroundColor: x.round_kind === "interview" ? c.pinkLight : c.butter, borderWidth: 2, borderColor: c.warm, alignItems: "center", justifyContent: "center" }}>
@@ -577,7 +594,7 @@ export default function Social() {
           showsVerticalScrollIndicator={false}
           onScroll={(e) => { drop.onScroll(e); onNavScroll(e, true); const y = e.nativeEvent.contentOffset.y; scrolledRef.current = y > 40; const n = e.nativeEvent; const u = y > 2 && (n.contentSize?.height ?? 1e9) > (n.layoutMeasurement?.height ?? 0) + 6; if (u !== under) setUnder(u);  }}
           scrollEventThrottle={16}
-          contentContainerStyle={{ padding: 4, paddingLeft: space ? 8 : 4, paddingRight: space ? 12 : 4, paddingBottom: 96, ...BOUNCE }}
+          contentContainerStyle={{ padding: 4, paddingLeft: space ? 8 : 4, paddingRight: space ? 12 : 4, paddingBottom: 76, ...BOUNCE }}
           ListFooterComponent={space && !isSpaceKey(space) ? <OrgPane orgId={space} part="foot" /> : undefined}
           ListHeaderComponent={<View>
             {isSpaceKey(space) ? <SpacePane space={space} selected={lastOpen} onOpen={openChat} onGuide={() => setGuideOpen(true)} onHoldHeader={() => setSpaceHold(space)} onHoldChannel={(ch) => setChanFor({ id: ch.id, name: ch.name, org_id: null, unread: ch.unread })} />
@@ -606,7 +623,7 @@ export default function Social() {
             {/* people you may know: here, with your friends and chats, and only on the main list */}
             {!space && !q.trim() && !openFolder ? <MaybeKnow pad={12} /> : null}
             {/* projects, folders and interests: one slim row of chips above the chats, so your chats come first (Dec 11) */}
-            {!space && !q.trim() && !openFolder ? (
+            {!space && !q.trim() && !openFolder && folderNames.length ? (
               <View>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} style={fadeEdge("right")} contentContainerStyle={{ gap: 6, paddingLeft: 10, paddingRight: 30, paddingVertical: 6, alignItems: "center" }}>
                   {folderNames.map((f) => {
@@ -618,15 +635,6 @@ export default function Social() {
                       </Pressable>
                     );
                   })}
-                  {folderNames.length && ((me.data)?.interests ?? []).length ? <View style={{ width: 1.5, height: 18, borderRadius: 1, backgroundColor: c.grey1, marginHorizontal: 2 }} /> : null}
-                  {((me.data)?.interests ?? []).map((k: string) => (
-                    <Pressable key={k} accessibilityRole="link" onPress={() => router.push(`/interest/${encodeURIComponent(k)}` as never)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
-                      <Icon name={interestIcon(k)} size={13} color={c.ink} /><T size={13} weight="bold" asis>{k}</T>
-                    </Pressable>
-                  ))}
-                  <Pressable accessibilityRole="button" accessibilityLabel="Add interests" onPress={() => router.push("/account?at=interests" as never)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 4, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
-                    <Icon name="plus" size={11} color={c.ink} stroke={2.6} /><T size={13} weight="bold">{((me.data)?.interests ?? []).length ? "interest" : "add your interests"}</T>
-                  </Pressable>
                 </ScrollView>
               </View>
             ) : null}
@@ -649,7 +657,7 @@ export default function Social() {
               const v = doer ? doerView(t.kind, t.status, t.step, firstName(other?.full_name), taskPay(t)) : posterView(t.kind, t.status, t.step, firstName(other?.full_name), taskPay(t));
               const needs = !doer && t.status === "review";
               return (
-                <Pressable key={t.id} onPress={() => router.push(`/task/${t.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, padding: 10, borderRadius: rad.md, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
+                <Pressable key={t.id} onPress={() => router.push(`/task/${t.id}`)} onLongPress={() => { swallowRelease(); setTaskHold({ id: t.id, title: t.title, who: other?.full_name ?? "" }); }} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, padding: 10, borderRadius: rad.md, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
                   <View>
                     <Avatar name={other?.full_name ?? "?"} path={other?.avatar_path} id={other?.id} size={43} />
                     <View style={{ position: "absolute", right: -3, bottom: -3, width: 19, height: 19, borderRadius: 10, borderWidth: 2, borderColor: c.bg, backgroundColor: c.money, alignItems: "center", justifyContent: "center" }}><T size={10} weight="black" color={fx.cream}>$</T></View>
@@ -711,7 +719,8 @@ export default function Social() {
             return (
               <Pressable onPress={() => openChat(t.id)} onLongPress={() => { swallowRelease(); setChanFor({ id: t.id, name: t.name, org_id: t.org_id, officers_only: t.officers_only, unread: t.unread, category: t.category ?? null, forum: t.forum }); }} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, marginHorizontal: 2, paddingHorizontal: 8, borderRadius: rad.sm, backgroundColor: on ? c.card : pressed && !swiping ? c.press : "transparent" })}>
                 {t.forum ? <View style={{ width: 20, alignItems: "center" }}><Icon name="chat" size={16} color={on || t.unread ? c.muted2 : c.muted} /></View> : <T size={21} weight="regular" color={on || t.unread ? c.muted2 : c.muted} style={{ width: 20, textAlign: "center", marginTop: -2, fontFamily: undefined, opacity: 0.85 }}>#</T>}
-                <T size={16} weight={on || t.unread ? "bold" : "semi"} color={on || t.unread ? c.ink : c.muted2} asis lines={1} style={{ flex: 1 }}>{t.name ?? "general"}</T>
+                <T size={16} weight={on || t.unread ? "bold" : "semi"} color={on || t.unread ? c.ink : c.muted2} asis lines={1} style={{ flex: 1 }}>{chanName(t.name)}</T>
+                {quietChan(t) ? <T size={11.5} color={c.muted}>quiet</T> : null}
                 {(t).officers_only ? <Icon name="lock" size={12} color={c.muted} /> : null}
                 {askIn.has(t.id) ? askMark : null}
               </Pressable>
@@ -726,6 +735,7 @@ export default function Social() {
               {t.project ? <View pointerEvents="none" style={{ position: "absolute", left: 38, bottom: 8, width: 18, height: 18, borderRadius: 9, backgroundColor: c.ink, borderWidth: 2, borderColor: c.bg, alignItems: "center", justifyContent: "center" }}><Icon name="folder" size={9} color={c.bg} /></View> : null}
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Row gap={6}>
+                  {t.pinned ? <View style={{ marginRight: -2 }}><Icon name="pin" size={12} color={c.muted2} /></View> : null}
                   <T size={15} weight={t.unread ? "black" : "semi"} color={c.ink} asis lines={1} style={{ flex: 1 }}>{t.kind === "org_channel" ? "# " + titleOf(t) : t.kind === "dm" ? shortName(titleOf(t)) : titleOf(t)}</T>
                   <T size={11.5} weight={t.unread ? "bold" : "regular"} color={t.unread ? c.muted2 : c.faint}>{ago(t.last_message_at)}</T>
                 </Row>

@@ -590,7 +590,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
         const deg = (Math.atan2(uy, ux) * 180) / Math.PI;
         return (
           <Pressable key={l.user_id} accessibilityLabel={`Jump to ${l.user?.full_name ?? "friend"}, ${mi < 10 ? mi.toFixed(1) : Math.round(mi)} miles away`} onPress={() => jumpTo(l)} hitSlop={8}
-            style={({ pressed }) => ({ position: "absolute", left: Math.max(6, Math.min(W - 66, x - 30)), top: y - 22, width: 60, alignItems: "center", transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+            style={({ pressed }) => ({ position: "absolute", left: Math.max(6, Math.min(W - 66, x - 30)), top: y - 22, width: 60, alignItems: "center", transform: [{ scale: pressed ? 0.985 : 1 }] })}>
             <View style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}>
               {/* a little arrow on the ring, pointing off the map toward them */}
               <View style={{ position: "absolute", width: 44, height: 44, alignItems: "flex-end", justifyContent: "center", transform: [{ rotate: `${deg}deg` }] }}>
@@ -619,7 +619,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
         </View>
       ) : null}
       {ready && away ? (
-        <Pressable accessibilityLabel="Back to campus" onPress={backHome} style={({ pressed }) => ({ position: "absolute", left: 14, top: insets.top + 64, height: 34, paddingLeft: 12, paddingRight: 12, borderRadius: rad.sm, backgroundColor: "rgba(255,253,246,0.94)", flexDirection: "row", alignItems: "center", gap: 7, transform: [{ scale: pressed ? 0.96 : 1 }], shadowColor: fx.black, shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } })}>
+        <Pressable accessibilityLabel="Back to campus" onPress={backHome} style={({ pressed }) => ({ position: "absolute", left: 14, top: insets.top + 64, height: 34, paddingLeft: 12, paddingRight: 12, borderRadius: rad.sm, backgroundColor: "rgba(255,253,246,0.94)", flexDirection: "row", alignItems: "center", gap: 7, transform: [{ scale: pressed ? 0.985 : 1 }], shadowColor: fx.black, shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } })}>
           <Icon name="back" size={13} color={fx.ink} />
           <T size={12.5} weight="bold" color={fx.ink}>back to campus</T>
         </Pressable>
@@ -632,7 +632,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
         {/* something on the map is open: it takes the whole card (no search bar), with a round close button, the way Apple Maps does */}
         {detail ? (
           <Animated.View style={{ position: "absolute", top: tuckP.interpolate({ inputRange: [0, 1], outputRange: [10, 16] }), right: 12, zIndex: 4 }}>
-            <Pressable accessibilityLabel="Close" hitSlop={8} onPress={() => { const far = !!awayAt; clear(); settle(PEEK); if (far) backHome(); }} style={({ pressed }) => ({ width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(78,68,64,0.12)", transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+            <Pressable accessibilityLabel="Close" hitSlop={8} onPress={() => { const far = !!awayAt; clear(); settle(PEEK); if (far) backHome(); }} style={({ pressed }) => ({ width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(78,68,64,0.12)", transform: [{ scale: pressed ? 0.985 : 1 }] })}>
               <Icon name="close" size={14} color={c.ink} stroke={2.6} />
             </Pressable>
           </Animated.View>

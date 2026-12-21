@@ -63,7 +63,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
   const [reviewOpen, setReviewOpen] = useState(false);
   const [people, setPeople] = useState(false);
   const liveAll = useOrgLive();
-  const live = liveAll.data?.[orgId] ?? null;
+  const liveNow = liveAll.data?.[orgId] ?? null;
   const findBox = useRef<import("react").ComponentRef<typeof TextInput>>(null);
   const [folded, setFolded] = useState<string[]>([]);
   const foldKey = "rally.orgFold." + orgId;
@@ -97,6 +97,10 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
     ...(mine && mine.role !== "owner" && !((o as any).is_rally || String((o as any).slug ?? "").startsWith("rally-team-")) ? [[{ label: "leave the org", icon: "close", danger: true, onPress: () => Alert.alert(`leave ${o.name}?`, mine.role === "officer" ? "you're an officer here. leaving drops that too, and someone would have to add you back." : "you'll leave its chats. you can join again later.", [{ text: "stay", style: "cancel" as const }, { text: "leave", style: "destructive" as const, onPress: async () => { try { await api.leaveOrg(o.id); qcAll.invalidateQueries({ queryKey: ["myOrgs"] }); qcAll.invalidateQueries({ queryKey: ["threads"] }); qcAll.invalidateQueries({ queryKey: ["org", o.id] }); toast(`you left ${o.name}`); } catch (e) { toast(friendlyError(e)); } } }]) } as HoldItem]] : []),
   ] });
   const events = (((q.data)?.events ?? []) as any[]).filter((e) => !api.eventOver(e)).slice(0, 6);
+  // the top of the page always points at one event: what's on now, or else the next one in the coming two weeks
+  const nextUp = events.find((e) => new Date(e.starts_at).getTime() > Date.now() && new Date(e.starts_at).getTime() < Date.now() + 14 * 864e5);
+  const live: { now: boolean; next?: boolean; going: number; event: { id: string; title: string; starts_at: string; location_name: string | null } } | null =
+    liveNow ?? (nextUp ? { now: false, next: true, going: 0, event: nextUp } : null);
   const albumsN = (albumsQ.data ?? []).length + (((q.data as any)?.page?.gallery ?? []) as unknown[]).length;
   const waiting = (inbox.data ?? []).filter((m) => !m.reply).length;
   const head = (k: string, title: string, extra: HoldItem[] = []) => {
@@ -171,11 +175,11 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
         </Pressable>
       ) : null}
       {live ? (
-        <Pressable accessibilityLabel={`${live.now ? "Happening now" : "Starting soon"}: ${live.event.title}`} onPress={() => router.push(`/event/${live.event.id}`)}
+        <Pressable accessibilityLabel={`${live.now ? "Happening now" : live.next ? "Next up" : "Starting soon"}: ${live.event.title}`} onPress={() => router.push(`/event/${live.event.id}`)}
           style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 4, marginTop: 10, padding: 10, borderRadius: rad.md, ...cardFill(c), ...(live.now ? { borderColor: c.oxblood } : null), opacity: pressed && !swiping ? 0.8 : 1 })}>
           <View style={{ width: 34, height: 34, borderRadius: rad.sm, ...pol(c, live.now ? c.rose : c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="cal" size={16} color={live.now ? fx.cream : c.ink} /></View>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <T size={12} weight="black" color={live.now ? c.roseInk : c.muted2}>{live.now ? "happening now" : `starts ${when(live.event.starts_at)}`}</T>
+            <T size={12} weight="black" color={live.now ? c.roseInk : c.muted2}>{live.now ? "happening now" : live.next ? `next up · ${when(live.event.starts_at)}` : `starts ${when(live.event.starts_at)}`}</T>
             <T size={14.5} weight="bold" asis lines={1}>{live.event.title}</T>
             {live.event.location_name || live.going ? <T size={12} color={c.muted2} asis lines={1}>{[live.event.location_name, live.going ? `${live.going} going` : null].filter(Boolean).join(" · ")}</T> : null}
           </View>
@@ -207,7 +211,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
           <TextInput maxFontSizeMultiplier={1.3} ref={findBox} value={find} onChangeText={onQ} placeholder="search" placeholderTextColor={c.ph} autoCapitalize="none" style={{ flex: 1, minWidth: 0, fontSize: 15, color: c.ink, fontFamily: fonts.body }} />
           {find ? <Pressable accessibilityLabel="Clear" hitSlop={8} onPress={() => onQ?.("")}><Icon name="close" size={11} color={c.muted2} /></Pressable> : null}
         </Pressable>
-        <Pressable accessibilityLabel="Invite someone" onPress={invite} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.96 : 1 }], width: 40, height: 40, borderRadius: rad.md, backgroundColor: pressed && !swiping ? c.press : c.card, ...polished(c), alignItems: "center", justifyContent: "center" })}><Icon name="addfriend" size={17} color={c.ink} /></Pressable>
+        <Pressable accessibilityLabel="Invite someone" onPress={invite} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.985 : 1 }], width: 40, height: 40, borderRadius: rad.md, backgroundColor: pressed && !swiping ? c.press : c.card, ...polished(c), alignItems: "center", justifyContent: "center" })}><Icon name="addfriend" size={17} color={c.ink} /></Pressable>
       </Row>
       <View style={{ height: 1, backgroundColor: c.div, marginHorizontal: 4, marginTop: 10 }} />
       {officer ? (

@@ -1,13 +1,14 @@
 import { pol, polished } from "@/lib/frost";
 // Tapping a task opens this from the bottom: a strip of the map with where it is, who's asking, the pay, what's
 // involved, and the two things you'd do: claim it, or ask the poster something privately first.
+import { aboutMins } from "@/lib/format";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { MapWindow } from "@/components/MiniMap";
 import { Avatar, Row, Sheet, T, useToast } from "@/components/ui";
-import { useMe } from "@/hooks/data";
+import { BUSY_LINE, useBusyOnTask, useMe } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { firstName, when } from "@/lib/format";
 import { placed } from "@/lib/places";
@@ -22,6 +23,7 @@ export function TaskPreviewHost() {
   const c = useColors();
   const toast = useToast();
   const me = useMe();
+  const busyOnTask = useBusyOnTask();
   const [t, setT] = useState<any | null>(null);
   const [asking, setAsking] = useState(false);
   useEffect(() => { opener = setT; return () => { opener = null; }; }, []);
@@ -65,14 +67,14 @@ export function TaskPreviewHost() {
       <View style={{ gap: 7 }}>
         <Row gap={9}><Icon name="cal" size={15} color={c.muted2} /><T size={14} weight="semi" asis>{t.due_at ? when(t.due_at) : roughWhen(t)}</T></Row>
         {t.location_name || t.from_name ? <Row gap={9}><Icon name="pin" size={15} color={c.muted2} /><T size={14} weight="semi" asis lines={1} style={{ flex: 1 }}>{t.kind === "pickup" && t.from_name ? `${t.from_name} → ${t.to_name ?? ""}` : t.location_name}</T></Row> : null}
-        {t.est_minutes ? <Row gap={9}><Icon name="clock" size={15} color={c.muted2} /><T size={14} weight="semi">~{t.est_minutes} min</T></Row> : null}
+        {t.est_minutes ? <Row gap={9}><Icon name="clock" size={15} color={c.muted2} /><T size={14} weight="semi">{aboutMins(t.est_minutes)}</T></Row> : null}
       </View>
       {t.details ? <T size={14.5} asis>{String(t.details).replace(/==|\*\*/g, "")}</T> : null}
       {mine ? (
         <Pressable onPress={() => { close(); router.push(`/task/${t.id}`); }} style={{ height: 44, borderRadius: rad.md, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><T size={15} weight="bold">yours · open it</T></Pressable>
       ) : (
         <Row gap={8}>
-          <Pressable accessibilityRole="button" onPress={() => { close(); router.push(`/task/${t.id}?claim=1`); }} style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: rad.md, ...pol(c, pressed ? fx.inkDeep : c.ink), flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center" })}>
+          <Pressable accessibilityRole="button" accessibilityState={{ disabled: busyOnTask }} onPress={() => { if (busyOnTask) { toast(BUSY_LINE); return; } close(); router.push(`/task/${t.id}?claim=1`); }} style={({ pressed }) => ({ opacity: busyOnTask ? 0.4 : 1, flex: 1, height: 44, borderRadius: rad.md, ...pol(c, pressed ? fx.inkDeep : c.ink), flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center" })}>
             <Icon name="hand" size={15} color={c.bg} stroke={2.4} /><T size={15.5} weight="bold" color={c.bg}>claim</T>
           </Pressable>
           <Pressable accessibilityLabel={`Ask ${firstName(name)} a question`} disabled={asking} onPress={ask} style={({ pressed }) => ({ height: 50, paddingHorizontal: 16, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 7, ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) })}>

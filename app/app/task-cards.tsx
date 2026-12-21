@@ -2,13 +2,15 @@
 // tap it and it flips over to the back, ruled like an index card, with the details, who posted it and "claim it".
 // Swipe sideways for the next one. It's the index-card way of looking at a to-do list: one thing at a time, instead of
 // a long list to scan. Opened from home's "in paid tasks near you" strip.
+import { Appear } from "@/components/ui";
 import { router } from "expo-router";
 import { useRef, useState } from "react";
 import { Animated, Easing, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "@/components/Icon";
 import { Avatar, Empty, Row, T } from "@/components/ui";
-import { useFeed, useMe } from "@/hooks/data";
+import { BUSY_LINE, useBusyOnTask, useFeed, useMe } from "@/hooks/data";
+import { useToast } from "@/components/ui";
 import * as api from "@/lib/api";
 import { polished, polishedInk, softGloss } from "@/lib/frost";
 import { tap } from "@/lib/haptics";
@@ -81,11 +83,13 @@ export default function TaskCards() {
   const { width: W, height: H } = useWindowDimensions();
   const feed = useFeed();
   const me = useMe();
+  const busyOnTask = useBusyOnTask(), busyToast = useToast();
   const tasks = ((feed.data ?? []) as any[]).filter((i) => i.type === "task" && i.task.status === "open" && i.task.poster_id !== me.data?.id).map((i) => i.task);
   const [at, setAt] = useState(0);
   const cardH = Math.min(620, H - insets.top - insets.bottom - 170);
   const cur = tasks[at];
   return (
+    <Appear from={12} style={{ flex: 1 }}>{/* every screen arrives with a little movement (Dec 20) */}
     <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top + 6, paddingBottom: insets.bottom + 12 }}>
       <Row gap={8} style={{ paddingHorizontal: 10, height: 44 }}>
         <Pressable accessibilityLabel="Back" hitSlop={8} onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} style={{ width: 34, height: 34, alignItems: "center", justifyContent: "center" }}><Icon name="back" size={18} color={c.ink} /></Pressable>
@@ -103,7 +107,7 @@ export default function TaskCards() {
             <Pressable accessibilityRole="button" onPress={() => cur && router.push(`/task/${cur.id}?ask=1` as never)} style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
               <Icon name="chat" size={16} color={c.ink} /><T size={15} weight="bold">ask</T>
             </Pressable>
-            <Pressable accessibilityRole="button" onPress={() => cur && router.push(`/task/${cur.id}` as never)} style={({ pressed }) => ({ flex: 2, height: 44, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, ...polishedInk(c), opacity: pressed ? 0.8 : 1 })}>
+            <Pressable accessibilityRole="button" accessibilityState={{ disabled: busyOnTask }} onPress={() => (busyOnTask ? busyToast(BUSY_LINE) : cur && router.push(`/task/${cur.id}` as never))} style={({ pressed }) => ({ flex: 2, height: 44, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, ...polishedInk(c), opacity: busyOnTask ? 0.4 : pressed ? 0.8 : 1 })}>
               <Icon name="hand" size={16} color={c.bg} /><T size={15} weight="bold" color={c.bg}>claim it</T>
             </Pressable>
           </Row>
@@ -111,5 +115,6 @@ export default function TaskCards() {
         </>
       )}
     </View>
+    </Appear>
   );
 }

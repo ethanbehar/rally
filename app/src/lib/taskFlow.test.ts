@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { segments, doerView, posterView, dollars, STEPS } from "./taskFlow.ts";
+import { segments, doerView, posterView, dollars, STEPS, taskFee, cashOutFee } from "./taskFlow.ts";
 
 test("step bar tracks a pickup from claim to paid", () => {
   const s0 = segments("pickup", "claimed", 0).map((s) => s.state);
@@ -30,4 +30,12 @@ test("steps match the database", () => {
   assert.equal(STEPS.service.length, 3);
   assert.equal(dollars(800), "$8");
   assert.equal(dollars(1250), "$12.50");
+});
+
+test("fees", () => {
+  assert.equal(taskFee(1000), 200);
+  assert.equal(taskFee(2500), 350);
+  assert.equal(taskFee(0), 0);
+  assert.equal(cashOutFee(1000), 200);
+  assert.equal(cashOutFee(2500), 0);
 });

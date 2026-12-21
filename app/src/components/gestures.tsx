@@ -1,4 +1,5 @@
 // The prototype's hand-feel: pull a page down for new stuff, drag a sheet away, slide a knob along a line.
+import { holdState } from "@/lib/holdState";
 import { markSwipeOpen } from "@/lib/peek";
 import { pagerBegin, pagerEnd, pagerMove } from "@/lib/nav";
 import { GooseRun } from "./GooseRun";
@@ -257,7 +258,7 @@ export function useDragPick(onPick: (i: number) => void) {
     onTouchStart: (e: GestureResponderEvent) => { g.current = { ...g.current, x0: px(e), y0: pageY(e), on: false, last: -1 }; ref.current?.measureInWindow((x) => { g.current.left = x; }); },
     onTouchMove: (e: GestureResponderEvent) => {
       const c = g.current, x = px(e);
-      if (!c.on) { if (Math.abs(x - c.x0) < 10 || Math.abs(pageY(e) - c.y0) > Math.abs(x - c.x0)) return; c.on = true; }
+      if (!c.on) { if (holdState.open) return; if (Math.abs(x - c.x0) < 10 || Math.abs(pageY(e) - c.y0) > Math.abs(x - c.x0)) return; c.on = true; }
       const i = at(x - c.left);
       if (i >= 0 && i !== c.last) { c.last = i; pick.current(i); }
     },
@@ -425,6 +426,7 @@ export function useSideSwipe(next?: (() => void) | null, prev?: (() => void) | n
       const c = g.current; if (!c.ok) return;
       const p = px(e), dx = p - c.x0, dy = pageY(e) - c.y0;
       if (!c.on) {
+        if (holdState.open) { c.ok = false; return; }
         if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { c.ok = false; return; }
         if (Math.abs(dx) < 16 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
         // began on a row at one of its ends: only the direction the row can't go belongs to the page

@@ -5,6 +5,9 @@
 //   { action: "release", task_id }     cancel the hold (task cancelled before anyone finished it)
 import { admin, APP_URL, callerId, cors, fail, json, stripe, safe } from "../_shared/clients.ts";
 
+// the poster's service fee: 10% + $1 on top of what the task pays. the same sum as task_fee_cents() in the database
+const taskFee = (pay: number) => (pay > 0 ? Math.round(pay * 0.1) + 100 : 0);
+
 Deno.serve(safe(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   let body = await req.json().catch(() => ({}));
@@ -131,7 +134,7 @@ Deno.serve(safe(async (req) => {
         const pm = await stripe.paymentMethods.retrieve(String(body.method));
         if (pm.customer === acct.customer_id) {
           const quick = await stripe.paymentIntents.create({
-            amount: task.pay_cents, currency: "usd", customer: acct.customer_id, capture_method: "manual",
+            amount: task.pay_cents + taskFee(task.pay_cents), currency: "usd", customer: acct.customer_id, capture_method: "manual",
             description: `Rally task: ${task.title}`, metadata: { rally_task: task.id },
             payment_method: pm.id, confirm: true,
             automatic_payment_methods: { enabled: true, allow_redirects: "never" },
@@ -146,7 +149,7 @@ Deno.serve(safe(async (req) => {
     }
     const ephemeral = await stripe.ephemeralKeys.create({ customer: acct.customer_id }, { apiVersion: "2024-12-18.acacia" });
     const pi = await stripe.paymentIntents.create({
-      amount: task.pay_cents,
+      amount: task.pay_cents + taskFee(task.pay_cents),   // what the task pays, plus the service fee (10% + $1)
       currency: "usd",
       customer: acct.customer_id,
       capture_method: "manual",                  // hold now, charge when the task is confirmed

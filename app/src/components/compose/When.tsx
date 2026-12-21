@@ -65,7 +65,7 @@ export function WhenField({ value, onChange, event, rough, suggest, note }: { va
             return (
               <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={k === "at" ? (at ? "Change the date and time" : "Pick a date and time") : label} onPress={() => pick(k)}
                 style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: rad.md, ...pol(c, on ? tint?.bg ?? c.ink : pressed ? c.press : c.soft),
-                  alignItems: "center", justifyContent: "center", paddingHorizontal: 4, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+                  alignItems: "center", justifyContent: "center", paddingHorizontal: 4, transform: [{ scale: pressed ? 0.985 : 1 }] })}>
                 {k === "at" && at ? (
                   <View style={{ alignItems: "center", minWidth: 0 }}>
                     <T size={13} weight="semi" color={tint?.ink ?? c.bg} lines={1} style={{ lineHeight: 15 }}>{DOW[at.getDay()]}</T>
@@ -95,16 +95,16 @@ export function WhenField({ value, onChange, event, rough, suggest, note }: { va
           <View style={{ gap: 8 }}>
             <View style={{ flexDirection: "row", gap: 6 }}>
               <Pressable accessibilityRole="button" accessibilityLabel={at ? "Change the date and time" : "Pick a date and time"} accessibilityState={{ selected: !!at }} onPress={() => { tick(); pickAt(); }}
-                style={({ pressed }) => ({ flex: 3, height: 44, borderRadius: rad.md, ...pol(c, at ? tint?.bg ?? c.ink : pressed ? c.press : c.soft), flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: 8, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+                style={({ pressed }) => ({ flex: 3, height: 44, borderRadius: rad.md, ...pol(c, at ? tint?.bg ?? c.ink : pressed ? c.press : c.soft), flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: 8, transform: [{ scale: pressed ? 0.985 : 1 }] })}>
                 <Icon name="cal" size={14} color={at ? tint?.ink ?? c.bg : c.ink} />
                 <T size={13.5} weight="semi" color={at ? tint?.ink ?? c.bg : c.ink} lines={1}>{at ? `${dayLabel(at)} · ${sub}` : "pick a date"}</T>
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel="Starting now" onPress={() => { tick(); onChange({ at: new Date(Math.round(Date.now() / 300000) * 300000), end: null }); }}
-                style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: rad.md, ...(pressed ? { backgroundColor: c.press } : polished(c)), alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+                style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: rad.md, ...(pressed ? { backgroundColor: c.press } : polished(c)), alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] })}>
                 <T size={13} weight="body" color={c.ink} style={{ opacity: 0.75 }}>now</T>
               </Pressable>
             </View>
-            <T size={11} weight="body" color={c.muted}>{at ? `starts ${dayLabel(at)} at ${timeLabel(at)}${value.end ? `, ends ${sameDay(at, value.end) ? timeLabel(value.end) : `${DOW[value.end.getDay()]} ${timeLabel(value.end)}`}` : ""}` : "when it starts · add an end time in the calendar"}</T>
+            <T size={11} weight="body" color={c.muted}>{at ? `starts ${dayLabel(at)} at ${timeLabel(at)}${value.end ? `, ends ${sameDay(at, value.end) ? timeLabel(value.end) : `${DOW[value.end.getDay()]} ${timeLabel(value.end)}`}` : ""}` : ""}</T>
           </View>
         </>
       ) : (

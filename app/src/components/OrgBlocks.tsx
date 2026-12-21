@@ -492,7 +492,7 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {items.map((i, n) => (
           <Pressable key={n} accessibilityRole="link" accessibilityLabel={i.a} onPress={() => { const id = pageOfItem(i); if (id) onOpenPage?.(id); }}
-            style={({ pressed }) => ({ width: items.length === 1 ? "100%" : "48.6%", flexGrow: 1, borderRadius: rad.md, overflow: "hidden", backgroundColor: onColor ? tile : c.card, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+            style={({ pressed }) => ({ width: items.length === 1 ? "100%" : "48.6%", flexGrow: 1, borderRadius: rad.md, overflow: "hidden", backgroundColor: onColor ? tile : c.card, transform: [{ scale: pressed ? 0.985 : 1 }] })}>
             {i.img ? <Image source={{ uri: media(i.img)! }} style={{ height: 110 }} contentFit="cover" /> : <View style={{ height: 6, backgroundColor: strong }} />}
             <View style={{ padding: 11, gap: 2 }}>
               <Row gap={6}><T size={15} weight="bold" asis lines={2} color={ink} style={{ flex: 1 }}>{i.a}</T><Icon name="chevron" size={11} color={sub} /></Row>
@@ -619,7 +619,7 @@ function PastEvents({ orgId, ink, sub }: { orgId: string; ink: string; sub: stri
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}>
       {list.map((a) => (
-        <Pressable key={a.event_id} accessibilityLabel={a.title} onPress={() => router.push(`/recap/${a.event_id}` as never)} style={({ pressed }) => ({ width: 150, gap: 6, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+        <Pressable key={a.event_id} accessibilityLabel={a.title} onPress={() => router.push(`/recap/${a.event_id}` as never)} style={({ pressed }) => ({ width: 150, gap: 6, transform: [{ scale: pressed ? 0.985 : 1 }] })}>
           <View style={{ width: 150, height: 170, borderRadius: rad.md, overflow: "hidden", ...pol(c, c.soft)}}>
             <Image source={{ uri: media(a.photos[0])! }} style={{ flex: 1 }} contentFit="cover" />
             <View style={{ position: "absolute", right: 8, top: 8, paddingHorizontal: 7, height: 20, borderRadius: 10, justifyContent: "center", backgroundColor: "rgba(24,16,12,0.55)" }}><T size={11} weight="bold" color={CREAM}>{a.photos.length}</T></View>
@@ -646,7 +646,7 @@ function AddSheet({ open, onClose, onPick, here }: { open: boolean; onClose: () 
   const c = useColors();
   const tile = (k: keyof typeof BLOCKS) => { const taken = !!BLOCKS[k].once && here.includes(k); return (
     <Pressable key={k} accessibilityLabel={`${BLOCKS[k].add}: ${BLOCKS[k].hint}`} accessibilityState={{ disabled: taken }} disabled={taken} onPress={() => onPick(k)}
-      style={({ pressed }) => ({ width: "31.6%", paddingVertical: 12, paddingHorizontal: 6, borderRadius: rad.md, alignItems: "center", gap: 7, opacity: taken ? 0.45 : 1, backgroundColor: pressed ? c.press : c.card, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+      style={({ pressed }) => ({ width: "31.6%", paddingVertical: 12, paddingHorizontal: 6, borderRadius: rad.md, alignItems: "center", gap: 7, opacity: taken ? 0.45 : 1, backgroundColor: pressed ? c.press : c.card, transform: [{ scale: pressed ? 0.985 : 1 }] })}>
       <GradTile hue={GROUP_HUE[BLOCKS[k].group]} size={44} radius={rad.md} icon={BLOCKS[k].icon} iconSize={19} />
       <T size={13} weight="bold" center lines={2} style={{ lineHeight: 16 }}>{BLOCKS[k].add}</T>
       {taken ? <T size={11} color={c.muted2}>on this page</T> : null}

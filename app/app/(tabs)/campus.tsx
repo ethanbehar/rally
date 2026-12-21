@@ -586,7 +586,7 @@ export default function Campus() {
           </Row></Appear>
           {/* the slower things, browsed now and then: small chips, not big tiles */}
           <Appear delay={180}><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-            {([["opportunities", "cap", () => router.push("/opportunities" as never), (opps.data ?? []).length], ["find people", "addfriend", () => router.push("/friends"), 0], ["the wall", "edit", () => router.push("/wall" as never), 0], ["campus wishlist", "megaphone", () => router.push("/wishlist" as never), (wishTop.data?.wishes ?? []).length]] as const).map(([label, icon, go, n]) => (
+            {([["opportunities", "cap", () => router.push("/opportunities" as never), (opps.data ?? []).length], ["find people", "addfriend", () => router.push("/friends"), 0], ["the wall", "edit", () => router.push("/wall" as never), 0], ["photo albums", "camera", () => router.push("/albums" as never), 0], ["campus wishlist", "megaphone", () => router.push("/wishlist" as never), (wishTop.data?.wishes ?? []).length]] as const).map(([label, icon, go, n]) => (
               <Pressable key={label} accessibilityRole="button" onPress={go} style={({ pressed }) => ({ height: 40, paddingHorizontal: 13, borderRadius: 20, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
                 <Icon name={icon} size={14} color={c.ink} />
                 <T size={13.5} weight="bold">{label}</T>
@@ -632,7 +632,7 @@ export default function Campus() {
       {listSeg === "places" || listSeg === "activities" ? (
         // around town: the places, or the things to do at them (what used to be its own activities page)
         <View style={{ flex: 1 }}>
-          <View style={{ paddingHorizontal: 12, paddingTop: 2 }}>
+          <View style={{ paddingHorizontal: 12, paddingTop: 2, paddingBottom: 10 }}>
             {/* the other two halves of "around town": what you want to do, and where you've been */}
             <Row gap={8} style={{ marginTop: 10 }}>
               <Pressable accessibilityRole="button" onPress={() => router.push("/list")} style={({ pressed }) => ({ flex: 1, height: 38, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, ...pol(c, pressed ? c.line : c.soft)})}><Icon name="save" size={14} color={c.ink} /><T size={13} weight="bold">my list</T></Pressable>

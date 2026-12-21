@@ -1,4 +1,5 @@
 import { tap } from "@/lib/haptics";
+import { aboutMins } from "@/lib/format";
 import { Tag } from "@/components/Tag";
 import { SpottedBy } from "./TipBox";
 import { cardFill, polished, pol, clip, polishedInk, picked as pk } from "@/lib/frost";
@@ -22,7 +23,7 @@ import { ago, proofLine, when } from "@/lib/format";
 import { friendlyError, publicUrl } from "@/lib/supabase";
 import { useColors, rad, fx } from "@/lib/theme";
 import { Icon } from "./Icon";
-import { useFriendLocations, useFriends, useMe, useMyDateRsvps, useMyOrgs, useSuggestions, useWarmProfiles } from "@/hooks/data";
+import { BUSY_LINE, useBusyOnTask, useFriendLocations, useFriends, useMe, useMyDateRsvps, useMyOrgs, useSuggestions, useWarmProfiles } from "@/hooks/data";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Appear, Avatar, Bounce, Card, Faces, Name, Row, Sheet, T, useToast, VerifiedBadge } from "./ui";
 import { Upvote } from "./Engage";
@@ -340,7 +341,7 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
       </Row>
       <View style={{ paddingHorizontal: 12, gap: 6 }}>
         <SpottedBy event={e} />
-        {proof ? <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityLabel="See who saved this" hitSlop={6} onTouchStart={(e) => e.stopPropagation()} onPressIn={(e) => e.stopPropagation?.()} onPress={() => setWho(true)} style={({ pressed }) => ({ alignSelf: "flex-start", marginHorizontal: -6, paddingHorizontal: 6, paddingVertical: 3, borderRadius: rad.sm, ...pol(c, pressed ? c.soft : "transparent"), transform: [{ scale: pressed ? 0.96 : 1 }] })}><Row gap={4}>{item.saved.length ? <Faces names={item.saved} paths={savedPaths} size={20} /> : null}<T size={13} weight="bold" color={c.muted2} asis>{proof}</T></Row></Pressable> : null}
+        {proof ? <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityLabel="See who saved this" hitSlop={6} onTouchStart={(e) => e.stopPropagation()} onPressIn={(e) => e.stopPropagation?.()} onPress={() => setWho(true)} style={({ pressed }) => ({ alignSelf: "flex-start", marginHorizontal: -6, paddingHorizontal: 6, paddingVertical: 3, borderRadius: rad.sm, ...pol(c, pressed ? c.soft : "transparent"), transform: [{ scale: pressed ? 0.985 : 1 }] })}><Row gap={4}>{item.saved.length ? <Faces names={item.saved} paths={savedPaths} size={20} /> : null}<T size={13} weight="bold" color={c.muted2} asis>{proof}</T></Row></Pressable> : null}
         {e.description ? <Caption name={hostName} text={e.description} lines={2} named onComments={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} /> : null}
         <TalkLine talk={item.talk} onOpen={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} />
       </View>
@@ -541,10 +542,10 @@ function OneEventCard({ item, onSave, onMenu, onShare, pod, compact }: { pod?: {
             ) : null}
             {hotEv ? <TrendTag onPhoto line={`trending · ${big(hotEv.going)} going`} /> : null}
             <T size={21} weight="display" color={cream} asis lines={3} style={{ lineHeight: 26 }}>{e.title}</T>
-            <Row gap={16} style={{ flexWrap: "wrap" }}>
+            <View style={{ gap: 4 }}>{/* when and where, one under the other, like a task card (Dec 20) */}
               <Row gap={6}><View style={{ marginTop: 1 }}><Icon name="cal" size={14} color={cream} /></View><T size={14} weight="semi" color={cream}>{when(e.starts_at)}</T></Row>
-              {e.location_name ? <Row gap={4} style={{ flexShrink: 1 }}><View style={{ marginTop: 0.5, marginLeft: -1 }}><Icon name="pin" size={14} color={cream} /></View><T size={14} weight="semi" color={cream} asis lines={1}>{e.location_name}{(e).meet_at ? ` · meet at ${(e).meet_at}` : ""}</T></Row> : null}
-            </Row>
+              {e.location_name ? <Row gap={6} style={{ flexShrink: 1 }}><View style={{ marginTop: 0.5 }}><Icon name="pin" size={14} color={cream} /></View><T size={14} weight="semi" color={cream} asis lines={1}>{e.location_name}{(e).meet_at ? ` · meet at ${(e).meet_at}` : ""}</T></Row> : null}
+            </View>
             <Row gap={6}>
               <Animated.View style={{ transform: [{ scale: pop }] }}>{/* saved fills the bookmark in; going (set from the event's own page) shows a check, and tapping it opens that page, where you can change it */}
               <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityRole="button" onPress={e.signup_required ? () => setSignOpen(true) : item.mine === "going" ? () => router.push(`/event/${e.id}`) : save} style={[glass, { minWidth: 84, paddingHorizontal: 14, flexDirection: "row", gap: 6 }, item.mine ? { backgroundColor: "rgba(245,184,189,0.55)" } : null]}>
@@ -562,7 +563,7 @@ function OneEventCard({ item, onSave, onMenu, onShare, pod, compact }: { pod?: {
       {/* under the picture, as before: who saved it, going together, the caption, the first comment */}
       {foot ? <View style={{ paddingHorizontal: 14, paddingTop: 11, paddingBottom: 13, gap: 8, backgroundColor: c.card }}>
         <SpottedBy event={e} />
-        {proof ? <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityLabel="See who saved this" hitSlop={6} onTouchStart={(e) => e.stopPropagation()} onPressIn={(e) => e.stopPropagation?.()} onPress={() => setWho(true)} style={({ pressed }) => ({ alignSelf: "flex-start", marginHorizontal: -6, paddingHorizontal: 6, paddingVertical: 3, borderRadius: rad.sm, ...pol(c, pressed ? c.soft : "transparent"), transform: [{ scale: pressed ? 0.96 : 1 }] })}><Row gap={4}>{item.saved.length ? <Faces names={item.saved} paths={savedPaths} size={20} /> : null}<T size={13} weight="bold" asis>{proof}</T></Row></Pressable> : null}
+        {proof ? <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityLabel="See who saved this" hitSlop={6} onTouchStart={(e) => e.stopPropagation()} onPressIn={(e) => e.stopPropagation?.()} onPress={() => setWho(true)} style={({ pressed }) => ({ alignSelf: "flex-start", marginHorizontal: -6, paddingHorizontal: 6, paddingVertical: 3, borderRadius: rad.sm, ...pol(c, pressed ? c.soft : "transparent"), transform: [{ scale: pressed ? 0.985 : 1 }] })}><Row gap={4}>{item.saved.length ? <Faces names={item.saved} paths={savedPaths} size={20} /> : null}<T size={13} weight="bold" asis>{proof}</T></Row></Pressable> : null}
         {pod && pod.people > 0 ? (
           // going together is on the post itself, not only inside it: it's the thing that gets someone to come
           <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityLabel="Go with a group" hitSlop={6} onPress={() => router.push(`/event/${e.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 7, alignSelf: "flex-start", height: 30, paddingHorizontal: 10, borderRadius: rad.sm, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
@@ -602,6 +603,7 @@ export function taskBigness(task: Task, meId: string | null | undefined, here: {
 export function TaskCard({ task, onMenu, onShare, bigOK = true }: { task: Task; onMenu?: () => void; /** the paper plane: straight to "send to friends" (it used to open the hold menu) */ onShare?: () => void; /** the feed allows one big task per screenful */ bigOK?: boolean }) {
   const c = useColors();
   const me = useMe();
+  const busyOnTask = useBusyOnTask(), busyToast = useToast();
   const mine = me.data?.id === task.poster_id;
   const name = task.poster?.full_name ?? "someone";
   // friends sharing their spot within about a five minute walk of the task
@@ -640,28 +642,33 @@ export function TaskCard({ task, onMenu, onShare, bigOK = true }: { task: Task; 
         {/* a task is a person asking, so it reads like something they said, not a headline (Dec 20). flyers keep the big type */}
         <T size={big ? 18 : 17} weight="bold" asis style={{ flex: 1, lineHeight: big ? 24 : 22 }}>{task.title}</T>
         {task.pay_cents === 0 && (task as any).reward_text ? (
-          // paid in something other than money: the same spot and the same reading order as a price, as a small tag
-          <View style={{ maxWidth: "44%", height: 26, paddingHorizontal: 9, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: c.butter }}>
-            <Icon name="heart" size={12} color={c.butterInk} /><T size={13} weight="black" color={c.butterInk} asis lines={1} style={{ flexShrink: 1 }}>{(task as any).reward_text}</T>
+          // paid in something other than money: the same as the task's popup shows it, "paid in" over the thing
+          // (Dec 20: the fixed-height version clipped the words)
+          <View style={{ alignItems: "flex-end", maxWidth: "42%" }}>
+            <T size={11.5} weight="bold" color={c.muted2}>paid in</T>
+            <T size={16} weight="black" color={c.money} asis lines={2} style={{ textAlign: "right", lineHeight: 20 }}>{(task as any).reward_text}</T>
           </View>
         ) : (
-          <View style={{ alignItems: "flex-end" }}>
-            <T size={big ? 26 : 22} weight="display" color={c.money} style={{ lineHeight: big ? 27 : 23 }}>{taskPay(task)}</T>
-            <T size={11} weight="bold" color={c.tanInk ?? c.muted2} style={{ marginTop: -1 }}>total</T>
+          // the price block is only as tall as one line of the title; "total" hangs below it into the next row's space
+          <View style={{ alignItems: "flex-end", height: big ? 24 : 22, overflow: "visible" }}>
+            <T size={big ? 26 : 22} weight="display" color={c.money} style={{ lineHeight: big ? 24 : 22 }}>{taskPay(task)}</T>
+            <T size={11} weight="bold" color={c.tanInk ?? c.muted2} style={{ marginTop: -3 }}>{task.est_minutes ? `for ${aboutMins(task.est_minutes)}` : "total"}</T>
           </View>
         )}
       </Row>
+      {/* when and where in one row. how long it takes sits under the price, so the row is two things, not three
+          (a favour keeps it here: it has no price to sit under) */}
       <View style={{ flexDirection: "row", alignItems: "center", columnGap: 14, marginTop: -3 }}>
         <Row gap={6}><View style={{ marginTop: 1 }}><Icon name="cal" size={14} color={c.muted2} /></View><T size={14} weight="semi" asis>{big ? (soon <= 10 ? "now" : soon < 60 ? `in ${soon} min` : when(task.due_at!)) : task.due_at ? when(task.due_at) : roughWhen(task)}</T></Row>
-        {place ? <Row gap={4} style={{ flexShrink: 1, minWidth: 0 }}><View style={{ marginTop: 0.5, marginLeft: -1 }}><Icon name="pin" size={14} color={c.muted2} /></View><T size={14} weight="semi" asis lines={1} style={{ flexShrink: 1 }}>{place}</T></Row> : null}
-        {task.est_minutes ? <Row gap={6}><Icon name="clock" size={14} color={c.muted2} /><T size={14} weight="semi">~{task.est_minutes} min</T></Row> : null}
+        {place ? <Row gap={6} style={{ flexShrink: 1, minWidth: 0 }}><View style={{ marginTop: 0.5 }}><Icon name="pin" size={14} color={c.muted2} /></View><T size={14} weight="semi" asis lines={1} style={{ flexShrink: 1 }}>{place}</T></Row> : null}
+        {task.est_minutes && task.pay_cents === 0 ? <Row gap={6}><Icon name="clock" size={14} color={c.muted2} /><T size={14} weight="semi">{aboutMins(task.est_minutes)}</T></Row> : null}
       </View>
       {task.details && big ? <T size={14} color={c.ink} lines={3} asis style={{ lineHeight: 20, marginTop: -2 }}>{task.details.replace(/==|\*\*/g, "")}</T> : null}
       <Row gap={8}>
         {mine ? (
           <View style={{ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: c.sage, flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="clock" size={14} color={c.sageInk} /><T size={13} weight="semi" color={c.sageInk}>yours · waiting for someone</T></View>
         ) : (
-          <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityRole="button" onPress={() => router.push(`/task/${task.id}?claim=1`)} style={({ pressed }) => ({ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, ...pol(c, c.ink), flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+          <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityRole="button" accessibilityState={{ disabled: busyOnTask }} onPress={() => (busyOnTask ? busyToast(BUSY_LINE) : router.push(`/task/${task.id}?claim=1`))} style={({ pressed }) => ({ opacity: busyOnTask ? 0.55 : 1, height: 36, paddingHorizontal: 12, borderRadius: rad.sm, ...pol(c, c.ink), flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] })}>
             {/* an icon like every other button; the pay is already big at the top of the card, so it isn't repeated here */}
             <Icon name="hand" size={13} color={c.bg} stroke={2.4} /><T size={13} weight="black" color={c.bg}>claim</T>
           </Pressable>
@@ -886,7 +893,7 @@ export function CheckInCard({ e, onAnswer, onMenu }: { e: EventRow; onAnswer: (g
             const lit = on === (yes ? 1 : 2), main = yes && !on;
             return (
               <Pressable onLongPress={onMenu} delayLongPress={380} key={String(yes)} accessibilityRole="button" accessibilityLabel={yes ? "Yes, still going" : "Not going"} disabled={!!on} onPress={() => answer(yes)} hitSlop={4}
-                style={({ pressed }) => ({ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: main || lit ? 0 : 1, borderColor: c.line, backgroundColor: main || lit ? c.ink : pressed ? c.press : c.card, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+                style={({ pressed }) => ({ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: main || lit ? 0 : 1, borderColor: c.line, backgroundColor: main || lit ? c.ink : pressed ? c.press : c.card, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] })}>
                 <T size={12.5} weight="bold" color={main || lit ? c.bg : c.ink}>{yes ? "going" : "can't"}</T>
               </Pressable>
             );

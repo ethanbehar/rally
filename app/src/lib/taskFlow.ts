@@ -14,6 +14,8 @@ const HINTS: Record<string, string> = {
   started: "let them know you're starting",
   finished: "finish up",
 };
+// where the doer stands right now, said plainly (the pill and the task's card show this, never "next ·")
+const NOW: Record<string, string> = { claimed: "yours · head over", "picked up": "you have it", "on the way": "on your way", started: "in progress" };
 const BUTTONS: Record<string, string> = {
   "picked up": "i picked it up",
   "on the way": "i'm on my way",
@@ -41,9 +43,9 @@ export function segments(kind: TaskKind, status: TaskStatus, step: number): Seg[
 export function doerView(kind: TaskKind, status: TaskStatus, step: number, posterFirst: string, pay: string) {
   const next = STEPS[kind][step + 1];
   if (status === "claimed") {
-    return { status: "next · " + (HINTS[next] ?? next).replace(/^grab it from the pickup spot$/, "pick it up"), hint: HINTS[next] ?? "", button: BUTTONS[next] ?? "next" };
+    return { status: NOW[STEPS[kind][step]] ?? STEPS[kind][step], hint: HINTS[next] ?? "", button: BUTTONS[next] ?? "next" };
   }
-  if (status === "proof") return { status: "next · add a photo to finish", hint: `only ${posterFirst} sees the photo`, button: "submit for review" };
+  if (status === "proof") return { status: "add a photo to finish", hint: `only ${posterFirst} sees the photo`, button: "submit for review" };
   if (status === "review") return { status: `waiting for ${posterFirst} to confirm`, hint: `auto-confirms in 2 hrs if ${posterFirst} doesn't answer`, button: null };
   if (status === "completed") return { status: `paid · +${pay}`, hint: "", button: null };
   if (status === "disputed") return { status: "a mod is looking at this", hint: "money stays held until it's sorted", button: null };
@@ -76,3 +78,8 @@ export function roughWhen(t: { when_hint?: string | null; created_at?: string })
   if (h === "anytime") return "anytime";
   return "asap";
 }
+
+/** the poster's service fee on a paid task: 10% + $1 (the same sum as task_fee_cents() in the database) */
+export const taskFee = (payCents: number) => (payCents > 0 ? Math.round(payCents * 0.1) + 100 : 0);
+/** under $25 a cash-out costs $2; $25 or more is free */
+export const cashOutFee = (cents: number) => (cents > 0 && cents < 2500 ? 200 : 0);

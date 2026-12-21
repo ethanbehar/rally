@@ -103,6 +103,22 @@ function ComingUpCard() {
   );
 }
 
+// the small line over the question on the daily drop and photo of the week: what it is and how long is left, as one
+// quiet line of words (it was a pill, a clock and a count side by side, which read as three things, Dec 20)
+function CardKicker({ label, left }: { label: string; left: string }) {
+  const c = useColors();
+  // the same small line the "something to do" card has: rally's little square, its name, then what this is
+  return (
+    <Row gap={6} style={{ alignSelf: "stretch" }}>
+      <FromRally />
+      <T size={12.5} color={c.muted2} asis lines={1} style={{ flex: 1 }}>· {label} · {left}</T>
+    </Row>
+  );
+}
+
+// set when you finish voting on photo of the week in this visit (see potwFinished)
+let votedThisVisit = false;
+
 export default function Home() {
   const c = useColors();
   const canMod = useCanModerate();   // a mod removes (marked) instead of reporting to themselves
@@ -117,6 +133,8 @@ export default function Home() {
   const myOrgs = useMyOrgs();
   const follows = useQuery({ queryKey: ["myFollows", me.data?.id], enabled: !!me.data?.id, queryFn: async () => (((await supabase.from("org_follows").select("org_id").eq("user_id", me.data!.id)).data ?? []) as { org_id: string }[]).map((r) => r.org_id) });
   const drop = useDailyDrop();
+  // the answer nobody else gave gets the credit (only once enough people have answered for it to mean something)
+  const rarity = useQuery({ queryKey: ["dropRarity", drop.data?.mine ?? ""], queryFn: api.dropRarity, enabled: !!drop.data?.mine, staleTime: 5 * 60_000 });
   const hereQ = useHereQuiet();
   const bellN = useBellCount();
   const shouts = useQuery({ queryKey: ["shoutouts"], queryFn: api.shoutoutsList });
@@ -265,22 +283,26 @@ export default function Home() {
     const answered = photoDay ? !!st?.entered : !!d.mine;
     const mineNote: DropFriend | null = d.mine && me_ ? { user_id: me_.id, body: d.mine, user: { id: me_.id, full_name: me_.full_name, avatar_path: me_.avatar_path ?? null } } : null;
     const pairs = (pair.data ?? []) as { id: string; image_path: string }[];
-    const votePicker = pairs.length === 2 ? <PotwPair pair={pairs} onDone={() => { pair.refetch(); drop.refetch(); }} height={voteDay ? 150 : 120} />
-      : (st?.my_votes ?? 0) > 0 ? <PotwDone votes={st?.my_votes ?? 0} /> : <T size={13} weight="bold" color={c.muted2}>not enough photos to vote on yet</T>;
+    const votePicker = pairs.length === 2 ? <PotwPair pair={pairs} onDone={() => { votedThisVisit = true; pair.refetch(); drop.refetch(); }} height={voteDay ? 150 : 120} />
+      : (st?.my_votes ?? 0) > 0 ? <Appear><PotwDone votes={st?.my_votes ?? 0} /></Appear> : <T size={13} weight="bold" color={c.muted2}>not enough photos to vote on yet</T>;
     // friday and sunday: the day's question, plus a line about photo of the week
+    // voted on everything in an earlier visit: the card has done its job and leaves the feed. the "done" tick only
+    // stays for the visit you voted in, so it never vanishes under your thumb
+    const potwFinished = pair.isFetched && pairs.length !== 2 && (st?.my_votes ?? 0) > 0 && !votedThisVisit;
     const potwLine = !photoDay && !voteDay && d.theme && st ? (
       st.open && !st.entered ? (
         <Pressable onPress={() => setPhotoOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, opacity: pressed ? 0.8 : 1 })}>
           <View style={{ width: 32, height: 32, borderRadius: rad.sm, backgroundColor: c.pinkLight, alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={15} color={c.ink} /></View>
-          <View style={{ flex: 1, minWidth: 0, gap: 6, alignItems: "center" }}><Row gap={8}><Tag tone="now">photo of the week</Tag><Row gap={4}><Icon name="clock" size={12} color={c.muted2} /><T size={12} weight="bold" color={c.muted2}>{hoursLeft}h left</T></Row></Row><T size={21} weight="display" asis center lines={2} style={{ lineHeight: 26 }}>{d.theme}</T></View>
+          <View style={{ flex: 1, minWidth: 0, gap: 6 }}><CardKicker label="photo of the week" left={`${hoursLeft}h left`} /><T size={20} weight="display" asis lines={2} style={{ lineHeight: 25 }}>{d.theme}</T></View>
           <Icon name="chevron" size={12} color={c.muted2} />
         </Pressable>
-      ) : st.voting && pairs.length === 2 ? (
+      ) : st.voting && (pairs.length === 2 || (st.my_votes ?? 0) > 0) ? (
+        // once you've voted the card stays where it is and says so (Dec 20: it used to vanish, and the feed jumped)
         // always open: the two photos to pick between are just there, no "vote" button to find first (Dec 20)
         <View style={{ gap: 10 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
             <View style={{ width: 32, height: 32, borderRadius: rad.sm, backgroundColor: c.blue, alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={15} color={c.ink} /></View>
-            <View style={{ flex: 1, minWidth: 0, gap: 6, alignItems: "center" }}><Row gap={8}><Tag tone="now">photo of the week</Tag><Row gap={4}><Icon name="clock" size={12} color={c.muted2} /><T size={12} weight="bold" color={c.muted2}>{hoursLeft}h left</T></Row></Row><T size={21} weight="display" asis center lines={2} style={{ lineHeight: 26 }}>{d.theme}</T></View>
+            <View style={{ flex: 1, minWidth: 0, gap: 6 }}><CardKicker label="photo of the week" left={`${hoursLeft}h left`} /><T size={20} weight="display" asis lines={2} style={{ lineHeight: 25 }}>{d.theme}</T></View>
           </View>
           {votePicker}
         </View>
@@ -308,21 +330,18 @@ export default function Home() {
             </View>
             <T size={13.5} weight="black" color={c.roseInk}>{drawOpen.mine ? "see them" : "draw"}</T>
           </Pressable>
-        ) : potwLine ? <View style={{ padding: 14, paddingVertical: 18, borderRadius: rad.lg, ...cardFill(c), backgroundColor: c.wheatSoft }}>{potwLine}</View> : null;
+        ) : potwLine && !potwFinished ? <View style={{ padding: 14, paddingVertical: 18, borderRadius: rad.lg, ...cardFill(c) }}>{potwLine}</View> : null;
     return { week, card: (
       // a plain card like the rest of the feed, the duck small in the corner
       <View>
         {/* not answered yet: the card wears a warm wash and the question sits in the middle with its answers right
             under it, so it asks to be tapped. once you've answered it goes back to a plain card. (Dec 20) */}
-        <View style={{ borderRadius: rad.lg, ...cardFill(c), borderWidth: 1, padding: 14, gap: 10, backgroundColor: c.wheatSoft, paddingVertical: 18 }}>
+        <View style={{ borderRadius: rad.lg, ...cardFill(c), borderWidth: 1, padding: 14, gap: 10 }}>
           {/* the warm, centred look stays after you've answered and on the photo days too (Dec 20: it only showed
               while the question was unanswered, so the card changed character once you tapped) */}
-          <Pressable onPress={() => router.push("/drop")} style={{ gap: 6, alignItems: "center" }}>
-            <Row gap={8}>
-              <Tag tone="now">{photoDay || voteDay ? "photo of the week" : "daily drop"}</Tag>
-              <Row gap={4}><Icon name="clock" size={12} color={c.muted2} /><T size={12} weight="bold" color={c.muted2}>{photoDay ? "till fri" : voteDay ? "till sun" : `${hoursLeft}h left`}</T></Row>
-            </Row>
-            <T size={ask ? 24 : 21} weight="display" asis center style={{ lineHeight: ask ? 29 : 26, paddingHorizontal: 8, marginTop: 4 }}>{d.prompt}</T>
+          <Pressable onPress={() => router.push("/drop")} style={{ gap: 6 }}>
+            <CardKicker label={photoDay || voteDay ? "photo of the week" : "daily drop"} left={photoDay ? "till fri" : voteDay ? "till sun" : `${hoursLeft}h left`} />
+            <T size={20} weight="display" asis style={{ lineHeight: 25, marginTop: 2 }}>{d.prompt}</T>
             {voteDay && d.theme ? <T size={13} color={c.muted2} asis>{d.theme}</T> : null}
           </Pressable>
           {voteDay ? votePicker : d.kind === "pick" && d.options ? (
@@ -343,6 +362,11 @@ export default function Home() {
             <>
               {d.kind === "pick" ? null : <DropNotesRow friends={who} mine={mineNote} empty="no friends yet · yours is the first note" />}
               <Pressable onPress={() => router.push("/drop")} hitSlop={6} style={{ flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 4 }}>
+                {(() => {
+                  const r = rarity.data; if (!r || r.total < 4) return null;
+                  const line = r.same <= 1 ? "one of a kind · nobody else said that" : r.same / r.total <= 0.2 ? `rare answer · only ${r.same} of ${r.total} said that` : null;
+                  return line ? <T size={13} weight="black" color={c.roseInk} asis lines={1} style={{ flex: 1 }}>{line}</T> : null;
+                })()}
                 <T size={13} weight="bold" color={c.muted2}>see everyone</T><Icon name="chevron" size={11} color={c.muted2} />
               </Pressable>
             </>
@@ -363,7 +387,6 @@ export default function Home() {
             </>
           )}
         </View>
-        <Image source={require("../../assets/goose.png")} pointerEvents="none" style={{ position: "absolute", top: 12, right: 14, width: 34 * (400 / 388), height: 34 }} contentFit="contain" />
       </View>
     ) };
   })() : null;
@@ -395,7 +418,7 @@ export default function Home() {
       <View style={{ gap: 10 }}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
           {(afterRate?.loved ? ["do it again!!", "so fun", "thanks for hosting"] : ["thanks for hosting", "would come again"]).map((q) => (
-            <Pressable key={q} onPress={() => { setNoteOpen(false); sendNote(q); }} style={({ pressed }) => ({ height: 34, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center", ...pol(c, pressed ? c.line : c.soft), transform: [{ scale: pressed ? 0.96 : 1 }] })}><T size={13.5} weight="bold">{q}</T></Pressable>
+            <Pressable key={q} onPress={() => { setNoteOpen(false); sendNote(q); }} style={({ pressed }) => ({ height: 34, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center", ...pol(c, pressed ? c.line : c.soft), transform: [{ scale: pressed ? 0.985 : 1 }] })}><T size={13.5} weight="bold">{q}</T></Pressable>
           ))}
         </View>
         <Row gap={8} style={{ height: 44, paddingLeft: 14, paddingRight: 5, borderRadius: rad.md, ...pol(c, c.soft)}}>
@@ -586,16 +609,28 @@ export default function Home() {
           {school.data ? <CommunityTitle icon="cap" name={school.data?.short_name ?? ""} color={(school.data)?.color} canSwitch={!!isAdmin.data} admin={!!school.data && school.data.home === false} onPress={() => setSpaceOpen(!spaceOpen)} label="Switch community"  /> : <View style={{ height: 40, flex: 1 }} />}
           <View style={{ flex: 1 }} />
           {/* for you: everything, picked for you. my orgs: only what the orgs you're in or follow are putting on */}
-          <View style={{ width: 164 }}><PillSwitch options={[["you", "for you"], ["clubs", "my orgs"]] as const} value={sort} onChange={(k) => { setSort(k); toTop(); }} tone={c.denim} height={30} round flat /></View>
+          {/* two plain words, the open one underlined (Dec 20: a pill slider plus round buttons beside it was a lot
+              going on up here) */}
+          <Row gap={14}>
+            {([["you", "for you"], ["clubs", "my orgs"]] as const).map(([k, label]) => {
+              const on = sort === k;
+              return (
+                <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} hitSlop={8} onPress={() => { setSort(k); toTop(); }} style={{ height: 34, justifyContent: "center" }}>
+                  <T size={15} weight={on ? "black" : "semi"} color={on ? c.ink : c.muted}>{label}</T>
+                  <View style={{ position: "absolute", left: 0, right: 0, bottom: 2, height: 2.5, borderRadius: 2, backgroundColor: on ? c.ink : "transparent" }} />
+                </Pressable>
+              );
+            })}
+          </Row>
           {/* swap: the app's pink running into its blue, corner to corner. photo of the week: quiet, in the same tint as
               the switch beside it, so the two don't compete */}
           {/* heading somewhere? ask friends along. it lives here, by the swap, not as a row on the feed */}
-          {town ? null : <Pressable accessibilityLabel="Make a plan" onPress={() => setPlanning(true)} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, ...softPane(c), alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.96 : 1 }] })}><Icon name="walk" size={17} color={c.ink} /></Pressable>}
+          {town ? null : <Pressable accessibilityLabel="Make a plan" onPress={() => setPlanning(true)} hitSlop={6} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, backgroundColor: pressed ? c.press : "transparent", alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] })}><Icon name="walk" size={17} color={c.ink} /></Pressable>}
           {/* the swap button only shows in season: six weeks before move-out and move-in until each ends */}
           {town || !swapSoon() ? null : ([
             { k: "swap" as const, label: "Move-out swap", icon: "box" as const, bg: "transparent", ink: HUES.pink.ink, grad: HUES.pink.grad as readonly string[] | null, ring: null as string | null, wave: false, go: () => router.push("/swap") },
           ]).map((b) => (
-            <Pressable key={b.k} accessibilityLabel={b.label} onPress={() => { seen(b.k); b.go(); }} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, ...softGloss(c), overflow: "hidden", ...(b.ring ? { borderWidth: 3, borderColor: b.ring } : null), alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+            <Pressable key={b.k} accessibilityLabel={b.label} onPress={() => { seen(b.k); b.go(); }} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, ...softGloss(c), overflow: "hidden", ...(b.ring ? { borderWidth: 3, borderColor: b.ring } : null), alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] })}>
               {b.wave ? (
                 // a little blue wave rolling in at the bottom right: the beach, like the swap page's postcard
                 <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: rad.lg, overflow: "hidden" }}>
@@ -772,7 +807,7 @@ export default function Home() {
       {fresh ? (
         <Pop style={{ position: "absolute", top: insets.top + 50, left: 0, right: 0, alignItems: "center", zIndex: 7 }}>
           {/* quiet: a small cream chip just under the title bar, not a dark button over the feed */}
-          <Pressable accessibilityLabel="Show new posts" hitSlop={8} onPress={() => { setFresh(false); toTop(); }} style={({ pressed }) => ({ height: 28, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: "rgba(255,251,242,0.94)", borderWidth: 1, borderColor: c.div, flexDirection: "row", alignItems: "center", gap: 6, transform: [{ scale: pressed ? 0.96 : 1 }], shadowColor: fx.shadow, shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } })}>
+          <Pressable accessibilityLabel="Show new posts" hitSlop={8} onPress={() => { setFresh(false); toTop(); }} style={({ pressed }) => ({ height: 28, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: "rgba(255,251,242,0.94)", borderWidth: 1, borderColor: c.div, flexDirection: "row", alignItems: "center", gap: 6, transform: [{ scale: pressed ? 0.985 : 1 }], shadowColor: fx.shadow, shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } })}>
             <View style={{ transform: [{ rotate: "-90deg" }] }}><Icon name="chevron" size={10} color={c.muted2} stroke={2.6} /></View>
             <T size={12} weight="bold" color={c.muted2}>new posts</T>
           </Pressable>

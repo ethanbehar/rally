@@ -299,15 +299,18 @@ export function LocalExplore({ top, header }: { top: number; header?: React.Reac
   const order = ["weekly", ...CATS.map((x) => x[0]).filter((k) => k !== "weekly")];
   return (
     <WentHost>
-    <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: top, paddingBottom: 130, gap: 14 }}>
+    <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" stickyHeaderIndices={[header ? 4 : 3]} contentContainerStyle={{ paddingTop: top, paddingBottom: 130, gap: 14 }}>
       {header}
       <PassportStrip />
       <EventsBoard />
       <Board />
+      {/* the search stays at the top as you scroll the places (Dec 20) */}
+      <View style={{ backgroundColor: c.bg, paddingVertical: 6 }}>
       <View style={[SEARCH_BOX, { marginHorizontal: 16, backgroundColor: c.glassBar }]}>
         <Icon name="search" size={18} color={TOWN_INK} />
         <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Search places" value={find} onChangeText={setFind} placeholder="search places and things to do" placeholderTextColor={c.ph} style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
         {find ? <Pressable accessibilityLabel="Clear search" hitSlop={8} onPress={() => setFind("")}><Icon name="close" size={15} color={c.muted2} /></Pressable> : null}
+      </View>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 7, paddingHorizontal: 16 }}>
         <Pressable accessibilityState={{ selected: cat === "all" }} onPress={() => setCat("all")} style={chip(cat === "all")}><T size={14} weight="bold" color={cat === "all" ? c.bg : c.ink}>all</T></Pressable>
@@ -372,7 +375,7 @@ export function PassportStrip() {
       <Row gap={10}>
         <View style={{ flex: 1 }}>
           <T size={22} weight="display">your passport</T>
-          <T size={13} color={c.muted2}>{pp ? `${pp.semester} ${pp.semester === 1 ? "spot" : "spots"} this semester · ${pp.total} all time · ${pp.want.length} to go` : "every place you check in to, saved for you"}</T>
+          <T size={13} color={c.muted2}>{pp ? `${pp.semester} ${pp.semester === 1 ? "spot" : "spots"} this semester · ${pp.total} all time · ${pp.want.length} to go` : "every place you check in to"}</T>
         </View>
         <Icon name="chevron" size={14} color={c.muted} />
       </Row>
