@@ -148,12 +148,12 @@ export default function ManageOrg() {
             <>
             <Card style={{ gap: 10, marginTop: 10 }}>
               <T size={15} weight="black">joining</T>
-              <Segmented options={[["open", "anyone"], ["request", "you approve"], ["invite", "invite only"]]} value={o.join_policy} onChange={(k) => run(() => api.setOrgJoining(id, k, (o as any).join_question), k === "open" ? "anyone can join now" : k === "request" ? "you'll approve new members" : "invite only now")} />
+              <Segmented options={[["open", "anyone"], ["request", "you approve"], ["invite", "invite only"]]} value={o.join_policy} onChange={(k) => run(() => api.setOrgJoining(id, k, (o).join_question), k === "open" ? "anyone can join now" : k === "request" ? "you'll approve new members" : "invite only now")} />
               <T size={13} color={c.muted2}>{o.join_policy === "open" ? "anyone at your school can join in a tap. people who only want your events can follow instead." : o.join_policy === "request" ? "people ask to join and you approve them here. ask one question if you like, and their answer comes with the request." : "only people you invite can join. anyone can still get updates from your page."}</T>
               {o.join_policy === "request" ? (
                 <Row gap={8}>
-                  <View style={{ flex: 1 }}><Field value={jq ?? (o as any).join_question ?? ""} onChangeText={setJq} maxLength={140} placeholder="a question for people asking to join" /></View>
-                  {jq !== null && jq !== ((o as any).join_question ?? "") ? <Button small label="save" onPress={() => run(() => api.setOrgJoining(id, "request", jq), "saved").then((ok) => ok && setJq(null))} /> : null}
+                  <View style={{ flex: 1 }}><Field value={jq ?? (o).join_question ?? ""} onChangeText={setJq} maxLength={140} placeholder="a question for people asking to join" /></View>
+                  {jq !== null && jq !== ((o).join_question ?? "") ? <Button small label="save" onPress={() => run(() => api.setOrgJoining(id, "request", jq), "saved").then((ok) => ok && setJq(null))} /> : null}
                 </Row>
               ) : null}
             </Card>

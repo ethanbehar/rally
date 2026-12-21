@@ -52,7 +52,7 @@ export function PinForm({ frame, report, restore, setKind }: FormProps) {
   // where you are if the phone will say; if it won't (or takes more than a few seconds) the map opens on campus and you move the pin yourself
   useEffect(() => {
     let done = false;
-    const campus = { lat: (school.data as any)?.lat ?? 42.7302, lng: (school.data as any)?.lng ?? -73.6788 };
+    const campus = { lat: (school.data)?.lat ?? 42.7302, lng: (school.data)?.lng ?? -73.6788 };
     const use = (s: { lat: number; lng: number } | null, real: boolean) => { if (done && !real) return; if (!s) { if (!done) { done = true; setStart(campus); setSpot(campus); setGuess(true); } return; } done = true; setStart(s); setSpot(s); setGuess(!real); };
     const t = setTimeout(() => use(null, false), 4000);
     currentSpot({ quiet: true }).then((s) => use(s, !!s)).catch(() => use(null, false));

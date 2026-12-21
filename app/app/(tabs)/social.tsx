@@ -611,7 +611,7 @@ export default function Social() {
                   return (
                     <Pressable key={t.id} accessibilityLabel={`${titleOf(t)}, pinned${t.unread ? ", unread" : ""}`} onPress={() => openChat(t.id)} onLongPress={() => { swallowRelease(); setNewFolder(""); setMenuFor(t); }} delayLongPress={300} style={({ pressed }) => ({ width: 74, alignItems: "center", gap: 5, opacity: pressed && !swiping ? 0.7 : 1 })}>
                       <View>
-                        {t.kind === "group" && !(t as any).class_year ? <GroupAvatar people={t.members.filter((m) => m.user.id !== myId).map((m) => m.user)} size={62} /> : <Avatar name={titleOf(t)} path={t.kind === "dm" ? pav?.avatar_path : null} id={t.kind === "dm" ? pav?.id : undefined} size={62} />}
+                        {t.kind === "group" && !(t).class_year ? <GroupAvatar people={t.members.filter((m) => m.user.id !== myId).map((m) => m.user)} size={62} /> : <Avatar name={titleOf(t)} path={t.kind === "dm" ? pav?.avatar_path : null} id={t.kind === "dm" ? pav?.id : undefined} size={62} />}
                         {t.unread ? <View style={{ position: "absolute", top: 0, right: 0, width: 16, height: 16, borderRadius: 8, backgroundColor: c.alert, borderWidth: 2.5, borderColor: c.bg }} /> : null}
                       </View>
                       <T size={12.5} weight={t.unread ? "black" : "semi"} asis lines={1} center>{t.kind === "dm" ? firstName(titleOf(t)) : titleOf(t)}</T>
@@ -731,7 +731,7 @@ export default function Social() {
             <Flip id={t.id} at={index} group="chats">
             <Pressable onPress={() => openChat(t.id)} onLongPress={() => { swallowRelease(); setNewFolder(""); setMenuFor(t); }} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 61, marginHorizontal: 4, paddingHorizontal: 8, borderRadius: rad.md, backgroundColor: on ? c.card : pressed && !swiping ? c.press : "transparent" })}>
               {/* 61 tall with a 44 face (Dec 20: 64/46 read a little fat, 56/40 too thin). project rows above are the same size */}
-              {t.kind === "group" && !(t as any).class_year ? <GroupAvatar people={t.members.filter((m) => m.user.id !== myId).map((m) => m.user)} size={44} /> : <Avatar name={titleOf(t)} path={t.kind === "dm" ? av?.avatar_path : null} size={44} />}
+              {t.kind === "group" && !(t).class_year ? <GroupAvatar people={t.members.filter((m) => m.user.id !== myId).map((m) => m.user)} size={44} /> : <Avatar name={titleOf(t)} path={t.kind === "dm" ? av?.avatar_path : null} size={44} />}
               {t.project ? <View pointerEvents="none" style={{ position: "absolute", left: 38, bottom: 8, width: 18, height: 18, borderRadius: 9, backgroundColor: c.ink, borderWidth: 2, borderColor: c.bg, alignItems: "center", justifyContent: "center" }}><Icon name="folder" size={9} color={c.bg} /></View> : null}
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Row gap={6}>
@@ -758,7 +758,7 @@ export default function Social() {
       <LiftMenu open={!!menuFor && !folderFor} onClose={() => setMenuFor(null)} onOpen={menuFor ? () => openChat(menuFor.id) : undefined}
         preview={menuFor ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 11, padding: 12, backgroundColor: c.card }}>
-            {menuFor.kind === "group" && !(menuFor as any).class_year ? <GroupAvatar people={menuFor.members.filter((m) => m.user.id !== myId).map((m) => m.user)} size={44} /> : <Avatar name={titleOf(menuFor)} path={menuFor.kind === "dm" ? avatarOf(menuFor)?.avatar_path : null} size={44} />}
+            {menuFor.kind === "group" && !(menuFor).class_year ? <GroupAvatar people={menuFor.members.filter((m) => m.user.id !== myId).map((m) => m.user)} size={44} /> : <Avatar name={titleOf(menuFor)} path={menuFor.kind === "dm" ? avatarOf(menuFor)?.avatar_path : null} size={44} />}
             <View style={{ flex: 1, minWidth: 0 }}>
               <T size={16} weight="bold" asis lines={1}>{titleOf(menuFor)}</T>
               <T size={13.5} asis lines={2} color={c.muted2}>{preview(menuFor)}</T>

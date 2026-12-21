@@ -354,7 +354,7 @@ export function EventForm({ frame, report, restore }: FormProps) {
           <View style={{ paddingHorizontal: 16, paddingBottom: 10, gap: 8, marginTop: -4 }}>
             {pinOpen ? (
               <>
-                <PlaceMap start={pinSpot ?? spotFor(where.place) ?? { lat: (school.data as any)?.lat ?? 42.7302, lng: (school.data as any)?.lng ?? -73.6788 }} onMove={setPinSpot} color={c.pink} label={where.place.trim() || "the exact spot"} height={170} />
+                <PlaceMap start={pinSpot ?? spotFor(where.place) ?? { lat: (school.data)?.lat ?? 42.7302, lng: (school.data)?.lng ?? -73.6788 }} onMove={setPinSpot} color={c.pink} label={where.place.trim() || "the exact spot"} height={170} />
                 <View style={{ flexDirection: "row", alignItems: "center" }}>
                   <T size={12.5} color={c.muted2} style={{ flex: 1 }}>{pinSpot ? "pin set · this is where it shows on the map" : "tap \"move the pin\", then drag the map to the spot"}</T>
                   <Pressable hitSlop={8} onPress={() => { setPinSpot(null); setPinOpen(false); }}><T size={12.5} weight="semi" color={c.muted2}>remove</T></Pressable>

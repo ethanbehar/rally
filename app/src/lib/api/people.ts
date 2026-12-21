@@ -183,7 +183,7 @@ export async function suggestions() {
 
 /** The school the app is showing: your own, or the one an admin switched to (`home` says which). */
 export async function mySchool() {
-  return check(await supabase.rpc("current_school")) as { id: string; name: string; short_name: string; city: string | null; banner_path?: string | null; home: boolean; color?: string | null };
+  return check(await supabase.rpc("current_school")) as { id: string; name: string; short_name: string; city: string | null; banner_path?: string | null; home: boolean; color?: string | null; focus?: string | null; map_span?: number | null; lat?: number | null; lng?: number | null; potw_theme?: string | null };
 }
 // ---------- referral links, founding members, public pages ----------
 export const myReferrals = async () => check(await supabase.rpc("my_referrals")) as { code: string; joined: number; waiting: number };

@@ -65,7 +65,7 @@ export default function InterestPage() {
   const head = (t: string) => <T size={17} weight="display">{t}</T>;
   // the banner: a photo from the board, or from an event or club where it happens
   const photo0 = publicUrl("media", (posts.data ?? []).find((p) => p.image_paths?.[0])?.image_paths?.[0])
-    ?? publicUrl("media", theEvents.find((e) => e.cover_path)?.cover_path) ?? publicUrl("media", (theOrgs.find((o: any) => o.page?.banner_path) as any)?.page?.banner_path);
+    ?? publicUrl("media", theEvents.find((e) => e.cover_path)?.cover_path) ?? publicUrl("media", (theOrgs.find((o: any) => o.page?.banner_path))?.page?.banner_path);
   const back = () => (router.canGoBack() ? router.back() : router.replace("/social"));
   const joinBtn = (small?: boolean) => (
     <Pressable accessibilityLabel={on ? "Take it off your interests" : "Add to your interests"} onPress={toggle} style={({ pressed }) => ({ height: small ? 32 : 40, paddingHorizontal: small ? 12 : 16, borderRadius: rad.xl, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: on ? "rgba(255,253,246,0.25)" : fx.cream, borderWidth: on ? 1 : 0, borderColor: "rgba(255,253,246,0.6)", opacity: pressed ? 0.8 : 1 })}>

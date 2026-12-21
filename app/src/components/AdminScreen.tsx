@@ -166,7 +166,7 @@ export default function Admin() {
           const rows: [boolean, string, string, (() => void) | null][] = [
             [d.located, "on the map", d.located ? (d.city ?? "found") : "no location yet · reopen it or ask rally's builder", null],
             [d.banner, "banner photo", d.banner ? "set" : "add one below", null],
-            [!!(schoolQ.data as any)?.focus, "what it leans toward", (schoolQ.data as any)?.focus ? `${(schoolQ.data as any).focus} first · tap to change` : "clubs or events: which side of home opens first · tap to set", full ? () => setFocusOpen(true) : null],
+            [!!(schoolQ.data)?.focus, "what it leans toward", (schoolQ.data)?.focus ? `${(schoolQ.data).focus} first · tap to change` : "clubs or events: which side of home opens first · tap to set", full ? () => setFocusOpen(true) : null],
             [(schoolQ.data as any)?.map_span != null, "map view", (schoolQ.data as any)?.map_span != null ? `${(((schoolQ.data as any)?.areas ?? []) as unknown[]).length ? `${((schoolQ.data as any).areas as unknown[]).length + 1} areas` : "one campus"} · tap to change` : "how far in it opens, and any other campuses · tap to set", full ? () => setMapOpen(true) : null],
             [true, "how clubs get paid", ((payQ.data?.ways ?? []).map((w) => (w === "account" ? `${d.acct_label} (${d.sid_label})` : w === "link" ? "school site" : w)).join(", ") || "not set") + " · tap to change", !full ? null : () => { setPayForm({ on: d.pay_set, acct: d.acct_label ?? "", sid: d.sid_label ?? "", digits: payQ.data?.digits ? String(payQ.data.digits) : "", ways: (payQ.data?.ways ?? ALL_WAYS).filter((x) => x !== "account") }); setPaySetOpen(true); }],
             [d.mods > 0, "a moderator", d.mods ? `${d.mods} on campus` : full ? "pick a student from the team page" : "an admin adds them", full ? () => setTab("team") : null],
@@ -200,7 +200,7 @@ export default function Admin() {
               } catch (e) { toast(friendlyError(e)); }
             }],
             ...(isMod ? [] : [["dollar", "how clubs get paid", (payQ.data?.ways ?? []).map((w) => (w === "account" ? `${payQ.data?.acct_label} (${payQ.data?.sid_label})` : w === "link" ? "school site" : w)).join(", ") || "not set", () => { setPayForm({ on: !!payQ.data?.acct_label, acct: payQ.data?.acct_label ?? "", sid: payQ.data?.sid_label ?? "", digits: payQ.data?.digits ? String(payQ.data.digits) : "", ways: (payQ.data?.ways ?? ALL_WAYS).filter((x) => x !== "account") }); setPaySetOpen(true); }] as [IconName, string, string, () => void]]),
-            ["camera", "photo of the week theme", school.data && (school.data as any).potw_theme ? `now: ${(school.data as any).potw_theme}` : "anything on campus", () => setThemeOpen(true)],
+            ["camera", "photo of the week theme", school.data && (school.data).potw_theme ? `now: ${(school.data).potw_theme}` : "anything on campus", () => setThemeOpen(true)],
             ...(isMod ? [] : [["star", "quests", "make, edit and end them", () => router.push("/quest-admin" as never)]]),
             ...(isMod ? [] : [["star", "golden egg hunt", "make one, print its stickers, see who's winning", () => router.push("/egg-admin" as never)]]),
           ] as [IconName, string, string, () => void][]).map(([icon, title, sub, go], i) => (

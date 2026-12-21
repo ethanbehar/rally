@@ -105,7 +105,7 @@ export default function OrgScreen() {
   const officers = members.filter((m) => m.role !== "member");
   // everyone in it, including people you can't see on the list (they keep their orgs to friends)
   const total = Math.max(Number((o as any).member_count ?? 0), members.length);
-  const pg = (((o as any).page ?? {}) as api.OrgPage);
+  const pg = (((o).page ?? {}) as api.OrgPage);
   const navs = navTabs(pg);
   const accent = accentOf(pg.accent);
   const officer = !!mine && mine.role !== "member";
@@ -183,7 +183,7 @@ export default function OrgScreen() {
         <Button small kind="ink" icon="share" label="share" style={{ flex: 1 }} onPress={async () => {
           trackItem(`org:${o.id}`, "share");
           // just the link: it pastes cleanly into a browser, a bio or a chat (the preview card shows the name)
-          shareUrl(await api.clubShareUrl(o as any, (me.data as any)?.ref_code));
+          shareUrl(await api.clubShareUrl(o, (me.data)?.ref_code));
         }} />
         {mine ? <Pressable accessibilityLabel="More" onPress={() => setMoreOpen(true)} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: rad.sm, ...pol(c, pressed ? fx.inkDeep : c.ink), alignItems: "center", justifyContent: "center" })}><Icon name="more" size={18} color={c.bg} /></Pressable> : null}
       </Row>

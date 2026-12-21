@@ -8,7 +8,7 @@ import { DROP_PROMPTS, rj } from "./feed";
 
 
 // ---------- chat ----------
-export type ThreadRow = { id: string; kind: string; /** a plan's own chat: leaves your messages after this, unless kept */ fades_at?: string | null; forum?: boolean; category?: string | null; position?: number; officers_only?: boolean; name: string | null; org_id: string | null; task_id: string | null; home_id?: string | null; project?: boolean; org_ids?: string[]; last_message_at: string; members: { user: Pick<Profile, "id" | "full_name" | "avatar_path">; share_location?: boolean }[]; last?: Message | null; unread: boolean; last_read_at?: string;
+export type ThreadRow = { id: string; kind: string; class_year?: number | null; icon?: string | null; created_by?: string | null; /** a plan's own chat: leaves your messages after this, unless kept */ fades_at?: string | null; forum?: boolean; category?: string | null; position?: number; officers_only?: boolean; name: string | null; org_id: string | null; task_id: string | null; home_id?: string | null; project?: boolean; org_ids?: string[]; last_message_at: string; members: { user: Pick<Profile, "id" | "full_name" | "avatar_path">; share_location?: boolean }[]; last?: Message | null; unread: boolean; last_read_at?: string;
   /** pinned to the top of my chats */ pinned?: boolean;
   /** a message request to me that i haven't answered */ request?: boolean;
   /** i messaged them and they haven't accepted yet */ pending?: boolean;

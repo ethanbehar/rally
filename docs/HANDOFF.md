@@ -1119,5 +1119,5 @@ See DESIGN.md §14–15 for the look rules. What changed in code:
   To undo: `git revert -m 1 de79208` and push.
 - `tools/appshot/build.sh` runs `scripts/inject-entry.js` too (without it the crawl silently tests pages that never
   start). The harness always serves one placeholder picture for storage URLs, so faces look blank in its shots.
-- Casts: Profile, Org and Task gained the columns screens were reading through `as any`; 194 -> 162.
+- Casts: Profile, Org and Task gained the columns screens were reading through `as any`, and so did the school and chat-row types; 194 -> 131.
 - The crash screen and empty states already carry the duck; nothing added there.

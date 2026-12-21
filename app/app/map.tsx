@@ -289,7 +289,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
   const who = whoSel ? (out.find((l) => l.user_id === whoSel.user_id) ?? whoSel) : null;   // the friend whose card is open, wherever they are this second
   // the map's groups are your group chats: any one with a friend out on the map in it (not clubs, halls or classes)
   const outIds = new Set(out.map((l: any) => l.user_id));
-  const chatGroups = ((threadsQ.data ?? []) as api.ThreadRow[]).filter((t) => t.kind === "group" && !t.org_id && !t.home_id && !(t as any).class_year && t.name && t.members.some((m) => m.user && outIds.has(m.user.id)))
+  const chatGroups = ((threadsQ.data ?? []) as api.ThreadRow[]).filter((t) => t.kind === "group" && !t.org_id && !t.home_id && !(t).class_year && t.name && t.members.some((m) => m.user && outIds.has(m.user.id)))
     .map((t) => ({ id: t.id, name: t.name as string, ids: new Set(t.members.map((m) => m.user?.id)) }));
   const inGroup = (l: any) => !group || !!chatGroups.find((g) => g.id === group)?.ids.has(l.user_id);
   const closeTo = useCloseness();

@@ -70,7 +70,7 @@ export default function Chat() {
   const homeId = (th.data)?.home_id as string | null | undefined;
   const ras = useQuery({ queryKey: ["thread", id, "ras"], queryFn: () => api.threadRAs(id), enabled: !!homeId });
   const spaceMods = useSpaceMods(id, !!th.data && !(th.data).org_id && (th.data).kind !== "dm");
-  const guides = useQuery({ queryKey: ["thread", id, "guides"], queryFn: () => api.threadGuides(id), enabled: !!(th.data as any)?.class_year });
+  const guides = useQuery({ queryKey: ["thread", id, "guides"], queryFn: () => api.threadGuides(id), enabled: !!(th.data)?.class_year });
   const [rename, setRename] = useState(false);
   const [shared, setShared] = useState(false);
   const [events, setEvents] = useState(false);
@@ -104,7 +104,7 @@ export default function Chat() {
   const at = listed.findIndex((x) => x.id === t.id);
   const next = listed.find((x) => x.unread && x.id !== t.id) ?? (listed.length > 1 ? listed[(at + 1) % listed.length] : undefined);
   const nextName = next ? (next.name ? (next.kind === "org_channel" ? "# " + next.name : next.name) : next.members.map((m) => m.user).filter((u) => u.id !== me.data!.id).map((u) => u.full_name.split(" ")[0]).join(", ")) : "";
-  const group = t.kind === "group" && !(t as any).class_year && !homeId;
+  const group = t.kind === "group" && !(t).class_year && !homeId;
   const raSet = new Set(ras.data ?? []);
   const guideTags = new Map((guides.data ?? []).map((g) => [g.user_id, `guide${g.class_year ? " · '" + String(g.class_year).slice(2) : ""}`]));
   for (const mdr of spaceMods.data?.mods ?? []) guideTags.set(mdr.user_id, "moderator");
@@ -112,7 +112,7 @@ export default function Chat() {
   const locked = (t as any).ra_only && !raSet.has(me.data.id) ? "only your RA posts here" : null;
   const unreadElse = (all.data ?? []).filter((x) => x.unread && x.id !== t.id && x.kind !== "task").length;
   // every channel (an org's, your hall's, your class's) opens the same channel menu; a dm opens the person
-  const isChannel = !!t.org_id || !!homeId || !!(t as any).class_year || t.id === (all.data ?? []).find((x) => (x as any).class_year)?.id;
+  const isChannel = !!t.org_id || !!homeId || !!(t).class_year || t.id === (all.data ?? []).find((x) => (x).class_year)?.id;
   // in an org or a hall with more than this one place to be, the name is a quick switcher: the board and the other
   // channels drop down under it, and the channel's own menu (mute, pins, photos) stays behind the dots
   const siblings = (all.data ?? []).filter((x) => (t.org_id ? x.org_id === t.org_id : homeId ? x.home_id === homeId : false) && x.kind !== "task")
@@ -146,7 +146,7 @@ export default function Chat() {
               {(t).officers_only ? <Icon name="lock" size={12} color={c.muted} /> : null}
               <View style={canSwitch ? { transform: [{ rotate: sw ? "-90deg" : "90deg" }] } : undefined}><Icon name="chevron" size={11} color={c.muted} stroke={2.6} /></View>
             </Row>
-            <T size={12} color={c.muted2} asis lines={1}>{/* who it is or where it lives, never a head count */}{t.kind === "dm" ? "direct message" : t.kind === "org_channel" ? (chanOrg?.name ?? "channel") : group ? others.map((o) => o.full_name.split(" ")[0]).join(", ") : homeId ? "your hall" : (t as any).class_year ? "your class" : "group chat"}{muted.data ? " · muted" : ""}</T>
+            <T size={12} color={c.muted2} asis lines={1}>{/* who it is or where it lives, never a head count */}{t.kind === "dm" ? "direct message" : t.kind === "org_channel" ? (chanOrg?.name ?? "channel") : group ? others.map((o) => o.full_name.split(" ")[0]).join(", ") : homeId ? "your hall" : (t).class_year ? "your class" : "group chat"}{muted.data ? " · muted" : ""}</T>
           </View>
         </Pressable>
         {t.org_id && boardNew ? (
@@ -167,7 +167,7 @@ export default function Chat() {
           <Icon name="chevron" size={11} color={c.muted2} />
         </Pressable>
       ) : null}
-      {(t as any).forum ? <ForumView threadId={t.id} openPost={forumPost} startNew={forumNew === "1"} myId={me.data.id} canModerate={roles.has(me.data.id)} /> : <ChatView bubbles={t.kind === "dm" || (group && people.length <= 12)} canGame={!peek && !t.org_id && !homeId && !(t as any).class_year} planChat={(plansQ.data ?? []).some((p) => p.thread_id === t.id)} canAsk={!peek && (group || (t.kind === "org_channel" && roles.has(me.data.id)) || (t.kind === "group" && !(t as any).class_year && !homeId))} since={peek ? null : since} replyStart={replyStart ?? null} canRemove={iModerate} boardOf={t.org_id} roles={roles} pinsTick={pinsTick} threadId={t.id} people={people} ras={raSet} tags={guideTags} locked={locked}
+      {(t).forum ? <ForumView threadId={t.id} openPost={forumPost} startNew={forumNew === "1"} myId={me.data.id} canModerate={roles.has(me.data.id)} /> : <ChatView bubbles={t.kind === "dm" || (group && people.length <= 12)} canGame={!peek && !t.org_id && !homeId && !(t).class_year} planChat={(plansQ.data ?? []).some((p) => p.thread_id === t.id)} canAsk={!peek && (group || (t.kind === "org_channel" && roles.has(me.data.id)) || (t.kind === "group" && !(t).class_year && !homeId))} since={peek ? null : since} replyStart={replyStart ?? null} canRemove={iModerate} boardOf={t.org_id} roles={roles} pinsTick={pinsTick} threadId={t.id} people={people} ras={raSet} tags={guideTags} locked={locked}
         intro={
           // Discord-style: an empty chat says who it's with and that this is the start, instead of a blank page
           <View style={{ gap: 6, paddingBottom: 18 }}>
@@ -308,8 +308,8 @@ export default function Chat() {
         <View style={{ borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>
           {people.map((p, i) => (
             <Pressable key={p.id} onPress={() => { setMenu(false); router.push(`/u/${p.id}`); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 50, paddingHorizontal: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
-              <Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={32} /><T size={14.5} weight="bold" asis style={{ flex: 1 }}>{p.full_name}</T>{p.id === me.data!.id ? <T size={12} color={c.muted2}>you</T> : (t as any).created_by === p.id ? <T size={12} color={c.muted2}>started it</T> : null}
-              {group && (t as any).created_by === me.data!.id && p.id !== me.data!.id ? <T size={12.5} weight="bold" color={c.danger} onPress={() => run(() => api.removeFromGroup(t.id, p.id), `${p.full_name.split(" ")[0]} removed`)}>remove</T> : null}
+              <Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={32} /><T size={14.5} weight="bold" asis style={{ flex: 1 }}>{p.full_name}</T>{p.id === me.data!.id ? <T size={12} color={c.muted2}>you</T> : (t).created_by === p.id ? <T size={12} color={c.muted2}>started it</T> : null}
+              {group && (t).created_by === me.data!.id && p.id !== me.data!.id ? <T size={12.5} weight="bold" color={c.danger} onPress={() => run(() => api.removeFromGroup(t.id, p.id), `${p.full_name.split(" ")[0]} removed`)}>remove</T> : null}
             </Pressable>
           ))}
         </View>
