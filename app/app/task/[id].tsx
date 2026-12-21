@@ -1,4 +1,5 @@
 import { pol, polished } from "@/lib/frost";
+import { MapWindow } from "@/components/MiniMap";
 import { aboutMins } from "@/lib/format";
 import { taskPay, roughWhen } from "@/lib/taskFlow";
 import { YourStuffList } from "@/components/YourStuff";
@@ -151,6 +152,12 @@ export default function TaskScreen() {
   const people = [t.poster, t.claimer].filter(Boolean) as { id: string; full_name: string; avatar_path: string | null }[];
   const top = (
     <View style={{ marginHorizontal: 12, padding: 13, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 11, shadowColor: fx.ink, shadowOpacity: 0.07, shadowRadius: 9, shadowOffset: { width: 0, height: 6 } }}>
+      {/* while you're doing it: the spot on a map, right at the top. tap it for walking directions */}
+      {doer && (t).lat && (t).lng && (t.status === "claimed" || t.status === "proof") ? (
+        <Pressable accessibilityRole="link" accessibilityLabel="Where to go. Opens directions" onPress={directions} style={{ borderRadius: rad.md, overflow: "hidden" }}>
+          <MapWindow at={{ lat: Number((t).lat), lng: Number((t).lng) }} strip={120} />
+        </Pressable>
+      ) : null}
       <Row><T size={15} weight="black" asis lines={1} style={{ flex: 1 }}>{t.title}</T><T size={20} weight="display" color={c.money}>{pay}</T></Row>
       <StepBar segs={segments(t.kind, t.status, t.step)} />
       <Row gap={7}><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.status === "completed" ? c.money : c.rose }} /><T size={13} weight="black" asis color={needs ? c.roseInk : c.ink} style={{ flex: 1 }}>{v.status}</T>

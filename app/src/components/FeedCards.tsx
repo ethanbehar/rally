@@ -542,10 +542,10 @@ function OneEventCard({ item, onSave, onMenu, onShare, pod, compact }: { pod?: {
             ) : null}
             {hotEv ? <TrendTag onPhoto line={`trending · ${big(hotEv.going)} going`} /> : null}
             <T size={21} weight="display" color={cream} asis lines={3} style={{ lineHeight: 26 }}>{e.title}</T>
-            <Row gap={16} style={{ flexWrap: "wrap" }}>
+            <View style={{ gap: 4 }}>{/* when and where, one under the other, like a task card (Dec 20) */}
               <Row gap={6}><View style={{ marginTop: 1 }}><Icon name="cal" size={14} color={cream} /></View><T size={14} weight="semi" color={cream}>{when(e.starts_at)}</T></Row>
-              {e.location_name ? <Row gap={4} style={{ flexShrink: 1 }}><View style={{ marginTop: 0.5, marginLeft: -1 }}><Icon name="pin" size={14} color={cream} /></View><T size={14} weight="semi" color={cream} asis lines={1}>{e.location_name}{(e).meet_at ? ` · meet at ${(e).meet_at}` : ""}</T></Row> : null}
-            </Row>
+              {e.location_name ? <Row gap={6} style={{ flexShrink: 1 }}><View style={{ marginTop: 0.5 }}><Icon name="pin" size={14} color={cream} /></View><T size={14} weight="semi" color={cream} asis lines={1}>{e.location_name}{(e).meet_at ? ` · meet at ${(e).meet_at}` : ""}</T></Row> : null}
+            </View>
             <Row gap={6}>
               <Animated.View style={{ transform: [{ scale: pop }] }}>{/* saved fills the bookmark in; going (set from the event's own page) shows a check, and tapping it opens that page, where you can change it */}
               <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityRole="button" onPress={e.signup_required ? () => setSignOpen(true) : item.mine === "going" ? () => router.push(`/event/${e.id}`) : save} style={[glass, { minWidth: 84, paddingHorizontal: 14, flexDirection: "row", gap: 6 }, item.mine ? { backgroundColor: "rgba(245,184,189,0.55)" } : null]}>

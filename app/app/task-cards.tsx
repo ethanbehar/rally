@@ -2,6 +2,7 @@
 // tap it and it flips over to the back, ruled like an index card, with the details, who posted it and "claim it".
 // Swipe sideways for the next one. It's the index-card way of looking at a to-do list: one thing at a time, instead of
 // a long list to scan. Opened from home's "in paid tasks near you" strip.
+import { Appear } from "@/components/ui";
 import { router } from "expo-router";
 import { useRef, useState } from "react";
 import { Animated, Easing, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
@@ -88,6 +89,7 @@ export default function TaskCards() {
   const cardH = Math.min(620, H - insets.top - insets.bottom - 170);
   const cur = tasks[at];
   return (
+    <Appear from={12} style={{ flex: 1 }}>{/* every screen arrives with a little movement (Dec 20) */}
     <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top + 6, paddingBottom: insets.bottom + 12 }}>
       <Row gap={8} style={{ paddingHorizontal: 10, height: 44 }}>
         <Pressable accessibilityLabel="Back" hitSlop={8} onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} style={{ width: 34, height: 34, alignItems: "center", justifyContent: "center" }}><Icon name="back" size={18} color={c.ink} /></Pressable>
@@ -113,5 +115,6 @@ export default function TaskCards() {
         </>
       )}
     </View>
+    </Appear>
   );
 }

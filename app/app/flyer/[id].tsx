@@ -1,4 +1,5 @@
 import { pol } from "@/lib/frost";
+import { Appear } from "@/components/ui";
 import { shareUrl } from "@/lib/shareUrl";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
@@ -50,6 +51,7 @@ export default function Flyer() {
   const side = align === "left" ? "flex-start" : align === "center" ? "center" : "flex-end";
   const link = `${process.env.EXPO_PUBLIC_DOMAIN}/e/${(e).share_code ?? e.id}`;
   return (
+    <Appear from={12} style={{ flex: 1 }}>
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <Row style={{ padding: 10 }}>
         <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace(`/event/${e.id}`))} style={{ width: 40, height: 40, borderRadius: 20, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="back" size={18} color={c.ink} /></Pressable>
@@ -100,5 +102,6 @@ export default function Flyer() {
         <T size={12} color={c.muted2} center>screenshot the flyer to post or print it</T>
       </View>
     </SafeAreaView>
+    </Appear>
   );
 }
