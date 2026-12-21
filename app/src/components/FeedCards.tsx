@@ -641,27 +641,20 @@ export function TaskCard({ task, onMenu, onShare, bigOK = true }: { task: Task; 
       <Row gap={10} style={{ alignItems: "flex-start" }}>
         {/* a task is a person asking, so it reads like something they said, not a headline (Dec 20). flyers keep the big type */}
         <T size={big ? 18 : 17} weight="bold" asis style={{ flex: 1, lineHeight: big ? 24 : 22 }}>{task.title}</T>
-        {task.pay_cents === 0 && (task).reward_text ? (
-          // paid in something other than money: the same as the task's popup shows it, "paid in" over the thing
-          // (Dec 20: the fixed-height version clipped the words)
-          <View style={{ alignItems: "flex-end", maxWidth: "42%" }}>
-            <T size={11.5} weight="bold" color={c.muted2}>paid in</T>
-            <T size={16} weight="black" color={c.money} asis lines={2} style={{ textAlign: "right", lineHeight: 20 }}>{(task).reward_text}</T>
-          </View>
-        ) : (
-          // the price block is only as tall as one line of the title; "total" hangs below it into the next row's space
-          <View style={{ alignItems: "flex-end", height: big ? 24 : 22, overflow: "visible" }}>
-            <T size={big ? 26 : 22} weight="display" color={c.money} style={{ lineHeight: big ? 24 : 22 }}>{taskPay(task)}</T>
-            <T size={11} weight="bold" color={c.tanInk ?? c.muted2} style={{ marginTop: -3 }}>{task.est_minutes ? `for ${aboutMins(task.est_minutes)}` : "total"}</T>
-          </View>
-        )}
+        {/* what you get, then how long it takes, set the same way for money and for a favour (Dec 21): the value big,
+            the time under it with room to breathe. the block is only as tall as one line of the title, so a short
+            title leaves no gap; the time hangs into the row below, which keeps clear of it */}
+        <View style={{ alignItems: "flex-end", maxWidth: "44%", height: big ? 24 : 22, overflow: "visible" }}>
+          {task.pay_cents === 0 && (task).reward_text
+            ? <T size={big ? 19 : 17} weight="display" color={c.money} asis lines={1} style={{ lineHeight: big ? 24 : 22, textAlign: "right" }}>{(task).reward_text}</T>
+            : <T size={big ? 26 : 22} weight="display" color={c.money} style={{ lineHeight: big ? 24 : 22 }}>{taskPay(task)}</T>}
+          {task.est_minutes ? <T size={14} weight="bold" color={c.muted2} asis lines={1} style={{ marginTop: 5 }}>{aboutMins(task.est_minutes)}</T> : null}
+        </View>
       </Row>
-      {/* when and where in one row. how long it takes sits under the price, so the row is two things, not three
-          (a favour keeps it here: it has no price to sit under) */}
-      <View style={{ flexDirection: "row", alignItems: "center", columnGap: 14, marginTop: -3 }}>
+      {/* when and where in one row; how long it takes is under the value on the right */}
+      <View style={{ flexDirection: "row", alignItems: "center", columnGap: 14, marginTop: -3, paddingRight: task.est_minutes ? 64 : 0 }}>
         <Row gap={6}><View style={{ marginTop: 1 }}><Icon name="cal" size={14} color={c.muted2} /></View><T size={14} weight="semi" asis>{big ? (soon <= 10 ? "now" : soon < 60 ? `in ${soon} min` : when(task.due_at!)) : task.due_at ? when(task.due_at) : roughWhen(task)}</T></Row>
         {place ? <Row gap={6} style={{ flexShrink: 1, minWidth: 0 }}><View style={{ marginTop: 0.5 }}><Icon name="pin" size={14} color={c.muted2} /></View><T size={14} weight="semi" asis lines={1} style={{ flexShrink: 1 }}>{place}</T></Row> : null}
-        {task.est_minutes && task.pay_cents === 0 ? <Row gap={6}><Icon name="clock" size={14} color={c.muted2} /><T size={14} weight="semi">{aboutMins(task.est_minutes)}</T></Row> : null}
       </View>
       {task.details && big ? <T size={14} color={c.ink} lines={3} asis style={{ lineHeight: 20, marginTop: -2 }}>{task.details.replace(/==|\*\*/g, "")}</T> : null}
       <Row gap={8}>

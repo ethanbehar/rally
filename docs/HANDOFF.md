@@ -1121,3 +1121,5 @@ See DESIGN.md §14–15 for the look rules. What changed in code:
   start). The harness always serves one placeholder picture for storage URLs, so faces look blank in its shots.
 - Casts: Profile, Org and Task gained the columns screens were reading through `as any`, and so did the school and chat-row types; 194 -> 131.
 - The crash screen and empty states already carry the duck; nothing added there.
+- Task cards (Dec 21): one right-hand block for money and favours alike: the value in display type, then how long
+  it takes at 14 bold with 5px above it. A favour no longer says "paid in" or keeps its time in the row.
