@@ -167,7 +167,7 @@ export default function Chat() {
           <Icon name="chevron" size={11} color={c.muted2} />
         </Pressable>
       ) : null}
-      {(t as any).forum ? <ForumView threadId={t.id} openPost={forumPost} startNew={forumNew === "1"} myId={me.data.id} canModerate={roles.has(me.data.id)} /> : <ChatView canGame={!peek && !t.org_id && !homeId && !(t as any).class_year} planChat={(plansQ.data ?? []).some((p) => p.thread_id === t.id)} canAsk={!peek && (group || (t.kind === "org_channel" && roles.has(me.data.id)) || (t.kind === "group" && !(t as any).class_year && !homeId))} since={peek ? null : since} replyStart={replyStart ?? null} canRemove={iModerate} boardOf={t.org_id} roles={roles} pinsTick={pinsTick} threadId={t.id} people={people} ras={raSet} tags={guideTags} locked={locked}
+      {(t as any).forum ? <ForumView threadId={t.id} openPost={forumPost} startNew={forumNew === "1"} myId={me.data.id} canModerate={roles.has(me.data.id)} /> : <ChatView bubbles={t.kind === "dm" || (group && people.length <= 12)} canGame={!peek && !t.org_id && !homeId && !(t as any).class_year} planChat={(plansQ.data ?? []).some((p) => p.thread_id === t.id)} canAsk={!peek && (group || (t.kind === "org_channel" && roles.has(me.data.id)) || (t.kind === "group" && !(t as any).class_year && !homeId))} since={peek ? null : since} replyStart={replyStart ?? null} canRemove={iModerate} boardOf={t.org_id} roles={roles} pinsTick={pinsTick} threadId={t.id} people={people} ras={raSet} tags={guideTags} locked={locked}
         intro={
           // Discord-style: an empty chat says who it's with and that this is the start, instead of a blank page
           <View style={{ gap: 6, paddingBottom: 18 }}>

@@ -34,22 +34,20 @@ export function LiveTaskBar({ bottom, barBottom }: { /** where the + button sits
   const fresh = unread || needs;
   return (
     <Animated.View pointerEvents="box-none" style={{ position: "absolute", left: 18, bottom, transform: [{ translateX: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, -6] }) }, { translateY: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, bottom - barBottom + 2] }) }] }}>
-      <Pressable accessibilityRole="link" accessibilityLabel={`Task in progress, ${pay}: ${v.status}. Open its chat`} onPress={() => router.push(`/task/${t.id}`)} style={{ flexDirection: "row", alignItems: "center" }}>
+      <Pressable accessibilityRole="link" accessibilityLabel={`Task in progress with ${firstName(other?.full_name)}: ${v.status}. Open its chat`} onPress={() => router.push(`/task/${t.id}`)} style={{ flexDirection: "row", alignItems: "center" }}>
         {/* the tail, tucked behind the circle and folding away with the bar */}
-        <Animated.View style={{ position: "absolute", left: 0, top: 0, height: 58, borderRadius: 29, backgroundColor: ink, flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 64, paddingRight: 14, overflow: "hidden", shadowColor: fx.shadow, shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 3 },
+        <Animated.View style={{ position: "absolute", left: 0, top: 0, height: 58, borderRadius: 29, backgroundColor: ink, flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 66, paddingRight: 14, overflow: "hidden", shadowColor: fx.shadow, shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 3 },
           opacity: navHide.interpolate({ inputRange: [0, 0.5], outputRange: [1, 0], extrapolate: "clamp" }), transform: [{ scaleX: navHide.interpolate({ inputRange: [0, 1], outputRange: [1, 0.5] }) }, { translateX: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, -40] }) }] }}>
-          <View>
-            <Avatar name={other?.full_name ?? "?"} path={other?.avatar_path} id={other?.id} size={36} />
-            {fresh ? <View style={{ position: "absolute", right: -2, top: -2, width: 13, height: 13, borderRadius: 7, backgroundColor: c.rose, borderWidth: 2, borderColor: ink }} /> : null}
-          </View>
+          <T size={13.5} weight="bold" color={c.bg} asis lines={1} style={{ maxWidth: 170 }}>{unread ? "new message" : v.status}</T>
           <Icon name="chevron" size={12} color={c.bg} stroke={2.6} />
         </Animated.View>
         <Animated.View style={{ width: 58, height: 58, borderRadius: 29, backgroundColor: ink, alignItems: "center", justifyContent: "center", shadowColor: fx.shadow, shadowOpacity: 0.22, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, transform: [{ scale: navHide.interpolate({ inputRange: [0, 1], outputRange: [1, 0.793] }) }] }}>
-          <T size={pay.length > 3 ? 14 : 17} weight="black" color="#b9e6c9" asis lines={1}>{pay}</T>
-          {fresh ? <Animated.View style={{ position: "absolute", right: 2, top: 2, width: 13, height: 13, borderRadius: 7, backgroundColor: c.rose, borderWidth: 2, borderColor: ink, opacity: navHide }} /> : null}
+          {/* the person, not the money: it's someone you're doing a thing for (Dec 20) */}
+          <Avatar name={other?.full_name ?? "?"} path={other?.avatar_path} id={other?.id} size={48} />
+          {fresh ? <Animated.View style={{ position: "absolute", right: 2, top: 2, width: 13, height: 13, borderRadius: 7, backgroundColor: c.rose, borderWidth: 2, borderColor: ink, opacity: 1 }} /> : null}
         </Animated.View>
         {/* keeps the tail's area tappable while it shows */}
-        <Animated.View style={{ width: navHide.interpolate({ inputRange: [0, 1], outputRange: [72, 0] }), height: 58 }} />
+        <Animated.View style={{ width: navHide.interpolate({ inputRange: [0, 1], outputRange: [150, 0] }), height: 58 }} />
       </Pressable>
     </Animated.View>
   );

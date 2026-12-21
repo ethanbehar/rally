@@ -1077,3 +1077,7 @@ See DESIGN.md §14–15 for the look rules. What changed in code:
   Measured only on a tall feed card (which has to move to the top); not confirmed on a chat row.
 - Open question for Ethan: chat style. Recommendation is bubbles for DMs and small groups, rows (as now) for org
   channels. Not built.
+- Chat bubbles: `ChatView bubbles` (on for DMs, groups of up to 12, task chats). Yours on the right in wheat, theirs
+  on the left in a bordered card; in a group the first message of a run carries a small first name and a 28px
+  face; cards, photos and stickers align to the side without a bubble. Org channels keep rows.
+- Task pill: the circle is the other person's face; the open tail is the status and an arrow; no dollar amount.
