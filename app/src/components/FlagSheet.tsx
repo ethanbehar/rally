@@ -5,7 +5,8 @@ import { useState } from "react";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
 import { ReportSheet } from "./ReportSheet";
-import { ActionList, Sheet, useToast } from "./ui";
+import { useToast } from "./ui";
+import { HoldSheet, type HoldItem } from "./HoldSheet";
 
 export type FlagTarget = { type: "comment" | "drop" | "post"; id: string; userId?: string | null; name?: string | null } | null;
 
@@ -16,16 +17,17 @@ export function FlagSheet({ target, onClose, extra }: { target: FlagTarget; onCl
   const first = target?.name ? target.name.split(" ")[0] : "them";
   return (
     <>
-      <Sheet open={!!target} onClose={onClose}>
-        <ActionList items={[
-          ...(extra ?? []).map((x) => ({ ...x, onPress: () => { onClose(); x.onPress(); } })),
-          { label: "report", icon: "flag", danger: true, onPress: () => { const t = target; onClose(); setTimeout(() => setRep(t), 220); } },
+      {/* the same lifted menu as every other press and hold (it was the old bottom sheet) */}
+      <HoldSheet open={!!target} onClose={onClose} title={target?.name ?? ""} groups={[
+        (extra ?? []).map((x) => ({ label: x.label, icon: x.icon, onPress: x.onPress })),
+        [
+          { label: "report", icon: "flag", danger: true, onPress: () => { const t = target; setTimeout(() => setRep(t), 220); } },
           ...(target?.userId ? [{ label: `block ${first}`, icon: "close" as const, danger: true, onPress: async () => {
-            const t = target; onClose();
+            const t = target;
             try { await api.blockUser(t!.userId!); await qc.invalidateQueries(); toast(`blocked · you won't see ${first} and they can't message you`); } catch (e) { toast(friendlyError(e)); }
           } }] : []),
-        ]} />
-      </Sheet>
+        ],
+      ].filter((g) => g.length) as HoldItem[][]} />
       <ReportSheet target={rep ? { type: rep.type, id: rep.id } : null} onClose={() => setRep(null)} />
     </>
   );
