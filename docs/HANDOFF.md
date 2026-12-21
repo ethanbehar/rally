@@ -1151,3 +1151,11 @@ See DESIGN.md §14–15 for the look rules. What changed in code:
 - **Icons**: `Icon` draws a small set filled by default (`FILLED`: chat, lock, bell, megaphone, camera, pin, pushpin); pass `solid={false}` for the outline. Solid drawing fills closed shapes (even-odd, so holes stay) and keeps open lines as lines. Hearts, stars and bookmarks keep outline = off.
 - **Hashtag**: new square `hash` icon replaces the text "#" beside channel names (6 places).
 - Channel lists: the org column and the rail already scroll when longer than the screen (measured in the harness); nothing changed there.
+
+## Dec 21, 4am: avatars, drop box, search keyboard, chat bubbles
+
+- **Default picture letters** (`Avatar`, `SpaceAvatar` in `ui.tsx`): no letter spacing (it pushed the pair left), fixed line height, full-width centred text, and `text-box-trim` on the web so the capitals sit dead centre.
+- **Daily drop text box**: `rad.md`, not a pill (DESIGN 3b: fields are rounded rectangles).
+- **Search keyboard** (`lib/keyboardNow.ts`): iPhones only raise the keyboard for a focus made inside the tap, so the tap focuses an unseen field first and the real box takes over. Called from the social and campus search buttons. Not confirmed on a phone.
+- **Chat bubbles** (`ChatView.tsx`): rows carry `last` as well as `first`. A run of bubbles from one person sits 2px apart with tight corners on their side; only the run's ends are fully round. 14px between runs. Theirs is a soft beige fill with no outline; yours stays wheat.
+- **Shared cards**: `ShareNote` drops the words above a shared post/task/event when they only repeat its title (old shares did this). A real note still shows.
