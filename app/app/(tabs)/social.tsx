@@ -54,18 +54,11 @@ import { fonts, useColors, rad, fx } from "@/lib/theme";
 const quietChan = (t: api.ThreadRow) => !!t.org_id && !!t.name && t.name !== "general" && !t.unread && Date.now() - new Date(t.last_message_at).getTime() > 30 * 864e5;
 
 
-/** An org's column scrolls in two stages, the way Discord's does: the list under the banner scrolls first, and once it
- *  reaches its end the same swipe direction carries the whole column, banner included. The list keeps the full height
- *  of the column, so the outer scroll has exactly the banner's height to travel. Off, it is just its children. */
+/** An org's column: the banner stays put and the list under it scrolls (and bounces at its ends like any list).
+ *  For an hour on Dec 21 the whole column also scrolled once the list ran out; Ethan only wanted the stretch-and-
+ *  bounce, not real scrolling of the banner, so that was taken back out. Off, it is just its children. */
 function TwoStage({ on, head, children }: { on: boolean; head: React.ReactNode; children: React.ReactNode }) {
-  const [h, setH] = useState(0);
-  if (!on) return <>{children}</>;
-  return (
-    <ScrollView style={{ flex: 1 }} onLayout={(e) => { const v = Math.round(e.nativeEvent.layout.height); if (v && v !== h) setH(v); }} showsVerticalScrollIndicator={false} bounces={false} nestedScrollEnabled>
-      {head}
-      <View style={{ height: h || 520 }}>{children}</View>
-    </ScrollView>
-  );
+  return on ? <>{head}{children}</> : <>{children}</>;
 }
 
 export default function Social() {

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { router } from "expo-router";
 import { Icon } from "./Icon";
 import { Animated, Pressable, View } from "react-native";
@@ -11,12 +12,20 @@ import { Avatar, T } from "./ui";
 
 /** Floating bar above the tabs while a task is in progress: who, what's next, pay, progress.
  *  Tuck it into a slim pill on the tab bar while you wait; it opens back up by itself when the task moves or a message comes in. */
-export function LiveTaskBar({ bottom, barBottom }: { /** where the + button sits */ bottom: number; /** where the page bar sits: the pill tucks down to it */ barBottom: number }) {
+export function LiveTaskBar({ bottom, barBottom, show = true }: { /** on the tabs that show it: it pops in and out the way the + and search buttons do, never just appearing */ show?: boolean; /** where the + button sits */ bottom: number; /** where the page bar sits: the pill tucks down to it */ barBottom: number }) {
   const c = useColors();
   const me = useMe();
   const tasks = useActiveTasks();
   const threads = useThreads();
-  const t = (tasks.data ?? []).find((x) => x.status !== "open");
+  const now = (tasks.data ?? []).find((x) => x.status !== "open");
+  // the same pop the + and search buttons make: a spring in with a little bounce, none on the way out. the last task
+  // is kept while it shrinks away, so finishing a task or leaving the tab is a pop-out and not a blink
+  const kept = useRef(now);
+  if (now) kept.current = now;
+  const on = show && !!now;
+  const shown = useRef(new Animated.Value(on ? 1 : 0)).current;
+  useEffect(() => { Animated.spring(shown, { toValue: on ? 1 : 0, useNativeDriver: false, speed: 16, bounciness: on ? 7 : 0 }).start(); }, [on, shown]);
+  const t = kept.current;
   const unread = !!t?.thread_id && (threads.data ?? []).some((x) => x.id === t.thread_id && x.unread);
   if (!t || !me.data) return null;
   const doer = t.claimer_id === me.data.id;
@@ -33,7 +42,7 @@ export function LiveTaskBar({ bottom, barBottom }: { /** where the + button sits
   const ink = needs ? "#5a3a3d" : c.ink;
   const fresh = unread || needs;
   return (
-    <Animated.View pointerEvents="box-none" style={{ position: "absolute", left: 18, bottom, transform: [{ translateX: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, -6] }) }, { translateY: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, bottom - barBottom + 2] }) }, { scale: navHide.interpolate({ inputRange: [0, 1], outputRange: [1, 0.793] }) }] }}>
+    <Animated.View pointerEvents={on ? "box-none" : "none"} style={{ position: "absolute", left: 18, bottom, opacity: shown, transform: [{ translateX: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, -6] }) }, { translateY: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, bottom - barBottom + 2] }) }, { scale: Animated.multiply(navHide.interpolate({ inputRange: [0, 1], outputRange: [1, 0.793] }), shown.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] })) }] }}>
       <Pressable accessibilityRole="link" accessibilityLabel={`Task in progress with ${firstName(other?.full_name)}: ${v.status}${fresh ? ", something new" : ""}. Open its chat`} onPress={() => router.push(`/task/${t.id}`)}
         style={({ pressed }) => ({ width: 58, height: 58, borderRadius: 29, borderWidth: 2.5, borderColor: ink, backgroundColor: ink, shadowColor: fx.shadow, shadowOpacity: 0.22, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, opacity: pressed ? 0.9 : 1 })}>
         <Avatar name={other?.full_name ?? "?"} path={other?.avatar_path} id={other?.id} size={53} />

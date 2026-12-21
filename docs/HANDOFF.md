@@ -1190,3 +1190,4 @@ See DESIGN.md §14–15 for the look rules. What changed in code:
 - **Profile pop-ups**: `SheetScreen` takes `lower`; person (`u/[id]`) and org (`org/[id]`) pop-ups start 72px further down.
 - Dec 21, 6pm: filled icons undone at Ethan's request. `FILLED` in `Icon.tsx` is empty; only callers passing `solid` fill (the pushpin). The square `hash` icon stays.
 - Dec 21, 6:15pm: org column scrolls in two stages (`TwoStage` in `social.tsx`): the list under the banner scrolls first, then the whole column including the banner. Checked with a mouse wheel in the harness, not with a finger on a phone. The org strip has no scroll bar again; the chat list and chats keep the thin one.
+- Dec 21, 6:30pm: two-stage org scroll taken back out (banner pinned, list scrolls and bounces). `LiveTaskBar` takes `show` and pops in/out with the same spring as the + and search buttons (opacity + scale 0.4→1, bounce on the way in only); it keeps the last task while it shrinks away.
