@@ -1191,3 +1191,15 @@ See DESIGN.md §14–15 for the look rules. What changed in code:
 - Dec 21, 6pm: filled icons undone at Ethan's request. `FILLED` in `Icon.tsx` is empty; only callers passing `solid` fill (the pushpin). The square `hash` icon stays.
 - Dec 21, 6:15pm: org column scrolls in two stages (`TwoStage` in `social.tsx`): the list under the banner scrolls first, then the whole column including the banner. Checked with a mouse wheel in the harness, not with a finger on a phone. The org strip has no scroll bar again; the chat list and chats keep the thin one.
 - Dec 21, 6:30pm: two-stage org scroll taken back out (banner pinned, list scrolls and bounces). `LiveTaskBar` takes `show` and pops in/out with the same spring as the + and search buttons (opacity + scale 0.4→1, bounce on the way in only); it keeps the last task while it shrinks away.
+
+## Dec 21, evening: posting made calmer, compose close, project menus
+
+- **Compose forms are flat** (`compose/kit.tsx` `FormCard` = a hairline and space, no white outlined card). `Choice` chips are smaller, beige, no outline.
+- **Title + details read as one note** (`TitleBox` in `compose/shared.tsx`, and `PostForm`): the title is 21px display bold with no line, star or card under it; return in the title moves the cursor into the details. Title limits unchanged (60, or 100 on a plain post).
+- **Event form**: the "more options" row is gone; a "more" chip at the end of the extras row opens the same options. No "when" heading; "same as last time" shows only once the date picker is open.
+- **Task form**: the amount is an underlined number you type in, with $5 / $10 / $20 beside it ($40 and "other" removed); posting needs at least $5. Paid tasks are off in the fixtures, so this is NOT seen on screen.
+- **Compose sheet**: the post button is rose (`c.rose`, same as the +), sized to its words at the right with the clock beside it, drafts at the left. Closing (x, swipe down, after posting) sinks and fades over 210ms (`out`, and `closer` in `compose/shared.tsx` for `afterPost`). With the keyboard up the card keeps its width and corners.
+- **Sheets**: when the keyboard opens, the focused field is scrolled to the top of the popup body (`revealFocused` in `lib/keyboard.ts`, called from `Sheet`). Fixes the new-channel popup's name box sitting half under its top edge.
+- **Projects**: "new project" lives in hold menus: hold "projects", hold "channels" (officers: "add a project"), or hold the org banner ("add a channel", "new project"). The row button is gone. Projects use the `link` icon, not a folder. The board uses a new `board` icon.
+- **Duck on the +**: fades and grows with the button (`shown`) and fades as the + turns into search (`morph`).
+- **Task circle**: pops in/out like the + (see 6:30pm note). Org banner pinned; two-stage scroll removed.

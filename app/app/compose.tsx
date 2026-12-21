@@ -99,7 +99,7 @@ export default function Compose() {
         {/* the post button: a flat fill (rose for making, denim for plans) and one small shadow. no glass, no rim (Dec 20) */}
         <Pressable accessibilityRole="button" disabled={bar.busy || (!bar.ready && !bar.onBlocked)} onPress={bar.ready ? bar.onPost : bar.onBlocked}
           style={({ pressed }) => ({ minWidth: 132, height: 48, borderRadius: rad.lg, alignItems: "center", justifyContent: "center", paddingHorizontal: 22, flexDirection: "row", gap: 8,
-            backgroundColor: c.roseFill, ...matte, opacity: bar.ready ? (pressed ? 0.85 : 1) : 0.45, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+            backgroundColor: c.rose, ...matte, opacity: bar.ready ? (pressed ? 0.85 : 1) : 0.5, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
           <Icon name="send" size={17} color="#FFF8EC" />
           <T size={15.5} weight="black" color="#FFF8EC" lines={1}>{bar.busy ? "posting…" : bar.label}</T>
         </Pressable>
@@ -120,7 +120,7 @@ export default function Compose() {
           // keyboard up (phone web): the card fills exactly the part of the screen you can see, the tabs stay at the
           // top, and its bottom runs flat and full width into the keyboard, like a native sheet, instead of floating
           // with rounded corners over a strip of the feed. only the middle scrolls
-          ...(seen ? { top: seen.top + insets.top + 4, height: seen.height - insets.top - 4, left: 0, right: 0, borderBottomLeftRadius: 0, borderBottomRightRadius: 0, paddingBottom: 8 } : null),
+          ...(seen ? { top: seen.top + insets.top + 4, height: seen.height - insets.top - 10, paddingBottom: 8 } : null),
           shadowColor: fx.shadow, shadowOpacity: 0.28, shadowRadius: 50, shadowOffset: { width: 0, height: 20 },
           opacity: rise, transform: [{ translateY: drag.y }, { translateX: drag.x }, { translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [60, 0] }) }, { scale: rise.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }] }}>
         <View {...drag.head(() => inTabs.current)} {...({ onTouchStartCapture: () => { inTabs.current = false; } } as object)} style={{ gap: 10 }}>

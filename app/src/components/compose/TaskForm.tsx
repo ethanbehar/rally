@@ -68,7 +68,7 @@ export function TaskForm({ frame, report, restore }: FormProps) {
   const [busy, setBusy] = useState(false);
   useEffect(() => { report({ title, body }); }, [title, body, report]);
   const placed = remote || where.place.trim().length >= 2;   // a task says where it is, or that it can be done from anywhere
-  const ready = title.trim().length >= 3 && placed && (!other || reward.trim().length >= 2);
+  const ready = title.trim().length >= 3 && placed && (other ? reward.trim().length >= 2 : pay >= 5);
   const balance = (bal.data ?? 0) / 100;
 
   // one post per tap: the checks before posting take a moment, and a second tap in that moment would post twice
@@ -116,9 +116,8 @@ export function TaskForm({ frame, report, restore }: FormProps) {
     } finally { setBusy(false); }
   };
 
-  const [payOther, setPayOther] = useState(false);   // "other": the + / − amount instead of the quick picks
   const [durOpen, setDurOpen] = useState(false);
-  const PAYS = [5, 10, 20, 40];
+  const PAYS = [5, 10, 20];
   const addPhotos = async () => { const got = await pickPhotos(6 - photos.length); if (got.length) setPhotos([...photos, ...got].slice(0, 6)); };
   const body_ = (
     <>
@@ -136,11 +135,18 @@ export function TaskForm({ frame, report, restore }: FormProps) {
       </FormCard>
     ) : (
       <View style={{ gap: 8 }}>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-          {PAYS.map((v) => <Choice key={v} label={`$${v}`} on={!payOther && pay === v} onPress={() => { setPayOther(false); setPay(v); }} grow />)}
-          <Choice label={payOther ? `$${pay}` : "other"} dashed on={payOther} onPress={() => setPayOther(true)} grow />
+        {/* the amount itself, underlined: tap it and type. three usual amounts beside it as one-tap picks. it was
+            four chips plus "other", which then opened a second box (Dec 21) */}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 4 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", borderBottomWidth: 2, borderBottomColor: c.ink, paddingBottom: 1 }}>
+            <T size={24} weight="display" color={c.ink} asis>$</T>
+            <TextInput maxFontSizeMultiplier={1.2} accessibilityLabel="How much the task pays, in dollars" value={pay ? String(pay) : ""} onChangeText={(v) => setPay(Math.min(500, parseInt(v.replace(/\D/g, "") || "0", 10)))} keyboardType="number-pad" placeholder="0" placeholderTextColor={c.ph} selectTextOnFocus
+              style={[{ width: 62, height: 38, paddingLeft: 2, fontSize: 24, fontFamily: fonts.displayBold, color: c.ink }, NO_RING]} />
+          </View>
+          <View style={{ flex: 1 }} />
+          {PAYS.map((v) => <Choice key={v} label={`$${v}`} on={pay === v} onPress={() => setPay(v)} />)}
         </View>
-        {payOther ? <FormCard style={{ flexDirection: "row", alignItems: "center", paddingLeft: 16, paddingRight: 10, minHeight: 56 }}><T size={15} color={c.muted2} style={{ flex: 1 }}>how much?</T><PayAmount dollars={pay} onDollars={setPay} /></FormCard> : null}
+        {pay > 0 && pay < 5 ? <T size={12.5} weight="bold" color={c.roseInk} style={{ paddingHorizontal: 4 }}>$5 is the least a task can pay</T> : null}
         {/* the whole total before they pay: what the task pays plus the service fee */}
         {pay >= 5 ? <T size={13} color={c.muted2} style={{ paddingHorizontal: 4 }}>{dollars(pay * 100)} task + {dollars(taskFee(pay * 100))} service fee = <T size={13} weight="bold" asis>{dollars(pay * 100 + taskFee(pay * 100))}</T> · held on your card, charged when it's done</T> : null}
       </View>

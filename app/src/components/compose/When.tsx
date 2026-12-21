@@ -91,7 +91,7 @@ export function WhenField({ value, onChange, event, rough, suggest, note }: { va
         // the same look as a task's "when": a row of tiles and one line under it saying what was picked. a task
         // picks a deadline (asap, tonight, this week, or a time); an event picks when it starts (a date, or now)
         <>
-          <Label icon="cal">when</Label>
+          {/* no "when" heading: the button already says "pick a date" (Dec 21) */}
           <View style={{ gap: 8 }}>
             <View style={{ flexDirection: "row", gap: 6 }}>
               <Pressable accessibilityRole="button" accessibilityLabel={at ? "Change the date and time" : "Pick a date and time"} accessibilityState={{ selected: !!at }} onPress={() => { tick(); pickAt(); }}
@@ -134,7 +134,8 @@ export function WhenField({ value, onChange, event, rough, suggest, note }: { va
         </View>
       </View>
       )}
-      {suggest?.length ? (
+      {/* "same as last time" shows once the date picker is open, not as a third thing on the closed row */}
+      {suggest?.length && (open || !event) ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, marginTop: -2 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 6, alignItems: "center" }}>
           {suggest.map((g) => {
             const on = !!at && at.getTime() === g.at.getTime();
