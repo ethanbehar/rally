@@ -1,4 +1,5 @@
 import { Tag } from "@/components/Tag";
+import { keyboardNow } from "@/lib/keyboardNow";
 import { pol, polished, cardFill } from "@/lib/frost";
 import { OrgListCard } from "@/components/OrgListCard";
 import { rankBy, scorer, signals } from "@/lib/signals";
@@ -138,7 +139,7 @@ export default function Campus() {
   const bandMid = Math.round(CARD_TOP / 2) + 14;
   useEffect(() => { AsyncStorage.getItem("rally.searches").then((v) => v && setRecent(JSON.parse(v))).catch(() => {}); }, []);
   const pageRef = useRef<import("react").ComponentRef<typeof ScrollView>>(null);
-  useEffect(() => { onCampusSearch(() => { setFrom(null); setFinding(true); }); return () => onCampusSearch(null); }, []);
+  useEffect(() => { onCampusSearch(() => { setFrom(null); (keyboardNow(), setFinding(true)); }); return () => onCampusSearch(null); }, []);
   const match = (s?: string | null) => found(s, q);
 
   const data = useMemo(() => {
@@ -248,7 +249,7 @@ export default function Campus() {
   // the search page grows out of the bar that was tapped
   const barRef = useRef<import("react").ComponentRef<typeof View>>(null);
   const [from, setFrom] = useState<SearchFrom | null>(null);
-  const openSearch = () => { const b = barRef.current; if (!b?.measureInWindow) { setFrom(null); setFinding(true); return; } b.measureInWindow((x, y, w, h) => { setFrom({ x, y, w, h }); setFinding(true); }); };
+  const openSearch = () => { const b = barRef.current; if (!b?.measureInWindow) { setFrom(null); (keyboardNow(), setFinding(true)); return; } b.measureInWindow((x, y, w, h) => { setFrom({ x, y, w, h }); (keyboardNow(), setFinding(true)); }); };
   const searchBar = (
     <View style={{ gap: 8 }}>
     <View ref={barRef} style={{ height: 48, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, backgroundColor: c.glassBar, shadowColor: fx.shadowDeep, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 2 }, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) }}>

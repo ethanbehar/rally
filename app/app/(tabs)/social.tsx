@@ -1,4 +1,5 @@
 import { interestIcon } from "@/lib/interestIcons";
+import { keyboardNow } from "@/lib/keyboardNow";
 import { chanName } from "@/lib/format";
 import { patchCache } from "@/lib/queryClient";
 import { found } from "@/lib/fold";
@@ -493,7 +494,7 @@ export default function Social() {
         <Row gap={8} style={{ paddingHorizontal: 12, marginBottom: 12 }}>
           <View ref={barRef} style={[glassBox, { flex: 1, height: 42, flexDirection: "row", alignItems: "center", gap: 9, paddingLeft: 12, paddingRight: run.length ? 6 : 12 }]}>
             <Icon name="search" size={15} color={c.muted2} stroke={2.2} />
-            <Pressable accessibilityRole="search" accessibilityLabel="Search chats, friends and orgs" onPress={() => { const b = barRef.current; if (!b?.measureInWindow) { setFinding(true); return; } b.measureInWindow((x, y, w, h) => { setFrom({ x, y, w, h }); setFinding(true); }); }} style={{ flex: 1, minWidth: 0, height: 42, justifyContent: "center" }}><T size={16} color={c.ph} lines={1}>search</T></Pressable>
+            <Pressable accessibilityRole="search" accessibilityLabel="Search chats, friends and orgs" onPress={() => { const b = barRef.current; if (!b?.measureInWindow) { (keyboardNow(), setFinding(true)); return; } b.measureInWindow((x, y, w, h) => { setFrom({ x, y, w, h }); (keyboardNow(), setFinding(true)); }); }} style={{ flex: 1, minWidth: 0, height: 42, justifyContent: "center" }}><T size={16} color={c.ph} lines={1}>search</T></Pressable>
             {/* the orgs you run live inside the search bar: a few logos tucked together and a dropdown for the rest */}
             {run.length ? (
               <Pressable accessibilityLabel="Orgs you run" onPress={() => setRunOpen(true)} hitSlop={6} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 3, height: 32, paddingHorizontal: 4, borderRadius: rad.sm, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>

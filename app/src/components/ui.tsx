@@ -751,7 +751,7 @@ function AvatarImpl({ name, path, size = 38, square = false, uri, bg, id }: { na
   const tile = colorKey(name) === "?" ? c.soft : pastelFor(colorKey(name), c);
   return (
     <View style={{ width: size, height: size, borderRadius: r, backgroundColor: tile, borderWidth: size >= 24 ? 1 : 0.5, borderColor: "rgba(78,68,64,0.08)", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-      <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.displayBold, fontSize: Math.round(size * 0.34), color: inkOn(tile, c), letterSpacing: 0.2 }}>{initialsOf(name)}</Text>
+      <Text maxFontSizeMultiplier={1} numberOfLines={1} style={{ fontFamily: fonts.displayBold, fontSize: Math.round(size * 0.34), lineHeight: Math.round(size * 0.34 * 1.2), color: inkOn(tile, c), textAlign: "center", width: size, ...(Platform.OS === "web" ? ({ textBoxTrim: "trim-both", textBoxEdge: "cap alphabetic" } as object) : null) }}>{initialsOf(name)}</Text>
     </View>
   );
 }
@@ -763,7 +763,7 @@ export function SpaceAvatar({ label, icon, size = 50, faded, seed }: { label?: s
   return (
     <View style={{ width: size, height: size, borderRadius: Math.round(size * 0.28), backgroundColor: faded ? c.card : pastelFor(seed ?? label ?? icon ?? "space", c), borderWidth: 1, borderColor: "rgba(78,68,64,0.08)", opacity: faded ? 0.85 : 1, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
       {icon ? <Icon name={icon} size={Math.round(size * 0.42)} color={faded ? c.muted : c.ink} /> : (
-        <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.displayBold, fontSize: Math.round(size * 0.32), color: c.ink, letterSpacing: 0.2 }}>{label}</Text>
+        <Text maxFontSizeMultiplier={1} numberOfLines={1} style={{ fontFamily: fonts.displayBold, fontSize: Math.round(size * 0.32), lineHeight: Math.round(size * 0.32 * 1.2), color: c.ink, textAlign: "center", width: size, ...(Platform.OS === "web" ? ({ textBoxTrim: "trim-both", textBoxEdge: "cap alphabetic" } as object) : null) }}>{label}</Text>
       )}
     </View>
   );
