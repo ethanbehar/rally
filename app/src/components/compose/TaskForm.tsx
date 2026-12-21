@@ -1,4 +1,5 @@
 // Part of the posting sheet (app/compose.tsx). Split out of one 1,500-line file on Dec 20.
+import { dollars, taskFee } from "@/lib/taskFlow";
 import { picked as pk } from "@/lib/frost";
 import { rulesOk } from "@/components/RulesCheck";
 import { showDone } from "@/components/DoneOverlay";
@@ -140,6 +141,8 @@ export function TaskForm({ frame, report, restore }: FormProps) {
           <Choice label={payOther ? `$${pay}` : "other"} dashed on={payOther} onPress={() => setPayOther(true)} grow />
         </View>
         {payOther ? <FormCard style={{ flexDirection: "row", alignItems: "center", paddingLeft: 16, paddingRight: 10, minHeight: 56 }}><T size={15} color={c.muted2} style={{ flex: 1 }}>how much?</T><PayAmount dollars={pay} onDollars={setPay} /></FormCard> : null}
+        {/* the whole total before they pay: what the task pays plus the service fee */}
+        {pay >= 5 ? <T size={13} color={c.muted2} style={{ paddingHorizontal: 4 }}>{dollars(pay * 100)} task + {dollars(taskFee(pay * 100))} service fee = <T size={13} weight="bold" asis>{dollars(pay * 100 + taskFee(pay * 100))}</T> · held on your card, charged when it's done</T> : null}
       </View>
     )}
     <SecLabel>when and where</SecLabel>

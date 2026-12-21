@@ -1,4 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { cashOutFee } from "@/lib/taskFlow";
 import * as WebBrowser from "expo-web-browser";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
@@ -26,7 +27,8 @@ export default function CashOut() {
   const [mode, setMode] = useState<"standard" | "instant">("standard");
   const [busy, setBusy] = useState(false);
   const cents = Math.round(parseFloat(amt || "0") * 100);
-  const fee = mode === "instant" ? Math.max(25, Math.round(cents * 0.015)) : 0;
+  // under $25 costs $2 (free at $25 or more); instant adds 1.5%. the server works out the same sum
+  const fee = cashOutFee(cents) + (mode === "instant" ? Math.max(25, Math.round(cents * 0.015)) : 0);
   const over = cents > balance;
   const ok = cents >= 500 && !over;
 
@@ -54,7 +56,7 @@ export default function CashOut() {
         <T size={36} weight="display">$</T>
         <TextInput maxFontSizeMultiplier={1.3} value={amt} onChangeText={(v) => setAmt(v.replace(/[^0-9.]/g, "").slice(0, 7))} keyboardType="decimal-pad" placeholder="0" placeholderTextColor={c.grey2} accessibilityLabel="Amount" style={{ fontSize: 36, fontFamily: fonts.display, color: over ? c.roseInk : c.ink, width: Math.max(44, (amt.length || 1) * 23 + 6), padding: 0 }} />
       </Row>
-      <T size={13} center color={over || (cents > 0 && cents < 500) ? c.roseInk : c.muted2}>{over ? "that's more than you have" : cents > 0 && cents < 500 ? "the minimum is $5" : fee ? `you get ${dollars(cents - fee)} · ${dollars(fee)} fee` : "no fee"}</T>
+      <T size={13} center color={over || (cents > 0 && cents < 500) ? c.roseInk : c.muted2}>{over ? "that's more than you have" : cents > 0 && cents < 500 ? "the minimum is $5" : fee ? `you get ${dollars(cents - fee)} · ${dollars(fee)} fee${cents < 2500 ? " · free at $25 or more" : ""}` : cents ? "no fee" : "free at $25 or more, or $2 anytime before"}</T>
       <Segmented options={[["standard", "1–2 days · free"], ["instant", "instant · 1.5%"]]} value={mode} onChange={setMode} />
       {!me.data?.verified ? <T size={12.5} color={c.muted2}>cashing out needs the verified check</T> : null}
       <Button label={me.data?.verified ? `cash out ${ok ? dollars(cents - fee) : ""}` : "get verified to cash out"} disabled={me.data?.verified ? !ok : false} loading={busy} onPress={go} />

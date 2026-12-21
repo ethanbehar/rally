@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { queueAlbumPhotos } from "@/lib/albumQueue";
 import { aboutMins } from "@/lib/format";
 import { Tag } from "@/components/Tag";
 import { FreeGrid } from "./FreeGrid";
@@ -10,7 +11,7 @@ import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Animated, Easing, FlatList, KeyboardAvoidingView, PanResponder, Linking, Modal, Platform, Pressable, Share, Text, TextInput, View } from "react-native";
+import { Alert, Animated, Easing, FlatList, KeyboardAvoidingView, PanResponder, Linking, Modal, Platform, Pressable, Share, Text, TextInput, View } from "react-native";
 import { useChecklist, useEvent, useFriendLocations, useFriends, useMe, useMessages, useOrgLive, usePoll, useTask } from "@/hooks/data";
 import { costBits, urgency } from "@/lib/eventFacts";
 import { LiftMenu } from "@/components/LiftMenu";
@@ -409,9 +410,28 @@ export function ChatView({ canGame, planChat, canAsk, since, replyStart, canRemo
   };
   const photo = async () => {
     setAdd(false);
-    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.8 });
+    // several at once (Dec 20). a few go straight into the chat one after another; four or more and it offers to
+    // make them an album for this chat instead, so the chat isn't buried and they're easy to find again
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.8, allowsMultipleSelection: true, selectionLimit: 30 });
     if (r.canceled) return;
-    try { const path = await uploadImage("chat", r.assets[0].uri, threadId); await api.sendMessage(threadId, "", path); } catch (e) { toast(friendlyError(e)); }
+    const uris = r.assets.map((x) => x.uri);
+    const sendAll = async () => {
+      let failed = 0;
+      for (const uri of uris.slice(0, 10)) { try { const path = await uploadImage("chat", uri, threadId); await api.sendMessage(threadId, "", path); } catch { failed++; } }
+      if (uris.length > 10) toast("sent the first 10 · make an album for the rest");
+      else if (failed) toast(`${failed} didn't send`);
+    };
+    const asAlbum = async () => {
+      try {
+        const title = `photos · ${new Date().toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase()}`;
+        const id = await api.createChatAlbum(threadId, title);
+        queueAlbumPhotos(id, threadId, uris);
+        await api.sendMessage(threadId, `made a photo album with ${uris.length} photos\nhttps://${process.env.EXPO_PUBLIC_DOMAIN ?? "rallyu.app"}/album/${id}`);
+        qc.invalidateQueries({ queryKey: ["chatAlbums"] });
+      } catch (e) { toast(friendlyError(e)); }
+    };
+    if (uris.length >= 4) Alert.alert(`${uris.length} photos`, "send them into the chat, or make them an album everyone here can add to?", [{ text: "make an album", onPress: () => void asAlbum() }, { text: uris.length > 10 ? "send the first 10" : "send them", onPress: () => void sendAll() }, { text: "cancel", style: "cancel" }]);
+    else await sendAll();
   };
   const makePoll = async () => {
     const clean = opts.map((o) => o.trim()).filter(Boolean);

@@ -78,3 +78,8 @@ export function roughWhen(t: { when_hint?: string | null; created_at?: string })
   if (h === "anytime") return "anytime";
   return "asap";
 }
+
+/** the poster's service fee on a paid task: 10% + $1 (the same sum as task_fee_cents() in the database) */
+export const taskFee = (payCents: number) => (payCents > 0 ? Math.round(payCents * 0.1) + 100 : 0);
+/** under $25 a cash-out costs $2; $25 or more is free */
+export const cashOutFee = (cents: number) => (cents > 0 && cents < 2500 ? 200 : 0);
