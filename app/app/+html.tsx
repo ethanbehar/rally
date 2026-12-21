@@ -42,11 +42,10 @@ const CSS = [
   // added to the home screen, iPhones leave a strip under the page unless it is stretched past the status bar
   // (pinning the body instead broke the bottom bar, Dec 9: don't)
   "@media (display-mode:standalone){html{height:calc(100% + env(safe-area-inset-top))}}",
-  // scroll bars stay hidden on phones, except lists that ask for one with data-bars (the chat list, a chat, the org
-  // rail): there the phone draws its own thin bar while you scroll
-  "@media (pointer:coarse){*:not([data-bars]){scrollbar-width:none}*:not([data-bars])::-webkit-scrollbar{display:none}}",
-  // the bars that do show are thin and beige, so they read as part of the page (Dec 21)
-  "[data-bars]{scrollbar-width:thin;scrollbar-color:rgba(201,184,160,.5) transparent}",
+// the browser's own scroll bars are hidden on phones everywhere, and on the lists marked data-bars on every device:
+  // those lists get rally's own hair-thin beige bar instead (lib/thinBars), which a phone's built-in bar can't be made into
+  "@media (pointer:coarse){*{scrollbar-width:none}*::-webkit-scrollbar{display:none}}",
+  "[data-bars]{scrollbar-width:none}[data-bars]::-webkit-scrollbar{display:none}",
 ].join("");
 
 // keeps the app itself on the phone (see public/sw.js). ?nosw=1 switches it off and clears it, for debugging.

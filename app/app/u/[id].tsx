@@ -117,7 +117,7 @@ export default function ProfileScreen() {
   const tile = 54;
 
   return (
-    <SheetScreen pad={false} under={
+    <SheetScreen pad={false} lower={72} under={
       <View style={{ height: 120, overflow: "hidden" }}>
         <ProfileBanner path={u.banner_path} name={u.full_name} />
       </View>

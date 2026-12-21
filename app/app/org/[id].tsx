@@ -130,7 +130,7 @@ export default function OrgScreen() {
   };
 
   return (
-    <SheetScreen pad={false} pinAt={HEAD} pinned={
+    <SheetScreen lower={72} pad={false} pinAt={HEAD} pinned={
       // once the banner has scrolled away: the club's logo and name, and its pages, in one bar at the top
       <View style={{ gap: 2 }}>
         <Row gap={10}>

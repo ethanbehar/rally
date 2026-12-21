@@ -1181,3 +1181,10 @@ See DESIGN.md §14–15 for the look rules. What changed in code:
 - **Video on ordinary posts**: the post form's media button takes a photo or a video up to a minute and 50MB. The video's path is stored in `posts.image_paths[0]`; `FeedCards.tsx` plays a `.mp4/.mov/.webm` path muted and looping in the feed and with controls on the post's page. Listings (sell / service) stay photos only. `moderate` edge function drops video paths before the picture check, so a video post's words are still checked but **the video itself is not checked automatically**. Not tried on a phone or against real storage.
 - Why Ethan's video "didn't go through" is not known: before this, ordinary posts could not take a video at all (the picker was photos only); events could, with a 50MB cap.
 - Class and interest spaces no longer show "no channels yet" under their channels.
+
+## Dec 21, 4:30pm: avatar letters, pinned org banner, rally's own scroll bar, lower profile pop-ups
+
+- **Default picture letters**: the `text-box-trim` + one-line clip from the morning cut the tops off on iPhones. Removed both; the letters sit in a line box 1.4x their size with nothing clipping.
+- **Org column**: `OrgPane` has parts `head` (banner only) and `body` (everything under it). `social.tsx` pins `head` above the list and scrolls `body` + channels + foot under it.
+- **Scroll bars**: the browser's bars are hidden again on phones, and on `data-bars` lists everywhere. `lib/thinBars.ts` (started in `app/_layout.tsx`) draws one shared 2px beige bar at the right edge of whichever `data-bars` list is moving, fading out after 0.7s. It overlays, so it takes no room.
+- **Profile pop-ups**: `SheetScreen` takes `lower`; person (`u/[id]`) and org (`org/[id]`) pop-ups start 72px further down.

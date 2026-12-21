@@ -1,4 +1,5 @@
 import { queryClient } from "@/lib/queryClient";
+import { thinBars } from "@/lib/thinBars";
 import { AlbumUploadBar } from "@/components/AlbumUploadBar";
 import * as api from "@/lib/api";
 import { POSES } from "@/lib/duck";
@@ -192,6 +193,8 @@ export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Pro
     </View>
   );
 }
+
+thinBars();
 
 export default function Root() {
   const [loaded] = useFonts({ Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_700Bold, Outfit_700Bold, Caveat_700Bold });

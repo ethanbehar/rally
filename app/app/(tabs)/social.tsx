@@ -595,6 +595,8 @@ export default function Social() {
             <Pressable accessibilityLabel="New message" hitSlop={6} onPress={() => setPicker(true)} style={({ pressed }) => ({ width: 36, height: 36, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}><Icon name="compose" size={23} color={c.ink} /></Pressable>
           </Row>
         )}
+        {/* an org's banner stays put; its search, projects and channels scroll under it (Dec 21) */}
+        {space && !isSpaceKey(space) ? <View style={{ paddingLeft: 8, paddingRight: 12, paddingTop: 4 }}><OrgPane orgId={space} part="head" /></View> : null}
         <Animated.FlatList
           ref={chatList}
           style={{ flex: 1, opacity: switchIn.interpolate({ inputRange: [0, 1], outputRange: [1, 0.82] }) as unknown as number }}
@@ -607,7 +609,7 @@ export default function Social() {
           ListFooterComponent={space && !isSpaceKey(space) ? <OrgPane orgId={space} part="foot" /> : undefined}
           ListHeaderComponent={<View>
             {isSpaceKey(space) ? <SpacePane space={space} selected={lastOpen} onOpen={openChat} onGuide={() => setGuideOpen(true)} onHoldHeader={() => setSpaceHold(space)} onHoldChannel={(ch) => setChanFor({ id: ch.id, name: ch.name, org_id: null, unread: ch.unread })} />
-              : space ? <OrgPane orgId={space} q={q} onQ={setQ} boardOn={lastOpen === "board"} onBoard={() => openBoard(space)} onChannelsHold={() => { swallowRelease(); setCatTop(true); }} onChannelsFold={setChShut} onNewProject={() => setProj({ name: "", people: [], orgs: [space] })} /> : null}
+              : space ? <OrgPane orgId={space} part="body" q={q} onQ={setQ} boardOn={lastOpen === "board"} onBoard={() => openBoard(space)} onChannelsHold={() => { swallowRelease(); setCatTop(true); }} onChannelsFold={setChShut} onNewProject={() => setProj({ name: "", people: [], orgs: [space] })} /> : null}
             {!space && !q.trim() && openFolder ? (
               <Pressable onPress={() => setOpenFolder(null)} style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 10, paddingVertical: 8 }}>
                 <Icon name="back" size={15} color={c.muted2} /><T size={14} weight="black" color={c.muted2}>all messages</T><T size={14} weight="black" asis style={{ flex: 1 }}>  {openFolder}</T>

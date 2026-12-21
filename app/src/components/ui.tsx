@@ -179,7 +179,7 @@ let sheetUp: { path: string; token: object } | null = null;
 /** How far a SheetScreen has scrolled, for things in its pinned bar that come in later than the bar itself. */
 export const SheetScroll = createContext<Animated.Value | null>(null);
 
-export function SheetScreen({ children, pad = true, under, underHeight, over, pinned, pinAt, header, onClose, tint }: { /** the picture's own colour: the details under it fade from this (lib/imageTint) */ tint?: string | null; /** with `under` and no underHeight: how far down the pinned bar comes in */ pinAt?: number; children: ReactNode; /** a bar that stays at the top while the page scrolls under it */ header?: ReactNode; /** called instead of closing (swipe down, tap outside): ask first, then close yourself */ onClose?: () => void; pad?: boolean; under?: ReactNode; underHeight?: number; over?: ReactNode; /** a slim bar that fades in at the top once the banner has scrolled away */ pinned?: ReactNode }) {
+export function SheetScreen({ children, pad = true, under, underHeight, over, pinned, pinAt, header, onClose, tint, lower = 0 }: { /** start this much further down the screen, for pop-ups that should not be full height (a profile) */ lower?: number; /** the picture's own colour: the details under it fade from this (lib/imageTint) */ tint?: string | null; /** with `under` and no underHeight: how far down the pinned bar comes in */ pinAt?: number; children: ReactNode; /** a bar that stays at the top while the page scrolls under it */ header?: ReactNode; /** called instead of closing (swipe down, tap outside): ask first, then close yourself */ onClose?: () => void; pad?: boolean; under?: ReactNode; underHeight?: number; over?: ReactNode; /** a slim bar that fades in at the top once the banner has scrolled away */ pinned?: ReactNode }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const leave = () => (router.canGoBack() ? router.back() : router.replace("/"));
@@ -206,7 +206,7 @@ export function SheetScreen({ children, pad = true, under, underHeight, over, pi
       <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.scrim, opacity: up }}>
         <Pressable accessibilityLabel="Close" onPress={close} style={{ flex: 1 }} />
       </Animated.View>
-      <Animated.View ref={drag.card} style={{ position: "absolute", left: 8, right: 8, bottom: floatGap(insets.bottom), top: insets.top + 34, backgroundColor: c.bg, ...glassCard(c), ...(under || underHeight ? { borderTopWidth: 0 } : null), ...floatCorners(insets.bottom), overflow: "hidden", transform: [{ translateY: Animated.add(up.interpolate({ inputRange: [0, 1], outputRange: [900, 0] }), drag.y) }] }}>
+      <Animated.View ref={drag.card} style={{ position: "absolute", left: 8, right: 8, bottom: floatGap(insets.bottom), top: insets.top + 34 + lower, backgroundColor: c.bg, ...glassCard(c), ...(under || underHeight ? { borderTopWidth: 0 } : null), ...floatCorners(insets.bottom), overflow: "hidden", transform: [{ translateY: Animated.add(up.interpolate({ inputRange: [0, 1], outputRange: [900, 0] }), drag.y) }] }}>
         {under ? <Animated.View pointerEvents="none" onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); if (h && h !== underH) setUnderH(h); }} style={[{ position: "absolute", top: 0, left: 0, right: 0 }, underMove(sy, underH)]}>{under}</Animated.View> : null}
         <ScrollView onScroll={(e) => { drag.onScroll(e); sy.setValue(e.nativeEvent.contentOffset.y); }} scrollEventThrottle={16} scrollEnabled={!drag.locked} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerStyle={BOUNCE}>
           {underHeight ? (
@@ -751,7 +751,7 @@ function AvatarImpl({ name, path, size = 38, square = false, uri, bg, id }: { na
   const tile = colorKey(name) === "?" ? c.soft : pastelFor(colorKey(name), c);
   return (
     <View style={{ width: size, height: size, borderRadius: r, backgroundColor: tile, borderWidth: size >= 24 ? 1 : 0.5, borderColor: "rgba(78,68,64,0.08)", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-      <Text maxFontSizeMultiplier={1} numberOfLines={1} style={{ fontFamily: fonts.displayBold, fontSize: Math.round(size * 0.34), lineHeight: Math.round(size * 0.34 * 1.2), color: inkOn(tile, c), textAlign: "center", width: size, ...(Platform.OS === "web" ? ({ textBoxTrim: "trim-both", textBoxEdge: "cap alphabetic" } as object) : null) }}>{initialsOf(name)}</Text>
+      <Text maxFontSizeMultiplier={1} style={{ fontFamily: fonts.displayBold, fontSize: Math.round(size * 0.34), lineHeight: Math.round(size * 0.34 * 1.4), color: inkOn(tile, c), textAlign: "center", width: size, overflow: "visible" }}>{initialsOf(name)}</Text>
     </View>
   );
 }
@@ -763,7 +763,7 @@ export function SpaceAvatar({ label, icon, size = 50, faded, seed }: { label?: s
   return (
     <View style={{ width: size, height: size, borderRadius: Math.round(size * 0.28), backgroundColor: faded ? c.card : pastelFor(seed ?? label ?? icon ?? "space", c), borderWidth: 1, borderColor: "rgba(78,68,64,0.08)", opacity: faded ? 0.85 : 1, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
       {icon ? <Icon name={icon} size={Math.round(size * 0.42)} color={faded ? c.muted : c.ink} /> : (
-        <Text maxFontSizeMultiplier={1} numberOfLines={1} style={{ fontFamily: fonts.displayBold, fontSize: Math.round(size * 0.32), lineHeight: Math.round(size * 0.32 * 1.2), color: c.ink, textAlign: "center", width: size, ...(Platform.OS === "web" ? ({ textBoxTrim: "trim-both", textBoxEdge: "cap alphabetic" } as object) : null) }}>{label}</Text>
+        <Text maxFontSizeMultiplier={1} style={{ fontFamily: fonts.displayBold, fontSize: Math.round(size * 0.32), lineHeight: Math.round(size * 0.32 * 1.4), color: c.ink, textAlign: "center", width: size, overflow: "visible" }}>{label}</Text>
       )}
     </View>
   );

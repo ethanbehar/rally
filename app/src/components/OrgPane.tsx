@@ -29,7 +29,7 @@ import { swallowRelease } from "./gestures";
 
 /** An org's home inside social, as in the prototype: banner and logo, members, your role, the officers'
  *  inbox, what's coming up, photo albums, then the channels list below it. */
-export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoard, onChannelsHold, onChannelsFold, onNewProject }: { orgId: string; /** start a project already linked to this org */ onNewProject?: () => void; part?: "top" | "foot"; q?: string; onQ?: (v: string) => void; boardOn?: boolean; onBoard?: () => void; onChannelsHold?: () => void; /** the channels list folded away (or opened again) */ onChannelsFold?: (shut: boolean) => void }) {
+export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoard, onChannelsHold, onChannelsFold, onNewProject }: { orgId: string; /** start a project already linked to this org */ onNewProject?: () => void; /** "head" is the banner alone and "body" everything under it, so a screen can pin the banner and scroll the rest */ part?: "top" | "foot" | "head" | "body"; q?: string; onQ?: (v: string) => void; boardOn?: boolean; onBoard?: () => void; onChannelsHold?: () => void; /** the channels list folded away (or opened again) */ onChannelsFold?: (shut: boolean) => void }) {
   const c = useColors();
   const me = useMe();
   const myOrgs = useMyOrgs();
@@ -79,7 +79,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
   const activity = useQuery({ queryKey: ["orgActivity", orgId], queryFn: () => api.orgActivity(orgId), enabled: about && !!mine });
   const elections = useQuery({ queryKey: ["elections", orgId], queryFn: () => api.elections(orgId), enabled: about && !!mine });
   const albumsQ = useQuery({ queryKey: ["orgAlbums", orgId], queryFn: () => api.orgAlbums(orgId) });
-  if (!o) return part === "foot" ? null : <View style={{ height: 120 }} />;
+  if (!o) return part === "foot" || part === "body" ? null : <View style={{ height: 120 }} />;
   const page = (o.page ?? {}) as api.OrgPage;
   const logo = (n = 44) => <Avatar name={o.name} path={o.logo_path} id={o.id} size={n} square bg={o.color} />;
   const tile = (icon: IconName) => <View style={{ width: 44, height: 44, borderRadius: rad.md, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={20} color={c.ink} /></View>;
@@ -143,7 +143,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
     <View>
       {/* the banner carries the org: its logo, name, who's in it and your role sit on the picture, over a soft shade
           (Dec 11), so the column starts with the org rather than a strip of photo above plain text */}
-      <Pressable accessibilityLabel={`About ${o.name}`} onPress={() => setAbout(true)} onLongPress={holdOrg} delayLongPress={300}>
+      {part !== "body" ? <Pressable accessibilityLabel={`About ${o.name}`} onPress={() => setAbout(true)} onLongPress={holdOrg} delayLongPress={300}>
         <View style={{ height: 150, marginLeft: -8, marginRight: -12, marginTop: -4, borderTopLeftRadius: rad.lg, borderTopRightRadius: rad.lg, overflow: "hidden", backgroundColor: c.soft }}>
           <OrgBanner org={o} banner={page.banner_path} />
           <LinearGradient pointerEvents="none" colors={["rgba(30,20,15,0)", "rgba(30,20,15,0.12)", "rgba(30,20,15,0.72)"]} locations={[0, 0.4, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
@@ -167,7 +167,9 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
             </View>
           </View>
         </View>
-      </Pressable>
+      </Pressable> : null}
+      {/* everything under the banner: it scrolls, the banner above it stays put (part "head" draws only the banner) */}
+      {part !== "head" ? <>
       {/* an event on now or within the hour: right here at the top, whatever's folded below */}
       {/* a new org: one slim line saying where it stands; tap it for what that means */}
       {o.status === "pending" && mine && mine.role !== "member" ? (
@@ -263,7 +265,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
           {!folded.includes("projects") && onNewProject ? (
             <Pressable accessibilityLabel="New project" onPress={onNewProject} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
               <View style={{ width: 16, alignItems: "center" }}><Icon name="plus" size={15} color={c.muted2} /></View>
-              <T size={15} color={c.muted2} asis>new project{projects.data?.length ? "" : " · a chat shared with other orgs"}</T>
+              <T size={15} color={c.muted2} asis>new project</T>
             </Pressable>
           ) : null}
         </>
@@ -287,6 +289,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
         <T size={16} weight={boardNew || boardOn ? "bold" : "semi"} color={boardNew || boardOn ? c.ink : c.muted2} style={{ flex: 1 }}>board</T>
         {boardNew ? <View style={{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: c.alert, alignItems: "center", justifyContent: "center" }}><T size={11.5} weight="black" color={fx.cream}>{boardNew}</T></View> : null}
       </Pressable>}
+      </> : null}
       <PaySheet target={pay} onClose={() => setPay(null)} onDone={() => { dues.refetch(); charges.refetch(); }} />
       <Sheet open={!!edit} onClose={() => setEdit(null)} title="project" sub="it shows up in every org you tick, and their members can join it.">
         {edit ? (
