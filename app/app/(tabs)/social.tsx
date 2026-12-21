@@ -511,7 +511,7 @@ export default function Social() {
         <View pointerEvents="none" style={{ position: "absolute", top: 7, left: 64, right: 0, alignItems: "center", zIndex: 30, elevation: 30 }}>
           <View style={{ width: 36, height: 4, borderRadius: 2, backgroundColor: space ? "rgba(255,253,246,0.62)" : "rgba(60,40,30,0.22)" }} />
         </View>
-        <ScrollView scrollEnabled={!railLock} style={[{ width: 64, flexGrow: 0 }, fadeEdge("y", 16)]} alwaysBounceVertical bounces overScrollMode="always" contentContainerStyle={[{ alignItems: "center", gap: 8, paddingTop: 12, paddingBottom: 96 }, BOUNCE]} showsVerticalScrollIndicator={false}>
+        <ScrollView scrollEnabled={!railLock} style={[{ width: 64, flexGrow: 0 }, fadeEdge("y", 16)]} alwaysBounceVertical bounces overScrollMode="always" contentContainerStyle={[{ alignItems: "center", gap: 8, paddingTop: 12, paddingBottom: 96 }, BOUNCE]} showsVerticalScrollIndicator {...({ dataSet: { bars: "1" } } as object)}>
           {railItem("msgs", space === null, unreadIn(null), () => { setSpace(null); setQ(""); }, <View style={{ width: 50, height: 50, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={21} color={c.ink} /></View>, "Messages")}
           {/* a faint line under messages: your chats above, everything you're part of below */}
           <View style={{ width: 34, height: 1, backgroundColor: "rgba(78,68,64,0.12)", marginVertical: 3 }} />

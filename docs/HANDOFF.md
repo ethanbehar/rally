@@ -1142,3 +1142,4 @@ See DESIGN.md §14–15 for the look rules. What changed in code:
 - **Daily drop input**: 1.5px outline; placeholder "be as specific as you like" (song drops keep "paste a song link").
 - **Scroll bars**: `+html.tsx` hides them on phones except lists marked `data-bars`. Marked: the messages list and the message list inside a chat. The 64px org rail stays without one (too narrow).
 - Checks: type check clean, 16 tests, smoke all good, 125-route crawl. Not checked on a phone.
+- Scroll bars (3:30am): the org rail is marked `data-bars` too. All marked lists use `scrollbar-width: thin` and a half-clear beige thumb (`+html.tsx`). iPhones may still draw their own bar colour if the Safari version ignores `scrollbar-color`.

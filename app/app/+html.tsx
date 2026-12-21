@@ -45,6 +45,8 @@ const CSS = [
   // scroll bars stay hidden on phones, except lists that ask for one with data-bars (the chat list, a chat, the org
   // rail): there the phone draws its own thin bar while you scroll
   "@media (pointer:coarse){*:not([data-bars]){scrollbar-width:none}*:not([data-bars])::-webkit-scrollbar{display:none}}",
+  // the bars that do show are thin and beige, so they read as part of the page (Dec 21)
+  "[data-bars]{scrollbar-width:thin;scrollbar-color:rgba(201,184,160,.5) transparent}",
 ].join("");
 
 // keeps the app itself on the phone (see public/sw.js). ?nosw=1 switches it off and clears it, for debugging.
