@@ -1081,3 +1081,8 @@ See DESIGN.md §14–15 for the look rules. What changed in code:
   on the left in a bordered card; in a group the first message of a run carries a small first name and a 28px
   face; cards, photos and stickers align to the side without a bubble. Org channels keep rows.
 - Task pill: the circle is the other person's face; the open tail is the status and an arrow; no dollar amount.
+- Task cards: when / where / how long are stacked one under another; a favour reads "paid in" over the thing, as in
+  the task popup; the unavailable claim button is 0.55 opacity (browner). Claim icon is head and raised arms only.
+- Daily drop and photo of the week: `FromRally` (the small rounded square) as the author line, title left-aligned
+  at 20.
+- 24 more end-of-feed lines in quotes.ts ("that's everything, the outside is still loading").

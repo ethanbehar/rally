@@ -91,7 +91,7 @@ export const I = {
   // "i'll take it" with the same weight as send and chat, Dec 20)
   // a rounded square with a big loose tick that breaks out of its corner: rally's own mark for "i'll take it"
   // a person with both arms up, "me, i'll take it": one outline, head joined to the body, arms with width (Dec 20)
-  hand: "M12 3.2a2.7 2.7 0 0 1 2.2 4.3l.9 1 2.9-4a1.5 1.5 0 0 1 2.5 1.7l-4.3 6.4V20a1 1 0 0 1-1 1H8.8a1 1 0 0 1-1-1v-7.4L3.5 6.2a1.5 1.5 0 0 1 2.5-1.700l2.900 4 .9-1A2.700 2.700 0 0 1 12 3.200z",
+  hand: "M12 4.500a3.300 3.300 0 0 1 2.800 5l.700.800 3.100-4.300a1.700 1.700 0 0 1 2.800 2l-4.400 6.200v3.300a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-3.300L2.600 8a1.700 1.700 0 0 1 2.800-2l3.100 4.300.700-.800A3.300 3.300 0 0 1 12 4.500z",
   smile: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.2 14.2a4.6 4.6 0 0 0 7.6 0M9 9.5h.01M15 9.5h.01",
   reply: "M9 7L4 12l5 5M4 12h10a6 6 0 0 1 6 6v1",
   trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",

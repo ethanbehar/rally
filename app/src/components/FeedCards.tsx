@@ -642,11 +642,11 @@ export function TaskCard({ task, onMenu, onShare, bigOK = true }: { task: Task; 
         {/* a task is a person asking, so it reads like something they said, not a headline (Dec 20). flyers keep the big type */}
         <T size={big ? 18 : 17} weight="bold" asis style={{ flex: 1, lineHeight: big ? 24 : 22 }}>{task.title}</T>
         {task.pay_cents === 0 && (task as any).reward_text ? (
-          // paid in something other than money: set exactly like a price (the thing, big, with a small word under
-          // it), not as a tag (Dec 20). both hang from the top right so a one-line title leaves no gap under it
-          <View style={{ alignItems: "flex-end", maxWidth: "46%", height: big ? 24 : 22, overflow: "visible" }}>
-            <T size={big ? 19 : 17} weight="display" color={c.butterInk} asis lines={1} style={{ lineHeight: big ? 24 : 22 }}>{(task as any).reward_text}</T>
-            <T size={11} weight="bold" color={c.tanInk ?? c.muted2} style={{ marginTop: -3 }}>favor</T>
+          // paid in something other than money: the same as the task's popup shows it, "paid in" over the thing
+          // (Dec 20: the fixed-height version clipped the words)
+          <View style={{ alignItems: "flex-end", maxWidth: "42%" }}>
+            <T size={11.5} weight="bold" color={c.muted2}>paid in</T>
+            <T size={16} weight="black" color={c.money} asis lines={2} style={{ textAlign: "right", lineHeight: 20 }}>{(task as any).reward_text}</T>
           </View>
         ) : (
           // the price block is only as tall as one line of the title; "total" hangs below it into the next row's space
@@ -656,9 +656,10 @@ export function TaskCard({ task, onMenu, onShare, bigOK = true }: { task: Task; 
           </View>
         )}
       </Row>
-      <View style={{ flexDirection: "row", alignItems: "center", columnGap: 14, marginTop: -3 }}>
+      {/* when, where and how long, one under another (Dec 20: three in a row was harder to read) */}
+      <View style={{ gap: 5, marginTop: -1 }}>
         <Row gap={6}><View style={{ marginTop: 1 }}><Icon name="cal" size={14} color={c.muted2} /></View><T size={14} weight="semi" asis>{big ? (soon <= 10 ? "now" : soon < 60 ? `in ${soon} min` : when(task.due_at!)) : task.due_at ? when(task.due_at) : roughWhen(task)}</T></Row>
-        {place ? <Row gap={4} style={{ flexShrink: 1, minWidth: 0 }}><View style={{ marginTop: 0.5, marginLeft: -1 }}><Icon name="pin" size={14} color={c.muted2} /></View><T size={14} weight="semi" asis lines={1} style={{ flexShrink: 1 }}>{place}</T></Row> : null}
+        {place ? <Row gap={6} style={{ flexShrink: 1, minWidth: 0 }}><View style={{ marginTop: 0.5 }}><Icon name="pin" size={14} color={c.muted2} /></View><T size={14} weight="semi" asis lines={1} style={{ flexShrink: 1 }}>{place}</T></Row> : null}
         {task.est_minutes ? <Row gap={6}><Icon name="clock" size={14} color={c.muted2} /><T size={14} weight="semi">{aboutMins(task.est_minutes)}</T></Row> : null}
       </View>
       {task.details && big ? <T size={14} color={c.ink} lines={3} asis style={{ lineHeight: 20, marginTop: -2 }}>{task.details.replace(/==|\*\*/g, "")}</T> : null}
@@ -666,7 +667,7 @@ export function TaskCard({ task, onMenu, onShare, bigOK = true }: { task: Task; 
         {mine ? (
           <View style={{ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: c.sage, flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="clock" size={14} color={c.sageInk} /><T size={13} weight="semi" color={c.sageInk}>yours · waiting for someone</T></View>
         ) : (
-          <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityRole="button" accessibilityState={{ disabled: busyOnTask }} onPress={() => (busyOnTask ? busyToast(BUSY_LINE) : router.push(`/task/${task.id}?claim=1`))} style={({ pressed }) => ({ opacity: busyOnTask ? 0.4 : 1, height: 36, paddingHorizontal: 12, borderRadius: rad.sm, ...pol(c, c.ink), flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] })}>
+          <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityRole="button" accessibilityState={{ disabled: busyOnTask }} onPress={() => (busyOnTask ? busyToast(BUSY_LINE) : router.push(`/task/${task.id}?claim=1`))} style={({ pressed }) => ({ opacity: busyOnTask ? 0.55 : 1, height: 36, paddingHorizontal: 12, borderRadius: rad.sm, ...pol(c, c.ink), flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] })}>
             {/* an icon like every other button; the pay is already big at the top of the card, so it isn't repeated here */}
             <Icon name="hand" size={13} color={c.bg} stroke={2.4} /><T size={13} weight="black" color={c.bg}>claim</T>
           </Pressable>

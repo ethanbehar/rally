@@ -107,12 +107,11 @@ function ComingUpCard() {
 // quiet line of words (it was a pill, a clock and a count side by side, which read as three things, Dec 20)
 function CardKicker({ label, left }: { label: string; left: string }) {
   const c = useColors();
-  // the same small author line every post has: rally posted it. then what it is and how long is left
+  // the same small line the "something to do" card has: rally's little square, its name, then what this is
   return (
-    <Row gap={8} style={{ alignSelf: "stretch" }}>
-      <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: c.wheatSoft, alignItems: "center", justifyContent: "center", overflow: "hidden" }}><Logo height={20} /></View>
-      <T size={14} weight="bold" asis>rally</T>
-      <T size={12.5} color={c.muted2} asis lines={1} style={{ flex: 1 }}>{label} · {left}</T>
+    <Row gap={6} style={{ alignSelf: "stretch" }}>
+      <FromRally />
+      <T size={12.5} color={c.muted2} asis lines={1} style={{ flex: 1 }}>· {label} · {left}</T>
     </Row>
   );
 }
@@ -294,7 +293,7 @@ export default function Home() {
       st.open && !st.entered ? (
         <Pressable onPress={() => setPhotoOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, opacity: pressed ? 0.8 : 1 })}>
           <View style={{ width: 32, height: 32, borderRadius: rad.sm, backgroundColor: c.pinkLight, alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={15} color={c.ink} /></View>
-          <View style={{ flex: 1, minWidth: 0, gap: 6, alignItems: "center" }}><CardKicker label="photo of the week" left={`${hoursLeft}h left`} /><T size={21} weight="display" asis center lines={2} style={{ lineHeight: 26 }}>{d.theme}</T></View>
+          <View style={{ flex: 1, minWidth: 0, gap: 6 }}><CardKicker label="photo of the week" left={`${hoursLeft}h left`} /><T size={20} weight="display" asis lines={2} style={{ lineHeight: 25 }}>{d.theme}</T></View>
           <Icon name="chevron" size={12} color={c.muted2} />
         </Pressable>
       ) : st.voting && (pairs.length === 2 || (st.my_votes ?? 0) > 0) ? (
@@ -303,7 +302,7 @@ export default function Home() {
         <View style={{ gap: 10 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
             <View style={{ width: 32, height: 32, borderRadius: rad.sm, backgroundColor: c.blue, alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={15} color={c.ink} /></View>
-            <View style={{ flex: 1, minWidth: 0, gap: 6, alignItems: "center" }}><CardKicker label="photo of the week" left={`${hoursLeft}h left`} /><T size={21} weight="display" asis center lines={2} style={{ lineHeight: 26 }}>{d.theme}</T></View>
+            <View style={{ flex: 1, minWidth: 0, gap: 6 }}><CardKicker label="photo of the week" left={`${hoursLeft}h left`} /><T size={20} weight="display" asis lines={2} style={{ lineHeight: 25 }}>{d.theme}</T></View>
           </View>
           {votePicker}
         </View>
@@ -340,9 +339,9 @@ export default function Home() {
         <View style={{ borderRadius: rad.lg, ...cardFill(c), borderWidth: 1, padding: 14, gap: 10 }}>
           {/* the warm, centred look stays after you've answered and on the photo days too (Dec 20: it only showed
               while the question was unanswered, so the card changed character once you tapped) */}
-          <Pressable onPress={() => router.push("/drop")} style={{ gap: 6, alignItems: "center" }}>
+          <Pressable onPress={() => router.push("/drop")} style={{ gap: 6 }}>
             <CardKicker label={photoDay || voteDay ? "photo of the week" : "daily drop"} left={photoDay ? "till fri" : voteDay ? "till sun" : `${hoursLeft}h left`} />
-            <T size={ask ? 24 : 21} weight="display" asis center style={{ lineHeight: ask ? 29 : 26, paddingHorizontal: 8, marginTop: 4 }}>{d.prompt}</T>
+            <T size={20} weight="display" asis style={{ lineHeight: 25, marginTop: 2 }}>{d.prompt}</T>
             {voteDay && d.theme ? <T size={13} color={c.muted2} asis>{d.theme}</T> : null}
           </Pressable>
           {voteDay ? votePicker : d.kind === "pick" && d.options ? (

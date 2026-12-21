@@ -110,6 +110,32 @@ export const quotes = [
   "i'm busy doing nothing. it's a lot.",
   "come back later. i'll still be here. sadly.",
   "you've reached the end of the internet. campus edition.",
+  // the end of the feed: that's all there is, so go be somewhere. said sideways, never as an ad (Dec 20)
+  "that's everything. the outside is still loading, though.",
+  "nothing left down here. i checked.",
+  "you scrolled to the bottom. the pond is that way.",
+  "end of the line. grass is free, i hear.",
+  "that's the whole feed. weather's doing something, probably.",
+  "i ran out of things to show you. awkward.",
+  "the rest is happening somewhere that isn't here.",
+  "all caught up. your thumb can rest.",
+  "nothing more. i'd go for a walk but i waddle.",
+  "this is the bottom. it's nicer up there. outside, i mean.",
+  "you've seen it all. someone out there has snacks.",
+  "feed's empty. the quad isn't.",
+  "that's it. i'm closing my eyes now. you do you.",
+  "no more posts. plenty more campus.",
+  "done scrolling? the sun did a whole thing today.",
+  "you beat the feed. the prize is leaving.",
+  "bottom of the page. top of the afternoon.",
+  "nothing new. go make something worth posting.",
+  "that was all of it. somebody's probably looking for a fourth.",
+  "the feed ends. the day doesn't.",
+  "i've got nothing else. the door works, last i checked.",
+  "you're caught up. i'm going to go stand in a puddle.",
+  "end of feed. touch something that isn't glass.",
+  "that's every post. real life has no refresh button. try it anyway.",
+
 ];
 /** Late at night (11pm to 5am) the end of the feed says one of these instead. */
 export const nightQuotes = [
