@@ -91,7 +91,7 @@ export default function Settings() {
   if (edit === "1") return <Redirect href="/account" />;
   if (!me.data) return <Screen title="settings"><Loading /></Screen>;
   const p = me.data;
-  const priv = ((p as any).privacy ?? {}) as Record<string, boolean>;
+  const priv = ((p).privacy ?? {}) as Record<string, boolean>;
   const refresh = () => qc.invalidateQueries({ queryKey: ["me"] });
   const save = async (fn: () => Promise<unknown>, ok: string) => { setBusy(true); try { await fn(); await refresh(); toast(ok); } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); } };
   const close = () => setOpen("");

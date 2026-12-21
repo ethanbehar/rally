@@ -641,12 +641,12 @@ export function TaskCard({ task, onMenu, onShare, bigOK = true }: { task: Task; 
       <Row gap={10} style={{ alignItems: "flex-start" }}>
         {/* a task is a person asking, so it reads like something they said, not a headline (Dec 20). flyers keep the big type */}
         <T size={big ? 18 : 17} weight="bold" asis style={{ flex: 1, lineHeight: big ? 24 : 22 }}>{task.title}</T>
-        {task.pay_cents === 0 && (task as any).reward_text ? (
+        {task.pay_cents === 0 && (task).reward_text ? (
           // paid in something other than money: the same as the task's popup shows it, "paid in" over the thing
           // (Dec 20: the fixed-height version clipped the words)
           <View style={{ alignItems: "flex-end", maxWidth: "42%" }}>
             <T size={11.5} weight="bold" color={c.muted2}>paid in</T>
-            <T size={16} weight="black" color={c.money} asis lines={2} style={{ textAlign: "right", lineHeight: 20 }}>{(task as any).reward_text}</T>
+            <T size={16} weight="black" color={c.money} asis lines={2} style={{ textAlign: "right", lineHeight: 20 }}>{(task).reward_text}</T>
           </View>
         ) : (
           // the price block is only as tall as one line of the title; "total" hangs below it into the next row's space

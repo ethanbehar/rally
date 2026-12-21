@@ -50,7 +50,7 @@ export default function OrgTools() {
   const [aTitle, setATitle] = useState("");
   const [aBody, setABody] = useState("");
   const [vidBusy, setVidBusy] = useState(false);
-  const o = q.data?.org as any;
+  const o = q.data?.org;
   useEffect(() => { if (o) { setTagline(o.tagline ?? ""); setAbout(o.about ?? ""); setPage((o.page ?? {}) as api.OrgPage); } }, [o?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!o || !me.data) return <Screen title=""><Loading /></Screen>;
   const mine = ((q.data?.members ?? []) as any[]).find((m) => m.user.id === me.data!.id);

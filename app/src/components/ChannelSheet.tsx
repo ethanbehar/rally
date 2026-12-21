@@ -59,7 +59,7 @@ export function ChannelSheet({ channel, onClose, onPins, onEvents, onShared }: {
 
   const groups: HoldItem[][] = !ch ? [] : [
     [
-      ...(o ? [{ label: "invite", icon: "addfriend", onPress: () => { Share.share({ message: `join ${o.name} on rally · ${api.shareLink("o", o, (me.data as any)?.ref_code)}` }).catch(() => {}); } } as HoldItem] : []),
+      ...(o ? [{ label: "invite", icon: "addfriend", onPress: () => { Share.share({ message: `join ${o.name} on rally · ${api.shareLink("o", o, (me.data)?.ref_code)}` }).catch(() => {}); } } as HoldItem] : []),
       { label: "copy link", icon: "link", onPress: async () => { try { if (Platform.OS === "web") { await navigator.clipboard.writeText(link()); toast("link copied"); } else await Share.share({ message: link() }); } catch { toast("couldn't copy the link"); } } },
     ],
     [

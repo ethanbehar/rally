@@ -54,7 +54,7 @@ export default function Greek() {
   const [step, setStep] = useState(0);
   const [words, setWords] = useState("");
   const [editInfo, setEditInfo] = useState(false);
-  useEffect(() => { const p = (me.data as any)?.privacy; if (p && typeof p.rush_remind === "boolean") setRemind(p.rush_remind); }, [me.data]);
+  useEffect(() => { const p = (me.data)?.privacy; if (p && typeof p.rush_remind === "boolean") setRemind(p.rush_remind); }, [me.data]);
   const all = chapters.data ?? [];
   const score = (o: api.GreekChapter) => { const t = `${o.name} ${o.tagline ?? ""} ${o.about ?? ""}`.toLowerCase(); return words.split(" ").filter((w) => w && t.includes(w)).length; };
   const list = all.filter((o) => kind === "all" || kindOf(o) === kind).sort((a, b) => (words ? score(b) - score(a) : 0) || Number(!!b.mine) - Number(!!a.mine) || (a.rush_next ? 0 : 1) - (b.rush_next ? 0 : 1) || a.name.localeCompare(b.name));
@@ -109,7 +109,7 @@ export default function Greek() {
 
       <Row gap={8}>
         <Pressable accessibilityLabel="Rush quiz" onPress={() => { setStep(0); setWords(""); setQuiz(true); }} style={({ pressed }) => ({ flex: 1, padding: 14, borderRadius: rad.lg, ...cardFill(c), opacity: pressed ? 0.8 : 1, gap: 2 })}><T size={15} weight="black">help me find my fit</T><T size={12.5} color={c.pinkInk}>three questions, then your matches</T></Pressable>
-        <Pressable accessibilityLabel="Rush reminders" accessibilityState={{ selected: remind }} onPress={async () => { const n = !remind; setRemind(n); try { await api.updateMe({ privacy: { ...((me.data as any)?.privacy ?? {}), rush_remind: n } } as never); me.refetch(); toast(n ? "you'll get a notification when a chapter posts a rush event" : "reminders off"); } catch (e) { setRemind(!n); toast(friendlyError(e)); } }} style={({ pressed }) => ({ flex: 1, padding: 14, borderRadius: rad.lg, ...pol(c, pressed ? c.press : remind ? c.blue : c.soft), gap: 2 })}><T size={15} weight="black">{remind ? "reminders on" : "remind me"}</T><T size={12.5} color={c.muted2}>when rush events go up</T></Pressable>
+        <Pressable accessibilityLabel="Rush reminders" accessibilityState={{ selected: remind }} onPress={async () => { const n = !remind; setRemind(n); try { await api.updateMe({ privacy: { ...((me.data)?.privacy ?? {}), rush_remind: n } } as never); me.refetch(); toast(n ? "you'll get a notification when a chapter posts a rush event" : "reminders off"); } catch (e) { setRemind(!n); toast(friendlyError(e)); } }} style={({ pressed }) => ({ flex: 1, padding: 14, borderRadius: rad.lg, ...pol(c, pressed ? c.press : remind ? c.blue : c.soft), gap: 2 })}><T size={15} weight="black">{remind ? "reminders on" : "remind me"}</T><T size={12.5} color={c.muted2}>when rush events go up</T></Pressable>
       </Row>
 
       {/* your rush list: the chapters you're talking to */}

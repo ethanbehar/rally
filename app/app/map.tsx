@@ -137,7 +137,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
   useEffect(() => { locationLevel().then(setLocLevel).catch(() => {}); }, [sharingMode]);
   useEffect(() => { if (!sharingMode) return; currentSpot({ quiet: sharingMode === "off" }).then(setSpot); }, [sharingMode]);
   const hidden = me.data?.location_mode === "off";
-  const priv = ((me.data as any)?.privacy ?? {}) as Record<string, any>;
+  const priv = ((me.data)?.privacy ?? {}) as Record<string, any>;
   const until = Number(priv.loc_until ?? 0);
   useEffect(() => {
     if (until && until < Date.now() && me.data?.location_mode !== "off") {

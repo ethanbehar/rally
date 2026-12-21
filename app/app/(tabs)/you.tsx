@@ -115,7 +115,7 @@ export default function You() {
   const today = useMemo(() => startOfDay(new Date()), []);
   if (!me.data) return <View style={{ flex: 1, backgroundColor: c.bg }}><Loading /></View>;
   const p = me.data;
-  const pills = [p.class_year ? (((p as any).role === "alum" ? "alum · " : ((p as any).grad_student ? "grad student · " : "")) + `class of '${String(p.class_year).slice(2)}`) : null, p.major, p.pronouns, p.hometown ? "from " + p.hometown : null].filter(Boolean) as string[];
+  const pills = [p.class_year ? (((p).role === "alum" ? "alum · " : ((p).grad_student ? "grad student · " : "")) + `class of '${String(p.class_year).slice(2)}`) : null, p.major, p.pronouns, p.hometown ? "from " + p.hometown : null].filter(Boolean) as string[];
   const lastEarned = ((ledger.data ?? []) as any[]).find((l) => l.amount_cents > 0);
   const weekStart = new Date(today.getTime() - ((today.getDay() + 6) % 7) * DAY);   // monday
   const itemsOn = (d: Date) => (week.data ?? []).filter((w) => startOfDay(new Date(w.at)).getTime() === d.getTime());
@@ -176,7 +176,7 @@ export default function You() {
         {/* you, as a card: tap it to see your profile the way others do, or edit it from the button */}
         <Pressable accessibilityRole="button" accessibilityLabel="Open your profile" onPress={openProfile} style={({ pressed }) => ({ padding: 14, gap: 12, borderRadius: rad.lg, backgroundColor: pressed ? c.glassBarPress : c.glassBar, shadowColor: fx.shadowDeep, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 2 }, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) })}>
           <Row gap={12}>
-            <PersonRide name={p.full_name} path={p.avatar_path} id={p.id} ride={(p as any).ride} size={(p as any).ride ? 52 : 60} />
+            <PersonRide name={p.full_name} path={p.avatar_path} id={p.id} ride={(p).ride} size={(p).ride ? 52 : 60} />
             <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
               <Row gap={5}><T size={21} weight="display" asis lines={1} style={{ flexShrink: 1 }}>{p.full_name}</T>{p.verified ? <VerifiedBadge size={15} /> : null}{(p as any).founding ? <FoundingBadge /> : null}</Row>
               <T size={13} color={c.muted2} asis lines={1}>{pills.slice(0, 2).join(" · ") || "add your year and major"}</T>

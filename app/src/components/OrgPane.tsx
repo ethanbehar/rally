@@ -35,7 +35,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
   const [tapped, setTapped] = useState<string | null>(null);   // a quick tap lifts off before the row can look pressed: hold the look for a beat
   const swiping = useSwiping();   // a row under the finger stops looking pressed once the page starts sliding
   const q = useOrg(orgId);
-  const o = q.data?.org as any;
+  const o = q.data?.org;
   const members = ((q.data?.members ?? []) as any[]);
   const mine = members.find((m) => m.user?.id === me.data?.id);
   const officer = !!mine && mine.role !== "member";
@@ -59,7 +59,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
   const toast = useToast();
   const [about, setAbout] = useState(false);
   const [shareOrg, setShareOrg] = useState(false);
-  const clubUrl = useQuery({ queryKey: ["clubShareUrl", orgId, (me.data as any)?.ref_code], queryFn: () => api.clubShareUrl({ id: orgId }, (me.data as any)?.ref_code), enabled: shareOrg }).data;
+  const clubUrl = useQuery({ queryKey: ["clubShareUrl", orgId, (me.data)?.ref_code], queryFn: () => api.clubShareUrl({ id: orgId }, (me.data)?.ref_code), enabled: shareOrg }).data;
   const [reviewOpen, setReviewOpen] = useState(false);
   const [people, setPeople] = useState(false);
   const liveAll = useOrgLive();
@@ -83,7 +83,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
   const tile = (icon: IconName) => <View style={{ width: 44, height: 44, borderRadius: rad.md, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={20} color={c.ink} /></View>;
   // copies just the link, nothing around it, so it pastes cleanly into a browser or a bio
   const copy = async (url: string | Promise<string>) => { try { await Clipboard.setStringAsync(await url); toast("link copied"); } catch { toast("couldn't copy the link"); } };
-  const ref = (me.data as any)?.ref_code as string | undefined;
+  const ref = (me.data)?.ref_code as string | undefined;
   const site = `https://${process.env.EXPO_PUBLIC_DOMAIN}`;
   // sharing an org: to friends and chats here on rally first, with the link out to other apps in the same sheet
   const invite = () => setShareOrg(true);

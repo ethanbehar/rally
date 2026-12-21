@@ -133,7 +133,7 @@ export default function EventScreen() {
   const host = e.org?.name ?? e.host?.full_name ?? "rally";
   const past = new Date(e.starts_at).getTime() < Date.now() - 2 * 3600e3;
   // a club's event shares as the club's short link (rallyu.app/rpi/ski/e/<code>); the event code is what finds it
-  const ref = (me.data as any)?.ref_code;
+  const ref = (me.data)?.ref_code;
   const link = clubLink.data?.handle ? `${api.shortClubLink(clubLink.data)}/e/${(e).share_code ?? e.id}${ref ? `?s=${ref}` : ""}` : api.shareLink("e", e, ref);
   const rows = (people.data ?? []) as any[];
   const myRow = rows.find((r) => r.user?.id === me.data?.id);

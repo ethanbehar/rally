@@ -16,7 +16,7 @@ export default function OrgAlbums() {
   const { width } = useWindowDimensions();
   const org = useOrg(id);
   const q = useQuery({ queryKey: ["orgAlbums", id], queryFn: () => api.orgAlbums(id), enabled: !!id });
-  const o = org.data?.org as any;
+  const o = org.data?.org;
   const gallery = ((o?.page as api.OrgPage | undefined)?.gallery ?? []) as string[];
   const W = Math.min(width, 560);
   const tile = (W - 32 - 12) / 2;

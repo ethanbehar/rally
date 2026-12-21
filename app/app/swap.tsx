@@ -35,7 +35,7 @@ export default function Swap() {
   const me = useMe();
   const listed = useListings("item");
   const s = season();
-  const priv = ((me.data as any)?.privacy ?? {}) as Record<string, unknown>;
+  const priv = ((me.data)?.privacy ?? {}) as Record<string, unknown>;
   const remind = !!priv.swap_remind;
   const toggle = async () => {
     try { await api.updateMe({ privacy: { ...priv, swap_remind: !remind } } as never); qc.invalidateQueries({ queryKey: ["me"] }); toast(remind ? "reminder off" : "we'll remind you when it opens"); } catch (e) { toast(friendlyError(e)); }

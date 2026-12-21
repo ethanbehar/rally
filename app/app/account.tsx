@@ -209,7 +209,7 @@ export default function Account() {
           )}
         </View>
         <Field label="bio" saved={ok("bio", d.bio ?? "", p.bio ?? "")} onChangeText={(v) => { touch("bio"); setD({ ...d, bio: v }); }} value={d.bio ?? ""} multiline maxLength={150} placeholder="a line about you"  style={{ minHeight: 42, paddingTop: 10, paddingBottom: 10 }} />
-        <ProgramsEditor schoolName={school.data?.name ?? "your school"} major={p.major} year={p.class_year} month={(p as any).grad_month} grad={!!(p as any).grad_student} onSaved={(lead) => { if (lead !== null) setD((x) => ({ ...x, major: lead })); refresh(); }} />
+        <ProgramsEditor schoolName={school.data?.name ?? "your school"} major={p.major} year={p.class_year} month={(p).grad_month} grad={!!(p).grad_student} onSaved={(lead) => { if (lead !== null) setD((x) => ({ ...x, major: lead })); refresh(); }} />
         <View style={{ gap: 6 }}>
           <T size={13} weight="bold" color={c.muted2}>class year</T>
           {/* the year across the full width, then one clear row for when and how you're finishing: early or late,
@@ -219,7 +219,7 @@ export default function Account() {
             {(p).role !== "alum" ? (
               <Pressable accessibilityLabel="Graduating" onPress={() => router.push("/graduating" as never)} style={({ pressed }) => ({ minHeight: 46, flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 12, borderRadius: rad.md, ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) })}>
                 <Icon name="cap" size={15} color={c.muted} />
-                <T size={13.5} weight="bold" lines={1} style={{ flex: 1 }}>{(p as any).grad_student ? "grad school" : (p as any).grad_status === "away" ? "time off" : (p as any).grad_status === "graduating" ? "graduating" : `graduating ${(p as any).grad_month === 12 ? "december" : "may"} '${String(p.class_year ?? "").slice(2)}`}{(p as any).grad_student ? ` · ${(p as any).grad_month === 12 ? "dec" : "may"} '${String(p.class_year ?? "").slice(2)}` : ""}</T>
+                <T size={13.5} weight="bold" lines={1} style={{ flex: 1 }}>{(p).grad_student ? "grad school" : (p).grad_status === "away" ? "time off" : (p).grad_status === "graduating" ? "graduating" : `graduating ${(p).grad_month === 12 ? "december" : "may"} '${String(p.class_year ?? "").slice(2)}`}{(p).grad_student ? ` · ${(p).grad_month === 12 ? "dec" : "may"} '${String(p.class_year ?? "").slice(2)}` : ""}</T>
                 <Icon name="chevron" size={11} color={c.muted} />
               </Pressable>
             ) : null}

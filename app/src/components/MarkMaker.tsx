@@ -22,7 +22,7 @@ export function MarkMaker({ week, drawOnly, hint, label = "add it", onDone }: { 
   void drawOnly;
   const [strokes, setStrokes] = useState<api.Stroke[]>([]);
   // a ready-made mark is you (your picture) or the duck, riding something. starts on your ride, or the season's
-  const me = useMe().data as any;
+  const me = useMe().data;
   const [sticker, setSticker] = useState<string | null>(null);
   const pickVal = sticker ?? `ride:${me?.ride && me.ride !== "none" ? me.ride : seasonRide()}:${me?.avatar_path ? "me" : "duck"}`;
   const [busy, setBusy] = useState(false);

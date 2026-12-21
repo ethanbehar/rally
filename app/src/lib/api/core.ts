@@ -13,12 +13,15 @@ export type Profile = {
   avatar_path: string | null; verified: boolean; role: "student" | "alum"; onboarded: boolean; incoming?: boolean;
   location_mode: "off" | "friends" | "groups"; share_off_campus?: boolean; personal_email: string | null; name_changed_at: string | null;
   interests: string[]; suspended_at: string | null; muted_kinds?: string[]; banner_path?: string | null;
+  // columns that screens read but the type never listed (each was reached through a loose cast, Dec 21)
+  ref_code?: string | null; privacy?: Record<string, unknown> | null; grad_student?: boolean | null; grad_month?: number | null; grad_status?: string | null; ride?: string | null;
 };
 export type Org = {
   id: string; name: string; slug: string; initials: string; tagline: string | null; about: string | null;
   category: string; kind: "club" | "greek" | "official"; logo_path: string | null; color: string;
   join_policy: "open" | "request" | "invite"; listed: boolean; status: string; created_at: string;
   money_on?: boolean; pay_methods?: PayMethod[]; venmo_handle?: string | null; pay_link?: string | null; pay_link_label?: string | null; money_collect?: string[]; money_dest?: "union" | "bank" | null; dues_cents?: number | null; dues_period?: "semester" | "year" | null;
+  join_question?: string | null; page?: import("./orgs").OrgPage | null;
 };
 export type EventDate = { id: string; event_id: string; starts_at: string; title: string; note: string | null; cover_path: string | null; capacity: number | null; position: number;
   /** per-date switches (Dec 11): sign-ups open at a time, closed by hand, details shown from a time, or kept hidden */
@@ -45,7 +48,7 @@ export type Task = {
   location_name: string | null; from_name: string | null; to_name: string | null; lat: number | null; lng: number | null;
   due_at: string | null; est_minutes: number | null; status: TaskStatus; step: number; claimer_id: string | null;
   proof_path: string | null; auto_confirm_at: string | null; thread_id: string | null; created_at: string;
-  when_hint?: "tonight" | "tomorrow" | "week" | "anytime" | null; expires_at?: string | null; expired?: boolean; anywhere?: boolean; edited_at?: string | null; directions?: string | null;
+  when_hint?: "tonight" | "tomorrow" | "week" | "anytime" | null; expires_at?: string | null; expired?: boolean; anywhere?: boolean; edited_at?: string | null; directions?: string | null; /** a favour: what it's paid in */ reward_text?: string | null;
   poster?: Pick<Profile, "id" | "full_name" | "avatar_path"> | null;
   claimer?: Pick<Profile, "id" | "full_name" | "avatar_path"> | null;
 };

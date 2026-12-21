@@ -1110,3 +1110,14 @@ See DESIGN.md §14–15 for the look rules. What changed in code:
   and the Vercel build command run it. @types/react bumped to ^19.3.4 so `npm ci` resolves.
 - With main merged in (Dec 20, 9:20pm): type check clean, 16 tests, smoke check 47 screens and 5 flows on PORT=4199.
   Not run there: the 125-route crawl, a phone, a native build. Merging deploys the new framework to rallyu.app.
+
+## Dec 21, 1am: Expo 58 is on main
+
+- `expo-upgrade` merged. Before pushing: clean `npm ci`, type check, 16 tests, smoke check (47 screens, 5 flows),
+  the 125-route crawl, tab switching and the hold menu on the new build. After: GitHub `checks` green and
+  rallyu.app/schools and /sign-in load and fetch data in the cloud browser. Not checked: a phone, a native build.
+  To undo: `git revert -m 1 de79208` and push.
+- `tools/appshot/build.sh` runs `scripts/inject-entry.js` too (without it the crawl silently tests pages that never
+  start). The harness always serves one placeholder picture for storage URLs, so faces look blank in its shots.
+- Casts: Profile, Org and Task gained the columns screens were reading through `as any`; 194 -> 162.
+- The crash screen and empty states already carry the duck; nothing added there.

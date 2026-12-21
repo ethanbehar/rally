@@ -30,7 +30,7 @@ export function LinkInBio({ orgId, name }: { orgId: string; name: string }) {
   const qc = useQueryClient();
   const me = useMe();
   // every copy carries who shared it (?s=), so joins and sign-ups from it count toward them, and where it went (from=)
-  const ref = (me.data as any)?.ref_code as string | undefined;
+  const ref = (me.data)?.ref_code as string | undefined;
   const withRef = (u: string, from: string) => `${u}?${ref ? `s=${ref}&` : ""}from=${from}`;
   const link = useQuery({ queryKey: ["orgLink", orgId], queryFn: () => api.orgLink(orgId) });
   const [edit, setEdit] = useState<string | null>(null);
