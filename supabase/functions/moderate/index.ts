@@ -45,6 +45,9 @@ Deno.serve(async (req) => {
 
   let done = 0;
   // text-only items go together in one request; items with photos one at a time (text and photos together)
+  // a post can carry a short video in place of a photo. the check reads pictures and words only, so a video's path is
+  // dropped here (its words are still read); videos are NOT checked automatically and rely on reports and moderators
+  for (const i of items as Item[]) i.images = (i.images ?? []).filter((p) => !/\.(mp4|mov|webm)$/i.test(p));
   const textOnly = (items as Item[]).filter((i) => !i.images?.length && i.body?.trim());
   const withPics = (items as Item[]).filter((i) => i.images?.length);
   const results = new Map<number, Result>();

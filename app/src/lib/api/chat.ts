@@ -47,6 +47,7 @@ export async function sendMessage(threadId: string, body: string, imagePath?: st
 }
 export const createProject = async (name: string, people: string[], orgs: string[]) => check(await supabase.rpc("create_project", { project_name: name, people, orgs })) as string;
 export const linkProjectOrg = async (t: string, o: string, on: boolean) => check(await supabase.rpc("link_project_org", { t, o, on_: on }));
+export const renameProject = async (t: string, name: string) => check(await supabase.rpc("rename_project", { t, new_name: name }));
 export const joinProject = async (t: string) => check(await supabase.rpc("join_project", { t }));
 export type OrgProject = { id: string; name: string; last_message_at: string; people: number; mine: boolean; orgs: { id: string; name: string; logo_path: string | null; color: string }[] | null };
 export const orgProjects = async (o: string) => (check(await supabase.rpc("org_projects", { o })) ?? []) as OrgProject[];

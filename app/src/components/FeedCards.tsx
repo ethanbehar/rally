@@ -1,4 +1,6 @@
 import { tap } from "@/lib/haptics";
+import { createElement } from "react";
+import { LoopVideo } from "@/components/LoopVideo";
 import { aboutMins } from "@/lib/format";
 import { Tag } from "@/components/Tag";
 import { SpottedBy } from "./TipBox";
@@ -791,6 +793,11 @@ export function PostCard({ post, onMenu, here, talk, onShare }: { post: any; onM
               </View>
             ))}
           </View>
+        </View>
+      ) : img && /\.(mp4|mov|webm)$/i.test(img) ? (
+        // a post's video: plays muted and looping in the feed while it is on screen; on the post's own page it has sound and controls
+        <View style={{ height: here ? 420 : 300, backgroundColor: fx.ink, overflow: "hidden" }}>
+          {here && Platform.OS === "web" ? createElement("video", { src: publicUrl("media", img)!, controls: true, playsInline: true, style: { width: "100%", height: "100%", objectFit: "contain", background: "#000" } }) : <LoopVideo uri={publicUrl("media", img)!} />}
         </View>
       ) : img ? <Cover path={img} h={180}>{hot ? <View style={{ position: "absolute", top: 10, left: 10 }}><TrendTag onPhoto line="trending" /></View> : null}</Cover> : null}
       <Author name={name} path={post.org?.logo_path ?? post.author?.avatar_path} square={isOrg} verified={post.org?.kind === "official"} at={post.created_at} edited={!!post.edited_at}

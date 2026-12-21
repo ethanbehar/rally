@@ -1173,3 +1173,11 @@ See DESIGN.md §14–15 for the look rules. What changed in code:
 - **Chat plus**: pulling up on the row opens the stickers (same as tapping "stickers").
 - **Screens that opened flat** now sit in `SideFrame` (slide in, swipe back): `org/dues/[id]`, `quest/[id]`, `organize/[id]`, `bid/[id]`. Every other in-app screen already used `Screen`, `SheetScreen`, `Overlay` or its own slide; the rest of the list were website pages and redirects. `vote/[id]` left alone (election; needs the Union supervisor's OK).
 - "Teams": decided not to add a separate teams concept; see the chat reply of this date.
+
+## Dec 21, afternoon: committees in the rail, projects you can make and share, video on posts
+
+- **Committees already exist** (migration 067: `orgs.parent_id`, `org_family`, ask/approve in org manage). UPAC General / Cinema / Comedy = one parent org with committees. New: in the rail, committees you're in sit right under their parent, joined by a short line (`social.tsx` regroups; `Rail.tsx` `sub`). No fixture has a committee, so this is NOT seen on screen.
+- **Projects = a chat shared between orgs** (migration 084). New: every member sees a "projects" section in the org column with "new project" (pre-linked to that org, `onNewProject`); holding a project you're in offers "rename or share with other orgs" (sheet in `OrgPane.tsx`, uses `link_project_org` and the new `rename_project`, migration 311, tested on Postgres: member renames, short name / non-project / outsider / signed-out refused). You can only tick orgs you're in; someone in the other org adds theirs.
+- **Video on ordinary posts**: the post form's media button takes a photo or a video up to a minute and 50MB. The video's path is stored in `posts.image_paths[0]`; `FeedCards.tsx` plays a `.mp4/.mov/.webm` path muted and looping in the feed and with controls on the post's page. Listings (sell / service) stay photos only. `moderate` edge function drops video paths before the picture check, so a video post's words are still checked but **the video itself is not checked automatically**. Not tried on a phone or against real storage.
+- Why Ethan's video "didn't go through" is not known: before this, ordinary posts could not take a video at all (the picker was photos only); events could, with a 50MB cap.
+- Class and interest spaces no longer show "no channels yet" under their channels.

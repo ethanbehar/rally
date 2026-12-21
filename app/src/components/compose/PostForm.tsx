@@ -14,7 +14,8 @@ import { useMe, useSchool } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { RIDE_WORDS } from "@/lib/pins";
 import { LISTING, guessType, type PType } from "@/lib/postType";
-import { friendlyError, uploadImage } from "@/lib/supabase";
+import { friendlyError, uploadImage, uploadVideo } from "@/lib/supabase";
+import * as ImagePicker from "expo-image-picker";
 import { fonts, useColors, rad } from "@/lib/theme";
 import { NO_RING, PTYPES, SERVICE_GUESS, afterPost, pickPhotos } from "./shared";
 import type { FormProps } from "./shared";
@@ -38,6 +39,8 @@ export function PostForm({ frame, report, restore, setKind }: FormProps) {
   const [minutes, setMinutes] = useState("");
   const [trade, setTrade] = useState<string | null>(null);   // sell: what you would take in trade, instead of (or as well as) money
   const [photo, setPhoto] = useState<string | null>(null);
+  const [clip, setClip] = useState<{ uri: string; mime?: string | null } | null>(null);   // a short video instead of a photo (ordinary posts only)
+  const [sending, setSending] = useState("");   // what the post button says while a big file goes up
   const [busy, setBusy] = useState(false);
   const [interest, setInterest] = useState<string | null>(null);
   const [whereOpen, setWhereOpen] = useState(false);
@@ -86,12 +89,13 @@ export function PostForm({ frame, report, restore, setKind }: FormProps) {
         done("added · a moderator approves it, usually within a day or two. we'll let you know when it's up");
       } else {
         const tag: api.PostTag = type === "psa" ? "headsup" : type === "opening" ? "opportunity" : "ask";
-        const path = photo ? await uploadImage("media", photo, "posts") : null;
+        if (clip) setSending("uploading the video…");
+        const path = clip ? await uploadVideo(clip.uri, "posts", clip.mime) : photo ? await uploadImage("media", photo, "posts") : null;
         const made = await api.postToCampus(tag, title, body, path, interest);
         qc.invalidateQueries({ queryKey: ["feed"] }); qc.invalidateQueries({ queryKey: ["taggedPosts"] }); qc.invalidateQueries({ queryKey: ["pageCounts"] });
         done(type === "opening" ? "posted · it's on opportunities too" : "posted", `/post/${made.id}`);
       }
-    } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
+    } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); setSending(""); }
   };
   const dest = type === "sell" ? "the market" : type === "service" ? "campus · services" : type === "wish" ? "the campus wishlist" : type === "place" ? "campus · places" : type === "deal" ? "campus · deals" : interest ? interest.toLowerCase() : `everyone at ${schoolName}`;
   const label = type === "sell" || type === "service" ? "list it" : type === "wish" ? "add to the wishlist" : type === "place" || type === "deal" ? "add to campus" : "post";
@@ -165,8 +169,18 @@ export function PostForm({ frame, report, restore, setKind }: FormProps) {
           <Pressable accessibilityRole="button" accessibilityLabel="Where it goes" onPress={() => setWhereOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.press : c.card, flexShrink: 1 })}>
             <Icon name="people" size={15} color={c.roseInk} /><T size={13.5} weight="bold" asis lines={1} style={{ flexShrink: 1 }}>{dest}</T><Icon name="chevron" size={10} color={c.muted2} />
           </Pressable>
-          {shout || type === "wish" || type === "place" || type === "deal" || photo ? null : (
-            <Pressable accessibilityRole="button" accessibilityLabel="Add a photo" onPress={async () => { const got = await pickPhotos(1); if (got[0]) setPhoto(got[0]); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.press : c.card })}>
+          {shout || type === "wish" || type === "place" || type === "deal" || photo || clip ? null : (
+            <Pressable accessibilityRole="button" accessibilityLabel="Add a photo" onPress={async () => {
+              if (type === "sell" || type === "service") { const got = await pickPhotos(1); if (got[0]) setPhoto(got[0]); return; }
+              const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images", "videos"], quality: 0.85 });
+              if (r.canceled) return;
+              const a = r.assets[0];
+              if (a.type === "video" || /^video\//.test(a.mimeType ?? "")) {
+                if ((a.duration ?? 0) > 61_000) { toast("keep the video under a minute"); return; }
+                if ((a.fileSize ?? 0) > 50 * 1024 * 1024) { toast("that video is too big · trim it or record at a lower quality"); return; }
+                setClip({ uri: a.uri, mime: a.mimeType });
+              } else setPhoto(a.uri);
+            }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.press : c.card })}>
               <Icon name="camera" size={15} color={c.roseInk} /><T size={13.5} weight="bold">photo</T>
             </Pressable>
           )}
@@ -184,6 +198,12 @@ export function PostForm({ frame, report, restore, setKind }: FormProps) {
       {shout || type === "wish" || type === "place" || type === "deal" ? null : (
         <View style={{ gap: 6 }}>
           <Row gap={6}>
+            {clip ? (
+              <View>
+                <View style={{ width: 64, height: 64, borderRadius: rad.md, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><Icon name="film" size={20} color={c.bg} /></View>
+                <Pressable hitSlop={8} accessibilityLabel="Remove video" onPress={() => setClip(null)} style={{ position: "absolute", right: -6, top: -6, width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: c.card, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={9} color={c.bg} stroke={3} /></Pressable>
+              </View>
+            ) : null}
             {photo ? (
               <View>
                 <Image source={{ uri: photo }} style={{ width: 64, height: 64, borderRadius: rad.md }} />

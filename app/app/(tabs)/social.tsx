@@ -556,7 +556,11 @@ export default function Social() {
             const allO = orgList.map((m: any) => m.org);
             const stale = allO.filter((o: any) => isStale(o.id));
             const tuck = stale.length && stale.length < allO.length;
-            const shown = tuck && !moreOpen ? allO.filter((o: any) => !isStale(o.id)) : allO;
+            const flat = tuck && !moreOpen ? allO.filter((o: any) => !isStale(o.id)) : allO;
+            // committees sit right under their parent org (UPAC, then Cinema, Comedy...), joined by a short line,
+            // so a family of orgs reads as one group in the strip. the parent keeps the place you gave it
+            const kids = (id: string) => flat.filter((o: any) => o.parent_id === id);
+            const shown = flat.filter((o: any) => !(o.parent_id && flat.some((x: any) => x.id === o.parent_id))).flatMap((o: any) => [o, ...kids(o.id)]);
             return (
               <>
           <RailOrgs orgs={shown} live={(id) => { const l = orgLive.data?.[id]; return l ? (l.now ? "now" : "soon") : null; }} active={space} unread={mentionsIn} dot={newIn} onOpen={(id) => setSpace(id)} onLock={setRailLock} onOrder={(ids) => setOrgOrder([...ids, ...orgList.map((m: any) => m.org.id).filter((x: string) => !ids.includes(x))])} refCode={(me.data)?.ref_code}
@@ -603,7 +607,7 @@ export default function Social() {
           ListFooterComponent={space && !isSpaceKey(space) ? <OrgPane orgId={space} part="foot" /> : undefined}
           ListHeaderComponent={<View>
             {isSpaceKey(space) ? <SpacePane space={space} selected={lastOpen} onOpen={openChat} onGuide={() => setGuideOpen(true)} onHoldHeader={() => setSpaceHold(space)} onHoldChannel={(ch) => setChanFor({ id: ch.id, name: ch.name, org_id: null, unread: ch.unread })} />
-              : space ? <OrgPane orgId={space} q={q} onQ={setQ} boardOn={lastOpen === "board"} onBoard={() => openBoard(space)} onChannelsHold={() => { swallowRelease(); setCatTop(true); }} onChannelsFold={setChShut} /> : null}
+              : space ? <OrgPane orgId={space} q={q} onQ={setQ} boardOn={lastOpen === "board"} onBoard={() => openBoard(space)} onChannelsHold={() => { swallowRelease(); setCatTop(true); }} onChannelsFold={setChShut} onNewProject={() => setProj({ name: "", people: [], orgs: [space] })} /> : null}
             {!space && !q.trim() && openFolder ? (
               <Pressable onPress={() => setOpenFolder(null)} style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 10, paddingVertical: 8 }}>
                 <Icon name="back" size={15} color={c.muted2} /><T size={14} weight="black" color={c.muted2}>all messages</T><T size={14} weight="black" asis style={{ flex: 1 }}>  {openFolder}</T>
@@ -678,7 +682,7 @@ export default function Social() {
           </View>
             ) : null}
           </View>}
-          ListEmptyComponent={threads.isLoading ? <Loading kind="chats" /> : q.trim() || (openFolder && !space) ? <Empty quiet title={q.trim() ? "no chats match" : "nothing in this folder"} /> : (space ? (isSpaceKey(space) ? <Empty quiet title="no channels yet" /> : <T size={12.5} color={c.muted2} style={{ paddingHorizontal: 12, paddingTop: 8 }}>no chat channels yet{officerHere ? " · add one from the org's tools" : ""}</T>) : (
+          ListEmptyComponent={threads.isLoading ? <Loading kind="chats" /> : q.trim() || (openFolder && !space) ? <Empty quiet title={q.trim() ? "no chats match" : "nothing in this folder"} /> : (space ? (isSpaceKey(space) ? <View /> /* a class or interest space draws its own channels above; the list under it is meant to be empty */ : <T size={12.5} color={c.muted2} style={{ paddingHorizontal: 12, paddingTop: 8 }}>no chat channels yet{officerHere ? " · add one from the org's tools" : ""}</T>) : (
             <View style={{ gap: 10, paddingTop: 18, paddingHorizontal: 6 }}>
               <View style={{ alignItems: "center", gap: 3, marginBottom: 6 }}>
                 <T size={16} weight="bold">no chats yet</T>

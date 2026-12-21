@@ -130,7 +130,7 @@ export function RailOrgs({ orgs, active, unread, dot, onOpen, onLock, onOrder, o
   return (
     <>
       {orgs.map((o, i) => (
-        <OrgItem key={o.id} org={o} on={active === o.id} n={unread(o.id)} dot={dot(o.id)} live={live?.(o.id) ?? null} shift={shiftOf(i)} lifted={lifted === o.id} dragY={dragY} epoch={epoch}
+        <OrgItem key={o.id} org={o} sub={!!(o as { parent_id?: string | null }).parent_id && i > 0 && orgs[i - 1] && ((o as { parent_id?: string | null }).parent_id === orgs[i - 1].id || (o as { parent_id?: string | null }).parent_id === (orgs[i - 1] as { parent_id?: string | null }).parent_id)} on={active === o.id} n={unread(o.id)} dot={dot(o.id)} live={live?.(o.id) ?? null} shift={shiftOf(i)} lifted={lifted === o.id} dragY={dragY} epoch={epoch}
           onOpen={() => onOpen(o.id)}
           onHold={() => { lift.current++; dragY.stopAnimation(); dragY.setValue(0); setLifted(o.id); setTarget(i); onLock(true); }}
           onDrag={(dy) => { dragY.setValue(dy); const t = Math.max(0, Math.min(orgs.length - 1, i + Math.round(dy / STEP))); if (t !== target) { setTarget(t); tap(); } }}
@@ -144,8 +144,8 @@ export function RailOrgs({ orgs, active, unread, dot, onOpen, onLock, onOrder, o
   );
 }
 
-function OrgItem({ org, on, n, dot, live, shift, lifted, dragY, epoch, onOpen, onHold, onDrag, onDrop, onMenu, onMenuClose }: {
-  org: O; on: boolean; n: number; dot: boolean; live: "now" | "soon" | null; shift: number; lifted: boolean; dragY: Animated.Value; epoch: number;
+function OrgItem({ org, sub, on, n, dot, live, shift, lifted, dragY, epoch, onOpen, onHold, onDrag, onDrop, onMenu, onMenuClose }: {
+  org: O; /** a committee sitting under its parent: joined to the tile above by a short line */ sub?: boolean; on: boolean; n: number; dot: boolean; live: "now" | "soon" | null; shift: number; lifted: boolean; dragY: Animated.Value; epoch: number;
   onOpen: () => void; onHold: () => void; onDrag: (dy: number) => void; onDrop: (moved: boolean) => void; onMenu: (r: { x: number; y: number; h: number }) => void; onMenuClose: () => void;
 }) {
   const c = useColors();
@@ -204,6 +204,7 @@ function OrgItem({ org, on, n, dot, live, shift, lifted, dragY, epoch, onOpen, o
         }
       }}
       onTouchCancel={() => { const { held } = g.current; reset(); if (held) onDrop(false); else s.setValue(1); }}>
+      {sub && !lifted ? <View pointerEvents="none" style={{ position: "absolute", top: -9, alignSelf: "center", left: "50%", marginLeft: -1, width: 2, height: 10, borderRadius: 1, backgroundColor: "rgba(78,68,64,0.22)" }} /> : null}
       <Pressable ref={box} accessibilityLabel={org.name} accessibilityHint="hold for options, or hold and drag to move" accessibilityState={{ selected: on }}
         onPress={() => { if (g.current.used) return; fire(); }}
         // a mouse (no touch): holding the button opens the menu

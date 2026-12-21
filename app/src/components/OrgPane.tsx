@@ -9,18 +9,18 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { friendlyError } from "@/lib/supabase";
 import { orgWord } from "@/lib/format";
 import { MembersList } from "./MembersList";
-import { Alert, Pressable, Share, TextInput, View } from "react-native";
+import { Alert, Platform, Pressable, Share, TextInput, View } from "react-native";
 import { fonts, useColors, rad, fx } from "@/lib/theme";
 import React, { useEffect, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useMe, useOrg, useOrgLive } from "@/hooks/data";
+import { useMe, useMyOrgs, useOrg, useOrgLive } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { when } from "@/lib/format";
 import { OrgBanner } from "./OrgBanner";
 import { AlbumsFolder } from "./Albums";
 import { useBoardNew } from "@/lib/boardSeen";
 import { Icon } from "./Icon";
-import { Avatar, Faces, Row, Sheet, T, useToast } from "./ui";
+import { Avatar, Button, Faces, Row, Sheet, T, useToast } from "./ui";
 import { HoldSheet, type HoldItem } from "./HoldSheet";
 import { PaySheet, type PayFor } from "./PaySheet";
 import type { IconName } from "./Icon";
@@ -29,9 +29,11 @@ import { swallowRelease } from "./gestures";
 
 /** An org's home inside social, as in the prototype: banner and logo, members, your role, the officers'
  *  inbox, what's coming up, photo albums, then the channels list below it. */
-export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoard, onChannelsHold, onChannelsFold }: { orgId: string; part?: "top" | "foot"; q?: string; onQ?: (v: string) => void; boardOn?: boolean; onBoard?: () => void; onChannelsHold?: () => void; /** the channels list folded away (or opened again) */ onChannelsFold?: (shut: boolean) => void }) {
+export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoard, onChannelsHold, onChannelsFold, onNewProject }: { orgId: string; /** start a project already linked to this org */ onNewProject?: () => void; part?: "top" | "foot"; q?: string; onQ?: (v: string) => void; boardOn?: boolean; onBoard?: () => void; onChannelsHold?: () => void; /** the channels list folded away (or opened again) */ onChannelsFold?: (shut: boolean) => void }) {
   const c = useColors();
   const me = useMe();
+  const myOrgs = useMyOrgs();
+  const [edit, setEdit] = useState<{ id: string; name: string; orgs: string[] } | null>(null);   // a project being renamed or shared with other orgs
   const [tapped, setTapped] = useState<string | null>(null);   // a quick tap lifts off before the row can look pressed: hold the look for a beat
   const swiping = useSwiping();   // a row under the finger stops looking pressed once the page starts sliding
   const q = useOrg(orgId);
@@ -240,13 +242,14 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
           ))}
         </>
       ) : null}
-      {projects.data?.length ? (
+      {mine && (projects.data?.length || onNewProject) ? (
         <>
           {head("projects", "projects")}
-          {folded.includes("projects") ? null : projects.data.map((p) => (
+          {folded.includes("projects") ? null : (projects.data ?? []).map((p) => (
             <Pressable key={p.id} delayLongPress={300} onLongPress={() => setHold({ title: p.name, sub: `project · ${p.people} people`, pic: tile("folder"), groups: [
               [{ label: p.mine ? "open the chat" : "join the project", icon: "chat", onPress: async () => { if (!p.mine) { try { await api.joinProject(p.id); qc.invalidateQueries({ queryKey: ["threads"] }); } catch (e) { toast(friendlyError(e)); return; } } router.push(`/chat/${p.id}`); } }],
-              ...(p.mine ? [[{ label: "mark as read", icon: "eye", onPress: async () => { try { await api.markRead(p.id); qc.invalidateQueries({ queryKey: ["threads"] }); } catch (e) { toast(friendlyError(e)); } } }, { label: "copy link", icon: "link", onPress: () => copy(`${site}/chat/${p.id}`) }] as HoldItem[]] : []),
+              ...(p.mine ? [[{ label: "mark as read", icon: "eye", onPress: async () => { try { await api.markRead(p.id); qc.invalidateQueries({ queryKey: ["threads"] }); } catch (e) { toast(friendlyError(e)); } } }, { label: "copy link", icon: "link", onPress: () => copy(`${site}/chat/${p.id}`) }] as HoldItem[],
+                [{ label: "rename or share with other orgs", icon: "edit", onPress: () => setEdit({ id: p.id, name: p.name, orgs: (p.orgs ?? []).map((x) => x.id) }) }] as HoldItem[]] : []),
             ] })} onPress={async () => { if (!p.mine) { try { await api.joinProject(p.id); qc.invalidateQueries({ queryKey: ["threads"] }); toast(`you're in ${p.name}`); } catch (e) { toast(friendlyError(e)); return; } } router.push(`/chat/${p.id}`); }}
               style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
               <View style={{ width: 16, alignItems: "center" }}><Icon name="folder" size={15} color={c.muted2} /></View>
@@ -257,6 +260,12 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
               {p.mine ? null : <View style={{ height: 28, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.ink, justifyContent: "center" }}><T size={12} weight="bold">join</T></View>}
             </Pressable>
           ))}
+          {!folded.includes("projects") && onNewProject ? (
+            <Pressable accessibilityLabel="New project" onPress={onNewProject} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
+              <View style={{ width: 16, alignItems: "center" }}><Icon name="plus" size={15} color={c.muted2} /></View>
+              <T size={15} color={c.muted2} asis>new project{projects.data?.length ? "" : " · a chat shared with other orgs"}</T>
+            </Pressable>
+          ) : null}
         </>
       ) : null}
       {/* "channels" folds like the categories under it: tap for the arrow, hold for the channel tools */}
@@ -279,6 +288,33 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
         {boardNew ? <View style={{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: c.alert, alignItems: "center", justifyContent: "center" }}><T size={11.5} weight="black" color={fx.cream}>{boardNew}</T></View> : null}
       </Pressable>}
       <PaySheet target={pay} onClose={() => setPay(null)} onDone={() => { dues.refetch(); charges.refetch(); }} />
+      <Sheet open={!!edit} onClose={() => setEdit(null)} title="project" sub="it shows up in every org you tick, and their members can join it.">
+        {edit ? (
+          <View style={{ gap: 12 }}>
+            <View style={{ minHeight: 50, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1.5, borderColor: c.grey1, paddingHorizontal: 14, justifyContent: "center" }}>
+              <TextInput maxFontSizeMultiplier={1.3} value={edit.name} onChangeText={(v) => setEdit({ ...edit, name: v.slice(0, 60) })} placeholder="project name" placeholderTextColor={c.faint} style={{ fontFamily: fonts.bodySemi, fontSize: 16, color: c.ink, paddingVertical: 12, ...(Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : null) }} />
+            </View>
+            <T size={13} weight="black" color={c.muted2}>shared with</T>
+            {((myOrgs.data ?? []) as { org: { id: string; name: string; logo_path: string | null; color: string | null } }[]).filter((m) => m?.org).map((m) => { const on = edit.orgs.includes(m.org.id); return (
+              <Pressable key={m.org.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => setEdit({ ...edit, orgs: on ? edit.orgs.filter((x) => x !== m.org.id) : [...edit.orgs, m.org.id] })} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 5 }}>
+                <Avatar name={m.org.name} path={m.org.logo_path} id={m.org.id} size={36} square bg={m.org.color ?? undefined} />
+                <T size={15} weight="bold" asis style={{ flex: 1 }}>{m.org.name}</T>
+                <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: on ? c.ink : c.grey1, backgroundColor: on ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{on ? <Icon name="check" size={12} color={c.bg} stroke={3} /> : null}</View>
+              </Pressable>
+            ); })}
+            <T size={12.5} color={c.muted2}>you can only add orgs you're in. someone in the other org can add theirs the same way.</T>
+            <Button label="save" disabled={edit.name.trim().length < 2} onPress={async () => {
+              const was = projects.data?.find((x) => x.id === edit.id); const before = (was?.orgs ?? []).map((x) => x.id);
+              try {
+                if (was && was.name !== edit.name.trim()) await api.renameProject(edit.id, edit.name.trim());
+                for (const o of edit.orgs.filter((x) => !before.includes(x))) await api.linkProjectOrg(edit.id, o, true);
+                for (const o of before.filter((x) => !edit.orgs.includes(x) && (myOrgs.data ?? []).some((m: { org?: { id: string } }) => m?.org?.id === x))) await api.linkProjectOrg(edit.id, o, false);
+                qc.invalidateQueries({ queryKey: ["orgProjects"] }); qc.invalidateQueries({ queryKey: ["threads"] }); setEdit(null); toast("saved");
+              } catch (e) { toast(friendlyError(e)); }
+            }} />
+          </View>
+        ) : null}
+      </Sheet>
       <Sheet open={people} onClose={() => setPeople(false)} title={`${members.length} member${members.length === 1 ? "" : "s"}`}>
         <MembersList members={members} isMember={!!mine} isOfficer={!!mine && mine.role !== "member"} onGo={() => setPeople(false)} />
       </Sheet>
