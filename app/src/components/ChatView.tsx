@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import Svg, { Path } from "react-native-svg";
 import { queueAlbumPhotos } from "@/lib/albumQueue";
 import { aboutMins } from "@/lib/format";
 import { Tag } from "@/components/Tag";
@@ -302,6 +303,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
   const askOf = useMemo(() => new Map((asks.data ?? []).map((a) => [a.message_id, a])), [asks.data]);
   const [person, setPerson] = useState<Person | null>(null);
   const [add, setAdd] = useState(false);
+  const plusY = useRef(0);   // where a finger went down on the plus row: pulling up opens the stickers
   const [stick, setStick] = useState(false);   // the stickers, under the plus row, only when asked for
   const [pollOpen, setPollOpen] = useState(false);
   const [freeOpen, setFreeOpen] = useState(false);
@@ -545,6 +547,8 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
           const fresh = !pend && Date.now() - new Date(m.created_at).getTime() < 4000;
           const BUBBLE = (mineMsg: boolean, dim: boolean) => ({ paddingVertical: 9, paddingHorizontal: 14, borderRadius: 20, backgroundColor: mineMsg ? c.wheatSoft : c.div,
             ...(mineMsg ? { borderTopRightRadius: first ? 20 : 6, borderBottomRightRadius: last ? 20 : 6 } : { borderTopLeftRadius: first ? 20 : 6, borderBottomLeftRadius: last ? 20 : 6 }), ...(dim ? { opacity: 0.6 } : null) }) as object;
+          // the last bubble of a run carries a small tail on the sender's side (Dec 21)
+          const tail = !!bubbles && last ? <View pointerEvents="none" style={{ position: "absolute", bottom: 0, ...(m.sender_id === myId ? { right: -5 } : { left: -5, transform: [{ scaleX: -1 }] }) }}><Svg width={13} height={15} viewBox="0 0 13 15"><Path d="M0 0v10.5c0 2.6 1.6 4.2 4.4 4.4 3.1.2 6-.1 8.6-.4-3.200-1-5.400-3.600-5.600-7.300L7.200 0z" fill={m.sender_id === myId ? c.wheatSoft : c.div} /></Svg></View> : null;
           const Wrap = fresh ? Appear : View;
           // bubbles (DMs and small groups): yours on the right, theirs on the left, no name over every message. org
           // channels keep rows, where who said what matters more (Dec 20)
@@ -585,7 +589,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
                   : m.body && sharedText(m.body) !== null ? (sharedText(m.body) ? <ShareNote body={m.body}><View style={bubbleOf}><Linked text={sharedText(m.body)!} people={people} myId={myId} onPerson={setPerson} /></View></ShareNote> : null)
                   // a link turns into its card and the address itself isn't shown (Dec 21), the way iMessage does it;
                   // any words sent with it keep their own bubble
-                  : m.body ? (wordsOnly ? <View style={bubbleOf}><Linked text={wordsOnly} people={people} myId={myId} onPerson={setPerson} /></View> : null) : null}
+                  : m.body ? (wordsOnly ? <View style={bubbleOf}>{firstUrl ? null : tail}<Linked text={wordsOnly} people={people} myId={myId} onPerson={setPerson} /></View> : null) : null}
                 {/* the card for a link goes under the words, the way Messages does it */}
                 {m.body && /https:\/\/\S+/.test(m.body) ? <SharedLink url={m.body.match(/https:\/\/\S+/)![0].replace(/[),.!?]+$/, "")} /> : null}
                 {m.edited_at ? <T size={11.5} color={c.faint} onPress={() => setHistory(m)}>edited</T> : null}
@@ -728,7 +732,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
       {/* the plus opens small (Dec 21): one row of round choices, photo first, like the row iMessage shows. stickers
           open underneath only when asked for. it used to open as a tall list with every sticker under it */}
       <Sheet open={add} onClose={() => { setAdd(false); setStick(false); }}>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: 14, paddingTop: 2 }}>
+        <View onTouchStart={(e) => { plusY.current = e.nativeEvent.pageY; }} onTouchMove={(e) => { const dy = e.nativeEvent.pageY - plusY.current; if (dy < -34 && !stick) setStick(true); }} style={{ flexDirection: "row", flexWrap: "wrap", rowGap: 14, paddingTop: 2 }}>
           {([
             { label: "photos", icon: "camera", onPress: () => { setAdd(false); setStick(false); void photo(); } },
             { label: "stickers", icon: "smile", onPress: () => setStick((v) => !v), on: stick },

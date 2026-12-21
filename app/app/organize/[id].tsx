@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { Icon, type IconName } from "@/components/Icon";
-import { Avatar, Button, Empty, Loading, Row, T, withSide, OfficialTag } from "@/components/ui";
+import { Avatar, Button, Empty, Loading, Row, T, withSide, OfficialTag, SideFrame } from "@/components/ui";
 import { useMe, useOrg, useOrgAttendance, useOrgDues, useOrgPoints, useOrgRequests } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { when } from "@/lib/format";
@@ -51,6 +51,7 @@ function Organize() {
   const none = (t: string) => <T size={14} color={c.muted2}>{t}</T>;
 
   return (
+    <SideFrame>
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ padding: 20, gap: 16, alignItems: "center", paddingBottom: 80 }}>
       <View style={{ width: "100%", maxWidth: 1240, gap: 16 }}>
         <Row>
@@ -104,5 +105,6 @@ function Organize() {
         </View>
       </View>
     </ScrollView>
+    </SideFrame>
   );
 }

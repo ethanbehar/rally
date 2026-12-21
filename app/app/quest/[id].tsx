@@ -11,7 +11,7 @@ import { WentHost, coverOf, useAskPhoto } from "@/components/Activities";
 import { TOWN_FILL } from "@/components/Local";
 import { daysLeft } from "@/components/Quests";
 import { Icon } from "@/components/Icon";
-import { Avatar, Button, Empty, Loading, Row, Segmented, Sheet, T, useToast, withSide } from "@/components/ui";
+import { Avatar, Button, Empty, Loading, Row, Segmented, Sheet, T, useToast, withSide, SideFrame } from "@/components/ui";
 import * as api from "@/lib/api";
 import { friendlyError, publicUrl } from "@/lib/supabase";
 import { fonts, useColors, rad, fx } from "@/lib/theme";
@@ -74,6 +74,7 @@ function Quest() {
   };
   const cover = publicUrl("media", d.quest.cover_path);
   return (
+    <SideFrame>
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 60 + insets.bottom }}>
         <View style={{ height: 230 + insets.top, backgroundColor: c.rose }}>
@@ -186,5 +187,6 @@ function Quest() {
         )}
       </Sheet>
     </View>
+    </SideFrame>
   );
 }

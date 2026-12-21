@@ -6,7 +6,7 @@ import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, type IconName } from "@/components/Icon";
 import { MoneySetup } from "@/components/compose/MoneySetup";
-import { Button, Row, Steps, T, withSide } from "@/components/ui";
+import { Button, Row, Steps, T, withSide, SideFrame } from "@/components/ui";
 import { useOrg } from "@/hooks/data";
 import { useColors, rad, fx } from "@/lib/theme";
 
@@ -22,6 +22,7 @@ function DuesIntro() {
   const [open, setOpen] = useState(false);
   const how: { icon: IconName; label: string }[] = [{ icon: "dollar", label: "set the amount" }, { icon: "people", label: "members pay" }, { icon: "check", label: "see who's paid" }];
   return (
+    <SideFrame>
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView contentContainerStyle={{ paddingBottom: 140 }}>
         <LinearGradient colors={["#F6D9A8", fx.blush, c.bg]} locations={[0, 0.6, 1]} style={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 30, gap: 14 }}>
@@ -47,5 +48,6 @@ function DuesIntro() {
       </View>
       <MoneySetup org={o ? { id: o.id, name: o.name } : null} open={open} start={["dues"]} onClose={() => setOpen(false)} onDone={() => { setOpen(false); qc.invalidateQueries({ queryKey: ["org", id] }); router.back(); }} />
     </View>
+    </SideFrame>
   );
 }

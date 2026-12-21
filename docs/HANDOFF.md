@@ -1166,3 +1166,10 @@ See DESIGN.md §14–15 for the look rules. What changed in code:
 - **Terms** (`app/terms.tsx`, section 6, dated Dec 21): added the fees as built (10% + $1 service fee on a paid task; cash-out $2 under $25, free at $25+, $5 minimum, instant 1.5% min 25¢) and a paragraph on damage or loss during a task (between the two students; rally doesn't insure or decide who owes). **Not reviewed by a lawyer.** If the fee rules change, this text must change with them.
 - Loose casts: still 131 by `/tmp/unany.py`; the rest need real types, not removal.
 - Still open: a full sweep for screens that open without sliding in; pull-to-expand on the chat plus sheet; a bubble tail. Phone-only bugs (feed jump after voting, housing page cut off) still need recordings.
+
+## Dec 21, 5am: tail, plus pull, flat screens
+
+- **Bubble tail**: the last bubble of a run has a small tail on the sender's side (an SVG tucked into the bottom corner, `tail` in `ChatView.tsx`).
+- **Chat plus**: pulling up on the row opens the stickers (same as tapping "stickers").
+- **Screens that opened flat** now sit in `SideFrame` (slide in, swipe back): `org/dues/[id]`, `quest/[id]`, `organize/[id]`, `bid/[id]`. Every other in-app screen already used `Screen`, `SheetScreen`, `Overlay` or its own slide; the rest of the list were website pages and redirects. `vote/[id]` left alone (election; needs the Union supervisor's OK).
+- "Teams": decided not to add a separate teams concept; see the chat reply of this date.

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Alert, Animated, Easing, Pressable, ScrollView, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Avatar, Button, Loading, T, useToast, withSide } from "@/components/ui";
+import { Avatar, Button, Loading, T, useToast, withSide, SideFrame } from "@/components/ui";
 import { useOrg } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
@@ -73,6 +73,7 @@ function Welcome({ orgId }: { orgId: string }) {
   const week = ((q.data?.events ?? []) as api.EventRow[]).filter((e) => { const t = new Date(e.starts_at).getTime(); return t > Date.now() - 3 * 36e5 && t < Date.now() + 10 * 864e5; }).slice(0, 6);
   if (!o) return <View style={{ flex: 1, backgroundColor: c.sage }}><Loading /></View>;
   return (
+    <SideFrame>
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: 48 }}>
         <View style={{ alignItems: "center", gap: 8, paddingVertical: 12, borderRadius: rad.xl, backgroundColor: c.sage }}>
@@ -111,5 +112,6 @@ function Welcome({ orgId }: { orgId: string }) {
         <Button label="open the chapter" onPress={() => router.replace(`/org/${orgId}` as never)} />
       </ScrollView>
     </SafeAreaView>
+    </SideFrame>
   );
 }
