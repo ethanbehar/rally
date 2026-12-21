@@ -105,7 +105,7 @@ export function ReorderSheet({ orgId, open, onClose }: { orgId: string | null; o
             return (
               <Animated.View key={it.id} style={style}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 10, height: H - 6, marginTop: 3, paddingLeft: 12, borderRadius: rad.md, backgroundColor: c.card, ...(up ? { shadowColor: fx.shadow, shadowOpacity: 0.16, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } } : {}) }}>
-                  {it.forum ? <Icon name="chat" size={15} color={c.muted} /> : <T size={18} color={c.muted} style={{ width: 15, textAlign: "center" }}>#</T>}
+                  {it.forum ? <Icon name="chat" size={15} color={c.muted} /> : <Icon name="hash" size={15} stroke={2} color={c.muted} />}
                   <T size={15.5} weight="semi" asis lines={1} style={{ flex: 1 }}>{it.name}</T>
                   {it.locked ? <Icon name="lock" size={12} color={c.muted} /> : null}
                   {/* the handle: put your finger here and drag */}

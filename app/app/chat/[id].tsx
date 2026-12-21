@@ -141,7 +141,7 @@ export default function Chat() {
           {t.kind === "org_channel" ? null : group && others.length > 1 ? <GroupAvatar people={others} size={36} /> : <Avatar name={title} path={dm?.avatar_path} size={36} />}
           <View style={{ flex: 1, minWidth: 0 }}>
             <Row gap={4}>
-              {(t).forum ? <Icon name="chat" size={17} color={c.muted} /> : t.kind === "org_channel" ? <T size={21} color={c.muted} style={{ marginTop: -2 }}>#</T> : null}
+              {(t).forum ? <Icon name="chat" size={17} color={c.muted} /> : t.kind === "org_channel" ? <Icon name="hash" size={18} stroke={2} color={c.muted} /> : null}
               <T size={t.kind === "org_channel" ? 17 : 16} weight="black" asis lines={1} style={{ flexShrink: 1 }}>{t.kind === "org_channel" ? chanName(t.name) : title}</T>
               {(t).officers_only ? <Icon name="lock" size={12} color={c.muted} /> : null}
               <View style={canSwitch ? { transform: [{ rotate: sw ? "-90deg" : "90deg" }] } : undefined}><Icon name="chevron" size={11} color={c.muted} stroke={2.6} /></View>
@@ -225,7 +225,7 @@ export default function Chat() {
                 const on = x.id === t.id;
                 return (
                   <Pressable key={x.id} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { setSw(false); if (!on) router.replace(`/chat/${x.id}` as never); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 46, paddingHorizontal: 12, borderRadius: rad.md, ...pol(c, on ? c.soft : pressed ? c.press : "transparent")})}>
-                    {(x).officers_only ? <Icon name="lock" size={15} color={c.muted} /> : (x).forum ? <Icon name="chat" size={15} color={c.muted} /> : <T size={18} color={c.muted} style={{ width: 16, textAlign: "center", marginTop: -1 }}>#</T>}
+                    {(x).officers_only ? <Icon name="lock" size={15} color={c.muted} /> : (x).forum ? <Icon name="chat" size={15} color={c.muted} /> : <Icon name="hash" size={15} stroke={2} color={c.muted} />}
                     <T size={15.5} weight={x.unread && !on ? "black" : "semi"} asis lines={1} style={{ flex: 1 }}>{chanName(x.name)}</T>
                     {x.unread && !on ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.alert }} /> : null}
                   </Pressable>

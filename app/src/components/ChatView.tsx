@@ -289,6 +289,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
   const askOf = useMemo(() => new Map((asks.data ?? []).map((a) => [a.message_id, a])), [asks.data]);
   const [person, setPerson] = useState<Person | null>(null);
   const [add, setAdd] = useState(false);
+  const [stick, setStick] = useState(false);   // the stickers, under the plus row, only when asked for
   const [pollOpen, setPollOpen] = useState(false);
   const [freeOpen, setFreeOpen] = useState(false);
   const [pq, setPq] = useState("");
@@ -635,7 +636,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
       <Left value={draft} max={4000} style={{ marginRight: 12, marginBottom: 2 }} />
         {locked ? <View style={{ minHeight: 54, borderRadius: rad.lg, backgroundColor: c.soft, alignItems: "center", justifyContent: "center", paddingHorizontal: 14 }}><T size={13.5} color={c.muted2} center>{locked}</T></View> : (
         <Row gap={4} style={{ minHeight: 50, paddingVertical: 4, paddingLeft: 8, paddingRight: 6, borderRadius: rad.lg, ...polished(c), alignItems: "flex-end" }}>
-          {canPhoto ? <Pressable accessibilityLabel="Stickers, photos and more" hitSlop={8} onPress={() => (canPoll ? setAdd(true) : photo())} style={({ pressed }) => ({ width: 38, height: 40, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] })}><View style={{ width: 32, height: 32, borderRadius: 16, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={16} color={c.ink} stroke={2.2} /></View></Pressable> : null}
+          {canPhoto ? <Pressable accessibilityLabel="Stickers, photos and more" hitSlop={8} onPress={() => setAdd(true)} style={({ pressed }) => ({ width: 38, height: 40, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] })}><View style={{ width: 32, height: 32, borderRadius: 16, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={16} color={c.ink} stroke={2.2} /></View></Pressable> : null}
           <View style={{ flex: 1 }} onLayout={(e) => setBoxW(e.nativeEvent.layout.width)}>
             {linkCard ? (
               <View style={{ alignSelf: "flex-start", maxWidth: 280, marginTop: 6, marginLeft: 4, marginRight: 10 }}>
@@ -706,14 +707,29 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
         ] : []} />
 
       <FreeGrid threadId={threadId} open={freeOpen} onClose={() => setFreeOpen(false)} />
-      <Sheet open={add} onClose={() => setAdd(false)}>
-        <ActionList items={[
-          { label: "photo", icon: "camera", onPress: photo },
-          { label: "poll", icon: "poll", onPress: () => { setAdd(false); setPollOpen(true); } },
-          { label: "to-do list", icon: "list", onPress: () => { setAdd(false); setListOpen(true); } },
-          { label: "when's everyone free?", icon: "cal", onPress: () => { setAdd(false); setFreeOpen(true); } },
-          ...(canGame ? [{ label: "play a game", icon: "people" as IconName, onPress: () => { setAdd(false); setGaming(true); } }] : []),
-        ]} />
+      {/* the plus opens small (Dec 21): one row of round choices, photo first, like the row iMessage shows. stickers
+          open underneath only when asked for. it used to open as a tall list with every sticker under it */}
+      <Sheet open={add} onClose={() => { setAdd(false); setStick(false); }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: 14, paddingTop: 2 }}>
+          {([
+            { label: "photos", icon: "camera", onPress: () => { setAdd(false); setStick(false); void photo(); } },
+            { label: "stickers", icon: "smile", onPress: () => setStick((v) => !v), on: stick },
+            ...(canPoll ? [
+              { label: "poll", icon: "poll", onPress: () => { setAdd(false); setStick(false); setPollOpen(true); } },
+              { label: "to-do list", icon: "list", onPress: () => { setAdd(false); setStick(false); setListOpen(true); } },
+              { label: "who's free", icon: "cal", onPress: () => { setAdd(false); setStick(false); setFreeOpen(true); } },
+            ] : []),
+            ...(canGame ? [{ label: "game", icon: "people", onPress: () => { setAdd(false); setStick(false); setGaming(true); } }] : []),
+          ] as { label: string; icon: IconName; onPress: () => void; on?: boolean }[]).map((a) => (
+            <Pressable key={a.label} accessibilityLabel={a.label} onPress={a.onPress} style={({ pressed }) => ({ width: "25%", alignItems: "center", gap: 6, opacity: pressed ? 0.7 : 1 })}>
+              <View style={{ width: 54, height: 54, borderRadius: 27, alignItems: "center", justifyContent: "center", backgroundColor: a.on ? c.ink : c.card, borderWidth: 1, borderColor: a.on ? c.ink : c.div }}>
+                <Icon name={a.icon} size={22} color={a.on ? c.bg : c.ink} />
+              </View>
+              <T size={12} weight="bold" color={c.muted2} asis lines={1}>{a.label}</T>
+            </Pressable>
+          ))}
+        </View>
+        {stick ? <>
         <T size={13} weight="black" color={c.muted2}>the duck</T>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
           {DUCK_STICKERS.map(([key, caption, img]) => (
@@ -730,6 +746,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
             </Pressable>
           ))}
         </View>
+        </> : null}
       </Sheet>
 
       <Sheet open={pollOpen} onClose={() => setPollOpen(false)} title="new poll">

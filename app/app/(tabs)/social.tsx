@@ -722,7 +722,7 @@ export default function Social() {
             const on = lastOpen === t.id;
             return (
               <Pressable onPress={() => openChat(t.id)} onLongPress={() => { swallowRelease(); setChanFor({ id: t.id, name: t.name, org_id: t.org_id, officers_only: t.officers_only, unread: t.unread, category: t.category ?? null, forum: t.forum }); }} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, marginHorizontal: 2, paddingHorizontal: 8, borderRadius: rad.sm, backgroundColor: on ? c.card : pressed && !swiping ? c.press : "transparent" })}>
-                {t.forum ? <View style={{ width: 20, alignItems: "center" }}><Icon name="chat" size={16} color={on || t.unread ? c.muted2 : c.muted} /></View> : <T size={21} weight="regular" color={on || t.unread ? c.muted2 : c.muted} style={{ width: 20, textAlign: "center", marginTop: -2, fontFamily: undefined, opacity: 0.85 }}>#</T>}
+                {t.forum ? <View style={{ width: 20, alignItems: "center" }}><Icon name="chat" size={16} color={on || t.unread ? c.muted2 : c.muted} /></View> : <View style={{ width: 20, alignItems: "center" }}><Icon name="hash" size={16} stroke={2} color={on || t.unread ? c.muted2 : c.muted} /></View>}
                 <T size={16} weight={on || t.unread ? "bold" : "semi"} color={on || t.unread ? c.ink : c.muted2} asis lines={1} style={{ flex: 1 }}>{chanName(t.name)}</T>
                 {quietChan(t) ? <T size={11.5} color={c.muted}>quiet</T> : null}
                 {(t).officers_only ? <Icon name="lock" size={12} color={c.muted} /> : null}

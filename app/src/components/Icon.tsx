@@ -94,6 +94,7 @@ export const I = {
   // a bulletin-board pushpin, leaning: pinned chats (the map pin read as "a place")
   pushpin: "M15.2 3.6L19.8 7.4L15.6 11.1L16.1 15.7L14.9 17.1L6.5 10.0L7.7 8.6L12.2 8.3zM10.7 13.5L6.5 18.5",
   hand: "M12 4.500a3.300 3.300 0 0 1 2.800 5l.700.800 3.100-4.300a1.700 1.700 0 0 1 2.800 2l-4.400 6.200v3.300a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-3.300L2.600 8a1.700 1.700 0 0 1 2.800-2l3.100 4.300.700-.800A3.300 3.300 0 0 1 12 4.500z",
+  hash: "M5 9.2h14.5M4.5 14.8h14.5M10 4.5L8.6 19.5M15.4 4.5L14 19.5",
   smile: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.2 14.2a4.6 4.6 0 0 0 7.6 0M9 9.5h.01M15 9.5h.01",
   reply: "M9 7L4 12l5 5M4 12h10a6 6 0 0 1 6 6v1",
   trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
@@ -119,12 +120,25 @@ export const I = {
 };
 export type IconName = keyof typeof I;
 
-/** `solid` fills the same outline in (a saved bookmark): same size and shape as the empty one, just coloured in. */
+/** icons that are drawn filled in everywhere unless a caller asks for the outline (Dec 21): the ones that sit beside
+ *  a name in a list, where a filled shape reads cleaner than a thin outline. icons that fill to show a state (a
+ *  heart, a star, a bookmark) are not here: their outline is the "off" look */
+const FILLED = new Set<string>(["chat", "lock", "bell", "megaphone", "camera", "pin", "pushpin"]);
+
+/** `solid` fills the outline in: closed shapes are coloured in (a shape inside a shape stays a hole, so a camera
+ *  keeps its lens and a map pin its dot), open lines stay lines (a lock's shackle, a pushpin's needle). */
 export function Icon({ name, d, size = 18, color = fx.ink, stroke = 2.2, fill = "none", solid }: { name?: IconName; d?: string; size?: number; color?: string; stroke?: number; fill?: string; solid?: boolean }) {
   const path = d ?? (name ? I[name] : "");
-  if (solid) return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill={color} stroke={color} strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round"><Path d={path} fill={color} /></Svg>
-  );
+  if (solid ?? (!!name && !d && fill === "none" && FILLED.has(name))) {
+    const parts = path.split(/(?=M)/);
+    const shut = parts.filter((x) => /z\s*$/i.test(x)).join(""), open = parts.filter((x) => !/z\s*$/i.test(x)).join("");
+    return (
+      <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={Math.min(stroke, 1.8)} strokeLinecap="round" strokeLinejoin="round">
+        {shut ? <Path d={shut} fill={color} fillRule="evenodd" /> : null}
+        {open ? <Path d={open} fill="none" strokeWidth={stroke} /> : null}
+      </Svg>
+    );
+  }
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke={fill === "none" ? color : "none"} strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round">
       <Path d={path} fill={fill === "none" ? "none" : color} />

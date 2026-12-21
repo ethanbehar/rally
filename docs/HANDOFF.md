@@ -1143,3 +1143,11 @@ See DESIGN.md §14–15 for the look rules. What changed in code:
 - **Scroll bars**: `+html.tsx` hides them on phones except lists marked `data-bars`. Marked: the messages list and the message list inside a chat. The 64px org rail stays without one (too narrow).
 - Checks: type check clean, 16 tests, smoke all good, 125-route crawl. Not checked on a phone.
 - Scroll bars (3:30am): the org rail is marked `data-bars` too. All marked lists use `scrollbar-width: thin` and a half-clear beige thumb (`+html.tsx`). iPhones may still draw their own bar colour if the Safari version ignores `scrollbar-color`.
+
+## Dec 21, 3:45am: photo uploads fixed, small plus row, filled icons
+
+- **Photo uploads on the web app were blocked by our own security policy.** `connect-src` in `app/vercel.json` did not allow `data:` / `blob:`, and a picked photo is read with `fetch()` from exactly such an address, so Safari said "Load failed". Added `data: blob:`. This broke every photo upload since the policy went in. Not confirmed on a phone yet.
+- **Chat plus** (`ChatView.tsx`): opens as one small row of round choices (photos, stickers, poll, to-do list, who's free, game). Stickers open under the row only when tapped (`stick`).
+- **Icons**: `Icon` draws a small set filled by default (`FILLED`: chat, lock, bell, megaphone, camera, pin, pushpin); pass `solid={false}` for the outline. Solid drawing fills closed shapes (even-odd, so holes stay) and keeps open lines as lines. Hearts, stars and bookmarks keep outline = off.
+- **Hashtag**: new square `hash` icon replaces the text "#" beside channel names (6 places).
+- Channel lists: the org column and the rail already scroll when longer than the screen (measured in the harness); nothing changed there.
