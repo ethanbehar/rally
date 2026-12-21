@@ -36,3 +36,20 @@ export function useVisibleArea(): Seen {
   }, []);
   return seen;
 }
+
+/** With the keyboard up, bring the field being typed in to the top of whatever scrolls around it (a popup's body), so
+ *  it is never left half under the popup's top edge or behind the keys. Moves only that scroller, never the page. */
+export function revealFocused() {
+  if (Platform.OS !== "web" || typeof document === "undefined") return;
+  const a = document.activeElement as HTMLElement | null;
+  if (!a || !(a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.isContentEditable)) return;
+  let box: HTMLElement | null = a.parentElement;
+  while (box && box !== document.body) {
+    const o = getComputedStyle(box).overflowY;
+    if ((o === "auto" || o === "scroll") && box.scrollHeight > box.clientHeight + 4) break;
+    box = box.parentElement;
+  }
+  if (!box || box === document.body) return;
+  const top = a.getBoundingClientRect().top - box.getBoundingClientRect().top;
+  box.scrollTo({ top: Math.max(0, box.scrollTop + top - 28), behavior: "smooth" });
+}

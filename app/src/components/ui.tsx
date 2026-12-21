@@ -14,7 +14,7 @@ import { initials as initialsOf } from "@/lib/format";
 import { publicUrl } from "@/lib/supabase";
 import { LinearGradient } from "expo-linear-gradient";
 import { quoteFor } from "@/lib/quotes";
-import { useVisibleArea } from "@/lib/keyboard";
+import { useVisibleArea, revealFocused } from "@/lib/keyboard";
 import { ease, fonts, heroGradient, pastelFor, inkOn, colorKey, shadow, useColors, rad, fx, snap, isDark } from "@/lib/theme";
 import { Icon, type IconName } from "./Icon";
 import { useQuery } from "@tanstack/react-query";
@@ -836,6 +836,9 @@ export function Sheet({ more, onMore, open, onClose, children, title, sub, max =
   // with the keyboard up on the web app, the popup rides on top of it like a native sheet: its bottom on the keyboard,
   // its top never under the status bar
   const kb = useVisibleArea();
+  // when the keyboard arrives (or the popup resizes over it), the field being typed in is brought to the top of the
+  // popup's body: the new-channel popup used to leave its name box half under its own top edge (Dec 21)
+  useEffect(() => { if (!kb || !open) return; const t = setTimeout(revealFocused, 120); return () => clearTimeout(t); }, [kb?.height, kb?.top, open]);
   // the backdrop fades while the sheet itself springs up from the bottom
   const up = useRef(new Animated.Value(0)).current;
   const drag = useDragDown(onClose);

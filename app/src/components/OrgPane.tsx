@@ -91,6 +91,10 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
   const invite = () => setShareOrg(true);
   const holdOrg = () => setHold({ title: o.name, sub: `${members.length} member${members.length === 1 ? "" : "s"}${mine ? ` · you're ${mine.title ?? mine.role}` : ""}`, pic: logo(), groups: [
     [{ label: "invite people", icon: "addfriend", onPress: invite }, { label: "copy link", icon: "link", onPress: () => copy(api.clubShareUrl(o, ref)) }],
+    ...((officer && onChannelsHold) || (mine && onNewProject) ? [[
+      ...(officer && onChannelsHold ? [{ label: "add a channel", icon: "plus", onPress: onChannelsHold } as HoldItem] : []),
+      ...(mine && onNewProject ? [{ label: "new project", icon: "layers", onPress: onNewProject } as HoldItem] : []),
+    ]] : []),
     [{ label: "mark the whole org as read", icon: "eye", onPress: async () => {
       try { const ts = ((qcAll.getQueryData(["threads"]) ?? []) as api.ThreadRow[]).filter((t) => t.org_id === o.id && t.unread); await Promise.all(ts.map((t) => api.markRead(t.id))); await markBoardSeen(o.id); qcAll.invalidateQueries({ queryKey: ["threads"] }); toast("all caught up"); } catch (e) { toast(friendlyError(e)); }
     } }],
@@ -246,7 +250,8 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
       ) : null}
       {mine && (projects.data?.length || onNewProject) ? (
         <>
-          {head("projects", "projects")}
+          {/* hold the word for "new project", the same way you add a channel (the row button is gone, Dec 21) */}
+          {head("projects", "projects", onNewProject ? [{ label: "new project", icon: "plus", onPress: onNewProject }] : [])}
           {folded.includes("projects") ? null : (projects.data ?? []).map((p) => (
             <Pressable key={p.id} delayLongPress={300} onLongPress={() => setHold({ title: p.name, sub: `project · ${p.people} people`, pic: tile("folder"), groups: [
               [{ label: p.mine ? "open the chat" : "join the project", icon: "chat", onPress: async () => { if (!p.mine) { try { await api.joinProject(p.id); qc.invalidateQueries({ queryKey: ["threads"] }); } catch (e) { toast(friendlyError(e)); return; } } router.push(`/chat/${p.id}`); } }],
@@ -262,12 +267,6 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
               {p.mine ? null : <View style={{ height: 28, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.ink, justifyContent: "center" }}><T size={12} weight="bold">join</T></View>}
             </Pressable>
           ))}
-          {!folded.includes("projects") && onNewProject ? (
-            <Pressable accessibilityLabel="New project" onPress={onNewProject} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
-              <View style={{ width: 16, alignItems: "center" }}><Icon name="plus" size={15} color={c.muted2} /></View>
-              <T size={15} color={c.muted2} asis>new project</T>
-            </Pressable>
-          ) : null}
         </>
       ) : null}
       {/* "channels" folds like the categories under it: tap for the arrow, hold for the channel tools */}

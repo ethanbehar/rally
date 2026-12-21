@@ -22,7 +22,7 @@ export function Hair({ inset = 16, style }: { inset?: number; style?: ViewStyle 
 /** The white rounded card every form is built on. */
 export function FormCard({ children, style }: { children: ReactNode; style?: ViewStyle }) {
   const c = useColors();
-  return <View style={[{ borderRadius: rad.lg, ...cardFill(c) }, style]}>{children}</View>;
+  return <View style={[{ borderTopWidth: 1, borderTopColor: c.div, paddingTop: 2 }, style]}>{children}</View>;
 }
 
 /** A 44×26 switch, the prototype's, with the knob sliding across. */
@@ -131,10 +131,10 @@ export function Choice({ label, icon, on, onPress, dashed, grow }: { label: stri
   const c = useColors();
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: !!on }} onPress={onPress}
-      style={({ pressed }) => ({ height: 40, paddingHorizontal: 13, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, ...(grow ? { flexGrow: 1 } : null),
-        ...picked(c, !!on), opacity: pressed ? 0.8 : 1 })}>
-      {icon || dashed ? <Icon name={icon ?? "plus"} size={14} color={on ? c.bg : c.ink} /> : null}
-      <T size={14} weight="bold" color={on ? c.bg : c.ink} asis>{label}</T>
+      style={({ pressed }) => ({ height: 34, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, ...(grow ? { flexGrow: 1 } : null),
+        backgroundColor: on ? c.ink : c.div, opacity: pressed ? 0.8 : 1 })}>
+      {icon || dashed ? <Icon name={icon ?? "plus"} size={13} color={on ? c.bg : c.muted2} /> : null}
+      <T size={13.5} weight="semi" color={on ? c.bg : c.ink} asis>{label}</T>
     </Pressable>
   );
 }

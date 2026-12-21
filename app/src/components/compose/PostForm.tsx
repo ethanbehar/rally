@@ -38,6 +38,7 @@ export function PostForm({ frame, report, restore, setKind }: FormProps) {
   const [price, setPrice] = useState("");
   const [minutes, setMinutes] = useState("");
   const [trade, setTrade] = useState<string | null>(null);   // sell: what you would take in trade, instead of (or as well as) money
+  const bodyRef = useRef<import("react").ComponentRef<typeof TextInput>>(null);   // return in the headline drops you into the details
   const [photo, setPhoto] = useState<string | null>(null);
   const [clip, setClip] = useState<{ uri: string; mime?: string | null } | null>(null);   // a short video instead of a photo (ordinary posts only)
   const [sending, setSending] = useState("");   // what the post button says while a big file goes up
@@ -99,14 +100,16 @@ export function PostForm({ frame, report, restore, setKind }: FormProps) {
   };
   const dest = type === "sell" ? "the market" : type === "service" ? "campus · services" : type === "wish" ? "the campus wishlist" : type === "place" ? "campus · places" : type === "deal" ? "campus · deals" : interest ? interest.toLowerCase() : `everyone at ${schoolName}`;
   const label = type === "sell" || type === "service" ? "list it" : type === "wish" ? "add to the wishlist" : type === "place" || type === "deal" ? "add to campus" : "post";
-  const box = { borderRadius: rad.lg, ...cardFill(c) } as const;
+  // flat, like the other forms: the headline big, the details under it with no line or card between (Dec 21)
+  const box = {} as const;
   const input = (h: number) => [{ minHeight: h, paddingHorizontal: 16, fontSize: 15.5, fontFamily: fonts.body, color: c.ink }, NO_RING];
   const body_ = (
     <>
       {/* the words */}
       <View style={{ ...box, overflow: "hidden" }}>
         <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel={shout ? "Who you're thanking" : "Headline"} value={title} onChangeText={(v) => setTitle(v.slice(0, shout ? 60 : 100))} placeholder={chosen || title || body ? T_.ph : "what's up?"} placeholderTextColor={c.ph}
-          style={[{ minHeight: 52, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 4, fontSize: 19, fontFamily: fonts.bodySemi, color: c.ink }, NO_RING]} />
+          returnKeyType="next" blurOnSubmit={false} onSubmitEditing={() => bodyRef.current?.focus()}
+          style={[{ minHeight: 46, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 2, fontSize: 21, fontFamily: fonts.displayBold, color: c.ink }, NO_RING]} />
         {shout || type === "place" || type === "deal" || type === "sell" || type === "service" ? (
           <>
             <Hair />
@@ -134,9 +137,9 @@ export function PostForm({ frame, report, restore, setKind }: FormProps) {
             ) : null}
           </>
         ) : null}
-        <Hair />
-        <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel={shout ? "What they did" : "Details"} value={body} onChangeText={(v) => setBody(v.slice(0, shout ? 280 : 1000))} placeholder={chosen || title || body ? T_.details : "a question, news, a thank-you, something you're selling or offering"} placeholderTextColor={c.ph} multiline
-          style={[{ minHeight: 80, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 10, fontSize: 15.5, fontFamily: fonts.body, color: c.ink, textAlignVertical: "top" }, NO_RING]} />
+        {shout || type === "place" || type === "deal" || type === "sell" || type === "service" ? <Hair /> : null}
+        <TextInput ref={bodyRef} maxFontSizeMultiplier={1.3} accessibilityLabel={shout ? "What they did" : "Details"} value={body} onChangeText={(v) => setBody(v.slice(0, shout ? 280 : 1000))} placeholder={chosen || title || body ? T_.details : "a question, news, a thank-you, something you're selling or offering"} placeholderTextColor={c.ph} multiline
+          style={[{ minHeight: 80, paddingHorizontal: 12, paddingTop: 6, paddingBottom: 10, fontSize: 15.5, fontFamily: fonts.body, color: c.ink, textAlignVertical: "top" }, NO_RING]} />
       </View>
       {/* what it is: one line with the type it picked; "change" opens all nine */}
       {picking ? (

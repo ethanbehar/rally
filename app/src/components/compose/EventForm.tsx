@@ -409,6 +409,8 @@ export function EventForm({ frame, report, restore }: FormProps) {
         <Choice icon="megaphone" label="make a flyer" onPress={() => setFlyOpen(true)} />
         <Choice icon="heart" label="free food & perks" on={!!(perks.food || perks.drinks || perks.swag || perks.raffle)} onPress={() => setMore(true)} />
         <Choice icon="people" label="co-hosts" on={co.length > 0} onPress={() => setMore(true)} />
+        {/* the old "more options" row is one more chip here, so every extra is in the same place (Dec 21) */}
+        <Choice icon="more" label={more ? "fewer" : "more"} on={more} onPress={() => setMore(!more)} />
       </View>
       <FormCard>
         {hostOrg && (adds.tix || tix) ? (
@@ -552,10 +554,6 @@ export function EventForm({ frame, report, restore }: FormProps) {
             </View>
             ) : null}
             {clip ? <View style={{ gap: 6 }}><Clip uri={clip.uri} /><T size={13} weight="semi" color={c.muted2} onPress={() => setClip(null)}>remove video</T></View> : null}
-            <Pressable onPress={() => setMore(true)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, borderTopWidth: 1, borderTopColor: c.div, marginHorizontal: -2 }}>
-              <View style={{ flex: 1 }}><Label icon="more">more options</Label></View>
-              <Icon name="chevron" size={13} color={c.muted} />
-            </Pressable>
           </View>
         ) : (
           <View style={{ marginHorizontal: 16, paddingVertical: 14, borderTopWidth: 1, borderTopColor: c.div, gap: 4 }}>

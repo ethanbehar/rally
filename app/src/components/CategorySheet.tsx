@@ -14,7 +14,9 @@ import { ReorderSheet } from "./ReorderSheet";
 import { Icon } from "./Icon";
 import { Avatar, Button, Field, Row, T, useToast } from "./ui";
 
-export function CategorySheet({ org, cat, top, channels, officer, closed, onToggle, onClose }: {
+export function CategorySheet({ org, cat, top, channels, officer, closed, onToggle, onClose, onNewProject }: {
+  /** from the top "channels" menu: start a project, the kind of channel that other orgs share */
+  onNewProject?: () => void;
   org: { id: string; name: string; logo_path?: string | null; color?: string } | null;
   /** the category held; null with `top` for the plain "channels" group at the top */
   cat: string | null; top?: boolean;
@@ -45,6 +47,7 @@ export function CategorySheet({ org, cat, top, channels, officer, closed, onTogg
     ...(officer ? [[
       { label: "add a channel here", icon: "plus", keepOpen: true, onPress: () => setMode("channel") },
       ...(top ? [{ label: "add a category", icon: "folder", keepOpen: true, onPress: () => setMode("category") } as HoldItem] : []),
+      ...(top && onNewProject ? [{ label: "add a project (shared with other orgs)", icon: "layers", onPress: onNewProject } as HoldItem] : []),
       { label: "reorder channels", icon: "list", onPress: () => setReorder(true) },
       ...(cat ? [
         { label: "rename category", icon: "edit", keepOpen: true, onPress: () => { setText(cat); setMode("rename"); } },

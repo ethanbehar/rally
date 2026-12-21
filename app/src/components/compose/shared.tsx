@@ -106,7 +106,7 @@ export function HostMenu({ host = null, setHost, orgs = [], fixed, note }: { hos
 /** The title line and the rich details under it, with bold and bullets (and highlights on events). */
 export function TitleBox({ title, setTitle, body, setBody, ask, detailsPh, id, extra, lead }: { title: string; setTitle: (v: string) => void; body: string; setBody: (v: string) => void; ask: string; detailsPh: string; id: string; extra?: ReactNode; /** left of the title: the event's photo square */ lead?: ReactNode }) {
   const c = useColors();
-  const tool = { width: 32, height: 30, borderRadius: rad.sm, ...polished(c), alignItems: "center" as const, justifyContent: "center" as const };
+  const tool = { width: 32, height: 28, borderRadius: rad.sm, alignItems: "center" as const, justifyContent: "center" as const };
   const glow = useRef(new Animated.Value(0)).current;
   const input = useRef<import("react").ComponentRef<typeof TextInput>>(null);
   const box = useRef<import("react").ComponentRef<typeof View>>(null);
@@ -127,12 +127,13 @@ export function TitleBox({ title, setTitle, body, setBody, ask, detailsPh, id, e
     <>
       <Animated.View ref={box as never} style={{ flexDirection: "row", alignItems: "center", margin: 4, marginBottom: 0, ...(lead ? { paddingLeft: 8, paddingTop: 8, gap: 2 } : null), borderRadius: rad.md, backgroundColor: glow.interpolate({ inputRange: [0, 1], outputRange: ["rgba(214,190,160,0)", "rgba(214,190,160,0.28)"] }) }}>
         {lead}
-        <TextInput ref={input} maxFontSizeMultiplier={1.3} accessibilityLabel="Title" value={title} onChangeText={(v) => setTitle(v.slice(0, 60))} placeholder={ask} placeholderTextColor={c.ph} returnKeyType="next" autoCapitalize="sentences"
-          style={{ flex: 1, minHeight: 52, paddingTop: 4, paddingLeft: 12, paddingRight: 36, fontSize: 18, fontFamily: fonts.bodySemi, color: c.ink }} />
-        {!title.trim() ? <T size={18} weight="semi" color={c.roseInk} style={{ position: "absolute", right: 14, top: 18 }}>*</T> : null}
+        <TextInput ref={input} maxFontSizeMultiplier={1.3} accessibilityLabel="Title" value={title} onChangeText={(v) => setTitle(v.slice(0, 60))} placeholder={ask} placeholderTextColor={c.ph} returnKeyType="next" autoCapitalize="sentences" blurOnSubmit={false}
+          onSubmitEditing={() => { if (Platform.OS === "web") document.getElementById(id)?.focus(); }}
+          style={{ flex: 1, minHeight: 46, paddingTop: 6, paddingLeft: 12, paddingRight: 12, fontSize: 21, fontFamily: fonts.displayBold, color: c.ink }} />
       </Animated.View>
       <Left value={title} max={60} style={{ marginRight: 16, marginTop: -4 }} />
-      <View style={{ height: 1, marginTop: 2, marginBottom: 10, marginHorizontal: 16, backgroundColor: c.div }} />
+      {/* no line between them: one note, the title big and the details under it (Dec 21) */}
+      <View style={{ height: 2 }} />
       <RichEditor id={id} value={body} onChange={setBody} placeholder={detailsPh} />
       {body.length > 200 ? <T size={11} weight="semi" color={body.length > 260 ? c.roseInk : c.muted} style={{ alignSelf: "flex-end", marginRight: 16, marginTop: -8 }}>{body.length}/280</T> : null}
       <View style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 12, paddingBottom: 10 }}>

@@ -394,7 +394,7 @@ export default function Social() {
         ]} />
       );
     })()}
-    <CategorySheet org={catFor || catTop ? spaceOrg ?? null : null} cat={catFor} top={catTop} officer={officerHere}
+    <CategorySheet org={catFor || catTop ? spaceOrg ?? null : null} cat={catFor} top={catTop} officer={officerHere} onNewProject={space ? () => setProj({ name: "", people: [], orgs: [space] }) : undefined}
       channels={rows.filter((t) => (catTop ? !t.category : t.category === catFor))}
       closed={catFor ? (shut[space ?? ""] ?? []).includes(catFor) : undefined}
       onToggle={catFor && space ? () => toggleCat(space, catFor) : undefined}
@@ -603,7 +603,7 @@ export default function Social() {
           </Row>
         )}
         {/* an org's banner stays put; its search, projects and channels scroll under it (Dec 21) */}
-        <TwoStage on={!!space && !isSpaceKey(space)} head={space && !isSpaceKey(space) ? <View style={{ paddingLeft: 8, paddingRight: 12, paddingTop: 4 }}><OrgPane orgId={space} part="head" /></View> : null}>
+        <TwoStage on={!!space && !isSpaceKey(space)} head={space && !isSpaceKey(space) ? <View style={{ paddingLeft: 8, paddingRight: 12, paddingTop: 4 }}><OrgPane orgId={space} part="head" onChannelsHold={() => { swallowRelease(); setCatTop(true); }} onNewProject={() => setProj({ name: "", people: [], orgs: [space] })} /></View> : null}>
         <Animated.FlatList
           ref={chatList}
           style={{ flex: 1, opacity: switchIn.interpolate({ inputRange: [0, 1], outputRange: [1, 0.82] }) as unknown as number }}
