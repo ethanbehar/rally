@@ -42,7 +42,9 @@ const CSS = [
   // added to the home screen, iPhones leave a strip under the page unless it is stretched past the status bar
   // (pinning the body instead broke the bottom bar, Dec 9: don't)
   "@media (display-mode:standalone){html{height:calc(100% + env(safe-area-inset-top))}}",
-  "@media (pointer:coarse){*{scrollbar-width:none}*::-webkit-scrollbar{display:none}}",
+  // scroll bars stay hidden on phones, except lists that ask for one with data-bars (the chat list, a chat, the org
+  // rail): there the phone draws its own thin bar while you scroll
+  "@media (pointer:coarse){*:not([data-bars]){scrollbar-width:none}*:not([data-bars])::-webkit-scrollbar{display:none}}",
 ].join("");
 
 // keeps the app itself on the phone (see public/sw.js). ?nosw=1 switches it off and clears it, for debugging.

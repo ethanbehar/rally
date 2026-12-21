@@ -52,8 +52,6 @@ import { fonts, useColors, rad, fx } from "@/lib/theme";
 // a channel nobody has written in for a month (never the main chat): marked "quiet" so dead ones are easy to spot and tidy
 const quietChan = (t: api.ThreadRow) => !!t.org_id && !!t.name && t.name !== "general" && !t.unread && Date.now() - new Date(t.last_message_at).getTime() > 30 * 864e5;
 
-// a bulletin-board pushpin (the map pin read as "a place")
-const PUSHPIN = "M9 3.500h6l-.800 5.500 3.300 3.200V14H6.500v-1.800L9.800 9 9 3.500zM12 14v6.500";
 
 export default function Social() {
   const c = useColors();
@@ -597,7 +595,7 @@ export default function Social() {
           style={{ flex: 1, opacity: switchIn.interpolate({ inputRange: [0, 1], outputRange: [1, 0.82] }) as unknown as number }}
           data={listRows as any[]}
           keyExtractor={(t: any) => ("cat" in t ? "cat:" + t.cat : "head" in t ? "head:" + t.head : t.id)}
-          showsVerticalScrollIndicator={false}
+          showsVerticalScrollIndicator {...({ dataSet: { bars: "1" } } as object)}
           onScroll={(e) => { drop.onScroll(e); onNavScroll(e, true); const y = e.nativeEvent.contentOffset.y; scrolledRef.current = y > 40; const n = e.nativeEvent; const u = y > 2 && (n.contentSize?.height ?? 1e9) > (n.layoutMeasurement?.height ?? 0) + 6; if (u !== under) setUnder(u);  }}
           scrollEventThrottle={16}
           contentContainerStyle={{ padding: 4, paddingLeft: space ? 8 : 4, paddingRight: space ? 12 : 4, paddingBottom: 76, ...BOUNCE }}
@@ -744,7 +742,7 @@ export default function Social() {
                   {t.category === "interest" ? <View style={{ marginRight: -2 }}><Icon name="star" size={12} color={c.muted2} /></View> : null}
                   <T size={15} weight={t.unread ? "black" : "semi"} color={c.ink} asis lines={1} style={{ flex: 1 }}>{t.kind === "org_channel" ? "# " + titleOf(t) : t.kind === "dm" ? shortName(titleOf(t)) : titleOf(t)}</T>
                   {/* pinned: a filled pushpin right before the time, the same size and colour as the time */}
-                  {t.pinned ? <View style={{ marginRight: -3 }}><Icon d={PUSHPIN} size={11} stroke={1.6} solid color={t.unread ? c.muted2 : c.faint} /></View> : null}
+                  {t.pinned ? <View style={{ marginRight: -3 }}><Icon name="pushpin" size={12} stroke={1.6} solid color={t.unread ? c.muted2 : c.faint} /></View> : null}
                   <T size={11.5} weight={t.unread ? "bold" : "regular"} color={t.unread ? c.muted2 : c.faint}>{ago(t.last_message_at)}</T>
                 </Row>
                 <Row gap={6}>
@@ -778,7 +776,7 @@ export default function Social() {
               menuFor.unread
                 ? { label: "mark as read", icon: "check" as const, onPress: async () => { const t = menuFor; setMenuFor(null); try { await api.markRead(t.id); threads.refetch(); } catch (e) { toast(friendlyError(e)); } } }
                 : { label: "mark unread", icon: "eye" as const, onPress: async () => { const t = menuFor; setMenuFor(null); try { await api.markUnread(t.id); threads.refetch(); } catch (e) { toast(friendlyError(e)); } } },
-              ...(menuFor.kind !== "org_channel" ? [{ label: menuFor.pinned ? "unpin" : "pin to the top", icon: "pin" as const, onPress: async () => { const t = menuFor; setMenuFor(null); const undo = patchCache<api.ThreadRow[]>(["threads"], (ts) => ts.map((x) => (x.id === t.id ? { ...x, pinned: !t.pinned } : x))); try { await api.setChatPinned(t.id, !t.pinned); } catch (e) { undo(); toast(friendlyError(e)); } } }] : []),
+              ...(menuFor.kind !== "org_channel" ? [{ label: menuFor.pinned ? "unpin" : "pin to the top", icon: "pushpin" as const, onPress: async () => { const t = menuFor; setMenuFor(null); const undo = patchCache<api.ThreadRow[]>(["threads"], (ts) => ts.map((x) => (x.id === t.id ? { ...x, pinned: !t.pinned } : x))); try { await api.setChatPinned(t.id, !t.pinned); } catch (e) { undo(); toast(friendlyError(e)); } } }] : []),
               { label: menuMuted ? "unmute" : menuFor.kind === "org_channel" ? "mute channel" : "mute chat", icon: (menuMuted ? "bell" : "bellOff") as "bell", onPress: async () => { const t = menuFor; setMenuFor(null); try { await api.setChatMuted(t.id, !menuMuted); qcSocial.invalidateQueries({ queryKey: ["thread", t.id, "muted"] }); toast(menuMuted ? "notifications back on" : "muted · you won't be notified"); } catch (e) { toast(friendlyError(e)); } } },
               { label: "notification settings", icon: "gear" as const, onPress: () => { setMenuFor(null); router.push("/settings"); } },
               { label: "copy link", icon: "link" as const, onPress: async () => { const url = `https://${process.env.EXPO_PUBLIC_DOMAIN}/chat/${menuFor.id}`; setMenuFor(null); try { if (Platform.OS === "web") { await navigator.clipboard.writeText(url); toast("link copied"); } else await Share.share({ message: url }); } catch { toast("couldn't copy the link"); } } },

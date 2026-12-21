@@ -953,22 +953,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <ToastLayer>
       <Animated.View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: 104, alignItems: "center", opacity: op, transform: [{ translateY: op.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }}>
-        {/* the new style: a frosted cream pill with the feed softly showing through, the duck's little mark on the left */}
-        <View pointerEvents={act ? "auto" : "none"} style={[{ flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 6, paddingRight: act ? 6 : 16, paddingVertical: 6, borderRadius: rad.xl, maxWidth: "88%", borderWidth: 1, borderColor: c.div, ...shadow.toast }, frost(c.card, "E6")]}>
+        {/* plain words on a dark rounded bar, the way Instagram and iOS do it (Dec 21: it was a frosted cream pill with a
+            coloured icon circle, which read as decoration). the duck version keeps its picture */}
+        <View pointerEvents={act ? "auto" : "none"} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: duck ? 8 : 16, paddingRight: act ? 8 : 16, paddingVertical: duck ? 6 : 11, borderRadius: 14, maxWidth: "88%", backgroundColor: "rgba(52,38,31,0.95)", ...shadow.toast }}>
           {duck ? (
             // a first time: the duck itself, bigger, saying its line
             <Image source={POSES[duck]} style={{ width: 52, height: 52, marginVertical: -4 }} contentFit="contain" />
-          ) : (
-          <View style={{ width: 30, height: 30, borderRadius: 15, overflow: "hidden" }}>
-            <LinearGradient colors={HUES[toastHue(msg)].grad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-              <Icon name={toastIcon(msg)} size={14} color={HUES[toastHue(msg)].ink} stroke={2.4} />
-            </LinearGradient>
-          </View>
-          )}
-          <T size={duck ? 15.5 : 13.5} weight="bold" lines={3} style={{ flexShrink: 1 }}>{msg}</T>
+          ) : null}
+          <T size={duck ? 15.5 : 14} weight="semi" color="#fbf6ee" lines={3} style={{ flexShrink: 1 }}>{msg}</T>
           {act ? (
-            <Pressable accessibilityRole="button" onPress={() => { clearTimeout(timer.current); hide(); act.onPress(); }} style={({ pressed }) => ({ height: 32, paddingHorizontal: 13, borderRadius: 16, ...pol(c, pressed ? fx.inkDeep : c.ink), justifyContent: "center" })}>
-              <T size={13} weight="bold" color={c.bg}>{act.label}</T>
+            <Pressable accessibilityRole="button" onPress={() => { clearTimeout(timer.current); hide(); act.onPress(); }} style={({ pressed }) => ({ height: 30, paddingHorizontal: 10, borderRadius: 9, backgroundColor: pressed ? "rgba(255,255,255,0.22)" : "rgba(255,255,255,0.14)", justifyContent: "center" })}>
+              <T size={13.5} weight="bold" color="#fbf6ee">{act.label}</T>
             </Pressable>
           ) : null}
         </View>

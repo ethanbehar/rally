@@ -1129,3 +1129,16 @@ See DESIGN.md §14–15 for the look rules. What changed in code:
 - Task chat (Dec 21): one "add a photo" button (the camera square beside "choose a photo" is gone; the phone's
   picker offers both); the top card is the app's flat card (no drop shadow), title 17 bold over two lines, price 22.
   Not seen on screen: the harness has no task in progress.
+
+## Dec 21, 3am batch: pushpin, link cards outside bubbles, toast, task value block, finish button
+
+- **Pushpin**: new leaning `pushpin` icon in `Icon.tsx`. Used before the timestamp on pinned chats, in the chat hold menu ("pin to the top" / "unpin"), on the pinned-message bar and in the channel sheet.
+- **Chat bubbles**: the bubble wraps only the words. A link's address is hidden and its card sits on its own under the bubble (or alone when the message was only a link), like iMessage. `firstUrl` / `wordsOnly` in `ChatView.tsx`.
+- **Photo sends**: the cause of "cannot add three photos" is NOT found. A failed send now shows the real reason in the toast (`couldn't send: …`), so the next failure on a phone will say why.
+- **Toast** (`ui.tsx`): a dark rounded bar with cream text, no icon circle.
+- **Home header**: "for you / my orgs" are two plain words, no underline; the chosen one is bold ink.
+- **Task cards** (`FeedCards.tsx`): the value and the time under it are pinned to the card's top right and measured (`valW`), and the title and when/where row keep clear by that width. The earlier fixed-height box clipped favour words and the time on iPhones.
+- **Finishing a task** (`app/task/[id].tsx`): one button in two steps, "add a photo to finish", then the photo beside "send it in". No separate greyed-out finish button.
+- **Daily drop input**: 1.5px outline; placeholder "be as specific as you like" (song drops keep "paste a song link").
+- **Scroll bars**: `+html.tsx` hides them on phones except lists marked `data-bars`. Marked: the messages list and the message list inside a chat. The 64px org rail stays without one (too narrow).
+- Checks: type check clean, 16 tests, smoke all good, 125-route crawl. Not checked on a phone.

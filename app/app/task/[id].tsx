@@ -1,4 +1,5 @@
 import { pol, polished } from "@/lib/frost";
+import { Image } from "expo-image";
 import { cardFill } from "@/lib/frost";
 import { MapWindow } from "@/components/MiniMap";
 import { aboutMins } from "@/lib/format";
@@ -174,13 +175,16 @@ export default function TaskScreen() {
   );
   const bottom = (
     <View style={{ gap: 8 }}>
-      {doer && t.status === "proof" ? (
-        <Row>
-          {/* one button (Dec 21): the phone's own picker already offers the camera or your photos. it was a camera
-              square beside a "choose a photo" button, which read as two different things */}
-          <Button kind={proof ? "soft" : "denim"} icon={proof ? "check" : "camera"} label={proof ? "photo added · change" : "add a photo"} onPress={() => pickProof(false)} style={{ flex: 1 }} />
+      {/* finishing needs a photo, so it is one button, in two steps (Dec 21): "add a photo to finish", then the
+          photo beside "send it in". it was a photo button and a greyed-out finish button side by side */}
+      {doer && t.status === "proof" ? (proof ? (
+        <Row gap={8}>
+          <Pressable accessibilityLabel="Change the photo" onPress={() => pickProof(false)} style={{ width: 50, height: 50, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.soft }}>
+            <Image source={{ uri: proof }} style={{ flex: 1 }} contentFit="cover" />
+          </Pressable>
+          <Button icon="send" label="send it in" loading={busy} onPress={primary} style={{ flex: 1 }} />
         </Row>
-      ) : null}
+      ) : <Button icon="camera" label="add a photo to finish" onPress={() => pickProof(false)} />) : null}
       {poster && t.status === "review" ? (
         <Row>
           <Button small kind="outline" label="something's wrong" loading={busy} onPress={() => run(() => api.disputeTask(t.id, "poster flagged the result"), "a mod will look within the hour")} style={{ flex: 1 }} />
@@ -197,7 +201,7 @@ export default function TaskScreen() {
         </Card>
       ) : null}
       {v.hint ? <T size={12} weight="bold" color={c.muted2} center asis>{v.hint}</T> : null}
-      {v.button ? <Button label={v.button} loading={busy} onPress={primary} disabled={doer && t.status === "proof" && !proof} /> : null}
+      {v.button && !(doer && t.status === "proof") ? <Button label={v.button} loading={busy} onPress={primary} /> : null}
     </View>
   );
 

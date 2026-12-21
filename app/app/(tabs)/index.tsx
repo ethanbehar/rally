@@ -377,8 +377,8 @@ export default function Home() {
                 <Row gap={4}>{Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <Pressable key={n} accessibilityLabel={`${n} out of 10`} onPress={() => postDrop(String(n))} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: rad.sm, ...pol(c, pressed ? c.ink : c.soft), alignItems: "center", justifyContent: "center" })}>{({ pressed }) => <T size={14} weight="black" color={pressed ? c.bg : c.ink}>{n}</T>}</Pressable>)}</Row>
               ) : (
                 // type right here, in the same rounded box as on the drop page
-                <View style={{ flexDirection: "row", alignItems: "center", minHeight: 50, borderRadius: 999, backgroundColor: c.card, ...matte, paddingLeft: 18, paddingRight: 5 }}>
-                  <TextInput ref={dropInput} maxFontSizeMultiplier={1.3} value={dropText} onChangeText={setDropText} placeholder={d.kind === "song" ? "paste a song link" : "your answer"} placeholderTextColor={c.ph} maxLength={200} onSubmitEditing={() => dropText.trim() && postDrop(dropText.trim())} style={{ flex: 1, minWidth: 0, fontSize: 16, color: c.ink, fontFamily: fonts.body, outlineStyle: "none" } as object} />
+                <View style={{ flexDirection: "row", alignItems: "center", minHeight: 50, borderRadius: 999, backgroundColor: c.card, borderWidth: 1.5, borderColor: c.grey1, paddingLeft: 18, paddingRight: 5 }}>
+                  <TextInput ref={dropInput} maxFontSizeMultiplier={1.3} value={dropText} onChangeText={setDropText} placeholder={d.kind === "song" ? "paste a song link" : "be as specific as you like"} placeholderTextColor={c.ph} maxLength={200} onSubmitEditing={() => dropText.trim() && postDrop(dropText.trim())} style={{ flex: 1, minWidth: 0, fontSize: 16, color: c.ink, fontFamily: fonts.body, outlineStyle: "none" } as object} />
                   <Pressable accessibilityLabel="Post your answer" disabled={!dropText.trim()} onPress={() => postDrop(dropText.trim())} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", ...pol(c, dropText.trim() ? c.ink : c.soft), opacity: pressed ? 0.8 : 1 })}>
                     <Icon name="arrow" size={16} color={dropText.trim() ? c.bg : c.muted2} />
                   </Pressable>
@@ -609,15 +609,13 @@ export default function Home() {
           {school.data ? <CommunityTitle icon="cap" name={school.data?.short_name ?? ""} color={(school.data)?.color} canSwitch={!!isAdmin.data} admin={!!school.data && school.data.home === false} onPress={() => setSpaceOpen(!spaceOpen)} label="Switch community"  /> : <View style={{ height: 40, flex: 1 }} />}
           <View style={{ flex: 1 }} />
           {/* for you: everything, picked for you. my orgs: only what the orgs you're in or follow are putting on */}
-          {/* two plain words, the open one underlined (Dec 20: a pill slider plus round buttons beside it was a lot
-              going on up here) */}
+          {/* two plain words; the open one is simply darker (no pill, no underline: both read as too much up here) */}
           <Row gap={14}>
             {([["you", "for you"], ["clubs", "my orgs"]] as const).map(([k, label]) => {
               const on = sort === k;
               return (
                 <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} hitSlop={8} onPress={() => { setSort(k); toTop(); }} style={{ height: 34, justifyContent: "center" }}>
-                  <T size={15} weight={on ? "black" : "semi"} color={on ? c.ink : c.muted}>{label}</T>
-                  <View style={{ position: "absolute", left: 0, right: 0, bottom: 2, height: 2.5, borderRadius: 2, backgroundColor: on ? c.ink : "transparent" }} />
+                  <T size={14.5} weight={on ? "bold" : "semi"} color={on ? c.ink : c.muted}>{label}</T>
                 </Pressable>
               );
             })}

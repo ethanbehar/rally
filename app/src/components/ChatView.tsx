@@ -416,10 +416,10 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
     if (r.canceled) return;
     const uris = r.assets.map((x) => x.uri);
     const sendAll = async () => {
-      let failed = 0;
-      for (const uri of uris.slice(0, 10)) { try { const path = await uploadImage("chat", uri, threadId); await api.sendMessage(threadId, "", path); } catch { failed++; } }
-      if (uris.length > 10) toast("sent the first 10 · make an album for the rest");
-      else if (failed) toast(`${failed} didn't send`);
+      let failed = 0, why = "";
+      for (const uri of uris.slice(0, 10)) { try { const path = await uploadImage("chat", uri, threadId); await api.sendMessage(threadId, "", path); } catch (e) { failed++; why = why || friendlyError(e); } }
+      if (failed) toast(failed === uris.length ? `couldn't send: ${why}` : `${failed} didn't send: ${why}`);
+      else if (uris.length > 10) toast("sent the first 10 · make an album for the rest");
     };
     const asAlbum = async () => {
       try {
@@ -454,7 +454,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
       {boardOf ? <OrgLiveCard orgId={boardOf} /> : null}
       {pins.length ? (
         <Pressable accessibilityLabel="Pinned messages" onPress={() => setPinsOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 9, marginHorizontal: 10, marginTop: 8, paddingHorizontal: 12, minHeight: 46, borderRadius: rad.lg, ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) })}>
-          <View style={{ width: 28, height: 28, borderRadius: 14, ...pol(c, c.soft), alignItems: "center", justifyContent: "center", transform: [{ rotate: "45deg" }] }}><Icon name="pin" size={13} color={c.ink} /></View>
+          <View style={{ width: 28, height: 28, borderRadius: 14, ...pol(c, c.soft), alignItems: "center", justifyContent: "center", }}><Icon name="pushpin" solid size={13} color={c.ink} /></View>
           <View style={{ flex: 1 }}>
             <T size={11.5} weight="black" color={c.muted2}>pinned{pins.length > 1 ? ` · ${pins.length}` : ""}</T>
             <T size={13.5} weight="semi" asis lines={1}>{pins[0].body ? api.plainMentions(pins[0].body, people) : pins[0].image_path ? "photo" : "message"}</T>
@@ -468,6 +468,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
         ref={list}
         alwaysBounceVertical
         overScrollMode="always"
+        {...({ dataSet: { bars: "1" } } as object)}
         data={rows}
         keyExtractor={(r) => r.m.id}
         onScrollToIndexFailed={() => {}}
@@ -526,10 +527,14 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
           // a message that just arrived rises into place; older ones are simply there
           const pend = (m).pending as undefined | "sending" | "failed";
           const fresh = !pend && Date.now() - new Date(m.created_at).getTime() < 4000;
+          const BUBBLE = (mineMsg: boolean, dim: boolean) => ({ paddingVertical: 8, paddingHorizontal: 13, borderRadius: 19, backgroundColor: mineMsg ? c.wheatSoft : c.card, borderWidth: mineMsg ? 0 : 1, borderColor: c.div, ...(mineMsg ? { borderBottomRightRadius: 6 } : { borderBottomLeftRadius: 6 }), ...(dim ? { opacity: 0.6 } : null) }) as object;
           const Wrap = fresh ? Appear : View;
           // bubbles (DMs and small groups): yours on the right, theirs on the left, no name over every message. org
           // channels keep rows, where who said what matters more (Dec 20)
           const bub = !!bubbles, mineMsg = m.sender_id === myId;
+          const firstUrl = m.body ? (m.body.match(/https:\/\/\S+/)?.[0] ?? null) : null;
+          const wordsOnly = m.body ? (firstUrl ? m.body.replace(firstUrl, "").trim() : m.body) : "";
+          const bubbleOf = bub ? BUBBLE(mineMsg, picked?.id === m.id) : null;
           const plainMsg = bub && m.kind === "text" && !!m.body && !duckSticker(m.body) && !gooseKind(m.body) && !stickerOf(m.body) && sharedText(m.body) === null;
           return (
             <Wrap {...(fresh ? { from: 8 } : {})}>
@@ -548,7 +553,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
             ) : null}
             <Pressable disabled={!!pend} onLongPress={() => { swallowRelease(); thump(); setPicked(m); }} delayLongPress={280} accessibilityHint="Hold for reactions and more" style={({ pressed }) => ({ flexDirection: bub ? (mineMsg ? "row-reverse" : "row") : "row", gap: bub ? 8 : 12, alignItems: bub ? "flex-end" : "flex-start", marginTop: first ? 10 : bub ? 3 : 2, marginHorizontal: -6, paddingHorizontal: 6, borderRadius: rad.sm, backgroundColor: bub ? "transparent" : pressed || picked?.id === m.id ? c.press : myId && m.body?.includes(`<@${myId}>`) ? c.butter : "transparent", transform: [{ scale: picked?.id === m.id ? 1.015 : 1 }] })}>
               {bub ? (mineMsg || people.length <= 2 ? null : first ? <Pressable accessibilityLabel={`About ${who.full_name}`} disabled={!who.id} onPress={() => setPerson(who)}><Avatar name={who.full_name} path={who.avatar_path} id={who.id} size={28} /></Pressable> : <View style={{ width: 28 }} />) : (first ? <Pressable accessibilityLabel={`About ${who.full_name}`} disabled={!who.id || who.id === myId} onPress={() => setPerson(who)}><Avatar name={who.full_name} path={who.avatar_path} id={who.id} size={38} /></Pressable> : <View style={{ width: 38 }} />)}
-              <View style={bub ? [{ maxWidth: "80%", flexShrink: 1, minWidth: 0, gap: 3, alignItems: mineMsg ? "flex-end" : "flex-start" }, Platform.OS === "web" ? ({ overflowWrap: "anywhere", wordBreak: "break-word" } as object) : null, plainMsg ? { paddingVertical: 8, paddingHorizontal: 13, borderRadius: 19, backgroundColor: mineMsg ? c.wheatSoft : c.card, borderWidth: mineMsg ? 0 : 1, borderColor: c.div, ...(mineMsg ? { borderBottomRightRadius: 6 } : { borderBottomLeftRadius: 6 }), ...(picked?.id === m.id ? { opacity: 0.6 } : null) } : null] : { flex: 1, gap: 3 }}>
+              <View style={bub ? [{ maxWidth: "80%", flexShrink: 1, minWidth: 0, gap: 3, alignItems: mineMsg ? "flex-end" : "flex-start" }, Platform.OS === "web" ? ({ overflowWrap: "anywhere", wordBreak: "break-word" } as object) : null] : { flex: 1, gap: 3 }}>
                 {first && !(bub && (mineMsg || people.length <= 2)) ? <Row gap={8} style={{ alignItems: "baseline" }}><T size={bub ? 12.5 : 15} weight="bold" color={bub ? c.muted2 : c.ink} asis onPress={who.id && who.id !== myId ? () => setPerson(who) : undefined}>{bub ? who.full_name.split(" ")[0] : who.full_name}</T>{ras?.has(who.id) ? <View style={{ paddingHorizontal: 6, height: 17, borderRadius: 6, backgroundColor: c.pink, justifyContent: "center", alignSelf: "center" }}><T size={10.5} weight="black" color={c.pinkInk} asis>RA</T></View> : null}{tags?.get(who.id) ? <View style={{ paddingHorizontal: 7, height: 18, borderRadius: 9, backgroundColor: c.blue, justifyContent: "center", alignSelf: "center" }}><T size={10.5} weight="black" color={c.blueInk} asis>{tags.get(who.id)}</T></View> : null}{roles?.get(who.id) ? <View style={{ paddingHorizontal: 8, height: 19, borderRadius: 10, backgroundColor: c.pink, justifyContent: "center", alignSelf: "center" }}><T size={11} weight="bold" color={c.pinkInk}>{roles.get(who.id)}</T></View> : null}<T size={11} color={c.faint}>{clock(new Date(m.created_at))}</T></Row> : null}
                 {m.kind === "photo" && m.image_path ? <PhotoMsg path={m.image_path} caption={meta.proof ? "proof photo" : undefined} /> : null}
                 {m.kind === "share" && meta.type === "poll" && meta.poll_id ? <PollCard id={meta.poll_id} myId={myId} />
@@ -558,8 +563,10 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
                   : duckSticker(m.body) ? <Image source={duckSticker(m.body)![2]} accessibilityLabel={`Sticker: ${duckSticker(m.body)![1]}`} style={{ width: 140, height: 140, marginVertical: 2 }} contentFit="contain" />
                   : gooseKind(m.body) ? <GooseNote kind={gooseKind(m.body)!} />
                   : stickerOf(m.body) ? <View style={{ alignSelf: "flex-start", paddingHorizontal: 18, height: 52, borderRadius: 26, justifyContent: "center", backgroundColor: c[(STICKERS.find((x) => x[0] === stickerOf(m.body))?.[1] ?? "pink") as "pink"] as string, transform: [{ rotate: "-3deg" }], marginVertical: 4 }}><T size={20} weight="display">{stickerOf(m.body)}</T></View>
-                  : m.body && sharedText(m.body) !== null ? (sharedText(m.body) ? <Linked text={sharedText(m.body)!} people={people} myId={myId} onPerson={setPerson} /> : null)
-                  : m.body ? <Linked text={m.body} people={people} myId={myId} onPerson={setPerson} /> : null}
+                  : m.body && sharedText(m.body) !== null ? (sharedText(m.body) ? <View style={bubbleOf}><Linked text={sharedText(m.body)!} people={people} myId={myId} onPerson={setPerson} /></View> : null)
+                  // a link turns into its card and the address itself isn't shown (Dec 21), the way iMessage does it;
+                  // any words sent with it keep their own bubble
+                  : m.body ? (wordsOnly ? <View style={bubbleOf}><Linked text={wordsOnly} people={people} myId={myId} onPerson={setPerson} /></View> : null) : null}
                 {/* the card for a link goes under the words, the way Messages does it */}
                 {m.body && /https:\/\/\S+/.test(m.body) ? <SharedLink url={m.body.match(/https:\/\/\S+/)![0].replace(/[),.!?]+$/, "")} /> : null}
                 {m.edited_at ? <T size={11.5} color={c.faint} onPress={() => setHistory(m)}>edited</T> : null}
@@ -689,7 +696,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
           { label: "reply", icon: "reply" as IconName, onPress: () => { setReplyTo(picked); setPicked(null); } },
           ...(picked?.sender_id === myId && picked?.kind === "text" && picked?.body && !/^\[\[[^\]]{1,24}\]\]$/.test(picked.body) && Date.now() - new Date(picked.created_at).getTime() < 15 * 60_000
             ? [{ label: "edit", icon: "edit" as IconName, onPress: () => { const m = picked!; setPicked(null); setReplyTo(null); setEditing(m); { const t: { label: string; id: string }[] = []; const body = (m.body ?? "").replace(/<@([0-9a-f-]{36})>/g, (all: string, id: string) => { const who = people.find((x) => x.id === id); if (!who) return all; const l = labelOf(who); if (!t.some((x) => x.id === id)) t.push({ label: l, id }); return "@" + l; }); setTagged(t); setDraft(api.plainMentions(body, people)); } setTimeout(() => box.current?.focus(), 50); } }] : []),
-          { label: picked?.pinned_at ? "unpin" : "pin to the top", icon: "pin" as IconName, onPress: () => { const m = picked!; setPicked(null); run(() => api.pinMessage(m.id, !m.pinned_at)); } },
+          { label: picked?.pinned_at ? "unpin" : "pin to the top", icon: "pushpin" as IconName, onPress: () => { const m = picked!; setPicked(null); run(() => api.pinMessage(m.id, !m.pinned_at)); } },
           ...(canAsk && picked?.sender_id === myId && picked?.kind === "text" && picked?.body && !askOf.has(picked.id) ? [{ label: "make it an ask", icon: "check" as IconName, onPress: () => { setAskFor(picked); setPicked(null); } }] : []),
           ...(picked?.body ? [{ label: "copy text", icon: "copy" as IconName, onPress: async () => { const b = api.plainMentions(picked!.body!, people); setPicked(null); try { if (Platform.OS === "web") await navigator.clipboard.writeText(b); else await Share.share({ message: b }); toast("copied"); } catch { toast("couldn't copy"); } } }] : []),
           ...(picked?.sender_id === myId
