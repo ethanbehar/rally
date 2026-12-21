@@ -54,6 +54,20 @@ import { fonts, useColors, rad, fx } from "@/lib/theme";
 const quietChan = (t: api.ThreadRow) => !!t.org_id && !!t.name && t.name !== "general" && !t.unread && Date.now() - new Date(t.last_message_at).getTime() > 30 * 864e5;
 
 
+/** An org's column scrolls in two stages, the way Discord's does: the list under the banner scrolls first, and once it
+ *  reaches its end the same swipe direction carries the whole column, banner included. The list keeps the full height
+ *  of the column, so the outer scroll has exactly the banner's height to travel. Off, it is just its children. */
+function TwoStage({ on, head, children }: { on: boolean; head: React.ReactNode; children: React.ReactNode }) {
+  const [h, setH] = useState(0);
+  if (!on) return <>{children}</>;
+  return (
+    <ScrollView style={{ flex: 1 }} onLayout={(e) => { const v = Math.round(e.nativeEvent.layout.height); if (v && v !== h) setH(v); }} showsVerticalScrollIndicator={false} bounces={false} nestedScrollEnabled>
+      {head}
+      <View style={{ height: h || 520 }}>{children}</View>
+    </ScrollView>
+  );
+}
+
 export default function Social() {
   const c = useColors();
   const toast = useToast();
@@ -512,7 +526,7 @@ export default function Social() {
         <View pointerEvents="none" style={{ position: "absolute", top: 7, left: 64, right: 0, alignItems: "center", zIndex: 30, elevation: 30 }}>
           <View style={{ width: 36, height: 4, borderRadius: 2, backgroundColor: space ? "rgba(255,253,246,0.62)" : "rgba(60,40,30,0.22)" }} />
         </View>
-        <ScrollView scrollEnabled={!railLock} style={[{ width: 64, flexGrow: 0 }, fadeEdge("y", 16)]} alwaysBounceVertical bounces overScrollMode="always" contentContainerStyle={[{ alignItems: "center", gap: 8, paddingTop: 12, paddingBottom: 96 }, BOUNCE]} showsVerticalScrollIndicator {...({ dataSet: { bars: "1" } } as object)}>
+        <ScrollView scrollEnabled={!railLock} style={[{ width: 64, flexGrow: 0 }, fadeEdge("y", 16)]} alwaysBounceVertical bounces overScrollMode="always" contentContainerStyle={[{ alignItems: "center", gap: 8, paddingTop: 12, paddingBottom: 96 }, BOUNCE]} showsVerticalScrollIndicator={false}>
           {railItem("msgs", space === null, unreadIn(null), () => { setSpace(null); setQ(""); }, <View style={{ width: 50, height: 50, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={21} color={c.ink} /></View>, "Messages")}
           {/* a faint line under messages: your chats above, everything you're part of below */}
           <View style={{ width: 34, height: 1, backgroundColor: "rgba(78,68,64,0.12)", marginVertical: 3 }} />
@@ -596,7 +610,7 @@ export default function Social() {
           </Row>
         )}
         {/* an org's banner stays put; its search, projects and channels scroll under it (Dec 21) */}
-        {space && !isSpaceKey(space) ? <View style={{ paddingLeft: 8, paddingRight: 12, paddingTop: 4 }}><OrgPane orgId={space} part="head" /></View> : null}
+        <TwoStage on={!!space && !isSpaceKey(space)} head={space && !isSpaceKey(space) ? <View style={{ paddingLeft: 8, paddingRight: 12, paddingTop: 4 }}><OrgPane orgId={space} part="head" /></View> : null}>
         <Animated.FlatList
           ref={chatList}
           style={{ flex: 1, opacity: switchIn.interpolate({ inputRange: [0, 1], outputRange: [1, 0.82] }) as unknown as number }}
@@ -762,6 +776,7 @@ export default function Social() {
           );
         }}
         />
+        </TwoStage>
         </View>
       </View>
         {drop.down ? <Pressable accessibilityLabel="Bring the chats back up" onPress={drop.raise} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} /> : null}
