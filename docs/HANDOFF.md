@@ -1099,3 +1099,6 @@ See DESIGN.md §14–15 for the look rules. What changed in code:
 - A task you're doing shows a map of the spot at the top of its chat (`MapWindow`), tap for directions.
 - Bubbles: long links wrap. Cash-out explains the $2 in one line. task-cards and flyer screens fade up on arrival.
 - Decided: orgs that aren't on rally stay on the website catalogue, not in the app's org list.
+- Event and task forms: the section labels, the "add more dates" card with its paragraph, the end-time hint, the
+  campus caption and the "more options" subtitle are gone; "more dates" is one of the small add-ons. Title, when and
+  where now fit on the first screen of the event form.

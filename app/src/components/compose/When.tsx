@@ -104,7 +104,7 @@ export function WhenField({ value, onChange, event, rough, suggest, note }: { va
                 <T size={13} weight="body" color={c.ink} style={{ opacity: 0.75 }}>now</T>
               </Pressable>
             </View>
-            <T size={11} weight="body" color={c.muted}>{at ? `starts ${dayLabel(at)} at ${timeLabel(at)}${value.end ? `, ends ${sameDay(at, value.end) ? timeLabel(value.end) : `${DOW[value.end.getDay()]} ${timeLabel(value.end)}`}` : ""}` : "when it starts · add an end time in the calendar"}</T>
+            <T size={11} weight="body" color={c.muted}>{at ? `starts ${dayLabel(at)} at ${timeLabel(at)}${value.end ? `, ends ${sameDay(at, value.end) ? timeLabel(value.end) : `${DOW[value.end.getDay()]} ${timeLabel(value.end)}`}` : ""}` : ""}</T>
           </View>
         </>
       ) : (

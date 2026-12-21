@@ -341,20 +341,10 @@ export function EventForm({ frame, report, restore }: FormProps) {
         </View>
         </>) : null}
       </FormCard>
-      <SecLabel>when and where</SecLabel>
       <FormCard>
         <WhenField value={when} onChange={setWhen} event suggest={sameAsLast} note={busyNote} />
         {/* more than one date in one post (a ski season, weekly meetings): the dates are right here, under "when" */}
-        {series ? <SeriesDates title={title} first={when.at ?? null} firstOpt={firstOpt} setFirstOpt={setFirstOpt} dates={dates} setDates={setDates} onOff={() => { setSeries(false); setDates([]); }} /> : (
-          <Pressable accessibilityRole="button" onPress={() => { setSeries(true); if (!dates.length) setDates([{ at: new Date((when.at ?? new Date()).getTime() + 7 * 86400e3), t: "" }]); }}
-            style={({ pressed }) => ({ marginHorizontal: 16, marginBottom: 12, paddingVertical: 10, paddingHorizontal: 12, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 10, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
-            <Icon name="plus" size={15} color={c.roseInk} />
-            <View style={{ flex: 1 }}>
-              <T size={13.5} weight="bold" color={c.roseInk}>add more dates</T>
-              <T size={11.5} color={c.muted2}>one post for a trip series or weekly meetings · each date gets its own sign-ups</T>
-            </View>
-          </Pressable>
-        )}
+        {series ? <SeriesDates title={title} first={when.at ?? null} firstOpt={firstOpt} setFirstOpt={setFirstOpt} dates={dates} setDates={setDates} onOff={() => { setSeries(false); setDates([]); }} /> : null}
         <Hair />
         <WhereField value={where} onChange={setWhere} online={online} onOnlineX={() => { setWhere({ place: "", dir: "" }); setLink(""); }} link={link} onLink={setLink}
           note={online ? "the link only goes to people who rsvp" : null} />
@@ -372,7 +362,7 @@ export function EventForm({ frame, report, restore }: FormProps) {
               </>
             ) : (
               <Pressable accessibilityRole="button" onPress={() => setPinOpen(true)} style={{ flexDirection: "row", alignItems: "center", gap: 7, alignSelf: "flex-start", height: 30 }}>
-                <Icon name="pin" size={14} color={c.muted2} /><T size={13} weight="semi" color={c.muted2}>drop a pin on the map (optional)</T>
+                <Icon name="pin" size={14} color={c.muted2} /><T size={13} weight="semi" color={c.muted2}>drop a pin</T>
               </Pressable>
             )}
           </View>
@@ -409,9 +399,9 @@ export function EventForm({ frame, report, restore }: FormProps) {
         ) : null}
       </FormCard>
       {/* add if you need it: everything optional is one tap away, and stays out of the way until then */}
-      <SecLabel>add if you need it</SecLabel>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
         {hostOrg && !(adds.tix || tix) ? <Choice icon="dollar" label="tickets" onPress={() => setAdds({ ...adds, tix: true })} /> : null}
+        {!series ? <Choice icon="cal" label="more dates" onPress={() => { setSeries(true); if (!dates.length) setDates([{ at: new Date((when.at ?? new Date()).getTime() + 7 * 86400e3), t: "" }]); }} /> : null}
         {!su ? <Choice icon="list" label="sign-ups" onPress={() => setSu(true)} /> : null}
         {!su && !(adds.spots || spots) ? <Choice icon="people" label="spot limit" onPress={() => { setAdds({ ...adds, spots: true }); setSpots(spots ?? 25); }} /> : null}
         {!(adds.hl || hl.length) ? <Choice icon="star" label="highlights" onPress={() => setAdds({ ...adds, hl: true })} /> : null}
@@ -506,7 +496,7 @@ export function EventForm({ frame, report, restore }: FormProps) {
         <View style={{ gap: 10, marginHorizontal: 16, paddingVertical: 14, borderTopWidth: 1, borderTopColor: c.div }}>
           <Label icon="eye">who sees it</Label>
           <VisLine idx={visIdx} labels={["invite only", "members", "campus"]} onPick={(i) => { const k = (["invite", "org", "campus"] as const)[i]; if (k === "org" && !host) { toast("post as an org to limit it to members"); return; } setSees(k); }} />
-          {sees === "campus" ? <T size={12} weight="body" color={c.muted} center>{rush ? "on the campus feed and the rush calendar, so people who aren't members can find it and rsvp" : "reaches followers first, then everyone as it picks up"}</T> : null}
+          {sees === "campus" && rush ? <T size={12} weight="body" color={c.muted} center>{rush ? "on the campus feed and the rush calendar, so people who aren't members can find it and rsvp" : "reaches followers first, then everyone as it picks up"}</T> : null}
           {rush && sees !== "campus" ? <T size={12} weight="semi" color={c.roseInk} center>people rushing won't see it unless it's campus</T> : null}
           {sees === "org" ? <T size={12} weight="body" color={c.muted} center>only {hostOrg?.name ?? "your org"}'s members see it</T> : null}
           {sees === "invite" ? (
@@ -563,7 +553,7 @@ export function EventForm({ frame, report, restore }: FormProps) {
             ) : null}
             {clip ? <View style={{ gap: 6 }}><Clip uri={clip.uri} /><T size={13} weight="semi" color={c.muted2} onPress={() => setClip(null)}>remove video</T></View> : null}
             <Pressable onPress={() => setMore(true)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, borderTopWidth: 1, borderTopColor: c.div, marginHorizontal: -2 }}>
-              <View style={{ flex: 1 }}><Label icon="more">more options</Label><T size={12} color={c.muted} lines={1} style={{ marginLeft: 26 }}>more dates, guests, perks, co-hosts</T></View>
+              <View style={{ flex: 1 }}><Label icon="more">more options</Label></View>
               <Icon name="chevron" size={13} color={c.muted} />
             </Pressable>
           </View>

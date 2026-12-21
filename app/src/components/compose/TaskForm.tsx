@@ -145,7 +145,6 @@ export function TaskForm({ frame, report, restore }: FormProps) {
         {pay >= 5 ? <T size={13} color={c.muted2} style={{ paddingHorizontal: 4 }}>{dollars(pay * 100)} task + {dollars(taskFee(pay * 100))} service fee = <T size={13} weight="bold" asis>{dollars(pay * 100 + taskFee(pay * 100))}</T> · held on your card, charged when it's done</T> : null}
       </View>
     )}
-    <SecLabel>when and where</SecLabel>
     <FormCard>
       <WhenField value={when} onChange={setWhen} rough />
       <Hair />
@@ -184,7 +183,6 @@ export function TaskForm({ frame, report, restore }: FormProps) {
               <PlaceMap start={mapStart ?? CAMPUS_AT} onMove={(p) => { setPinAt(p); }} color="#f6dcae" label={where.place.trim() || (hereAt ? "where you are now" : undefined)} height={320} />
               <Button label="done" onPress={() => { setPinMoved(true); setMapOpen(false); }} />
     </Sheet>
-    <SecLabel>add if you need it</SecLabel>
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
       <Choice icon="camera" label={photos.length ? `${photos.length} photo${photos.length > 1 ? "s" : ""} · add more` : "a photo"} onPress={addPhotos} />
       {!remote && drop === null ? <Choice icon="send" label="a drop-off" onPress={() => setDrop("")} /> : null}
