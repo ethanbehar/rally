@@ -82,13 +82,19 @@ export function answeredLine(friends: DropFriend[]) {
 
 /** Friends' answers as a wall of sticky notes, two across (the drop page). Tap one for the person, hold to report. */
 export function NoteWall({ friends, format, onHold }: { friends: DropFriend[]; /** how to show the answer (a pick's side, "7 / 10") */ format?: (body: string) => string; onHold?: (f: DropFriend) => void }) {
+  // a board, like the campus wall: a dozen notes pinned at slightly different heights on a soft panel, not a list.
+  // past twelve it says how many more there are instead of growing forever (Dec 20)
+  const shown = friends.slice(0, 12), more = friends.length - shown.length;
   return (
-    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, paddingVertical: 6 }}>
-      {friends.map((f, i) => (
-        <View key={f.user_id} style={{ width: "47.5%" }}>
-          <DropNote f={format ? { ...f, body: format(f.body) } : f} i={i} width="auto" onHold={onHold ? () => onHold(f) : undefined} />
-        </View>
-      ))}
+    <View style={{ borderRadius: 18, backgroundColor: "rgba(120,95,75,0.07)", padding: 12, paddingBottom: 16 }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 14 }}>
+        {shown.map((f, i) => (
+          <View key={f.user_id} style={{ width: "47.5%", marginTop: i % 2 ? 12 : 0 }}>
+            <DropNote f={format ? { ...f, body: format(f.body) } : f} i={i} width="auto" onHold={onHold ? () => onHold(f) : undefined} />
+          </View>
+        ))}
+      </View>
+      {more > 0 ? <T size={12.5} weight="bold" center style={{ marginTop: 12, opacity: 0.6 }}>and {more} more</T> : null}
     </View>
   );
 }
