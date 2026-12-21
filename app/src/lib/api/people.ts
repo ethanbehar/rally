@@ -382,18 +382,29 @@ export async function recapPhotos(eventId: string) {
 }
 /** Add your photos to an event's album (anyone who went, or whoever ran it). */
 export const addEventPhotos = async (eventId: string, paths: string[], caption?: string) => check(await supabase.rpc("add_event_photos", { e: eventId, paths, caption: caption ?? null })) as string;
-export type Album = { event_id: string; title: string; starts_at: string; photos: string[]; people: number };
-/** An org's albums: one per event that has photos, newest event first. */
-export async function orgAlbums(orgId: string): Promise<Album[]> {
-  const rows = ((await supabase.from("posts").select("event_id, image_paths, author_id, event:events!inner(id, title, starts_at, org_id)").eq("kind", "recap").is("deleted_at", null).eq("event.org_id", orgId).order("created_at")).data ?? []) as any[];
-  const by = new Map<string, Album & { who: Set<string> }>();
+export type AlbumPerson = { id: string; full_name: string; avatar_path: string | null };
+export type Album = { event_id: string; title: string; starts_at: string; photos: string[]; people: number; /** who added photos */ who: AlbumPerson[]; org: { id: string; name: string } | null };
+type AlbumRow = { event_id: string; image_paths: string[] | null; author: AlbumPerson | null; event: { id: string; title: string; starts_at: string; org_id: string | null; org: { id: string; name: string } | null } | null };
+function albumsFrom(rows: AlbumRow[]): Album[] {
+  const by = new Map<string, Album>();
   for (const r of rows) {
     if (!r.event) continue;
-    const a = by.get(r.event.id) ?? { event_id: r.event.id, title: r.event.title, starts_at: r.event.starts_at, photos: [] as string[], people: 0, who: new Set<string>() };
-    a.photos.push(...((r.image_paths ?? []) as string[])); a.who.add(r.author_id); a.people = a.who.size;
+    const a = by.get(r.event.id) ?? { event_id: r.event.id, title: r.event.title, starts_at: r.event.starts_at, photos: [] as string[], people: 0, who: [] as AlbumPerson[], org: r.event.org ?? null };
+    a.photos.push(...(r.image_paths ?? []));
+    if (r.author && !a.who.some((w) => w.id === r.author!.id)) a.who.push(r.author);
+    a.people = a.who.length;
     by.set(r.event.id, a);
   }
-  return [...by.values()].filter((a) => a.photos.length).sort((x, y) => y.starts_at.localeCompare(x.starts_at)).map(({ who: _w, ...a }) => a);
+  return [...by.values()].filter((a) => a.photos.length).sort((x, y) => y.starts_at.localeCompare(x.starts_at));
+}
+const ALBUM_COLS = `event_id, image_paths, author:profiles!posts_author_id_fkey(${card}), event:events!inner(id, title, starts_at, org_id, org:orgs(id, name))`;
+/** An org's albums: one per event that has photos, newest event first, with who added to each. */
+export async function orgAlbums(orgId: string): Promise<Album[]> {
+  return albumsFrom(((await supabase.from("posts").select(ALBUM_COLS).eq("kind", "recap").is("deleted_at", null).eq("event.org_id", orgId).order("created_at")).data ?? []) as unknown as AlbumRow[]);
+}
+/** Every album you can see at your school (the same posts the feed can show you), newest event first. */
+export async function campusAlbums(): Promise<Album[]> {
+  return albumsFrom(((await supabase.from("posts").select(ALBUM_COLS).eq("kind", "recap").is("deleted_at", null).order("created_at", { ascending: false }).limit(400)).data ?? []) as unknown as AlbumRow[]);
 }
 
 // ---------- teams and titles ----------

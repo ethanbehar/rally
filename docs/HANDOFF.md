@@ -1009,3 +1009,13 @@ See DESIGN.md §14–15 for the look rules. What changed in code:
 - The claim icon (`hand` in Icon.tsx) is a rounded square with a tick breaking out of the corner.
 - Not built: an in-app photo picker (a web app can only open the phone's own picker, it can't show the camera roll
   inside the page) or photo search; the daily drop answers page as a campus-wall board.
+
+## Dec 20, 7:10pm: albums
+
+- `AlbumTile` (rounded-square tile, who added photos along the top with friends first) is used on an org's albums
+  page and on the new `/albums` page (every album at the school you can see, friends' ones first; linked from the
+  campus links row and from an org's albums page). `Album` now carries `who` and `org`; `campusAlbums()` in
+  api/people.ts. No join button: anyone who went to the event can add (`add_event_photos`, unchanged).
+- NOT built yet: albums for friend groups / chats (the plan: an album belongs to a chat, so everyone in the chat is
+  in it; photos only, capped per album; an upload queue with a progress bar that keeps going while you use the app;
+  "make an album?" when several photos are sent in a DM; a "yours" section on /albums).

@@ -1,29 +1,25 @@
-import { Tag } from "@/components/Tag";
-// Every album people at your school have on their profiles: a way to find music through people you know of.
-// Each plays in place; tap the name to see who.
 import { useQuery } from "@tanstack/react-query";
-import { router } from "expo-router";
-import { Pressable, View } from "react-native";
-import { Song } from "@/components/Song";
-import { Avatar, Empty, Loading, Row, Screen, T } from "@/components/ui";
+import { View, useWindowDimensions } from "react-native";
+import { AlbumTile } from "@/components/AlbumTile";
+import { Empty, Loading, Screen } from "@/components/ui";
+import { useFriends } from "@/hooks/data";
 import * as api from "@/lib/api";
-import { useColors } from "@/lib/theme";
-import { PhotoHero } from "@/components/PhotoHero";
 
+/** Every album on campus you can see: one per event with photos. The ones your friends are in come first. */
 export default function Albums() {
-  const c = useColors();
-  const q = useQuery({ queryKey: ["schoolAlbums"], queryFn: api.schoolAlbums });
+  const { width } = useWindowDimensions();
+  const q = useQuery({ queryKey: ["campusAlbums"], queryFn: api.campusAlbums });
+  const friends = useFriends();
+  const fr = new Set((friends.data ?? []).map((f) => f.id));
+  const tile = (Math.min(width, 560) - 32 - 12) / 2;
+  const known = (a: api.Album) => a.who.filter((w) => fr.has(w.id)).length;
+  const list = [...(q.data ?? [])].sort((a, b) => Number(known(b) > 0) - Number(known(a) > 0) || b.starts_at.localeCompare(a.starts_at));
   return (
-    <Screen hero={<PhotoHero photo="concert.jpg" title="albums here" sub="what people at your school have on repeat" />}>
-      {q.isLoading ? <Loading /> : !(q.data ?? []).length ? <Empty title="no albums yet" sub="put the album you have on repeat on your profile and it shows up here" action="add mine" onAction={() => router.push("/account" as never)} /> : (q.data ?? []).map((a) => (
-        <View key={a.id} style={{ gap: 6 }}>
-          <Pressable onPress={() => router.push(`/u/${a.id}` as never)}>
-            <Row gap={8}><Avatar name={a.full_name} path={a.avatar_path} id={a.id} size={26} /><T size={13.5} weight="black" asis>{a.full_name}</T>{a.class_year ? <T size={12} color={c.muted2}>'{String(a.class_year).slice(2)}</T> : null}
-              {a.album_mine ? <Tag tone="matters">made it</Tag> : null}</Row>
-          </Pressable>
-          <Song url={a.album_url} />
-        </View>
-      ))}
+    <Screen title="photo albums">
+      {q.isLoading ? <Loading /> : !list.length ? <Empty title="no albums yet" sub="after an event, anyone who went can add photos" /> : null}
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
+        {list.map((a) => <AlbumTile key={a.event_id} album={a} size={tile} showOrg />)}
+      </View>
     </Screen>
   );
 }
