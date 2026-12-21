@@ -57,7 +57,7 @@ export default function Compose() {
   // a plan is a small private event (your friends or a chat, not campus), so it's a tab here too (home keeps its shortcut)
   // "list" puts something on the campus page: a service people book from you, or a place or deal that's missing
   // four tabs (Dec 10): event, task, plan, post. "list" became types inside post (a service, a place, a deal, a wish…)
-  const TABS: [Kind, string, "dollar" | "star" | "pin" | "chat" | "people" | "map"][] = [["post", "post", "chat"], ["event", "event", "star"], ["task", "task", "dollar"], ["plan", "plan", "people"]];
+  const TABS: [Kind, string, "dollar" | "star" | "cal" | "pin" | "chat" | "people" | "map"][] = [["post", "post", "chat"], ["event", "event", "cal"], ["task", "task", "dollar"], ["plan", "plan", "people"]];
   const tabOf = (k: Kind): Kind => (k === "pin" || k === "list" ? "post" : k);
   const slide = useSlidePick(TABS.length, TABS.findIndex((t) => t[0] === tabOf(kind)), (i) => { const k = TABS[i]?.[0]; if (k) { setKind(k); setShowDrafts(false); } });
   const [rowW, setRowW] = useState(0);

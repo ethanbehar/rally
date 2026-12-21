@@ -1034,3 +1034,18 @@ See DESIGN.md §14–15 for the look rules. What changed in code:
 - Report sheets (`FlagSheet`) use the lifted hold menu. The event page's details fade from the cover picture's own
   colour (`lib/imageTint.ts`, `SheetScreen tint`); not checked on an event that has a cover. Casts: the removal
   script was re-run, 194 remain and each one is needed by the type checker as the code stands.
+
+## Dec 20, 7:45pm: task money, multi-photo, pill
+
+- Migration 309: `task_fee_cents(pay)` = 10% + $1, charged to the poster on top of the task's pay (the `payments`
+  function holds pay + fee; the doer still earns the full pay). `request_payout`: $2 fee under $25, free at $25+,
+  instant still adds 1.5%. Client mirrors: `taskFee`, `cashOutFee` in taskFlow.ts (tested). The Stripe side is NOT
+  tested (no Stripe here; payments are still on test keys). NOT built: keeping $1 when a poster cancels after a
+  claim, an automatic payout before Stripe's balance time limit, the fee on tasks paid from a rally balance
+  (`hold_task_from_balance`). Balances are still a ledger on rally's own Stripe account, not in each student's
+  connected account; that is the open legal question, not changed here.
+- Chats: pick up to 30 photos; 1 to 3 send straight in, 4+ asks "send them" or "make an album" (album made for the
+  chat, photos queued, a message with its link).
+- `LiveTaskBar` sits at the left, level with the + button, and shrinks to a face when the page bar tucks. The +
+  opens `/compose` (a plain post), not the task form. Selected tab is brown; claim icon is a person with arms up;
+  event tab icon is the calendar.
