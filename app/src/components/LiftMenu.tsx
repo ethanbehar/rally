@@ -12,9 +12,15 @@ import { tap } from "@/lib/haptics";
 import { rad, useColors } from "@/lib/theme";
 
 // where the finger last went down, so the lifted thing can grow out of the spot it was pressed (web: one listener)
-const lastPress = { x: 0, y: 0, at: 0 };
+const lastPress = { x: 0, y: 0, at: 0, top: null as number | null };
 if (Platform.OS === "web" && typeof document !== "undefined") {
-  document.addEventListener("pointerdown", (e) => { lastPress.x = e.clientX; lastPress.y = e.clientY; lastPress.at = Date.now(); }, { capture: true, passive: true });
+  document.addEventListener("pointerdown", (e) => {
+    lastPress.x = e.clientX; lastPress.y = e.clientY; lastPress.at = Date.now();
+    // the top edge of the thing under the finger (the row, the card), so the lifted copy can sit exactly over it
+    const el = (e.target as HTMLElement | null)?.closest?.('[tabindex="0"],[role="button"],[role="link"]') as HTMLElement | null;
+    const r = el?.getBoundingClientRect();
+    lastPress.top = r && r.height > 20 && r.height < window.innerHeight * 0.8 ? r.top : null;
+  }, { capture: true, passive: true });
 }
 
 export type LiftItem = { label: string; icon?: IconName; onPress: () => void; danger?: boolean; /** a short note on the right ("on", "3") */ right?: string; /** it changes what the menu shows (a rename box): run it without closing */ keepOpen?: boolean };
@@ -37,7 +43,7 @@ export function LiftMenu({ open, onClose, preview, onOpen, items, more, top }: {
   const a = useRef(new Animated.Value(0)).current;
   const [shown, setShown] = useState(open);
   // it grows out of where you pressed: starts small at your finger and settles in the middle (like an iPhone)
-  const pressAt = useRef<{ x: number; y: number } | null>(null);
+  const pressAt = useRef<{ x: number; y: number; top: number | null } | null>(null);
   const [box, setBox] = useState<{ h: number; ph: number } | null>(null);
   // and once it's up you can nudge it around; pull it down far enough and it goes back
   const drag = useRef(new Animated.ValueXY()).current;
@@ -53,7 +59,7 @@ export function LiftMenu({ open, onClose, preview, onOpen, items, more, top }: {
   useEffect(() => {
     if (open) {
       const fresh = Date.now() - lastPress.at < 4000;
-      pressAt.current = fresh ? { x: lastPress.x, y: lastPress.y } : null;
+      pressAt.current = fresh ? { x: lastPress.x, y: lastPress.y, top: lastPress.top } : null;
       if (!shown) setBox(null);
       drag.setValue({ x: 0, y: 0 });
       setShown(true); tap();
@@ -88,9 +94,13 @@ export function LiftMenu({ open, onClose, preview, onOpen, items, more, top }: {
   // where it sits: the lifted thing stays about where you pressed it (near the bottom if you pressed near the bottom),
   // moved only as far as it takes for it and its list to fit on the screen
   const lo = insets.top + 14, hi = H - insets.bottom - 14;
-  const top_ = box ? Math.max(lo, Math.min((pressAt.current ? pressAt.current.y : H / 2) - box.ph / 2, hi - box.h)) : lo;
+  // exactly over the thing you pressed when its edge is known (so it reads as that same row lifting off the page, the
+  // way a message does in iMessage); otherwise centred on your finger
+  const want = pressAt.current ? (pressAt.current.top ?? pressAt.current.y - (box?.ph ?? 0) / 2) : H / 2 - (box?.ph ?? 0) / 2;
+  const top_ = box ? Math.max(lo, Math.min(want, hi - box.h)) : lo;
   // it grows out of the spot you pressed, so it reads as that card lifting, not something flying in
-  const fromDy = box && pressAt.current ? pressAt.current.y - (top_ + box.h / 2) : 0;
+  // it only travels if it had to move to fit on the screen
+  const fromDy = box && pressAt.current ? (pressAt.current.top ?? top_) - top_ : 0;
   const body = (
     <View {...({ dataSet: { liftmenu: "1", nofade: "1" } } as object)} style={Platform.OS === "web" ? ({ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, zIndex: 9999 } as object) : { flex: 1 }}>
       <Animated.View pointerEvents="none" style={[{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(30,20,15,0.22)", opacity: a },
@@ -99,10 +109,10 @@ export function LiftMenu({ open, onClose, preview, onOpen, items, more, top }: {
           (on the web the scroller swallowed taps meant for the dim behind it, and you were stuck, Dec 20) */}
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1 }}>
         <Pressable accessibilityLabel="Close" onPress={onClose} style={{ flexGrow: 1, minHeight: H, paddingBottom: insets.bottom + 14, paddingHorizontal: 14 }}>
-        <Animated.View {...pan.panHandlers} onLayout={(e) => { const h = e.nativeEvent.layout.height; if (!box || Math.abs(box.h - h) > 2) setBox({ h, ph: box?.ph ?? Math.min(h, room) }); }} style={{ gap: 12, marginTop: top_, opacity: box ? 1 : 0, transform: [
+        <Animated.View {...pan.panHandlers} onLayout={(e) => { const h = e.nativeEvent.layout.height; setBox((b) => (b && Math.abs(b.h - h) <= 2 ? b : { h, ph: b?.ph || Math.min(h, room) })); }} style={{ gap: 12, marginTop: top_, opacity: box ? 1 : 0, transform: [
           { translateX: drag.x },
-          { translateY: Animated.add(drag.y, a.interpolate({ inputRange: [0, 1], outputRange: [fromDy * 0.5, 0] })) },
-          { scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.86, 1] }) }] }}>
+          { translateY: Animated.add(drag.y, a.interpolate({ inputRange: [0, 1], outputRange: [fromDy, 0] })) },
+          { scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) }] }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Open it" onPress={() => { onClose(); if (onOpen) setTimeout(onOpen, 160); }}>
           <Animated.View pointerEvents="none" onLayout={(e) => { const ph = e.nativeEvent.layout.height; setBox((b) => (b && Math.abs(b.ph - ph) < 2 ? b : { h: b?.h ?? 0, ph })); }} style={{ maxHeight: room, overflow: "hidden", borderRadius: rad.md, opacity: a,
             shadowColor: "#1e140f", shadowOpacity: 0.28, shadowRadius: 22, shadowOffset: { width: 0, height: 10 } }}>

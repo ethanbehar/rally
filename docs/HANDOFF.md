@@ -1071,3 +1071,9 @@ See DESIGN.md §14–15 for the look rules. What changed in code:
 - Decided, not built: no scroll bars (they're hidden app-wide on touch screens on purpose); map pins open on tap
   and have no hold menu. The white space under the last chat measured 86px here (room for the page bar), so the
   phone-only extra space is still unexplained.
+- Hold menu placement: the pointerdown listener now records the top edge of the pressed row/card and the lifted
+  copy sits exactly over it (it used to jump up: the parent's layout overwrote the preview's measured height with
+  the whole group's). It only moves when it has to, to fit the menu on screen; it lifts from 0.96, not 0.86.
+  Measured only on a tall feed card (which has to move to the top); not confirmed on a chat row.
+- Open question for Ethan: chat style. Recommendation is bubbles for DMs and small groups, rows (as now) for org
+  channels. Not built.
