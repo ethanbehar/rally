@@ -1102,3 +1102,11 @@ See DESIGN.md §14–15 for the look rules. What changed in code:
 - Event and task forms: the section labels, the "add more dates" card with its paragraph, the end-time hint, the
   campus caption and the "more options" subtitle are gone; "more dates" is one of the small add-ons. Title, when and
   where now fit on the first screen of the event form.
+
+## Expo upgrade (branch `expo-upgrade`, not merged)
+
+- Cause of "site never starts" found: Expo 58's static export writes the bundles but no <script> tags.
+  `app/scripts/inject-entry.js` adds the module loader, shared bundle and entry bundle to every page; `build:web`
+  and the Vercel build command run it. @types/react bumped to ^19.3.4 so `npm ci` resolves.
+- With main merged in (Dec 20, 9:20pm): type check clean, 16 tests, smoke check 47 screens and 5 flows on PORT=4199.
+  Not run there: the 125-route crawl, a phone, a native build. Merging deploys the new framework to rallyu.app.
