@@ -1123,3 +1123,6 @@ See DESIGN.md §14–15 for the look rules. What changed in code:
 - The crash screen and empty states already carry the duck; nothing added there.
 - Task cards (Dec 21): one right-hand block for money and favours alike: the value in display type, then how long
   it takes at 14 bold with 5px above it. A favour no longer says "paid in" or keeps its time in the row.
+- Messages (Dec 21): a pinned chat shows a small filled pushpin right before its time (the map pin read as a
+  place). Interest groups are ordinary rows in the chat list with a small star by the name; the rail's star still
+  gathers them; "join an interest group" is in the + sheet on the rail.

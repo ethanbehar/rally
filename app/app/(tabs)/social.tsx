@@ -52,6 +52,9 @@ import { fonts, useColors, rad, fx } from "@/lib/theme";
 // a channel nobody has written in for a month (never the main chat): marked "quiet" so dead ones are easy to spot and tidy
 const quietChan = (t: api.ThreadRow) => !!t.org_id && !!t.name && t.name !== "general" && !t.unread && Date.now() - new Date(t.last_message_at).getTime() > 30 * 864e5;
 
+// a bulletin-board pushpin (the map pin read as "a place")
+const PUSHPIN = "M9 3.500h6l-.800 5.500 3.300 3.200V14H6.500v-1.800L9.800 9 9 3.500zM12 14v6.500";
+
 export default function Social() {
   const c = useColors();
   const toast = useToast();
@@ -226,7 +229,10 @@ export default function Social() {
   const folderOf = (t: api.ThreadRow) => (folders.data ?? {})[t.id] ?? null;
   const folderNames = [...new Set(Object.values(folders.data ?? {}))].filter((f): f is string => typeof f === "string" && !!f.trim()).sort();   // a chat with no folder isn't a folder
   // like iMessage, a conversation shows up once something has been said in it (channels always do)
-  const rows = all.filter((t) => t.id !== clsId && !t.home_id && t.category !== "interest" && !isRequest(t) && (!!t.last || !!t.org_id || !!t.project)).filter((t) => (space || q.trim() ? true : folderOf(t) === openFolder)).filter((t) => (space ? t.org_id === space : !t.org_id)).filter((t) => {
+  // interest groups are ordinary chats in your list now, with a small star by the name (Dec 21: they only lived
+  // behind the rail's star, and once the chips went there was no obvious way to them). the star on the rail still
+  // gathers them
+  const rows = all.filter((t) => t.id !== clsId && !t.home_id && !isRequest(t) && (!!t.last || !!t.org_id || !!t.project || t.category === "interest")).filter((t) => (space || q.trim() ? true : folderOf(t) === openFolder)).filter((t) => (space ? t.org_id === space : !t.org_id)).filter((t) => {
     if (!q.trim()) return true;
     const label = t.name ?? t.members.map((m) => m.user.full_name).join(" ");
     return found(label, q);
@@ -735,8 +741,10 @@ export default function Social() {
               {t.project ? <View pointerEvents="none" style={{ position: "absolute", left: 38, bottom: 8, width: 18, height: 18, borderRadius: 9, backgroundColor: c.ink, borderWidth: 2, borderColor: c.bg, alignItems: "center", justifyContent: "center" }}><Icon name="folder" size={9} color={c.bg} /></View> : null}
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Row gap={6}>
-                  {t.pinned ? <View style={{ marginRight: -2 }}><Icon name="pin" size={12} color={c.muted2} /></View> : null}
+                  {t.category === "interest" ? <View style={{ marginRight: -2 }}><Icon name="star" size={12} color={c.muted2} /></View> : null}
                   <T size={15} weight={t.unread ? "black" : "semi"} color={c.ink} asis lines={1} style={{ flex: 1 }}>{t.kind === "org_channel" ? "# " + titleOf(t) : t.kind === "dm" ? shortName(titleOf(t)) : titleOf(t)}</T>
+                  {/* pinned: a filled pushpin right before the time, the same size and colour as the time */}
+                  {t.pinned ? <View style={{ marginRight: -3 }}><Icon d={PUSHPIN} size={11} stroke={1.6} solid color={t.unread ? c.muted2 : c.faint} /></View> : null}
                   <T size={11.5} weight={t.unread ? "bold" : "regular"} color={t.unread ? c.muted2 : c.faint}>{ago(t.last_message_at)}</T>
                 </Row>
                 <Row gap={6}>
@@ -801,6 +809,7 @@ export default function Social() {
           {([
             ["new group chat", "people", () => setPicker(true)],
             ["start a project", "folder", () => setProj({ name: "", people: [], orgs: [] })],
+            ["join an interest group", "star", () => router.push("/account?at=interests" as never)],
             ["find an org", "search", () => router.push(`/campus?seg=orgs&t=${Date.now()}`)],
             ["your spaces", "home", () => setSpacesOpen(true)],
             ["start an org", "plus", () => router.push("/org/new")],
