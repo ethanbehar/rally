@@ -219,7 +219,7 @@ export function TaskForm({ frame, report, restore }: FormProps) {
               {[
                 ...(saved.data ? [{ k: "saved", label: api.cardName(saved.data), sub: "your saved card", icon: "idcard" as const, on: src === "card" && !otherCard, go: () => { setSrc("card"); setOtherCard(false); } }] : []),
                 { k: "card", label: saved.data ? "a different card" : "card or apple pay", sub: "you'll enter it when you post", icon: "idcard" as const, on: src === "card" && (otherCard || !saved.data), go: () => { setSrc("card"); setOtherCard(!!saved.data); } },
-                { k: "balance", label: "rally balance", sub: balance >= pay ? `$${balance.toFixed(2)} available` : `$${balance.toFixed(2)} · not enough for $${pay}`, icon: "bank" as const, on: src === "balance", off: balance < pay, go: () => setSrc("balance") },
+                { k: "balance", label: "rally balance", sub: balance >= pay + taskFee(pay * 100) / 100 ? `$${balance.toFixed(2)} available` : `$${balance.toFixed(2)} · not enough for $${pay}`, icon: "bank" as const, on: src === "balance", off: balance < pay + taskFee(pay * 100) / 100, go: () => setSrc("balance") },
               ].map((o) => (
                 <Pressable key={o.k} accessibilityRole="radio" accessibilityState={{ checked: o.on, disabled: !!o.off }} disabled={!!o.off} onPress={() => { o.go(); setPayOpen(false); }}
                   style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60, paddingHorizontal: 14, borderRadius: rad.md, ...pk(c, !!o.on), opacity: o.off ? 0.45 : pressed ? 0.85 : 1 })}>

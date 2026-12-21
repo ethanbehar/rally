@@ -1063,3 +1063,11 @@ See DESIGN.md §14–15 for the look rules. What changed in code:
 - Task card: price and favour both hang from the top right at one title line's height, so a one-line title leaves
   no gap; a favour is set like a price ("banana bread" over a small "favor"). The task chat slides in.
 - Claim icon: one outline of a person with arms up.
+- Keyboard: iOS leaves a see-through strip (its arrows-and-tick bar) between a web page and the keys; the feed
+  showed through it under the post sheet and popups. A filler in the sheet's colour now sits behind that strip
+  (compose.tsx, `Sheet` in ui.tsx). Not checked on a phone.
+- Migration 310: a task paid from a rally balance holds pay + fee and refunds exactly what was held. A poster can
+  only cancel while a task is open, so "keep $1 after a claim" has nothing to apply to.
+- Decided, not built: no scroll bars (they're hidden app-wide on touch screens on purpose); map pins open on tap
+  and have no hold menu. The white space under the last chat measured 86px here (room for the page bar), so the
+  phone-only extra space is still unexplained.

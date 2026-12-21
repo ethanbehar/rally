@@ -105,6 +105,9 @@ export default function Compose() {
       <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(40,20,10,0.2)", opacity: scrim }}>
         <Pressable accessibilityLabel="Close" style={{ flex: 1 }} onPress={() => toast("tap × to close · it saves as a draft")} />
       </Animated.View>
+      {/* keyboard up: iOS draws a see-through bar (the arrows and tick) between the page and the keys, and the feed showed
+          through it as a gap under the sheet. this fills that strip with the sheet's own colour (Dec 20) */}
+      {seen ? <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: seen.top + seen.height - 6, height: 220, backgroundColor: c.bg }} /> : null}
       <Animated.View {...(Platform.OS === "web" ? ({ dataSet: { fabin: "1" } } as object) : {})}
         style={{ position: "absolute", left: 8, right: 8, ...(sized ? { top: H0 - cardH - floatGap(insets.bottom), height: cardH } : { bottom: floatGap(insets.bottom), height: "86%" as const }), ...floatCorners(insets.bottom), backgroundColor: c.bg, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 14 + (insets.bottom > 0 ? 8 : 0), gap: 10, overflow: "hidden",
           // keyboard up (phone web): the card fills exactly the part of the screen you can see, the tabs stay at the
