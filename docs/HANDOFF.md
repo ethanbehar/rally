@@ -1019,3 +1019,15 @@ See DESIGN.md §14–15 for the look rules. What changed in code:
 - NOT built yet: albums for friend groups / chats (the plan: an album belongs to a chat, so everyone in the chat is
   in it; photos only, capped per album; an upload queue with a progress bar that keeps going while you use the app;
   "make an album?" when several photos are sent in a DM; a "yours" section on /albums).
+
+## Dec 20, 7:40pm: albums for chats (migration 308)
+
+- `chat_albums` / `chat_album_photos`: an album belongs to a chat, so its members are the chat's members (RLS via
+  `is_thread_member`). Photos only (path must end in an image extension), 500 an album, 20 albums a chat. The files
+  are in the private `chat` bucket under `<uid>/<thread>/…`, with a storage read policy for album members; screens
+  ask for signed links (`api.albumUrls`). That storage policy could not be tested locally (no storage schema here).
+- `/albums`: "yours" (chat albums) above "on campus"; `?chat=<id>` shows one chat's. "new album" = a name and a chat.
+  `/album/[id]`: add up to 50 at a time, view, hold your own to remove; the maker can delete the album.
+- `lib/albumQueue.ts` uploads one at a time outside any screen; `AlbumUploadBar` (root layout) shows progress
+  everywhere. A chat's menu has a "photo albums" button.
+- Not built: "make this an album?" when several photos are sent in a DM (chat sends one picture at a time today).

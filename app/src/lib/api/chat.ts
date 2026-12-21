@@ -158,3 +158,33 @@ export const gameMove = (g: string, cell: number) => rj<{ board: string; result:
 export const gooseRun = (g: string) => rj<number>("goose_run", { g });
 export const gooseFinish = (g: string) => rj<void>("goose_finish", { g });
 export const gamesMyTurn = async () => (((await supabase.rpc("games_my_turn")).data ?? []) as string[]);
+
+// ---------- albums for a chat: everyone in the chat is in the album ----------
+export type ChatAlbum = { id: string; thread_id: string; title: string; created_by: string; created_at: string; count: number; cover: string[]; who: { id: string; full_name: string; avatar_path: string | null }[] };
+export type ChatAlbumPhoto = { id: string; path: string; added_by: string; created_at: string };
+/** Every album in the chats you're in (or just one chat's), newest first, with a few photos for the cover. */
+export async function chatAlbums(threadId?: string): Promise<ChatAlbum[]> {
+  let q = supabase.from("chat_albums").select(`id, thread_id, title, created_by, created_at, photos:chat_album_photos(path, created_at, by:profiles!chat_album_photos_added_by_fkey(${card}))`).order("created_at", { ascending: false }).limit(60);
+  if (threadId) q = q.eq("thread_id", threadId);
+  const rows = (check(await q) ?? []) as any[];
+  return rows.map((r) => {
+    const ph = ((r.photos ?? []) as any[]).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+    const who: ChatAlbum["who"] = [];
+    for (const p of ph) if (p.by && !who.some((w) => w.id === p.by.id)) who.push(p.by);
+    return { id: r.id, thread_id: r.thread_id, title: r.title, created_by: r.created_by, created_at: r.created_at, count: ph.length, cover: ph.slice(0, 4).map((p) => p.path as string), who };
+  });
+}
+export const chatAlbum = async (id: string) => check(await supabase.from("chat_albums").select("id, thread_id, title, created_by, created_at").eq("id", id).maybeSingle()) as { id: string; thread_id: string; title: string; created_by: string; created_at: string } | null;
+export const chatAlbumPhotos = async (id: string) => (check(await supabase.from("chat_album_photos").select("id, path, added_by, created_at").eq("album_id", id).order("created_at", { ascending: false }).limit(500)) ?? []) as ChatAlbumPhoto[];
+export const createChatAlbum = async (threadId: string, title: string) => (check(await supabase.from("chat_albums").insert({ thread_id: threadId, title: title.trim().slice(0, 60) }).select("id").single()) as { id: string }).id;
+export const addChatAlbumPhoto = async (albumId: string, path: string) => { check(await supabase.from("chat_album_photos").insert({ album_id: albumId, path })); };
+export const deleteChatAlbumPhoto = async (id: string) => { check(await supabase.from("chat_album_photos").delete().eq("id", id)); };
+export const deleteChatAlbum = async (id: string) => { check(await supabase.from("chat_albums").delete().eq("id", id)); };
+/** Links to private album pictures, good for an hour. */
+export async function albumUrls(paths: string[]): Promise<Record<string, string>> {
+  if (!paths.length) return {};
+  const { data } = await supabase.storage.from("chat").createSignedUrls(paths, 3600);
+  const out: Record<string, string> = {};
+  for (const d of data ?? []) if (d.path && d.signedUrl) out[d.path] = d.signedUrl;
+  return out;
+}

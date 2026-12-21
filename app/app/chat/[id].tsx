@@ -303,6 +303,8 @@ export default function Chat() {
             <Icon name="chevron" size={14} color={c.muted} />
           </Pressable>
         ) : null}
+        {/* photo albums for this chat: everyone here is in them */}
+        {t.kind === "dm" || group ? <Button kind="soft" icon="camera" label="photo albums" onPress={() => { setMenu(false); router.push(`/albums?chat=${t.id}` as never); }} /> : null}
         <View style={{ borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>
           {people.map((p, i) => (
             <Pressable key={p.id} onPress={() => { setMenu(false); router.push(`/u/${p.id}`); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 50, paddingHorizontal: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>

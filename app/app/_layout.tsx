@@ -1,4 +1,5 @@
 import { queryClient } from "@/lib/queryClient";
+import { AlbumUploadBar } from "@/components/AlbumUploadBar";
 import * as api from "@/lib/api";
 import { POSES } from "@/lib/duck";
 import { Image } from "expo-image";
@@ -152,6 +153,7 @@ function Gate() {
       </Stack>
       {session ? <TapMap /> : null}
       <PhotoViewer />
+      <AlbumUploadBar />
       <RulesCheck />
       <Offline />
     </>
