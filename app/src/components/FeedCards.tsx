@@ -652,15 +652,16 @@ export function TaskCard({ task, onMenu, onShare, bigOK = true }: { task: Task; 
           // the price block is only as tall as one line of the title; "total" hangs below it into the next row's space
           <View style={{ alignItems: "flex-end", height: big ? 24 : 22, overflow: "visible" }}>
             <T size={big ? 26 : 22} weight="display" color={c.money} style={{ lineHeight: big ? 24 : 22 }}>{taskPay(task)}</T>
-            <T size={11} weight="bold" color={c.tanInk ?? c.muted2} style={{ marginTop: -3 }}>total</T>
+            <T size={11} weight="bold" color={c.tanInk ?? c.muted2} style={{ marginTop: -3 }}>{task.est_minutes ? `for ${aboutMins(task.est_minutes)}` : "total"}</T>
           </View>
         )}
       </Row>
-      {/* when, where and how long, one under another (Dec 20: three in a row was harder to read) */}
-      <View style={{ gap: 5, marginTop: -1 }}>
+      {/* when and where in one row. how long it takes sits under the price, so the row is two things, not three
+          (a favour keeps it here: it has no price to sit under) */}
+      <View style={{ flexDirection: "row", alignItems: "center", columnGap: 14, marginTop: -3 }}>
         <Row gap={6}><View style={{ marginTop: 1 }}><Icon name="cal" size={14} color={c.muted2} /></View><T size={14} weight="semi" asis>{big ? (soon <= 10 ? "now" : soon < 60 ? `in ${soon} min` : when(task.due_at!)) : task.due_at ? when(task.due_at) : roughWhen(task)}</T></Row>
         {place ? <Row gap={6} style={{ flexShrink: 1, minWidth: 0 }}><View style={{ marginTop: 0.5 }}><Icon name="pin" size={14} color={c.muted2} /></View><T size={14} weight="semi" asis lines={1} style={{ flexShrink: 1 }}>{place}</T></Row> : null}
-        {task.est_minutes ? <Row gap={6}><Icon name="clock" size={14} color={c.muted2} /><T size={14} weight="semi">{aboutMins(task.est_minutes)}</T></Row> : null}
+        {task.est_minutes && task.pay_cents === 0 ? <Row gap={6}><Icon name="clock" size={14} color={c.muted2} /><T size={14} weight="semi">{aboutMins(task.est_minutes)}</T></Row> : null}
       </View>
       {task.details && big ? <T size={14} color={c.ink} lines={3} asis style={{ lineHeight: 20, marginTop: -2 }}>{task.details.replace(/==|\*\*/g, "")}</T> : null}
       <Row gap={8}>

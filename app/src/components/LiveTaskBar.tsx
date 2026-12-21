@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import { Icon } from "./Icon";
 import { Animated, Pressable, View } from "react-native";
 import { navHide } from "@/lib/nav";
 import { useActiveTasks, useMe, useThreads } from "@/hooks/data";
@@ -36,6 +37,10 @@ export function LiveTaskBar({ bottom, barBottom }: { /** where the + button sits
       <Pressable accessibilityRole="link" accessibilityLabel={`Task in progress with ${firstName(other?.full_name)}: ${v.status}${fresh ? ", something new" : ""}. Open its chat`} onPress={() => router.push(`/task/${t.id}`)}
         style={({ pressed }) => ({ width: 58, height: 58, borderRadius: 29, borderWidth: 2.5, borderColor: ink, backgroundColor: ink, shadowColor: fx.shadow, shadowOpacity: 0.22, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, opacity: pressed ? 0.9 : 1 })}>
         <Avatar name={other?.full_name ?? "?"} path={other?.avatar_path} id={other?.id} size={53} />
+        {/* while the bar is open: a small arrow on the edge, so it reads as "go to it" */}
+        <Animated.View pointerEvents="none" style={{ position: "absolute", right: -7, bottom: 2, width: 22, height: 22, borderRadius: 11, backgroundColor: ink, borderWidth: 2, borderColor: c.bg, alignItems: "center", justifyContent: "center", opacity: navHide.interpolate({ inputRange: [0, 0.5], outputRange: [1, 0], extrapolate: "clamp" }) }}>
+          <Icon name="chevron" size={9} color={c.bg} stroke={3} />
+        </Animated.View>
         {fresh ? <View style={{ position: "absolute", right: -1, top: -1, width: 16, height: 16, borderRadius: 8, backgroundColor: c.rose, borderWidth: 2.5, borderColor: c.bg }} /> : null}
       </Pressable>
     </Animated.View>

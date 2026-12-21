@@ -289,12 +289,14 @@ export default function Social() {
   // the main list, like Messages: pinned chats ride up top as big faces, then whatever's unread under its own little
   // header, then everything else. headers only show when both halves have something in them
   const mainList = !space && !q.trim() && !openFolder;
-  const pinnedRows = mainList ? rows.filter((t) => t.pinned).slice(0, 8) : [];
+  // one list (Dec 20): pinned chats just come first, with a small pin by the name. the row of big pinned faces, the
+  // interest chips and the task row made three different things above your chats
+  const pinnedRows: api.ThreadRow[] = [];
   const listRows: (api.ThreadRow | CatRow | HeadRow)[] = (() => {
     if (mainList) {
-      const rest = rows.filter((t) => !pinnedRows.includes(t));
+      const pins = rows.filter((t) => t.pinned), rest = rows.filter((t) => !t.pinned);
       const unread = rest.filter((t) => t.unread), read = rest.filter((t) => !t.unread);
-      if (!unread.length || !read.length) return rest;
+      if (pins.length || !unread.length || !read.length) return [...pins, ...unread, ...read];
       return [{ head: "unread", n: unread.length }, ...unread, { head: "chats", n: read.length }, ...read];
     }
     if (!space || isSpaceKey(space) || q.trim()) return rows;
@@ -320,6 +322,7 @@ export default function Social() {
   const [spaceHold, setSpaceHold] = useState<null | "@class" | "@inc" | "@home" | "@int">(null);
   // an org you've applied to: holding it does something too, like every other one on the rail
   const [appHold, setAppHold] = useState<null | { cycle: string; org: string; name: string }>(null);
+  const [taskHold, setTaskHold] = useState<null | { id: string; title: string; who: string }>(null);
   const glassBox = { backgroundColor: "rgba(255,253,246,0.6)", borderRadius: rad.md, shadowColor: fx.shadow, shadowOpacity: 0.12, shadowRadius: 20, shadowOffset: { width: 0, height: 6 }, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(18px) saturate(1.4)", WebkitBackdropFilter: "blur(18px) saturate(1.4)" } as object) : {}) } as const;
   const shortName = (n: string) => { const [a, ...r] = n.trim().split(/\s+/); return r.length ? `${a} ${r[r.length - 1][0]}` : a; };
 
@@ -352,6 +355,10 @@ export default function Social() {
   return (
     <>
     <ChannelSheet channel={chanFor} onClose={() => setChanFor(null)} />
+    <HoldSheet open={!!taskHold} onClose={() => setTaskHold(null)} title={taskHold?.title ?? ""} sub={taskHold?.who ? `with ${taskHold.who}` : undefined} groups={[[
+      { label: "open the task chat", icon: "chat", onPress: () => taskHold && router.push(`/task/${taskHold.id}` as never) },
+      { label: "see your tasks", icon: "dollar", onPress: () => router.push("/history" as never) },
+    ]]} />
     <HoldSheet open={!!appHold} onClose={() => setAppHold(null)} title={appHold?.name ?? ""} sub="you've applied · waiting to hear back" groups={[[
       { label: "see my application", icon: "open", onPress: () => appHold && router.push(`/apply/${appHold.cycle}` as never) },
       { label: "open the org's page", icon: "people", onPress: () => appHold && router.push(`/org/${appHold.org}` as never) },
@@ -616,7 +623,7 @@ export default function Social() {
             {/* people you may know: here, with your friends and chats, and only on the main list */}
             {!space && !q.trim() && !openFolder ? <MaybeKnow pad={12} /> : null}
             {/* projects, folders and interests: one slim row of chips above the chats, so your chats come first (Dec 11) */}
-            {!space && !q.trim() && !openFolder ? (
+            {!space && !q.trim() && !openFolder && folderNames.length ? (
               <View>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} style={fadeEdge("right")} contentContainerStyle={{ gap: 6, paddingLeft: 10, paddingRight: 30, paddingVertical: 6, alignItems: "center" }}>
                   {folderNames.map((f) => {
@@ -628,15 +635,6 @@ export default function Social() {
                       </Pressable>
                     );
                   })}
-                  {folderNames.length && ((me.data)?.interests ?? []).length ? <View style={{ width: 1.5, height: 18, borderRadius: 1, backgroundColor: c.grey1, marginHorizontal: 2 }} /> : null}
-                  {((me.data)?.interests ?? []).map((k: string) => (
-                    <Pressable key={k} accessibilityRole="link" onPress={() => router.push(`/interest/${encodeURIComponent(k)}` as never)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
-                      <Icon name={interestIcon(k)} size={13} color={c.ink} /><T size={13} weight="bold" asis>{k}</T>
-                    </Pressable>
-                  ))}
-                  <Pressable accessibilityRole="button" accessibilityLabel="Add interests" onPress={() => router.push("/account?at=interests" as never)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 4, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
-                    <Icon name="plus" size={11} color={c.ink} stroke={2.6} /><T size={13} weight="bold">{((me.data)?.interests ?? []).length ? "interest" : "add your interests"}</T>
-                  </Pressable>
                 </ScrollView>
               </View>
             ) : null}
@@ -659,7 +657,7 @@ export default function Social() {
               const v = doer ? doerView(t.kind, t.status, t.step, firstName(other?.full_name), taskPay(t)) : posterView(t.kind, t.status, t.step, firstName(other?.full_name), taskPay(t));
               const needs = !doer && t.status === "review";
               return (
-                <Pressable key={t.id} onPress={() => router.push(`/task/${t.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, padding: 10, borderRadius: rad.md, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
+                <Pressable key={t.id} onPress={() => router.push(`/task/${t.id}`)} onLongPress={() => { swallowRelease(); setTaskHold({ id: t.id, title: t.title, who: other?.full_name ?? "" }); }} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, padding: 10, borderRadius: rad.md, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
                   <View>
                     <Avatar name={other?.full_name ?? "?"} path={other?.avatar_path} id={other?.id} size={43} />
                     <View style={{ position: "absolute", right: -3, bottom: -3, width: 19, height: 19, borderRadius: 10, borderWidth: 2, borderColor: c.bg, backgroundColor: c.money, alignItems: "center", justifyContent: "center" }}><T size={10} weight="black" color={fx.cream}>$</T></View>
@@ -737,6 +735,7 @@ export default function Social() {
               {t.project ? <View pointerEvents="none" style={{ position: "absolute", left: 38, bottom: 8, width: 18, height: 18, borderRadius: 9, backgroundColor: c.ink, borderWidth: 2, borderColor: c.bg, alignItems: "center", justifyContent: "center" }}><Icon name="folder" size={9} color={c.bg} /></View> : null}
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Row gap={6}>
+                  {t.pinned ? <View style={{ marginRight: -2 }}><Icon name="pin" size={12} color={c.muted2} /></View> : null}
                   <T size={15} weight={t.unread ? "black" : "semi"} color={c.ink} asis lines={1} style={{ flex: 1 }}>{t.kind === "org_channel" ? "# " + titleOf(t) : t.kind === "dm" ? shortName(titleOf(t)) : titleOf(t)}</T>
                   <T size={11.5} weight={t.unread ? "bold" : "regular"} color={t.unread ? c.muted2 : c.faint}>{ago(t.last_message_at)}</T>
                 </Row>

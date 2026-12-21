@@ -1086,3 +1086,16 @@ See DESIGN.md §14–15 for the look rules. What changed in code:
 - Daily drop and photo of the week: `FromRally` (the small rounded square) as the author line, title left-aligned
   at 20.
 - 24 more end-of-feed lines in quotes.ts ("that's everything, the outside is still loading").
+
+## Dec 20, 9pm
+
+- Messages: one list. Pinned chats come first with a small pin by the name (the row of big pinned faces is gone);
+  the interest chips are gone from here (interests are on the rail's star); folder chips show only if you have
+  folders. The task row answers a hold.
+- Task cards: when and where in a row; how long it takes is under the price ("$40 / for ~2h"); a favour keeps the
+  time in the row. Event cards stack when and where.
+- Task circle (`LiveTaskBar`): the other person's face filling the circle, a dot for news, a small arrow while the
+  bar is open; shown only on home and campus. It no longer has a tail (the tail's tap area sat over the home tab).
+- A task you're doing shows a map of the spot at the top of its chat (`MapWindow`), tap for directions.
+- Bubbles: long links wrap. Cash-out explains the $2 in one line. task-cards and flyer screens fade up on arrival.
+- Decided: orgs that aren't on rally stay on the website catalogue, not in the app's org list.

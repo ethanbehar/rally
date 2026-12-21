@@ -57,6 +57,8 @@ export default function CashOut() {
         <TextInput maxFontSizeMultiplier={1.3} value={amt} onChangeText={(v) => setAmt(v.replace(/[^0-9.]/g, "").slice(0, 7))} keyboardType="decimal-pad" placeholder="0" placeholderTextColor={c.grey2} accessibilityLabel="Amount" style={{ fontSize: 36, fontFamily: fonts.display, color: over ? c.roseInk : c.ink, width: Math.max(44, (amt.length || 1) * 23 + 6), padding: 0 }} />
       </Row>
       <T size={13} center color={over || (cents > 0 && cents < 500) ? c.roseInk : c.muted2}>{over ? "that's more than you have" : cents > 0 && cents < 500 ? "the minimum is $5" : fee ? `you get ${dollars(cents - fee)} · ${dollars(fee)} fee${cents < 2500 ? " · free at $25 or more" : ""}` : cents ? "no fee" : "free at $25 or more, or $2 anytime before"}</T>
+      {/* why there is a fee at all, in one line */}
+      <T size={12} center color={c.muted}>Stripe, which moves the money, charges us for each small payout. the $2 covers that; at $25 or more we cover it.</T>
       <Segmented options={[["standard", "1–2 days · free"], ["instant", "instant · 1.5%"]]} value={mode} onChange={setMode} />
       {!me.data?.verified ? <T size={12.5} color={c.muted2}>cashing out needs the verified check</T> : null}
       <Button label={me.data?.verified ? `cash out ${ok ? dollars(cents - fee) : ""}` : "get verified to cash out"} disabled={me.data?.verified ? !ok : false} loading={busy} onPress={go} />
