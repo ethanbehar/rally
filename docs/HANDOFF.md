@@ -1126,3 +1126,6 @@ See DESIGN.md §14–15 for the look rules. What changed in code:
 - Messages (Dec 21): a pinned chat shows a small filled pushpin right before its time (the map pin read as a
   place). Interest groups are ordinary rows in the chat list with a small star by the name; the rail's star still
   gathers them; "join an interest group" is in the + sheet on the rail.
+- Task chat (Dec 21): one "add a photo" button (the camera square beside "choose a photo" is gone; the phone's
+  picker offers both); the top card is the app's flat card (no drop shadow), title 17 bold over two lines, price 22.
+  Not seen on screen: the harness has no task in progress.
