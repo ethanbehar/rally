@@ -1159,3 +1159,10 @@ See DESIGN.md §14–15 for the look rules. What changed in code:
 - **Search keyboard** (`lib/keyboardNow.ts`): iPhones only raise the keyboard for a focus made inside the tap, so the tap focuses an unseen field first and the real box takes over. Called from the social and campus search buttons. Not confirmed on a phone.
 - **Chat bubbles** (`ChatView.tsx`): rows carry `last` as well as `first`. A run of bubbles from one person sits 2px apart with tight corners on their side; only the run's ends are fully round. 14px between runs. Theirs is a soft beige fill with no outline; yours stays wheat.
 - **Shared cards**: `ShareNote` drops the words above a shared post/task/event when they only repeat its title (old shares did this). A real note still shows.
+
+## Dec 21, 4:30am (unattended): chat time and cards, terms
+
+- **Chat** (`ChatView.tsx`): rows carry `quiet` (minutes since the message before). In bubble chats the time sits centred above a run after 30 quiet minutes and is no longer beside each name; a 30-minute gap also starts a new run. Shared post/task/event cards are 264 wide with 18px corners; photos are 228 square with 18px corners and no outline.
+- **Terms** (`app/terms.tsx`, section 6, dated Dec 21): added the fees as built (10% + $1 service fee on a paid task; cash-out $2 under $25, free at $25+, $5 minimum, instant 1.5% min 25¢) and a paragraph on damage or loss during a task (between the two students; rally doesn't insure or decide who owes). **Not reviewed by a lawyer.** If the fee rules change, this text must change with them.
+- Loose casts: still 131 by `/tmp/unany.py`; the rest need real types, not removal.
+- Still open: a full sweep for screens that open without sliding in; pull-to-expand on the chat plus sheet; a bubble tail. Phone-only bugs (feed jump after voting, housing page cut off) still need recordings.

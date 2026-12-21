@@ -6,7 +6,7 @@ import { useColors } from "@/lib/theme";
 // Written to match how Rally works today. Have a lawyer review before launch, especially
 // sections 6 (tasks and payments), 12 (liability) and 13 (disputes).
 // If the app changes (fees, new paid features, ads, AI features), this page has to change with it.
-const UPDATED = "December 1, 2026";
+const UPDATED = "December 21, 2026";
 const COMPANY = "Sidetask LLC";
 const ADDRESS = "595 New Loudon Rd, Box 114, Latham, NY 12110";
 const CONTACT = "hello@rallyu.app";
@@ -55,6 +55,8 @@ const SECTIONS: { title: string; parts: string[] }[] = [
     "if you take on tasks you do so as an independent person, not as rally's employee or contractor. you're responsible for doing the work safely and legally and for any taxes on what you earn.",
     "not allowed as tasks: rides for pay, anything illegal or unsafe, anything involving alcohol, drugs or weapons, academic cheating, and anything that requires a license you don't have.",
     "how payment works: when you post a paid task, your card is authorized for the amount. you're charged when you confirm the work is done, or automatically two hours after the other person marks it done if you haven't responded. if you cancel before someone starts, the hold is released.",
+    "fees: when you post a paid task you pay a service fee of 10% of the task's pay plus $1, shown before you post, on top of what the other person earns. the person doing the task keeps the full pay. cashing out is free at $25 or more and costs $2 below that; the least you can cash out is $5. an instant payout costs a further 1.5% (at least 25 cents). if a task is cancelled before anyone claims it, the pay and the fee both go back to you.",
+    "if something goes wrong during a task (something is damaged, lost, late or not done as agreed), that is between the two students. the person who caused the damage or loss is responsible for it, the same as if you had arranged it without rally. rally doesn't insure tasks, doesn't cover damage, injury or loss, and isn't responsible for either person's property. don't hand over anything you couldn't afford to lose, and agree in the task chat on anything valuable before starting. you can report a problem from the task and we may refund the pay, hold a payout or close an account, but we don't decide who owes whom for damage.",
     "payments, payouts and identity checks are handled by Stripe. by paying or getting paid on rally you also agree to Stripe's terms (stripe.com/legal). cashing out requires the verified check and a connected bank account. any fee, such as for an instant payout, is shown before you confirm it.",
     "problems: if a task goes wrong, use the dispute option on the task before the payment goes through, which is up to two hours after it's marked done. after that, write to " + CONTACT + ". we'll look at what both sides say and may release, hold or return the payment. our decision covers the payment on rally only; it doesn't stop either of you from sorting things out another way. except where the law requires or we decide a refund is fair, payments are final.",
     "chargebacks and fraud: we can hold or reverse payouts, and pause accounts, when a payment is disputed with a bank or looks fraudulent.",

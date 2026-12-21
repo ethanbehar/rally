@@ -45,7 +45,7 @@ function PhotoMsg({ path, caption }: { path: string; caption?: string }) {
   useEffect(() => { signedUrl(path).then(setUri); }, [path]);
   return (
     <View style={{ gap: 4 }}>
-      <Pressable accessibilityLabel="View photo" onPress={() => uri && setFull(true)} style={{ width: 220, maxWidth: "100%", height: 160, borderRadius: rad.md, overflow: "hidden", ...pol(c, c.soft), borderWidth: 1, borderColor: c.div }}>
+      <Pressable accessibilityLabel="View photo" onPress={() => uri && setFull(true)} style={{ width: 228, maxWidth: "100%", height: 228, borderRadius: 18, overflow: "hidden", backgroundColor: c.soft }}>
         {uri ? <Image source={{ uri }} style={{ flex: 1 }} contentFit="cover" /> : null}
       </Pressable>
       {caption ? <T size={11} weight="bold" color={c.faint}>{caption}</T> : null}
@@ -161,7 +161,7 @@ function EventShare({ id }: { id: string }) {
   const line = (icon: IconName, text: string, strong?: boolean) => <Row gap={7}><Icon name={icon} size={13} color={strong ? c.roseInk : c.muted2} /><T size={13} weight={strong ? "bold" : "semi"} color={strong ? c.roseInk : c.ink} asis lines={1} style={{ flex: 1 }}>{text}</T></Row>;
   const cost = costBits(facts.data), why = urgency(facts.data);
   return (
-    <Pressable onPress={() => router.push(`/event/${e.id}`)} style={{ padding: 11, gap: 8, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, maxWidth: 300 }}>
+    <Pressable onPress={() => router.push(`/event/${e.id}`)} style={{ padding: 11, gap: 8, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, maxWidth: 264 }}>
       <Row gap={10}>
         <View style={{ width: 42, height: 46, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...polished(c) }}>
           <T size={10.5} weight="black" color={c.roseInk}>{new Date(e.starts_at).toLocaleString("en", { month: "short" })}</T>
@@ -189,7 +189,7 @@ function TaskShare({ id }: { id: string }) {
   const line = (icon: IconName, text: string) => <Row gap={7}><Icon name={icon} size={13} color={c.muted2} /><T size={13} weight="semi" asis lines={1} style={{ flex: 1 }}>{text}</T></Row>;
   const pay = (t.pay_cents ?? 0) > 0 ? `$${(t.pay_cents / 100).toFixed(t.pay_cents % 100 ? 2 : 0)}` : t.reward_text || null;
   return (
-    <Pressable onPress={() => router.push(`/task/${id}`)} style={{ padding: 11, gap: 8, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, maxWidth: 300 }}>
+    <Pressable onPress={() => router.push(`/task/${id}`)} style={{ padding: 11, gap: 8, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, maxWidth: 264 }}>
       <Row gap={10}>
         {t.poster ? <Avatar name={t.poster.full_name ?? "someone"} path={t.poster.avatar_path} size={26} /> : null}
         <T size={15} weight="bold" asis lines={2} style={{ flex: 1 }}>{t.title}</T>
@@ -210,7 +210,7 @@ function PostShare({ id }: { id: string }) {
   if (!p) return null;
   const name = p.org?.name ?? p.author?.full_name ?? "a post";
   return (
-    <Pressable onPress={() => router.push(`/post/${id}`)} style={{ padding: 11, gap: 6, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, maxWidth: 300 }}>
+    <Pressable onPress={() => router.push(`/post/${id}`)} style={{ padding: 11, gap: 6, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, maxWidth: 264 }}>
       <Row gap={8}><Avatar name={name} path={p.org?.logo_path ?? p.author?.avatar_path} size={22} square={!!p.org} /><T size={13} weight="bold" asis lines={1} style={{ flex: 1 }}>{name}</T><Icon name="chevron" size={13} color={c.muted} /></Row>
       {p.title ? <T size={15} weight="bold" asis lines={2}>{p.title}</T> : null}
       {p.body ? <T size={13.5} asis lines={3} color={c.muted2}>{p.body}</T> : null}
@@ -356,18 +356,20 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
   const rows = useMemo(() => {
     let prev: string | null = null;
     let lastDay = "";
+    let prevAt = 0;
     const waiting = outbox.map((o) => ({ id: o.id, thread_id: threadId, sender_id: myId, kind: "text", body: o.body, image_path: null, reply_to: o.reply, created_at: o.at, meta: {}, reactions: [], pending: o.state }) as unknown as api.Message);
     return [...(msgs.data ?? []), ...waiting].map((m) => {
       // a divider whenever the day changes: today, yesterday, then the date
       const d = new Date(m.created_at), key = d.toDateString();
+      const quiet = prevAt ? (d.getTime() - prevAt) / 60000 : 0; prevAt = d.getTime();
       const gap = Math.round((new Date(new Date().toDateString()).getTime() - new Date(key).getTime()) / 864e5);
       const day = key !== lastDay ? (gap === 0 ? "today" : gap === 1 ? "yesterday" : d.toLocaleDateString("en", gap < 7 ? { weekday: "long" } : { month: "short", day: "numeric" }).toLowerCase()) : undefined;
       if (day) prev = null;
       lastDay = key;
-      if (m.kind === "system") { prev = null; return { m, first: false, day, last: true }; }
-      const first = prev !== m.sender_id || !!m.reply_to;
+      if (m.kind === "system") { prev = null; return { m, first: false, day, last: true, quiet: 0 }; }
+      const first = prev !== m.sender_id || !!m.reply_to || quiet >= 30;
       prev = m.sender_id;
-      return { m, first, day, last: true };
+      return { m, first, day, last: true, quiet: day ? 0 : quiet };
     }).map((r, i, all) => ({ ...r, last: !all[i + 1] || all[i + 1].first || !!all[i + 1].day || all[i + 1].m.kind === "system" || all[i + 1].m.sender_id !== r.m.sender_id }));
   }, [msgs.data, outbox, threadId, myId]);
 
@@ -495,7 +497,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
             {children}
           </View>
         )}
-        renderItem={({ item: { m, first, last } }) => {
+        renderItem={({ item: { m, first, last, quiet } }) => {
           if (m.kind === "system" && (m.meta)?.type === "board") {
             // something went up on the org's board: a quiet dashed card, tap to see it
             const bm = m.meta;
@@ -554,6 +556,8 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
           return (
             <Wrap {...(fresh ? { from: 8 } : {})}>
             <View style={pend === "sending" ? { opacity: 0.45 } : undefined}>
+            {/* in bubble chats the time sits centred above a run after a quiet half hour, not beside every name */}
+            {bub && quiet >= 30 ? <T size={11.5} weight="semi" color={c.faint} center style={{ marginTop: 14, marginBottom: -2 }}>{clock(new Date(m.created_at))}</T> : null}
             {m.reply_to ? (
               // Discord-style: a thin elbow from the avatar up to the message it answers
               <Pressable accessibilityLabel="Replying to" onPress={() => { const i = rows.findIndex((r) => r.m.id === m.reply_to); if (i >= 0) list.current?.scrollToIndex({ index: i, animated: true, viewPosition: 0.3 }); }} style={{ flexDirection: "row", alignItems: "center", marginTop: 10, marginBottom: -6, paddingLeft: 18 }}>
@@ -569,7 +573,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
             <Pressable disabled={!!pend} onLongPress={() => { swallowRelease(); thump(); setPicked(m); }} delayLongPress={280} accessibilityHint="Hold for reactions and more" style={({ pressed }) => ({ flexDirection: bub ? (mineMsg ? "row-reverse" : "row") : "row", gap: bub ? 8 : 12, alignItems: bub ? "flex-end" : "flex-start", marginTop: first ? (bub ? 14 : 10) : 2, marginHorizontal: -6, paddingHorizontal: 6, borderRadius: rad.sm, backgroundColor: bub ? "transparent" : pressed || picked?.id === m.id ? c.press : myId && m.body?.includes(`<@${myId}>`) ? c.butter : "transparent", transform: [{ scale: picked?.id === m.id ? 1.015 : 1 }] })}>
               {bub ? (mineMsg || people.length <= 2 ? null : first ? <Pressable accessibilityLabel={`About ${who.full_name}`} disabled={!who.id} onPress={() => setPerson(who)}><Avatar name={who.full_name} path={who.avatar_path} id={who.id} size={28} /></Pressable> : <View style={{ width: 28 }} />) : (first ? <Pressable accessibilityLabel={`About ${who.full_name}`} disabled={!who.id || who.id === myId} onPress={() => setPerson(who)}><Avatar name={who.full_name} path={who.avatar_path} id={who.id} size={38} /></Pressable> : <View style={{ width: 38 }} />)}
               <View style={bub ? [{ maxWidth: "80%", flexShrink: 1, minWidth: 0, gap: 3, alignItems: mineMsg ? "flex-end" : "flex-start" }, Platform.OS === "web" ? ({ overflowWrap: "anywhere", wordBreak: "break-word" } as object) : null] : { flex: 1, gap: 3 }}>
-                {first && !(bub && (mineMsg || people.length <= 2)) ? <Row gap={8} style={{ alignItems: "baseline" }}><T size={bub ? 12.5 : 15} weight="bold" color={bub ? c.muted2 : c.ink} asis onPress={who.id && who.id !== myId ? () => setPerson(who) : undefined}>{bub ? who.full_name.split(" ")[0] : who.full_name}</T>{ras?.has(who.id) ? <View style={{ paddingHorizontal: 6, height: 17, borderRadius: 6, backgroundColor: c.pink, justifyContent: "center", alignSelf: "center" }}><T size={10.5} weight="black" color={c.pinkInk} asis>RA</T></View> : null}{tags?.get(who.id) ? <View style={{ paddingHorizontal: 7, height: 18, borderRadius: 9, backgroundColor: c.blue, justifyContent: "center", alignSelf: "center" }}><T size={10.5} weight="black" color={c.blueInk} asis>{tags.get(who.id)}</T></View> : null}{roles?.get(who.id) ? <View style={{ paddingHorizontal: 8, height: 19, borderRadius: 10, backgroundColor: c.pink, justifyContent: "center", alignSelf: "center" }}><T size={11} weight="bold" color={c.pinkInk}>{roles.get(who.id)}</T></View> : null}<T size={11} color={c.faint}>{clock(new Date(m.created_at))}</T></Row> : null}
+                {first && !(bub && (mineMsg || people.length <= 2)) ? <Row gap={8} style={{ alignItems: "baseline" }}><T size={bub ? 12.5 : 15} weight="bold" color={bub ? c.muted2 : c.ink} asis onPress={who.id && who.id !== myId ? () => setPerson(who) : undefined}>{bub ? who.full_name.split(" ")[0] : who.full_name}</T>{ras?.has(who.id) ? <View style={{ paddingHorizontal: 6, height: 17, borderRadius: 6, backgroundColor: c.pink, justifyContent: "center", alignSelf: "center" }}><T size={10.5} weight="black" color={c.pinkInk} asis>RA</T></View> : null}{tags?.get(who.id) ? <View style={{ paddingHorizontal: 7, height: 18, borderRadius: 9, backgroundColor: c.blue, justifyContent: "center", alignSelf: "center" }}><T size={10.5} weight="black" color={c.blueInk} asis>{tags.get(who.id)}</T></View> : null}{roles?.get(who.id) ? <View style={{ paddingHorizontal: 8, height: 19, borderRadius: 10, backgroundColor: c.pink, justifyContent: "center", alignSelf: "center" }}><T size={11} weight="bold" color={c.pinkInk}>{roles.get(who.id)}</T></View> : null}{bub ? null : <T size={11} color={c.faint}>{clock(new Date(m.created_at))}</T>}</Row> : null}
                 {m.kind === "photo" && m.image_path ? <PhotoMsg path={m.image_path} caption={meta.proof ? "proof photo" : undefined} /> : null}
                 {m.kind === "share" && meta.type === "poll" && meta.poll_id ? <PollCard id={meta.poll_id} myId={myId} />
                   : m.kind === "share" && meta.type === "checklist" && (meta as any).checklist_id ? <ChecklistCard id={(meta as any).checklist_id} myId={myId} people={people} />
