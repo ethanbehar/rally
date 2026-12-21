@@ -123,7 +123,8 @@ export type IconName = keyof typeof I;
 /** icons that are drawn filled in everywhere unless a caller asks for the outline (Dec 21): the ones that sit beside
  *  a name in a list, where a filled shape reads cleaner than a thin outline. icons that fill to show a state (a
  *  heart, a star, a bookmark) are not here: their outline is the "off" look */
-const FILLED = new Set<string>(["chat", "lock", "bell", "megaphone", "camera", "pin", "pushpin"]);
+// emptied Dec 21 (evening): Ethan preferred the outlines. icons fill only where a caller passes `solid` (the pushpin on pinned chats)
+const FILLED = new Set<string>([]);
 
 /** `solid` fills the outline in: closed shapes are coloured in (a shape inside a shape stays a hole, so a camera
  *  keeps its lens and a map pin its dot), open lines stay lines (a lock's shackle, a pushpin's needle). */
