@@ -184,8 +184,13 @@ function PostButton({ bottom, barBottom, tab }: { bottom: number; barBottom: num
         </Bounce>
         </Animated.View>
         {/* the duck waits on top of the + in its plane (drawn after it, so it sits in front), facing the screen; posting is what sends it off (Takeoff) */}
-        {flying || mode !== "plus" ? null : (
-          <Animated.View pointerEvents="none" style={{ position: "absolute", left: 6, top: -21, zIndex: 2, opacity: navHide.interpolate({ inputRange: [0, 0.6], outputRange: [1, 0], extrapolate: "clamp" }), transform: [{ rotate: "8deg" }, { scaleX: -1 }] }}>
+        {/* it rides the button's own pop: same fade and same grow from small, about the button's centre, and it fades
+            out as the + turns into search. it used to blink in at full size while the button was still growing, which
+            is what cut its head off for a moment (Dec 21) */}
+        {flying ? null : (
+          <Animated.View pointerEvents="none" style={{ position: "absolute", left: 6, top: -21, zIndex: 2,
+            opacity: Animated.multiply(Animated.multiply(shown, morph.interpolate({ inputRange: [0, 0.5], outputRange: [1, 0], extrapolate: "clamp" })), navHide.interpolate({ inputRange: [0, 0.6], outputRange: [1, 0], extrapolate: "clamp" })),
+            transform: [{ translateY: shown.interpolate({ inputRange: [0, 1], outputRange: [30, 0] }) }, { scale: shown.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }, { rotate: "8deg" }, { scaleX: -1 }] }}>
             {ride === "none" ? null : <GooseRide ride={ride} height={36} play={false} />}
           </Animated.View>
         )}

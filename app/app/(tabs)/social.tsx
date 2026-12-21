@@ -750,7 +750,7 @@ export default function Social() {
             <Pressable onPress={() => openChat(t.id)} onLongPress={() => { swallowRelease(); setNewFolder(""); setMenuFor(t); }} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 61, marginHorizontal: 4, paddingHorizontal: 8, borderRadius: rad.md, backgroundColor: on ? c.card : pressed && !swiping ? c.press : "transparent" })}>
               {/* 61 tall with a 44 face (Dec 20: 64/46 read a little fat, 56/40 too thin). project rows above are the same size */}
               {t.kind === "group" && !(t).class_year ? <GroupAvatar people={t.members.filter((m) => m.user.id !== myId).map((m) => m.user)} size={44} /> : <Avatar name={titleOf(t)} path={t.kind === "dm" ? av?.avatar_path : null} size={44} />}
-              {t.project ? <View pointerEvents="none" style={{ position: "absolute", left: 38, bottom: 8, width: 18, height: 18, borderRadius: 9, backgroundColor: c.ink, borderWidth: 2, borderColor: c.bg, alignItems: "center", justifyContent: "center" }}><Icon name="folder" size={9} color={c.bg} /></View> : null}
+              {t.project ? <View pointerEvents="none" style={{ position: "absolute", left: 38, bottom: 8, width: 18, height: 18, borderRadius: 9, backgroundColor: c.ink, borderWidth: 2, borderColor: c.bg, alignItems: "center", justifyContent: "center" }}><Icon name="link" size={9} color={c.bg} /></View> : null}
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Row gap={6}>
                   {t.category === "interest" ? <View style={{ marginRight: -2 }}><Icon name="star" size={12} color={c.muted2} /></View> : null}
@@ -821,7 +821,7 @@ export default function Social() {
         <View>
           {([
             ["new group chat", "people", () => setPicker(true)],
-            ["start a project", "folder", () => setProj({ name: "", people: [], orgs: [] })],
+            ["start a project", "link", () => setProj({ name: "", people: [], orgs: [] })],
             ["join an interest group", "star", () => router.push("/account?at=interests" as never)],
             ["find an org", "search", () => router.push(`/campus?seg=orgs&t=${Date.now()}`)],
             ["your spaces", "home", () => setSpacesOpen(true)],
@@ -906,7 +906,7 @@ export default function Social() {
       </Sheet>
       <Sheet open={picker} onClose={() => setPicker(false)} title="new message">
         {picker ? <NewChat onDone={() => setPicker(false)} /> : null}
-        <Button kind="soft" icon="folder" label="a project linked to your orgs" onPress={() => { setPicker(false); setProj({ name: "", people: [], orgs: [] }); }} />
+        <Button kind="soft" icon="link" label="a project linked to your orgs" onPress={() => { setPicker(false); setProj({ name: "", people: [], orgs: [] }); }} />
         <Button kind="soft" label="friends and requests" onPress={() => { setPicker(false); router.push("/friends"); }} />
       </Sheet>
       <Sheet open={guideOpen} onClose={() => setGuideOpen(false)}>

@@ -29,7 +29,9 @@ export const loadDrafts = async (): Promise<Draft[]> => { try { const v = await 
 export const saveDrafts = (d: Draft[]) => AsyncStorage.setItem(DRAFTS, JSON.stringify(d.slice(0, 12))).catch(() => {});
 export const close = () => (router.canGoBack() ? router.back() : router.replace("/"));
 /** After any post: close the menu first, then send the plane off, so it flies over the feed instead of under a page. */
-export const afterPost = () => { close(); setTimeout(announcePosted, 280); qcRef.current?.invalidateQueries({ queryKey: ["myOut"] }); };
+/** the open compose sheet puts its own animated close here, so posting sinks the sheet away instead of cutting */
+export const closer: { current: null | (() => void) } = { current: null };
+export const afterPost = () => { (closer.current ?? close)(); setTimeout(announcePosted, 280); qcRef.current?.invalidateQueries({ queryKey: ["myOut"] }); };
 // set by the compose screen so the shared ending can refresh "what you have out"
 export const qcRef: { current: ReturnType<typeof useQueryClient> | null } = { current: null };
 

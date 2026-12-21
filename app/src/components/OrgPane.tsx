@@ -253,13 +253,13 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
           {/* hold the word for "new project", the same way you add a channel (the row button is gone, Dec 21) */}
           {head("projects", "projects", onNewProject ? [{ label: "new project", icon: "plus", onPress: onNewProject }] : [])}
           {folded.includes("projects") ? null : (projects.data ?? []).map((p) => (
-            <Pressable key={p.id} delayLongPress={300} onLongPress={() => setHold({ title: p.name, sub: `project · ${p.people} people`, pic: tile("folder"), groups: [
+            <Pressable key={p.id} delayLongPress={300} onLongPress={() => setHold({ title: p.name, sub: `project · ${p.people} people`, pic: tile("link"), groups: [
               [{ label: p.mine ? "open the chat" : "join the project", icon: "chat", onPress: async () => { if (!p.mine) { try { await api.joinProject(p.id); qc.invalidateQueries({ queryKey: ["threads"] }); } catch (e) { toast(friendlyError(e)); return; } } router.push(`/chat/${p.id}`); } }],
               ...(p.mine ? [[{ label: "mark as read", icon: "eye", onPress: async () => { try { await api.markRead(p.id); qc.invalidateQueries({ queryKey: ["threads"] }); } catch (e) { toast(friendlyError(e)); } } }, { label: "copy link", icon: "link", onPress: () => copy(`${site}/chat/${p.id}`) }] as HoldItem[],
                 [{ label: "rename or share with other orgs", icon: "edit", onPress: () => setEdit({ id: p.id, name: p.name, orgs: (p.orgs ?? []).map((x) => x.id) }) }] as HoldItem[]] : []),
             ] })} onPress={async () => { if (!p.mine) { try { await api.joinProject(p.id); qc.invalidateQueries({ queryKey: ["threads"] }); toast(`you're in ${p.name}`); } catch (e) { toast(friendlyError(e)); return; } } router.push(`/chat/${p.id}`); }}
               style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
-              <View style={{ width: 16, alignItems: "center" }}><Icon name="folder" size={15} color={c.muted2} /></View>
+              <View style={{ width: 16, alignItems: "center" }}><Icon name="link" size={15} color={c.muted2} /></View>
               <View style={{ flex: 1 }}>
                 <T size={15} asis lines={1}>{p.name}</T>
                 <T size={12} color={c.muted2} asis lines={1}>{p.people} people{p.orgs && p.orgs.length > 1 ? " · with " + p.orgs.filter((x) => x.id !== orgId).map((x) => x.name).join(", ") : ""}</T>
@@ -284,7 +284,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
         // mods only: who posts and what's pinned live in the org's tools
         ...(officer ? [[{ label: "manage the board", icon: "gear", onPress: () => router.push(`/org/tools/${o.id}` as never) } as HoldItem]] : []),
       ] })} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, marginHorizontal: 2, paddingHorizontal: 8, borderRadius: rad.sm, backgroundColor: boardOn ? c.card : pressed && !swiping ? c.press : "transparent" })}>
-        <View style={{ width: 20, alignItems: "center" }}><Icon name="save" size={16} color={boardNew || boardOn ? c.ink : c.muted} /></View>
+        <View style={{ width: 20, alignItems: "center" }}><Icon name="board" size={16} stroke={1.9} color={boardNew || boardOn ? c.ink : c.muted} /></View>
         <T size={16} weight={boardNew || boardOn ? "bold" : "semi"} color={boardNew || boardOn ? c.ink : c.muted2} style={{ flex: 1 }}>board</T>
         {boardNew ? <View style={{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: c.alert, alignItems: "center", justifyContent: "center" }}><T size={11.5} weight="black" color={fx.cream}>{boardNew}</T></View> : null}
       </Pressable>}

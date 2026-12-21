@@ -4,7 +4,7 @@ import { picked as pk, matte } from "@/lib/frost";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Animated, Platform, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
+import { Animated, Platform, Pressable, ScrollView, View, useWindowDimensions, Easing } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useDragDown, useSlidePick } from "@/components/gestures";
 import { Icon } from "@/components/Icon";
@@ -16,7 +16,7 @@ import { EventForm } from "@/components/compose/EventForm";
 import { PinForm, PlanTab } from "@/components/compose/PinForm";
 import { PostForm } from "@/components/compose/PostForm";
 import { TaskForm } from "@/components/compose/TaskForm";
-import { DraftList, close, loadDrafts, qcRef, saveDrafts } from "@/components/compose/shared";
+import { DraftList, close, closer, loadDrafts, qcRef, saveDrafts } from "@/components/compose/shared";
 import type { Bar, Draft, FormProps, Kind } from "@/components/compose/shared";
 
 
@@ -41,7 +41,7 @@ export default function Compose() {
   const leave = () => {
     const t = text.current;
     if (t.title.trim() || t.body.trim()) { const next = [{ id: String(Date.now()), kind, title: t.title.trim(), body: t.body.trim(), at: Date.now() }, ...drafts]; saveDrafts(next); }
-    close();
+    out();
   };
   // the card keeps the size it opened at. when the keyboard comes up the window gets shorter; a card sized from the
   // window would squash and jump, so it's measured once (and again only if the screen gets taller, e.g. turned).
@@ -53,6 +53,10 @@ export default function Compose() {
   const seen = useVisibleArea();
   useEffect(() => { if (H > 200) setSized(true); }, [H]);
   const drag = useDragDown(leave);
+  const gone = useRef(false);
+  const out = () => { if (gone.current) return; gone.current = true; Animated.timing(rise, { toValue: 0, duration: 210, easing: Easing.in(Easing.quad), useNativeDriver: false }).start(() => close()); };
+  // posting closes the same way (the forms call afterPost, which asks whoever is open to close itself)
+  useEffect(() => { closer.current = out; return () => { closer.current = null; }; }); // eslint-disable-line react-hooks/exhaustive-deps
   // three tabs: a pin is a post that sits on the map for a few hours ("right now"), so it lives inside post
   // a plan is a small private event (your friends or a chat, not campus), so it's a tab here too (home keeps its shortcut)
   // "list" puts something on the campus page: a service people book from you, or a place or deal that's missing
@@ -85,16 +89,19 @@ export default function Compose() {
           <Icon name="folder" size={19} color={showDrafts ? c.bg : c.muted2} />
           {drafts.length ? <View style={{ position: "absolute", top: 5, right: 6, minWidth: 16, height: 16, paddingHorizontal: 4, borderRadius: 8, backgroundColor: c.alert, alignItems: "center", justifyContent: "center" }}><T size={10} weight="semi" color={fx.white} style={{ lineHeight: 12 }}>{drafts.length}</T></View> : null}
         </Pressable>
-        {/* the post button: a flat fill (rose for making, denim for plans) and one small shadow. no glass, no rim (Dec 20) */}
-        <Pressable accessibilityRole="button" disabled={bar.busy || (!bar.ready && !bar.onBlocked)} onPress={bar.ready ? bar.onPost : bar.onBlocked}
-          style={({ pressed }) => ({ flex: 1, height: 48, borderRadius: rad.lg, alignItems: "center", justifyContent: "center", paddingHorizontal: 10, flexDirection: "row", gap: 8,
-            backgroundColor: c.roseFill, ...matte, opacity: bar.ready ? (pressed ? 0.85 : 1) : 0.45, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
-          <Icon name="send" size={17} color="#FFF8EC" />
-          <T size={15.5} weight="black" color="#FFF8EC" lines={1}>{bar.busy ? "posting…" : bar.label}</T>
-        </Pressable>
+        {/* drafts at the left; the clock and the post button together at the right. the post button is as wide as its
+            words need, not the whole row (Dec 21) */}
+        <View style={{ flex: 1 }} />
         <Pressable accessibilityLabel="Schedule post" accessibilityState={{ selected: bar.scheduled }} onPress={bar.onSchedule}
           style={{ width: 48, height: 48, borderRadius: rad.lg, ...pk(c, !!bar.scheduled, c.roseFill), alignItems: "center", justifyContent: "center" }}>
           <Icon name="clock" size={19} color={bar.scheduled ? fx.cream : c.muted2} />
+        </Pressable>
+        {/* the post button: a flat fill (rose for making, denim for plans) and one small shadow. no glass, no rim (Dec 20) */}
+        <Pressable accessibilityRole="button" disabled={bar.busy || (!bar.ready && !bar.onBlocked)} onPress={bar.ready ? bar.onPost : bar.onBlocked}
+          style={({ pressed }) => ({ minWidth: 132, height: 48, borderRadius: rad.lg, alignItems: "center", justifyContent: "center", paddingHorizontal: 22, flexDirection: "row", gap: 8,
+            backgroundColor: c.roseFill, ...matte, opacity: bar.ready ? (pressed ? 0.85 : 1) : 0.45, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+          <Icon name="send" size={17} color="#FFF8EC" />
+          <T size={15.5} weight="black" color="#FFF8EC" lines={1}>{bar.busy ? "posting…" : bar.label}</T>
         </Pressable>
       </View>
     </>
