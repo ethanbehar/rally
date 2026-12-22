@@ -1,6 +1,7 @@
 // A space's home inside social (your class, the incoming class, where you live), laid out like an org's: a banner
 // in the space's colour with its tile over the edge, its name and who's in it, then its channels as plain rows.
 // Tapping a channel opens it like any org channel; tapping the name opens the full space page for everything else.
+import { ChanIcon } from "./ChanIcon";
 import { OrgBanner } from "./OrgBanner";
 import { polished } from "@/lib/frost";
 import { useQuery } from "@tanstack/react-query";
@@ -122,7 +123,7 @@ export function SpacePane({ space, selected, onOpen, onGuide, onHoldHeader, onHo
         const strong = on || !!ch.unread;
         return (
           <Pressable key={ch.id} onPress={() => (ch.go ? ch.go() : onOpen(ch.id))} delayLongPress={200} onLongPress={!ch.go && onHoldChannel ? () => { swallowRelease(); onHoldChannel({ id: ch.id, name: ch.name, unread: ch.unread }); } : undefined} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, marginHorizontal: 2, paddingHorizontal: 8, borderRadius: rad.sm, backgroundColor: on ? c.card : pressed && !swiping ? c.press : "transparent" })}>
-            <View style={{ width: 20, alignItems: "center" }}>{ch.icon === "chat" ? <Icon name="hash" size={15} stroke={2} color={strong ? c.ink : c.muted} /> : <Icon name={ch.icon} size={16} color={strong ? c.ink : c.muted} />}</View>
+            <ChanIcon name={ch.icon === "chat" ? "hash" : ch.icon} on={strong} />
             <T size={16} weight={strong ? "bold" : "semi"} color={strong ? c.ink : c.muted2} asis lines={1} style={{ flex: 1 }}>{ch.name}</T>
             {ch.unread ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.alert }} /> : null}
           </Pressable>

@@ -1337,3 +1337,4 @@ What other composers do, applied here: a small face and name above the words rat
 - Tab pages get `will-change: transform` on the web to smooth the slide between pages. A guess at the cause; not measured.
 - Decided, not changed: the three small buttons stay in home's header (the "today" row disappears when it is empty, and they would go with it).
 - Home feed: whether an event card is drawn small is decided once per event and kept (`sizeKept`). Saving a small card used to make it "matter", so it grew to full height under the thumb and shrank again on unsave (the "feed jumps when I save" recording).
+- `ChanIcon` draws the icon on every channel row (chat list, board row, class space): the selected board no longer looks different from a selected channel. Home icon is the old house without its dot. The selected tab is `tanInk`. DESIGN.md has a new part, "One look per kind of thing".

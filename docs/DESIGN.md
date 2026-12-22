@@ -109,6 +109,19 @@ smaller. Don't repeat a number the card already shows big (the claim button says
   exception is right next to the screen's main dark button (the event page's "i'm going"): there "saved" is a filled
   icon. No pastel fills for "on".
 
+### One look per kind of thing (Dec 22)
+
+If two things are the same kind of thing (two channel rows, two cards in the today row, two hold menus), they are drawn
+by the same component with the same tokens. Do not give one of them its own colour, line weight or size. When a new
+case does not fit, change the shared piece for all of them. Shared pieces added since this list was written:
+
+- `ChanIcon`: the icon at the start of every channel row (chat, board, class space). Selected or unread is `muted2`, otherwise `muted`, 16px, stroke 2.
+- `TodayCard`: every card in home's today row, wide or square (`SQ`); a card that draws itself uses `useTodaySquare()`.
+- `LiftMenu`: every press-and-hold menu, icon first; holds are 200ms everywhere.
+- `Whiteboard`, `DropCard`: the daily drop's board and a person's answer card.
+- `finds()` and `nameAmong()` in `lib/format.ts`: one search rule and one rule for what to call someone in a list.
+- Tab bar: the selected tab is `tanInk`, the rest `muted`.
+
 ## 9. Switches, presses and holds (Dec 11)
 
 - **Switches:** `PillSwitch` (ui.tsx) only. It springs and follows your finger. The home feed's for you / my orgs is

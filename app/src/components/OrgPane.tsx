@@ -21,6 +21,7 @@ import { OrgBanner } from "./OrgBanner";
 import { AlbumsFolder } from "./Albums";
 import { useBoardNew } from "@/lib/boardSeen";
 import { Icon } from "./Icon";
+import { ChanIcon } from "./ChanIcon";
 import { Avatar, Button, Faces, Row, Sheet, T, useToast } from "./ui";
 import { HoldSheet, type HoldItem } from "./HoldSheet";
 import { PaySheet, type PayFor } from "./PaySheet";
@@ -304,7 +305,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
         // mods only: who posts and what's pinned live in the org's tools
         ...(officer ? [[{ label: "manage the board", icon: "gear", onPress: () => router.push(`/org/tools/${o.id}` as never) } as HoldItem]] : []),
       ] })} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, marginHorizontal: 2, paddingHorizontal: 8, borderRadius: rad.sm, backgroundColor: boardOn ? c.card : pressed && !swiping ? c.press : "transparent" })}>
-        <View style={{ width: 20, alignItems: "center" }}><Icon name="board" size={16} stroke={1.9} color={boardNew || boardOn ? c.ink : c.muted} /></View>
+        <ChanIcon name="board" on={!!boardNew || !!boardOn} />
         <T size={16} weight={boardNew || boardOn ? "bold" : "semi"} color={boardNew || boardOn ? c.ink : c.muted2} style={{ flex: 1 }}>board</T>
         {boardNew ? <View style={{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: c.alert, alignItems: "center", justifyContent: "center" }}><T size={11.5} weight="black" color={fx.cream}>{boardNew}</T></View> : null}
       </Pressable>}

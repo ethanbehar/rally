@@ -14,9 +14,8 @@ export const I = {
   plus: "M12 5v14M5 12h14",
   // a paper plane with soft corners
   send: "M20.3 3.7L4.2 9.4a.9.9 0 0 0-.1 1.6l6.2 3a1 1 0 0 1 .5.5l3 6.2a.9.9 0 0 0 1.6-.1L20.9 4.6a.7.7 0 0 0-.6-.9zM10.9 13.1L15 9",
-  // home (Dec 22): the roof is its own rounded triangle with a gap above the walls, and nothing inside, so it sits
-  // with the social icon (separate shapes that don't touch)
-  home: "M12 3.600L20.200 10H3.800zM6.200 13.200h11.600v5a2 2 0 0 1-2 2H8.200a2 2 0 0 1-2-2z",
+  // home: the house as it was, without the dot inside (the separate-roof version was undone the same day, Dec 22)
+  home: "M3.8 10.2L10.7 4.6a2 2 0 0 1 2.6 0l6.9 5.6M5.8 9v9.2a2 2 0 0 0 2 2h8.4a2 2 0 0 0 2-2V9",
   social: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a6 6 0 0 1 12 0v1M16 3.5a4 4 0 0 1 0 7.5M22 21v-1a6 6 0 0 0-4-5.6",
   compass: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.5 8.5l-2 5-5 2 2-5z",
   expand: "M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7",
