@@ -138,7 +138,7 @@ export function RailOrgs({ orgs, active, unread, dot, onOpen, onLock, onOrder, o
           onMenu={(r) => { drop(false); setMenu({ org: o, ...r }); }}
           onMenuClose={() => setMenu(null)} />
       ))}
-      <OrgMenu menu={menu} n={lastMenu.current ? unread(lastMenu.current.org.id) : 0} fresh={lastMenu.current ? dot(lastMenu.current.org.id) : false} onClose={() => setMenu(null)} onOpen={onOpen} onRead={onRead} refCode={refCode}
+      <OrgMenu menu={menu} n={lastMenu.current ? unread(lastMenu.current.org.id) : 0} fresh={lastMenu.current ? dot(lastMenu.current.org.id) : false} onClose={() => { setMenu(null); drop(false); }} onOpen={onOpen} onRead={onRead} refCode={refCode}
         onTop={(id) => { onOrder([id, ...orgs.map((x) => x.id).filter((x) => x !== id)]); }} />
     </>
   );

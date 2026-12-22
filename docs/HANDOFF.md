@@ -1203,3 +1203,10 @@ See DESIGN.md §14–15 for the look rules. What changed in code:
 - **Projects**: "new project" lives in hold menus: hold "projects", hold "channels" (officers: "add a project"), or hold the org banner ("add a channel", "new project"). The row button is gone. Projects use the `link` icon, not a folder. The board uses a new `board` icon.
 - **Duck on the +**: fades and grows with the button (`shown`) and fades as the + turns into search (`morph`).
 - **Task circle**: pops in/out like the + (see 6:30pm note). Org banner pinned; two-stage scroll removed.
+
+## Dec 21, 9pm: stuck org strip, event space first, board buttons
+
+- **Org strip would not scroll after a hold**: holding an org locks the strip (`onLock(true)`) so it can be dragged; closing the hold menu never unlocked it. `OrgMenu`'s `onClose` now calls `drop(false)`. This is the likely cause of "the left side doesn't move"; not confirmed on a phone.
+- **Board icon** simplified to a board with one note (`board` in `Icon.tsx`).
+- **Event space first**: events opened from inside their org (`OrgPane` links carry `?space=1`) show the event's space right under the name/date/place, under an "event space" heading, with a one-line empty state for non-hosts (`EventSpace` `empty`). Opened from the feed, the page is unchanged. The space is still sections on the event page, not a separate channel.
+- **Board announcement buttons**: `posts.meta.button` = `dues` | `org` | `link` (+ `url`). The board composer has "add a button"; the post shows one button (pay your dues → `/org/dues/<org>`, the org page, or an https link). No migration: `post_to_board` already stores `extra` as `meta`. Not tried against the real backend.

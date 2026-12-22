@@ -49,7 +49,7 @@ export default function EventScreen() {
   const c = useColors();
   const toast = useToast();
   const firstDuck = useFirstDuck();
-  const { id, code: scanned, comments: toComments, guest: guestRow, date: dateParam, from: sharedBy } = useLocalSearchParams<{ id: string; code?: string; comments?: string; guest?: string; date?: string; from?: string }>();
+  const { id, code: scanned, comments: toComments, guest: guestRow, date: dateParam, from: sharedBy, space: spaceFirst } = useLocalSearchParams<{ id: string; space?: string; code?: string; comments?: string; guest?: string; date?: string; from?: string }>();
   // opened from a friend's link: who sent it, so you can reply to them in one tap (nothing is sent on its own)
   const sharer = useQuery({ queryKey: ["sharerReply", sharedBy], queryFn: () => api.sharerToReply(sharedBy!), enabled: !!sharedBy, staleTime: Infinity });
   useEffect(() => { trackItem(`event:${id}`); }, [id]);   // what you open shapes your order and what trends
@@ -262,6 +262,9 @@ export default function EventScreen() {
           <Icon name="chevron" size={10} color={c.muted} stroke={2.6} />
         </Pressable>}
       </View>
+      {/* opened from inside its org (?space=1): the event's own space comes first, right under the name, date and place,
+          so it reads as the event's board and not as the public preview (Dec 21) */}
+      {spaceFirst ? <View style={{ gap: 10, marginTop: 4 }}><T size={13} weight="black" color={c.muted2}>event space</T><EventSpace event={e} canEdit={canEdit} empty /></View> : null}
       {oneDate ? (
         <Pressable accessibilityRole="link" onPress={() => router.replace(`/event/${base.id}` as never)} style={({ pressed }) => ({ alignSelf: "flex-start", height: 30, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
           <Icon name="layers" size={13} color={c.ink} /><T size={12.5} weight="bold" asis lines={1}>part of {base.title} · {base.dates?.length} dates</T><Icon name="chevron" size={10} color={c.muted} stroke={2.6} />
@@ -293,7 +296,7 @@ export default function EventScreen() {
       ) : null}
       {/* the event's own space: the host's sections (schedule with what's on now, lineup or map, links, contacts, a
           checklist). see src/components/EventSpace.tsx */}
-      <EventSpace event={e} canEdit={canEdit} />
+      {spaceFirst ? null : <EventSpace event={e} canEdit={canEdit} />}
       {ended ? (
         <View style={{ padding: 14, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 10 }}>
           {mine === "going" || myRow?.checked_in_at ? (

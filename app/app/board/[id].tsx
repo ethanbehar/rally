@@ -9,7 +9,7 @@ import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { usePeek } from "@/lib/peek";
 import { useEffect, useState } from "react";
-import { Animated, Dimensions, Easing, FlatList, Platform, Pressable, Share, Text, TextInput, View } from "react-native";
+import { Animated, Dimensions, Easing, FlatList, Linking, Platform, Pressable, Share, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSideSwipe } from "@/components/gestures";
 import { Overlay } from "@/components/Overlay";
@@ -85,7 +85,7 @@ export default function Board() {
           contentContainerStyle={{ padding: 12, gap: 12, paddingBottom: 60 + insets.bottom }}
           ListHeaderComponent={step ? <Composer orgId={id} step={step} setStep={setStep} done={() => { setStep(null); refresh(); }} /> : undefined}
           ListEmptyComponent={q.isLoading ? <Loading /> : <Empty title="nothing on the board yet" sub={officer ? "tap post to share news, a poll or a save the date" : "announcements from the officers show up here"} />}
-          renderItem={({ item: p }) => <PostCard p={p} myId={me.data?.id ?? ""} role={roleOf(p.author?.id)} focus={p.id === focus} onReact={() => setReact(p.id)} act={act} />}
+          renderItem={({ item: p }) => <PostCard orgId={String(routeParams.id)} p={p} myId={me.data?.id ?? ""} role={roleOf(p.author?.id)} focus={p.id === focus} onReact={() => setReact(p.id)} act={act} />}
         />
         {o ? <HoldSheet open={menu} onClose={() => setMenu(false)} title="board" sub={`${o.name} · ${officer ? "you can post here" : "officers post here"}`} pic={<Avatar name={o.name} path={o.logo_path} id={o.id} size={44} square bg={o.color} />} groups={[
           [...(officer ? [{ label: "post something", icon: "plus", onPress: () => setStep("pick") } as HoldItem] : []), { label: "open the org", icon: "open", onPress: () => router.push(`/org/${o.id}`) }],
@@ -107,7 +107,7 @@ export default function Board() {
 
 const TAG: Record<string, [string, "pink" | "blue" | "butter" | "lav"]> = { poll: ["poll", "blue"], announcement: ["announcement", "pink"], save_date: ["save the date", "butter"], recap: ["recap", "lav"] };
 
-function PostCard({ p, myId, role, focus, onReact, act }: { p: api.BoardPost; myId: string; role: string | null; focus: boolean; onReact: () => void; act: (fn: () => Promise<unknown>) => Promise<void> }) {
+function PostCard({ p, orgId, myId, role, focus, onReact, act }: { p: api.BoardPost; orgId: string; myId: string; role: string | null; focus: boolean; onReact: () => void; act: (fn: () => Promise<unknown>) => Promise<void> }) {
   const c = useColors();
   const [open, setOpen] = useState(false);
   const kind = p.kind === "recap" ? "recap" : p.meta?.type === "save_date" ? "save_date" : p.poll_options?.length ? "poll" : "announcement";
@@ -150,6 +150,11 @@ function PostCard({ p, myId, role, focus, onReact, act }: { p: api.BoardPost; my
           {long ? <T size={14} weight="bold" color={c.tanInk} onPress={() => setOpen(!open)}>{open ? "show less" : "read more"}</T> : null}
         </View>
       ) : null}
+      {/* an announcement can carry one button that takes you straight to the thing it is about (Dec 21) */}
+      {p.meta?.button === "dues" ? <Button icon="dollar" label={p.meta.button_label || "pay your dues"} onPress={() => router.push(`/org/dues/${orgId}` as never)} style={{ alignSelf: "flex-start" }} />
+        : p.meta?.button === "org" ? <Button kind="soft" icon="open" label={p.meta.button_label || "open the org's page"} onPress={() => router.push(`/org/${orgId}` as never)} style={{ alignSelf: "flex-start" }} />
+        : p.meta?.button === "link" && /^https:\/\//i.test(p.meta.url ?? "") ? <Button kind="soft" icon="link" label={p.meta.button_label || "open the link"} onPress={() => { void Linking.openURL(p.meta.url!); }} style={{ alignSelf: "flex-start" }} />
+        : null}
       {p.image_paths?.length ? (
         <Pressable onPress={() => p.event_id && router.push(`/recap/${p.event_id}`)} style={{ flexDirection: "row", gap: 4, height: 150, borderRadius: rad.md, overflow: "hidden" }}>
           {p.image_paths.slice(0, 3).map((img, i) => (
@@ -199,6 +204,8 @@ function Composer({ orgId, step, setStep, done }: { orgId: string; step: "pick" 
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [poll, setPoll] = useState<string[] | null>(null);
+  const [btn, setBtn] = useState<null | "dues" | "org" | "link">(null);   // one button under the announcement
+  const [btnUrl, setBtnUrl] = useState("");
   const [aud, setAud] = useState<"all" | "members" | "officers">("all");
   const [day, setDay] = useState("");
   const [where, setWhere] = useState("");
@@ -274,6 +281,13 @@ function Composer({ orgId, step, setStep, done }: { orgId: string; step: "pick" 
         <Icon name="poll" size={15} color={c.tanInk} /><T size={14} weight="bold" color={c.tanInk}>add a poll</T>
       </Pressable>
     )}
+    {label("add a button")}
+    <Row gap={8} style={{ flexWrap: "wrap" }}>
+      {([[null, "none"], ["dues", "pay your dues"], ["org", "org page"], ["link", "a link"]] as const).map(([k, l]) => (
+        <Pressable key={l} onPress={() => setBtn(k)} style={{ height: 40, paddingHorizontal: 14, borderRadius: rad.md, justifyContent: "center", ...pol(c, btn === k ? c.pink : c.soft), borderWidth: 1.5, borderColor: btn === k ? c.rose : "transparent" }}><T size={14} weight="bold">{l}</T></Pressable>
+      ))}
+    </Row>
+    {btn === "link" ? <TextInput maxFontSizeMultiplier={1.3} value={btnUrl} onChangeText={setBtnUrl} placeholder="https://…" placeholderTextColor={c.ph} autoCapitalize="none" autoCorrect={false} maxLength={300} style={input} /> : null}
     {label("who sees this")}
     <Row gap={8} style={{ flexWrap: "wrap" }}>
       {([["all", "everyone (followers too)"], ["members", "members only"], ["officers", "e-board"]] as const).map(([k, l]) => (
@@ -282,7 +296,7 @@ function Composer({ orgId, step, setStep, done }: { orgId: string; step: "pick" 
     </Row>
     <Row gap={10} style={{ marginTop: 6 }}>
       <Button kind="soft" label="cancel" style={{ flex: 1 }} onPress={() => setStep("pick")} />
-      <Button label="post to board" style={{ flex: 2 }} disabled={busy || (!title.trim() && !body.trim()) || (!!poll && poll.filter((x) => x.trim()).length < 2)} onPress={() => go(() => api.postToBoard(orgId, { title, body, audience: aud, poll: poll ? poll.map((x) => x.trim()).filter(Boolean) : null }), "posted to the board")} />
+      <Button label="post to board" style={{ flex: 2 }} disabled={busy || (!title.trim() && !body.trim()) || (!!poll && poll.filter((x) => x.trim()).length < 2)} onPress={() => go(() => api.postToBoard(orgId, { title, body, audience: aud, poll: poll ? poll.map((x) => x.trim()).filter(Boolean) : null, extra: btn && (btn !== "link" || /^https:\/\//i.test(btnUrl.trim())) ? { button: btn, ...(btn === "link" ? { url: btnUrl.trim() } : {}) } : undefined }), "posted to the board")} />
     </Row>
   </>);
 }

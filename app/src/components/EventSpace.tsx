@@ -33,7 +33,7 @@ const KINDS: { kind: api.EventBlockKind; label: string; icon: IconName; title: s
 ];
 const kindOf = (k: api.EventBlockKind) => KINDS.find((x) => x.kind === k)!;
 
-export function EventSpace({ event, canEdit }: { event: { id: string; starts_at: string; org_id?: string | null }; canEdit: boolean }) {
+export function EventSpace({ event, canEdit, empty }: { event: { id: string; starts_at: string; org_id?: string | null }; canEdit: boolean; /** say so when there is nothing in it yet (used when the space is the first thing on the page) */ empty?: boolean }) {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
@@ -71,7 +71,7 @@ export function EventSpace({ event, canEdit }: { event: { id: string; starts_at:
     try { await api.moveEventBlock({ ...a, position: pb }, { ...b, position: pa }); refresh(); } catch (e) { toast(friendlyError(e)); refresh(); }
   };
 
-  if (!blocks.length && !canEdit) return null;
+  if (!blocks.length && !canEdit) return empty ? <T size={14} color={c.muted2}>nothing here yet · the schedule, sign-ups, polls and photos show up here once the hosts add them</T> : null;
   const start = new Date(event.starts_at);
   return (
     <View style={{ gap: 10 }}>

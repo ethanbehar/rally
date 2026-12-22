@@ -128,8 +128,8 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
         <>
           {head("events", events.length ? "coming up" : "albums", [{ label: "see every event", icon: "cal", onPress: () => router.push(`/org/${o.id}`) }])}
           {folded.includes("events") ? null : events.slice(0, 3).map((e) => (
-            <Pressable key={e.id} onPress={() => { setTapped(e.id); setTimeout(() => { router.push(`/event/${e.id}`); setTimeout(() => setTapped(null), 250); }, 90); }} delayLongPress={300} onLongPress={() => setHold({ title: e.title, sub: when(e.starts_at) + (e.location_name ? " · " + e.location_name : ""), pic: tile("cal"), groups: [
-              [{ label: "open the event", icon: "open", onPress: () => router.push(`/event/${e.id}`) }],
+            <Pressable key={e.id} onPress={() => { setTapped(e.id); setTimeout(() => { router.push(`/event/${e.id}?space=1`); setTimeout(() => setTapped(null), 250); }, 90); }} delayLongPress={300} onLongPress={() => setHold({ title: e.title, sub: when(e.starts_at) + (e.location_name ? " · " + e.location_name : ""), pic: tile("cal"), groups: [
+              [{ label: "open the event", icon: "open", onPress: () => router.push(`/event/${e.id}?space=1`) }],
               [{ label: "share", icon: "share", onPress: () => { Share.share({ message: `${e.title} · ${api.shareLink("e", e)}` }).catch(() => {}); } }, { label: "copy link", icon: "link", onPress: () => copy(api.shareLink("e", e)) }],
             ] })} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, marginHorizontal: 2, paddingHorizontal: 8, borderRadius: rad.sm, backgroundColor: (pressed && !swiping) || tapped === e.id ? c.press : "transparent" })}>
               <View style={{ width: 20, alignItems: "center" }}><Icon name="cal" size={16} color={c.muted} /></View>
@@ -183,7 +183,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
         </Pressable>
       ) : null}
       {live ? (
-        <Pressable accessibilityLabel={`${live.now ? "Happening now" : live.next ? "Next up" : "Starting soon"}: ${live.event.title}`} onPress={() => router.push(`/event/${live.event.id}`)}
+        <Pressable accessibilityLabel={`${live.now ? "Happening now" : live.next ? "Next up" : "Starting soon"}: ${live.event.title}`} onPress={() => router.push(`/event/${live.event.id}?space=1`)}
           style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 4, marginTop: 10, padding: 10, borderRadius: rad.md, ...cardFill(c), ...(live.now ? { borderColor: c.oxblood } : null), opacity: pressed && !swiping ? 0.8 : 1 })}>
           <View style={{ width: 34, height: 34, borderRadius: rad.sm, ...pol(c, live.now ? c.rose : c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="cal" size={16} color={live.now ? fx.cream : c.ink} /></View>
           <View style={{ flex: 1, minWidth: 0 }}>
