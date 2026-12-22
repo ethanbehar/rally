@@ -303,7 +303,7 @@ export default function Home() {
         // always open: the two photos to pick between are just there, no "vote" button to find first (Dec 20)
         <View style={{ gap: 10 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-            <View style={{ width: 32, height: 32, borderRadius: rad.sm, backgroundColor: c.blue, alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={15} color={c.ink} /></View>
+            <View style={{ width: 32, height: 32, borderRadius: rad.sm, backgroundColor: c.blue, alignItems: "center", justifyContent: "center" }}><Icon name="polaroid" size={15} color={c.ink} /></View>
             <View style={{ flex: 1, minWidth: 0, gap: 6 }}><CardKicker label="photo of the week" left={`${hoursLeft}h left`} /><T size={20} weight="display" asis lines={2} style={{ lineHeight: 25 }}>{d.theme}</T></View>
           </View>
           {votePicker}
@@ -356,7 +356,7 @@ export default function Home() {
               <>
                 {dropFaces}
                 <Pressable onPress={() => setPhotoOpen(true)} style={({ pressed }) => ({ height: 44, borderRadius: rad.md, ...pol(c, c.ink), flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, opacity: pressed ? 0.8 : 1 })}>
-                  <Icon name="camera" size={17} color={c.bg} /><T size={15} weight="bold" color={c.bg}>pick a photo</T>
+                  <Icon name="polaroid" size={17} color={c.bg} /><T size={15} weight="bold" color={c.bg}>pick a photo</T>
                 </Pressable>
               </>
             )
@@ -551,7 +551,7 @@ export default function Home() {
       ) : null}
       {!town && !showField && !potw.data?.image_path && todays?.credit ? (
         <View accessibilityLabel={todays.credit} style={{ position: "absolute", right: 14, top: insets.top + 160, flexDirection: "row", alignItems: "center", gap: 4, opacity: 0.9 }}>
-          <Icon name="camera" size={10} color={fx.cream} />
+          <Icon name="polaroid" size={10} color={fx.cream} />
           <T size={11} weight="bold" color={fx.cream} asis lines={1} style={{ textShadowColor: "rgba(20,14,10,0.7)", textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } }}>{todays.credit}</T>
         </View>
       ) : null}
@@ -561,7 +561,7 @@ export default function Home() {
       {!town && !showField && potw.data?.image_path ? (
         // whose photo it is: small and quiet in the corner of the picture, always in view (it's there every day, so it shouldn't shout)
         <View accessibilityLabel={`Photo by ${potw.data.org_name ?? (shortName(potw.data.author_name) || "a student")}`} style={{ position: "absolute", right: 14, top: insets.top + 160, flexDirection: "row", alignItems: "center", gap: 4, opacity: 0.9 }}>
-          <Icon name="camera" size={10} color={fx.cream} />
+          <Icon name="polaroid" size={10} color={fx.cream} />
           <T size={11} weight="bold" color={fx.cream} asis lines={1} style={{ textShadowColor: "rgba(20,14,10,0.7)", textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } }}>{potw.data.org_name ?? (shortName(potw.data.author_name) || "a student")}</T>
         </View>
       ) : null}
@@ -627,7 +627,7 @@ export default function Home() {
           {/* heading somewhere? ask friends along. it lives here, by the swap, not as a row on the feed */}
           {town ? null : <Pressable accessibilityLabel="Make a plan" onPress={() => router.push("/compose?kind=plan" as never)} hitSlop={6} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, backgroundColor: pressed ? c.press : "transparent", alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] })}><Icon name="walk" size={17} color={c.ink} /></Pressable>}
           {/* photo of the week: always one tap away up here, not only from its card in the feed (Dec 22) */}
-          {town ? null : <Pressable accessibilityLabel="Send in a photo of the week" onPress={() => setPhotoOpen(true)} hitSlop={6} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, backgroundColor: pressed ? c.press : "transparent", alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] })}><Icon name="camera" size={17} color={c.ink} /></Pressable>}
+          {town ? null : <Pressable accessibilityLabel="Send in a photo of the week" onPress={() => setPhotoOpen(true)} hitSlop={6} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, backgroundColor: pressed ? c.press : "transparent", alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] })}><Icon name="polaroid" size={17} color={c.ink} /></Pressable>}
           {/* the swap button only shows in season: six weeks before move-out and move-in until each ends */}
           {town || !swapSoon() ? null : ([
             { k: "swap" as const, label: "Move-out swap", icon: "box" as const, bg: "transparent", ink: HUES.pink.ink, grad: HUES.pink.grad as readonly string[] | null, ring: null as string | null, wave: false, go: () => router.push("/swap") },
@@ -667,7 +667,7 @@ export default function Home() {
             tomorrow, then the fun extras; at most five, so it doesn't crowd out the feed (Dec 12) */}
         <TodayStrip>
           {(town ? [] : hosting).map((h) => (
-          <TodayCard key={h.key} onPress={() => router.push(`/event/${h.id}`)} tint={c.soft}
+          <TodayCard key={h.key} onPress={() => router.push(`/event/${h.id}`)} tint={c.soft} at={(h as any).starts_at ?? (h as any).at ?? null}
             thumb={h.cover ? <Image source={{ uri: publicUrl("media", h.cover)! }} style={{ width: 42, height: 42 }} contentFit="cover" /> : <GradTile hue={hueFor(h.id)} size={42} radius={rad.md} icon="cal" iconSize={19} />}
             kicker="you're hosting" title={h.title} sub={h.going ? `${h.going} going so far` : "nobody's said they're going yet"} />
         ))}
@@ -700,8 +700,7 @@ export default function Home() {
           {town ? null : rateCard}
           {!town && dealCheck.data ? <DealCheckCard deal={dealCheck.data} onDone={() => qc.setQueryData(["dealToCheck"], null)} /> : null}
         </TodayStrip>
-        <View style={{ marginTop: 10, marginHorizontal: 4 }}><WelcomeCard strip /></View>
-        <View style={{ height: 2 }} />
+        <View style={{ marginTop: 4, marginHorizontal: 4 }}><WelcomeCard strip /></View>
       </HeroSheet>
     </View>
   );

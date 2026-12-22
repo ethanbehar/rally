@@ -258,7 +258,7 @@ export function PlanCard({ p, style }: { p: api.Plan; style?: any }) {
     <TodayCard style={style} label={`${p.host.full_name}: ${p.what}`} onPress={() => router.push(`/plan/${p.id}` as never)}
       // about the people (Dec 22): whoever made it is the picture, with the day on a small leaf at its corner, and the
       // faces of who's in sit under the words
-      bare
+      bare at={p.at} faces={{ names: inn.map((x) => x.full_name), paths: inn.map((x) => x.avatar_path) }}
       thumb={(
         <View>
           <Avatar name={p.host.full_name} path={p.host.avatar_path} id={p.host.id} size={42} />

@@ -91,9 +91,9 @@ export function LiftMenu({ open, onClose, preview, onOpen, items, more, top }: {
   const row = (it: LiftItem, i: number) => (
     <Pressable key={it.label} accessibilityRole="button" onPress={() => { if (it.keepOpen) { it.onPress(); return; } onClose(); setTimeout(it.onPress, 180); }}
       style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", height: 46, paddingHorizontal: 16, borderTopWidth: i ? 0.5 : 0, borderTopColor: "rgba(78,68,64,0.14)", backgroundColor: pressed ? "rgba(78,68,64,0.08)" : "transparent" })}>
+      <View style={{ width: 22, marginRight: 12, alignItems: "center" }}>{it.icon ? <Icon name={it.icon} size={17} color={it.danger ? c.danger : c.ink} /> : null}</View>
       <T size={15.5} weight="semi" color={it.danger ? c.danger : c.ink} asis style={{ flex: 1 }}>{it.label}</T>
-      {it.right ? <T size={13} color={c.muted2} asis style={{ marginRight: 8 }}>{it.right}</T> : null}
-      {it.icon ? <Icon name={it.icon} size={17} color={it.danger ? c.danger : c.ink} /> : null}
+      {it.right ? <T size={13} color={c.muted2} asis>{it.right}</T> : null}
     </Pressable>
   );
   // where it sits: the lifted thing stays about where you pressed it (near the bottom if you pressed near the bottom),

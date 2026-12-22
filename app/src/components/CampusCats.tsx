@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, ScrollView, View, Platform } from "react-native";
 import { Icon, type IconName } from "./Icon";
 import { T } from "./ui";
 import * as api from "@/lib/api";
@@ -152,6 +152,7 @@ export function CatBanner<K extends string>({ current, sub: _sub, photo, stats, 
           </ScrollView>
         ) : null}
       </View>
+      {open ? <View onTouchStart={() => setOpen(false)} onStartShouldSetResponder={() => true} onResponderRelease={() => setOpen(false)} style={[{ position: "absolute", left: 0, right: 0, top: 0, height: 4000 }, Platform.OS === "web" ? ({ position: "fixed", bottom: 0, height: undefined } as object) : null]} /> : null}
       {open ? <CatMenu cats={cats} current={current} style={{ top: insets.top + 80, left: 12 }} onPick={(k) => { setOpen(false); if (k.key === current) return; if (onPick) onPick(k); else goCat(k, true); }} /> : null}
     </View>
   );

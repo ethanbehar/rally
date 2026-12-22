@@ -93,7 +93,7 @@ export function ChannelSheet({ channel, onClose, onPins, onEvents, onShared }: {
     <HoldSheet open={!!ch} onClose={onClose} pic={pic} title={(ch?.forum ? "" : "#") + nm} sub={o ? `${o.name}${ch?.officers_only ? " · officers only" : ""}` : undefined} groups={groups}>
       {mode === "rename" ? (
         <View style={{ gap: 10 }}>
-          <Field value={name} onChangeText={(v) => setName(v.toLowerCase().replace(/\s+/g, "-"))} maxLength={24} placeholder="channel-name" autoFocus />
+          <Field value={name} onChangeText={(v) => setName(v.toLowerCase().replace(/\s{2,}/g, " "))} maxLength={24} placeholder="channel name" autoFocus />
           <Button label="save" disabled={name.trim().length < 2} onPress={async () => { try { await api.renameOrgChannel(ch!.id, name.trim()); done(); qc.invalidateQueries({ queryKey: ["thread", ch!.id] }); onClose(); toast("renamed"); } catch (e) { toast(friendlyError(e)); } }} />
         </View>
       ) : mode === "move" && o ? (

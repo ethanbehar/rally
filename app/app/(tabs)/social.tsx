@@ -369,7 +369,7 @@ export default function Social() {
   const chatRow = (t: api.ThreadRow) => {
     const org = t.org_id ? (orgs.data ?? []).map((m: any) => m.org).find((o: any) => o.id === t.org_id) : null;
     const who = avatarOf(t);
-    return { key: "c" + t.id, title: org ? `# ${chanName(t.name)}` : titleOf(t), sub: org ? org.name : t.last ? preview(t) : null,
+    return { key: "c" + t.id, title: org ? chanName(t.name) : titleOf(t), sub: org ? org.name : t.last ? preview(t) : null,
       avatar: org ? { name: org.name, path: org.logo_path, square: true, bg: org.color } : t.kind === "dm" && who ? { name: who.full_name, path: who.avatar_path } : { name: titleOf(t), square: true },
       onPress: () => openChat(t.id) };
   };
@@ -410,7 +410,7 @@ export default function Social() {
       const markAll = async () => { try { await Promise.all(unreadK.map((t) => api.markRead(t.id))); threads.refetch(); toast("all caught up"); } catch (e) { toast(friendlyError(e)); } };
       return (
         <HoldSheet open={!!k} onClose={() => setSpaceHold(null)} title={title} pic={pic} sub={`${inK.length} channel${inK.length === 1 ? "" : "s"}`} groups={[
-          [{ label: "open it here", icon: "chat", onPress: () => setSpace(k) }, { label: k === "@int" ? "edit your interests" : "full page", icon: "open", onPress: () => router.push((k === "@class" ? "/class" : k === "@inc" ? "/class?incoming=1" : k === "@int" ? "/account" : "/home-space") as never) }],
+          [{ label: "open it here", icon: "chat", onPress: () => setSpace(k) }, { label: k === "@int" ? "edit your interests" : "page", icon: k === "@int" ? "open" : "globe", onPress: () => router.push((k === "@class" ? "/class" : k === "@inc" ? "/class?incoming=1" : k === "@int" ? "/account" : "/home-space") as never) }],
           unreadK.length ? [{ label: "mark all as read", icon: "eye", onPress: markAll }] : [],
           k === "@home" ? [{ label: "moved? change where you live", icon: "home", onPress: () => router.push("/home-space") }]
             : k === "@inc" ? [{ label: "step out as a guide", icon: "close", danger: true, onPress: async () => { try { await api.leaveGuide(); inc.refetch(); if (space === "@inc") setSpace(null); toast("you've stepped out · thanks for helping"); } catch (e) { toast(friendlyError(e)); } } }]
@@ -433,7 +433,7 @@ export default function Social() {
         const t = d === "board" ? null : all.find((x) => x.id === d);
         const org = space && !isSpaceKey(space) ? spaceOrg : null;
         const isDm = !!t && !t.org_id && !t.home_id && t.kind === "dm";
-        const name = d === "board" ? "board" : d === clsId ? "class-chat" : t ? (t.org_id || t.home_id ? chanName(t.name) : titleOf(t)) : (inc.data?.channels ?? []).find((x) => x.id === d)?.name ?? "chat";
+        const name = d === "board" ? "board" : d === clsId ? "class chat" : t ? (t.org_id || t.home_id ? chanName(t.name) : titleOf(t)) : (inc.data?.channels ?? []).find((x) => x.id === d)?.name ?? "chat";
         return (
           <View style={{ flex: 1, backgroundColor: c.bg }}>
             <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 12, paddingBottom: 10, flexDirection: "row", alignItems: "center", gap: 10, borderBottomWidth: 1, borderBottomColor: c.div }}>

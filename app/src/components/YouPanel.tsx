@@ -38,7 +38,8 @@ export function tileFor(kind: string, c: ReturnType<typeof useColors>): { icon: 
 
 /** Kinds that are waiting on you to do something (answer, check, show up): these, and friend requests, are the
  *  bell's number. Everything else is just news, and only gets a dot. */
-export const NEEDS_YOU = (kind: string) => kind.startsWith("task") || kind === "ask" || kind === "plan" || kind === "guest" || kind === "booking" || kind === "bid" || kind === "game";
+// a task that is already paid or finished is news, not something waiting on you (Dec 22)
+export const NEEDS_YOU = (kind: string) => (kind.startsWith("task") && !/paid|done|confirmed|thanks|review_left/.test(kind)) || kind === "ask" || kind === "plan" || kind === "guest" || kind === "booking" || kind === "bid" || kind === "game";
 
 /** The bell's count: friend requests plus unread things that need you. `dot`: there's other unread news. */
 export function useBellCount() {

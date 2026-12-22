@@ -5,7 +5,7 @@ import { Children, cloneElement, createContext, isValidElement, type ReactNode, 
 import { Animated, Platform, Pressable, ScrollView, View } from "react-native";
 import { rad, useColors } from "@/lib/theme";
 import { Icon, type IconName } from "./Icon";
-import { Bounce, Row, T } from "./ui";
+import { Bounce, Row, T, Faces } from "./ui";
 
 /** inside the row of squares, a today card draws itself as a small square */
 const SquareCtx = createContext(false);
@@ -72,8 +72,9 @@ export function TodayStrip({ children }: { children: ReactNode }) {
  *  title, one grey line under it ("who or what · the detail"), and its answers at the end of the line (the main one
  *  dark brown). More than two short answers go in a row underneath. Everything on home that waits on you today is
  *  built from this so the strip reads as one set. */
-export function TodayCard({ thumb, tint, bare, kicker, title, sub, onPress, onClose, actions, extra, under, label, style }: {
+export function TodayCard({ thumb, tint, bare, at, faces, kicker, title, sub, onPress, onClose, actions, extra, under, label, style }: {
   /** the thumb draws itself (a face): no tile behind it */ bare?: boolean;
+  /** when it happens, for the day chip on a square */ at?: string | null; /** who is already in or going, shown as faces on a square */ faces?: { names: string[]; paths: (string | null)[] };
   /** what's in the square: a photo, an avatar or an icon */ thumb: ReactNode; /** the square's colour behind an icon */ tint?: string;
   kicker?: string | null; title: string; sub?: string | null; onPress?: () => void; onClose?: () => void;
   actions?: { label: string; onPress: () => void; main?: boolean; icon?: IconName }[]; /** under the words, full width */ extra?: ReactNode; /** under the words, in their column (a thin progress bar) */ under?: ReactNode; label?: string; style?: any }) {
@@ -81,13 +82,25 @@ export function TodayCard({ thumb, tint, bare, kicker, title, sub, onPress, onCl
   const square = useContext(SquareCtx);
   if (square) {
     const go = onPress ?? actions?.find((a) => a.main)?.onPress ?? actions?.[0]?.onPress;
+    // when it is: "today 7pm" stands out, tomorrow is "tmrw", later is the weekday
+    const day = (() => {
+      if (!at) return null;
+      const d = new Date(at), now = new Date(), days = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 864e5);
+      const t = d.toLocaleTimeString("en-US", { hour: "numeric", minute: d.getMinutes() ? "2-digit" : undefined }).toLowerCase().replace(" ", "");
+      return days === 0 ? { text: `today ${t}`, hot: true } : days === 1 ? { text: `tmrw ${t}`, hot: false } : days > 1 && days < 7 ? { text: d.toLocaleDateString("en-US", { weekday: "short" }).toLowerCase(), hot: false } : null;
+    })();
     return (
-      <Bounce scale={0.97} label={label ?? title} onPress={go} style={{ width: 112, minHeight: 124, padding: 10, gap: 8, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
-        {bare ? <View style={{ width: 46, height: 46, alignItems: "center", justifyContent: "center" }}>{thumb}</View> : <View style={{ width: 46, height: 46, borderRadius: 12, overflow: "hidden", backgroundColor: tint ?? c.wheatSoft, alignItems: "center", justifyContent: "center", transform: [{ rotate: "-4deg" }], shadowColor: "#3A2A1C", shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } }}>{thumb}</View>}
+      <Bounce scale={0.97} label={label ?? title} onPress={go} style={{ width: 132, padding: 10, gap: 7, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
+        <Row gap={6} style={{ alignItems: "flex-start" }}>
+          {bare ? <View style={{ width: 42, height: 42, alignItems: "center", justifyContent: "center" }}>{thumb}</View> : <View style={{ width: 42, height: 42, borderRadius: 11, overflow: "hidden", backgroundColor: tint ?? c.wheatSoft, alignItems: "center", justifyContent: "center" }}>{thumb}</View>}
+          <View style={{ flex: 1 }} />
+          {day ? <View style={{ height: 20, paddingHorizontal: 6, borderRadius: 6, justifyContent: "center", backgroundColor: day.hot ? c.rose : c.div }}><T size={10.5} weight="black" color={day.hot ? "#fff" : c.ink} asis style={{ lineHeight: 13 }}>{day.text}</T></View> : null}
+        </Row>
         <View style={{ gap: 2 }}>
           <T size={13.5} weight="display" asis lines={2} style={{ lineHeight: 16 }}>{title}</T>
           {kicker || sub ? <T size={11} color={c.muted2} asis lines={1} style={{ lineHeight: 14 }}>{kicker ?? sub}</T> : null}
         </View>
+        {faces?.names.length ? <Row gap={5}><Faces names={faces.names.slice(0, 4)} paths={faces.paths.slice(0, 4)} size={18} /><T size={11} weight="bold" color={c.muted2} asis lines={1}>{faces.names.length} in</T></Row> : null}
       </Bounce>
     );
   }
@@ -104,7 +117,7 @@ export function TodayCard({ thumb, tint, bare, kicker, title, sub, onPress, onCl
   return (
     <Bounce scale={0.99} label={label ?? title} onPress={onPress} style={[{ paddingVertical: 12, paddingHorizontal: 14, gap: 8, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, justifyContent: "center" }, style]}>
       <Row gap={9}>
-        {bare ? <View style={{ width: 42, height: 42, alignItems: "center", justifyContent: "center" }}>{thumb}</View> : <View style={{ width: 42, height: 42, borderRadius: 12, overflow: "hidden", backgroundColor: tint ?? c.wheatSoft, alignItems: "center", justifyContent: "center", transform: [{ rotate: "-4deg" }], shadowColor: "#3A2A1C", shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } }}>{thumb}</View>}
+        {bare ? <View style={{ width: 42, height: 42, alignItems: "center", justifyContent: "center" }}>{thumb}</View> : <View style={{ width: 42, height: 42, borderRadius: 12, overflow: "hidden", backgroundColor: tint ?? c.wheatSoft, alignItems: "center", justifyContent: "center" }}>{thumb}</View>}
         <View style={{ flex: 1, minWidth: 0 }}>
           <T size={15.5} weight="display" asis lines={1} style={{ lineHeight: 19 }}>{title}</T>
           {line ? <T size={12} color={c.muted2} asis lines={1} style={{ lineHeight: 16 }}>{line}</T> : null}

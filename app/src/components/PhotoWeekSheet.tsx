@@ -129,7 +129,7 @@ export function PhotoWeekSheet({ open, onClose, theme, onSent }: { open: boolean
           <Pressable accessibilityLabel="Add a photo" onPress={pick} style={({ pressed }) => ({ height: Math.min(BH, 210), borderRadius: rad.xl, overflow: "hidden", alignItems: "center", justifyContent: "center", gap: 10, transform: [{ scale: pressed ? 0.985 : 1 }] })}>
             <LinearGradient colors={[c.pinkTint, c.blueTint]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} />
             <View style={{ position: "absolute", left: 8, right: 8, top: 8, bottom: 8, borderRadius: rad.md, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line }} />
-            <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: c.card, alignItems: "center", justifyContent: "center", shadowColor: fx.shadow, shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } }}><Icon name="camera" size={22} color={c.ink} /></View>
+            <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: c.card, alignItems: "center", justifyContent: "center", shadowColor: fx.shadow, shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } }}><Icon name="polaroid" size={22} color={c.ink} /></View>
             <View style={{ alignItems: "center", gap: 1 }}>
               <T size={15} weight="black">{st.data?.entered ? "swap in a different photo" : "add your photo"}</T>
               <T size={12.5} color={c.muted2}>{theme ? "anything from this semester that fits the theme" : "anything from this semester"}</T>

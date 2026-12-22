@@ -12,7 +12,7 @@ import { thump } from "@/lib/haptics";
 import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode, memo } from "react";
 import { Alert, Animated, Easing, FlatList, KeyboardAvoidingView, PanResponder, Linking, Modal, Platform, Pressable, Share, Text, TextInput, View, ScrollView } from "react-native";
 import { useChecklist, useEvent, useFriendLocations, useFriends, useMe, useMessages, useTyping, useOrgLive, usePoll, useTask } from "@/hooks/data";
 import { costBits, urgency } from "@/lib/eventFacts";
@@ -329,6 +329,8 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
   const myId = me.data?.id ?? "";
   const msgs = useMessages(threadId);
   const typing = useTyping(threadId, myId);
+  const [tools, setTools] = useState(false);   // the plus list is showing its tools
+  const [boxPad, setBoxPad] = useState(96);   // how tall the floating message box is, so the list can leave room for it
   const holdT = useRef<ReturnType<typeof setTimeout> | null>(null), holdAt = useRef({ x: 0, y: 0 });
   const [draft, setDraft] = useState("");
   // a link you paste (or type and follow with a space or return) leaves the text and becomes its card inside the
@@ -458,12 +460,15 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
   // down, Dec 22). after that: a new message glides in; and whenever the content grows while you are at the bottom
   // (a link card or photo finishing loading), it stays at the bottom without animating, so nothing jumps
   const placed = useRef(false), stuck = useRef(true);
+  // to the newest message. on the web the list's own "scroll to end" can run before it has measured its rows and
+  // land short, so the scroller is also told directly
+  const toEnd = () => { list.current?.scrollToEnd({ animated: false }); const n = (list.current as unknown as { getScrollableNode?: () => { scrollHeight?: number; scrollTop?: number } } | null)?.getScrollableNode?.(); if (n && typeof n.scrollHeight === "number") n.scrollTop = n.scrollHeight; };
   const [shownList, setShownList] = useState(false);
   useEffect(() => {
     if (!rows.length) { if (msgs.isSuccess) setShownList(true); return; }
     if (!placed.current) {
       placed.current = true;
-      const snap = () => list.current?.scrollToEnd({ animated: false });
+      const snap = toEnd;
       snap(); requestAnimationFrame(() => { snap(); setShownList(true); }); setTimeout(snap, 120); setTimeout(snap, 400);
       return;
     }
@@ -590,14 +595,14 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
         style={{ opacity: shownList ? 1 : 0, ...(Platform.OS === "web" ? ({ transitionProperty: "opacity", transitionDuration: "140ms" } as object) : null) }}
         onScroll={(e) => { const n = e.nativeEvent; stuck.current = n.contentSize.height - n.layoutMeasurement.height - n.contentOffset.y < 90; }}
         scrollEventThrottle={32}
-        onContentSizeChange={() => { if (stuck.current) list.current?.scrollToEnd({ animated: false }); }}
+        onContentSizeChange={() => { if (stuck.current) toEnd(); }}
         alwaysBounceVertical
         overScrollMode="always"
         {...({ dataSet: { bars: "1" } } as object)}
         data={rows}
         keyExtractor={(r) => r.m.id}
         onScrollToIndexFailed={() => {}}
-        contentContainerStyle={[{ padding: 14, gap: 2 }, BOUNCE, !rows.length && intro ? { flexGrow: 1, justifyContent: "flex-end" } : null]}
+        contentContainerStyle={[{ padding: 14, gap: 2 }, BOUNCE, !rows.length && intro ? { flexGrow: 1, justifyContent: "flex-end" } : null, { paddingBottom: boxPad + 6 }]}
         ListEmptyComponent={msgs.isSuccess && intro ? <View>{intro}</View> : undefined}
         CellRendererComponent={({ item, children, index: _i, ...rest }: any) => (
           <View {...rest}>
@@ -688,7 +693,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
               {bub ? (mineMsg || people.length <= 2 ? null : first ? <Pressable accessibilityLabel={`About ${who.full_name}`} disabled={!who.id} onPress={() => setPerson(who)}><Avatar name={who.full_name} path={who.avatar_path} id={who.id} size={28} /></Pressable> : <View style={{ width: 28 }} />) : (first ? <Pressable accessibilityLabel={`About ${who.full_name}`} disabled={!who.id || who.id === myId} onPress={() => setPerson(who)}><Avatar name={who.full_name} path={who.avatar_path} id={who.id} size={38} /></Pressable> : <View style={{ width: 38 }} />)}
               <View style={bub ? [{ maxWidth: "80%", flexShrink: 1, minWidth: 0, gap: 3, alignItems: mineMsg ? "flex-end" : "flex-start" }, Platform.OS === "web" ? ({ overflowWrap: "anywhere", wordBreak: "break-word" } as object) : null] : { flex: 1, gap: 3 }}>
                 {first && !(bub && (mineMsg || people.length <= 2)) ? <Row gap={8} style={{ alignItems: "baseline" }}><T size={bub ? 12.5 : 15} weight={bub ? "body" : "bold"} color={bub ? c.muted2 : c.ink} asis onPress={who.id && who.id !== myId ? () => setPerson(who) : undefined}>{bub ? who.full_name.split(" ")[0] : who.full_name}</T>{ras?.has(who.id) ? <View style={{ paddingHorizontal: 6, height: 17, borderRadius: 6, backgroundColor: c.pink, justifyContent: "center", alignSelf: "center" }}><T size={10.5} weight="black" color={c.pinkInk} asis>RA</T></View> : null}{tags?.get(who.id) ? <View style={{ paddingHorizontal: 7, height: 18, borderRadius: 9, backgroundColor: c.blue, justifyContent: "center", alignSelf: "center" }}><T size={10.5} weight="black" color={c.blueInk} asis>{tags.get(who.id)}</T></View> : null}{roles?.get(who.id) ? <View style={{ paddingHorizontal: 8, height: 19, borderRadius: 10, backgroundColor: c.pink, justifyContent: "center", alignSelf: "center" }}><T size={11} weight="bold" color={c.pinkInk}>{roles.get(who.id)}</T></View> : null}{bub ? null : <T size={11} color={c.faint}>{clock(new Date(m.created_at))}</T>}</Row> : null}
-                {m.kind === "photo" && m.image_path ? (pics && pics.length > 1 ? <PhotoStack paths={pics} /> : <PhotoMsg path={m.image_path} caption={meta.proof ? "proof photo" : undefined} />) : null}
+                {m.kind === "photo" && m.image_path ? (pics && pics.length > 1 ? <PhotoStack paths={pics} /> : <PhotoMsgM path={m.image_path} caption={meta.proof ? "proof photo" : undefined} />) : null}
                 {m.kind === "share" && meta.type === "poll" && meta.poll_id ? <PollCard id={meta.poll_id} myId={myId} />
                   : m.kind === "share" && meta.type === "checklist" && (meta as any).checklist_id ? <ChecklistCard id={(meta as any).checklist_id} myId={myId} people={people} />
                   : m.kind === "share" && meta.type === "event" && meta.event_id ? <EventShare id={meta.event_id} />
@@ -702,7 +707,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
                   // any words sent with it keep their own bubble
                   : m.body ? (wordsOnly ? <View style={bubbleOf}>{firstUrl ? null : tail}<Linked text={wordsOnly} people={people} myId={myId} onPerson={setPerson} /></View> : null) : null}
                 {/* the card for a link goes under the words, the way Messages does it */}
-                {m.body && /https:\/\/\S+/.test(m.body) ? <SharedLink url={m.body.match(/https:\/\/\S+/)![0].replace(/[),.!?]+$/, "")} /> : null}
+                {m.body && /https:\/\/\S+/.test(m.body) ? <SharedLinkM url={m.body.match(/https:\/\/\S+/)![0].replace(/[),.!?]+$/, "")} /> : null}
                 {m.edited_at ? <T size={11.5} color={c.faint} onPress={() => setHistory(m)}>edited</T> : null}
                 {askOf.get(m.id) ? (() => { const a = askOf.get(m.id)!; const n = a.answered.length + a.waiting.length; return (
                   <Row gap={6} style={{ marginTop: 2 }}>
@@ -734,7 +739,8 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
         }}
       />
       </View>
-      <View {...({ dataSet: { keyboard: "own" } } as object)} style={{ paddingHorizontal: kb ? 10 : 14, paddingTop: 14, marginTop: -14, paddingBottom: kb ? 6 : 26, gap: 6, zIndex: 2,
+      <View {...({ dataSet: { keyboard: "own" } } as object)} onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); if (Math.abs(h - boxPad) > 1) { setBoxPad(h); if (stuck.current) setTimeout(toEnd, 0); } }}
+        style={{ position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: kb ? 10 : 14, paddingTop: 14, paddingBottom: kb ? 6 : 26, gap: 6, zIndex: 2,
         ...(Platform.OS === "web" ? ({ backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)", maskImage: "linear-gradient(to bottom, transparent 0, #000 14px)", WebkitMaskImage: "linear-gradient(to bottom, transparent 0, #000 14px)" } as object) : { backgroundColor: c.bg }) }}>
         {bottom}
         {editing ? (
@@ -771,7 +777,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
       })() : null}
       <Left value={draft} max={4000} style={{ marginRight: 12, marginBottom: 2 }} />
         {locked ? <View style={{ minHeight: 54, borderRadius: rad.lg, backgroundColor: c.soft, alignItems: "center", justifyContent: "center", paddingHorizontal: 14 }}><T size={13.5} color={c.muted2} center>{locked}</T></View> : (
-        <View style={{ borderRadius: kb ? 18 : 26, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, shadowColor: fx.shadow, shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 2 } }}>
+        <View style={{ borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, shadowColor: fx.shadow, shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 2 } }}>
         {staged.length ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 10, paddingTop: 10, paddingBottom: 2 }}>
             {staged.map((u, i) => (
@@ -787,7 +793,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
           <View style={{ flex: 1 }} onLayout={(e) => setBoxW(e.nativeEvent.layout.width)}>
             {linkCard ? (
               <View style={{ alignSelf: "flex-start", maxWidth: 232, marginTop: 6, marginLeft: 4, marginRight: 10 }}>
-                <SharedLink url={linkCard} />
+                <SharedLinkM url={linkCard} />
                 <Pressable accessibilityLabel="Turn the card back into a plain link" hitSlop={8} onPress={() => { const u = linkCard; setNoCard(u); setLinkCard(null); setDraft((d) => (d ? d + " " : "") + u); }} style={{ position: "absolute", top: -4, right: -8, width: 22, height: 22, borderRadius: 11, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={10} color={c.bg} stroke={3} /></Pressable>
               </View>
             ) : null}
@@ -861,26 +867,32 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
       {/* the plus works the way Discord's does (Dec 22): it turns into an x and its choices slide up in the page, under
           the message box, in place of the keyboard. no popup over the chat. tap the x (or pick something) to put it
           away. stickers open underneath only when asked for */}
-      {add ? <Pressable accessibilityLabel="Close the menu" onPress={() => { setAdd(false); setStick(false); }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, zIndex: 4 }} /> : null}
-      {add ? <Appear from={14} style={{ position: "absolute", left: 12, bottom: kb ? 68 : 90, width: stick ? 300 : 220, maxHeight: 420, zIndex: 5, padding: 8, borderRadius: 20, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, shadowColor: fx.shadow, shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, overflow: "hidden" }}>
-        <View>
-          {([
-            { label: "photos", icon: "camera", onPress: () => { setAdd(false); setStick(false); void photo(); } },
-            { label: "stickers", icon: "smile", onPress: () => setStick((v) => !v), on: stick },
+      {add ? <Pressable accessibilityLabel="Close the menu" onPress={() => { setAdd(false); setStick(false); setTools(false); }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, zIndex: 4 }} /> : null}
+      {add ? <Appear from={14} style={{ position: "absolute", left: stick ? 10 : 12, ...(stick ? { right: 10 } : { width: 220 }), bottom: kb ? 68 : 90, maxHeight: stick ? 340 : 420, zIndex: 5, padding: stick ? 12 : 8, gap: 8, ...(stick && Platform.OS === "web" ? ({ overflowY: "auto" } as object) : null), borderRadius: 20, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, shadowColor: fx.shadow, shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, overflow: "hidden" }}>
+        {/* the list (Dec 22): photos, stickers, tools, game. "tools" holds the poll, to-do list, who's free and timer, so
+            the first list stays short. stickers open as their own wide panel in the same spot, not inside the list */}
+        {stick ? null : <View>
+          {((tools ? [
+            { label: "back", icon: "back", onPress: () => setTools(false) },
             ...(canPoll ? [
-              { label: "poll", icon: "poll", onPress: () => { setAdd(false); setStick(false); setPollOpen(true); } },
-              { label: "to-do list", icon: "list", onPress: () => { setAdd(false); setStick(false); setListOpen(true); } },
-              { label: "who's free", icon: "cal", onPress: () => { setAdd(false); setStick(false); setFreeOpen(true); } },
+              { label: "poll", icon: "poll", onPress: () => { setAdd(false); setTools(false); setPollOpen(true); } },
+              { label: "to-do list", icon: "list", onPress: () => { setAdd(false); setTools(false); setListOpen(true); } },
+              { label: "who's free", icon: "cal", onPress: () => { setAdd(false); setTools(false); setFreeOpen(true); } },
             ] : []),
-            { label: "timer", icon: "clock", onPress: () => { setAdd(false); setStick(false); setTimerOpen(true); } },
+            { label: "timer", icon: "clock", onPress: () => { setAdd(false); setTools(false); setTimerOpen(true); } },
+          ] : [
+            { label: "photos", icon: "camera", onPress: () => { setAdd(false); setStick(false); void photo(); } },
+            { label: "stickers", icon: "smile", onPress: () => setStick(true) },
+            { label: "tools", icon: "tool", onPress: () => setTools(true) },
             ...(canGame ? [{ label: "game", icon: "people", onPress: () => { setAdd(false); setStick(false); setGaming(true); } }] : []),
-          ] as { label: string; icon: IconName; onPress: () => void; on?: boolean }[]).map((a) => (
+          ]) as { label: string; icon: IconName; onPress: () => void; on?: boolean }[]).map((a) => (
             <Pressable key={a.label} accessibilityRole="menuitem" accessibilityLabel={a.label} onPress={a.onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, height: 46, paddingHorizontal: 10, borderRadius: 12, backgroundColor: pressed || a.on ? c.div : "transparent" })}>
               <Icon name={a.icon} size={20} color={c.ink} />
-              <T size={16} weight="semi" asis lines={1}>{a.label}</T>
+              <T size={16} weight="semi" asis lines={1} style={{ flex: 1 }}>{a.label}</T>
+              {a.label === "tools" ? <Icon name="chevron" size={12} color={c.muted} /> : null}
             </Pressable>
           ))}
-        </View>
+        </View>}
         {stick ? <>
         <T size={13} weight="black" color={c.muted2}>the duck</T>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
@@ -1007,7 +1019,7 @@ export function SharedPhotos({ threadId }: { threadId: string }) {
   const msgs = useMessages(threadId, false);
   const photos = (msgs.data ?? []).filter((m) => m.kind === "photo" && m.image_path).reverse();
   if (!photos.length) return <T size={14} color={c.muted2}>photos sent here show up in this list</T>;
-  return <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{photos.map((m) => <View key={m.id} style={{ width: "47%" }}><PhotoMsg path={m.image_path!} /></View>)}</View>;
+  return <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{photos.map((m) => <View key={m.id} style={{ width: "47%" }}><PhotoMsgM path={m.image_path!} /></View>)}</View>;
 }
 
 
@@ -1100,3 +1112,8 @@ function EditHistory({ m, people, myId }: { m: api.Message; people: Person[]; my
   );
   return <View style={{ gap: 8 }}>{(q.data ?? []).map((e) => row(e.body, e.edited_at))}{row(m.body, m.edited_at ?? m.created_at, true)}</View>;
 }
+
+// embeds and photos keep still while you type (Dec 22): the whole chat redraws on every letter, and these redrew with
+// it, so their pictures blinked. with the same link or photo they are now left exactly as they are
+const SharedLinkM = memo(SharedLink);
+const PhotoMsgM = memo(PhotoMsg);

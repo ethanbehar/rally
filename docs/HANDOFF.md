@@ -1296,3 +1296,15 @@ What other composers do, applied here: a small face and name above the words rat
 - `floatCorners` / `floatGap`: an iPhone with a tall screen counts as round-cornered even when the bottom inset reports 0.
 - Class space rows: board icon is `board`; the notes on the right ("slow mode", "one topic each") are gone.
 - Migration 315 `join_as_guide`: guiding the incoming class opens once 5 of that class have joined and is capped at one guide per four of them (at least 5). Tested on Postgres. The incoming year already rolls over by itself each Aug 15 (`incoming_year()`).
+
+## Dec 22, 10:50am: floating message box, tools, today squares v2, names
+- Message box is `position: absolute` over the list (messages scroll and blur behind it; no page colour under it). The list's end padding is the box's measured height (`boxPad`). `toEnd()` also sets the scroller's `scrollTop` directly, because the list's own scroll-to-end landed short on the web. Box radius is 18 again (26 read as an oval; text boxes are rectangles).
+- Plus list: photos, stickers, tools, game. "tools" swaps the list to poll, to-do list, who's free, timer. Stickers open as a wide panel in the same spot.
+- `SharedLinkM` / `PhotoMsgM` (memo) so embeds and photos don't redraw on each keystroke.
+- Today squares: flat tiles (tilt and shadow removed everywhere), a day chip (`at`: "today 7pm" in rose, "tmrw", weekday), faces of who's in (`faces`).
+- Channel names keep their spaces ("main chat", "class chat"); the two create/rename sheets no longer turn spaces into dashes. The chat list's hold title uses the shown name, no "#".
+- Org info sheet: tile labels sit under the squares; "page" with a globe; "settings" is a tile for officers, "insights" moved into the list. "only officers see this" shows only when the review card is open. No "projects" heading without a project. Board icon is a rounded square with two lines.
+- Hold menus (`LiftMenu`): icon first, then the words.
+- Campus category drop-down closes on any touch outside it.
+- Bell: `NEEDS_YOU` leaves out paid/finished task notices. Migration 316 rotates the "$X earned" line (6 lines). Tapping a paid notice goes to `/task/<id>`; the reported "does nothing" was not reproduced.
+- `polaroid` icon for photo of the week (home header, hero credit, drop page, the sheet).

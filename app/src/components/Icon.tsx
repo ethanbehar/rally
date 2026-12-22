@@ -94,7 +94,9 @@ export const I = {
   // a bulletin-board pushpin, leaning: pinned chats (the map pin read as "a place")
   pushpin: "M15.2 3.6L19.8 7.4L15.6 11.1L16.1 15.7L14.9 17.1L6.5 10.0L7.7 8.6L12.2 8.3zM10.7 13.5L6.5 18.5",
   hand: "M12 4.500a3.300 3.300 0 0 1 2.800 5l.700.800 3.100-4.300a1.700 1.700 0 0 1 2.800 2l-4.400 6.200v3.300a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-3.300L2.600 8a1.700 1.700 0 0 1 2.800-2l3.100 4.300.700-.800A3.300 3.300 0 0 1 12 4.500z",
-  board: "M4 5h16v14H4zM9 9.5h6v5H9z",
+  // an instant camera: the body with its lens, and the print coming out of the bottom
+  polaroid: "M5 3.500h14a2 2 0 0 1 2 2V14H3V5.500a2 2 0 0 1 2-2zM12 11.500a2.600 2.600 0 1 0 0-5.200 2.600 2.600 0 0 0 0 5.200zM16.800 6.300h1.200M6.500 14v6.500h11V14",
+  board: "M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM8 10h8M8 14h8",
   hash: "M5 9.2h14.5M4.5 14.8h14.5M10 4.5L8.6 19.5M15.4 4.5L14 19.5",
   smile: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.2 14.2a4.6 4.6 0 0 0 7.6 0M9 9.5h.01M15 9.5h.01",
   reply: "M9 7L4 12l5 5M4 12h10a6 6 0 0 1 6 6v1",

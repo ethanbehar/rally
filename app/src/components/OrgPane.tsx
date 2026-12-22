@@ -171,7 +171,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: reviewOpen }} onPress={() => setReviewOpen(!reviewOpen)} style={({ pressed }) => ({ marginHorizontal: 4, marginTop: 10, paddingHorizontal: 11, paddingVertical: 9, borderRadius: rad.md, gap: 4, ...cardFill(c), opacity: pressed ? 0.8 : 1})}>
           <Row gap={8}><Icon name="clock" size={14} color={c.ink} /><T size={13.5} weight="bold" style={{ flex: 1 }}>waiting on review</T><Tag tone="now">new org</Tag><View style={{ transform: [{ rotate: reviewOpen ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={10} color={c.muted2} /></View></Row>
           {reviewOpen ? <T size={12.5} color={c.muted2}>rally's team checks new orgs before they show in campus search. people with your link can already join.</T> : null}
-          <Row gap={5}><Icon name="eye" size={11} color={c.muted} /><T size={11.5} color={c.muted} style={{ lineHeight: 14 }}>only officers see this</T></Row>
+          {reviewOpen ? <Row gap={5}><Icon name="eye" size={11} color={c.muted} /><T size={11.5} color={c.muted} style={{ lineHeight: 14 }}>only officers see this</T></Row> : null}
         </Pressable>
       ) : null}
       {live ? (
@@ -260,7 +260,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
           ))}
         </>
       ) : null}
-      {mine && (projects.data?.length || onNewProject) ? (
+      {mine && projects.data?.length ? (
         <>
           {/* hold the word for "new project", the same way you add a channel (the row button is gone, Dec 21) */}
           {head("projects", "projects", onNewProject ? [{ label: "new project", icon: "plus", onPress: onNewProject }] : [])}
@@ -347,12 +347,15 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
           {mine?.title || officer ? <T size={13} color={c.muted2}>you're {mine?.title ?? mine?.role} here</T> : null}
         </View>
         <Row gap={8}>
-          {([[`${orgWord(o)} page`, "list", () => { setAbout(false); router.push(`/org/${o.id}`); }],
+          {([["page", "globe", () => { setAbout(false); router.push(`/org/${o.id}`); }],
             ["invite", "addfriend", invite],
             ["notifications", "bell", () => { setAbout(false); router.push("/settings"); }],
-            ...(officer ? [["insights", "poll", () => { setAbout(false); router.push(`/org/tools/${o.id}?tab=insights` as never); }]] : [])] as [string, any, () => void][]).map(([l, icon, go]) => (
-            <Pressable key={l} onPress={go} style={({ pressed }) => ({ flex: 1, alignItems: "center", gap: 6, paddingVertical: 14, borderRadius: rad.lg, backgroundColor: pressed && !swiping ? c.press : c.card })}>
-              <Icon name={icon} size={20} color={c.ink} /><T size={12.5} weight="bold" lines={1}>{l}</T>
+            ...(officer ? [["settings", "gear", () => { setAbout(false); router.push(`/org/manage/${o.id}` as never); }]] : [])] as [string, any, () => void][]).map(([l, icon, go]) => (
+            <Pressable key={l} onPress={go} style={{ flex: 1, alignItems: "center", gap: 6 }}>
+              {({ pressed }) => (<>
+                <View style={{ alignSelf: "stretch", height: 54, borderRadius: rad.lg, alignItems: "center", justifyContent: "center", backgroundColor: pressed && !swiping ? c.press : c.card }}><Icon name={icon} size={20} color={c.ink} /></View>
+                <T size={12} weight="bold" color={c.muted2} lines={1}>{l}</T>
+              </>)}
             </Pressable>
           ))}
         </Row>
@@ -362,7 +365,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
             ["people", "people", String(members.length), () => router.push(`/org/${o.id}`)],
             ["events", "cal", events.length ? `${events.length} coming up` : "", () => router.push(`/org/${o.id}`)],
             ...(officer ? [["dues", "dollar", o.money_on ? "on" : "set up", () => router.push(`/org/dues/${o.id}` as never)]] : []),
-            ...(officer ? [["org settings", "gear", waiting ? `${waiting} to answer` : "", () => router.push(`/org/manage/${o.id}` as never)]] : []),
+            ...(officer ? [["insights", "poll", "", () => router.push(`/org/tools/${o.id}?tab=insights` as never)]] : []),
           ] as [string, any, string, () => void][]).map(([l, icon, right, go], i) => (
             <Pressable key={l} onPress={() => { setAbout(false); go(); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 54, paddingHorizontal: 16, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
               <Icon name={icon} size={18} color={c.ink} /><T size={15.5} style={{ flex: 1 }}>{l}</T>{right ? <T size={13.5} color={c.muted2}>{right}</T> : null}<Icon name="chevron" size={13} color={c.muted} />

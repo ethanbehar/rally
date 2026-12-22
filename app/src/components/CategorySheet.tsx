@@ -79,7 +79,7 @@ export function CategorySheet({ org, cat, top, channels, officer, closed, onTogg
         </View>
       ) : mode === "channel" ? (
         <View style={{ gap: 10 }}>
-          <Field value={text} onChangeText={(v) => setText(v.toLowerCase().replace(/\s+/g, "-"))} maxLength={24} placeholder="channel-name" autoFocus />
+          <Field value={text} onChangeText={(v) => setText(v.toLowerCase().replace(/\s{2,}/g, " "))} maxLength={24} placeholder="channel name" autoFocus />
           <Row gap={8}>{kind(false, "# chat", "one running conversation")}{kind(true, "threads", "a topic each: rides, gear")}</Row>
           <Pressable onPress={() => setLocked(!locked)} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 6 }}>
             <View style={{ width: 22, height: 22, borderRadius: 6, ...(locked ? polishedInk(c) : polished(c)), alignItems: "center", justifyContent: "center" }}>{locked ? <Icon name="check" size={12} color={c.bg} stroke={3} /> : null}</View>

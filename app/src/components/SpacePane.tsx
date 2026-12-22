@@ -50,7 +50,7 @@ export function SpacePane({ space, selected, onOpen, onGuide, onHoldHeader, onHo
     const n = (mates.data?.people ?? []).length;
     sub = n ? `${n} member${n === 1 ? "" : "s"}` : "";
     chans = [
-      ...(cls.data ? [{ id: cls.data, name: "class-chat", icon: "chat" as IconName }] : []),
+      ...(cls.data ? [{ id: cls.data, name: "class chat", icon: "chat" as IconName }] : []),
       ...(threadsId.data ? [{ id: threadsId.data, name: "threads", icon: "layers" as IconName, note: "one topic each" }] : []),
       { id: "board", name: "class board", icon: "board" as IconName, go: () => router.push("/class") },
     ];
