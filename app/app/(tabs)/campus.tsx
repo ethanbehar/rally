@@ -34,6 +34,8 @@ import { MAP_ON_CAMPUS } from "@/lib/flags";
 import { SearchPanel, type SearchFrom, type SearchSection } from "@/components/SearchPanel";
 import { useDrop } from "@/components/gestures";
 import { ThingsCatalog } from "@/components/Things";
+import { TownOverview } from "@/components/TownOverview";
+import { finds } from "@/lib/format";
 import { CatBanner, TOWN_TABS, goCat, nextCat, useCampusCats } from "@/components/CampusCats";
 import { MapPane } from "../map";
 import { heroGradient, shadow, useColors, rad, fx } from "@/lib/theme";
@@ -110,7 +112,7 @@ export default function Campus() {
   const school = useSchool();
   const local = useQuery({ queryKey: ["localPlaces"], queryFn: api.localPlaces });
   const acts = useQuery({ queryKey: ["activities"], queryFn: api.activities });
-  const [townView, setTownView] = useState<"places" | "things" | "traditions">("places");
+  const [townView, setTownView] = useState<"all" | "places" | "things" | "traditions">("all");   // "all": a shelf of each part on one page
   useEffect(() => { if (params.town) setTownView(params.town); }, [params.town, params.t]);
   const [pageX, setPageX] = useState<Animated.Value | null>(null);   // how far a category page is dragged aside
   const services = useServices();
@@ -328,11 +330,15 @@ export default function Campus() {
   const orgList = (all: any[]) => {
     const t = orgQ.trim().toLowerCase();
     let l = orgCat === "all" ? all : all.filter((o) => (orgCat === "groups" ? o.student_group : orgCat === "greek" ? o.kind === "greek" || o.category === "greek" : o.category === orgCat));
-    if (t) l = l.filter((o) => `${o.name} ${o.tagline ?? ""} ${o.category ?? ""} ${o.about ?? ""}`.toLowerCase().includes(t));
+    if (t) {
+      l = l.filter((o) => finds(t, o.name, o.tagline, o.category, o.about, ...(o.tags ?? [])));
+    }
     const members = (o: any) => Number(o.members?.[0]?.count ?? 0);
     if (orgSort === "big") l = [...l].sort((a, b) => members(b) - members(a));
     else if (orgSort === "az") l = [...l].sort((a, b) => a.name.localeCompare(b.name));
     else if (orgSort === "new") l = [...l].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+    // when searching, the one you typed the name of comes first, then names that start with it, then the rest
+    if (t) { const rank = (o: any) => { const n = String(o.name).toLowerCase(); return n === t ? 0 : n.startsWith(t) ? 1 : n.includes(t) ? 2 : 3; }; l = [...l].sort((a, b) => rank(a) - rank(b)); }
     return l;
   };
   const SORTS: [typeof orgSort, string][] = [["active", "for you"], ["big", "biggest"], ["az", "a–z"], ["new", "newest"]];
@@ -427,7 +433,7 @@ export default function Campus() {
           {/* what people come here for first: what's on (to plan ahead; home has what's on now) and the clubs */}
           <Appear delay={0}><Row gap={12} style={{ alignItems: "stretch", marginTop: -2 }}>
             {/* events: what's coming up, one card per event, its cover big */}
-            <View style={{ flex: 1 }}><Pager n={Math.min(6, upcoming.length)} height={TILE.height} bg={c.card} border={c.div} label="Events" onOpen={(i) => (upcoming[i] ? router.push(`/event/${upcoming[i].id}` as never) : setSeg("events"))}
+            <View style={{ flex: 1 }}><Pager n={Math.min(6, upcoming.length)} height={TILE.height} bg={c.card} border={c.div} label="Events" onOpen={() => setSeg("events")}
               head={(i) => headN("events", upcoming.length, !!upcoming[i]?.cover_path, i)}
               page={(i) => { const e: any = upcoming[i]; const cov = publicUrl("media", e?.cover_path); return (
                 <View style={{ flex: 1 }}>
@@ -622,7 +628,7 @@ export default function Campus() {
               onPick={(k) => { setHotStart(0); goCat(k, false); }}
               // around town's three pages sit on the banner like a website's nav
               tabs={listSeg === "places" || listSeg === "activities" ? { options: TOWN_TABS,
-                value: townView === "traditions" ? "traditions" : listSeg === "activities" || townView === "things" ? "things" : "places",
+                value: townView === "traditions" ? "traditions" : listSeg === "activities" || townView === "things" ? "things" : townView === "all" ? "all" : "places",
                 onChange: (v) => { if (v === "deals") { router.push("/deals" as never); return; } setTownView(v as typeof townView); if (listSeg === "activities") setSeg("places"); } } : undefined}
               tools={listSeg === "orgs" && !q.trim() ? orgTools : undefined} toolsH={listSeg === "orgs" && !q.trim() ? 92 : 0} />
           );
@@ -642,7 +648,8 @@ export default function Campus() {
               <Pressable accessibilityRole="button" onPress={() => openCheckIn()} style={({ pressed }) => ({ flex: 1, height: 38, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, ...pol(c, pressed ? c.line : c.soft)})}><Icon name="pin" size={14} color={c.ink} /><T size={13} weight="bold">i went</T></Pressable>
             </Row>
           </View>
-          {townView === "traditions" ? <TraditionsList /> : listSeg === "activities" || townView === "things"
+          {townView === "all" && listSeg !== "activities" ? <TownOverview places={local.data ?? []} things={acts.data ?? []} deals={deals.data ?? []} onSee={(t) => (t === "deals" ? router.push("/deals" as never) : setTownView(t))} />
+          : townView === "traditions" ? <TraditionsList /> : listSeg === "activities" || townView === "things"
             ? <ThingsCatalog />
             : <LocalExplore top={12} header={hot.length ? <View style={{ paddingHorizontal: 12 }}>{trendRow}</View> : null} />}
         </View>

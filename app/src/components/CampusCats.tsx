@@ -15,7 +15,7 @@ import * as api from "@/lib/api";
 import { rad, shadow, useColors, fx } from "@/lib/theme";
 
 /** around town's own pages, along the bottom of its banner. Deals are one of them: they're local spots too. */
-export const TOWN_TABS: ["places" | "things" | "deals" | "traditions", string][] = [["places", "places"], ["things", "things to do"], ["deals", "deals"], ["traditions", "traditions"]];
+export const TOWN_TABS: ["all" | "places" | "things" | "deals" | "traditions", string][] = [["all", "all"], ["places", "places"], ["things", "things to do"], ["deals", "deals"], ["traditions", "traditions"]];
 
 export type CampusCat = { key: string; title: string; sub: string; seg?: "events" | "places" | "orgs" | "people"; path?: string };
 

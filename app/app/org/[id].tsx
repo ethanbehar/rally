@@ -97,7 +97,7 @@ export default function OrgScreen() {
       router.dismissAll?.(); router.navigate("/social");
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
-  if (!q.data) return <SheetLoading {...known} square />;
+  if (!q.data) return <SheetLoading {...known} square lower={72} peek={!!peekParam} />;
   const { org: o, members, events } = q.data;
   const mine = members.find((m) => m.user?.id === me.data?.id);
   const fids = new Set((friends.data ?? []).map((f) => f.id));

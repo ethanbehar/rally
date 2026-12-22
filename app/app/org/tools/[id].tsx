@@ -30,7 +30,7 @@ export default function OrgTools() {
   const me = useMe();
   const q = useOrg(id);
   const inbox = useQuery({ queryKey: ["orgInbox", id], queryFn: () => api.orgInbox(id), enabled: !!id });
-  const [tab, setTab] = useState<"page" | "inbox" | "announce" | "insights" | "channels">(tabIn === "announce" || tabIn === "inbox" ? tabIn : "page");
+  const [tab, setTab] = useState<"page" | "inbox" | "announce" | "insights" | "channels">(tabIn === "announce" || tabIn === "inbox" || tabIn === "channels" || tabIn === "insights" ? tabIn : "page");
   const chans = useQuery({ queryKey: ["orgChannels", id], queryFn: () => api.orgChannels(id), enabled: !!id });
   const [chName, setChName] = useState("");
   const [chOfficers, setChOfficers] = useState(false);

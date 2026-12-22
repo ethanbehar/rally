@@ -1,15 +1,16 @@
 import { Tag } from "@/components/Tag";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Pressable, View, useWindowDimensions } from "react-native";
+import { Pressable, TextInput, View, useWindowDimensions } from "react-native";
 import { Image } from "expo-image";
 import { Icon } from "@/components/Icon";
 import { publicUrl } from "@/lib/supabase";
-import { Avatar, Empty, Loading, Row, Screen, T, VerifiedBadge } from "@/components/ui";
+import { Avatar, Empty, Loading, Row, SEARCH_BOX, Screen, T, VerifiedBadge } from "@/components/ui";
+import { finds } from "@/lib/format";
 import { useMe, useServices } from "@/hooks/data";
 import { CatBanner, exitCats, goCat, nextCat, useCampusCats } from "@/components/CampusCats";
 import * as api from "@/lib/api";
-import { useColors, rad } from "@/lib/theme";
+import { fonts, useColors, rad } from "@/lib/theme";
 
 export const price = (cents: number) => (cents ? `$${(cents / 100).toFixed(cents % 100 ? 2 : 0)}` : "free");
 
@@ -21,7 +22,14 @@ export default function Services() {
   const [cat, setCat] = useState<api.ServiceCategory | "all">("all");
   const cats = useCampusCats();
   const now = Date.now();
-  const list = (q.data ?? []).filter((s) => cat === "all" || s.category === cat);
+  // how people look for a service (Dec 22): they type what they need ("haircut", "calc", a friend's name), then
+  // care about either when they can get it or what it costs
+  const [find, setFind] = useState("");
+  const [order, setOrder] = useState<"soon" | "price">("soon");
+  const nextOpen = (s: api.Service) => Math.min(...(s.slots ?? []).filter((x) => !x.booked_by && new Date(x.starts_at).getTime() > now).map((x) => new Date(x.starts_at).getTime()), Infinity);
+  const list = (q.data ?? []).filter((s) => cat === "all" || s.category === cat)
+    .filter((s) => finds(find, s.title, s.description, s.category, s.location_name, s.provider?.full_name, ...((s.tags as string[] | null | undefined) ?? [])))
+    .sort((a, b) => (order === "price" ? a.price_cents - b.price_cents : nextOpen(a) - nextOpen(b)));
   const { width } = useWindowDimensions();
   const cardW = (Math.min(width, 560) - 32 - 10) / 2;
 
@@ -30,7 +38,17 @@ export default function Services() {
         stats={[`${(q.data ?? []).length} offered`, ...(new Set((q.data ?? []).map((x) => x.category)).size > 1 ? [`${new Set((q.data ?? []).map((x) => x.category)).size} kinds`] : [])]}
         action={{ label: "offer one", onPress: () => router.push("/compose?kind=list&what=service" as never) }}
         tabs={{ options: [["all", "all"], ...api.SERVICE_CATEGORIES.map((k) => [k, k] as [string, string])], value: cat as string, onChange: (v) => setCat(v as api.ServiceCategory | "all") }} />}>
-      {q.isLoading ? <Loading /> : !list.length ? <Empty title="nothing here yet" sub="be the first to offer something" /> : (
+      <View style={[SEARCH_BOX, { backgroundColor: c.glassBar }]}>
+        <Icon name="search" size={18} color={c.muted2} />
+        <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Search services" value={find} onChangeText={setFind} placeholder="what do you need? · haircut, calc, photos" placeholderTextColor={c.ph} returnKeyType="search" style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+        {find ? <Pressable accessibilityLabel="Clear search" hitSlop={8} onPress={() => setFind("")}><Icon name="close" size={15} color={c.muted2} /></Pressable> : null}
+      </View>
+      <Row gap={6}>
+        {([["soon", "soonest opening"], ["price", "lowest price"]] as ["soon" | "price", string][]).map(([k, l]) => (
+          <Pressable key={k} accessibilityRole="radio" accessibilityState={{ selected: order === k }} onPress={() => setOrder(k)} style={{ height: 32, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", backgroundColor: order === k ? c.ink : "transparent", borderWidth: 1, borderColor: order === k ? c.ink : c.div }}><T size={12.5} weight="bold" color={order === k ? c.bg : c.ink}>{l}</T></Pressable>
+        ))}
+      </Row>
+      {q.isLoading ? <Loading /> : !list.length ? (find.trim() ? <Empty title={`nothing for "${find.trim()}"`} sub="try another word, or offer it yourself" /> : <Empty title="nothing here yet" sub="be the first to offer something" />) : (
         // picture first, two to a row: their work (or them), the price on it, then who and when
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
           {list.map((s) => {

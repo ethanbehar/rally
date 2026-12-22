@@ -17,19 +17,20 @@ import { useColors, rad } from "@/lib/theme";
 export const BOARD_INK = "#3B2F2A";
 /** the two markers: the first side's pink, the second's blue (the same sides as the tally colours) */
 export const MARKER = ["#D9668C", "#4E86C4"];
-/** A whiteboard: white, a brushed-metal frame, a marker line down the middle between its two children, and the tray
- *  with the two markers along the bottom. It stays white in the dark look, like a real one would. */
+/** A whiteboard, said simply (Dec 22: the thick grey frame and tray were bulky): a clean white board with a hairline
+ *  edge, a hand-drawn marker line down the middle between its two children, and one marker resting in the corner.
+ *  It stays white in the dark look, like a real one would. */
 export function Whiteboard({ children }: { children: React.ReactNode }) {
   return (
-    <View style={{ borderRadius: 12, borderWidth: 3, borderColor: "#D5D0C8", backgroundColor: "#FEFEFC", overflow: "hidden", shadowColor: "#3A2A1C", shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } }}>
-      <View style={{ flexDirection: "row" }}>
+    <View style={{ borderRadius: 14, borderWidth: 1, borderColor: "rgba(59,47,42,0.14)", backgroundColor: "#FEFEFC", overflow: "hidden", shadowColor: "#3A2A1C", shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } }}>
+      <View style={{ flexDirection: "row", paddingBottom: 10 }}>
         {children}
-        <View pointerEvents="none" style={{ position: "absolute", left: "50%", top: 10, bottom: 10, width: 2.5, marginLeft: -1, borderRadius: 2, backgroundColor: "rgba(59,47,42,0.75)", transform: [{ rotate: "0.5deg" }] }} />
+        <View pointerEvents="none" style={{ position: "absolute", left: "50%", top: 12, bottom: 18, width: 2.5, marginLeft: -1, borderRadius: 2, backgroundColor: "rgba(59,47,42,0.75)", transform: [{ rotate: "0.5deg" }] }} />
       </View>
-      <View style={{ height: 12, backgroundColor: "#D5D0C8", flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 6, paddingRight: 14 }}>
-        <View style={{ width: 26, height: 6, borderRadius: 3, backgroundColor: MARKER[0] }} />
-        <View style={{ width: 26, height: 6, borderRadius: 3, backgroundColor: MARKER[1] }} />
-        <View style={{ width: 18, height: 7, borderRadius: 2, backgroundColor: "#8A8580" }} />
+      {/* the marker: a body and its cap, lying along the bottom edge */}
+      <View pointerEvents="none" style={{ position: "absolute", right: 12, bottom: 7, flexDirection: "row", alignItems: "center", transform: [{ rotate: "-3deg" }] }}>
+        <View style={{ width: 30, height: 7, borderTopLeftRadius: 3.5, borderBottomLeftRadius: 3.5, backgroundColor: "#E4DFD7" }} />
+        <View style={{ width: 11, height: 7, borderTopRightRadius: 3.5, borderBottomRightRadius: 3.5, backgroundColor: MARKER[0] }} />
       </View>
     </View>
   );

@@ -44,6 +44,19 @@ export function initials(name: string): string {
 }
 
 export const firstName = (n?: string | null) => (n || "").split(" ")[0];
+/** Does this search find this thing? Built on how people actually look things up (Dec 22): half a name ("ski"),
+ *  words in any order ("club ski"), the letters a club goes by ("upac" finds "Union Programs & Activities Committee"),
+ *  and without caring about punctuation or accents. Every word typed has to be found somewhere. */
+export function finds(query: string, name: string, ...more: (string | null | undefined)[]) {
+  const norm = (x: string) => x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim();
+  const q = norm(query);
+  if (!q) return true;
+  const hay = norm([name, ...more].filter(Boolean).join(" "));
+  // the letters with and without the small words: "sotw" and "sw" both find "Students of the World"
+  const all = norm(name).split(" ").filter(Boolean), big = all.filter((w) => w !== "and" && w !== "of" && w !== "the");
+  if (!q.includes(" ") && q.length >= 2 && [all, big].some((ws) => ws.map((w) => w[0]).join("").startsWith(q))) return true;
+  return q.split(" ").every((w) => hay.includes(w));
+}
 /** What to call someone in a list of people (a chat, a plan): their first name, with a last initial only when someone
  *  else in that list shares it ("Maya K."), and the whole name if even that matches. One rule everywhere (Dec 22). */
 export function nameAmong(p: { id?: string; full_name: string }, people: { id?: string; full_name: string }[]) {

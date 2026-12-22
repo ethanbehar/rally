@@ -87,7 +87,7 @@ export default function ProfileScreen() {
   useEffect(() => {
     if (share === "1" && shareName) shareUrl(`https://${process.env.EXPO_PUBLIC_DOMAIN}/u/${id}`).catch(() => {});
   }, [share, shareName, id]);
-  if (!p.data || !me.data) return <SheetLoading {...known} />;
+  if (!p.data || !me.data) return <SheetLoading {...known} lower={72} />;
   const u = p.data;
   const isMe = u.id === me.data.id;
   const state = (links.data ?? {})[u.id] ?? ((friends.data ?? []).some((f) => f.id === u.id) ? "friends" : "none");

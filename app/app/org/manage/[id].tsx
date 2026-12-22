@@ -4,7 +4,7 @@ import { WelcomeNoteField } from "@/components/OrgWelcome";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
-import { Icon } from "@/components/Icon";
+import { Icon, type IconName } from "@/components/Icon";
 import { BulkInviteCard } from "@/components/BulkInvite";
 import { TeamsCard } from "@/components/Teams";
 import { MoneySetup } from "@/components/compose/MoneySetup";
@@ -18,6 +18,8 @@ import { friendlyError } from "@/lib/supabase";
 import { useColors, rad } from "@/lib/theme";
 
 type Tab = "people" | "dues" | "attendance" | "rush";
+/** what the page is showing: the list of settings (Dec 22, laid out the way Discord's server settings are), or one of them */
+type Shown = "hub" | "overview" | Tab;
 type Member = { role: "member" | "officer" | "owner"; title: string | null; user: { id: string; full_name: string; avatar_path: string | null } };
 
 /** Officer tools for one org: requests and roles, dues, attendance, points. */
@@ -29,7 +31,7 @@ export default function ManageOrg() {
   const q = useOrg(id);
   const me = useMe();
   const friends = useFriends();
-  const [tab, setTab] = useState<Tab>(tabIn === "attendance" || tabIn === "dues" || tabIn === "rush" ? tabIn : "people");
+  const [tab, setTab] = useState<Shown>(tabIn === "attendance" || tabIn === "dues" || tabIn === "rush" || tabIn === "people" || tabIn === "overview" ? tabIn : handoffParam === "1" ? "people" : "hub");
   const [picked, setPicked] = useState<Member | null>(null);
   const [titleOpen, setTitleOpen] = useState(false);
   const [pointsOpen, setPointsOpen] = useState(false);
@@ -88,10 +90,63 @@ export default function ManageOrg() {
     try { await fn(); qc.invalidateQueries({ queryKey: ["org", id] }); if (ok) toast(ok); return true; } catch (e) { toast(friendlyError(e)); return false; } finally { running.current = false; }
   };
 
+  const tools = (t: string) => () => router.push(`/org/tools/${o.id}?tab=${t}` as never);
+  const waitingIn = (requests.data ?? []).length;
+  const hub: [string, [string, IconName, () => void, (string | number)?][]][] = [
+    ["settings", [
+      ["overview", "tune", () => setTab("overview")],
+      ["page", "globe", tools("page")],
+      ["channels", "hash", tools("channels")],
+      ["apps", "layers", () => router.push(`/org/apps/${o.id}` as never)],
+    ]],
+    ["people", [
+      ["members", "people", () => setTab("people"), waitingIn || undefined],
+      ...(o.kind === "greek" ? [["rush", "handshake", () => setTab("rush")] as [string, IconName, () => void]] : []),
+      ["inbox", "mail", tools("inbox")],
+      ["announce", "megaphone", tools("announce")],
+    ]],
+    ["money", [
+      ["dues", "dollar", () => setTab("dues"), waitingPay.length || undefined],
+    ]],
+    ["activity", [
+      ["attendance", "check", () => setTab("attendance")],
+      ["insights", "chart", tools("insights")],
+      ["albums", "camera", () => router.push(`/org/albums/${o.id}` as never)],
+      ["handoff binder", "book", () => router.push(`/org/notes/${o.id}` as never)],
+    ]],
+  ];
   return (
-    <Screen title={o.name}>
-      <WelcomeNoteField orgId={o.id} />
-      <Segmented look="tabs" options={(o.kind === "greek" ? [["people", "people"], ["rush", "rush"], ["dues", "dues"], ["attendance", "attendance"]] : [["people", "people"], ["dues", "dues"], ["attendance", "attendance"]]) as [Tab, string][]} value={tab} onChange={setTab} />
+    <Screen title={tab === "hub" ? "settings" : o.name}>
+      {tab === "hub" ? (
+        <View style={{ gap: 18 }}>
+          <View style={{ alignItems: "center", gap: 10, paddingTop: 4, paddingBottom: 2 }}>
+            <Avatar name={o.name} path={o.logo_path} id={o.id} size={76} square bg={o.color} />
+            <T size={19} weight="display" asis center>{o.name}</T>
+          </View>
+          {hub.map(([head, rows]) => (
+            <View key={head} style={{ gap: 7 }}>
+              <T size={13} weight="bold" color={c.muted2} style={{ paddingLeft: 4 }}>{head}</T>
+              <View style={{ borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
+                {rows.map(([label, icon, go, right], n) => (
+                  <Pressable key={label} accessibilityRole="button" accessibilityLabel={right ? `${label}, ${right}` : label} onPress={go} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", minHeight: 52, paddingLeft: 14, backgroundColor: pressed ? c.press : "transparent" })}>
+                    <View style={{ width: 26, alignItems: "center" }}><Icon name={icon} size={19} color={c.ink} /></View>
+                    <View style={{ flex: 1, minHeight: 52, marginLeft: 12, paddingRight: 14, flexDirection: "row", alignItems: "center", gap: 8, borderTopWidth: n ? 1 : 0, borderTopColor: c.div }}>
+                      <T size={16} weight="semi" asis lines={1} style={{ flex: 1 }}>{label}</T>
+                      {right ? <View style={{ minWidth: 22, height: 22, paddingHorizontal: 7, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: c.rose }}><T size={12} weight="black" color="#fff" asis style={{ lineHeight: 15 }}>{right}</T></View> : null}
+                      <Icon name="chevron" size={13} color={c.muted} />
+                    </View>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+          ))}
+        </View>
+      ) : (
+        <Pressable accessibilityRole="button" accessibilityLabel="Back to settings" hitSlop={8} onPress={() => setTab("hub")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", height: 30, opacity: pressed ? 0.6 : 1 })}>
+          <Icon name="back" size={15} color={c.muted2} /><T size={13.5} weight="bold" color={c.muted2}>settings</T><T size={13.5} weight="bold" color={c.ink}>· {tab === "people" ? "members" : tab}</T>
+        </Pressable>
+      )}
+      {tab === "overview" ? <WelcomeNoteField orgId={o.id} /> : null}
 
       {/* the rush chair's dashboard: who came to which rush nights, and where each person stands */}
       {tab === "rush" ? <RushDash org={o} titles={members.map((m) => (m).title ?? "").filter(Boolean)} /> : null}
@@ -138,8 +193,12 @@ export default function ManageOrg() {
               {pts.get(m.user.id) ? <T size={13} weight="black" color={c.muted2}>{pts.get(m.user.id)} pts</T> : null}
             </Pressable>
           ))}
+        </>
+      ) : null}
+      {tab === "overview" ? (
+        <>
           {(o as any).student_group ? (
-            <Card style={{ gap: 8, marginTop: 10 }}>
+            <Card style={{ gap: 8, marginTop: 0 }}>
               <T size={15} weight="black">group</T>
               <T size={13} color={c.muted2}>{o.listed ? "anyone at your school can find this group and ask to join." : "invite-only. it doesn't show up in the orgs list."}</T>
               <Button small kind="outline" label={o.listed ? "make it invite-only" : "list it in the directory"} onPress={() => run(() => api.setGroupListed(id, !o.listed), o.listed ? "invite-only now" : "listed")} />

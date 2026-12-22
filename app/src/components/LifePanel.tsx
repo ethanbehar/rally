@@ -20,7 +20,7 @@ export function LifePanel() {
   const quests = useQuery({ queryKey: ["quests"], queryFn: api.quests });
   const fw = useQuery({ queryKey: ["firstWeekQuest"], queryFn: api.firstWeekQuest });
   const [m, setM] = useState<{ id?: string; title: string; blurb: string } | null>(null);
-  const [g, setG] = useState<{ id?: string; title: string; blurb: string; kind: api.Goal["kind"]; place: string; target: string; manual: string } | null>(null);
+  const [g, setG] = useState<{ id?: string; title: string; reward: string; blurb: string; kind: api.Goal["kind"]; place: string; target: string; manual: string } | null>(null);
   const run = async (fn: () => Promise<unknown>, said: string, after: () => void) => { try { await fn(); after(); toast(said); } catch (e) { toast(friendlyError(e)); } };
   const card = { padding: 12, gap: 6, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge } as const;
   const chip = (on: boolean) => ({ height: 32, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center" as const, backgroundColor: on ? c.ink : c.soft });
@@ -39,14 +39,14 @@ export function LifePanel() {
         </View>
       ))}
 
-      <Row><T size={13} weight="black" color={c.muted2} style={{ flex: 1 }}>campus goals</T><Button small label="set one" onPress={() => setG({ title: "", blurb: "", kind: "visits", place: "", target: "1000", manual: "0" })} /></Row>
+      <Row><T size={13} weight="black" color={c.muted2} style={{ flex: 1 }}>campus goals</T><Button small label="set one" onPress={() => setG({ title: "", reward: "", blurb: "", kind: "visits", place: "", target: "1000", manual: "0" })} /></Row>
       <T size={13} color={c.muted2}>one number the whole school moves, shown as a bar on home. rally counts only what people post on purpose, never where their phones are.</T>
       {goals.isLoading ? <Loading /> : (goals.data ?? []).map((x) => (
         <View key={x.id} style={card}>
           <T size={15.5} weight="black" asis>{x.title}</T>
           <T size={12.5} color={c.muted2} asis>{x.count.toLocaleString()} of {x.target.toLocaleString()} · {KINDS.find((k) => k[0] === x.kind)?.[1]}{x.place ? ` at ${x.place}` : ""}</T>
           <Row gap={8}>
-            <Button small kind="soft" label="change" onPress={() => setG({ id: x.id, title: x.title, blurb: x.blurb ?? "", kind: x.kind, place: x.place ?? "", target: String(x.target), manual: String(x.manual_count) })} />
+            <Button small kind="soft" label="change" onPress={() => setG({ id: x.id, title: x.title, reward: x.reward ?? "", blurb: x.blurb ?? "", kind: x.kind, place: x.place ?? "", target: String(x.target), manual: String(x.manual_count) })} />
             <Button small kind="outline" label="delete" onPress={() => run(() => api.goalDelete(x.id), "deleted", () => goals.refetch())} />
           </Row>
         </View>
@@ -71,6 +71,8 @@ export function LifePanel() {
       <Sheet open={!!g} onClose={() => setG(null)} title={g?.id ? "change this goal" : "set a campus goal"}>
         {g ? (<>
           <Field value={g.title} onChangeText={(v) => setG({ ...g, title: v })} placeholder="1,000 visits to prospect park this fall" maxLength={80} />
+          <Field value={g.reward} onChangeText={(v) => setG({ ...g, reward: v })} placeholder="what everyone gets when it's hit · free pizza on the quad" maxLength={80} />
+          {g.reward.trim() ? null : <T size={12.5} color={c.muted2}>without a reward it won't show on home</T>}
           <Field value={g.blurb} onChangeText={(v) => setG({ ...g, blurb: v })} placeholder="one line under it (optional)" maxLength={200} />
           <T size={13} weight="bold" color={c.muted2}>what counts</T>
           {KINDS.map(([k, label, sub]) => <Pressable key={k} accessibilityState={{ selected: g.kind === k }} onPress={() => setG({ ...g, kind: k })} style={{ padding: 10, borderRadius: rad.md, borderWidth: 1.5, borderColor: g.kind === k ? c.ink : c.edge, backgroundColor: c.card }}><T size={14} weight="bold">{label}</T><T size={12} color={c.muted2}>{sub}</T></Pressable>)}
@@ -79,7 +81,7 @@ export function LifePanel() {
             <View style={{ flex: 1 }}><T size={12} weight="bold" color={c.muted2}>the target</T><Field value={g.target} onChangeText={(v) => setG({ ...g, target: v.replace(/[^0-9]/g, "") })} placeholder="1000" keyboardType="number-pad" /></View>
             {g.kind === "manual" ? <View style={{ flex: 1 }}><T size={12} weight="bold" color={c.muted2}>where it stands</T><Field value={g.manual} onChangeText={(v) => setG({ ...g, manual: v.replace(/[^0-9]/g, "") })} placeholder="0" keyboardType="number-pad" /></View> : null}
           </Row>
-          <Button label="save" onPress={() => { const target = parseInt(g.target, 10); if (g.title.trim().length < 3 || !target) { toast("it needs a name and a target"); return; } run(() => api.goalSave({ id: g.id, title: g.title.trim(), blurb: g.blurb.trim() || null, kind: g.kind, place: g.place.trim() || null, target, manual_count: parseInt(g.manual, 10) || 0 } as never), "saved", () => { setG(null); goals.refetch(); }); }} />
+          <Button label="save" onPress={() => { const target = parseInt(g.target, 10); if (g.title.trim().length < 3 || !target) { toast("it needs a name and a target"); return; } run(() => api.goalSave({ id: g.id, title: g.title.trim(), blurb: g.blurb.trim() || null, reward: g.reward.trim() || null, kind: g.kind, place: g.place.trim() || null, target, manual_count: parseInt(g.manual, 10) || 0 } as never), "saved", () => { setG(null); goals.refetch(); }); }} />
         </>) : null}
       </Sheet>
     </View>

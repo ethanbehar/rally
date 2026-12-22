@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Icon } from "@/components/Icon";
+import { Icon, type IconName } from "@/components/Icon";
 import { pol, polished } from "@/lib/frost";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -44,6 +44,7 @@ export default function ServiceScreen() {
   const [expText, setExpText] = useState(""), [incText, setIncText] = useState("");
   const [pickDay, setPickDay] = useState<string | null>(null);   // the day chosen in the time picker
   const [payNow, setPayNow] = useState(false);
+  const [shownAt, setShownAt] = useState(0);   // which photo the cover is showing
   const bal = useQuery({ queryKey: ["balance"], queryFn: api.balance, staleTime: 30_000 });
   const pp = useQuery({ queryKey: ["providerPage", q.data?.provider_id], queryFn: () => api.providerPage(q.data!.provider_id), enabled: !!q.data?.provider_id, staleTime: 120_000 });
   const sid = q.data?.id;
@@ -62,6 +63,8 @@ export default function ServiceScreen() {
   const dayKey = pickDay && openDays.some(([k]) => k === pickDay) ? pickDay : openDays[0]?.[0] ?? null;
   const dayOpen = openDays.find(([k]) => k === dayKey)?.[1] ?? [];
   const inc: string[] = Array.isArray(s.includes) ? s.includes : [];
+  const photos: string[] = Array.isArray(s.photo_paths) ? s.photo_paths : [];
+  const shown = Math.min(shownAt, Math.max(0, photos.length - 1)), setShown = setShownAt;
   const canPay = s.price_cents > 0 && (bal.data ?? 0) >= s.price_cents;
   const days = nextDays();
   const taken = new Set(slots.map((x) => new Date(x.starts_at).getTime()));
@@ -71,7 +74,28 @@ export default function ServiceScreen() {
 
   return (
     <Screen title="" right={mine ? undefined : <IconButton name="flag" label="Report" onPress={() => setRep(true)} />}>
-      <T size={25} weight="display" asis>{s.title}</T>
+      <View style={{ marginHorizontal: -16, marginTop: -16, height: 250, backgroundColor: c.wheatSoft }}>
+        {photos[0] ? <Image source={{ uri: publicUrl("media", photos[shown] ?? photos[0])! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={120} /> : <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 8 }}><Icon name="tool" size={34} color={c.wheatInk} /><T size={13} weight="bold" color={c.wheatInk}>{s.category}</T></View>}
+        <View style={{ position: "absolute", left: 14, bottom: 14, height: 34, paddingHorizontal: 12, borderRadius: rad.md, justifyContent: "center", backgroundColor: "rgba(255,253,246,0.96)" }}><T size={16} weight="black" color={c.money} asis>{price(s.price_cents)}</T></View>
+        {photos.length > 1 ? <View style={{ position: "absolute", right: 14, bottom: 14, height: 26, paddingHorizontal: 9, borderRadius: 13, justifyContent: "center", backgroundColor: "rgba(30,22,16,0.6)" }}><T size={12} weight="bold" color="#fff" asis>{shown + 1} / {photos.length}</T></View> : null}
+      </View>
+      {photos.length > 1 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, marginTop: -4 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
+          {photos.map((ph, n) => (
+            <Pressable key={ph} accessibilityLabel={`Photo ${n + 1}`} onPress={() => setShown(n)} onLongPress={() => mine && run(() => api.updateServiceDetails(s.id, { photo_paths: photos.filter((x) => x !== ph) }), "photo removed")} style={{ borderRadius: rad.md, borderWidth: 2, borderColor: n === shown ? c.ink : "transparent" }}>
+              <Image source={{ uri: publicUrl("media", ph)! }} style={{ width: 62, height: 62, borderRadius: rad.md - 2, backgroundColor: c.soft }} contentFit="cover" />
+            </Pressable>
+          ))}
+        </ScrollView>
+      ) : null}
+      <View style={{ gap: 8 }}>
+        <T size={26} weight="display" asis style={{ lineHeight: 31 }}>{s.title}</T>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+          {([s.duration_min ? ["clock", `${s.duration_min} min`] : null, s.location_name ? ["pin", s.location_name] : null, ["tool", s.category]].filter(Boolean) as [IconName, string][]).map(([ic, l]) => (
+            <View key={l} style={{ flexDirection: "row", alignItems: "center", gap: 5, height: 28, paddingHorizontal: 9, borderRadius: rad.sm, backgroundColor: c.div }}><Icon name={ic} size={12} color={c.muted2} /><T size={12.5} weight="bold" asis lines={1}>{l}</T></View>
+          ))}
+        </View>
+      </View>
       <Pressable accessibilityRole="link" accessibilityLabel={`${s.provider?.full_name}. Open their page`} onPress={() => router.push(`/provider/${s.provider_id}` as never)} style={({ pressed }) => ({ padding: 12, gap: 10, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, opacity: pressed ? 0.8 : 1 })}>
         <Row gap={12}>
           <Avatar name={s.provider?.full_name ?? ""} path={s.provider?.avatar_path} id={s.provider?.id} size={48} />
@@ -88,9 +112,7 @@ export default function ServiceScreen() {
         {s.experience ? <Row gap={8} style={{ alignItems: "flex-start" }}><View style={{ paddingTop: 2 }}><Icon name="star" size={13} color={c.muted2} /></View><T size={13.5} asis style={{ flex: 1 }}>{s.experience}</T></Row> : null}
         {pp.data?.headline || pp.data?.about ? <T size={13.5} color={c.muted2} asis lines={3}>{pp.data?.headline || pp.data?.about}</T> : null}
       </Pressable>
-      <T size={14} weight="black" color={c.money}>{price(s.price_cents)}{s.duration_min ? ` · ${s.duration_min} min` : ""}{s.location_name ? " · " : ""}<T size={14} color={c.muted2} asis>{s.location_name ?? ""}</T></T>
       {(sx.tags ?? []).length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{(sx.tags as string[]).map((t) => <View key={t} style={{ paddingHorizontal: 10, height: 26, borderRadius: rad.sm, ...polished(c), justifyContent: "center" }}><T size={12.5} weight="bold" asis>{t}</T></View>)}</View> : null}
-      {(sx.photo_paths ?? []).length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>{(sx.photo_paths as string[]).map((ph) => <Pressable key={ph} accessibilityLabel={mine ? "Remove photo" : "Photo"} onLongPress={() => mine && run(() => api.updateServiceDetails(s.id, { photo_paths: (sx.photo_paths as string[]).filter((x) => x !== ph) }), "photo removed")}><Image source={{ uri: publicUrl("media", ph)! }} style={{ width: 140, height: 140, borderRadius: rad.lg, ...pol(c, c.soft)}} contentFit="cover" /></Pressable>)}</ScrollView> : null}
       {sx.link ? <Button small kind="soft" label="see more of their work" onPress={() => Linking.openURL(sx.link).catch(() => {})} /> : null}
       {mine ? (
         <View style={{ gap: 8, padding: 12, borderRadius: rad.lg, ...pol(c, c.soft)}}>
@@ -104,7 +126,7 @@ export default function ServiceScreen() {
             <Button small label="save" style={{ flex: 1 }} onPress={() => run(() => api.updateServiceDetails(s.id, { experience: expText.trim() || null, includes: incText.split(",").map((t) => t.trim()).filter(Boolean).slice(0, 6), tags: tagText.split(",").map((t) => t.trim().toLowerCase()).filter(Boolean).slice(0, 6), link: linkText.trim() ? (/^https?:/i.test(linkText.trim()) ? linkText.trim() : "https://" + linkText.trim()) : null }), "saved")} />
             <Button small kind="outline" icon="camera" label="add a photo" style={{ flex: 1 }} onPress={async () => { const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.85 }); if (r.canceled) return; if ((sx.photo_paths ?? []).length >= 6) { toast("six photos is the most"); return; } await run(async () => api.updateServiceDetails(s.id, { photo_paths: [...(sx.photo_paths ?? []), await uploadImage("media", r.assets[0].uri, "services")] }), "photo added"); }} />
           </Row>
-          {(sx.photo_paths ?? []).length ? <T size={12} color={c.muted2}>hold a photo to remove it</T> : null}
+          {photos.length > 1 ? <T size={12} color={c.muted2}>hold a small photo to remove it</T> : photos.length === 1 ? <T size={12} weight="bold" color={c.roseInk} onPress={() => run(() => api.updateServiceDetails(s.id, { photo_paths: [] }), "photo removed")}>remove the photo</T> : null}
         </View>
       ) : null}
       {s.description ? <T size={15} asis>{s.description}</T> : null}

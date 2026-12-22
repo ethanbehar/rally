@@ -179,7 +179,7 @@ export function MilestoneCard({ school, strip, onClose, style }: { style?: any; 
 /** The newest school-wide goal that's still running, if there is one. */
 export function useLiveGoal() {
   const q = useQuery({ queryKey: ["goals"], queryFn: api.goalsList, staleTime: 5 * 60_000 });
-  return (q.data ?? []).find((x) => x.live && (!x.ends_at || new Date(x.ends_at).getTime() > Date.now())) ?? null;
+  return (q.data ?? []).find((x) => x.live && (!!x.reward || !!x.org_id) && (!x.ends_at || new Date(x.ends_at).getTime() > Date.now())) ?? null;
 }
 
 /** A goal the whole school is moving, as a bar. It sits in the feed (it's going on, not waiting on you). */
@@ -204,10 +204,16 @@ export function GoalCard({ style }: { style?: any; feed?: boolean } = {}) {
         </View>
         <Pressable accessibilityLabel="Hide this goal" hitSlop={10} onPress={() => { const k = String((g as { id?: string }).id ?? g.title); setHidden(k); AsyncStorage.setItem("rally.goalHidden", k).catch(() => {}); }} style={{ alignSelf: "flex-start", padding: 2 }}><Icon name="close" size={13} color={c.muted2} /></Pressable>
       </Row>
+      {g.reward ? (
+        <Row gap={8} style={{ paddingHorizontal: 10, paddingVertical: 8, borderRadius: rad.sm, backgroundColor: c.wheatSoft }}>
+          <Icon name={done ? "check" : "star"} size={14} color={c.ink} />
+          <T size={13.5} weight="bold" asis style={{ flex: 1 }}>{done ? `unlocked: ${g.reward}` : `when we hit it: ${g.reward}`}</T>
+        </Row>
+      ) : null}
       <View style={{ height: 8, borderRadius: 4, backgroundColor: c.soft, overflow: "hidden", ...clip }}><View style={{ width: `${Math.round(pct * 100)}%`, height: 8, borderRadius: 4, backgroundColor: done ? c.sageInk : c.blueInk }} /></View>
       <Row gap={8}>
         <T size={13} weight="black">{g.count.toLocaleString()}<T size={13} color={c.muted2}> of {g.target.toLocaleString()}</T></T>
-        <T size={12} color={c.muted2} asis lines={1} style={{ flex: 1, textAlign: "right" }}>{done ? "done. everyone here did that" : how}</T>
+        <T size={12} color={c.muted2} asis lines={1} style={{ flex: 1, textAlign: "right" }}>{done ? "done. everyone here did that" : g.reward ? `${(g.target - g.count).toLocaleString()} to go · ${how}` : how}</T>
       </Row>
     </View>
   );

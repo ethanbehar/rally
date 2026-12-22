@@ -1318,3 +1318,13 @@ What other composers do, applied here: a small face and name above the words rat
 - Channel hold menu: no "invite", "events shared here" or "photos"; title is the shown name. Delete is at the bottom for every channel but the first.
 - `rocket` icon for plans (compose tab and home header).
 - Decided, not changed: the board stays newest-first (it is announcements); the org banner keeps search and its buttons below it (on the banner they would sit on a photo and crowd the name).
+
+## Dec 22, 2pm: org settings hub, goal rewards, around town on one page, search
+- `/org/manage/[id]` opens on a grouped list ("settings", laid out like Discord's server settings): settings (overview, page, channels, apps), people (members, rush for greek orgs, inbox, announce), money (dues), activity (attendance, insights, albums, handoff binder). Each row opens the section; a "settings · <section>" link goes back. "overview" holds the welcome note and the group / joining / org family cards that used to sit under the member list. `?tab=` still deep-links (people, dues, attendance, rush, overview); `/org/tools/[id]?tab=` now honours channels and insights. Elections are not linked from it.
+- Migration 319 (tested): `campus_goals.reward`; `goal_save` and `goals_list` carry it. Home only shows a campus goal that has a reward (an org's own goal still shows); the card says "when we hit it: …". The team's goal form has the field.
+- Around town (`TownOverview`): a first tab "all" with a shelf each for places, things to do and deals plus a traditions row, each with "see all". Tapping a place opens the places tab (places have no page of their own); a thing opens `/thing/<id>`.
+- `finds()` in `format.ts`: words in any order, a club's letters ("upac"), no punctuation or accents. Used by the org catalog (exact and starts-with names rank first) and the services page, which now has a search box and "soonest opening" / "lowest price".
+- Service listing leads with a full-width cover (price on it, a strip to switch photos), then the name and chips for length, place and kind.
+- Campus events tile opens the events catalog, not the one event.
+- Peek pop-ups: a pull down from full height closes (no stop at half); the loading state opens at the same size as the loaded one (it opened tall and then dropped).
+- Whiteboard: no grey frame or tray; a hairline white board, the marker line, one marker in the corner.
