@@ -584,7 +584,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
                   : m.kind === "share" && meta.type === "event" && meta.event_id ? <EventShare id={meta.event_id} />
                   : m.kind === "share" && meta.type === "game" && (meta as any).game_id ? <GameCard id={(meta as any).game_id} v={Number((meta as any).v ?? 0)} myId={myId} />
                   : duckSticker(m.body) ? <Image source={duckSticker(m.body)![2]} accessibilityLabel={`Sticker: ${duckSticker(m.body)![1]}`} style={{ width: 140, height: 140, marginVertical: 2 }} contentFit="contain" />
-                  : gooseKind(m.body) ? <GooseNote kind={gooseKind(m.body)!} />
+                  : gooseKind(m.body) ? <GooseNote kind={gooseKind(m.body)!} mine={m.sender_id === myId} />
                   : stickerOf(m.body) ? <View style={{ alignSelf: "flex-start", paddingHorizontal: 18, height: 52, borderRadius: 26, justifyContent: "center", backgroundColor: c[(STICKERS.find((x) => x[0] === stickerOf(m.body))?.[1] ?? "pink") as "pink"] as string, transform: [{ rotate: "-3deg" }], marginVertical: 4 }}><T size={20} weight="display">{stickerOf(m.body)}</T></View>
                   : m.body && sharedText(m.body) !== null ? (sharedText(m.body) ? <ShareNote body={m.body}><View style={bubbleOf}><Linked text={sharedText(m.body)!} people={people} myId={myId} onPerson={setPerson} /></View></ShareNote> : null)
                   // a link turns into its card and the address itself isn't shown (Dec 21), the way iMessage does it;

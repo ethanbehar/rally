@@ -53,7 +53,7 @@ export function GooseNote({ kind, mine }: { kind: "wave" | "omw" | "soon" | "lat
             transform: [{ translateY: 10 }, { rotate: t.interpolate({ inputRange: [0, 1], outputRange: ["-25deg", "-65deg"] }) }, { translateY: -10 }] }} />
         </View>
       )}
-      <T size={14} weight="display" color={kind === "wave" ? c.roseInk : kind === "later" ? c.muted : c.blueInk}>{kind === "wave" ? "waved at you" : kind === "omw" ? "on my way" : kind === "later" ? "coming by later" : "there in 30"}</T>
+      <T size={14} weight="display" color={kind === "wave" ? c.roseInk : kind === "later" ? c.muted : c.blueInk}>{kind === "wave" ? (mine ? "you waved" : "waved at you") : kind === "omw" ? "on my way" : kind === "later" ? "coming by later" : "there in 30"}</T>
     </View>
   );
 }

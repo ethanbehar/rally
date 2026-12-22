@@ -1,4 +1,5 @@
 import { interestIcon } from "@/lib/interestIcons";
+import { gooseKind } from "@/components/GooseNote";
 import { keyboardNow } from "@/lib/keyboardNow";
 import { chanName } from "@/lib/format";
 import { patchCache } from "@/lib/queryClient";
@@ -263,16 +264,22 @@ export default function Social() {
     const m = t.last;
     if (!m) return "say hi";
     if (m.kind === "system") return m.body ?? "";
+    // the wording depends on who is reading: what you did reads "you waved", "you sent a photo"; what they did reads
+    // "waved at you", "sent a photo" (Dec 22)
+    const mine = !!myId && m.sender_id === myId;
+    const you = (x: string) => (mine ? `you ${x}` : x);
+    const g = gooseKind(m.body);
+    if (g === "wave") return mine ? "you waved" : "waved at you";
     // just the message, like a text thread: no name in front, yours or anyone's
-    if (m.deleted_at && (m.meta)?.unsent) return "unsent a message";
+    if (m.deleted_at && (m.meta)?.unsent) return you("unsent a message");
     // a sticker reads as the words on it
     const st = m.body?.match(/^\[\[(?:duck:)?([^\]]{1,24})\]\]$/)?.[1];
     if (st) return duckSticker(m.body)?.[1] ?? st;
     // something from rally sent into the chat reads as what it is, not as its title or a web address
-    if (m.kind === "share" || (m.meta)?.event_id) return "sent an event";
+    if (m.kind === "share" || (m.meta)?.event_id) return you("sent an event");
     const shared = m.body?.match(/https:\/\/[^\s/]+\/(?:[a-z0-9-]+\/[a-z0-9-]+\/)?(e|event|task|post)\/[0-9a-z-]+/i)?.[1]?.toLowerCase();
-    if (shared) { const note = m.body!.replace(/https:\/\/\S+/, "").trim(); return note && !note.startsWith("\u200b") ? note : shared === "task" ? "sent a task" : shared === "post" ? "sent a post" : "sent an event"; }
-    return m.kind === "photo" ? "sent a photo" : m.body ?? "";
+    if (shared) { const note = m.body!.replace(/https:\/\/\S+/, "").trim(); return note && !note.startsWith("\u200b") ? note : you(shared === "task" ? "sent a task" : shared === "post" ? "sent a post" : "sent an event"); }
+    return m.kind === "photo" ? you("sent a photo") : m.body ?? "";
   };
 
   const startWith = async (id: string) => {

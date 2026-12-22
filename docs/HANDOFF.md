@@ -1219,3 +1219,4 @@ What other composers do, applied here: a small face and name above the words rat
 - Post form: the type / audience / photo chips are one plain row under a hairline, camera first.
 - Event date: a plain row ("add a date and time" … "now"), not two buttons. "have a flyer?" is a small text link. Task "when" heading removed.
 - Kept: the beige extras chips, the footer (drafts, clock, post).
+- Dec 22, 1:30am: wording by reader. A wave reads "you waved" for the sender and "waved at you" for the other person, in the chat (`GooseNote` `mine`) and in the chat list preview (`preview` in `social.tsx`). The list also says "you sent a photo / task / post / event" and "you unsent a message" for your own.
