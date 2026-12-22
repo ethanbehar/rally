@@ -563,7 +563,7 @@ function OneEventCard({ item, onSave, onMenu, onShare, pod, compact }: { pod?: {
               <T size={13.5} weight="black" color={soon.hot ? "#FFC9D6" : cream} asis lines={1} style={ON_PHOTO}>{soon.line}</T>
               <T size={21} weight="display" color={cream} asis lines={3} style={[{ lineHeight: 26 }, ON_PHOTO]}>{e.title}</T>
             </View>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 14, rowGap: 4 }}>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 14, rowGap: 4, marginTop: -3, marginBottom: 7 }}>
               {e.location_name ? <Row gap={6} style={{ flexShrink: 1, minWidth: 0 }}><View style={{ marginTop: 0.5 }}><Icon name="pin" size={14} color={cream} /></View><T size={14} weight="semi" color={cream} asis lines={1} style={[{ flexShrink: 1 }, ON_PHOTO]}>{e.location_name}{(e).meet_at ? ` · meet at ${(e).meet_at}` : ""}</T></Row> : null}
             </View>
             <Row gap={6}>
