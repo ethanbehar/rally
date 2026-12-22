@@ -61,6 +61,12 @@ function NameRow({ children, style }: { children: React.ReactNode; style?: objec
   return <View style={[{ flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 1, minWidth: 0 }, style]}>{children}</View>;
 }
 const mid = { alignSelf: "center" } as const;
+/** The shade over every picture that has words on it: a little at the top for the host's name, clear in the middle,
+ *  and dark from just under halfway down, where the title and details sit. */
+export const PHOTO_WASH = { colors: ["rgba(30,20,15,0.42)", "rgba(30,20,15,0)", "rgba(30,20,15,0.34)", "rgba(30,20,15,0.9)"] as const, locations: [0, 0.2, 0.46, 1] as const };
+/** A soft dark edge for words on a picture, so a title still reads where the picture behind it is light. */
+export const ON_PHOTO = { textShadowColor: "rgba(20,12,8,0.6)", textShadowRadius: 7, textShadowOffset: { width: 0, height: 1 } } as const;
+
 export function Author({ name, path, square, verified, sub, onPress, right, end, under, at, edited }: { /** when it was posted */ at?: string; edited?: boolean; name: string; path?: string | null; square?: boolean; verified?: boolean; sub?: string; onPress?: () => void; right?: React.ReactNode; /** under the name */ under?: React.ReactNode; /** at the far right of the row */ end?: React.ReactNode }) {
   const hold = useContext(CardHold);
   const c = useColors();
@@ -285,12 +291,12 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
             <View key="list" style={{ ...(SNAP_ITEM as object), width: slideW, height: slideW * 1.2, borderRadius: rad.md, overflow: "hidden", ...clip, backgroundColor: PHOTO_BG }}>
               {heroPath ? <Image source={{ uri: publicUrl("media", heroPath)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} />
                 : <LinearGradient colors={washFor(e.id)} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
-              <LinearGradient colors={["rgba(30,20,15,0.25)", "rgba(30,20,15,0)", "rgba(30,20,15,0.15)", "rgba(30,20,15,0.85)"]} locations={[0, 0.25, 0.5, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+              <LinearGradient colors={PHOTO_WASH.colors} locations={PHOTO_WASH.locations} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
               <View style={{ flex: 1, padding: 12, justifyContent: "space-between" }}>
                 <Row gap={6}><GlassTag label={`${dates.length} dates`} />{goingCount ? <GlassTag label={`you're going to ${goingCount}`} /> : null}</Row>
                 <View style={{ gap: 8 }}>
                   <View style={{ gap: 2 }}>
-                    <T size={24} weight="display" color={cream} asis lines={2}>{e.title}</T>
+                    <T size={24} weight="display" color={cream} asis lines={2} style={ON_PHOTO}>{e.title}</T>
                     {next ? <T size={13.5} weight="semi" color={cream} asis lines={1}>next up · {next.title} · {new Date(next.starts_at).toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" }).toLowerCase()}</T> : null}
                   </View>
                   <DateList dates={dates} mine={mine.data} onPick={(i) => go(1 + i)} onCal={() => router.push(`/calendar?event=${e.id}` as never)} />
@@ -307,13 +313,13 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
             <Pressable onLongPress={onMenu} delayLongPress={200} key={sl.d.id} onPress={() => router.push(`/event/${e.id}?date=${sl.d.id}` as never)} style={{ ...(SNAP_ITEM as object), width: slideW, height: slideW * 1.2, borderRadius: rad.md, overflow: "hidden", ...clip, backgroundColor: PHOTO_BG }}>
               {sl.d.cover_path && api.dateShown(sl.d) ? <Image source={{ uri: publicUrl("media", sl.d.cover_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} />
                 : <LinearGradient colors={washFor(sl.d.id)} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
-              <LinearGradient colors={["rgba(30,20,15,0.3)", "rgba(30,20,15,0)", "rgba(30,20,15,0)", "rgba(30,20,15,0.78)"]} locations={[0, 0.2, 0.5, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+              <LinearGradient colors={PHOTO_WASH.colors} locations={PHOTO_WASH.locations} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
               {!api.dateShown(sl.d) ? <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(60,48,42,0.55)" }} /> : null}
               <View style={{ flex: 1, padding: 12, justifyContent: "space-between" }}>
                 {spotsLine(sl.d, counts.data?.[sl.d.id]) && api.dateShown(sl.d) ? <View style={{ alignSelf: "flex-start" }}><GlassTag label={spotsLine(sl.d, counts.data?.[sl.d.id])!} /></View> : <View />}
                 <View style={{ gap: 6 }}>
                   <Tag tone="matters" style={{ alignSelf: "flex-start" }}>{dayPill(sl.d.starts_at)}</Tag>
-                  <T size={20} weight="display" color={cream} asis lines={2}>{api.dateShown(sl.d) ? sl.d.title : "details soon"}</T>
+                  <T size={20} weight="display" color={cream} asis lines={2} style={ON_PHOTO}>{api.dateShown(sl.d) ? sl.d.title : "details soon"}</T>
                   {api.dateShown(sl.d) && sl.d.note ? <T size={14} weight="semi" color={cream} asis lines={1}>{sl.d.note}</T> : null}
                   <Row gap={8} style={{ marginTop: 4, justifyContent: "space-between" }}>
                     {(() => { const st = api.dateSignup(sl.d); return st.state === "open" || mine.data?.[sl.d.id] ? (
@@ -432,7 +438,7 @@ export function DateCard({ event: e, date: d }: { event: EventRow; date: api.Eve
       <View style={{ width: "100%", aspectRatio: 5 / 6, backgroundColor: PHOTO_BG }}>
         {d.cover_path ? <Image source={{ uri: publicUrl("media", d.cover_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} />
           : <LinearGradient colors={washFor(d.id)} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
-        <LinearGradient colors={["rgba(30,20,15,0.45)", "rgba(30,20,15,0)", "rgba(30,20,15,0.1)", "rgba(30,20,15,0.85)"]} locations={[0, 0.25, 0.5, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+        <LinearGradient colors={PHOTO_WASH.colors} locations={PHOTO_WASH.locations} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
         <View style={{ flex: 1, padding: 14, justifyContent: "space-between" }}>
           <Row gap={8}>
             <Pressable onPress={goHost}><Avatar name={hostName} path={e.org?.logo_path ?? e.host?.avatar_path} size={30} square={!!e.org} bg={(e.org)?.color} /></Pressable>
@@ -446,7 +452,7 @@ export function DateCard({ event: e, date: d }: { event: EventRow; date: api.Eve
               <Tag tone="matters">{dayPill(d.starts_at)}</Tag>
               {line ? <GlassTag label={line} /> : null}
             </Row>
-            <T size={24} weight="display" color={cream} asis lines={2}>{d.title}</T>
+            <T size={24} weight="display" color={cream} asis lines={2} style={ON_PHOTO}>{d.title}</T>
             {d.note ? <T size={14} weight="semi" color={cream} asis lines={1}>{d.note}</T> : null}
             <Row gap={8} style={{ marginTop: 4, justifyContent: "space-between" }}>
               {st.state === "open" || me ? (
@@ -524,7 +530,7 @@ function OneEventCard({ item, onSave, onMenu, onShare, pod, compact }: { pod?: {
           who saved it, the caption and the first comment sit on the picture too, under the buttons: no white strip */}
       <View style={{ minHeight: uri ? (compact ? 300 : 470) : undefined, backgroundColor: PHOTO_BG }}>
         <EventCover e={e} />
-        <LinearGradient colors={uri ? ["rgba(30,20,15,0.38)", "rgba(30,20,15,0)", "rgba(30,20,15,0)", "rgba(30,20,15,0.74)"] : ["rgba(84,56,34,0.1)", "rgba(84,56,34,0.14)", "rgba(84,56,34,0.32)", "rgba(84,56,34,0.5)"]} locations={[0, 0.22, 0.5, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+        <LinearGradient colors={uri ? PHOTO_WASH.colors : ["rgba(84,56,34,0.12)", "rgba(84,56,34,0.18)", "rgba(84,56,34,0.42)", "rgba(84,56,34,0.64)"]} locations={PHOTO_WASH.locations} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
         <View style={{ flex: uri ? 1 : undefined, padding: 16, justifyContent: "space-between", gap: uri ? 0 : 26 }}>
           <Row gap={7}>
             <Pressable onLongPress={onMenu} delayLongPress={200} onPress={goHost}><Avatar name={hostName} path={e.org?.logo_path ?? e.host?.avatar_path} size={30} square={!!e.org} bg={(e.org)?.color} /></Pressable>
@@ -544,10 +550,10 @@ function OneEventCard({ item, onSave, onMenu, onShare, pod, compact }: { pod?: {
               </View>
             ) : null}
             {hotEv ? <TrendTag onPhoto line={`trending · ${big(hotEv.going)} going`} /> : null}
-            <T size={21} weight="display" color={cream} asis lines={3} style={{ lineHeight: 26 }}>{e.title}</T>
-            <View style={{ gap: 4 }}>{/* when and where, one under the other, like a task card (Dec 20) */}
-              <Row gap={6}><View style={{ marginTop: 1 }}><Icon name="cal" size={14} color={cream} /></View><T size={14} weight="semi" color={cream}>{when(e.starts_at)}</T></Row>
-              {e.location_name ? <Row gap={6} style={{ flexShrink: 1 }}><View style={{ marginTop: 0.5 }}><Icon name="pin" size={14} color={cream} /></View><T size={14} weight="semi" color={cream} asis lines={1}>{e.location_name}{(e).meet_at ? ` · meet at ${(e).meet_at}` : ""}</T></Row> : null}
+            <T size={21} weight="display" color={cream} asis lines={3} style={[{ lineHeight: 26 }, ON_PHOTO]}>{e.title}</T>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 14, rowGap: 4 }}>
+              <Row gap={6}><View style={{ marginTop: 1 }}><Icon name="cal" size={14} color={cream} /></View><T size={14} weight="semi" color={cream} style={ON_PHOTO}>{when(e.starts_at)}</T></Row>
+              {e.location_name ? <Row gap={6} style={{ flexShrink: 1, minWidth: 0 }}><View style={{ marginTop: 0.5 }}><Icon name="pin" size={14} color={cream} /></View><T size={14} weight="semi" color={cream} asis lines={1} style={[{ flexShrink: 1 }, ON_PHOTO]}>{e.location_name}{(e).meet_at ? ` · meet at ${(e).meet_at}` : ""}</T></Row> : null}
             </View>
             <Row gap={6}>
               <Animated.View style={{ transform: [{ scale: pop }] }}>{/* saved fills the bookmark in; going (set from the event's own page) shows a check, and tapping it opens that page, where you can change it */}
