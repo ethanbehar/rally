@@ -408,7 +408,21 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
     }, []).map((r, i, all) => ({ ...r, last: !all[i + 1] || all[i + 1].first || !!all[i + 1].day || all[i + 1].m.kind === "system" || all[i + 1].m.sender_id !== r.m.sender_id }));
   }, [msgs.data, outbox, threadId, myId]);
 
-  useEffect(() => { setTimeout(() => list.current?.scrollToEnd({ animated: true }), 60); }, [rows.length]);
+  // opening: the list is placed at the bottom before it is shown (it used to appear at the oldest message and glide
+  // down, Dec 22). after that: a new message glides in; and whenever the content grows while you are at the bottom
+  // (a link card or photo finishing loading), it stays at the bottom without animating, so nothing jumps
+  const placed = useRef(false), stuck = useRef(true);
+  const [shownList, setShownList] = useState(false);
+  useEffect(() => {
+    if (!rows.length) { if (msgs.isSuccess) setShownList(true); return; }
+    if (!placed.current) {
+      placed.current = true;
+      const snap = () => list.current?.scrollToEnd({ animated: false });
+      snap(); requestAnimationFrame(() => { snap(); setShownList(true); }); setTimeout(snap, 120); setTimeout(snap, 400);
+      return;
+    }
+    if (stuck.current) setTimeout(() => list.current?.scrollToEnd({ animated: true }), 60);
+  }, [rows.length, msgs.isSuccess]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (msgs.data) { qc.invalidateQueries({ queryKey: ["asks", threadId] }); qc.invalidateQueries({ queryKey: ["asksWaiting"] }); } }, [msgs.data?.length]);   // eslint-disable-line react-hooks/exhaustive-deps
   // opened from an ask's "reply": the reply starts here, ready to type
   useEffect(() => { if (!replyStart || replyTo) return; const m = msgById.get(replyStart); if (m) { setReplyTo(m); setTimeout(() => box.current?.focus(), 300); } }, [replyStart, msgById]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -526,6 +540,10 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
       <View style={{ flex: 1 }}>
       <FlatList
         ref={list}
+        style={{ opacity: shownList ? 1 : 0 }}
+        onScroll={(e) => { const n = e.nativeEvent; stuck.current = n.contentSize.height - n.layoutMeasurement.height - n.contentOffset.y < 90; }}
+        scrollEventThrottle={32}
+        onContentSizeChange={() => { if (stuck.current) list.current?.scrollToEnd({ animated: false }); }}
         alwaysBounceVertical
         overScrollMode="always"
         {...({ dataSet: { bars: "1" } } as object)}

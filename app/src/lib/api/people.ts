@@ -325,6 +325,11 @@ export async function personNote(about: string) {
   const r = await supabase.from("person_notes").select("nickname, note").eq("owner_id", await uid()).eq("about_id", about).maybeSingle();
   return (r.data ?? { nickname: null, note: null }) as { nickname: string | null; note: string | null };
 }
+/** Every nickname you have given someone, by their id. Only you ever see these. */
+export async function myNicknames() {
+  const r = await supabase.from("person_notes").select("about_id, nickname").eq("owner_id", await uid()).not("nickname", "is", null);
+  return Object.fromEntries(((r.data ?? []) as { about_id: string; nickname: string }[]).map((x) => [x.about_id, x.nickname])) as Record<string, string>;
+}
 export async function savePersonNote(about: string, nickname: string, note: string) {
   check(await supabase.from("person_notes").upsert({ owner_id: await uid(), about_id: about, nickname: nickname.trim() || null, note: note.trim() || null, updated_at: new Date().toISOString() }));
 }

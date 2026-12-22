@@ -20,7 +20,7 @@ import { ChatView, SharedEvents, SharedPhotos } from "@/components/ChatView";
 import { MapView, Marker } from "@/components/Map";
 import { Icon } from "@/components/Icon";
 import { Avatar, Button, Field, GroupAvatar, Loading, Row, Sheet, T, useToast } from "@/components/ui";
-import { useFriendLocations, useFriends, useMe, useOrgLive, useThread, useThreads } from "@/hooks/data";
+import { useNicknames, useFriendLocations, useFriends, useMe, useOrgLive, useThread, useThreads } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
 import { useColors, rad, fx } from "@/lib/theme";
@@ -36,6 +36,7 @@ export default function Chat() {
   const { id, open, post: forumPost, new: forumNew, via, reply: replyStart } = (peek?.params ?? routeParams) as typeof routeParams;
   const th = useThread(id);
   const me = useMe();
+  const nicks = useNicknames();
   const friends = useFriends();
   const all = useThreads();
   // with the keyboard up the page fits the part of the screen you can see (no sliding, no gap)
@@ -82,7 +83,8 @@ export default function Chat() {
   const plansQ = usePlans();
   if (!th.data || !me.data) return <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}><Loading /></SafeAreaView>;
   const t = th.data;
-  const people = t.members.map((m) => m.user);
+  // your nicknames stand in for names here, except in an org's channels
+  const people = t.members.map((m) => (!t.org_id && nicks.data?.[m.user.id] ? { ...m.user, full_name: nicks.data[m.user.id] } : m.user));
   const others = people.filter((p) => p.id !== me.data!.id);
   if (t.kind === "task" && t.task_id) return <Redirect href={`/task/${t.task_id}`} />;
   const title = t.name ? (t.kind === "org_channel" || homeId ? "# " + t.name : t.name) : others.map((o) => o.full_name).join(", ");

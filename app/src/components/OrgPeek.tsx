@@ -18,7 +18,7 @@ let current: Peek = null;
 // otherwise the same org opens twice, one on top of the other.
 const subs: ((p: Peek) => void)[] = [];
 /** Tap an org on a post: a small card comes up over the feed (the full page is one more tap away). */
-export function peekOrg(org: NonNullable<Peek>) { current = org; subs[subs.length - 1]?.(current); }
+export function peekOrg(org: NonNullable<Peek>) { router.push(`/org/${org.id}?peek=1` as never); }
 
 /** Mounted once on a page with posts; shows whichever org was last peeked at. */
 export function OrgPeekHost() {

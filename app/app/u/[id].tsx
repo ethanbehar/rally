@@ -146,32 +146,8 @@ export default function ProfileScreen() {
         <ProgramLines userId={u.id} schoolName={school.data?.name} shortName={school.data?.short_name} />
         {spotted.data ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="eye" size={13} color={c.muted2} /><T size={13.5} color={c.muted2}>spotted {spotted.data} {spotted.data === 1 ? "event" : "events"} for campus</T></View> : null}
         {/* class and major are a line of text under the bio; the one row of pills below is what they're into (Dec 11) */}
-        {u.major ? <T size={14} weight="bold" color={c.muted2} asis lines={1}>{u.major}</T> : null}
+        {u.major || u.class_year ? <T size={14} weight="bold" color={c.muted2} asis lines={1} onPress={me.data?.class_year === u.class_year && u.class_year ? () => router.push("/class" as never) : undefined}>{[u.major, u.class_year ? `${(u).role === "alum" ? "alum " : ""}'${String(u.class_year).slice(2)}` : null].filter(Boolean).join(" · ")}</T> : null}
         <ChallengeBadges userId={u.id} />
-        {/* what they're into. ones you share come first and say so; each opens that interest's page */}
-        {ints.length || u.class_year || u.instagram || (u).linkedin ? (
-          <View style={{ gap: 6, marginTop: 2 }}>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-              {/* their year first (a cap, tap for your class space if it's yours), a thin line, then what they're into */}
-              {u.class_year ? (
-                <Pressable accessibilityLabel={`Class of ${u.class_year}`} disabled={me.data?.class_year !== u.class_year} onPress={() => router.push("/class" as never)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
-                  <Icon name="cap" size={13} color={c.ink} /><T size={13} weight="bold">{(u).role === "alum" ? "alum " : ""}'{String(u.class_year).slice(2)}</T>
-                </Pressable>
-              ) : null}
-              {u.class_year && ints.length ? <View style={{ width: 1.5, height: 18, alignSelf: "center", borderRadius: 1, backgroundColor: c.grey1, marginHorizontal: 2 }} /> : null}
-              {ints.map((x) => {
-                const both = !isMe && shared.includes(x);
-                return (
-                  <Pressable key={x} onPress={() => router.push(`/interest/${encodeURIComponent(x)}` as never)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, justifyContent: "center", ...(both ? polishedTone(c, c.oxblood) : polished(c)), opacity: pressed ? 0.8 : 1 })}>
-                    <Row gap={5}><Icon name={interestIcon(x)} size={13} color={both ? fx.cream : c.ink} /><T size={13} weight="bold" color={both ? fx.cream : c.ink}>{x}</T></Row>
-                  </Pressable>
-                );
-              })}
-              <IgChip handle={u.instagram} height={30} />
-              <LinkedInChip slug={(u).linkedin} height={30} />
-            </View>
-          </View>
-        ) : null}
       </View>
       {!isMe ? (
         // one row, slim, same shape as the buttons on an event. the second button follows where you two stand:
@@ -213,6 +189,23 @@ export default function ProfileScreen() {
           </Pressable>
         </View>
       )}
+      {/* what they're into. ones you share come first and say so; each opens that interest's page */}
+      {ints.length || u.class_year || u.instagram || (u).linkedin ? (
+        <View style={{ gap: 6, marginTop: 2 }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+            {ints.map((x) => {
+              const both = !isMe && shared.includes(x);
+              return (
+                <Pressable key={x} onPress={() => router.push(`/interest/${encodeURIComponent(x)}` as never)} style={({ pressed }) => ({ height: 28, paddingHorizontal: 9, borderRadius: rad.sm, justifyContent: "center", backgroundColor: both ? c.oxblood : c.div, opacity: pressed ? 0.7 : 1 })}>
+                  <Row gap={5}><Icon name={interestIcon(x)} size={13} color={both ? fx.cream : c.ink} /><T size={13} weight="bold" color={both ? fx.cream : c.ink}>{x}</T></Row>
+                </Pressable>
+              );
+            })}
+            <IgChip handle={u.instagram} height={30} />
+            <LinkedInChip slug={(u).linkedin} height={30} />
+          </View>
+        </View>
+      ) : null}
       {stats.length ? (
         <View style={{ flexDirection: "row", borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, paddingVertical: 14 }}>
           {stats.map((s, i) => (
@@ -335,7 +328,7 @@ export default function ProfileScreen() {
         <Field label="nickname" value={nick} onChangeText={setNick} maxLength={40} placeholder="what you call them" />
         <Field label="note" value={memo} onChangeText={setMemo} maxLength={500} multiline placeholder="how you met, their dorm, anything" />
         <T size={12.5} color={c.muted2}>only you can see these</T>
-        <Button label="save" onPress={async () => { try { await api.savePersonNote(u.id, nick, memo); setNoteOpen(false); note.refetch(); toast("saved"); } catch (e) { toast(friendlyError(e)); } }} />
+        <Button label="save" onPress={async () => { try { await api.savePersonNote(u.id, nick, memo); setNoteOpen(false); note.refetch(); qc.invalidateQueries({ queryKey: ["nicknames"] }); toast("saved"); } catch (e) { toast(friendlyError(e)); } }} />
       </Sheet>
       <ReportSheet target={rep ? { type: "profile", id: u.id, name: u.full_name } : null} onClose={() => setRep(false)} />
       <OrgPeekHost />

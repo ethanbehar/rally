@@ -32,7 +32,7 @@ import { HoldSheet } from "@/components/HoldSheet";
 import { useBoardNew } from "@/lib/boardSeen";
 import { SpacesSheet } from "@/components/SpacesSheet";
 import { Avatar, BOUNCE, Button, Empty, GroupAvatar, Loading, Row, Sheet, SpaceAvatar, T, TabIn, useToast, Logo } from "@/components/ui";
-import { useNotifications, useActiveTasks, useFeed, useFriendLocations, usePins, useChatFolders, useClassSpace, useFriends, useMe, useMyOrgs, useOrgLive, useThreads, useCampus } from "@/hooks/data";
+import { useNicknames, useNotifications, useActiveTasks, useFeed, useFriendLocations, usePins, useChatFolders, useClassSpace, useFriends, useMe, useMyOrgs, useOrgLive, useThreads, useCampus } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { useAsksWaiting } from "@/components/Asks";
 import { useGamesMyTurn } from "@/components/Games";
@@ -188,6 +188,7 @@ export default function Social() {
   })();
 
   const myId = me.data?.id;
+  const nicks = useNicknames();
   const live = (tasks.data ?? []).filter((t) => t.status !== "open");
   // a chat that began as a question about a task steps out of the inbox once it has gone quiet and is no longer
   // needed: a day after the task went to someone else (or closed), or a week with no reply while it's still open.
@@ -256,7 +257,7 @@ export default function Social() {
 
   const titleOf = (t: api.ThreadRow) => {
     if (t.name) return t.name;
-    const others = t.members.filter((m) => m.user.id !== myId).map((m) => m.user.full_name);
+    const others = t.members.filter((m) => m.user.id !== myId).map((m) => nicks.data?.[m.user.id] ?? m.user.full_name);   // your nickname for them, if you gave one
     return others.join(", ") || "you";
   };
   const avatarOf = (t: api.ThreadRow) => t.members.find((m) => m.user.id !== myId)?.user;

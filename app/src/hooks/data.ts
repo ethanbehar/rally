@@ -65,6 +65,9 @@ export function useKnown(id: string): { name?: string; path?: string | null; squ
 export const useThreads = () => useQuery({ queryKey: ["threads"], queryFn: api.threads });
 export const useThread = (id: string) => { const qc = useQueryClient(); return useQuery({ queryKey: ["thread", id], queryFn: () => api.thread(id), ...seed(() => (qc.getQueryData<api.ThreadRow[]>(["threads"]) ?? []).find((t) => t.id === id)) }); };
 export const useTask = (id: string) => { const qc = useQueryClient(); return useQuery({ queryKey: ["task", id], queryFn: () => api.task(id), ...seed(() => (inFeed(qc).find((i) => i.type === "task" && i.task.id === id) as Extract<api.FeedItem, { type: "task" }> | undefined)?.task) }); };
+/** Your private nicknames for people, by id. They replace the person's name in your DMs and group chats and in the
+ *  chat list, never in orgs (an org shows everyone's real name) and never for anyone else. */
+export const useNicknames = () => useQuery({ queryKey: ["nicknames"], queryFn: api.myNicknames, staleTime: 300_000 });
 export const useActiveTasks = () => useQuery({ queryKey: ["activeTasks"], queryFn: api.myActiveTasks });
 /** You're in the middle of a task you claimed: you can't take another until it's done (the server says the same). */
 export function useBusyOnTask() {

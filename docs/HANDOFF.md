@@ -1234,3 +1234,10 @@ What other composers do, applied here: a small face and name above the words rat
 - **Task page**: the two helper lines under the details are gone. **DM header**: no "direct message".
 - **Home header**: a camera button opens the photo of the week sheet.
 - **Chat**: everything sent in is 232 wide (photos 200); photos you pick wait in the message box (thumbnails with x, tap to open) and go with the next send; photo-only messages from one person within 2 minutes draw as one stack (`PhotoStack`: 2 side by side, 3 as one tall + two, 4+ as 2x2 with +n). Each photo is still its own message underneath (so each is still checked and reportable). The plus rotates to an x and its choices slide up in the page under the message box (no popup). A camera-roll grid like Discord's is not possible in a web app.
+
+## Dec 22, 2:40am: profile order, chat opens at the bottom, nicknames in chats, org page at half height
+
+- **Profile** (`u/[id]`): major and year are one text line ("computer science · '27"); the buttons come before the interests; interest chips are flat beige (shared ones oxblood).
+- **Chat open**: the list is placed at the newest message before it is shown and stays pinned while link cards and photos load (`placed`, `stuck`, `shownList` in `ChatView.tsx`). It used to appear at the oldest message and glide down.
+- **Nicknames**: the private nickname on a profile (`person_notes.nickname`) now replaces the name in your DMs, group chats and the chat list (`useNicknames`). Never in org channels, never for anyone else. Org names are not editable; orgs keep roles only.
+- **Org taps** (`peekOrg`): the small org popup is gone; the org page opens at ~half height (`SheetScreen peek`) and a pull or scroll opens it fully. Not seen on screen here (no fixture link found); check on a phone.

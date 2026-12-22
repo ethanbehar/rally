@@ -56,7 +56,7 @@ export default function OrgScreen() {
   const [claim, setClaim] = useState("");
   const [bTitle, setBTitle] = useState("");
   const [bBody, setBBody] = useState("");
-  const { id, report, join: joinParam } = useLocalSearchParams<{ id: string; report?: string; join?: string }>();
+  const { id, report, join: joinParam, peek: peekParam } = useLocalSearchParams<{ id: string; report?: string; join?: string; peek?: string }>();
   const [joinOpen, setJoinOpen] = useState(false);
   const cameToJoin = useRef(joinParam === "1");
   const [leaveAsk, setLeaveAsk] = useState(false);
@@ -130,7 +130,7 @@ export default function OrgScreen() {
   };
 
   return (
-    <SheetScreen lower={72} pad={false} pinAt={HEAD} pinned={
+    <SheetScreen lower={72} peek={!!peekParam} pad={false} pinAt={HEAD} pinned={
       // once the banner has scrolled away: the club's logo and name, and its pages, in one bar at the top
       <View style={{ gap: 2 }}>
         <Row gap={10}>
