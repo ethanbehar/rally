@@ -18,7 +18,9 @@ export function when(iso: string, now = new Date()): string {
   const diff = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - day0) / 864e5);
   if (diff === 0) return (d.getHours() >= 17 ? "tonight " : "today ") + clock(d);
   if (diff === 1) return "tmrw " + clock(d);
-  if (diff > 1 && diff < 7) return SHORT_DAYS[d.getDay()] + " " + clock(d);
+  // this week: the weekday people plan by, with the date as a backup ("thu, dec 24 · 7pm"), so nobody has to work
+  // out which thursday. never "next thursday": people disagree about which one that is (Dec 22)
+  if (diff > 1 && diff < 7) return `${SHORT_DAYS[d.getDay()]}, ${MONTHS[d.getMonth()]} ${d.getDate()} · ${clock(d)}`;
   if (diff === -1) return "yesterday";
   // a week or more out, the weekday alone would read as this week's: say the date, then the time
   if (diff >= 7) return `${DAYS[d.getDay()].slice(0, 3)}, ${MONTHS[d.getMonth()]} ${d.getDate()} · ${clock(d)}`;

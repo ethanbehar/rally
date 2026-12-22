@@ -98,6 +98,8 @@ export const I = {
   hand: "M12 4.500a3.300 3.300 0 0 1 2.800 5l.700.800 3.100-4.300a1.700 1.700 0 0 1 2.800 2l-4.400 6.200v3.300a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-3.300L2.600 8a1.700 1.700 0 0 1 2.800-2l3.100 4.300.700-.800A3.300 3.300 0 0 1 12 4.500z",
   // a rocket on the diagonal, for plans: nose to the top right, a window, two fins and the trail
   rocket: "M13.500 4.500c2.700-1.300 5.300-1.300 6.500-1 .3 1.200.3 3.800-1 6.500L12.500 16.500l-5-5zM9 9.500l-4 .5-1.500 2.500 4 1M14.500 15l-.5 4-2.500 1.500-1-4M15.300 8.700h.010M5.500 15.500c-1.200 1-1.700 3-1.500 4.500 1.500.2 3.500-.3 4.500-1.500",
+  // unread: a speech bubble with a dot at its corner (the way Messages marks it)
+  unread: "M13.800 4.300A7.600 7.600 0 0 0 5.400 15.300L4 19.500l4.600-1.500a7.600 7.600 0 0 0 11-8.200M18.600 7.300a1.700 1.700 0 1 0 0-3.400 1.700 1.700 0 0 0 0 3.400z",
   // an instant camera: a wide body, a big lens, the shutter dot and the viewfinder bump (no print under it, Dec 22)
   polaroid: "M4 6.500h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2zM12 16.600a3.600 3.600 0 1 0 0-7.200 3.600 3.600 0 0 0 0 7.200zM17.300 9.800h1.400M6 6.500V5h4.500v1.500",
   board: "M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM8 10h8M8 14h8",

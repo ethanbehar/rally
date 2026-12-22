@@ -21,8 +21,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Animated, Easing, Platform, Pressable, ScrollView, Share, TextInput, View, useWindowDimensions } from "react-native";
-import { Icon } from "@/components/Icon";
+import { Animated, Easing, Platform, Pressable, ScrollView, Share, TextInput, View, useWindowDimensions, type GestureResponderEvent } from "react-native";
+import { Icon, type IconName } from "@/components/Icon";
 import { StepBar } from "@/components/StepBar";
 import { OrgPane } from "@/components/OrgPane";
 import { SpacePane, isSpaceKey } from "@/components/SpacePane";
@@ -255,7 +255,7 @@ export default function Social() {
   // interest groups are ordinary chats in your list now, with a small star by the name (Dec 21: they only lived
   // behind the rail's star, and once the chips went there was no obvious way to them). the star on the rail still
   // gathers them
-  const rows = all.filter((t) => t.id !== clsId && !t.home_id && !isRequest(t) && (!!t.last || !!t.org_id || !!t.project || t.category === "interest")).filter((t) => (space || q.trim() ? true : folderOf(t) === openFolder)).filter((t) => (space ? t.org_id === space : !t.org_id)).filter((t) => {
+  const rows = all.filter((t) => t.id !== clsId && !t.home_id && !isRequest(t) && (!!t.last || !!t.org_id || !!t.project || t.category === "interest")).filter((t) => (space || q.trim() || !openFolder ? true : openFolder === "@unread" ? !!t.unread : openFolder === "@groups" ? t.kind === "group" : folderOf(t) === openFolder)).filter((t) => (space ? t.org_id === space : !t.org_id)).filter((t) => {
     if (!q.trim()) return true;
     const label = t.name ?? t.members.map((m) => m.user.full_name).join(" ");
     return found(label, q);
@@ -326,6 +326,41 @@ export default function Social() {
   // the main list, like Messages: pinned chats ride up top as big faces, then whatever's unread under its own little
   // header, then everything else. headers only show when both halves have something in them
   const mainList = !space && !q.trim() && !openFolder;
+  const inbox = all.filter((t) => t.id !== clsId && !t.home_id && !t.org_id && !isRequest(t) && !!t.last);
+  const smart = ([["@unread", "unread", inbox.filter((t) => t.unread).length], ["@groups", "groups", inbox.filter((t) => t.kind === "group").length]] as [string, string, number][]).filter((x) => x[2] > 0 && inbox.length >= 6);
+
+  // hold a chat and drag it (Dec 22): up onto "pin to the top", or onto a folder. hold without moving still opens the menu
+  const [drag, setDrag] = useState<{ t: api.ThreadRow; x: number; y: number; over: string | null } | null>(null);
+  const held = useRef<{ t: api.ThreadRow; x: number; y: number; moved: boolean } | null>(null);
+  const dropAt = (x: number, y: number): string | null => {
+    if (Platform.OS !== "web" || typeof document === "undefined") return null;
+    const el = document.elementFromPoint(x, y) as HTMLElement | null;
+    return (el?.closest("[data-drop]") as HTMLElement | null)?.dataset.drop ?? null;
+  };
+  const dragRow = (t: api.ThreadRow) => ({
+    onTouchStart: (e: GestureResponderEvent) => { const p = e.nativeEvent.touches[0]; held.current = null; startAt.current = { x: p.pageX, y: p.pageY }; },
+    onTouchMove: (e: GestureResponderEvent) => {
+      const h = held.current; if (!h || h.t.id !== t.id) return;
+      const p = e.nativeEvent.touches[0];
+      if (!h.moved && Math.hypot(p.pageX - h.x, p.pageY - h.y) < 10) return;
+      h.moved = true; setDrag({ t, x: p.pageX, y: p.pageY, over: dropAt(p.pageX, p.pageY - 34) });
+    },
+    onTouchEnd: async (e: GestureResponderEvent) => {
+      const h = held.current; held.current = null; if (!h || h.t.id !== t.id) return;
+      if (!h.moved) { setDrag(null); setNewFolder(""); setMenuFor(t); return; }
+      const p = e.nativeEvent.changedTouches[0], to = dropAt(p.pageX, p.pageY - 34);
+      setDrag(null);
+      if (!to) return;
+      try {
+        if (to === "@pin" || to === "@unpin") { const pin = to === "@pin"; const undo = patchCache<api.ThreadRow[]>(["threads"], (ts) => ts.map((x) => (x.id === t.id ? { ...x, pinned: pin } : x))); try { await api.setChatPinned(t.id, pin); toast(pin ? "pinned" : "unpinned"); } catch (er) { undo(); throw er; } }
+        else if (to === "@out") { await api.setChatFolder(t.id, null); folders.refetch(); toast("out of its folder"); }
+        else { await api.setChatFolder(t.id, to); folders.refetch(); toast(`in "${to}"`); }
+      } catch (er) { toast(friendlyError(er)); }
+    },
+    onTouchCancel: () => { held.current = null; setDrag(null); },
+  });
+  const startAt = useRef({ x: 0, y: 0 });
+  const lift = (t: api.ThreadRow) => { swallowRelease(); if (t.kind === "org_channel" || Platform.OS !== "web") { setNewFolder(""); setMenuFor(t); return; } held.current = { t, ...startAt.current, moved: false }; setDrag({ t, ...startAt.current, over: null }); };
   // one list (Dec 20): pinned chats just come first, with a small pin by the name. the row of big pinned faces, the
   // interest chips and the task row made three different things above your chats
   const pinnedRows: api.ThreadRow[] = [];
@@ -644,7 +679,7 @@ export default function Social() {
               : space ? <OrgPane orgId={space} part="body" q={q} onQ={setQ} boardOn={lastOpen === "board"} onBoard={() => openBoard(space)} onChannelsHold={() => { swallowRelease(); setCatTop(true); }} onChannelsFold={setChShut} onNewProject={() => setProj({ name: "", people: [], orgs: [space] })} /> : null}
             {!space && !q.trim() && openFolder ? (
               <Pressable onPress={() => setOpenFolder(null)} style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 10, paddingVertical: 8 }}>
-                <Icon name="back" size={15} color={c.muted2} /><T size={14} weight="black" color={c.muted2}>all messages</T><T size={14} weight="black" asis style={{ flex: 1 }}>  {openFolder}</T>
+                <Icon name="back" size={15} color={c.muted2} /><T size={14} weight="black" color={c.muted2}>all messages</T><T size={14} weight="black" asis style={{ flex: 1 }}>  {openFolder === "@unread" ? "unread" : openFolder === "@groups" ? "groups" : openFolder}</T>
               </Pressable>
             ) : null}
             {pinnedRows.length ? (
@@ -652,7 +687,7 @@ export default function Social() {
                 {pinnedRows.map((t) => {
                   const pav = avatarOf(t);
                   return (
-                    <Pressable key={t.id} accessibilityLabel={`${titleOf(t)}, pinned${t.unread ? ", unread" : ""}`} onPress={() => openChat(t.id)} onLongPress={() => { swallowRelease(); setNewFolder(""); setMenuFor(t); }} delayLongPress={200} style={({ pressed }) => ({ width: 74, alignItems: "center", gap: 5, opacity: pressed && !swiping ? 0.7 : 1 })}>
+                    <Pressable key={t.id} accessibilityLabel={`${titleOf(t)}, pinned${t.unread ? ", unread" : ""}`} onPress={() => openChat(t.id)} onLongPress={() => lift(t)} delayLongPress={200} {...dragRow(t)} style={({ pressed }) => ({ width: 74, alignItems: "center", gap: 5, opacity: pressed && !swiping ? 0.7 : 1 })}>
                       <View>
                         {t.kind === "group" && !(t).class_year ? <GroupAvatar people={t.members.filter((m) => m.user.id !== myId).map((m) => m.user)} size={62} /> : <Avatar name={titleOf(t)} path={t.kind === "dm" ? pav?.avatar_path : null} id={t.kind === "dm" ? pav?.id : undefined} size={62} />}
                         {t.unread ? <View style={{ position: "absolute", top: 0, right: 0, width: 16, height: 16, borderRadius: 8, backgroundColor: c.alert, borderWidth: 2.5, borderColor: c.bg }} /> : null}
@@ -666,9 +701,14 @@ export default function Social() {
             {/* people you may know: here, with your friends and chats, and only on the main list */}
             {!space && !q.trim() && !openFolder ? <MaybeKnow pad={12} /> : null}
             {/* projects, folders and interests: one slim row of chips above the chats, so your chats come first (Dec 11) */}
-            {!space && !q.trim() && !openFolder && folderNames.length ? (
+            {!space && !q.trim() && !openFolder && (folderNames.length || smart.length) ? (
               <View>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} style={fadeEdge("right")} contentContainerStyle={{ gap: 6, paddingLeft: 10, paddingRight: 30, paddingVertical: 6, alignItems: "center" }}>
+                  {smart.map(([k, label, n]) => (
+                    <Pressable key={k} onPress={() => setOpenFolder(k)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
+                      <T size={13} weight="bold" asis>{label} {n}</T>
+                    </Pressable>
+                  ))}
                   {folderNames.map((f) => {
                     const inside = all.filter((t) => folderOf(t) === f);
                     return (
@@ -772,7 +812,7 @@ export default function Social() {
           const on = lastOpen === t.id;
           return (
             <Flip id={t.id} at={index} group="chats">
-            <Pressable onPress={() => openChat(t.id)} onLongPress={() => { swallowRelease(); setNewFolder(""); setMenuFor(t); }} delayLongPress={200} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 61, marginHorizontal: 4, paddingHorizontal: 8, borderRadius: rad.md, backgroundColor: on ? c.card : pressed && !swiping ? c.press : "transparent" })}>
+            <Pressable onPress={() => openChat(t.id)} onLongPress={() => lift(t)} delayLongPress={200} {...dragRow(t)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 61, marginHorizontal: 4, paddingHorizontal: 8, borderRadius: rad.md, backgroundColor: on ? c.card : pressed && !swiping ? c.press : "transparent" })}>
               {/* 61 tall with a 44 face (Dec 20: 64/46 read a little fat, 56/40 too thin). project rows above are the same size */}
               {t.kind === "group" && !(t).class_year ? <GroupAvatar people={t.members.filter((m) => m.user.id !== myId).map((m) => m.user)} size={44} /> : <Avatar name={titleOf(t)} path={t.kind === "dm" ? av?.avatar_path : null} size={44} />}
               {t.project ? <View pointerEvents="none" style={{ position: "absolute", left: 38, bottom: 8, width: 18, height: 18, borderRadius: 9, backgroundColor: c.ink, borderWidth: 2, borderColor: c.bg, alignItems: "center", justifyContent: "center" }}><Icon name="link" size={9} color={c.bg} /></View> : null}
@@ -801,6 +841,22 @@ export default function Social() {
       </Animated.View>
       {/* press and hold a chat: it lifts out like a post does on home, with what you can do under it (Dec 20: was a
           sheet from the bottom). folders need a text box, so "move to a folder" opens the small sheet below */}
+      {drag ? (
+        <View pointerEvents="box-none" style={[{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, zIndex: 60 }, Platform.OS === "web" ? ({ position: "fixed" } as object) : null]}>
+          <View style={{ position: "absolute", left: 76, right: 10, top: insets.top + 8, padding: 8, gap: 8, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, shadowColor: "#3A2A1C", shadowOpacity: 0.18, shadowRadius: 18, shadowOffset: { width: 0, height: 8 } }}>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+              {([[drag.t.pinned ? "@unpin" : "@pin", drag.t.pinned ? "unpin" : "pin to the top", "pushpin"], ...folderNames.filter((f) => f !== folderOf(drag.t)).slice(0, 5).map((f) => [f, f, "folder"]), ...(folderOf(drag.t) ? [["@out", "out of its folder", "close"]] : [])] as [string, string, IconName][]).map(([k, label, icon]) => (
+                <View key={k} {...({ dataSet: { drop: k } } as object)} style={{ height: 44, paddingHorizontal: 14, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: drag.over === k ? c.ink : c.soft, transform: [{ scale: drag.over === k ? 1.05 : 1 }] }}>
+                  <Icon name={icon} size={15} color={drag.over === k ? c.bg : c.ink} /><T size={14} weight="bold" color={drag.over === k ? c.bg : c.ink} asis>{label}</T>
+                </View>
+              ))}
+            </View>
+          </View>
+          <View pointerEvents="none" style={{ position: "absolute", left: Math.max(8, Math.min(drag.x - 110, 160)), top: drag.y - 34 - 24, width: 220, height: 48, paddingHorizontal: 12, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, shadowColor: "#3A2A1C", shadowOpacity: 0.28, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, transform: [{ rotate: "-1.5deg" }] }}>
+            <Icon name="chat" size={16} color={c.muted2} /><T size={15} weight="bold" asis lines={1} style={{ flex: 1 }}>{titleOf(drag.t)}</T>
+          </View>
+        </View>
+      ) : null}
       <LiftMenu open={!!menuFor && !folderFor} onClose={() => setMenuFor(null)} onOpen={menuFor ? () => openChat(menuFor.id) : undefined}
         preview={menuFor ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 11, padding: 12, backgroundColor: c.card }}>
@@ -813,14 +869,13 @@ export default function Social() {
         ) : null}
         items={menuFor ? [
 
+              ...(menuFor.kind !== "org_channel" ? [{ label: menuFor.pinned ? "unpin" : "pin", icon: "pushpin" as const, onPress: async () => { const t = menuFor; setMenuFor(null); const undo = patchCache<api.ThreadRow[]>(["threads"], (ts) => ts.map((x) => (x.id === t.id ? { ...x, pinned: !t.pinned } : x))); try { await api.setChatPinned(t.id, !t.pinned); } catch (e) { undo(); toast(friendlyError(e)); } } }] : []),
               menuFor.unread
-                ? { label: "mark as read", icon: "check" as const, onPress: async () => { const t = menuFor; setMenuFor(null); try { await api.markRead(t.id); threads.refetch(); } catch (e) { toast(friendlyError(e)); } } }
-                : { label: "mark unread", icon: "eye" as const, onPress: async () => { const t = menuFor; setMenuFor(null); try { await api.markUnread(t.id); threads.refetch(); } catch (e) { toast(friendlyError(e)); } } },
-              ...(menuFor.kind !== "org_channel" ? [{ label: menuFor.pinned ? "unpin" : "pin to the top", icon: "pushpin" as const, onPress: async () => { const t = menuFor; setMenuFor(null); const undo = patchCache<api.ThreadRow[]>(["threads"], (ts) => ts.map((x) => (x.id === t.id ? { ...x, pinned: !t.pinned } : x))); try { await api.setChatPinned(t.id, !t.pinned); } catch (e) { undo(); toast(friendlyError(e)); } } }] : []),
-              { label: menuMuted ? "unmute" : menuFor.kind === "org_channel" ? "mute channel" : "mute chat", icon: (menuMuted ? "bell" : "bellOff") as "bell", onPress: async () => { const t = menuFor; setMenuFor(null); try { await api.setChatMuted(t.id, !menuMuted); qcSocial.invalidateQueries({ queryKey: ["thread", t.id, "muted"] }); toast(menuMuted ? "notifications back on" : "muted · you won't be notified"); } catch (e) { toast(friendlyError(e)); } } },
-              { label: "notification settings", icon: "gear" as const, onPress: () => { setMenuFor(null); router.push("/settings"); } },
-              { label: "copy link", icon: "link" as const, onPress: async () => { const url = `https://${process.env.EXPO_PUBLIC_DOMAIN}/chat/${menuFor.id}`; setMenuFor(null); try { if (Platform.OS === "web") { await navigator.clipboard.writeText(url); toast("link copied"); } else await Share.share({ message: url }); } catch { toast("couldn't copy the link"); } } },
-              ...(menuFor.kind !== "org_channel" ? [{ label: folderOf(menuFor) ? `in "${folderOf(menuFor)}" · move` : "move to a folder", icon: "folder" as const, onPress: () => { setFolderFor(menuFor); } }] : []),
+                ? { label: "read", icon: "check" as const, onPress: async () => { const t = menuFor; setMenuFor(null); try { await api.markRead(t.id); threads.refetch(); } catch (e) { toast(friendlyError(e)); } } }
+                : { label: "unread", icon: "unread" as const, onPress: async () => { const t = menuFor; setMenuFor(null); try { await api.markUnread(t.id); threads.refetch(); } catch (e) { toast(friendlyError(e)); } } },
+              { label: menuMuted ? "unmute" : "mute", icon: (menuMuted ? "bell" : "bellOff") as "bell", onPress: async () => { const t = menuFor; setMenuFor(null); try { await api.setChatMuted(t.id, !menuMuted); qcSocial.invalidateQueries({ queryKey: ["thread", t.id, "muted"] }); toast(menuMuted ? "notifications back on" : "muted · you won't be notified"); } catch (e) { toast(friendlyError(e)); } } },
+              ...(menuFor.kind === "dm" ? [] : [{ label: "copy link", icon: "link" as const, onPress: async () => { const url = `https://${process.env.EXPO_PUBLIC_DOMAIN}/chat/${menuFor.id}`; setMenuFor(null); try { if (Platform.OS === "web") { await navigator.clipboard.writeText(url); toast("link copied"); } else await Share.share({ message: url }); } catch { toast("couldn't copy the link"); } } }] ),
+              ...(menuFor.kind !== "org_channel" ? [{ label: "move", right: folderOf(menuFor) ?? undefined, icon: "folder" as const, onPress: () => { setFolderFor(menuFor); } }] : []),
         ] : []} />
       <Sheet open={!!folderFor} onClose={() => { setFolderFor(null); setMenuFor(null); }} title={folderFor ? titleOf(folderFor) : ""} sub="only you see your folders">
         {folderFor ? (

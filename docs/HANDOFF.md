@@ -1341,3 +1341,8 @@ What other composers do, applied here: a small face and name above the words rat
 
 ## Dec 22, 3:15pm
 - Feed event card: when and where sit on one line again (they wrap only if they must). `PHOTO_WASH` is the one shade over every picture with words on it and `ON_PHOTO` the soft shadow on those words (four cards each had their own gradient). Home icon has a small arched door.
+- Chat bubbles: a run is one person's messages within 15 minutes (`RUN_GAP_MIN`); the time shows only after a quiet hour (`TIME_GAP_MIN`); the time, name and bubble sit closer together.
+- `when()`: two to six days out reads "thurs, dec 24 · 7pm" (weekday plus the date), never a bare weekday. Tests cover it, `finds()` and `nameAmong()` (18 tests now).
+- Chat folders are views over one inbox: a filed chat still shows under all messages. Two ready-made views, "unread" and "groups", show once you have six chats. Hold a chat and drag: a bar of drop targets appears (pin / each folder / out of its folder); letting go without moving opens the menu as before. Web only; not tried on a phone.
+- `LiftMenu` opening: the held thing is solid from the first frame and starts where it was; the list scales out of its top-left corner 50ms later, the reactions 140ms later; the page behind dims with almost no blur. Icons in it are 19px.
+- Chat hold menu: pin, unread (new `unread` icon), mute, move, and copy link only for groups and channels. "notification settings" removed.

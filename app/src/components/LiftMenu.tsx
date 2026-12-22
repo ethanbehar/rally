@@ -46,6 +46,7 @@ export function LiftMenu({ open, onClose, preview, onOpen, items, more, top }: {
   const insets = useSafeAreaInsets();
   const { height: H, width: W } = useWindowDimensions();
   const a = useRef(new Animated.Value(0)).current;
+  const b = useRef(new Animated.Value(0)).current, b2 = useRef(new Animated.Value(0)).current;   // the list, then the reactions
   const [shown, setShown] = useState(open);
   // it grows out of where you pressed: starts small at your finger and settles in the middle (like an iPhone)
   const pressAt = useRef<{ x: number; y: number; top: number | null } | null>(null);
@@ -69,10 +70,16 @@ export function LiftMenu({ open, onClose, preview, onOpen, items, more, top }: {
       drag.setValue({ x: 0, y: 0 });
       setShown(true); tap();
     }
-    else Animated.timing(a, { toValue: 0, duration: 190, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(() => setShown(false));
+    else { Animated.timing(b, { toValue: 0, duration: 120, useNativeDriver: false }).start(); Animated.timing(b2, { toValue: 0, duration: 90, useNativeDriver: false }).start(); Animated.timing(a, { toValue: 0, duration: 190, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(() => setShown(false)); }
   }, [open, a]);
   // it comes up once it has been measured and placed (see `top_` below)
-  useEffect(() => { if (open && box) Animated.spring(a, { toValue: 1, useNativeDriver: false, speed: 14, bounciness: 9 }).start(); }, [open, box, a]);
+  useEffect(() => {
+    if (!(open && box)) return;
+    Animated.spring(a, { toValue: 1, useNativeDriver: false, speed: 16, bounciness: 6 }).start();
+    b.setValue(0); b2.setValue(0);
+    Animated.sequence([Animated.delay(50), Animated.spring(b, { toValue: 1, useNativeDriver: false, speed: 18, bounciness: 7 })]).start();
+    Animated.sequence([Animated.delay(140), Animated.spring(b2, { toValue: 1, useNativeDriver: false, speed: 18, bounciness: 10 })]).start();
+  }, [open, box, a]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => { holdState.open = false; }, []);
   // while it's up the page behind can't scroll: the finger that's still down from the hold used to drag the feed, and
   // closing used to jump it (the browser moved focus back to the card and scrolled to it)
@@ -91,7 +98,7 @@ export function LiftMenu({ open, onClose, preview, onOpen, items, more, top }: {
   const row = (it: LiftItem, i: number) => (
     <Pressable key={it.label} accessibilityRole="button" onPress={() => { if (it.keepOpen) { it.onPress(); return; } onClose(); setTimeout(it.onPress, 180); }}
       style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", height: 46, paddingHorizontal: 16, borderTopWidth: i ? 0.5 : 0, borderTopColor: "rgba(78,68,64,0.14)", backgroundColor: pressed ? "rgba(78,68,64,0.08)" : "transparent" })}>
-      <View style={{ width: 22, marginRight: 12, alignItems: "center" }}>{it.icon ? <Icon name={it.icon} size={17} color={it.danger ? c.danger : c.ink} /> : null}</View>
+      <View style={{ width: 24, marginRight: 12, alignItems: "center" }}>{it.icon ? <Icon name={it.icon} size={19} stroke={1.9} color={it.danger ? c.danger : c.ink} /> : null}</View>
       <T size={15.5} weight="semi" color={it.danger ? c.danger : c.ink} asis style={{ flex: 1 }}>{it.label}</T>
       {it.right ? <T size={13} color={c.muted2} asis>{it.right}</T> : null}
     </Pressable>
@@ -108,25 +115,25 @@ export function LiftMenu({ open, onClose, preview, onOpen, items, more, top }: {
   const fromDy = box && pressAt.current ? (pressAt.current.top ?? top_) - top_ : 0;
   const body = (
     <View {...({ dataSet: { liftmenu: "1", nofade: "1" } } as object)} style={Platform.OS === "web" ? ({ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, zIndex: 9999 } as object) : { flex: 1 }}>
-      <Animated.View pointerEvents="none" style={[{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(30,20,15,0.22)", opacity: a },
-        Platform.OS === "web" ? ({ backdropFilter: "blur(5px)", WebkitBackdropFilter: "blur(5px)" } as object) : null]} />
+      <Animated.View pointerEvents="none" style={[{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(30,20,15,0.26)", opacity: a },
+        Platform.OS === "web" ? ({ backdropFilter: "blur(1.5px)", WebkitBackdropFilter: "blur(1.5px)" } as object) : null]} />
       {/* the whole layer closes it: the list scrolls over the dim, so the empty space around the post has to close too
           (on the web the scroller swallowed taps meant for the dim behind it, and you were stuck, Dec 20) */}
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1 }}>
         <Pressable accessibilityLabel="Close" onPress={onClose} style={{ flexGrow: 1, minHeight: H, paddingBottom: insets.bottom + 14, paddingHorizontal: 14 }}>
         <Animated.View {...pan.panHandlers} onLayout={(e) => { const h = e.nativeEvent.layout.height; setBox((b) => (b && Math.abs(b.h - h) <= 2 ? b : { h, ph: b?.ph || Math.min(h, room) })); }} style={{ gap: 12, marginTop: top_, opacity: box ? 1 : 0, transform: [
           { translateX: drag.x },
-          { translateY: Animated.add(drag.y, a.interpolate({ inputRange: [0, 1], outputRange: [fromDy, 0] })) },
-          { scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }], ...(Platform.OS === "web" ? ({ transformOrigin: "left top" } as object) : null) }}>
+          { translateY: Animated.add(drag.y, a.interpolate({ inputRange: [0, 1], outputRange: [fromDy, 0] })) }] }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Open it" onPress={() => { onClose(); if (onOpen) setTimeout(onOpen, 160); }}>
-          <Animated.View pointerEvents="none" onLayout={(e) => { const ph = e.nativeEvent.layout.height; setBox((b) => (b && Math.abs(b.ph - ph) < 2 ? b : { h: b?.h ?? 0, ph })); }} style={{ maxHeight: room, overflow: "hidden", borderRadius: rad.md, opacity: a,
+          <Animated.View pointerEvents="none" onLayout={(e) => { const ph = e.nativeEvent.layout.height; setBox((b) => (b && Math.abs(b.ph - ph) < 2 ? b : { h: b?.h ?? 0, ph })); }} style={{ maxHeight: room, overflow: "hidden", borderRadius: rad.md, opacity: a.interpolate({ inputRange: [0, 0.12, 1], outputRange: [0, 1, 1] }),
+            transform: [{ scale: a.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.025, 1] }) }],
             shadowColor: "#1e140f", shadowOpacity: 0.28, shadowRadius: 22, shadowOffset: { width: 0, height: 10 } }}>
             {/* a card's own hairline border read as a white outline against the dimmed page: it's clipped off here (Dec 22) */}
             <View style={{ margin: -1 }}>{preview}</View>
           </Animated.View>
         </Pressable>
-        {top ? <Animated.View style={{ alignSelf: "flex-start", opacity: a }}>{top}</Animated.View> : null}
-        <Animated.View style={{ alignSelf: "flex-start", width: Math.min(W - 28, 290), opacity: a }}>
+        {top ? <Animated.View style={{ alignSelf: "flex-start", opacity: b2, transform: [{ scale: b2.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }], ...(Platform.OS === "web" ? ({ transformOrigin: "left center" } as object) : null) }}>{top}</Animated.View> : null}
+        <Animated.View style={{ alignSelf: "flex-start", width: Math.min(W - 28, 290), opacity: b, transform: [{ scale: b.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1] }) }, { translateY: b.interpolate({ inputRange: [0, 1], outputRange: [-14, 0] }) }], ...(Platform.OS === "web" ? ({ transformOrigin: "left top" } as object) : null) }}>
           {/* one list, the way an iPhone does it: the heavier ones sit under a thicker rule, not in a second box */}
           <View style={[{ borderRadius: rad.lg, overflow: "hidden", backgroundColor: "rgba(255,253,246,0.94)", borderWidth: 1, borderColor: "rgba(255,255,255,0.7)" },
             Platform.OS === "web" ? ({ backdropFilter: "blur(20px)", WebkitBackdropFilter: "blur(20px)", boxShadow: "0 8px 30px rgba(30,20,15,0.18)" } as object) : null]}>
