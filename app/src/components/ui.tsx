@@ -180,9 +180,28 @@ let sheetUp: { path: string; token: object } | null = null;
 export const SheetScroll = createContext<Animated.Value | null>(null);
 
 export function SheetScreen({ children, pad = true, under, underHeight, over, pinned, pinAt, header, onClose, tint, lower: lowerIn = 0, peek }: { /** open at about half height, showing the top of the page; pulling or scrolling up opens it the rest of the way (an org opened from a post or a profile) */ peek?: boolean; /** start this much further down the screen, for pop-ups that should not be full height (a profile) */ lower?: number; /** the picture's own colour: the details under it fade from this (lib/imageTint) */ tint?: string | null; /** with `under` and no underHeight: how far down the pinned bar comes in */ pinAt?: number; children: ReactNode; /** a bar that stays at the top while the page scrolls under it */ header?: ReactNode; /** called instead of closing (swipe down, tap outside): ask first, then close yourself */ onClose?: () => void; pad?: boolean; under?: ReactNode; underHeight?: number; over?: ReactNode; /** a slim bar that fades in at the top once the banner has scrolled away */ pinned?: ReactNode }) {
+  // a peeking popup has two resting heights, half and full, and it follows your finger between them (Dec 22): pull up
+  // from half and it rises with the finger, then settles at full once you pass a third of the way, or back at half
+  // if you don't. at full, pulling down from the top of the content brings it back to half instead of stretching the
+  // content. it used to jump to full the instant you moved
   const [tall, setTall] = useState(!peek);
-  const peekY = useRef(0);
-  const lower = tall ? lowerIn : Math.max(lowerIn, Math.round(Dimensions.get("window").height * 0.4));
+  const peekY = useRef(0), atTop = useRef(true), pulling = useRef(false);
+  const [pull, setPull] = useState<number | null>(null);   // how far the finger has moved the top edge, while it is down
+  const half = Math.max(lowerIn, Math.round(Dimensions.get("window").height * 0.4));
+  const span = half - lowerIn;
+  const lower = (tall ? lowerIn : half) + (pull ?? 0);
+  const peekStart = (y: number) => { peekY.current = y; pulling.current = !!peek && (!tall || atTop.current); };
+  const peekMove = (y: number) => {
+    if (!peek || !pulling.current) return;
+    const dy = y - peekY.current;
+    if (!tall) setPull(Math.max(-span, Math.min(40, dy)));
+    else if (dy > 0 && atTop.current) setPull(Math.min(span, dy)); else if (pull !== null) setPull(null);
+  };
+  const peekEnd = () => {
+    if (pull === null) return;
+    if (!tall && pull < -span / 3) setTall(true); else if (tall && pull > span / 3) setTall(false);
+    setPull(null); pulling.current = false;
+  };
   const c = useColors();
   const insets = useSafeAreaInsets();
   const leave = () => (router.canGoBack() ? router.back() : router.replace("/"));
@@ -209,9 +228,9 @@ export function SheetScreen({ children, pad = true, under, underHeight, over, pi
       <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.scrim, opacity: up }}>
         <Pressable accessibilityLabel="Close" onPress={close} style={{ flex: 1 }} />
       </Animated.View>
-      <Animated.View ref={drag.card} style={{ position: "absolute", left: 8, right: 8, bottom: floatGap(insets.bottom), top: insets.top + 34 + lower, ...(Platform.OS === "web" ? ({ transitionProperty: "top", transitionDuration: "260ms", transitionTimingFunction: "cubic-bezier(.2,.8,.2,1)" } as object) : null), backgroundColor: c.bg, ...glassCard(c), ...(under || underHeight ? { borderTopWidth: 0 } : null), ...floatCorners(insets.bottom), overflow: "hidden", transform: [{ translateY: Animated.add(up.interpolate({ inputRange: [0, 1], outputRange: [900, 0] }), drag.y) }] }}>
+      <Animated.View ref={drag.card} style={{ position: "absolute", left: 8, right: 8, bottom: floatGap(insets.bottom), top: insets.top + 34 + lower, ...(Platform.OS === "web" ? ({ transitionProperty: "top", transitionDuration: pull === null ? "260ms" : "0ms", transitionTimingFunction: "cubic-bezier(.2,.8,.2,1)" } as object) : null), backgroundColor: c.bg, ...glassCard(c), ...(under || underHeight ? { borderTopWidth: 0 } : null), ...floatCorners(insets.bottom), overflow: "hidden", transform: [{ translateY: Animated.add(up.interpolate({ inputRange: [0, 1], outputRange: [900, 0] }), drag.y) }] }}>
         {under ? <Animated.View pointerEvents="none" onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); if (h && h !== underH) setUnderH(h); }} style={[{ position: "absolute", top: 0, left: 0, right: 0 }, underMove(sy, underH)]}>{under}</Animated.View> : null}
-        <ScrollView onTouchStart={(e) => { peekY.current = e.nativeEvent.pageY; }} onTouchMove={(e) => { if (!tall && e.nativeEvent.pageY - peekY.current < -22) setTall(true); }} onScroll={(e) => { if (!tall && e.nativeEvent.contentOffset.y > 4) setTall(true); drag.onScroll(e); sy.setValue(e.nativeEvent.contentOffset.y); }} scrollEventThrottle={16} scrollEnabled={!drag.locked} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerStyle={BOUNCE}>
+        <ScrollView onTouchStart={(e) => peekStart(e.nativeEvent.pageY)} onTouchMove={(e) => peekMove(e.nativeEvent.pageY)} onTouchEnd={peekEnd} onTouchCancel={peekEnd} onScroll={(e) => { atTop.current = e.nativeEvent.contentOffset.y <= 0; drag.onScroll(e); sy.setValue(e.nativeEvent.contentOffset.y); }} scrollEventThrottle={16} scrollEnabled={!drag.locked && (!peek || (tall && pull === null))} bounces={!peek} {...(peek ? ({ dataSet: { nobounce: "1" } } as object) : null)} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerStyle={BOUNCE}>
           {underHeight ? (
             <View style={{ flexGrow: 1 }} {...drag.body}>
               {/* a clear gap the height of the picture; what rides on the picture is drawn above the scroller, below */}

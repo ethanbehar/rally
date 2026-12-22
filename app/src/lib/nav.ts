@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 // The tab bar tucks into a small icon-only pill while you scroll down and opens again when you
 // scroll back up, with the + docking beside it (the prototype's behavior, same thresholds).
 import { Animated, Easing, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
@@ -112,4 +113,13 @@ export function pagerGo(to: number, width: number, go: () => void) {
   // a second tap mid-slide carries on from where the row is
   if (!sliding) { pagerFrom = tabNow.index; tabNow.width = width; pagerW.setValue(width); pagerPos.setValue(pagerFrom); pagerOn.setValue(1); }
   slideTo(to, 340, go);
+}
+
+/** For a screen that slides in over the tabs (a chat, a task): the page bar drops away as the screen arrives and
+ *  comes back as it leaves, instead of sitting on top of the incoming screen (Dec 22). */
+export function useNavAway() {
+  useEffect(() => {
+    const t = setTimeout(() => Animated.timing(navGone, { toValue: 1, duration: 200, useNativeDriver: false }).start(), 0);
+    return () => { clearTimeout(t); Animated.timing(navGone, { toValue: 0, duration: 240, useNativeDriver: false }).start(); };
+  }, []);
 }

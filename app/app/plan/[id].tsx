@@ -31,13 +31,31 @@ export default function PlanPage() {
       {note ? <T size={12.5} color={c.muted2}>{note}</T> : null}
     </Pressable>
   );
+  const faces = (list: api.PlanPerson[], dim: boolean) => (
+    <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: 12 }}>
+      {list.map((x) => (
+        <Pressable key={x.id} accessibilityLabel={x.full_name} onPress={() => router.push(`/u/${x.id}`)} style={{ width: "20%", alignItems: "center", gap: 4, opacity: dim ? 0.55 : 1 }}>
+          <Avatar name={x.full_name} path={x.avatar_path} id={x.id} size={48} />
+          <T size={12} weight="semi" asis lines={1}>{x.id === me.data?.id ? "you" : x.full_name.split(" ")[0]}</T>
+        </Pressable>
+      ))}
+    </View>
+  );
   return (
     <Screen title="plan">
-      <View style={{ padding: 16, gap: 10, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge }}>
-        <Row gap={8}><Avatar name={p.host.full_name} path={p.host.avatar_path} id={p.host.id} size={26} /><T size={13} weight="bold" color={c.muted2} asis>{p.mine ? "your plan" : `${p.host.full_name.split(" ")[0]} invited you`}</T></Row>
-        <T size={24} weight="display" asis>{p.what}</T>
+      <View style={{ padding: 18, gap: 14, borderRadius: 24, backgroundColor: c.wheatSoft }}>
+        <Row gap={8}><Avatar name={p.host.full_name} path={p.host.avatar_path} id={p.host.id} size={26} /><T size={13} weight="bold" color={c.wheatInk} asis>{p.mine ? "your plan" : `${p.host.full_name.split(" ")[0]} invited you`}</T></Row>
+        <Row gap={14} style={{ alignItems: "center" }}>
+          {p.at ? (
+            <View style={{ width: 62, borderRadius: 14, overflow: "hidden", backgroundColor: c.card, transform: [{ rotate: "-4deg" }], shadowColor: "#3A2A1C", shadowOpacity: 0.14, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } }}>
+              <View style={{ height: 20, backgroundColor: c.rose, alignItems: "center", justifyContent: "center" }}><T size={10.5} weight="black" color="#fff" asis>{new Date(p.at).toLocaleDateString("en-US", { weekday: "short" }).toLowerCase()}</T></View>
+              <View style={{ height: 42, alignItems: "center", justifyContent: "center" }}><T size={25} weight="display" asis>{new Date(p.at).getDate()}</T></View>
+            </View>
+          ) : null}
+          <T size={27} weight="display" asis style={{ flex: 1, lineHeight: 31 }}>{p.what}</T>
+        </Row>
         <View style={{ gap: 7 }}>
-          <Row gap={9}><Icon name="clock" size={15} color={c.muted2} /><T size={14.5} weight="semi" asis>{planWhen(p.at)}</T></Row>
+          <Row gap={9}><Icon name="clock" size={15} color={c.wheatInk} /><T size={14.5} weight="semi" asis>{planWhen(p.at)}</T></Row>
           {p.place ? <Row gap={9}><Icon name="pin" size={15} color={c.muted2} /><T size={14.5} weight="semi" asis style={{ flex: 1 }}>{p.place}</T></Row> : null}
           {/* the rest of the night, in order */}
           {(p.stops ?? []).length ? (
@@ -74,9 +92,9 @@ export default function PlanPage() {
         )}
       </View>
       <T size={13} weight="black" color={c.muted2}>in · {p.seats ? `${inn.length} of ${p.seats}` : inn.length}</T>
-      <View>{inn.map((x) => person(x, x.id === p.host.id ? "made it" : undefined))}</View>
-      {asked.length ? (<><T size={13} weight="black" color={c.muted2}>asked</T><View>{asked.map((x) => person(x, "hasn't answered"))}</View></>) : null}
-      {out.length ? (<><T size={13} weight="black" color={c.muted2}>can't make it</T><View>{out.map((x) => person(x))}</View></>) : null}
+      {faces(inn, false)}
+      {asked.length ? (<><T size={13} weight="black" color={c.muted2}>haven't answered</T>{faces(asked, true)}</>) : null}
+      {out.length ? (<><T size={13} weight="black" color={c.muted2}>can't make it</T>{faces(out, true)}</>) : null}
       {p.everyone ? <T size={12.5} color={c.muted2}>any friend of {p.mine ? "yours" : p.host.full_name.split(" ")[0] + "'s"} can join until it's full.</T> : null}
     </Screen>
   );

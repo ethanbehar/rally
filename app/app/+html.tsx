@@ -46,6 +46,8 @@ const CSS = [
   // those lists get rally's own hair-thin beige bar instead (lib/thinBars), which a phone's built-in bar can't be made into
   "@media (pointer:coarse){*{scrollbar-width:none}*::-webkit-scrollbar{display:none}}",
   "[data-bars]{scrollbar-width:none}[data-bars]::-webkit-scrollbar{display:none}",
+  // a peeking popup's content does not rubber-band: at its top, a pull moves the popup instead
+  "[data-nobounce]{overscroll-behavior:none}",
 ].join("");
 
 // keeps the app itself on the phone (see public/sw.js). ?nosw=1 switches it off and clears it, for debugging.

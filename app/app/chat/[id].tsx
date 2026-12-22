@@ -1,4 +1,5 @@
 import { Tag } from "@/components/Tag";
+import { useNavAway } from "@/lib/nav";
 import { chanName } from "@/lib/format";
 import { pol, polished } from "@/lib/frost";
 import { PlanSheet, usePlans } from "@/components/Plans";
@@ -37,6 +38,7 @@ export default function Chat() {
   const th = useThread(id);
   const me = useMe();
   const nicks = useNicknames();
+  useNavAway();
   const friends = useFriends();
   const all = useThreads();
   // with the keyboard up the page fits the part of the screen you can see (no sliding, no gap)
