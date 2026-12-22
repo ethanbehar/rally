@@ -803,6 +803,7 @@ export default function Social() {
               <Pressable onPress={() => openChat(t.id)} onLongPress={() => { swallowRelease(); setChanFor({ id: t.id, name: t.name, org_id: t.org_id, officers_only: t.officers_only, unread: t.unread, category: t.category ?? null, forum: t.forum }); }} delayLongPress={200} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, marginHorizontal: 2, paddingHorizontal: 8, borderRadius: rad.sm, backgroundColor: on ? c.card : pressed && !swiping ? c.press : "transparent" })}>
                 <ChanIcon name={t.forum ? "chat" : "hash"} on={on || !!t.unread} />
                 <T size={16} weight={on || t.unread ? "bold" : "semi"} color={on || t.unread ? c.ink : c.muted2} asis lines={1} style={{ flex: 1 }}>{chanName(t.name)}</T>
+                {t.muted ? <Icon name="bellOff" size={12} color={c.muted} /> : null}
                 {quietChan(t) ? <T size={11.5} color={c.muted}>quiet</T> : null}
                 {(t).officers_only ? <Icon name="lock" size={12} color={c.muted} /> : null}
                 {askIn.has(t.id) ? askMark : null}
@@ -821,6 +822,7 @@ export default function Social() {
                   {t.category === "interest" ? <View style={{ marginRight: -2 }}><Icon name="star" size={12} color={c.muted2} /></View> : null}
                   <T size={15} weight={t.unread ? "black" : "semi"} color={c.ink} asis lines={1} style={{ flex: 1 }}>{t.kind === "org_channel" ? "# " + titleOf(t) : t.kind === "dm" ? shortName(titleOf(t)) : titleOf(t)}</T>
                   {/* pinned: a filled pushpin right before the time, the same size and colour as the time */}
+                  {t.muted ? <Icon name="bellOff" size={12} stroke={1.6} color={c.faint} /> : null}
                   {t.pinned ? <View style={{ marginRight: -3 }}><Icon name="pushpin" size={12} stroke={1.6} solid color={t.unread ? c.muted2 : c.faint} /></View> : null}
                   <T size={11.5} weight={t.unread ? "bold" : "regular"} color={t.unread ? c.muted2 : c.faint}>{ago(t.last_message_at)}</T>
                 </Row>
@@ -873,7 +875,7 @@ export default function Social() {
               menuFor.unread
                 ? { label: "read", icon: "check" as const, onPress: async () => { const t = menuFor; setMenuFor(null); try { await api.markRead(t.id); threads.refetch(); } catch (e) { toast(friendlyError(e)); } } }
                 : { label: "unread", icon: "unread" as const, onPress: async () => { const t = menuFor; setMenuFor(null); try { await api.markUnread(t.id); threads.refetch(); } catch (e) { toast(friendlyError(e)); } } },
-              { label: menuMuted ? "unmute" : "mute", icon: (menuMuted ? "bell" : "bellOff") as "bell", onPress: async () => { const t = menuFor; setMenuFor(null); try { await api.setChatMuted(t.id, !menuMuted); qcSocial.invalidateQueries({ queryKey: ["thread", t.id, "muted"] }); toast(menuMuted ? "notifications back on" : "muted · you won't be notified"); } catch (e) { toast(friendlyError(e)); } } },
+              { label: menuMuted ? "unmute" : "mute", icon: (menuMuted ? "bell" : "bellOff") as "bell", onPress: async () => { const t = menuFor; setMenuFor(null); const undo = patchCache<api.ThreadRow[]>(["threads"], (ts) => ts.map((x) => (x.id === t.id ? { ...x, muted: !menuMuted } : x))); try { await api.setChatMuted(t.id, !menuMuted); qcSocial.invalidateQueries({ queryKey: ["thread", t.id, "muted"] }); } catch (e) { undo(); toast(friendlyError(e)); } } },
               ...(menuFor.kind === "dm" ? [] : [{ label: "copy link", icon: "link" as const, onPress: async () => { const url = `https://${process.env.EXPO_PUBLIC_DOMAIN}/chat/${menuFor.id}`; setMenuFor(null); try { if (Platform.OS === "web") { await navigator.clipboard.writeText(url); toast("link copied"); } else await Share.share({ message: url }); } catch { toast("couldn't copy the link"); } } }] ),
               ...(menuFor.kind !== "org_channel" ? [{ label: "move", right: folderOf(menuFor) ?? undefined, icon: "folder" as const, onPress: () => { setFolderFor(menuFor); } }] : []),
         ] : []} />
@@ -901,11 +903,8 @@ export default function Social() {
         <View>
           {([
             ["new group chat", "people", () => setPicker(true)],
-            ["start a project", "link", () => setProj({ name: "", people: [], orgs: [] })],
             ["join an interest group", "star", () => router.push("/account?at=interests" as never)],
-            ["find an org", "search", () => router.push(`/campus?seg=orgs&t=${Date.now()}`)],
-            ["your spaces", "home", () => setSpacesOpen(true)],
-            ["start an org", "plus", () => router.push("/org/new")],
+            ["find or start an org", "search", () => router.push(`/campus?seg=orgs&t=${Date.now()}`)],
           ] as [string, any, () => void][]).map(([label, icon, run], i) => (
             <Pressable key={label} onPress={() => { setRailAdd(false); setTimeout(run, 220); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, minHeight: 64, paddingHorizontal: 4, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
               <View style={{ width: 46, height: 46, borderRadius: rad.md, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={20} color={c.ink} /></View>

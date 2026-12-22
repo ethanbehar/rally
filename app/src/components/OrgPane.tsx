@@ -96,9 +96,8 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
     [{ label: "invite people", icon: "addfriend", onPress: invite }, { label: "copy link", icon: "link", onPress: () => copy(api.clubShareUrl(o, ref)) }],
     ...((officer && onChannelsHold) || (mine && onNewProject) ? [[
       ...(officer && onChannelsHold ? [{ label: "add a channel", icon: "plus", onPress: onChannelsHold } as HoldItem] : []),
-      ...(mine && onNewProject ? [{ label: "new project", icon: "layers", onPress: onNewProject } as HoldItem] : []),
     ]] : []),
-    [{ label: "mark the whole org as read", icon: "eye", onPress: async () => {
+    [{ label: "mark all read", icon: "eye", onPress: async () => {
       try { const ts = ((qcAll.getQueryData(["threads"]) ?? []) as api.ThreadRow[]).filter((t) => t.org_id === o.id && t.unread); await Promise.all(ts.map((t) => api.markRead(t.id))); await markBoardSeen(o.id); qcAll.invalidateQueries({ queryKey: ["threads"] }); toast("all caught up"); } catch (e) { toast(friendlyError(e)); }
     } }],
     [{ label: `about the ${orgWord(o)}`, icon: "layers", onPress: () => setAbout(true) }, { label: `${orgWord(o)} page`, icon: "list", onPress: () => router.push(`/org/${o.id}`) }, ...(officer ? [{ label: "org settings", icon: "gear", onPress: () => router.push(`/org/manage/${o.id}` as never) } as HoldItem] : [])],

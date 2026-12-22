@@ -304,20 +304,16 @@ export default function OrgScreen() {
       <Sheet open={moreOpen} onClose={() => setMoreOpen(false)} title={o.name}>
         <ActionList items={[
           ...(mine && mine.role !== "member" ? [
-            { label: "manage", icon: "tool" as const, onPress: () => { setMoreOpen(false); router.push(`/org/manage/${o.id}`); } },
-            { label: "dashboard", icon: "poll" as const, onPress: () => { setMoreOpen(false); router.push(`/organize/${o.id}`); } },
-            { label: "start a club challenge", icon: "chart" as const, onPress: () => { setMoreOpen(false); router.push(`/challenge/new?org=${o.id}` as never); } },
+            { label: "settings", icon: "gear" as const, onPress: () => { setMoreOpen(false); router.push(`/org/manage/${o.id}`); } },
             { label: `notifications · ${({ now: "as it happens", daily: "daily summary", all: "everything" } as const)[((mine)?.notify_mode ?? "now") as api.NotifyMode]}`, icon: "bell" as const, onPress: () => { setMoreOpen(false); setNotifyOpen(true); } },
-            { label: "page, inbox and announcements", icon: "edit" as const, onPress: () => { setMoreOpen(false); router.push(`/org/tools/${o.id}`); } },
-            { label: cycle.data ? `applications · ${cycle.data.applicants ?? 0} applied` : "take applications", icon: "idcard" as const, onPress: () => { setMoreOpen(false); router.push(`/org/apps/${o.id}` as never); } },
           ] : []),
           { label: "elections", icon: "poll" as const, onPress: () => { setMoreOpen(false); router.push(`/org/elections/${o.id}`); } },
           // an owner who has gone quiet or won't pass the club on: officers ask, and rally's team can change who runs it
           ...(mine?.role === "officer" ? [{ label: "ask rally for a new owner", icon: "flag" as const, onPress: () => { setMoreOpen(false); Alert.alert("ask for a new owner?", "use this when the owner has left or won't hand the club over. when most officers ask, rally's team steps in. the owner isn't told who asked.", [{ text: "cancel", style: "cancel" as const }, { text: "ask", onPress: async () => { try { const r = await api.orgOwnerRequest(o.id); toast(r.asked >= r.need ? "sent to rally's team" : `noted · ${r.asked} of ${r.need} officers needed`); } catch (e) { toast(friendlyError(e)); } } }]); } }] : []),
           ...(teamRole.data === "admin" || teamRole.data === "mod" ? [{ label: "change the owner (rally team)", icon: "tool" as const, onPress: () => { setMoreOpen(false); setOwnerPick(true); } }] : []),
-          { label: mine?.role === "member" ? "meeting notes" : "notes & handoff binder", icon: "box" as const, onPress: () => { setMoreOpen(false); router.push(`/org/notes/${o.id}`); } },
+          ...(mine?.role === "member" ? [{ label: "meeting notes", icon: "box" as const, onPress: () => { setMoreOpen(false); router.push(`/org/notes/${o.id}`); } }] : []),
           ...(o.kind === "greek" ? [{ label: "house calendar", icon: "cal" as const, onPress: () => { setMoreOpen(false); router.push(`/org/house/${o.id}`); } }] : []),
-          { label: orgMuted ? "turn chat notifications back on" : "mute this org's chats", icon: (orgMuted ? "bell" : "bellOff") as "bell" | "bellOff", onPress: async () => {
+          { label: orgMuted ? "unmute" : "mute", icon: (orgMuted ? "bell" : "bellOff") as "bell" | "bellOff", onPress: async () => {
             try { const chans = await api.orgChannels(o.id); await Promise.all(chans.map((ch) => api.setChatMuted(ch.id, !orgMuted))); setOrgMuted(!orgMuted); toast(orgMuted ? "notifications on for this org" : "muted · you won't be notified about its chats"); } catch (e) { toast(friendlyError(e)); }
           } },
         ]} />

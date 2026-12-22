@@ -109,8 +109,10 @@ export default function ManageOrg() {
       ["dues", "dollar", () => setTab("dues"), waitingPay.length || undefined],
     ]],
     ["activity", [
+      ["dashboard", "poll", () => router.push(`/organize/${o.id}` as never)],
       ["attendance", "check", () => setTab("attendance")],
       ["insights", "chart", tools("insights")],
+      ["club challenge", "flag", () => router.push(`/challenge/new?org=${o.id}` as never)],
       ["albums", "camera", () => router.push(`/org/albums/${o.id}` as never)],
       ["handoff binder", "book", () => router.push(`/org/notes/${o.id}` as never)],
     ]],
