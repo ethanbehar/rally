@@ -271,6 +271,8 @@ export default function Social() {
     const you = (x: string) => (mine ? `you ${x}` : x);
     const g = gooseKind(m.body);
     if (g === "wave") return mine ? "you waved" : "waved at you";
+    const tm = m.body?.match(/^\[\[timer:(stop|[^|\]]+)(?:\|(\d+))?\]\]$/);
+    if (tm) return you(tm[1] === "stop" ? "stopped the timer" : `started a ${tm[2] ?? 25} min timer`);
     // just the message, like a text thread: no name in front, yours or anyone's
     if (m.deleted_at && (m.meta)?.unsent) return you("unsent a message");
     // a sticker reads as the words on it

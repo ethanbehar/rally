@@ -38,6 +38,8 @@ type Out = { id: string; body: string; reply: string | null; at: string; state: 
 const EMOJI: Record<api.Reaction, string> = { like: "👍", love: "❤️", laugh: "😂", fire: "🔥", party: "🎉", wow: "😮", sad: "😢", eyes: "👀", yes: "✅", no: "❌" };
 const REACTIONS: [api.Reaction, string][] = [["like", "Like"], ["love", "Love"], ["laugh", "Funny"], ["fire", "Fire"], ["party", "Party"], ["wow", "Wow"]];
 
+// bubble colours (Dec 22): yours is a fuller tan-brown, everyone else's a neutral warm grey, so the two sides read apart
+const MINE_BG = "#EBD3AE", THEIR_BG = "#ECE8E2";
 const MAX_BOX = 140;   // about six lines, then the box scrolls
 /** Photos sent together: two side by side, three as one tall and two small, four or more as a 2x2 with "+n" on the
  *  last. Each opens large on a tap. */
@@ -61,6 +63,41 @@ function PhotoStack({ paths }: { paths: string[] }) {
         : [0, 1, 2, 3].map((i) => cell(i, half, half))}
       <Sheet open={!!full} onClose={() => setFull(null)}>{full ? <Image source={{ uri: full }} style={{ width: "100%", height: 440, borderRadius: rad.md }} contentFit="contain" /> : null}</Sheet>
     </View>
+  );
+}
+/** A timer sent into a chat: `[[timer:<when it ends, ISO>|<minutes>]]`. Everyone in the chat sees the same countdown.
+ *  Anyone can stop it or start it again: that sends a new timer message (or `[[timer:stop]]`), and only the newest
+ *  one in the chat counts down. Tap it to fill the screen (for studying together). */
+export const timerOf = (body?: string | null) => { const m = body?.match(/^\[\[timer:(stop|[^|\]]+)(?:\|(\d+))?\]\]$/); return m ? (m[1] === "stop" ? { stop: true as const } : { stop: false as const, end: new Date(m[1]).getTime(), mins: Number(m[2] ?? 25) }) : null; };
+function TimerNote({ body, live, mine, onSend }: { body: string; live: boolean; mine: boolean; onSend: (b: string) => void }) {
+  const c = useColors();
+  const t = timerOf(body)!;
+  const [now, setNow] = useState(Date.now());
+  const [big, setBig] = useState(false);
+  const running = !t.stop && live && t.end > now;
+  useEffect(() => { if (!running) return; const i = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(i); }, [running]);
+  if (t.stop) return <T size={12.5} color={c.faint} style={{ alignSelf: mine ? "flex-end" : "flex-start", paddingVertical: 4 }}>timer stopped</T>;
+  const left = Math.max(0, Math.round((t.end - now) / 1000)), mm = Math.floor(left / 60), ss = String(left % 60).padStart(2, "0");
+  const face = !live ? `${t.mins} min` : left ? `${mm}:${ss}` : "time's up";
+  const start = (m: number) => onSend(`[[timer:${new Date(Date.now() + m * 60000).toISOString()}|${m}]]`);
+  return (
+    <>
+      <Pressable accessibilityLabel={`Timer, ${face}. Open full screen`} onPress={() => setBig(true)} style={{ alignSelf: mine ? "flex-end" : "flex-start", width: 168, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16, backgroundColor: running ? c.ink : c.div, gap: 2 }}>
+        <Row gap={6}><Icon name="clock" size={13} color={running ? c.bg : c.muted2} /><T size={12} weight="bold" color={running ? c.bg : c.muted2}>{live ? (left ? `${t.mins} min timer` : "timer") : "earlier timer"}</T></Row>
+        <T size={30} weight="display" color={running ? c.bg : c.ink} asis style={{ fontVariant: ["tabular-nums"] }}>{face}</T>
+      </Pressable>
+      <Sheet open={big} onClose={() => setBig(false)}>
+        <View style={{ alignItems: "center", gap: 18, paddingVertical: 26 }}>
+          <T size={76} weight="display" asis style={{ fontVariant: ["tabular-nums"], lineHeight: 84 }}>{face}</T>
+          <Row gap={8}>
+            {running ? <Button kind="soft" label="stop" onPress={() => onSend("[[timer:stop]]")} /> : null}
+            <Button kind="soft" label={`${t.mins} min again`} onPress={() => start(t.mins)} />
+            {t.mins !== 5 ? <Button kind="soft" label="5 min break" onPress={() => start(5)} /> : null}
+          </Row>
+          <T size={12.5} color={c.muted2}>everyone in the chat sees this timer and can stop or restart it</T>
+        </View>
+      </Sheet>
+    </>
   );
 }
 function PhotoMsg({ path, caption }: { path: string; caption?: string }) {
@@ -372,6 +409,9 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
   const goneQ = useQuery({ queryKey: ["chatGone", threadId, gone.join(",")], queryFn: () => api.profilesMany(gone), enabled: gone.length > 0, staleTime: 10 * 60_000 });
   const byId = useMemo(() => new Map([...((goneQ.data ?? []) as Person[]).map((p) => [p.id, { id: p.id, full_name: p.full_name, avatar_path: p.avatar_path }] as const), ...people.map((p) => [p.id, p] as const)]), [people, goneQ.data]);
   const msgById = useMemo(() => new Map((msgs.data ?? []).map((m) => [m.id, m])), [msgs.data]);
+  // only the newest timer message in the chat counts down; older ones show as "earlier timer"
+  const lastTimer = useMemo(() => [...(msgs.data ?? [])].reverse().find((m) => timerOf(m.body))?.id ?? null, [msgs.data]);
+  const [timerOpen, setTimerOpen] = useState(false);
   const refresh = () => { qc.invalidateQueries({ queryKey: ["messages", threadId] }); qc.invalidateQueries({ queryKey: ["pins", threadId] }); };
   const pinsQ = useQuery({ queryKey: ["pins", threadId], queryFn: () => api.pinnedMessages(threadId) });
   const pins = pinsQ.data ?? [];
@@ -605,10 +645,10 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
           // a message that just arrived rises into place; older ones are simply there
           const pend = (m).pending as undefined | "sending" | "failed";
           const fresh = !pend && Date.now() - new Date(m.created_at).getTime() < 4000;
-          const BUBBLE = (mineMsg: boolean, dim: boolean) => ({ paddingVertical: 9, paddingHorizontal: 14, borderRadius: 20, backgroundColor: mineMsg ? c.wheatSoft : c.div,
+          const BUBBLE = (mineMsg: boolean, dim: boolean) => ({ paddingVertical: 9, paddingHorizontal: 14, borderRadius: 20, backgroundColor: mineMsg ? MINE_BG : THEIR_BG,
             ...(mineMsg ? { borderTopRightRadius: first ? 20 : 6, borderBottomRightRadius: last ? 20 : 6 } : { borderTopLeftRadius: first ? 20 : 6, borderBottomLeftRadius: last ? 20 : 6 }), ...(dim ? { opacity: 0.6 } : null) }) as object;
           // the last bubble of a run carries a small tail on the sender's side (Dec 21)
-          const tail = !!bubbles && last ? <View pointerEvents="none" style={{ position: "absolute", bottom: 0, ...(m.sender_id === myId ? { right: -5 } : { left: -5, transform: [{ scaleX: -1 }] }) }}><Svg width={13} height={15} viewBox="0 0 13 15"><Path d="M0 0v10.5c0 2.6 1.6 4.2 4.4 4.4 3.1.2 6-.1 8.6-.4-3.200-1-5.400-3.600-5.600-7.300L7.200 0z" fill={m.sender_id === myId ? c.wheatSoft : c.div} /></Svg></View> : null;
+          const tail = !!bubbles && last ? <View pointerEvents="none" style={{ position: "absolute", bottom: 0, ...(m.sender_id === myId ? { right: -5 } : { left: -5, transform: [{ scaleX: -1 }] }) }}><Svg width={13} height={15} viewBox="0 0 13 15"><Path d="M0 0v10.5c0 2.6 1.6 4.2 4.4 4.4 3.1.2 6-.1 8.6-.4-3.200-1-5.400-3.600-5.600-7.300L7.200 0z" fill={m.sender_id === myId ? MINE_BG : THEIR_BG} /></Svg></View> : null;
           const Wrap = fresh ? Appear : View;
           // bubbles (DMs and small groups): yours on the right, theirs on the left, no name over every message. org
           // channels keep rows, where who said what matters more (Dec 20)
@@ -644,6 +684,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
                   : m.kind === "share" && meta.type === "event" && meta.event_id ? <EventShare id={meta.event_id} />
                   : m.kind === "share" && meta.type === "game" && (meta as any).game_id ? <GameCard id={(meta as any).game_id} v={Number((meta as any).v ?? 0)} myId={myId} />
                   : duckSticker(m.body) ? <Image source={duckSticker(m.body)![2]} accessibilityLabel={`Sticker: ${duckSticker(m.body)![1]}`} style={{ width: 140, height: 140, marginVertical: 2 }} contentFit="contain" />
+                  : timerOf(m.body) ? <TimerNote body={m.body!} live={m.id === lastTimer} mine={m.sender_id === myId} onSend={(b) => { void api.sendMessage(threadId, b).catch((e) => toast(friendlyError(e))); }} />
                   : gooseKind(m.body) ? <GooseNote kind={gooseKind(m.body)!} mine={m.sender_id === myId} />
                   : stickerOf(m.body) ? <View style={{ alignSelf: "flex-start", paddingHorizontal: 18, height: 52, borderRadius: 26, justifyContent: "center", backgroundColor: c[(STICKERS.find((x) => x[0] === stickerOf(m.body))?.[1] ?? "pink") as "pink"] as string, transform: [{ rotate: "-3deg" }], marginVertical: 4 }}><T size={20} weight="display">{stickerOf(m.body)}</T></View>
                   : m.body && sharedText(m.body) !== null ? (sharedText(m.body) ? <ShareNote body={m.body}><View style={bubbleOf}><Linked text={sharedText(m.body)!} people={people} myId={myId} onPerson={setPerson} /></View></ShareNote> : null)
@@ -683,7 +724,8 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
         }}
       />
       </View>
-      <View {...({ dataSet: { keyboard: "own" } } as object)} style={{ paddingHorizontal: 10, paddingTop: 8, paddingBottom: kb ? 8 : 26, gap: 8, borderTopWidth: 1, borderTopColor: c.div, backgroundColor: c.bg }}>
+      <View {...({ dataSet: { keyboard: "own" } } as object)} style={{ paddingHorizontal: 10, paddingTop: 30, marginTop: -26, paddingBottom: kb ? 8 : 22, gap: 8, zIndex: 2,
+        ...(Platform.OS === "web" ? ({ backgroundImage: `linear-gradient(to bottom, rgba(249,245,238,0) 0, ${c.bg} 30px)`, backdropFilter: "blur(7px)", WebkitBackdropFilter: "blur(7px)", maskImage: "linear-gradient(to bottom, transparent 0, #000 26px)", WebkitMaskImage: "linear-gradient(to bottom, transparent 0, #000 26px)" } as object) : { backgroundColor: c.bg }) }}>
         {bottom}
         {editing ? (
           <Row gap={8} style={{ paddingHorizontal: 6 }}>
@@ -717,7 +759,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
       ) : null}
       <Left value={draft} max={4000} style={{ marginRight: 12, marginBottom: 2 }} />
         {locked ? <View style={{ minHeight: 54, borderRadius: rad.lg, backgroundColor: c.soft, alignItems: "center", justifyContent: "center", paddingHorizontal: 14 }}><T size={13.5} color={c.muted2} center>{locked}</T></View> : (
-        <View style={{ borderRadius: 22, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
+        <View style={{ borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, shadowColor: fx.shadow, shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 2 } }}>
         {staged.length ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 10, paddingTop: 10, paddingBottom: 2 }}>
             {staged.map((u, i) => (
@@ -728,7 +770,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
             ))}
           </ScrollView>
         ) : null}
-        <Row gap={4} style={{ minHeight: 44, paddingVertical: 2, paddingLeft: 6, paddingRight: 4, alignItems: "flex-end" }}>
+        <Row gap={4} style={{ minHeight: 54, paddingVertical: 7, paddingLeft: 8, paddingRight: 8, alignItems: "flex-end" }}>
           {canPhoto ? <Pressable accessibilityLabel="Stickers, photos and more" hitSlop={8} onPress={() => { if (!add && Platform.OS === "web") (document.activeElement as HTMLElement | null)?.blur?.(); setAdd(!add); setStick(false); }} style={({ pressed }) => ({ width: 38, height: 40, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] })}><View style={{ width: 32, height: 32, borderRadius: 16, ...pol(c, add ? c.ink : c.soft), alignItems: "center", justifyContent: "center", transform: [{ rotate: add ? "45deg" : "0deg" }], ...(Platform.OS === "web" ? ({ transitionProperty: "transform, background-color", transitionDuration: "180ms" } as object) : null) }}><Icon name="plus" size={16} color={add ? c.bg : c.ink} stroke={2.2} /></View></Pressable> : null}
           <View style={{ flex: 1 }} onLayout={(e) => setBoxW(e.nativeEvent.layout.width)}>
             {linkCard ? (
@@ -817,6 +859,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
               { label: "to-do list", icon: "list", onPress: () => { setAdd(false); setStick(false); setListOpen(true); } },
               { label: "who's free", icon: "cal", onPress: () => { setAdd(false); setStick(false); setFreeOpen(true); } },
             ] : []),
+            { label: "timer", icon: "clock", onPress: () => { setAdd(false); setStick(false); setTimerOpen(true); } },
             ...(canGame ? [{ label: "game", icon: "people", onPress: () => { setAdd(false); setStick(false); setGaming(true); } }] : []),
           ] as { label: string; icon: IconName; onPress: () => void; on?: boolean }[]).map((a) => (
             <Pressable key={a.label} accessibilityLabel={a.label} onPress={a.onPress} style={({ pressed }) => ({ width: "25%", alignItems: "center", gap: 6, opacity: pressed ? 0.7 : 1 })}>
@@ -846,6 +889,12 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
         </View>
         </> : null}
       </Appear> : null}
+
+      <Sheet open={timerOpen} onClose={() => setTimerOpen(false)} title="a timer for this chat" sub="everyone here sees the same countdown">
+        <Row gap={8} style={{ flexWrap: "wrap" }}>
+          {[10, 25, 45, 60].map((m) => <Button key={m} kind="soft" label={`${m} min`} onPress={() => { setTimerOpen(false); void api.sendMessage(threadId, `[[timer:${new Date(Date.now() + m * 60000).toISOString()}|${m}]]`).catch((e) => toast(friendlyError(e))); }} />)}
+        </Row>
+      </Sheet>
 
       <Sheet open={pollOpen} onClose={() => setPollOpen(false)} title="new poll">
         <Field value={pq} onChangeText={setPq} placeholder="ask something" maxLength={140} />

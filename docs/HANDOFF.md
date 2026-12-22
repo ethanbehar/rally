@@ -1241,3 +1241,13 @@ What other composers do, applied here: a small face and name above the words rat
 - **Chat open**: the list is placed at the newest message before it is shown and stays pinned while link cards and photos load (`placed`, `stuck`, `shownList` in `ChatView.tsx`). It used to appear at the oldest message and glide down.
 - **Nicknames**: the private nickname on a profile (`person_notes.nickname`) now replaces the name in your DMs, group chats and the chat list (`useNicknames`). Never in org channels, never for anyone else. Org names are not editable; orgs keep roles only.
 - **Org taps** (`peekOrg`): the small org popup is gone; the org page opens at ~half height (`SheetScreen peek`) and a pull or scroll opens it fully. Not seen on screen here (no fixture link found); check on a phone.
+
+## Dec 22, 3am: chat message box, header, timer, bubble colours
+
+- **Message box** (`ChatView.tsx`): 54px tall rounded rectangle (18px corners, hairline, soft shadow); no beige band or line around it. The chat fades and blurs out behind it (gradient + backdrop blur + mask on the wrapper, which overlaps the list by 26px).
+- **Chat header** (`chat/[id].tsx`): 46px row, top inset trimmed by 12px.
+- **Timer**: plus → "timer" (10/25/45/60 min) sends `[[timer:<ends ISO>|<mins>]]`. `TimerNote` counts down for everyone; tap for full screen with stop / again / 5 min break, each of which sends a new timer message (or `[[timer:stop]]`); only the newest timer in the chat runs. No table or migration. Chat list preview says "started a 25 min timer". Not tried with two phones.
+- **Bubbles**: yours `#EBD3AE`, theirs `#ECE8E2` (light mode values; dark mode not tuned). Names above bubbles are plain weight.
+- **Profile buttons**: message and friend buttons share the row equally (`flexBasis: 0`).
+- NOT fixed: a chat sliding in appears under the page bar. I couldn't find what lifts the bar above the incoming screen.
+- NOT possible in a web app: a camera-roll grid inside the plus panel (only the phone's own picker can read photos), and hiding the iOS bar with arrows and a tick above the keyboard.
