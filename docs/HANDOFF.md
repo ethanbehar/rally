@@ -1308,3 +1308,13 @@ What other composers do, applied here: a small face and name above the words rat
 - Campus category drop-down closes on any touch outside it.
 - Bell: `NEEDS_YOU` leaves out paid/finished task notices. Migration 316 rotates the "$X earned" line (6 lines). Tapping a paid notice goes to `/task/<id>`; the reported "does nothing" was not reproduced.
 - `polaroid` icon for photo of the week (home header, hero credit, drop page, the sheet).
+
+## Dec 22, 11:30am: services listing and paid bookings, channel menu, org events
+- Migration 318 (tested on Postgres): `book_slot(slot, note, pay)` holds the price from the booker's rally balance; `release_due_bookings()` (cron, twice an hour) pays the provider a day after the appointment ends, less `service_fee_cents` (10%, at least 50 cents); `confirm_booking` pays early; `cancel_booking` refunds a held payment and refuses once paid out. `services.experience` and `services.includes`. Card payment is not built: see docs/LAUNCH.md, Part 3.
+- Listing page (`app/service/[id].tsx`): a provider card (major and year, stars and review count, times booked, experience, their headline), "what you get", a time picker with days across the top and that day's times under it, and a booking sheet that offers "pay now" (only when the balance covers it) or "pay them directly". The owner's editor has experience and what's included. Not seen with real data here: the test fixtures have no full service.
+- Migration 317: five sample events on the sample campus (three for Touch Grass Collective, one co-hosted).
+- `api.org()` lists events an org co-hosts as well as its own.
+- Org events sheet: a cover (or a date leaf) per event, and "add an event" for officers (`/compose?kind=event&org=`).
+- Channel hold menu: no "invite", "events shared here" or "photos"; title is the shown name. Delete is at the bottom for every channel but the first.
+- `rocket` icon for plans (compose tab and home header).
+- Decided, not changed: the board stays newest-first (it is announcements); the org banner keeps search and its buttons below it (on the banner they would sit on a photo and crowd the name).

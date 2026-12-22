@@ -21,7 +21,8 @@ export async function org(id: string) {
     supabase.from("orgs").select("*, member_count").eq("id", id).single(),
     supabase.from("org_members").select(`role, title, status, notify_mode, user:profiles(${card})`).eq("org_id", id).eq("status", "active"),
     // the last two months too, so the org's calendar shows what it's been up to
-    supabase.from("events").select("*").eq("org_id", id).gte("starts_at", new Date(Date.now() - 60 * 864e5).toISOString()).order("starts_at").limit(60),
+    // its own events and the ones it co-hosts with another org (those were missing from the co-host's list, Dec 22)
+    supabase.from("events").select("*").or(`org_id.eq.${id},cohost_org_ids.cs.{${id}}`).gte("starts_at", new Date(Date.now() - 60 * 864e5).toISOString()).order("starts_at").limit(60),
   ]);
   return { org: check(o) as Org, members: (check(members) as any[]).filter((m) => m.user), events: check(events) as EventRow[] };
 }
@@ -300,7 +301,7 @@ export type SavedPlace = { id: string; name: string; lat: number; lng: number };
 export async function savedPlaces() { return ((await supabase.from("saved_places").select("id, name, lat, lng").order("created_at")).data ?? []) as SavedPlace[]; }
 export async function savePlace(name: string, lat: number, lng: number) { check(await supabase.from("saved_places").insert({ name: name.trim(), lat, lng })); }
 export async function removePlace(id: string) { check(await supabase.from("saved_places").delete().eq("id", id)); }
-export async function updateServiceDetails(id: string, patch: { tags?: string[]; link?: string | null; photo_paths?: string[] }) { check(await supabase.from("services").update(patch).eq("id", id)); }
+export async function updateServiceDetails(id: string, patch: { tags?: string[]; link?: string | null; photo_paths?: string[]; experience?: string | null; includes?: string[] }) { check(await supabase.from("services").update(patch).eq("id", id)); }
 
 // ---------- a school's map, look-alike org names, owner changes, officers removing messages ----------
 export const adminSchoolMap = async (s: string, span: number, areas: { name: string; lat: number; lng: number; span?: number }[], at?: { lat: number; lng: number } | null) =>

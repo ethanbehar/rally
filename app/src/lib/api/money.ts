@@ -84,17 +84,17 @@ export const startVerification = () => fn<{ session_id: string; ephemeral_key: s
 // ---------- services and bookings ----------
 export const SERVICE_CATEGORIES = ["tutoring", "hair", "photo", "food", "tech", "music", "moving", "fitness", "other"] as const;
 export type ServiceCategory = (typeof SERVICE_CATEGORIES)[number];
-export type Slot = { id: string; service_id: string; starts_at: string; booked_by: string | null; note: string | null; booker?: Pick<Profile, "id" | "full_name" | "avatar_path"> | null };
+export type Slot = { /** paid through rally and held until a day after (0: paying the provider directly) */ paid_cents?: number; released_at?: string | null; id: string; service_id: string; starts_at: string; booked_by: string | null; note: string | null; booker?: Pick<Profile, "id" | "full_name" | "avatar_path"> | null };
 export type Service = {
   id: string; provider_id: string; title: string; description: string | null; category: ServiceCategory; price_cents: number;
-  duration_min: number; location_name: string | null; active: boolean; photo_paths?: string[] | null; link?: string | null; tags?: string[] | null;
+  duration_min: number; location_name: string | null; active: boolean; photo_paths?: string[] | null; link?: string | null; tags?: string[] | null; /** how long they have done this, in their words */ experience?: string | null; /** what a booking comes with */ includes?: string[] | null;
   provider?: Pick<Profile, "id" | "full_name" | "avatar_path"> & { verified?: boolean }; slots?: Slot[]; reviews?: { stars: number }[];
 };
 export async function services() {
   return check(await supabase.from("services").select(`*, provider:profiles!services_provider_id_fkey(${card}, verified), slots:service_slots(id, starts_at, booked_by), reviews:service_reviews(stars)`).eq("active", true).order("created_at", { ascending: false })) as Service[];
 }
 export async function service(id: string) {
-  return check(await supabase.from("services").select(`*, provider:profiles!services_provider_id_fkey(${card}, verified), slots:service_slots(id, service_id, starts_at, booked_by, note, booker:profiles(${card}))`).eq("id", id).single()) as Service;
+  return check(await supabase.from("services").select(`*, provider:profiles!services_provider_id_fkey(${card}, verified), slots:service_slots(id, service_id, starts_at, booked_by, note, paid_cents, released_at, booker:profiles(${card}))`).eq("id", id).single()) as Service;
 }
 export async function createService(a: { title: string; description?: string; category: ServiceCategory; price_cents: number; duration_min: number; location_name?: string; photo_paths?: string[] }) {
   const me_ = check(await supabase.from("profiles").select("school_id").eq("id", await uid()).single()) as { school_id: string };
@@ -103,7 +103,9 @@ export async function createService(a: { title: string; description?: string; ca
 export async function setServiceActive(id: string, active: boolean) { check(await supabase.from("services").update({ active }).eq("id", id)); }
 export async function addSlot(serviceId: string, startsAt: string) { check(await supabase.from("service_slots").insert({ service_id: serviceId, starts_at: startsAt })); }
 export async function removeSlot(id: string) { check(await supabase.from("service_slots").delete().eq("id", id)); }
-export const bookSlot = async (slotId: string, note?: string) => check(await supabase.rpc("book_slot", { slot: slotId, note: note ?? null })) as string;
+export const bookSlot = async (slotId: string, note?: string, pay = false) => check(await supabase.rpc("book_slot", { slot: slotId, note: note ?? null, pay })) as string;
+/** "it happened": lets the held money go to the provider now instead of a day later */
+export const confirmBooking = async (slotId: string) => check(await supabase.rpc("confirm_booking", { slot: slotId }));
 export type ProviderPage = {
   id: string; full_name: string; avatar_path: string | null; verified: boolean; class_year: number | null; major: string | null; mine: boolean;
   headline: string | null; about: string | null; banner_path: string | null; links: string[];

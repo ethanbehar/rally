@@ -1,6 +1,7 @@
 // What a channel offers: hold it in the list, or tap its name at the top of the chat. Laid out like Discord's:
 // the org's picture and #name at the top, then cards of actions. Officers also get the channel's own setup:
 // rename it, move it up or down, into another category, or delete it.
+import { chanName } from "@/lib/format";
 import { SpaceModsSheet } from "./SpaceMods";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
@@ -59,7 +60,6 @@ export function ChannelSheet({ channel, onClose, onPins, onEvents, onShared }: {
 
   const groups: HoldItem[][] = !ch ? [] : [
     [
-      ...(o ? [{ label: "invite", icon: "addfriend", onPress: () => { Share.share({ message: `join ${o.name} on rally · ${api.shareLink("o", o, (me.data)?.ref_code)}` }).catch(() => {}); } } as HoldItem] : []),
       { label: "copy link", icon: "link", onPress: async () => { try { if (Platform.OS === "web") { await navigator.clipboard.writeText(link()); toast("link copied"); } else await Share.share({ message: link() }); } catch { toast("couldn't copy the link"); } } },
     ],
     [
@@ -70,8 +70,6 @@ export function ChannelSheet({ channel, onClose, onPins, onEvents, onShared }: {
     ],
     [
       { label: "pinned messages", icon: "pushpin", onPress: () => go("pins") },
-      { label: "events shared here", icon: "cal", onPress: () => go("events") },
-      { label: "photos", icon: "camera", onPress: () => go("shared") },
     ],
     // a space's chat (a class year, a hall) has student moderators instead of officers
     ...(!ch.org_id ? [[{ label: "moderators", icon: "star", onPress: () => setTimeout(() => setModsFor(ch.id), 250) } as HoldItem]] : []),
@@ -90,7 +88,7 @@ export function ChannelSheet({ channel, onClose, onPins, onEvents, onShared }: {
   return (
     <>
     <ReorderSheet orgId={reorder ? reorderOrg.current : null} open={reorder} onClose={() => setReorder(false)} />
-    <HoldSheet open={!!ch} onClose={onClose} pic={pic} title={(ch?.forum ? "" : "#") + nm} sub={o ? `${o.name}${ch?.officers_only ? " · officers only" : ""}` : undefined} groups={groups}>
+    <HoldSheet open={!!ch} onClose={onClose} pic={pic} title={chanName(nm)} sub={o ? `${o.name}${ch?.officers_only ? " · officers only" : ""}` : undefined} groups={groups}>
       {mode === "rename" ? (
         <View style={{ gap: 10 }}>
           <Field value={name} onChangeText={(v) => setName(v.toLowerCase().replace(/\s{2,}/g, " "))} maxLength={24} placeholder="channel name" autoFocus />

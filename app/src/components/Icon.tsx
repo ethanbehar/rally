@@ -94,6 +94,8 @@ export const I = {
   // a bulletin-board pushpin, leaning: pinned chats (the map pin read as "a place")
   pushpin: "M15.2 3.6L19.8 7.4L15.6 11.1L16.1 15.7L14.9 17.1L6.5 10.0L7.7 8.6L12.2 8.3zM10.7 13.5L6.5 18.5",
   hand: "M12 4.500a3.300 3.300 0 0 1 2.800 5l.700.800 3.100-4.300a1.700 1.700 0 0 1 2.800 2l-4.400 6.200v3.300a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-3.300L2.600 8a1.700 1.700 0 0 1 2.800-2l3.100 4.300.700-.800A3.300 3.300 0 0 1 12 4.500z",
+  // a rocket on the diagonal, for plans: nose to the top right, a window, two fins and the trail
+  rocket: "M13.500 4.500c2.700-1.300 5.300-1.300 6.500-1 .3 1.200.3 3.800-1 6.500L12.500 16.500l-5-5zM9 9.500l-4 .5-1.500 2.500 4 1M14.500 15l-.5 4-2.500 1.500-1-4M15.300 8.700h.010M5.500 15.500c-1.200 1-1.700 3-1.500 4.500 1.500.2 3.500-.3 4.500-1.500",
   // an instant camera: the body with its lens, and the print coming out of the bottom
   polaroid: "M5 3.500h14a2 2 0 0 1 2 2V14H3V5.500a2 2 0 0 1 2-2zM12 11.500a2.600 2.600 0 1 0 0-5.200 2.600 2.600 0 0 0 0 5.200zM16.800 6.300h1.200M6.500 14v6.500h11V14",
   board: "M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM8 10h8M8 14h8",

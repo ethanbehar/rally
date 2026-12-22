@@ -121,6 +121,17 @@ Do all of this in **test mode** first (toggle at the top of the Stripe dashboard
 > Before real money moves, read Stripe's rules for marketplaces and decide whether Rally takes a fee
 > (it takes none now). I'm not a lawyer or accountant; a short call with one is worth it here.
 
+### Still to do with Stripe: paying for a booked service by card (added Dec 22)
+
+Bookings can already be paid from a rally balance: the money is held, the provider is paid a day after the appointment
+(or when the person who booked taps "it happened"), a cancelled booking gives it back, and rally keeps 10% (at least 50
+cents) from the provider's side. What is missing is paying by card when the balance is short:
+
+1. A payment for `services.price_cents` at booking time (a PaymentIntent, like the task hold), which on success adds
+   the amount to the booker's ledger and then calls `book_slot(slot, note, true)`.
+2. A refund to the card, instead of to the balance, when a card-paid booking is cancelled.
+3. Providers need a connected Stripe account to move a balance out (the same payout path tasks use).
+
 ## Part 4a — See the app in your browser (15 min)
 
 ```powershell

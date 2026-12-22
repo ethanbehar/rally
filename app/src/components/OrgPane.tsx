@@ -6,7 +6,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useSwiping } from "./gestures";
 import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { friendlyError } from "@/lib/supabase";
+import { friendlyError, publicUrl } from "@/lib/supabase";
+import { Image as ExpoImage } from "expo-image";
 import { orgWord } from "@/lib/format";
 import { MembersList } from "./MembersList";
 import { Alert, Platform, Pressable, Share, TextInput, View } from "react-native";
@@ -222,8 +223,14 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
         <T size={19} weight="display">events</T>
         {events.length ? events.map((e) => (
           <Pressable key={e.id} accessibilityRole="link" onPress={() => { setEvOpen(false); router.push(`/event/${e.id}?space=1`); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: c.div, opacity: pressed ? 0.7 : 1 })}>
-            <View style={{ width: 40, height: 40, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="cal" size={17} color={c.ink} /></View>
-            <View style={{ flex: 1, minWidth: 0 }}>
+            {/* its cover, or the day on a small leaf when it has none (Dec 22) */}
+            {e.cover_path ? <ExpoImage source={{ uri: publicUrl("media", e.cover_path)! }} style={{ width: 64, height: 64, borderRadius: rad.md, backgroundColor: c.soft }} contentFit="cover" /> : (
+              <View style={{ width: 64, height: 64, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.wheatSoft }}>
+                <View style={{ height: 18, backgroundColor: c.rose, alignItems: "center", justifyContent: "center" }}><T size={10} weight="black" color="#fff" asis style={{ lineHeight: 12 }}>{new Date(e.starts_at).toLocaleDateString("en-US", { month: "short" }).toLowerCase()}</T></View>
+                <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><T size={23} weight="display" asis style={{ lineHeight: 27 }}>{new Date(e.starts_at).getDate()}</T></View>
+              </View>
+            )}
+            <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
               <T size={12} weight="bold" color={c.roseInk} asis lines={1}>{when(e.starts_at)}</T>
               <T size={16} weight="bold" asis lines={1}>{e.title}</T>
               {e.location_name ? <T size={12.5} color={c.muted2} asis lines={1}>{e.location_name}</T> : null}
@@ -231,6 +238,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
             <Icon name="chevron" size={12} color={c.muted2} />
           </Pressable>
         )) : <T size={14} color={c.muted2}>nothing coming up</T>}
+        {officer ? <Button small icon="plus" label="add an event" onPress={() => { setEvOpen(false); router.push(`/compose?kind=event&org=${o.id}` as never); }} /> : null}
         <Button small kind="soft" label="see the calendar" onPress={() => { setEvOpen(false); router.push(`/org/${o.id}`); }} />
       </Sheet>
       <View style={{ height: 1, backgroundColor: c.div, marginHorizontal: 4, marginTop: 10 }} />
