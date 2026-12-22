@@ -1253,3 +1253,15 @@ What other composers do, applied here: a small face and name above the words rat
 - NOT possible in a web app: a camera-roll grid inside the plus panel (only the phone's own picker can read photos), and hiding the iOS bar with arrows and a tick above the keyboard.
 - Dec 22, 3:10am: sender names above bubbles are plain weight (this had NOT landed in the 3am commit; it has now). Group info sheet (`chat/[id].tsx`): five even beige tiles with one-word labels (add, plan, invite, alerts/muted, photos), shorter helper lines, and "events shared here" only shows when there are some (`SharedEvents heading`). Profile: the class year is a small beige chip beside the major; "interests" has a heading like mutuals and positions.
 - Dec 22, 9am: a confirmed task keeps its chat in the list and its circle on home until you press "done · clear this chat" on the task page (`lib/taskClosed.ts`, kept on the device; `justDoneTasks` covers the last 12 hours, after which it clears itself). Opening the task no longer clears the circle.
+
+## Dec 22, 9:40am: chat opening, message box, plus list, org events button
+- (previous push, not noted then) Peek pop-ups (`SheetScreen peek`) follow the finger and pull down from the top of their scroll; the plan page is an invitation card; `useNavAway()` drops the page bar away when a chat opens.
+- Chat open "flash": the social tab prefetches the messages of the top 8 chats, and the list fades in over 140ms.
+- Message box: no band of page colour, no grab bar (an invisible 10px strip above the box still takes the pull for the next chat), + and send have no rings.
+- The + in a chat on the web is a small floating list above the box. The camera-roll panel waits for a native app.
+- Person popup in chats: the picture and name open the profile; the "profile" tile and the "on my way" buttons are gone (those stay on the map).
+- Migration 313 `messages_sender_read`: sending marks the chat read for the sender (an "on my way" from the map left your own chat unread). Tested on Postgres.
+- Org view: a calendar button with a count sits beside invite and opens a list of what's coming up; the "coming up" rows left the foot (albums stay). The next-up widget at the top was already there.
+- Recap card: tighter top padding, 4px between its three lines. Plan card on home: wheat tint and the tilted calendar leaf.
+- `LiftMenu` keeps its content while closing (no more empty card over the reactions) and shrinks back; holding a message takes 170ms.
+- Chat header sits 7px lower.

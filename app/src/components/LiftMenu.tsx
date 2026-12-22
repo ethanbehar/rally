@@ -4,7 +4,7 @@
 import { holdState } from "@/lib/holdState";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Animated, Modal, PanResponder, Platform, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
+import { Animated, Modal, PanResponder, Platform, Pressable, ScrollView, View, useWindowDimensions, Easing } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, type IconName } from "@/components/Icon";
 import { T } from "@/components/ui";
@@ -37,6 +37,11 @@ export function LiftMenu({ open, onClose, preview, onOpen, items, more, top }: {
   /** the heavier ones (mute, report, block), in their own group under the rest */
   more?: LiftItem[];
 }) {
+  // while it closes it keeps showing what it had: the caller clears the held thing the moment you let go, and the menu
+  // used to finish its fade with an empty card (a thin white line) over the reactions (Dec 22)
+  const kept = useRef({ preview, items, more, top });
+  if (open) kept.current = { preview, items, more, top };
+  ({ preview, items, more, top } = kept.current);
   const c = useColors();
   const insets = useSafeAreaInsets();
   const { height: H, width: W } = useWindowDimensions();
@@ -64,7 +69,7 @@ export function LiftMenu({ open, onClose, preview, onOpen, items, more, top }: {
       drag.setValue({ x: 0, y: 0 });
       setShown(true); tap();
     }
-    else Animated.timing(a, { toValue: 0, duration: 160, useNativeDriver: false }).start(() => setShown(false));
+    else Animated.timing(a, { toValue: 0, duration: 190, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(() => setShown(false));
   }, [open, a]);
   // it comes up once it has been measured and placed (see `top_` below)
   useEffect(() => { if (open && box) Animated.spring(a, { toValue: 1, useNativeDriver: false, speed: 14, bounciness: 9 }).start(); }, [open, box, a]);
@@ -112,7 +117,7 @@ export function LiftMenu({ open, onClose, preview, onOpen, items, more, top }: {
         <Animated.View {...pan.panHandlers} onLayout={(e) => { const h = e.nativeEvent.layout.height; setBox((b) => (b && Math.abs(b.h - h) <= 2 ? b : { h, ph: b?.ph || Math.min(h, room) })); }} style={{ gap: 12, marginTop: top_, opacity: box ? 1 : 0, transform: [
           { translateX: drag.x },
           { translateY: Animated.add(drag.y, a.interpolate({ inputRange: [0, 1], outputRange: [fromDy, 0] })) },
-          { scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) }] }}>
+          { scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }], ...(Platform.OS === "web" ? ({ transformOrigin: "left top" } as object) : null) }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Open it" onPress={() => { onClose(); if (onOpen) setTimeout(onOpen, 160); }}>
           <Animated.View pointerEvents="none" onLayout={(e) => { const ph = e.nativeEvent.layout.height; setBox((b) => (b && Math.abs(b.ph - ph) < 2 ? b : { h: b?.h ?? 0, ph })); }} style={{ maxHeight: room, overflow: "hidden", borderRadius: rad.md, opacity: a,
             shadowColor: "#1e140f", shadowOpacity: 0.28, shadowRadius: 22, shadowOffset: { width: 0, height: 10 } }}>

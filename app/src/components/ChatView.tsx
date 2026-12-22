@@ -580,7 +580,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
       <View style={{ flex: 1 }}>
       <FlatList
         ref={list}
-        style={{ opacity: shownList ? 1 : 0 }}
+        style={{ opacity: shownList ? 1 : 0, ...(Platform.OS === "web" ? ({ transitionProperty: "opacity", transitionDuration: "140ms" } as object) : null) }}
         onScroll={(e) => { const n = e.nativeEvent; stuck.current = n.contentSize.height - n.layoutMeasurement.height - n.contentOffset.y < 90; }}
         scrollEventThrottle={32}
         onContentSizeChange={() => { if (stuck.current) list.current?.scrollToEnd({ animated: false }); }}
@@ -674,7 +674,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
                 </Row>
               </Pressable>
             ) : null}
-            <Pressable disabled={!!pend} onLongPress={() => { swallowRelease(); thump(); setPicked(m); }} delayLongPress={280} accessibilityHint="Hold for reactions and more" style={({ pressed }) => ({ flexDirection: bub ? (mineMsg ? "row-reverse" : "row") : "row", gap: bub ? 8 : 12, alignItems: bub ? "flex-end" : "flex-start", marginTop: first ? (bub ? 14 : 10) : 2, marginHorizontal: -6, paddingHorizontal: 6, borderRadius: rad.sm, backgroundColor: bub ? "transparent" : pressed || picked?.id === m.id ? c.press : myId && m.body?.includes(`<@${myId}>`) ? c.butter : "transparent", transform: [{ scale: picked?.id === m.id ? 1.015 : 1 }] })}>
+            <Pressable disabled={!!pend} onLongPress={() => { swallowRelease(); thump(); setPicked(m); }} delayLongPress={170} accessibilityHint="Hold for reactions and more" style={({ pressed }) => ({ flexDirection: bub ? (mineMsg ? "row-reverse" : "row") : "row", gap: bub ? 8 : 12, alignItems: bub ? "flex-end" : "flex-start", marginTop: first ? (bub ? 14 : 10) : 2, marginHorizontal: -6, paddingHorizontal: 6, borderRadius: rad.sm, backgroundColor: bub ? "transparent" : pressed || picked?.id === m.id ? c.press : myId && m.body?.includes(`<@${myId}>`) ? c.butter : "transparent", transform: [{ scale: picked?.id === m.id ? 1.015 : 1 }] })}>
               {bub ? (mineMsg || people.length <= 2 ? null : first ? <Pressable accessibilityLabel={`About ${who.full_name}`} disabled={!who.id} onPress={() => setPerson(who)}><Avatar name={who.full_name} path={who.avatar_path} id={who.id} size={28} /></Pressable> : <View style={{ width: 28 }} />) : (first ? <Pressable accessibilityLabel={`About ${who.full_name}`} disabled={!who.id || who.id === myId} onPress={() => setPerson(who)}><Avatar name={who.full_name} path={who.avatar_path} id={who.id} size={38} /></Pressable> : <View style={{ width: 38 }} />)}
               <View style={bub ? [{ maxWidth: "80%", flexShrink: 1, minWidth: 0, gap: 3, alignItems: mineMsg ? "flex-end" : "flex-start" }, Platform.OS === "web" ? ({ overflowWrap: "anywhere", wordBreak: "break-word" } as object) : null] : { flex: 1, gap: 3 }}>
                 {first && !(bub && (mineMsg || people.length <= 2)) ? <Row gap={8} style={{ alignItems: "baseline" }}><T size={bub ? 12.5 : 15} weight={bub ? "body" : "bold"} color={bub ? c.muted2 : c.ink} asis onPress={who.id && who.id !== myId ? () => setPerson(who) : undefined}>{bub ? who.full_name.split(" ")[0] : who.full_name}</T>{ras?.has(who.id) ? <View style={{ paddingHorizontal: 6, height: 17, borderRadius: 6, backgroundColor: c.pink, justifyContent: "center", alignSelf: "center" }}><T size={10.5} weight="black" color={c.pinkInk} asis>RA</T></View> : null}{tags?.get(who.id) ? <View style={{ paddingHorizontal: 7, height: 18, borderRadius: 9, backgroundColor: c.blue, justifyContent: "center", alignSelf: "center" }}><T size={10.5} weight="black" color={c.blueInk} asis>{tags.get(who.id)}</T></View> : null}{roles?.get(who.id) ? <View style={{ paddingHorizontal: 8, height: 19, borderRadius: 10, backgroundColor: c.pink, justifyContent: "center", alignSelf: "center" }}><T size={11} weight="bold" color={c.pinkInk}>{roles.get(who.id)}</T></View> : null}{bub ? null : <T size={11} color={c.faint}>{clock(new Date(m.created_at))}</T>}</Row> : null}
@@ -724,8 +724,8 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
         }}
       />
       </View>
-      <View {...({ dataSet: { keyboard: "own" } } as object)} style={{ paddingHorizontal: 10, paddingTop: 30, marginTop: -26, paddingBottom: kb ? 8 : 22, gap: 8, zIndex: 2,
-        ...(Platform.OS === "web" ? ({ backgroundImage: `linear-gradient(to bottom, rgba(249,245,238,0) 0, ${c.bg} 30px)`, backdropFilter: "blur(7px)", WebkitBackdropFilter: "blur(7px)", maskImage: "linear-gradient(to bottom, transparent 0, #000 26px)", WebkitMaskImage: "linear-gradient(to bottom, transparent 0, #000 26px)" } as object) : { backgroundColor: c.bg }) }}>
+      <View {...({ dataSet: { keyboard: "own" } } as object)} style={{ paddingHorizontal: 10, paddingTop: 14, marginTop: -14, paddingBottom: kb ? 6 : 12, gap: 6, zIndex: 2,
+        ...(Platform.OS === "web" ? ({ backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)", maskImage: "linear-gradient(to bottom, transparent 0, #000 14px)", WebkitMaskImage: "linear-gradient(to bottom, transparent 0, #000 14px)" } as object) : { backgroundColor: c.bg }) }}>
         {bottom}
         {editing ? (
           <Row gap={8} style={{ paddingHorizontal: 6 }}>
@@ -742,9 +742,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
           </Row>
         ) : null}
         <View {...grab.panHandlers} accessibilityRole={onPullNext ? "button" : undefined} accessibilityLabel={onPullNext ? `Pull down for the next chat, ${pullLabel ?? ""}` : undefined}
-          onAccessibilityTap={() => onPullNext?.()} style={[{ alignSelf: "stretch", height: 22, marginTop: -8, alignItems: "center", justifyContent: "center" }, Platform.OS === "web" ? ({ touchAction: "none", cursor: onPullNext ? "grab" : "default" } as object) : null]}>
-          <View style={{ width: 36, height: 4, borderRadius: 2, backgroundColor: c.line }} />
-        </View>
+          onAccessibilityTap={() => onPullNext?.()} style={[{ alignSelf: "stretch", height: 10, marginTop: -8, marginBottom: -6 }, Platform.OS === "web" ? ({ touchAction: "none" } as object) : null]} />
       {atList.length && !locked ? (
         <View style={{ borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, paddingVertical: 4, overflow: "hidden" }}>
           <T size={11.5} weight="bold" color={c.muted2} style={{ paddingHorizontal: 12, paddingTop: 4, paddingBottom: 2 }}>people in this chat</T>
@@ -771,7 +769,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
           </ScrollView>
         ) : null}
         <Row gap={4} style={{ minHeight: 54, paddingVertical: 7, paddingLeft: 8, paddingRight: 8, alignItems: "flex-end" }}>
-          {canPhoto ? <Pressable accessibilityLabel="Stickers, photos and more" hitSlop={8} onPress={() => { if (!add && Platform.OS === "web") (document.activeElement as HTMLElement | null)?.blur?.(); setAdd(!add); setStick(false); }} style={({ pressed }) => ({ width: 38, height: 40, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] })}><View style={{ width: 32, height: 32, borderRadius: 16, ...pol(c, add ? c.ink : c.soft), alignItems: "center", justifyContent: "center", transform: [{ rotate: add ? "45deg" : "0deg" }], ...(Platform.OS === "web" ? ({ transitionProperty: "transform, background-color", transitionDuration: "180ms" } as object) : null) }}><Icon name="plus" size={16} color={add ? c.bg : c.ink} stroke={2.2} /></View></Pressable> : null}
+          {canPhoto ? <Pressable accessibilityLabel="Stickers, photos and more" hitSlop={8} onPress={() => { if (!add && Platform.OS === "web") (document.activeElement as HTMLElement | null)?.blur?.(); setAdd(!add); setStick(false); }} style={({ pressed }) => ({ width: 38, height: 40, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] })}><View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: add ? c.ink : "transparent", alignItems: "center", justifyContent: "center", transform: [{ rotate: add ? "45deg" : "0deg" }], ...(Platform.OS === "web" ? ({ transitionProperty: "transform, background-color", transitionDuration: "180ms" } as object) : null) }}><Icon name="plus" size={add ? 16 : 22} color={add ? c.bg : c.ink} stroke={2.6} /></View></Pressable> : null}
           <View style={{ flex: 1 }} onLayout={(e) => setBoxW(e.nativeEvent.layout.width)}>
             {linkCard ? (
               <View style={{ alignSelf: "flex-start", maxWidth: 232, marginTop: 6, marginLeft: 4, marginRight: 10 }}>
@@ -786,8 +784,8 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
             <TextInput maxFontSizeMultiplier={1.3} ref={box} value={draft} onChangeText={onType} maxLength={4000} placeholder={placeholder} placeholderTextColor={c.ph} multiline {...({ rows: 1 } as object)} style={[{ height: boxH, minHeight: 40, maxHeight: MAX_BOX, paddingHorizontal: 6, paddingTop: 10, paddingBottom: 10, fontSize: 16, lineHeight: 20, color: c.ink, fontFamily: fonts.body }, Platform.OS === "web" ? ({ outlineStyle: "none", resize: "none" } as object) : null]} />
           </View>
           {/* the arrow fills in, a warm brown, once there's something to send */}
-          <Pressable accessibilityLabel="Send message" hitSlop={12} onPress={send} style={({ pressed }) => ({ width: 34, height: 34, marginRight: 3, marginBottom: 3, borderRadius: 17, alignItems: "center", justifyContent: "center", ...pol(c, draft.trim() || staged.length ? c.ink : c.soft), transform: [{ rotate: "-90deg" }, { scale: pressed && draft.trim() ? 0.9 : 1 }] })}>
-            <Icon name="arrow" size={18} color={draft.trim() || linkCard || staged.length ? c.bg : c.faint} stroke={2.4} />
+          <Pressable accessibilityLabel="Send message" hitSlop={12} onPress={send} style={({ pressed }) => ({ width: 34, height: 34, marginRight: 3, marginBottom: 3, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: draft.trim() || linkCard || staged.length ? c.ink : "transparent", transform: [{ rotate: "-90deg" }, { scale: pressed && draft.trim() ? 0.9 : 1 }] })}>
+            <Icon name="arrow" size={draft.trim() || linkCard || staged.length ? 18 : 22} color={draft.trim() || linkCard || staged.length ? c.bg : c.muted} stroke={2.8} />
           </Pressable>
         </Row>
         </View>
@@ -849,8 +847,9 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
       {/* the plus works the way Discord's does (Dec 22): it turns into an x and its choices slide up in the page, under
           the message box, in place of the keyboard. no popup over the chat. tap the x (or pick something) to put it
           away. stickers open underneath only when asked for */}
-      {add ? <Appear from={22} style={{ paddingTop: 14, paddingBottom: 8, paddingHorizontal: 4, maxHeight: 360 }}>
-        <View onTouchStart={(e) => { plusY.current = e.nativeEvent.pageY; }} onTouchMove={(e) => { const dy = e.nativeEvent.pageY - plusY.current; if (dy < -34 && !stick) setStick(true); }} style={{ flexDirection: "row", flexWrap: "wrap", rowGap: 14, paddingTop: 2 }}>
+      {add ? <Pressable accessibilityLabel="Close the menu" onPress={() => { setAdd(false); setStick(false); }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, zIndex: 4 }} /> : null}
+      {add ? <Appear from={14} style={{ position: "absolute", left: 12, bottom: kb ? 68 : 74, width: stick ? 300 : 220, maxHeight: 420, zIndex: 5, padding: 8, borderRadius: 20, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, shadowColor: fx.shadow, shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, overflow: "hidden" }}>
+        <View>
           {([
             { label: "photos", icon: "camera", onPress: () => { setAdd(false); setStick(false); void photo(); } },
             { label: "stickers", icon: "smile", onPress: () => setStick((v) => !v), on: stick },
@@ -862,11 +861,9 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
             { label: "timer", icon: "clock", onPress: () => { setAdd(false); setStick(false); setTimerOpen(true); } },
             ...(canGame ? [{ label: "game", icon: "people", onPress: () => { setAdd(false); setStick(false); setGaming(true); } }] : []),
           ] as { label: string; icon: IconName; onPress: () => void; on?: boolean }[]).map((a) => (
-            <Pressable key={a.label} accessibilityLabel={a.label} onPress={a.onPress} style={({ pressed }) => ({ width: "25%", alignItems: "center", gap: 6, opacity: pressed ? 0.7 : 1 })}>
-              <View style={{ width: 54, height: 54, borderRadius: 27, alignItems: "center", justifyContent: "center", backgroundColor: a.on ? c.ink : c.card, borderWidth: 1, borderColor: a.on ? c.ink : c.div }}>
-                <Icon name={a.icon} size={22} color={a.on ? c.bg : c.ink} />
-              </View>
-              <T size={12} weight="bold" color={c.muted2} asis lines={1}>{a.label}</T>
+            <Pressable key={a.label} accessibilityRole="menuitem" accessibilityLabel={a.label} onPress={a.onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, height: 46, paddingHorizontal: 10, borderRadius: 12, backgroundColor: pressed || a.on ? c.div : "transparent" })}>
+              <Icon name={a.icon} size={20} color={c.ink} />
+              <T size={16} weight="semi" asis lines={1}>{a.label}</T>
             </Pressable>
           ))}
         </View>
@@ -941,6 +938,7 @@ function PersonSheet({ person, onClose }: { person: Person | null; onClose: () =
   const tile = { flex: 1, height: 62, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, alignItems: "center", justifyContent: "center", gap: 4 } as const;
   return (
     <Sheet open onClose={onClose}>
+      <Pressable accessibilityRole="link" accessibilityLabel={`${person.full_name}. Open profile`} onPress={() => { onClose(); router.push(`/u/${person.id}`); }} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
       <Row gap={14}>
         <View style={{ borderRadius: 40, borderWidth: 3, borderColor: loc ? c.rose : c.div }}><Avatar name={person.full_name} path={person.avatar_path} id={person.id} size={66} /></View>
         <View style={{ flex: 1, gap: 3 }}>
@@ -951,19 +949,14 @@ function PersonSheet({ person, onClose }: { person: Person | null; onClose: () =
           {bits ? <T size={13.5} color={c.muted2} asis lines={1}>{bits}</T> : null}
           {loc ? <Row gap={5}><Icon name={loc.heading ? "walk" : "pin"} size={12} color={c.roseInk} stroke={2.4} /><T size={13.5} weight="bold" color={c.roseInk} asis lines={1}>{whereText(loc)}</T></Row> : null}
         </View>
+        <Icon name="chevron" size={13} color={c.muted} />
       </Row>
+      </Pressable>
       <Row gap={8}>
         <Pressable onPress={async () => { try { const th = await api.startDm(person.id); onClose(); router.push(`/chat/${th}`); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => [tile, { opacity: pressed ? 0.8 : 1 }]}><Icon name="dm" size={18} color={c.ink} /><T size={12.5} weight="bold">message</T></Pressable>
-        <Pressable onPress={() => { onClose(); router.push(`/u/${person.id}`); }} style={({ pressed }) => [tile, { opacity: pressed ? 0.8 : 1 }]}><Icon name="people" size={18} color={c.ink} /><T size={12.5} weight="bold">profile</T></Pressable>
         {loc ? <Pressable onPress={() => { onClose(); router.push("/map"); }} style={({ pressed }) => [tile, { opacity: pressed ? 0.8 : 1 }]}><Icon name="map" size={18} color={c.ink} /><T size={12.5} weight="bold">on the map</T></Pressable>
           : !isFriend ? <Pressable onPress={async () => { try { await api.requestFriend(person.id); toast("friend request sent"); qc.invalidateQueries({ queryKey: ["friends"] }); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => [tile, { opacity: pressed ? 0.8 : 1 }]}><Icon name="addfriend" size={18} color={c.ink} /><T size={12.5} weight="bold">add friend</T></Pressable> : null}
       </Row>
-      {loc ? (
-        <Row gap={8}>
-          <Button small style={{ flex: 1 }} label="on my way" onPress={() => say("on my way", `sent · ${first} knows you're on the way`)} />
-          <Button small kind="soft" style={{ flex: 1 }} label="there in 30" onPress={() => say("i'll be there in 30", `sent · ${first} knows you're coming in 30`)} />
-        </Row>
-      ) : null}
     </Sheet>
   );
 }

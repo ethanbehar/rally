@@ -253,9 +253,20 @@ export function PlanCard({ p, style }: { p: api.Plan; style?: any }) {
   const meCard = useMe();
   const answer = (yes: boolean) => answerPlan(qc, p, yes, toast, meCard.data?.id);
   const open = p.me === "asked" || (!p.me && !p.mine);
+  const c = useColors();
   return (
     <TodayCard style={style} label={`${p.host.full_name}: ${p.what}`} onPress={() => router.push(`/plan/${p.id}` as never)}
-      thumb={<Avatar name={p.host.full_name} path={p.host.avatar_path} id={p.host.id} size={42} square />}
+      // the same tilted calendar leaf as the plan's own page, with whoever made it tucked on its corner (Dec 22)
+      tint={c.wheatSoft}
+      thumb={p.at ? (
+        <View>
+          <View style={{ width: 42, borderRadius: 10, overflow: "hidden", backgroundColor: c.card, transform: [{ rotate: "-4deg" }], shadowColor: "#3A2A1C", shadowOpacity: 0.14, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } }}>
+            <View style={{ height: 14, backgroundColor: c.rose, alignItems: "center", justifyContent: "center" }}><T size={8.5} weight="black" color="#fff" asis style={{ lineHeight: 11 }}>{new Date(p.at).toLocaleDateString("en-US", { weekday: "short" }).toLowerCase()}</T></View>
+            <View style={{ height: 28, alignItems: "center", justifyContent: "center" }}><T size={17} weight="display" asis style={{ lineHeight: 21 }}>{new Date(p.at).getDate()}</T></View>
+          </View>
+          <View style={{ position: "absolute", right: -6, bottom: -5, borderRadius: 11, borderWidth: 2, borderColor: c.card }}><Avatar name={p.host.full_name} path={p.host.avatar_path} id={p.host.id} size={18} /></View>
+        </View>
+      ) : <Avatar name={p.host.full_name} path={p.host.avatar_path} id={p.host.id} size={42} square />}
       kicker={p.mine ? "your plan" : p.me === "in" ? `you're in · ${p.host.full_name.split(" ")[0]}'s plan` : p.me === "out" ? "you said you can't" : `${p.host.full_name.split(" ")[0]} invited you · want in?`} title={p.what}
       sub={`${planWhen(p.at)}${p.place ? ` · ${p.place}` : ""}${p.stops?.length ? ` · then ${p.stops[0].what}${p.stops.length > 1 ? ` +${p.stops.length - 1}` : ""}` : ""} · ${p.seats ? `${inn.length} of ${p.seats} in` : `${inn.length} in`}`}
       actions={open ? [{ label: "can't", icon: "close", onPress: () => answer(false) }, { label: "i'm in", icon: "check", main: true, onPress: () => answer(true) }] : undefined} />

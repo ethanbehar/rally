@@ -134,7 +134,7 @@ export default function Chat() {
   return (
     <Frame onClose={() => (router.canGoBack() ? router.back() : router.replace("/social"))}>
       {/* the chat is its own card: dragged right, the page it came from shows underneath */}
-      <Animated.View {...side.handlers} style={{ flex: 1, paddingTop: Math.max(insets.top - 12, 0), backgroundColor: c.bg, shadowColor: fx.shadow, shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 }, transform: [{ translateX: side.x }] }}>
+      <Animated.View {...side.handlers} style={{ flex: 1, paddingTop: Math.max(insets.top - 5, 0), backgroundColor: c.bg, shadowColor: fx.shadow, shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 }, transform: [{ translateX: side.x }] }}>
       {/* the header: tap the name for what this chat or channel offers. a faint line underneath, like Discord */}
       <Row gap={6} style={{ paddingLeft: 2, paddingRight: 8, height: 46 }}>
         <Pressable accessibilityLabel={unreadElse ? `Back, ${unreadElse} unread` : "Back"} hitSlop={6} onPress={() => (router.canGoBack() ? router.back() : router.replace("/social"))} style={({ pressed }) => ({ height: 44, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", gap: 2, borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent" })}>

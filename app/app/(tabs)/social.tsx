@@ -190,6 +190,13 @@ export default function Social() {
 
   const myId = me.data?.id;
   const nicks = useNicknames();
+  // the chats you are most likely to open have their messages fetched ahead of time, so a chat opens with its
+  // messages already there instead of drawing empty and then filling in (the "flash", Dec 22)
+  const warmed = useRef<Set<string>>(new Set()), warmQc = useQueryClient();
+  useEffect(() => {
+    const top = (threads.data ?? []).filter((t) => t.kind !== "task").slice(0, 8);
+    for (const t of top) { if (warmed.current.has(t.id)) continue; warmed.current.add(t.id); void warmQc.prefetchQuery({ queryKey: ["messages", t.id], queryFn: () => api.messages(t.id), staleTime: 30_000 }); }
+  }, [threads.data]);   // eslint-disable-line react-hooks/exhaustive-deps
   // a confirmed task keeps its chat here until you press "done" on it (Dec 22); it used to vanish the moment it was confirmed
   const justDone = useQuery({ queryKey: ["justDoneTasks"], queryFn: api.myJustDoneTasks, refetchInterval: 60_000, enabled: !!myId });
   const closedTasks = useClosedTasks();

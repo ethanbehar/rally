@@ -34,6 +34,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
   const me = useMe();
   const myOrgs = useMyOrgs();
   const [edit, setEdit] = useState<{ id: string; name: string; orgs: string[] } | null>(null);   // a project being renamed or shared with other orgs
+  const [evOpen, setEvOpen] = useState(false);   // the list of what's coming up, from the calendar button by invite (Dec 22)
   const [tapped, setTapped] = useState<string | null>(null);   // a quick tap lifts off before the row can look pressed: hold the look for a beat
   const swiping = useSwiping();   // a row under the finger stops looking pressed once the page starts sliding
   const q = useOrg(orgId);
@@ -124,19 +125,9 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
   if (part === "foot") return (
     <View style={{ paddingBottom: 8 }}>
       {/* events: what's coming up and the albums from past ones, one section of slim rows */}
-      {events.length || albumsN ? (
+      {albumsN ? (
         <>
-          {head("events", events.length ? "coming up" : "albums", [{ label: "see every event", icon: "cal", onPress: () => router.push(`/org/${o.id}`) }])}
-          {folded.includes("events") ? null : events.slice(0, 3).map((e) => (
-            <Pressable key={e.id} onPress={() => { setTapped(e.id); setTimeout(() => { router.push(`/event/${e.id}?space=1`); setTimeout(() => setTapped(null), 250); }, 90); }} delayLongPress={300} onLongPress={() => setHold({ title: e.title, sub: when(e.starts_at) + (e.location_name ? " · " + e.location_name : ""), pic: tile("cal"), groups: [
-              [{ label: "open the event", icon: "open", onPress: () => router.push(`/event/${e.id}?space=1`) }],
-              [{ label: "share", icon: "share", onPress: () => { Share.share({ message: `${e.title} · ${api.shareLink("e", e)}` }).catch(() => {}); } }, { label: "copy link", icon: "link", onPress: () => copy(api.shareLink("e", e)) }],
-            ] })} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, marginHorizontal: 2, paddingHorizontal: 8, borderRadius: rad.sm, backgroundColor: (pressed && !swiping) || tapped === e.id ? c.press : "transparent" })}>
-              <View style={{ width: 20, alignItems: "center" }}><Icon name="cal" size={16} color={c.muted} /></View>
-              <T size={16} weight="semi" color={c.muted2} asis lines={1} style={{ flex: 1 }}>{e.title}</T>
-              <T size={12} weight="bold" color={c.roseInk} asis lines={1}>{when(e.starts_at)}</T>
-            </Pressable>
-          ))}
+          {head("events", "albums")}
           {folded.includes("events") ? null : <AlbumsFolder slim orgId={o.id} extra={(page.gallery ?? []).length} onHold={() => setHold({ title: "photo albums", sub: o.name, pic: tile("camera"), groups: [[{ label: "open the albums", icon: "open", onPress: () => router.push(`/org/albums/${o.id}` as never) }]] })} />}
         </>
       ) : null}
@@ -219,8 +210,27 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
           <TextInput maxFontSizeMultiplier={1.3} ref={findBox} value={find} onChangeText={onQ} placeholder="search" placeholderTextColor={c.ph} autoCapitalize="none" style={{ flex: 1, minWidth: 0, fontSize: 15, color: c.ink, fontFamily: fonts.body }} />
           {find ? <Pressable accessibilityLabel="Clear" hitSlop={8} onPress={() => onQ?.("")}><Icon name="close" size={11} color={c.muted2} /></Pressable> : null}
         </Pressable>
+        <Pressable accessibilityLabel={events.length ? `Events, ${events.length} coming up` : "Events"} onPress={() => setEvOpen(true)} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.985 : 1 }], height: 40, minWidth: 40, paddingHorizontal: events.length ? 11 : 0, borderRadius: rad.md, backgroundColor: pressed && !swiping ? c.press : c.card, ...polished(c), flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center" })}>
+          <Icon name="cal" size={17} color={c.ink} />
+          {events.length ? <T size={13.5} weight="bold" style={{ lineHeight: 17 }}>{events.length}</T> : null}
+        </Pressable>
         <Pressable accessibilityLabel="Invite someone" onPress={invite} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.985 : 1 }], width: 40, height: 40, borderRadius: rad.md, backgroundColor: pressed && !swiping ? c.press : c.card, ...polished(c), alignItems: "center", justifyContent: "center" })}><Icon name="addfriend" size={17} color={c.ink} /></Pressable>
       </Row>
+      <Sheet open={evOpen} onClose={() => setEvOpen(false)}>
+        <T size={19} weight="display">events</T>
+        {events.length ? events.map((e) => (
+          <Pressable key={e.id} accessibilityRole="link" onPress={() => { setEvOpen(false); router.push(`/event/${e.id}?space=1`); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: c.div, opacity: pressed ? 0.7 : 1 })}>
+            <View style={{ width: 40, height: 40, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="cal" size={17} color={c.ink} /></View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <T size={12} weight="bold" color={c.roseInk} asis lines={1}>{when(e.starts_at)}</T>
+              <T size={16} weight="bold" asis lines={1}>{e.title}</T>
+              {e.location_name ? <T size={12.5} color={c.muted2} asis lines={1}>{e.location_name}</T> : null}
+            </View>
+            <Icon name="chevron" size={12} color={c.muted2} />
+          </Pressable>
+        )) : <T size={14} color={c.muted2}>nothing coming up</T>}
+        <Button small kind="soft" label="see the calendar" onPress={() => { setEvOpen(false); router.push(`/org/${o.id}`); }} />
+      </Sheet>
       <View style={{ height: 1, backgroundColor: c.div, marginHorizontal: 4, marginTop: 10 }} />
       {officer ? (
         <Pressable accessibilityLabel="Org inbox" onPress={() => router.push(`/org/tools/${o.id}`)} onLongPress={() => setHold({ title: "org inbox", sub: waiting ? `${waiting} waiting for an answer` : "all answered", pic: tile("mail"), groups: [[{ label: "open the inbox", icon: "mail", onPress: () => router.push(`/org/tools/${o.id}`) }], [{ label: "org settings", icon: "gear", onPress: () => router.push(`/org/manage/${o.id}` as never) }]] })} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, marginHorizontal: 4, marginTop: 8, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>

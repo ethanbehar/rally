@@ -757,9 +757,10 @@ export function PostCard({ post, onMenu, here, talk, onShare }: { post: any; onM
         </LinearGradient>
       </View>
       {/* the words go in a white strip under the photos, like the strip under an event card; the photos stay clean */}
-      <View style={{ paddingHorizontal: 14, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: c.card }}>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <T size={12} weight="bold" color={c.roseInk}>{(post).went ? "your recap" : "recap"}</T>
+      <View style={{ paddingHorizontal: 14, paddingTop: 9, paddingBottom: 13, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: c.card }}>
+        {/* even spacing (Dec 22): less air above the words and a little between the three lines */}
+        <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+          <T size={12} weight="bold" color={c.roseInk} style={{ lineHeight: 15 }}>{(post).went ? "your recap" : "recap"}</T>
           <T size={16} weight="black" asis lines={2} style={{ lineHeight: 20 }}>{post.title ?? "photos from the event"}</T>
           {/* a look back: who put it on, the day it happened (not when the album went up), how many photos */}
           <T size={12.5} color={c.muted2} asis lines={1}>{name} · {wentOn((post).event?.starts_at ?? post.created_at)} · {photos.length} photos</T>
