@@ -669,13 +669,17 @@ export default function Home() {
         {freeNow.sheet}
         {/* yours first (what you're hosting, what you're going to, asks and plans waiting on you), then what's coming up
             tomorrow, then the fun extras; at most five, so it doesn't crowd out the feed (Dec 12) */}
-        <TodayStrip>
+        <TodayStrip counts={town ? [] : [
+          { n: (homeCards as any[]).filter((k) => String(k?.key ?? "").startsWith("plan")).length, label: "plans" },
+          { n: hosting.length + checkins.filter((i) => !hosting.some((h) => h.id === i.event.id)).length, label: "events" },
+          { n: (homeCards as any[]).filter((k) => String(k?.key ?? "").startsWith("ask")).length, label: "asks" },
+        ]}>
           {(town ? [] : hosting).map((h) => (
           <TodayCard key={h.key} onPress={() => router.push(`/event/${h.id}`)} tint={c.soft} at={(h as any).starts_at ?? (h as any).at ?? null} cover={h.cover ? publicUrl("media", h.cover) : null}
             thumb={h.cover ? <Image source={{ uri: publicUrl("media", h.cover)! }} style={{ width: 42, height: 42 }} contentFit="cover" /> : <GradTile hue={hueFor(h.id)} size={42} radius={rad.md} icon="cal" iconSize={19} />}
             kicker="you're hosting" title={h.title} sub={h.going ? `${h.going} going so far` : "nobody's said they're going yet"} />
         ))}
-          {(town ? [] : checkins).map((i) => (
+          {(town ? [] : checkins).filter((i) => !hosting.some((h) => h.id === i.event.id)).map((i) => (
           <CheckInCard key={i.event.id} e={i.event} onMenu={() => setMenu({ kind: "event", id: i.event.id, title: i.event.title, link: `/event/${i.event.id}`, event: i.event, owner: ownerOf(i) })} onAnswer={async (going) => {
             // an event with sign-ups or a ticket goes through its own page, where the form or the payment is
             if (going && (i.event.signup_required || (i.event.ticket_cents ?? 0) > 0)) { router.push(`/event/${i.event.id}`); return; }
