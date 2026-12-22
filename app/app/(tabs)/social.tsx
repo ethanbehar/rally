@@ -648,7 +648,7 @@ export default function Social() {
                 {pinnedRows.map((t) => {
                   const pav = avatarOf(t);
                   return (
-                    <Pressable key={t.id} accessibilityLabel={`${titleOf(t)}, pinned${t.unread ? ", unread" : ""}`} onPress={() => openChat(t.id)} onLongPress={() => { swallowRelease(); setNewFolder(""); setMenuFor(t); }} delayLongPress={300} style={({ pressed }) => ({ width: 74, alignItems: "center", gap: 5, opacity: pressed && !swiping ? 0.7 : 1 })}>
+                    <Pressable key={t.id} accessibilityLabel={`${titleOf(t)}, pinned${t.unread ? ", unread" : ""}`} onPress={() => openChat(t.id)} onLongPress={() => { swallowRelease(); setNewFolder(""); setMenuFor(t); }} delayLongPress={200} style={({ pressed }) => ({ width: 74, alignItems: "center", gap: 5, opacity: pressed && !swiping ? 0.7 : 1 })}>
                       <View>
                         {t.kind === "group" && !(t).class_year ? <GroupAvatar people={t.members.filter((m) => m.user.id !== myId).map((m) => m.user)} size={62} /> : <Avatar name={titleOf(t)} path={t.kind === "dm" ? pav?.avatar_path : null} id={t.kind === "dm" ? pav?.id : undefined} size={62} />}
                         {t.unread ? <View style={{ position: "absolute", top: 0, right: 0, width: 16, height: 16, borderRadius: 8, backgroundColor: c.alert, borderWidth: 2.5, borderColor: c.bg }} /> : null}
@@ -696,7 +696,7 @@ export default function Social() {
               const v = doer ? doerView(t.kind, t.status, t.step, firstName(other?.full_name), taskPay(t)) : posterView(t.kind, t.status, t.step, firstName(other?.full_name), taskPay(t));
               const needs = !doer && t.status === "review";
               return (
-                <Pressable key={t.id} onPress={() => router.push(`/task/${t.id}`)} onLongPress={() => { swallowRelease(); setTaskHold({ id: t.id, title: t.title, who: other?.full_name ?? "" }); }} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, padding: 10, borderRadius: rad.md, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
+                <Pressable key={t.id} onPress={() => router.push(`/task/${t.id}`)} onLongPress={() => { swallowRelease(); setTaskHold({ id: t.id, title: t.title, who: other?.full_name ?? "" }); }} delayLongPress={200} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 11, padding: 10, borderRadius: rad.md, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
                   <View>
                     <Avatar name={other?.full_name ?? "?"} path={other?.avatar_path} id={other?.id} size={43} />
                     <View style={{ position: "absolute", right: -3, bottom: -3, width: 19, height: 19, borderRadius: 10, borderWidth: 2, borderColor: c.bg, backgroundColor: c.money, alignItems: "center", justifyContent: "center" }}><T size={10} weight="black" color={fx.cream}>$</T></View>
@@ -744,7 +744,7 @@ export default function Social() {
             // a category header: tap to fold it away (the arrow turns), hold for its options
             const k = (item as CatRow).cat, closed = (shut[space ?? ""] ?? []).includes(k);
             return (
-              <Pressable accessibilityRole="button" accessibilityLabel={`${k}, ${closed ? "folded" : "open"}`} onPress={() => toggleCat(space!, k)} onLongPress={() => { swallowRelease(); setCatFor(k); }} delayLongPress={300}
+              <Pressable accessibilityRole="button" accessibilityLabel={`${k}, ${closed ? "folded" : "open"}`} onPress={() => toggleCat(space!, k)} onLongPress={() => { swallowRelease(); setCatFor(k); }} delayLongPress={200}
                 style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, marginTop: 10, marginHorizontal: 2, paddingLeft: 8, paddingRight: 12, height: 30, borderRadius: rad.sm, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
                 <T size={13.5} weight="bold" color={closed && (item as CatRow).unread ? c.ink : c.muted2} asis lines={1}>{k}</T>
                 <View style={{ transform: [{ rotate: closed ? "0deg" : "90deg" }] }}><Icon name="chevron" size={10} color={c.muted2} stroke={2.6} /></View>
@@ -756,7 +756,7 @@ export default function Social() {
           if (space) {
             const on = lastOpen === t.id;
             return (
-              <Pressable onPress={() => openChat(t.id)} onLongPress={() => { swallowRelease(); setChanFor({ id: t.id, name: t.name, org_id: t.org_id, officers_only: t.officers_only, unread: t.unread, category: t.category ?? null, forum: t.forum }); }} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, marginHorizontal: 2, paddingHorizontal: 8, borderRadius: rad.sm, backgroundColor: on ? c.card : pressed && !swiping ? c.press : "transparent" })}>
+              <Pressable onPress={() => openChat(t.id)} onLongPress={() => { swallowRelease(); setChanFor({ id: t.id, name: t.name, org_id: t.org_id, officers_only: t.officers_only, unread: t.unread, category: t.category ?? null, forum: t.forum }); }} delayLongPress={200} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, marginHorizontal: 2, paddingHorizontal: 8, borderRadius: rad.sm, backgroundColor: on ? c.card : pressed && !swiping ? c.press : "transparent" })}>
                 {t.forum ? <View style={{ width: 20, alignItems: "center" }}><Icon name="chat" size={16} color={on || t.unread ? c.muted2 : c.muted} /></View> : <View style={{ width: 20, alignItems: "center" }}><Icon name="hash" size={16} stroke={2} color={on || t.unread ? c.muted2 : c.muted} /></View>}
                 <T size={16} weight={on || t.unread ? "bold" : "semi"} color={on || t.unread ? c.ink : c.muted2} asis lines={1} style={{ flex: 1 }}>{chanName(t.name)}</T>
                 {quietChan(t) ? <T size={11.5} color={c.muted}>quiet</T> : null}
@@ -768,7 +768,7 @@ export default function Social() {
           const on = lastOpen === t.id;
           return (
             <Flip id={t.id} at={index} group="chats">
-            <Pressable onPress={() => openChat(t.id)} onLongPress={() => { swallowRelease(); setNewFolder(""); setMenuFor(t); }} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 61, marginHorizontal: 4, paddingHorizontal: 8, borderRadius: rad.md, backgroundColor: on ? c.card : pressed && !swiping ? c.press : "transparent" })}>
+            <Pressable onPress={() => openChat(t.id)} onLongPress={() => { swallowRelease(); setNewFolder(""); setMenuFor(t); }} delayLongPress={200} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 61, marginHorizontal: 4, paddingHorizontal: 8, borderRadius: rad.md, backgroundColor: on ? c.card : pressed && !swiping ? c.press : "transparent" })}>
               {/* 61 tall with a 44 face (Dec 20: 64/46 read a little fat, 56/40 too thin). project rows above are the same size */}
               {t.kind === "group" && !(t).class_year ? <GroupAvatar people={t.members.filter((m) => m.user.id !== myId).map((m) => m.user)} size={44} /> : <Avatar name={titleOf(t)} path={t.kind === "dm" ? av?.avatar_path : null} size={44} />}
               {t.project ? <View pointerEvents="none" style={{ position: "absolute", left: 38, bottom: 8, width: 18, height: 18, borderRadius: 9, backgroundColor: c.ink, borderWidth: 2, borderColor: c.bg, alignItems: "center", justifyContent: "center" }}><Icon name="link" size={9} color={c.bg} /></View> : null}

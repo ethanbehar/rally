@@ -87,9 +87,9 @@ export function WhenField({ value, onChange, event, rough, suggest, note }: { va
           <View style={{ gap: 8 }}>
             <View style={{ flexDirection: "row", gap: 6 }}>
               <Pressable accessibilityRole="button" accessibilityLabel={at ? "Change the date and time" : "Pick a date and time"} accessibilityState={{ selected: !!at }} onPress={() => { tick(); pickAt(); }}
-                style={({ pressed }) => ({ flex: 1, height: 44, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 4, opacity: pressed ? 0.6 : 1 })}>
-                <Icon name="cal" size={17} color={at ? c.ink : c.muted2} />
-                <T size={16} weight={at ? "semi" : "body"} color={at ? c.ink : c.ph} lines={1}>{at ? `${dayLabel(at)} · ${sub}` : "add a date and time"}</T>
+                style={({ pressed }) => ({ flex: 1, height: 44, flexDirection: "row", alignItems: "center", gap: 10, opacity: pressed ? 0.6 : 1 })}>
+                <Icon name="cal" size={16} color={at ? c.ink : c.muted2} />
+                <T size={16} weight={at ? "semi" : "body"} color={at ? c.ink : c.ph} lines={1}>{at ? `${dayLabel(at)} · ${sub}` : "add a date"}</T>
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel="Starting now" onPress={() => { tick(); onChange({ at: new Date(Math.round(Date.now() / 300000) * 300000), end: null }); }}
                 style={({ pressed }) => ({ height: 44, paddingHorizontal: 10, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}>

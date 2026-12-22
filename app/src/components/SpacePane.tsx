@@ -83,7 +83,7 @@ export function SpacePane({ space, selected, onOpen, onGuide, onHoldHeader, onHo
   if (!(space === "@home" && !homes.data?.mine)) bg = pastelFor(label ?? icon ?? "space", c);
   return (
     <View>
-      <Pressable accessibilityLabel={`About ${title}`} onPress={() => setAbout(true)} onLongPress={onHoldHeader ? () => { swallowRelease(); onHoldHeader(); } : undefined} delayLongPress={300}>
+      <Pressable accessibilityLabel={`About ${title}`} onPress={() => setAbout(true)} onLongPress={onHoldHeader ? () => { swallowRelease(); onHoldHeader(); } : undefined} delayLongPress={200}>
         {/* the banner: the space's own colour with the same soft sheen as its tile */}
         <View style={{ height: 104, marginLeft: -8, marginRight: -12, marginTop: -4, borderTopLeftRadius: rad.lg, borderTopRightRadius: rad.lg, overflow: "hidden", backgroundColor: bg }}>
           {/* the same made-for-you banner an org without one gets: its tile's colour, a few quiet shapes */}
@@ -121,7 +121,7 @@ export function SpacePane({ space, selected, onOpen, onGuide, onHoldHeader, onHo
         const on = selected === ch.id;
         const strong = on || !!ch.unread;
         return (
-          <Pressable key={ch.id} onPress={() => (ch.go ? ch.go() : onOpen(ch.id))} delayLongPress={300} onLongPress={!ch.go && onHoldChannel ? () => { swallowRelease(); onHoldChannel({ id: ch.id, name: ch.name, unread: ch.unread }); } : undefined} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, marginHorizontal: 2, paddingHorizontal: 8, borderRadius: rad.sm, backgroundColor: on ? c.card : pressed && !swiping ? c.press : "transparent" })}>
+          <Pressable key={ch.id} onPress={() => (ch.go ? ch.go() : onOpen(ch.id))} delayLongPress={200} onLongPress={!ch.go && onHoldChannel ? () => { swallowRelease(); onHoldChannel({ id: ch.id, name: ch.name, unread: ch.unread }); } : undefined} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, marginHorizontal: 2, paddingHorizontal: 8, borderRadius: rad.sm, backgroundColor: on ? c.card : pressed && !swiping ? c.press : "transparent" })}>
             <View style={{ width: 20, alignItems: "center" }}>{ch.icon === "chat" ? <Icon name="hash" size={15} stroke={2} color={strong ? c.ink : c.muted} /> : <Icon name={ch.icon} size={16} color={strong ? c.ink : c.muted} />}</View>
             <T size={16} weight={strong ? "bold" : "semi"} color={strong ? c.ink : c.muted2} asis lines={1} style={{ flex: 1 }}>{ch.name}</T>
             {ch.note ? <T size={12} color={c.muted}>{ch.note}</T> : null}

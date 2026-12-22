@@ -111,7 +111,9 @@ export function PostForm({ frame, report, restore, setKind }: FormProps) {
   const body_ = (
     <>
       {/* the same slim "posting as" line as the event and task forms, so all three start the same way (Dec 22) */}
-      <View style={{ marginBottom: -8 }}><HostMenu fixed /></View>
+      {/* the same top as an event or a task: who is posting, then a line (Dec 22) */}
+      <HostMenu fixed />
+      <Hair inset={0} />
       {/* the words */}
       <View style={{ ...box, overflow: "hidden" }}>
         <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel={shout ? "Who you're thanking" : "Headline"} value={title} onChangeText={(v) => setTitle(v.slice(0, shout ? 60 : 100))} placeholder={chosen || title || body ? T_.ph : "what's up?"} placeholderTextColor={c.ph}

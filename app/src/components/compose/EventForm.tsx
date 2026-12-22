@@ -305,7 +305,7 @@ export function EventForm({ frame, report, restore }: FormProps) {
       </View>
       <FormCard>
         <TitleBox id="rl-event-details" title={title} setTitle={setTitle} body={body} setBody={setBody} ask="what's happening?" detailsPh="add details · what to expect, who it's for"
-          media={{ uri: cover, onPick: pickMedia, onClear: () => { setCover(null); setCoverIsFlyer(false); }, label: "cover photo" }} />
+          media={{ uri: cover, onPick: pickMedia, onClear: () => { setCover(null); setCoverIsFlyer(false); }, label: "cover photo", big: true }} />
         {adds.hl || hl.length ? (<>
         {/* highlights: the little coloured tags on the poster. tap the usual ones, or write your own */}
         <View style={{ paddingLeft: 16, paddingRight: 12, paddingBottom: 12, gap: 8, marginTop: -4 }}>
@@ -341,10 +341,11 @@ export function EventForm({ frame, report, restore }: FormProps) {
         {series ? <SeriesDates title={title} first={when.at ?? null} firstOpt={firstOpt} setFirstOpt={setFirstOpt} dates={dates} setDates={setDates} onOff={() => { setSeries(false); setDates([]); }} /> : null}
         <Hair />
         <WhereField value={where} onChange={setWhere} online={online} onOnlineX={() => { setWhere({ place: "", dir: "" }); setLink(""); }} link={link} onLink={setLink}
-          note={online ? "the link only goes to people who rsvp" : null} />
+          note={online ? "the link only goes to people who rsvp" : null}
+          right={<Pressable accessibilityRole="button" accessibilityLabel={pinOpen ? "Hide the map pin" : "Pin the exact spot on the map"} accessibilityState={{ expanded: pinOpen }} hitSlop={6} onPress={() => { if (pinOpen) { setPinOpen(false); } else setPinOpen(true); }} style={({ pressed }) => ({ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: pinOpen || pinSpot ? c.soft : "transparent", opacity: pressed ? 0.6 : 1 })}><Icon name="map" size={17} color={pinOpen || pinSpot ? c.ink : c.muted2} /></Pressable>} />
         {/* somewhere without a room number (a field, a trailhead, a spot on the quad): put a pin on the map so
             people can find it. it's what the event's pin on the map uses, and "directions" opens to it */}
-        {!online ? (
+        {!online && pinOpen ? (
           <View style={{ paddingHorizontal: 16, paddingBottom: 10, gap: 8, marginTop: -4 }}>
             {pinOpen ? (
               <>
@@ -354,11 +355,7 @@ export function EventForm({ frame, report, restore }: FormProps) {
                   <Pressable hitSlop={8} onPress={() => { setPinSpot(null); setPinOpen(false); }}><T size={12.5} weight="semi" color={c.muted2}>remove</T></Pressable>
                 </View>
               </>
-            ) : (
-              <Pressable accessibilityRole="button" onPress={() => setPinOpen(true)} style={{ flexDirection: "row", alignItems: "center", gap: 7, alignSelf: "flex-start", height: 30 }}>
-                <Icon name="pin" size={14} color={c.muted2} /><T size={13} weight="semi" color={c.muted2}>drop a pin</T>
-              </Pressable>
-            )}
+            ) : null}
           </View>
         ) : null}
         {/* gathering somewhere first (a trip, a hike)? that's a different place from where it happens */}

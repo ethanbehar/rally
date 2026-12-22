@@ -113,7 +113,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
   const head = (k: string, title: string, extra: HoldItem[] = []) => {
     const shut = folded.includes(k);
     return (
-      <Pressable accessibilityRole="button" accessibilityLabel={`${title}, ${shut ? "folded" : "open"}`} onPress={() => fold(k)} delayLongPress={300}
+      <Pressable accessibilityRole="button" accessibilityLabel={`${title}, ${shut ? "folded" : "open"}`} onPress={() => fold(k)} delayLongPress={200}
         onLongPress={() => setHold({ title, sub: o.name, pic: logo(), groups: [[{ label: shut ? "show it" : "fold it away", icon: "chevron", onPress: () => fold(k) }, ...extra]] })}
         style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, marginTop: 10, marginHorizontal: 2, paddingLeft: 8, height: 30, borderRadius: rad.sm, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
         <T size={13.5} weight="bold" color={c.muted2}>{title}</T>
@@ -138,7 +138,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
     <View>
       {/* the banner carries the org: its logo, name, who's in it and your role sit on the picture, over a soft shade
           (Dec 11), so the column starts with the org rather than a strip of photo above plain text */}
-      {part !== "body" ? <Pressable accessibilityLabel={`About ${o.name}`} onPress={() => setAbout(true)} onLongPress={holdOrg} delayLongPress={300}>
+      {part !== "body" ? <Pressable accessibilityLabel={`About ${o.name}`} onPress={() => setAbout(true)} onLongPress={holdOrg} delayLongPress={200}>
         <View style={{ height: 150, marginLeft: -8, marginRight: -12, marginTop: -4, borderTopLeftRadius: rad.lg, borderTopRightRadius: rad.lg, overflow: "hidden", backgroundColor: c.soft }}>
           <OrgBanner org={o} banner={page.banner_path} />
           <LinearGradient pointerEvents="none" colors={["rgba(30,20,15,0)", "rgba(30,20,15,0.12)", "rgba(30,20,15,0.72)"]} locations={[0, 0.4, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
@@ -235,7 +235,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
       </Sheet>
       <View style={{ height: 1, backgroundColor: c.div, marginHorizontal: 4, marginTop: 10 }} />
       {officer ? (
-        <Pressable accessibilityLabel="Org inbox" onPress={() => router.push(`/org/tools/${o.id}`)} onLongPress={() => setHold({ title: "org inbox", sub: waiting ? `${waiting} waiting for an answer` : "all answered", pic: tile("mail"), groups: [[{ label: "open the inbox", icon: "mail", onPress: () => router.push(`/org/tools/${o.id}`) }], [{ label: "org settings", icon: "gear", onPress: () => router.push(`/org/manage/${o.id}` as never) }]] })} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, marginHorizontal: 4, marginTop: 8, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
+        <Pressable accessibilityLabel="Org inbox" onPress={() => router.push(`/org/tools/${o.id}`)} onLongPress={() => setHold({ title: "org inbox", sub: waiting ? `${waiting} waiting for an answer` : "all answered", pic: tile("mail"), groups: [[{ label: "open the inbox", icon: "mail", onPress: () => router.push(`/org/tools/${o.id}`) }], [{ label: "org settings", icon: "gear", onPress: () => router.push(`/org/manage/${o.id}` as never) }]] })} delayLongPress={200} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, marginHorizontal: 4, marginTop: 8, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
           <View style={{ width: 20, alignItems: "center" }}><Icon name="mail" size={17} color={waiting ? c.ink : c.muted} /></View>
           <T size={16} weight={waiting ? "bold" : "semi"} color={waiting ? c.ink : c.muted2} style={{ flex: 1 }}>org inbox</T>
           {waiting ? <View style={{ minWidth: 17, height: 17, borderRadius: 9, paddingHorizontal: 5, backgroundColor: c.alert, alignItems: "center", justifyContent: "center" }}><T size={10.5} weight="black" color={fx.cream} style={{ lineHeight: 13 }}>{waiting}</T></View> : null}
@@ -265,7 +265,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
           {/* hold the word for "new project", the same way you add a channel (the row button is gone, Dec 21) */}
           {head("projects", "projects", onNewProject ? [{ label: "new project", icon: "plus", onPress: onNewProject }] : [])}
           {folded.includes("projects") ? null : (projects.data ?? []).map((p) => (
-            <Pressable key={p.id} delayLongPress={300} onLongPress={() => setHold({ title: p.name, sub: `project · ${p.people} people`, pic: tile("link"), groups: [
+            <Pressable key={p.id} delayLongPress={200} onLongPress={() => setHold({ title: p.name, sub: `project · ${p.people} people`, pic: tile("link"), groups: [
               [{ label: p.mine ? "open the chat" : "join the project", icon: "chat", onPress: async () => { if (!p.mine) { try { await api.joinProject(p.id); qc.invalidateQueries({ queryKey: ["threads"] }); } catch (e) { toast(friendlyError(e)); return; } } router.push(`/chat/${p.id}`); } }],
               ...(p.mine ? [[{ label: "mark as read", icon: "eye", onPress: async () => { try { await api.markRead(p.id); qc.invalidateQueries({ queryKey: ["threads"] }); } catch (e) { toast(friendlyError(e)); } } }, { label: "copy link", icon: "link", onPress: () => copy(`${site}/chat/${p.id}`) }] as HoldItem[],
                 [{ label: "rename or share with other orgs", icon: "edit", onPress: () => setEdit({ id: p.id, name: p.name, orgs: (p.orgs ?? []).map((x) => x.id) }) }] as HoldItem[]] : []),
@@ -282,13 +282,13 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
         </>
       ) : null}
       {/* "channels" folds like the categories under it: tap for the arrow, hold for the channel tools */}
-      <Pressable accessibilityRole="button" accessibilityLabel={`channels, ${folded.includes("channels") ? "folded" : "open"}`} onPress={() => fold("channels")} onLongPress={onChannelsHold} delayLongPress={300}
+      <Pressable accessibilityRole="button" accessibilityLabel={`channels, ${folded.includes("channels") ? "folded" : "open"}`} onPress={() => fold("channels")} onLongPress={onChannelsHold} delayLongPress={200}
         style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, marginTop: 10, marginHorizontal: 2, paddingLeft: 8, height: 30, borderRadius: rad.sm, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
         <T size={13.5} weight="bold" color={c.muted2}>channels</T>
         <View style={{ transform: [{ rotate: folded.includes("channels") ? "0deg" : "90deg" }] }}><Icon name="chevron" size={10} color={c.muted2} stroke={2.6} /></View>
       </Pressable>
       {/* the board: officers' posts, polls and save the dates. bold with a count when there's something new */}
-      {folded.includes("channels") && !boardOn ? null : <Pressable onPress={() => (onBoard ? onBoard() : router.push(`/board/${o.id}` as never))} delayLongPress={300} onLongPress={() => setHold({ title: "board", sub: `${o.name} · ${officer ? "you can post here" : "officers post here"}`, pic: logo(), groups: [
+      {folded.includes("channels") && !boardOn ? null : <Pressable onPress={() => (onBoard ? onBoard() : router.push(`/board/${o.id}` as never))} delayLongPress={200} onLongPress={() => setHold({ title: "board", sub: `${o.name} · ${officer ? "you can post here" : "officers post here"}`, pic: logo(), groups: [
         [{ label: officer ? "open the board to post" : "open the board", icon: "save", onPress: () => (onBoard ? onBoard() : router.push(`/board/${o.id}` as never)) }],
         [...(boardNew ? [{ label: "mark as read", icon: "eye", onPress: () => { void markBoardSeen(o.id); } } as HoldItem] : []),
           { label: follow.data?.mine ? "stop showing it in my feed" : "show it in my feed", icon: "eye", onPress: toggleUpdates },

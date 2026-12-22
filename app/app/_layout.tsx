@@ -1,6 +1,5 @@
 import { queryClient } from "@/lib/queryClient";
 import { thinBars } from "@/lib/thinBars";
-import { DropCardHost } from "@/components/DropCard";
 import { AlbumUploadBar } from "@/components/AlbumUploadBar";
 import * as api from "@/lib/api";
 import { POSES } from "@/lib/duck";
@@ -209,7 +208,6 @@ export default function Root() {
             <ToastProvider>
               <Gate />
               <DoneOverlay />
-              <DropCardHost />
               <Splash />
             </ToastProvider>
           </SessionProvider>

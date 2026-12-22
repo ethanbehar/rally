@@ -406,7 +406,7 @@ export function Chip({ label, on, onPress, icon, asis }: { label: string; on?: b
 }
 
 /** A pressable that sinks slightly under the finger and springs back. */
-export function Bounce({ children, onPress, onLongPress, style, scale = 0.96, disabled, label, delayLongPress = 320 }: { children: ReactNode; onPress?: () => void; onLongPress?: () => void; style?: StyleProp<ViewStyle>; scale?: number; disabled?: boolean; label?: string; delayLongPress?: number }) {
+export function Bounce({ children, onPress, onLongPress, style, scale = 0.96, disabled, label, delayLongPress = 200 }: { children: ReactNode; onPress?: () => void; onLongPress?: () => void; style?: StyleProp<ViewStyle>; scale?: number; disabled?: boolean; label?: string; delayLongPress?: number }) {
   const v = useRef(new Animated.Value(1)).current;
   const held = useRef(false);
   const to = (n: number, bounce = n === 1 ? 10 : 0) => Animated.spring(v, { toValue: n, useNativeDriver: native, speed: 40, bounciness: bounce }).start();

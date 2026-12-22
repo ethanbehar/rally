@@ -141,7 +141,7 @@ export default function Compose() {
                     <Animated.View key={k} style={{ flex: near.interpolate({ inputRange: [0, 1], outputRange: [1, 2.2] }) as unknown as number, height: 44 }}>
                       <Pressable accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label} onPress={() => { setKind(k); setShowDrafts(false); }}
                         style={({ pressed }) => ({ flex: 1, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: pressed && !on ? "rgba(255,255,255,0.4)" : "transparent" })}>
-                        <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: rad.md + 1, backgroundColor: c.soft, opacity: near }} />
+                        <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: rad.md + 1, backgroundColor: "rgba(140,110,85,0.12)", opacity: near }} />
                         <Animated.View pointerEvents="none" style={{ position: "absolute", alignItems: "center", gap: 1, opacity: near.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 0, 0] }) }}>
                           <Icon name={icon} size={15} color={ink} />
                           <T size={10} weight="bold" color={ink} style={{ lineHeight: 11 }}>{label}</T>

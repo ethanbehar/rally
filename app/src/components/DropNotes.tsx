@@ -46,7 +46,7 @@ export function DropNote({ f, i, hidden, mine, width = 148, photo, onHold, onLoc
   const bg = mine ? c.card : hidden ? c.soft : NOTE[i % NOTE.length];
   const tilt = mine || hidden ? "0deg" : ["-1.6deg", "1.2deg", "-0.8deg", "1.8deg"][i % 4];
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={hidden ? `${f.user.full_name} answered. answer to see theirs` : undefined} disabled={mine || (hidden && !onLocked)} onPress={() => (hidden ? onLocked?.() : showDropCard({ user: f.user, body: f.body }))} delayLongPress={320} onLongPress={onHold}
+    <Pressable accessibilityRole="button" accessibilityLabel={hidden ? `${f.user.full_name} answered. answer to see theirs` : undefined} disabled={mine || (hidden && !onLocked)} onPress={() => (hidden ? onLocked?.() : showDropCard({ user: f.user, body: f.body }))} delayLongPress={200} onLongPress={onHold}
       style={({ pressed }) => ({ width: width === "auto" ? undefined : width, minHeight: 88, padding: 11, gap: 7, borderRadius: 3, backgroundColor: bg,
         borderWidth: mine ? 1.5 : 0, borderColor: c.ink, transform: [{ rotate: tilt }, { scale: pressed ? 0.985 : 1 }] })}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>

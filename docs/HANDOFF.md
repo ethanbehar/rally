@@ -1278,3 +1278,14 @@ What other composers do, applied here: a small face and name above the words rat
 - Services: migration 314 adds kinds `food` and `fitness` and 19 sample listings with pictures and open times on the sample campus. The listing form has a kind picker and now saves the picked photo (it was dropped before). Every kind is a tab; the tab row scrolls.
 - `nameAmong()` in `format.ts`: first name, last initial only on a clash. Used in the typing line and the plan page; chat sender names already did this. Not yet applied to the other ~50 places.
 - `LiftMenu` close and the 170ms hold are in the 9:40 push.
+
+## Dec 22, 10:15am: holds, posting forms, feed ageing, today squares
+- Chat: a hold now works on shared cards, timers, polls and photos (the message wrapper times the hold from raw touches, `HOLD_MS` 190). Every `delayLongPress` in the app is 200 (was 300-380); `Bounce` default too.
+- Message box sits higher (26px under it, 14px sides, radius 26) when the keyboard is down.
+- `LiftMenu` preview clips 1px off each edge so a card's hairline border doesn't read as a white outline.
+- Posting forms: the post form has the same "who · line" top as event and task; date row says "add a date" and lines up; the map pin is a button at the end of the location row (`WhereField right`); the event's photo is a named "add a cover photo" button (`media.big`); the selected type tab is a translucent tint.
+- Decided, not changed: "who sees it" stays a row that opens its list (it is already a drop-down in effect); the three small buttons in home's header stay.
+- Open tasks page (`task-cards`): pull down to leave; a "yours" link to history.
+- Home feed ageing (`api/feed.ts`): a task leaves once its due time passes or after 7 days with nothing due within 14; it only counts as "posted today" for 3 days. Recaps leave after 10 days, other posts after 21. Items you've already seen leave from under the "caught up" line after 4 days. Events are untouched.
+- Daily drop: the answer card host is mounted on the drop page and home (from the root it opened behind the page); "see their profile" removed; the "earlier this week" list of your own answers removed (`week` query and `past` state are now unused in `drop.tsx`).
+- Today strip: with 3 or more cards it is a row of small squares (`SquareCtx`, up to 12). The "still going?" card in `FeedCards.tsx` draws itself and is not a square yet.

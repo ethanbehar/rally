@@ -173,7 +173,7 @@ export default function InterestPage() {
         ) : (
           <View style={{ borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>
             {(posts.data ?? []).map((p, i, all) => (
-              <Pressable key={p.id} delayLongPress={320} onLongPress={() => (p.author?.id && p.author.id !== me.data?.id ? setFlag({ type: "post", id: p.id, userId: p.author.id, name: p.author.full_name }) : null)} onPress={() => openComments({ type: "post", id: p.id, title: p.title ?? p.author?.full_name ?? "post", by: p.author?.full_name ?? "someone", byPath: p.author?.avatar_path, body: p.body })} style={({ pressed }) => ({ padding: 12, gap: 6, backgroundColor: pressed ? c.press : "transparent", borderBottomWidth: i < all.length - 1 ? 1 : 0, borderBottomColor: c.div })}>
+              <Pressable key={p.id} delayLongPress={200} onLongPress={() => (p.author?.id && p.author.id !== me.data?.id ? setFlag({ type: "post", id: p.id, userId: p.author.id, name: p.author.full_name }) : null)} onPress={() => openComments({ type: "post", id: p.id, title: p.title ?? p.author?.full_name ?? "post", by: p.author?.full_name ?? "someone", byPath: p.author?.avatar_path, body: p.body })} style={({ pressed }) => ({ padding: 12, gap: 6, backgroundColor: pressed ? c.press : "transparent", borderBottomWidth: i < all.length - 1 ? 1 : 0, borderBottomColor: c.div })}>
                 <Row gap={8}>
                   <Avatar name={p.author?.full_name ?? "?"} path={p.author?.avatar_path} id={p.author?.id} size={22} />
                   <T size={12.5} weight="bold" asis lines={1} style={{ flex: 1 }}>{p.author?.full_name ?? "someone"}</T>

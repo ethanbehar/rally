@@ -1,3 +1,4 @@
+import React from "react";
 import { pol, polished } from "@/lib/frost";
 // "where?" with campus buildings suggested as you type, an optional room, and "+ how to find it".
 import { useEffect, useRef, useState } from "react";
@@ -33,7 +34,7 @@ export function suggestPlaces(q: string): [string, string][] {
 export type WhereVal = { place: string; dir: string };
 
 /** The where row. `note` is the small line under it (e.g. "exact spot only shared once someone takes it"). */
-export function WhereField({ value, onChange, note, online, onOnlineX, link, onLink, hint, dirLabel, dirHint }: { /** the where box's placeholder */ hint?: string; /** what the second, optional line is called and suggests (a task keeps it private until someone takes it) */ dirLabel?: string; dirHint?: string; value: WhereVal; onChange: (v: WhereVal) => void; note?: string | null; online?: boolean; onOnlineX?: () => void; link?: string; onLink?: (v: string) => void }) {
+export function WhereField({ value, onChange, note, online, onOnlineX, link, onLink, hint, dirLabel, dirHint, right }: { /** a button at the end of the row (the event's "pin on the map") */ right?: React.ReactNode; /** the where box's placeholder */ hint?: string; /** what the second, optional line is called and suggests (a task keeps it private until someone takes it) */ dirLabel?: string; dirHint?: string; value: WhereVal; onChange: (v: WhereVal) => void; note?: string | null; online?: boolean; onOnlineX?: () => void; link?: string; onLink?: (v: string) => void }) {
   const c = useColors();
   const [focus, setFocus] = useState(false);
   const [dirOpen, setDirOpen] = useState(!!value.dir);
@@ -60,6 +61,7 @@ export function WhereField({ value, onChange, note, online, onOnlineX, link, onL
             placeholder={hint ?? "add a location"} placeholderTextColor={c.ph} autoCorrect={false}
             style={{ flex: 1, minWidth: 0, minHeight: 44, fontSize: 16, fontFamily: fonts.body, color: c.ink }} />
         )}
+        {!online ? right : null}
         {online ? <Pressable accessibilityLabel="Not online" onPress={onOnlineX} style={{ width: 32, height: 32, borderRadius: 16, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="close" size={11} color={c.muted} stroke={2.6} /></Pressable> : null}
       </Animated.View>
       {sugs.length ? (

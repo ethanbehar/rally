@@ -159,7 +159,7 @@ export function SearchPanel({ open, onClose, placeholder, store, suggest, result
                       {/* a few small chips you can tap, not a tall list of rows (Dec 20): the last five, hold one to drop it */}
                       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, paddingHorizontal: 8, paddingBottom: 6 }}>
                         {recent.slice(0, 5).map((r) => (
-                          <Pressable key={r} accessibilityLabel={`Search ${r}`} accessibilityHint="Press and hold to remove" onPress={() => setQ(r)} onLongPress={() => keep(recent.filter((x) => x !== r))} delayLongPress={350}
+                          <Pressable key={r} accessibilityLabel={`Search ${r}`} accessibilityHint="Press and hold to remove" onPress={() => setQ(r)} onLongPress={() => keep(recent.filter((x) => x !== r))} delayLongPress={200}
                             style={({ pressed }) => ({ height: 34, maxWidth: "100%", paddingHorizontal: 12, borderRadius: 17, flexDirection: "row", alignItems: "center", gap: 6, ...polished(c), opacity: pressed ? 0.75 : 1 })}>
                             <Icon name="clock" size={13} color={c.muted2} />
                             <T size={14} weight="semi" asis lines={1} style={{ flexShrink: 1 }}>{r}</T>

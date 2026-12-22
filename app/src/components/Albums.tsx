@@ -40,7 +40,7 @@ export function AlbumsFolder({ orgId, extra = 0, onHold, slim }: { orgId: string
   if (!albums.length && !extra) return null;
   // the org's channel list: one slim row like the board and the events, not a big card (Dec 11)
   if (slim) return (
-    <Pressable accessibilityLabel="Photo albums" onPress={() => router.push(`/org/albums/${orgId}` as never)} onLongPress={onHold} delayLongPress={300}
+    <Pressable accessibilityLabel="Photo albums" onPress={() => router.push(`/org/albums/${orgId}` as never)} onLongPress={onHold} delayLongPress={200}
       style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, marginHorizontal: 2, paddingHorizontal: 8, borderRadius: rad.sm, backgroundColor: pressed ? c.press : "transparent" })}>
       <View style={{ width: 20, alignItems: "center" }}><Icon name="camera" size={16} color={c.muted} /></View>
       <T size={16} weight="semi" color={c.muted2} style={{ flex: 1 }}>photo albums</T>
@@ -48,7 +48,7 @@ export function AlbumsFolder({ orgId, extra = 0, onHold, slim }: { orgId: string
     </Pressable>
   );
   return (
-    <Pressable accessibilityLabel="Photo albums" onPress={() => router.push(`/org/albums/${orgId}` as never)} onLongPress={onHold} delayLongPress={300} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, marginHorizontal: 4, marginTop: 6, padding: 8, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.card })}>
+    <Pressable accessibilityLabel="Photo albums" onPress={() => router.push(`/org/albums/${orgId}` as never)} onLongPress={onHold} delayLongPress={200} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, marginHorizontal: 4, marginTop: 6, padding: 8, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.card })}>
       {/* a small stack of the newest albums, like a folder of photos */}
       <View style={{ width: 54, height: 50 }}>
         {albums.slice(0, 3).reverse().map((a, i, arr) => (

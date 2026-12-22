@@ -177,7 +177,7 @@ function ChecklistCard({ id, myId, people }: { id: string; myId: string; people:
         const who = it.assignee ? byId.get(it.assignee) : null;
         const by = it.done_by ? byId.get(it.done_by) : null;
         return (
-          <Pressable key={it.id} accessibilityRole="checkbox" accessibilityState={{ checked: !!it.done_at }} accessibilityLabel={it.body} onPress={() => act(() => api.checklistToggle(it.id))} onLongPress={() => { swallowRelease(); thump(); setHeld(it); }} delayLongPress={300}
+          <Pressable key={it.id} accessibilityRole="checkbox" accessibilityState={{ checked: !!it.done_at }} accessibilityLabel={it.body} onPress={() => act(() => api.checklistToggle(it.id))} onLongPress={() => { swallowRelease(); thump(); setHeld(it); }} delayLongPress={200}
             style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 38, paddingHorizontal: 4, marginHorizontal: -4, borderRadius: rad.sm, backgroundColor: pressed ? c.press : "transparent" })}>
             <View style={{ width: 20, height: 20, borderRadius: 6, ...(it.done_at ? polishedInk(c) : polished(c)), alignItems: "center", justifyContent: "center" }}>{it.done_at ? <Icon name="check" size={12} color={c.bg} stroke={3} /> : null}</View>
             <View style={{ flex: 1, minWidth: 0 }}>
@@ -319,6 +319,8 @@ const stickerOf = (body?: string | null) => body?.match(/^\[\[([^\]]{1,24})\]\]$
 /** set when the last chat was pulled away, so the next one slides in from above */
 let cameByPull = false;
 
+/** how long a hold takes before the menu comes up, everywhere */
+const HOLD_MS = 190;
 export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart, canRemove, boardOf, roles, pinsTick = 0, threadId, people, top, bottom, placeholder, canPhoto = true, canPoll = true, onPullNext, pullLabel, ras, tags, locked, intro }: { /** DMs and small groups: messages as bubbles, yours on the right */ bubbles?: boolean; /** games can be started here */ canGame?: boolean; /** this is a plan's chat (the duck race) */ planChat?: boolean; /** people here can turn their messages into asks */ canAsk?: boolean; /** when i last read this chat, before opening it now: for the "catch me up" line */ since?: string | null; /** opened from an ask's "reply" on home: start a reply to this message */ replyStart?: string | null; /** a moderator of this space's chat: can take down other people's messages */ canRemove?: boolean; /** the org whose board "posted to the board" lines open */ boardOf?: string | null; /** an org title (president) shown beside a name */ roles?: Map<string, string>; pinsTick?: number; /** shown in a chat with nothing in it yet: who it's with and that this is the start */ intro?: ReactNode; ras?: Set<string>; tags?: Map<string, string>; locked?: string | null; onPullNext?: (() => void) | null; pullLabel?: string; threadId: string; people: Person[]; top?: ReactNode; bottom?: ReactNode; placeholder: string; canPhoto?: boolean; canPoll?: boolean }) {
   const c = useColors();
   const toast = useToast();
@@ -327,6 +329,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
   const myId = me.data?.id ?? "";
   const msgs = useMessages(threadId);
   const typing = useTyping(threadId, myId);
+  const holdT = useRef<ReturnType<typeof setTimeout> | null>(null), holdAt = useRef({ x: 0, y: 0 });
   const [draft, setDraft] = useState("");
   // a link you paste (or type and follow with a space or return) leaves the text and becomes its card inside the
   // message box, the way Messages does it. the x on the card turns it back into plain text. it's sent as the link.
@@ -678,7 +681,10 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
                 </Row>
               </Pressable>
             ) : null}
-            <Pressable disabled={!!pend} onLongPress={() => { swallowRelease(); thump(); setPicked(m); }} delayLongPress={170} accessibilityHint="Hold for reactions and more" style={({ pressed }) => ({ flexDirection: bub ? (mineMsg ? "row-reverse" : "row") : "row", gap: bub ? 8 : 12, alignItems: bub ? "flex-end" : "flex-start", marginTop: first ? (bub ? 14 : 10) : 2, marginHorizontal: -6, paddingHorizontal: 6, borderRadius: rad.sm, backgroundColor: bub ? "transparent" : pressed || picked?.id === m.id ? c.press : myId && m.body?.includes(`<@${myId}>`) ? c.butter : "transparent", transform: [{ scale: picked?.id === m.id ? 1.015 : 1 }] })}>
+            <Pressable disabled={!!pend} onLongPress={() => { if (holdT.current) { clearTimeout(holdT.current); holdT.current = null; } if (picked?.id === m.id) return; swallowRelease(); thump(); setPicked(m); }} delayLongPress={HOLD_MS} accessibilityHint="Hold for reactions and more"
+              onTouchStart={(e) => { if (pend) return; const t = e.nativeEvent.touches?.[0]; holdAt.current = { x: t?.pageX ?? 0, y: t?.pageY ?? 0 }; if (holdT.current) clearTimeout(holdT.current); holdT.current = setTimeout(() => { holdT.current = null; swallowRelease(); thump(); setPicked(m); }, HOLD_MS + 20); }}
+              onTouchMove={(e) => { const t = e.nativeEvent.touches?.[0]; if (holdT.current && t && (Math.abs(t.pageX - holdAt.current.x) > 8 || Math.abs(t.pageY - holdAt.current.y) > 8)) { clearTimeout(holdT.current); holdT.current = null; } }}
+              onTouchEnd={() => { if (holdT.current) { clearTimeout(holdT.current); holdT.current = null; } }} onTouchCancel={() => { if (holdT.current) { clearTimeout(holdT.current); holdT.current = null; } }} style={({ pressed }) => ({ flexDirection: bub ? (mineMsg ? "row-reverse" : "row") : "row", gap: bub ? 8 : 12, alignItems: bub ? "flex-end" : "flex-start", marginTop: first ? (bub ? 14 : 10) : 2, marginHorizontal: -6, paddingHorizontal: 6, borderRadius: rad.sm, backgroundColor: bub ? "transparent" : pressed || picked?.id === m.id ? c.press : myId && m.body?.includes(`<@${myId}>`) ? c.butter : "transparent", transform: [{ scale: picked?.id === m.id ? 1.015 : 1 }] })}>
               {bub ? (mineMsg || people.length <= 2 ? null : first ? <Pressable accessibilityLabel={`About ${who.full_name}`} disabled={!who.id} onPress={() => setPerson(who)}><Avatar name={who.full_name} path={who.avatar_path} id={who.id} size={28} /></Pressable> : <View style={{ width: 28 }} />) : (first ? <Pressable accessibilityLabel={`About ${who.full_name}`} disabled={!who.id || who.id === myId} onPress={() => setPerson(who)}><Avatar name={who.full_name} path={who.avatar_path} id={who.id} size={38} /></Pressable> : <View style={{ width: 38 }} />)}
               <View style={bub ? [{ maxWidth: "80%", flexShrink: 1, minWidth: 0, gap: 3, alignItems: mineMsg ? "flex-end" : "flex-start" }, Platform.OS === "web" ? ({ overflowWrap: "anywhere", wordBreak: "break-word" } as object) : null] : { flex: 1, gap: 3 }}>
                 {first && !(bub && (mineMsg || people.length <= 2)) ? <Row gap={8} style={{ alignItems: "baseline" }}><T size={bub ? 12.5 : 15} weight={bub ? "body" : "bold"} color={bub ? c.muted2 : c.ink} asis onPress={who.id && who.id !== myId ? () => setPerson(who) : undefined}>{bub ? who.full_name.split(" ")[0] : who.full_name}</T>{ras?.has(who.id) ? <View style={{ paddingHorizontal: 6, height: 17, borderRadius: 6, backgroundColor: c.pink, justifyContent: "center", alignSelf: "center" }}><T size={10.5} weight="black" color={c.pinkInk} asis>RA</T></View> : null}{tags?.get(who.id) ? <View style={{ paddingHorizontal: 7, height: 18, borderRadius: 9, backgroundColor: c.blue, justifyContent: "center", alignSelf: "center" }}><T size={10.5} weight="black" color={c.blueInk} asis>{tags.get(who.id)}</T></View> : null}{roles?.get(who.id) ? <View style={{ paddingHorizontal: 8, height: 19, borderRadius: 10, backgroundColor: c.pink, justifyContent: "center", alignSelf: "center" }}><T size={11} weight="bold" color={c.pinkInk}>{roles.get(who.id)}</T></View> : null}{bub ? null : <T size={11} color={c.faint}>{clock(new Date(m.created_at))}</T>}</Row> : null}
@@ -728,7 +734,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
         }}
       />
       </View>
-      <View {...({ dataSet: { keyboard: "own" } } as object)} style={{ paddingHorizontal: 10, paddingTop: 14, marginTop: -14, paddingBottom: kb ? 6 : 12, gap: 6, zIndex: 2,
+      <View {...({ dataSet: { keyboard: "own" } } as object)} style={{ paddingHorizontal: kb ? 10 : 14, paddingTop: 14, marginTop: -14, paddingBottom: kb ? 6 : 26, gap: 6, zIndex: 2,
         ...(Platform.OS === "web" ? ({ backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)", maskImage: "linear-gradient(to bottom, transparent 0, #000 14px)", WebkitMaskImage: "linear-gradient(to bottom, transparent 0, #000 14px)" } as object) : { backgroundColor: c.bg }) }}>
         {bottom}
         {editing ? (
@@ -765,7 +771,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
       })() : null}
       <Left value={draft} max={4000} style={{ marginRight: 12, marginBottom: 2 }} />
         {locked ? <View style={{ minHeight: 54, borderRadius: rad.lg, backgroundColor: c.soft, alignItems: "center", justifyContent: "center", paddingHorizontal: 14 }}><T size={13.5} color={c.muted2} center>{locked}</T></View> : (
-        <View style={{ borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, shadowColor: fx.shadow, shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 2 } }}>
+        <View style={{ borderRadius: kb ? 18 : 26, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, shadowColor: fx.shadow, shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 2 } }}>
         {staged.length ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 10, paddingTop: 10, paddingBottom: 2 }}>
             {staged.map((u, i) => (
@@ -856,7 +862,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
           the message box, in place of the keyboard. no popup over the chat. tap the x (or pick something) to put it
           away. stickers open underneath only when asked for */}
       {add ? <Pressable accessibilityLabel="Close the menu" onPress={() => { setAdd(false); setStick(false); }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, zIndex: 4 }} /> : null}
-      {add ? <Appear from={14} style={{ position: "absolute", left: 12, bottom: kb ? 68 : 74, width: stick ? 300 : 220, maxHeight: 420, zIndex: 5, padding: 8, borderRadius: 20, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, shadowColor: fx.shadow, shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, overflow: "hidden" }}>
+      {add ? <Appear from={14} style={{ position: "absolute", left: 12, bottom: kb ? 68 : 90, width: stick ? 300 : 220, maxHeight: 420, zIndex: 5, padding: 8, borderRadius: 20, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, shadowColor: fx.shadow, shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, overflow: "hidden" }}>
         <View>
           {([
             { label: "photos", icon: "camera", onPress: () => { setAdd(false); setStick(false); void photo(); } },

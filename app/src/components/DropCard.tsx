@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
-import { useColors } from "@/lib/theme";
 import { Avatar, Button, Sheet, T, useToast } from "./ui";
 
 export type DropCardOf = { user: { id: string; full_name: string; avatar_path: string | null }; body: string; /** the day's question */ prompt?: string | null; /** how to show the answer ("7 / 10") */ shown?: string };
@@ -17,11 +16,11 @@ export function showDropCard(card: DropCardOf) { card = { ...card, prompt: card.
 
 const INK = "#3B2F2A", RULE = "rgba(96,140,190,0.28)";
 export function DropCardHost() {
-  const c = useColors();
   const toast = useToast();
   const [card, setCard] = useState<DropCardOf | null>(null);
   const [last, setLast] = useState<DropCardOf | null>(null);
-  useEffect(() => { open_ = (x) => { setLast(x); setCard(x); }; return () => { open_ = null; }; }, []);
+  // the newest host on screen takes the card; when it leaves, the one under it has it back
+  useEffect(() => { const before = open_; const mine = (x: DropCardOf) => { setLast(x); setCard(x); }; open_ = mine; return () => { if (open_ === mine) open_ = before; }; }, []);
   const k = card ?? last;
   const close = () => setCard(null);
   const profile = () => { if (!k) return; close(); router.push(`/u/${k.user.id}`); };
@@ -46,7 +45,6 @@ export function DropCardHost() {
             </View>
           </View>
           <Button icon="dm" label={`message ${k.user.full_name.split(" ")[0].toLowerCase()}`} onPress={async () => { try { const th = await api.startDm(k.user.id); close(); router.push(`/chat/${th}`); } catch (e) { toast(friendlyError(e)); } }} />
-          <T size={13} weight="bold" color={c.muted2} center onPress={profile}>see their profile</T>
         </View>
       ) : null}
     </Sheet>

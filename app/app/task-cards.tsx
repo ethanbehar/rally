@@ -88,13 +88,22 @@ export default function TaskCards() {
   const [at, setAt] = useState(0);
   const cardH = Math.min(620, H - insets.top - insets.bottom - 170);
   const cur = tasks[at];
+  const down = useRef(new Animated.Value(0)).current, pull = useRef({ x: 0, y: 0, on: false });
   return (
     <Appear from={12} style={{ flex: 1 }}>{/* every screen arrives with a little movement (Dec 20) */}
-    <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top + 6, paddingBottom: insets.bottom + 12 }}>
+    {/* pull it down to leave (Dec 22): sideways swipes turn the cards, so there was no way out but the arrow */}
+    <Animated.View onTouchStart={(e) => { const t = e.nativeEvent.touches[0]; pull.current = { x: t.pageX, y: t.pageY, on: false }; }}
+      onTouchMove={(e) => { const t = e.nativeEvent.touches[0], dy = t.pageY - pull.current.y, dx = t.pageX - pull.current.x; if (!pull.current.on && dy > 14 && dy > Math.abs(dx) * 1.6) pull.current.on = true; if (pull.current.on) down.setValue(Math.max(0, dy)); }}
+      onTouchEnd={(e) => { if (!pull.current.on) return; pull.current.on = false; const dy = e.nativeEvent.changedTouches[0].pageY - pull.current.y;
+        if (dy > 120) Animated.timing(down, { toValue: 900, duration: 200, easing: Easing.in(Easing.cubic), useNativeDriver: false }).start(() => (router.canGoBack() ? router.back() : router.replace("/")));
+        else Animated.spring(down, { toValue: 0, useNativeDriver: false, speed: 18, bounciness: 4 }).start(); }}
+      style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top + 6, paddingBottom: insets.bottom + 12, transform: [{ translateY: down }], borderTopLeftRadius: 24, borderTopRightRadius: 24 }}>
       <Row gap={8} style={{ paddingHorizontal: 10, height: 44 }}>
         <Pressable accessibilityLabel="Back" hitSlop={8} onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} style={{ width: 34, height: 34, alignItems: "center", justifyContent: "center" }}><Icon name="back" size={18} color={c.ink} /></Pressable>
         <T size={20} weight="display" style={{ flex: 1 }}>open tasks</T>
         {tasks.length ? <T size={13} weight="bold" color={c.muted2}>{at + 1} of {tasks.length}</T> : null}
+        {/* the one other task view, named plainly: what you've posted and done */}
+        <Pressable accessibilityRole="link" hitSlop={8} onPress={() => router.push("/history" as never)} style={{ paddingHorizontal: 8, height: 34, justifyContent: "center" }}><T size={13} weight="bold" color={c.roseInk}>yours</T></Pressable>
       </Row>
       {!tasks.length ? <Empty title="no open tasks right now" sub="new ones show up here as people post them" /> : (
         <>
@@ -114,7 +123,7 @@ export default function TaskCards() {
           <T size={12.5} color={c.muted2} center style={{ marginTop: 10 }}>swipe for the next one</T>
         </>
       )}
-    </View>
+    </Animated.View>
     </Appear>
   );
 }

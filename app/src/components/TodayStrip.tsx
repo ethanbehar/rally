@@ -1,11 +1,14 @@
 import { pol } from "@/lib/frost";
 // The things on home that are waiting on you today (a check-in, an event you're hosting, "still going?", how was it),
 // as one card you slide through instead of a stack that pushes the feed down the page.
-import { Children, cloneElement, isValidElement, useRef, useState, type ReactNode } from "react";
+import { Children, cloneElement, createContext, isValidElement, type ReactNode, useContext, useRef, useState } from "react";
 import { Animated, Platform, Pressable, ScrollView, View } from "react-native";
 import { rad, useColors } from "@/lib/theme";
 import { Icon, type IconName } from "./Icon";
 import { Bounce, Row, T } from "./ui";
+
+/** inside the row of squares, a today card draws itself as a small square */
+const SquareCtx = createContext(false);
 
 export function TodayStrip({ children }: { children: ReactNode }) {
   const c = useColors();
@@ -17,6 +20,17 @@ export function TodayStrip({ children }: { children: ReactNode }) {
   const at = Math.min(at_, Math.max(0, kids.length - 1));
   if (!kids.length) return null;
   if (kids.length === 1) return <View key="one" style={{ marginHorizontal: 6 }}>{kids[0]}</View>;
+  // three or more (Dec 22): small squares in a row you can see at a glance, the picture and two lines, tap one for the
+  // rest. one wide card at a time meant sliding through every invite to find out what was there
+  const all = Children.toArray(children).slice(0, 12);
+  if (all.length >= 3) return (
+    <View key="squares" style={{ gap: 6 }}>
+      <Row gap={8} style={{ paddingHorizontal: 12 }}><T size={12.5} weight="black" color={c.muted2} style={{ flex: 1 }}>today</T><T size={12} weight="bold" color={c.muted}>{all.length}</T></Row>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 6, paddingBottom: 4 }}>
+        <SquareCtx.Provider value>{all}</SquareCtx.Provider>
+      </ScrollView>
+    </View>
+  );
   // 8 (the sheet) + 6 here = the same 14pt edge as the posts in the feed; cards are 14 in, like the posts
   const gap = 8, cw = Math.max(0, w - 36);
   // every card is as tall as the tallest one, so the strip doesn't change height as you slide and the feed below stays put
@@ -64,6 +78,19 @@ export function TodayCard({ thumb, tint, bare, kicker, title, sub, onPress, onCl
   kicker?: string | null; title: string; sub?: string | null; onPress?: () => void; onClose?: () => void;
   actions?: { label: string; onPress: () => void; main?: boolean; icon?: IconName }[]; /** under the words, full width */ extra?: ReactNode; /** under the words, in their column (a thin progress bar) */ under?: ReactNode; label?: string; style?: any }) {
   const c = useColors();
+  const square = useContext(SquareCtx);
+  if (square) {
+    const go = onPress ?? actions?.find((a) => a.main)?.onPress ?? actions?.[0]?.onPress;
+    return (
+      <Bounce scale={0.97} label={label ?? title} onPress={go} style={{ width: 112, minHeight: 124, padding: 10, gap: 8, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
+        {bare ? <View style={{ width: 46, height: 46, alignItems: "center", justifyContent: "center" }}>{thumb}</View> : <View style={{ width: 46, height: 46, borderRadius: 12, overflow: "hidden", backgroundColor: tint ?? c.wheatSoft, alignItems: "center", justifyContent: "center", transform: [{ rotate: "-4deg" }], shadowColor: "#3A2A1C", shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } }}>{thumb}</View>}
+        <View style={{ gap: 2 }}>
+          <T size={13.5} weight="display" asis lines={2} style={{ lineHeight: 16 }}>{title}</T>
+          {kicker || sub ? <T size={11} color={c.muted2} asis lines={1} style={{ lineHeight: 14 }}>{kicker ?? sub}</T> : null}
+        </View>
+      </Bounce>
+    );
+  }
   const inline = !!actions?.length && actions.length <= 2 && actions.reduce((n, a) => n + a.label.length, 0) <= 16;
   const btn = (a: NonNullable<typeof actions>[number], grow?: boolean) => (
     <Pressable key={a.label} accessibilityRole="button" accessibilityLabel={a.label} onPress={a.onPress} hitSlop={6}

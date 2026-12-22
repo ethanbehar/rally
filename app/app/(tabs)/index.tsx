@@ -34,7 +34,7 @@ import { DrawField } from "@/components/DrawField";
 import { PlanSheet } from "@/components/Plans";
 import { usePocket } from "@/components/OutOfPocket";
 import { PickTally } from "@/components/DropTally";
-import { dropPrompt } from "@/components/DropCard";
+import { DropCardHost, dropPrompt } from "@/components/DropCard";
 import { GoalCard, WelcomeCard, useHomeCards, useHomeLook, useLiveGoal } from "@/components/HomeExtras";
 import { FULL_WIDTH_FEED } from "@/lib/look";
 
@@ -661,6 +661,7 @@ export default function Home() {
         {/* a place just added that you'd likely care about: at most once a week, picked by the server */}
         <NewPlaceCard />
         <PlanSheet open={planning} onClose={() => setPlanning(false)} />
+        <DropCardHost />
         {freeNow.sheet}
         {/* yours first (what you're hosting, what you're going to, asks and plans waiting on you), then what's coming up
             tomorrow, then the fun extras; at most five, so it doesn't crowd out the feed (Dec 12) */}

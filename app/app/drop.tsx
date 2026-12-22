@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { PickTally, sideColors } from "@/components/DropTally";
-import { dropPrompt, showDropCard } from "@/components/DropCard";
+import { DropCardHost, dropPrompt, showDropCard } from "@/components/DropCard";
 import { DropNotesRow, NoteWall, SplitBoard, answeredLine, type DropFriend } from "@/components/DropNotes";
 import { PhotoWeekSheet, PotwPair, PotwDone } from "@/components/PhotoWeekSheet";
 import { useMe } from "@/hooks/data";
@@ -120,18 +120,7 @@ export default function Drop() {
           ) : null : null}
         </View>
       ) : null}
-      {/* the days before, folded away */}
-      <Pressable onPress={() => setPast(!past)} style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 10, height: 34 }}>
-        <T size={13} weight="bold" color={c.muted2} style={{ flex: 1 }}>earlier this week{(week.data ?? []).length ? ` · ${(week.data ?? []).length}` : ""}</T>
-        <View style={{ transform: [{ rotate: past ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={12} color={c.muted2} /></View>
-      </Pressable>
-      {past ? (week.data ?? []).map((w) => (
-        <View key={w.day} style={{ padding: 12, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 3 }}>
-          <T size={11.5} weight="bold" color={c.faint}>{new Date(w.date).toLocaleDateString("en", { weekday: "long" }).toLowerCase()}{w.others ? ` · ${w.others} friend${w.others > 1 ? "s" : ""} answered` : ""}</T>
-          <T size={15} weight="bold" asis>{w.prompt}</T>
-          <T size={14} color={w.mine ? c.ink : c.muted2} asis>{w.mine ?? (/photo of the week/.test(w.prompt) ? "photo day" : "you skipped this one")}</T>
-        </View>
-      )) : null}
+      {/* your own past answers used to fold out here; they had no use, so they are gone (Dec 22) */}
       {/* a question for a future day: it goes to the school's moderators */}
       {ideaOpen ? (
         <View style={{ gap: 8, marginTop: 8, padding: 14, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
@@ -149,6 +138,7 @@ export default function Drop() {
       )}
       <FlagSheet target={flag} onClose={() => { setFlag(null); drop.refetch(); }} />
       <PhotoWeekSheet open={photoOpen} onClose={() => setPhotoOpen(false)} theme={d?.theme ?? st?.theme} onSent={() => drop.refetch()} />
+      <DropCardHost />
     </Screen>
   );
 }
@@ -164,7 +154,7 @@ function FriendAnswers({ friends, kind, options, onHold }: { friends: DropFriend
   return (
     <View style={{ marginTop: 6, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
       {shown.map((f, i) => (
-        <Pressable key={f.user_id} delayLongPress={320} onLongPress={() => onHold(f)} onPress={() => showDropCard({ user: f.user, body: f.body, shown: kind === "scale" ? `${f.body} / 10` : undefined })}
+        <Pressable key={f.user_id} delayLongPress={200} onLongPress={() => onHold(f)} onPress={() => showDropCard({ user: f.user, body: f.body, shown: kind === "scale" ? `${f.body} / 10` : undefined })}
           style={({ pressed }) => ({ flexDirection: "row", gap: 10, alignItems: kind === "text" ? "flex-start" : "center", paddingVertical: 11, paddingHorizontal: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
           <Avatar name={f.user.full_name} path={f.user.avatar_path} id={f.user.id} size={32} />
           <View style={{ flex: 1, minWidth: 0, gap: 1 }}>

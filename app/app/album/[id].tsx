@@ -62,7 +62,7 @@ export default function ChatAlbumPage() {
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 3, borderRadius: rad.md, overflow: "hidden" }}>
         {list.map((p, i) => (
           <Pressable key={p.id} accessibilityLabel={`Photo ${i + 1}`} onPress={() => openPhoto(list.map((x) => urls.data![x.path]), i)}
-            onLongPress={p.added_by === me.data?.id || mine ? () => Alert.alert("remove this photo?", undefined, [{ text: "keep it", style: "cancel" }, { text: "remove", style: "destructive", onPress: async () => { try { await api.deleteChatAlbumPhoto(p.id); photos.refetch(); qc.invalidateQueries({ queryKey: ["chatAlbums"] }); } catch (e) { toast(friendlyError(e)); } } }]) : undefined} delayLongPress={350}>
+            onLongPress={p.added_by === me.data?.id || mine ? () => Alert.alert("remove this photo?", undefined, [{ text: "keep it", style: "cancel" }, { text: "remove", style: "destructive", onPress: async () => { try { await api.deleteChatAlbumPhoto(p.id); photos.refetch(); qc.invalidateQueries({ queryKey: ["chatAlbums"] }); } catch (e) { toast(friendlyError(e)); } } }]) : undefined} delayLongPress={200}>
             <Image source={{ uri: urls.data![p.path] }} style={{ width: cell, height: cell, backgroundColor: c.soft }} contentFit="cover" />
           </Pressable>
         ))}

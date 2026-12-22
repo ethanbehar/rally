@@ -59,7 +59,7 @@ export function RailItem({ on, n, onPress, onHold, label, children, round }: { o
       onTouchMove={(e) => { const q = pt(e); if (Math.abs(q.x - t.current.x) > 10 || Math.abs(q.y - t.current.y) > 10) t.current.far = true; }}
       onTouchEnd={() => { to(1, 14); if (!t.current.far && !t.current.held && Date.now() - t.current.at < 310) fire(); }}
       onTouchCancel={() => to(1)} onPressIn={() => to(0.86)} onPressOut={() => to(1, 14)} onPress={() => { if (t.current.held) return; fire(); }}
-      onLongPress={onHold ? () => { t.current.held = true; thump(); onHold(); } : undefined} delayLongPress={320} style={[{ width: 64, height: 50, alignItems: "center", justifyContent: "center" }, NO_TAP]}>
+      onLongPress={onHold ? () => { t.current.held = true; thump(); onHold(); } : undefined} delayLongPress={200} style={[{ width: 64, height: 50, alignItems: "center", justifyContent: "center" }, NO_TAP]}>
       <Pill on={on} dot={!!n} />
       <Animated.View style={{ width: 50, height: 50, transform: [{ scale: s }] }}>
         <View style={{ width: 50, height: 50, borderRadius: round ? 25 : 14, ...RAIL_SHADOW }}>{children}</View>

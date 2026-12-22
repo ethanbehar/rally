@@ -65,7 +65,7 @@ export function Author({ name, path, square, verified, sub, onPress, right, end,
   const c = useColors();
   return (
     <Row gap={7}>
-      <Pressable onPress={onPress} onLongPress={hold} delayLongPress={380}><Avatar name={name} path={path} size={34} square={square} /></Pressable>
+      <Pressable onPress={onPress} onLongPress={hold} delayLongPress={200}><Avatar name={name} path={path} size={34} square={square} /></Pressable>
       <View style={{ flex: 1, gap: 1 }}>
         <Row gap={6}>
           <NameRow>
@@ -244,17 +244,17 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
   };
   return (
     <>
-    <Pressable onPress={open} onLongPress={onMenu} delayLongPress={380} onLayout={(ev) => setW(ev.nativeEvent.layout.width)} style={{ borderRadius: rad.md, overflow: "hidden", paddingTop: 12, paddingBottom: 14, gap: 10, ...cardFill(c), borderWidth: 0 }}>
+    <Pressable onPress={open} onLongPress={onMenu} delayLongPress={200} onLayout={(ev) => setW(ev.nativeEvent.layout.width)} style={{ borderRadius: rad.md, overflow: "hidden", paddingTop: 12, paddingBottom: 14, gap: 10, ...cardFill(c), borderWidth: 0 }}>
       {/* a cream card like the other cards; the flyer carousel and the dated rows carry the colour */}
       <Row gap={7} style={{ paddingHorizontal: 12 }}>
-        <Pressable onLongPress={onMenu} delayLongPress={380} onPress={goHost}><Avatar name={hostName} path={e.org?.logo_path ?? e.host?.avatar_path} size={34} square={!!e.org} bg={(e.org)?.color} /></Pressable>
+        <Pressable onLongPress={onMenu} delayLongPress={200} onPress={goHost}><Avatar name={hostName} path={e.org?.logo_path ?? e.host?.avatar_path} size={34} square={!!e.org} bg={(e.org)?.color} /></Pressable>
         <NameRow>
           <T size={14} weight="black" asis lines={1} onPress={goHost} style={{ flexShrink: 1 }}>{hostName}</T>
           {e.org?.kind === "official" ? <View style={mid}><VerifiedBadge official /></View> : null}
           <Posted at={item.at < e.created_at ? item.at : e.created_at} />
         </NameRow>
         <View style={{ flex: 1 }} />
-        <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityLabel="More" hitSlop={10} onPress={onMenu}><Icon name="more" size={18} color={c.muted2} stroke={3} /></Pressable>
+        <Pressable onLongPress={onMenu} delayLongPress={200} accessibilityLabel="More" hitSlop={10} onPress={onMenu}><Icon name="more" size={18} color={c.muted2} stroke={3} /></Pressable>
       </Row>
       {/* the dates are the tabs over the carousel: the one you're on is dark, tap one to jump there, swiping moves it
           along. they replace the dots and the row of chips that used to sit at the bottom (Dec 11) */}
@@ -263,7 +263,7 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
           const on = at === k, going = sl.kind === "date" ? mine.data?.[sl.d.id] : null;
           const label = sl.kind === "list" ? "overview" : sl.kind === "flyer" ? "flyer" : new Date(sl.d.starts_at).toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase();
           return (
-            <Pressable key={sl.kind === "date" ? sl.d.id : sl.kind} onLongPress={onMenu} delayLongPress={380} accessibilityRole="tab" accessibilityLabel={sl.kind === "list" ? "Overview" : sl.kind === "flyer" ? "The flyer" : `${sl.d.title}, ${dayPill(sl.d.starts_at)}`} accessibilityState={{ selected: on }}
+            <Pressable key={sl.kind === "date" ? sl.d.id : sl.kind} onLongPress={onMenu} delayLongPress={200} accessibilityRole="tab" accessibilityLabel={sl.kind === "list" ? "Overview" : sl.kind === "flyer" ? "The flyer" : `${sl.d.title}, ${dayPill(sl.d.starts_at)}`} accessibilityState={{ selected: on }}
               onLayout={(ev) => { tabX.current[k] = ev.nativeEvent.layout.x; }}
               onPress={() => go(k)}
               style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 32, paddingHorizontal: 11, borderRadius: rad.sm, ...(on ? polishedInk(c) : polished(c)), ...(pressed && !on ? { backgroundColor: c.press } : null) })}>
@@ -297,13 +297,13 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
               </View>
             </View>
           ) : sl.kind === "flyer" ? (
-            <Pressable onLongPress={onMenu} delayLongPress={380} key="flyer" onPress={open} style={{ ...(SNAP_ITEM as object), width: slideW, height: slideW * 1.2, borderRadius: rad.md, overflow: "hidden", ...clip, backgroundColor: PHOTO_BG }}>
+            <Pressable onLongPress={onMenu} delayLongPress={200} key="flyer" onPress={open} style={{ ...(SNAP_ITEM as object), width: slideW, height: slideW * 1.2, borderRadius: rad.md, overflow: "hidden", ...clip, backgroundColor: PHOTO_BG }}>
               {/* a flyer is usually words: the whole thing shows, over a soft blur of itself, instead of cropping it */}
               <Image source={{ uri: flyer! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: 0.55 }} contentFit="cover" blurRadius={28} />
               <Image source={{ uri: flyer! }} style={{ flex: 1 }} contentFit="contain" transition={200} />
             </Pressable>
           ) : (
-            <Pressable onLongPress={onMenu} delayLongPress={380} key={sl.d.id} onPress={() => router.push(`/event/${e.id}?date=${sl.d.id}` as never)} style={{ ...(SNAP_ITEM as object), width: slideW, height: slideW * 1.2, borderRadius: rad.md, overflow: "hidden", ...clip, backgroundColor: PHOTO_BG }}>
+            <Pressable onLongPress={onMenu} delayLongPress={200} key={sl.d.id} onPress={() => router.push(`/event/${e.id}?date=${sl.d.id}` as never)} style={{ ...(SNAP_ITEM as object), width: slideW, height: slideW * 1.2, borderRadius: rad.md, overflow: "hidden", ...clip, backgroundColor: PHOTO_BG }}>
               {sl.d.cover_path && api.dateShown(sl.d) ? <Image source={{ uri: publicUrl("media", sl.d.cover_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} />
                 : <LinearGradient colors={washFor(sl.d.id)} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />}
               <LinearGradient colors={["rgba(30,20,15,0.3)", "rgba(30,20,15,0)", "rgba(30,20,15,0)", "rgba(30,20,15,0.78)"]} locations={[0, 0.2, 0.5, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
@@ -316,7 +316,7 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
                   {api.dateShown(sl.d) && sl.d.note ? <T size={14} weight="semi" color={cream} asis lines={1}>{sl.d.note}</T> : null}
                   <Row gap={8} style={{ marginTop: 4, justifyContent: "space-between" }}>
                     {(() => { const st = api.dateSignup(sl.d); return st.state === "open" || mine.data?.[sl.d.id] ? (
-                    <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityRole="button" disabled={busy === sl.d.id} onPress={() => sign(sl.d)} style={({ pressed }) => [GLASS, { flexDirection: "row", gap: 6, paddingHorizontal: 14, opacity: pressed || busy === sl.d.id ? 0.7 : 1 }, mine.data?.[sl.d.id] ? { backgroundColor: "rgba(245,184,189,0.55)" } : null]}>
+                    <Pressable onLongPress={onMenu} delayLongPress={200} accessibilityRole="button" disabled={busy === sl.d.id} onPress={() => sign(sl.d)} style={({ pressed }) => [GLASS, { flexDirection: "row", gap: 6, paddingHorizontal: 14, opacity: pressed || busy === sl.d.id ? 0.7 : 1 }, mine.data?.[sl.d.id] ? { backgroundColor: "rgba(245,184,189,0.55)" } : null]}>
                         <Icon name={mine.data?.[sl.d.id] ? "check" : "plus"} size={14} color={cream} stroke={2.6} />
                         <T size={13} weight="bold" color={cream}>{mine.data?.[sl.d.id] === "waitlist" ? "on the waitlist" : mine.data?.[sl.d.id] ? "going" : "i'm going"}</T>
                       </Pressable>
@@ -325,7 +325,7 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
                         <Icon name="clock" size={13} color={cream} /><T size={13} weight="bold" color={cream}>{st.state === "soon" ? opensLabel(st.at) : st.state === "hidden" ? "announced soon" : "sign-ups closed"}</T>
                       </View>
                     ); })()}
-                    <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityLabel="Send to friends" onPress={() => (onShare ? onShare() : open())} style={[GLASS, { width: 36 }]}><Icon name="send" size={16} color={cream} /></Pressable>
+                    <Pressable onLongPress={onMenu} delayLongPress={200} accessibilityLabel="Send to friends" onPress={() => (onShare ? onShare() : open())} style={[GLASS, { width: 36 }]}><Icon name="send" size={16} color={cream} /></Pressable>
                   </Row>
                 </View>
               </View>
@@ -334,16 +334,16 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
         </ScrollView>
       ) : <View style={{ height: 300 }} />}
       <Row gap={8} style={{ paddingHorizontal: 12 }}>
-        <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityRole="button" onPress={() => onSave(e, item.mine ? null : "saved")} style={({ pressed }) => [POST_BTN, { paddingHorizontal: 14, flexDirection: "row", gap: 7, ...(item.mine ? polishedInk(c) : polished(c)), ...(pressed && !item.mine ? { backgroundColor: c.press } : null) }]}>
+        <Pressable onLongPress={onMenu} delayLongPress={200} accessibilityRole="button" onPress={() => onSave(e, item.mine ? null : "saved")} style={({ pressed }) => [POST_BTN, { paddingHorizontal: 14, flexDirection: "row", gap: 7, ...(item.mine ? polishedInk(c) : polished(c)), ...(pressed && !item.mine ? { backgroundColor: c.press } : null) }]}>
           <Icon name={item.mine ? "check" : "save"} size={14} color={item.mine ? c.bg : c.ink} /><T size={13} weight="black" color={item.mine ? c.bg : c.ink}>{item.mine ? "saved" : "save"}{item.total ? ` · ${item.total}` : ""}</T>
         </Pressable>
         <View style={{ flex: 1 }} />
-        <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityLabel="Comments" onPress={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} style={[POST_BTN, { width: 44, ...polished(c) }]}><Icon name="chat" size={17} color={c.ink} /></Pressable>
-        <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityLabel="Send to friends" onPress={() => (onShare ? onShare() : open())} style={[POST_BTN, { width: 38, ...polished(c) }]}><Icon name="send" size={16} color={c.ink} /></Pressable>
+        <Pressable onLongPress={onMenu} delayLongPress={200} accessibilityLabel="Comments" onPress={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} style={[POST_BTN, { width: 44, ...polished(c) }]}><Icon name="chat" size={17} color={c.ink} /></Pressable>
+        <Pressable onLongPress={onMenu} delayLongPress={200} accessibilityLabel="Send to friends" onPress={() => (onShare ? onShare() : open())} style={[POST_BTN, { width: 38, ...polished(c) }]}><Icon name="send" size={16} color={c.ink} /></Pressable>
       </Row>
       <View style={{ paddingHorizontal: 12, gap: 6 }}>
         <SpottedBy event={e} />
-        {proof ? <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityLabel="See who saved this" hitSlop={6} onTouchStart={(e) => e.stopPropagation()} onPressIn={(e) => e.stopPropagation?.()} onPress={() => setWho(true)} style={({ pressed }) => ({ alignSelf: "flex-start", marginHorizontal: -6, paddingHorizontal: 6, paddingVertical: 3, borderRadius: rad.sm, ...pol(c, pressed ? c.soft : "transparent"), transform: [{ scale: pressed ? 0.985 : 1 }] })}><Row gap={4}>{item.saved.length ? <Faces names={item.saved} paths={savedPaths} size={20} /> : null}<T size={13} weight="bold" color={c.muted2} asis>{proof}</T></Row></Pressable> : null}
+        {proof ? <Pressable onLongPress={onMenu} delayLongPress={200} accessibilityLabel="See who saved this" hitSlop={6} onTouchStart={(e) => e.stopPropagation()} onPressIn={(e) => e.stopPropagation?.()} onPress={() => setWho(true)} style={({ pressed }) => ({ alignSelf: "flex-start", marginHorizontal: -6, paddingHorizontal: 6, paddingVertical: 3, borderRadius: rad.sm, ...pol(c, pressed ? c.soft : "transparent"), transform: [{ scale: pressed ? 0.985 : 1 }] })}><Row gap={4}>{item.saved.length ? <Faces names={item.saved} paths={savedPaths} size={20} /> : null}<T size={13} weight="bold" color={c.muted2} asis>{proof}</T></Row></Pressable> : null}
         {e.description ? <Caption name={hostName} text={e.description} lines={2} named onComments={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} /> : null}
         <TalkLine talk={item.talk} onOpen={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} />
       </View>
@@ -526,14 +526,14 @@ function OneEventCard({ item, onSave, onMenu, onShare, pod, compact }: { pod?: {
         <LinearGradient colors={uri ? ["rgba(30,20,15,0.38)", "rgba(30,20,15,0)", "rgba(30,20,15,0)", "rgba(30,20,15,0.74)"] : ["rgba(84,56,34,0.1)", "rgba(84,56,34,0.14)", "rgba(84,56,34,0.32)", "rgba(84,56,34,0.5)"]} locations={[0, 0.22, 0.5, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
         <View style={{ flex: uri ? 1 : undefined, padding: 16, justifyContent: "space-between", gap: uri ? 0 : 26 }}>
           <Row gap={7}>
-            <Pressable onLongPress={onMenu} delayLongPress={380} onPress={goHost}><Avatar name={hostName} path={e.org?.logo_path ?? e.host?.avatar_path} size={30} square={!!e.org} bg={(e.org)?.color} /></Pressable>
+            <Pressable onLongPress={onMenu} delayLongPress={200} onPress={goHost}><Avatar name={hostName} path={e.org?.logo_path ?? e.host?.avatar_path} size={30} square={!!e.org} bg={(e.org)?.color} /></Pressable>
             <NameRow>
               <T size={14} weight="black" color={cream} asis lines={1} onPress={goHost} style={{ flexShrink: 1 }}>{hostName}</T>
               {e.org?.kind === "official" ? <View style={mid}><VerifiedBadge official /></View> : null}
               <Posted at={e.created_at} color={cream} />
             </NameRow>
             <View style={{ flex: 1 }} />
-            <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityLabel="More" hitSlop={10} onPress={onMenu}><Icon name="more" size={18} color={cream} stroke={3} /></Pressable>
+            <Pressable onLongPress={onMenu} delayLongPress={200} accessibilityLabel="More" hitSlop={10} onPress={onMenu}><Icon name="more" size={18} color={cream} stroke={3} /></Pressable>
           </Row>
           <View style={{ gap: 9 }}>
             {/* what's good about it, as see-through tags that sit on the picture and don't shout over it */}
@@ -550,14 +550,14 @@ function OneEventCard({ item, onSave, onMenu, onShare, pod, compact }: { pod?: {
             </View>
             <Row gap={6}>
               <Animated.View style={{ transform: [{ scale: pop }] }}>{/* saved fills the bookmark in; going (set from the event's own page) shows a check, and tapping it opens that page, where you can change it */}
-              <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityRole="button" onPress={e.signup_required ? () => setSignOpen(true) : item.mine === "going" ? () => router.push(`/event/${e.id}`) : save} style={[glass, { minWidth: 84, paddingHorizontal: 14, flexDirection: "row", gap: 6 }, item.mine ? { backgroundColor: "rgba(245,184,189,0.55)" } : null]}>
+              <Pressable onLongPress={onMenu} delayLongPress={200} accessibilityRole="button" onPress={e.signup_required ? () => setSignOpen(true) : item.mine === "going" ? () => router.push(`/event/${e.id}`) : save} style={[glass, { minWidth: 84, paddingHorizontal: 14, flexDirection: "row", gap: 6 }, item.mine ? { backgroundColor: "rgba(245,184,189,0.55)" } : null]}>
                 {item.mine === "going" ? <Icon name="check" size={14} color={cream} stroke={2.6} /> : <Icon name={e.signup_required ? "heart" : "save"} size={14} color={cream} solid={!!item.mine} />}
                 <T size={13} weight="black" color={cream}>{e.signup_required ? (item.mine === "going" ? "signed up" : "sign up") : item.mine === "going" ? "going" : item.mine ? "saved" : "save"}</T>
               </Pressable></Animated.View>
-              {item.mine ? <Appear from={0}><Pressable onLongPress={onMenu} delayLongPress={380} accessibilityRole="button" onPress={() => (onShare ? onShare() : router.push(`/event/${e.id}`))} style={[glass, { minWidth: 84, paddingHorizontal: 14, flexDirection: "row", gap: 6 }]}><Icon name="addfriend" size={14} color={cream} /><T size={13} weight="bold" color={cream}>invite</T></Pressable></Appear> : null}
+              {item.mine ? <Appear from={0}><Pressable onLongPress={onMenu} delayLongPress={200} accessibilityRole="button" onPress={() => (onShare ? onShare() : router.push(`/event/${e.id}`))} style={[glass, { minWidth: 84, paddingHorizontal: 14, flexDirection: "row", gap: 6 }]}><Icon name="addfriend" size={14} color={cream} /><T size={13} weight="bold" color={cream}>invite</T></Pressable></Appear> : null}
               <View style={{ flex: 1 }} />
-              <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityLabel="Comments" onPress={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} style={[glass, { width: 44 }]}><Icon name="chat" size={17} color={cream} /></Pressable>
-              <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityLabel="Send to friends" onPress={() => (onShare ? onShare() : router.push(`/event/${e.id}`))} style={[glass, { width: 36 }]}><Icon name="send" size={16} color={cream} /></Pressable>
+              <Pressable onLongPress={onMenu} delayLongPress={200} accessibilityLabel="Comments" onPress={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} style={[glass, { width: 44 }]}><Icon name="chat" size={17} color={cream} /></Pressable>
+              <Pressable onLongPress={onMenu} delayLongPress={200} accessibilityLabel="Send to friends" onPress={() => (onShare ? onShare() : router.push(`/event/${e.id}`))} style={[glass, { width: 36 }]}><Icon name="send" size={16} color={cream} /></Pressable>
             </Row>
           </View>
         </View>
@@ -565,10 +565,10 @@ function OneEventCard({ item, onSave, onMenu, onShare, pod, compact }: { pod?: {
       {/* under the picture, as before: who saved it, going together, the caption, the first comment */}
       {foot ? <View style={{ paddingHorizontal: 14, paddingTop: 11, paddingBottom: 13, gap: 8, backgroundColor: c.card }}>
         <SpottedBy event={e} />
-        {proof ? <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityLabel="See who saved this" hitSlop={6} onTouchStart={(e) => e.stopPropagation()} onPressIn={(e) => e.stopPropagation?.()} onPress={() => setWho(true)} style={({ pressed }) => ({ alignSelf: "flex-start", marginHorizontal: -6, paddingHorizontal: 6, paddingVertical: 3, borderRadius: rad.sm, ...pol(c, pressed ? c.soft : "transparent"), transform: [{ scale: pressed ? 0.985 : 1 }] })}><Row gap={4}>{item.saved.length ? <Faces names={item.saved} paths={savedPaths} size={20} /> : null}<T size={13} weight="bold" asis>{proof}</T></Row></Pressable> : null}
+        {proof ? <Pressable onLongPress={onMenu} delayLongPress={200} accessibilityLabel="See who saved this" hitSlop={6} onTouchStart={(e) => e.stopPropagation()} onPressIn={(e) => e.stopPropagation?.()} onPress={() => setWho(true)} style={({ pressed }) => ({ alignSelf: "flex-start", marginHorizontal: -6, paddingHorizontal: 6, paddingVertical: 3, borderRadius: rad.sm, ...pol(c, pressed ? c.soft : "transparent"), transform: [{ scale: pressed ? 0.985 : 1 }] })}><Row gap={4}>{item.saved.length ? <Faces names={item.saved} paths={savedPaths} size={20} /> : null}<T size={13} weight="bold" asis>{proof}</T></Row></Pressable> : null}
         {pod && pod.people > 0 ? (
           // going together is on the post itself, not only inside it: it's the thing that gets someone to come
-          <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityLabel="Go with a group" hitSlop={6} onPress={() => router.push(`/event/${e.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 7, alignSelf: "flex-start", height: 30, paddingHorizontal: 10, borderRadius: rad.sm, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
+          <Pressable onLongPress={onMenu} delayLongPress={200} accessibilityLabel="Go with a group" hitSlop={6} onPress={() => router.push(`/event/${e.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 7, alignSelf: "flex-start", height: 30, paddingHorizontal: 10, borderRadius: rad.sm, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
             <Icon name="people" size={13} color={c.ink} />
             <T size={12.5} weight="bold" asis>{pod.groups > 1 ? `${pod.groups} groups going · join one` : `${pod.people} going together · join them`}</T>
             <T size={12} color={c.muted2}>going alone?</T>
@@ -628,17 +628,17 @@ export function TaskCard({ task, onMenu, onShare, bigOK = true }: { task: Task; 
       ) : (
         <>
           <MapWindow place={task.location_name ?? task.from_name ?? task.title} kind={task.kind} label={task.kind === "pickup" ? task.from_name : task.location_name} to={task.kind === "pickup" ? task.to_name : null} near={near} big={big} at={spot} price={taskPay(task)} who={{ name, path: task.poster?.avatar_path ?? null }} />
-          <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityRole="button" accessibilityLabel="See this task on the map" onPress={() => router.push(`/map?task=${task.id}`)} style={({ pressed }) => ({ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: pressed ? "rgba(255,253,246,0.12)" : "transparent" })} />
+          <Pressable onLongPress={onMenu} delayLongPress={200} accessibilityRole="button" accessibilityLabel="See this task on the map" onPress={() => router.push(`/map?task=${task.id}`)} style={({ pressed }) => ({ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: pressed ? "rgba(255,253,246,0.12)" : "transparent" })} />
         </>
       )}
       <View style={[{ padding: 13, gap: 9, borderRadius: rad.md }, frost(c.card)]}>
       {big ? <View style={{ position: "absolute", left: 12, top: -238, paddingHorizontal: 12, height: 30, borderRadius: 15, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: c.wheat }}><Icon name="walk" size={14} color={c.wheatInk} /><T size={13} weight="semi" color={c.wheatInk} asis>{b.tag}</T></View> : null}
       <Row>
-        <Pressable onLongPress={onMenu} delayLongPress={380} onPress={() => router.push(`/u/${task.poster_id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 7, flex: 1 }}>
+        <Pressable onLongPress={onMenu} delayLongPress={200} onPress={() => router.push(`/u/${task.poster_id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 7, flex: 1 }}>
           <Avatar name={name} path={task.poster?.avatar_path} size={30} />
           <NameRow><T size={14.5} weight="semi" asis lines={1} style={{ flexShrink: 1 }}>{name}</T><Posted at={task.created_at} edited={!!task.edited_at} /></NameRow>
         </Pressable>
-        {onMenu ? <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityLabel="More options" hitSlop={12} onPress={onMenu}><Icon name="more" size={18} color={c.muted2} /></Pressable> : null}
+        {onMenu ? <Pressable onLongPress={onMenu} delayLongPress={200} accessibilityLabel="More options" hitSlop={12} onPress={onMenu}><Icon name="more" size={18} color={c.muted2} /></Pressable> : null}
       </Row>
       {/* the title and what it pays share one line's height, so a one-line title leaves no gap under it */}
       <Row gap={10} style={{ alignItems: "flex-start" }}>
@@ -665,15 +665,15 @@ export function TaskCard({ task, onMenu, onShare, bigOK = true }: { task: Task; 
         {mine ? (
           <View style={{ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: c.sage, flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="clock" size={14} color={c.sageInk} /><T size={13} weight="semi" color={c.sageInk}>yours · waiting for someone</T></View>
         ) : (
-          <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityRole="button" accessibilityState={{ disabled: busyOnTask }} onPress={() => (busyOnTask ? busyToast(BUSY_LINE) : router.push(`/task/${task.id}?claim=1`))} style={({ pressed }) => ({ opacity: busyOnTask ? 0.55 : 1, height: 36, paddingHorizontal: 12, borderRadius: rad.sm, ...pol(c, c.ink), flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] })}>
+          <Pressable onLongPress={onMenu} delayLongPress={200} accessibilityRole="button" accessibilityState={{ disabled: busyOnTask }} onPress={() => (busyOnTask ? busyToast(BUSY_LINE) : router.push(`/task/${task.id}?claim=1`))} style={({ pressed }) => ({ opacity: busyOnTask ? 0.55 : 1, height: 36, paddingHorizontal: 12, borderRadius: rad.sm, ...pol(c, c.ink), flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] })}>
             {/* an icon like every other button; the pay is already big at the top of the card, so it isn't repeated here */}
             <Icon name="hand" size={13} color={c.bg} stroke={2.4} /><T size={13} weight="black" color={c.bg}>claim</T>
           </Pressable>
         )}
         <View style={{ flex: 1 }} />
         {/* you can't ask yourself about your own task */}
-        {mine ? null : <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityLabel="Ask about this task" onPress={async () => { try { router.push(`/chat/${await api.startDm(task.poster_id, task.id)}`); } catch { openTaskPreview(task); } }} style={({ pressed }) => ({ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", ...(pressed ? { backgroundColor: c.press } : polished(c)) })}><Icon name="ask" size={15} color={c.ink} /><T size={13} weight="bold">ask</T></Pressable>}
-        <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityLabel="Send to friends" onPress={onShare ?? onMenu ?? (() => router.push(`/task/${task.id}`))} style={({ pressed }) => ({ width: 40, height: 36, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...(pressed ? { backgroundColor: c.press } : polished(c)) })}><Icon name="send" size={16} color={c.ink} /></Pressable>
+        {mine ? null : <Pressable onLongPress={onMenu} delayLongPress={200} accessibilityLabel="Ask about this task" onPress={async () => { try { router.push(`/chat/${await api.startDm(task.poster_id, task.id)}`); } catch { openTaskPreview(task); } }} style={({ pressed }) => ({ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", ...(pressed ? { backgroundColor: c.press } : polished(c)) })}><Icon name="ask" size={15} color={c.ink} /><T size={13} weight="bold">ask</T></Pressable>}
+        <Pressable onLongPress={onMenu} delayLongPress={200} accessibilityLabel="Send to friends" onPress={onShare ?? onMenu ?? (() => router.push(`/task/${task.id}`))} style={({ pressed }) => ({ width: 40, height: 36, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...(pressed ? { backgroundColor: c.press } : polished(c)) })}><Icon name="send" size={16} color={c.ink} /></Pressable>
       </Row>
       </View>
       </View>
@@ -749,7 +749,7 @@ export function PostCard({ post, onMenu, here, talk, onShare }: { post: any; onM
         {(post).went ? <Tag tone="matters" icon="check" style={{ position: "absolute", left: 12, bottom: 12 }}>you were there</Tag> : null}
         {/* who posted it, over the top of the photos like the club on an event card */}
         <LinearGradient pointerEvents="box-none" colors={["rgba(25,16,12,0.55)", "rgba(25,16,12,0)"]} style={{ position: "absolute", left: 0, right: 0, top: 0, height: 74, paddingHorizontal: 12, paddingTop: 10 }}>
-          <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityRole="button" accessibilityLabel={name} onPress={() => (post.org ? peekOrg(post.org) : post.author && router.push(`/u/${post.author.id}`))} style={{ flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start" }}>
+          <Pressable onLongPress={onMenu} delayLongPress={200} accessibilityRole="button" accessibilityLabel={name} onPress={() => (post.org ? peekOrg(post.org) : post.author && router.push(`/u/${post.author.id}`))} style={{ flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start" }}>
             <Avatar name={name} path={post.org?.logo_path ?? post.author?.avatar_path} id={post.org?.id ?? post.author?.id} size={28} square={isOrg} />
             <T size={14} weight="black" color={fx.creamWarm} asis lines={1}>{name}</T>
             <T size={12.5} color="rgba(255,248,236,0.8)">· {ago(post.created_at)}</T>
@@ -767,7 +767,7 @@ export function PostCard({ post, onMenu, here, talk, onShare }: { post: any; onM
         </View>
         {/* the action is the photos themselves: see them all (or add yours, if you were there). following the club
             lives on its page, so every recap isn't asking you to follow someone (Dec 11) */}
-        <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityRole="button" accessibilityLabel={(post).went ? "Add your photos" : `See all ${photos.length} photos`} hitSlop={6}
+        <Pressable onLongPress={onMenu} delayLongPress={200} accessibilityRole="button" accessibilityLabel={(post).went ? "Add your photos" : `See all ${photos.length} photos`} hitSlop={6}
           onPress={() => (post.event_id ? router.push(`/recap/${post.event_id}` as never) : router.push(`/post/${post.id}` as never))}
           style={({ pressed }) => ({ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, ...pol(c, pressed ? c.press : c.soft) })}>
           {(post).went ? <Icon name="plus" size={13} color={c.ink} stroke={2.6} /> : null}
@@ -806,7 +806,7 @@ export function PostCard({ post, onMenu, here, talk, onShare }: { post: any; onM
         onPress={() => (post.org ? peekOrg(post.org) : post.author && router.push(`/u/${post.author.id}`))}
         under={post.interest ? (
           // which interest's board it's from, tucked under the name like a reply: a little hooked line, then the name
-          <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityLabel={`Open ${post.interest}`} hitSlop={6} onPress={() => router.push(`/interest/${encodeURIComponent(post.interest)}` as never)} style={{ flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", marginLeft: 2 }}>
+          <Pressable onLongPress={onMenu} delayLongPress={200} accessibilityLabel={`Open ${post.interest}`} hitSlop={6} onPress={() => router.push(`/interest/${encodeURIComponent(post.interest)}` as never)} style={{ flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", marginLeft: 2 }}>
             <View style={{ width: 10, height: 8, marginTop: -6, borderLeftWidth: 1.5, borderBottomWidth: 1.5, borderBottomLeftRadius: 5, borderColor: c.grey2 }} />
             <T size={12} weight="bold" color={c.muted2} asis>in {post.interest}</T>
             <Icon name="chevron" size={9} color={c.muted2} stroke={2.8} />
@@ -831,10 +831,10 @@ export function PostCard({ post, onMenu, here, talk, onShare }: { post: any; onM
         <Row gap={8}>
           <Upvote postId={post.id} />
           <View style={{ flex: 1 }} />
-          <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityLabel="Comments" hitSlop={6} onPress={() => openComments({ type: "post", id: post.id, title: post.title ?? name, by: name, byPath: post.org?.logo_path ?? post.author?.avatar_path, body: post.body })} style={({ pressed }) => [POST_BTN, { minWidth: 44, paddingHorizontal: talk?.count ? 11 : 0, flexDirection: "row", gap: 5, ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) }]}>
+          <Pressable onLongPress={onMenu} delayLongPress={200} accessibilityLabel="Comments" hitSlop={6} onPress={() => openComments({ type: "post", id: post.id, title: post.title ?? name, by: name, byPath: post.org?.logo_path ?? post.author?.avatar_path, body: post.body })} style={({ pressed }) => [POST_BTN, { minWidth: 44, paddingHorizontal: talk?.count ? 11 : 0, flexDirection: "row", gap: 5, ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) }]}>
             <Icon name="chat" size={16} color={c.ink} />{talk?.count ? <T size={13} weight="black">{talk.count}</T> : null}
           </Pressable>
-          {onShare ? <Pressable onLongPress={onMenu} delayLongPress={380} accessibilityLabel="Send to friends" hitSlop={6} onPress={onShare} style={({ pressed }) => [POST_BTN, { width: 38, ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) }]}><Icon name="send" size={15} color={c.ink} /></Pressable> : null}
+          {onShare ? <Pressable onLongPress={onMenu} delayLongPress={200} accessibilityLabel="Send to friends" hitSlop={6} onPress={onShare} style={({ pressed }) => [POST_BTN, { width: 38, ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) }]}><Icon name="send" size={15} color={c.ink} /></Pressable> : null}
         </Row>
       )}
     </Card>
@@ -857,7 +857,7 @@ export function UpdateCard({ update, onMenu }: { update: any; onMenu?: () => voi
         </View>
       </Row>
       <T size={15} asis><Name>{host}</Name> {update.body}</T>
-      <Pressable onLongPress={onMenu} delayLongPress={380} onPress={() => router.push(`/event/${update.event_id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 8, borderRadius: rad.md, backgroundColor: c.grey3 }}>
+      <Pressable onLongPress={onMenu} delayLongPress={200} onPress={() => router.push(`/event/${update.event_id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 8, borderRadius: rad.md, backgroundColor: c.grey3 }}>
         {ev?.cover_path ? <Image source={{ uri: publicUrl("media", ev.cover_path)! }} style={{ width: 54, height: 54, borderRadius: rad.md }} /> : <View style={{ width: 54, height: 54, borderRadius: rad.md, backgroundColor: c.pink }} />}
         <View style={{ flex: 1 }}>
           <T size={14} weight="black" asis lines={1}>{ev?.title}</T>
@@ -895,7 +895,7 @@ export function CheckInCard({ e, onAnswer, onMenu }: { e: EventRow; onAnswer: (g
           {([false, true] as const).map((yes) => {
             const lit = on === (yes ? 1 : 2), main = yes && !on;
             return (
-              <Pressable onLongPress={onMenu} delayLongPress={380} key={String(yes)} accessibilityRole="button" accessibilityLabel={yes ? "Yes, still going" : "Not going"} disabled={!!on} onPress={() => answer(yes)} hitSlop={4}
+              <Pressable onLongPress={onMenu} delayLongPress={200} key={String(yes)} accessibilityRole="button" accessibilityLabel={yes ? "Yes, still going" : "Not going"} disabled={!!on} onPress={() => answer(yes)} hitSlop={4}
                 style={({ pressed }) => ({ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, borderWidth: main || lit ? 0 : 1, borderColor: c.line, backgroundColor: main || lit ? c.ink : pressed ? c.press : c.card, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] })}>
                 <T size={12.5} weight="bold" color={main || lit ? c.bg : c.ink}>{yes ? "going" : "can't"}</T>
               </Pressable>

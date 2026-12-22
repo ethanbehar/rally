@@ -211,7 +211,12 @@ export async function feed(): Promise<FeedItem[]> {
     // an open task is still news: it counts as posted within the last day while it's open, and as just now once it's
     // due within 18 hours (like an event coming back round), so open tasks don't sink under newer events and posts
     const made = new Date(t.created_at).getTime(), due = (t).due_at ? new Date((t).due_at).getTime() : null;
-    const at = due != null && due - now <= 18 * H && due > now ? Math.max(made, now - 1 * H) : Math.max(made, now - 20 * H);
+    // tasks go stale too (Dec 22: the same open ones sat on home for weeks). past its due time, or a week old with
+    // nothing coming up, it leaves the feed (it's still under open tasks). and it only counts as "posted today"
+    // for its first three days; after that it ranks by its real age
+    if (due != null && due < now) continue;
+    if (now - made > 7 * 24 * H && (due == null || due - now > 14 * 24 * H)) continue;
+    const at = due != null && due - now <= 18 * H && due > now ? Math.max(made, now - 1 * H) : now - made < 3 * 24 * H ? Math.max(made, now - 20 * H) : made;
     fresh.push({ type: "task", at: new Date(at).toISOString(), task: t });
   }
   // recaps of events you went to (going, or checked in): they're yours, so they rank higher and say so on the card
@@ -223,7 +228,9 @@ export async function feed(): Promise<FeedItem[]> {
   }
   // an ordinary post has a week in the feed; after that it lives on the org or the person's page
   // a PSA is news for now: it leaves the feed after two days (it stays on its page and on the poster's profile)
-  for (const p of (posts.data ?? []).filter((p: any) => (p.author || p.org) && (!p.interest || mySaid.includes(p.interest) || p.author_id === me_) && !(p.tag === "headsup" && now - new Date(p.created_at).getTime() > 48 * H)) as any[]) (now - new Date(p.created_at).getTime() < 7 * 24 * H ? fresh : resting).push({ type: "post", at: p.created_at, post: p, talk: talk.get("post:" + p.id) });
+  // posts leave as well: a recap after ten days, anything else after three weeks
+  const postAge = (p: any) => now - new Date(p.created_at).getTime();
+  for (const p of (posts.data ?? []).filter((p: any) => postAge(p) < (p.kind === "recap" ? 10 : 21) * 24 * H).filter((p: any) => (p.author || p.org) && (!p.interest || mySaid.includes(p.interest) || p.author_id === me_) && !(p.tag === "headsup" && now - new Date(p.created_at).getTime() > 48 * H)) as any[]) (now - new Date(p.created_at).getTime() < 7 * 24 * H ? fresh : resting).push({ type: "post", at: p.created_at, post: p, talk: talk.get("post:" + p.id) });
   for (const u of (updates.data ?? []).filter((u: any) => u.event && mySaved.has(u.event_id)) as any[]) fresh.push({ type: "update", at: u.created_at, update: u });
   for (const l of ((sells).data ?? []) as Listing[]) if (l.seller) fresh.push({ type: "listing", at: l.created_at, listing: l });
   // ---- your order. everything starts at its time (when it was posted, or when an event comes back round) and is
@@ -306,7 +313,9 @@ export async function feed(): Promise<FeedItem[]> {
   if (list.length < 10) list = [...list, ...resting.filter(reaches).sort(byRank).slice(0, 14 - list.length)];
   // ---- new to you first, then a line, then what you've already scrolled past
   const isSeen = (i: FeedItem) => { const k = seenKey(i); return !!k && seen.has(k); };
-  const unseen = list.filter((i) => !isSeen(i)), old = list.filter(isSeen);
+  // what you've already scrolled past stays under the line for four days, then it's gone (events stay until they happen)
+  const madeAt = (i: FeedItem): number => { const x = i as any; const d = x.task?.created_at ?? x.post?.created_at ?? x.listing?.created_at ?? x.update?.created_at; return d ? new Date(d).getTime() : now; };
+  const unseen = list.filter((i) => !isSeen(i)), old = list.filter(isSeen).filter((i) => now - madeAt(i) < 4 * 24 * H);
   // there's always a task near the top when any are open: the best one moves up to third if none is in the first five
   const lift3 = (xs: FeedItem[]) => {
     const k = xs.findIndex((i) => i.type === "task");
