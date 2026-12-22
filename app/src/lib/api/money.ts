@@ -14,6 +14,13 @@ export async function myActiveTasks() {
   return check(await supabase.from("tasks").select(`*, poster:profiles!tasks_poster_id_fkey(${card}), claimer:profiles!tasks_claimer_id_fkey(${card})`)
     .or(`claimer_id.eq.${me_},poster_id.eq.${me_}`).in("status", ["open", "claimed", "proof", "review", "disputed"]).order("created_at", { ascending: false })) as Task[];
 }
+/** Tasks of yours that were confirmed in the last 12 hours (as the doer or the poster), newest first: the bottom
+ *  circle brings the newest back once, so you can say thanks or say how it went. */
+export async function myJustDoneTasks() {
+  const me_ = await uid();
+  return check(await supabase.from("tasks").select(`*, poster:profiles!tasks_poster_id_fkey(${card}), claimer:profiles!tasks_claimer_id_fkey(${card})`)
+    .or(`claimer_id.eq.${me_},poster_id.eq.${me_}`).eq("status", "completed").gt("completed_at", new Date(Date.now() - 12 * 3600_000).toISOString()).order("completed_at", { ascending: false }).limit(3)) as Task[];
+}
 export async function postTask(t: { title: string; details?: string; kind: TaskKind; pay_cents: number; location_name?: string; from_name?: string; to_name?: string; due_at?: string; when_hint?: string | null; est_minutes?: number | null; lat?: number; lng?: number; directions?: string | null; reward_text?: string | null; long_term?: boolean; photo_paths?: string[]; anywhere?: boolean }) {
   const me_ = await uid();
   const { data: p } = await supabase.from("profiles").select("school_id").eq("id", me_).single();

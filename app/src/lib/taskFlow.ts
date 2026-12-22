@@ -46,7 +46,7 @@ export function doerView(kind: TaskKind, status: TaskStatus, step: number, poste
     return { status: NOW[STEPS[kind][step]] ?? STEPS[kind][step], hint: HINTS[next] ?? "", button: BUTTONS[next] ?? "next" };
   }
   if (status === "proof") return { status: "add a photo to finish", hint: `only ${posterFirst} sees the photo`, button: "submit for review" };
-  if (status === "review") return { status: `waiting for ${posterFirst} to confirm`, hint: `auto-confirms in 2 hrs if ${posterFirst} doesn't answer`, button: null };
+  if (status === "review") return { status: `waiting for ${posterFirst} to confirm`, hint: `auto-confirms in 24 hrs if ${posterFirst} doesn't answer`, button: null };
   if (status === "completed") return { status: `paid · +${pay}`, hint: "", button: null };
   if (status === "disputed") return { status: "a mod is looking at this", hint: "money stays held until it's sorted", button: null };
   return { status: "", hint: "", button: null };
@@ -58,7 +58,7 @@ export function posterView(kind: TaskKind, status: TaskStatus, step: number, cla
   const doing: Record<string, string> = { claimed: "heading over", "picked up": "has it", "on the way": "on the way to you", started: "working on it" };
   if (status === "open") return { status: "finding someone", hint: "", button: null, needs: false };
   if (status === "claimed" || status === "proof") return { status: `${claimerFirst} · ${doing[cur] ?? cur}`, hint: "", button: null, needs: false };
-  if (status === "review") return { status: "needs you · check the photo and pay", hint: "auto-confirms in 2 hrs · money is held until then", button: `confirm & pay ${pay}`, needs: true };
+  if (status === "review") return { status: "needs you · check the photo and pay", hint: "auto-confirms in 24 hrs · money is held until then", button: `confirm & pay ${pay}`, needs: true };
   if (status === "completed") return { status: "paid · thanks for using rally", hint: "", button: null, needs: false };
   if (status === "disputed") return { status: "a mod is looking at this", hint: "", button: null, needs: false };
   return { status: "", hint: "", button: null, needs: false };

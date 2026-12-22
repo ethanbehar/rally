@@ -12,7 +12,7 @@ import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Alert, Animated, Easing, FlatList, KeyboardAvoidingView, PanResponder, Linking, Modal, Platform, Pressable, Share, Text, TextInput, View } from "react-native";
+import { Alert, Animated, Easing, FlatList, KeyboardAvoidingView, PanResponder, Linking, Modal, Platform, Pressable, Share, Text, TextInput, View, ScrollView } from "react-native";
 import { useChecklist, useEvent, useFriendLocations, useFriends, useMe, useMessages, useOrgLive, usePoll, useTask } from "@/hooks/data";
 import { costBits, urgency } from "@/lib/eventFacts";
 import { LiftMenu } from "@/components/LiftMenu";
@@ -39,6 +39,30 @@ const EMOJI: Record<api.Reaction, string> = { like: "👍", love: "❤️", laug
 const REACTIONS: [api.Reaction, string][] = [["like", "Like"], ["love", "Love"], ["laugh", "Funny"], ["fire", "Fire"], ["party", "Party"], ["wow", "Wow"]];
 
 const MAX_BOX = 140;   // about six lines, then the box scrolls
+/** Photos sent together: two side by side, three as one tall and two small, four or more as a 2x2 with "+n" on the
+ *  last. Each opens large on a tap. */
+function PhotoStack({ paths }: { paths: string[] }) {
+  const c = useColors();
+  const [uris, setUris] = useState<(string | null)[]>([]);
+  const [full, setFull] = useState<string | null>(null);
+  useEffect(() => { let on = true; Promise.all(paths.map((p) => signedUrl(p))).then((u) => { if (on) setUris(u); }); return () => { on = false; }; }, [paths.join("|")]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const W = 232, G = 3, n = paths.length, shown = Math.min(n, 4);
+  const cell = (i: number, w: number, h: number) => (
+    <Pressable key={i} accessibilityLabel={`Photo ${i + 1} of ${n}`} onPress={() => uris[i] && setFull(uris[i])} style={{ width: w, height: h, backgroundColor: c.soft }}>
+      {uris[i] ? <Image source={{ uri: uris[i]! }} style={{ flex: 1 }} contentFit="cover" /> : null}
+      {i === 3 && n > 4 ? <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: "rgba(40,28,22,0.5)", alignItems: "center", justifyContent: "center" }}><T size={20} weight="display" color="#fff" asis>+{n - 4}</T></View> : null}
+    </Pressable>
+  );
+  const half = (W - G) / 2;
+  return (
+    <View style={{ width: W, maxWidth: "100%", borderRadius: 16, overflow: "hidden", flexDirection: "row", flexWrap: "wrap", gap: G }}>
+      {shown === 2 ? [cell(0, half, 150), cell(1, half, 150)]
+        : shown === 3 ? [cell(0, half, 200 + G), <View key="r" style={{ gap: G }}>{cell(1, half, 100)}{cell(2, half, 100)}</View>]
+        : [0, 1, 2, 3].map((i) => cell(i, half, half))}
+      <Sheet open={!!full} onClose={() => setFull(null)}>{full ? <Image source={{ uri: full }} style={{ width: "100%", height: 440, borderRadius: rad.md }} contentFit="contain" /> : null}</Sheet>
+    </View>
+  );
+}
 function PhotoMsg({ path, caption }: { path: string; caption?: string }) {
   const c = useColors();
   const [uri, setUri] = useState<string | null>(null);
@@ -46,7 +70,7 @@ function PhotoMsg({ path, caption }: { path: string; caption?: string }) {
   useEffect(() => { signedUrl(path).then(setUri); }, [path]);
   return (
     <View style={{ gap: 4 }}>
-      <Pressable accessibilityLabel="View photo" onPress={() => uri && setFull(true)} style={{ width: 228, maxWidth: "100%", height: 228, borderRadius: 18, overflow: "hidden", backgroundColor: c.soft }}>
+      <Pressable accessibilityLabel="View photo" onPress={() => uri && setFull(true)} style={{ width: 200, maxWidth: "100%", height: 200, borderRadius: 16, overflow: "hidden", backgroundColor: c.soft }}>
         {uri ? <Image source={{ uri }} style={{ flex: 1 }} contentFit="cover" /> : null}
       </Pressable>
       {caption ? <T size={11} weight="bold" color={c.faint}>{caption}</T> : null}
@@ -69,7 +93,7 @@ function PollCard({ id, myId }: { id: string; myId: string }) {
   const voters = new Set(p.votes.map((v) => v.user_id)).size;
   const vote = async (i: number) => { try { await api.votePoll(p.id, i); q.refetch(); } catch (e) { toast(friendlyError(e)); } };
   return (
-    <View style={{ gap: 8, padding: 12, borderRadius: rad.md, backgroundColor: c.card, maxWidth: 300 }}>
+    <View style={{ gap: 8, padding: 10, borderRadius: 16, backgroundColor: c.card, maxWidth: 232 }}>
       <T size={15} weight="black" asis>{p.question}</T>
       {p.options.map((o, i) => {
         const n = p.votes.filter((v) => v.option_idx === i).length;
@@ -162,7 +186,7 @@ function EventShare({ id }: { id: string }) {
   const line = (icon: IconName, text: string, strong?: boolean) => <Row gap={7}><Icon name={icon} size={13} color={strong ? c.roseInk : c.muted2} /><T size={13} weight={strong ? "bold" : "semi"} color={strong ? c.roseInk : c.ink} asis lines={1} style={{ flex: 1 }}>{text}</T></Row>;
   const cost = costBits(facts.data), why = urgency(facts.data);
   return (
-    <Pressable onPress={() => router.push(`/event/${e.id}`)} style={{ padding: 11, gap: 8, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, maxWidth: 264 }}>
+    <Pressable onPress={() => router.push(`/event/${e.id}`)} style={{ padding: 9, gap: 6, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, maxWidth: 232 }}>
       <Row gap={10}>
         <View style={{ width: 42, height: 46, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...polished(c) }}>
           <T size={10.5} weight="black" color={c.roseInk}>{new Date(e.starts_at).toLocaleString("en", { month: "short" })}</T>
@@ -190,7 +214,7 @@ function TaskShare({ id }: { id: string }) {
   const line = (icon: IconName, text: string) => <Row gap={7}><Icon name={icon} size={13} color={c.muted2} /><T size={13} weight="semi" asis lines={1} style={{ flex: 1 }}>{text}</T></Row>;
   const pay = (t.pay_cents ?? 0) > 0 ? `$${(t.pay_cents / 100).toFixed(t.pay_cents % 100 ? 2 : 0)}` : t.reward_text || null;
   return (
-    <Pressable onPress={() => router.push(`/task/${id}`)} style={{ padding: 11, gap: 8, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, maxWidth: 264 }}>
+    <Pressable onPress={() => router.push(`/task/${id}`)} style={{ padding: 9, gap: 6, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, maxWidth: 232 }}>
       <Row gap={10}>
         {t.poster ? <Avatar name={t.poster.full_name ?? "someone"} path={t.poster.avatar_path} size={26} /> : null}
         <T size={15} weight="bold" asis lines={2} style={{ flex: 1 }}>{t.title}</T>
@@ -211,7 +235,7 @@ function PostShare({ id }: { id: string }) {
   if (!p) return null;
   const name = p.org?.name ?? p.author?.full_name ?? "a post";
   return (
-    <Pressable onPress={() => router.push(`/post/${id}`)} style={{ padding: 11, gap: 6, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, maxWidth: 264 }}>
+    <Pressable onPress={() => router.push(`/post/${id}`)} style={{ padding: 9, gap: 5, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, maxWidth: 232 }}>
       <Row gap={8}><Avatar name={name} path={p.org?.logo_path ?? p.author?.avatar_path} size={22} square={!!p.org} /><T size={13} weight="bold" asis lines={1} style={{ flex: 1 }}>{name}</T><Icon name="chevron" size={13} color={c.muted} /></Row>
       {p.title ? <T size={15} weight="bold" asis lines={2}>{p.title}</T> : null}
       {p.body ? <T size={13.5} asis lines={3} color={c.muted2}>{p.body}</T> : null}
@@ -372,7 +396,16 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
       const first = prev !== m.sender_id || !!m.reply_to || quiet >= 30;
       prev = m.sender_id;
       return { m, first, day, last: true, quiet: day ? 0 : quiet };
-    }).map((r, i, all) => ({ ...r, last: !all[i + 1] || all[i + 1].first || !!all[i + 1].day || all[i + 1].m.kind === "system" || all[i + 1].m.sender_id !== r.m.sender_id }));
+    }).reduce<{ m: api.Message; first: boolean; day: string | null | undefined; last: boolean; quiet: number; pics?: string[] }[]>((acc, r) => {
+      const p = acc[acc.length - 1];
+      const bare = (x: api.Message) => x.kind === "photo" && !!x.image_path && !x.body && !x.reply_to && !(x.meta as { proof?: boolean } | null)?.proof;
+      if (p && bare(r.m) && bare(p.m) && p.m.sender_id === r.m.sender_id && !r.day && Math.abs(new Date(r.m.created_at).getTime() - new Date(p.m.created_at).getTime()) < 120_000 && (p.pics?.length ?? 1) < 10) {
+        p.pics = [...(p.pics ?? [p.m.image_path!]), r.m.image_path!];
+        return acc;
+      }
+      acc.push({ ...r });
+      return acc;
+    }, []).map((r, i, all) => ({ ...r, last: !all[i + 1] || all[i + 1].first || !!all[i + 1].day || all[i + 1].m.kind === "system" || all[i + 1].m.sender_id !== r.m.sender_id }));
   }, [msgs.data, outbox, threadId, myId]);
 
   useEffect(() => { setTimeout(() => list.current?.scrollToEnd({ animated: true }), 60); }, [rows.length]);
@@ -420,11 +453,21 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
     // "everyone: check in tonight" sends "check in tonight" as an ask
     const ask = !!canAsk && /^everyone\s*:\s*\S/i.test(b);
     if (ask) b = b.replace(/^everyone\s*:\s*/i, "");
+    if (staged.length) void sendStaged();   // the photos go first, then the words under them
     if (!b) return;
     const o: Out = { id: "out-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7), body: b, reply: replyTo?.id ?? null, at: new Date().toISOString(), state: "sending", ask };
     setDraft(""); setReplyTo(null); setTagged([]);
     setOutbox((x) => [...x, o]);
     void deliver(o);
+  };
+  const [staged, setStaged] = useState<string[]>([]);   // photos picked but not sent yet: shown in the message box, each with an x
+  const [peek, setPeek] = useState<string | null>(null);   // a staged photo opened large
+  const sendStaged = async () => {
+    const uris = staged; if (!uris.length) return;
+    setStaged([]);
+    let failed = 0, why = "";
+    for (const uri of uris) { try { const path = await uploadImage("chat", uri, threadId); await api.sendMessage(threadId, "", path); } catch (e) { failed++; why = why || friendlyError(e); } }
+    if (failed) toast(failed === uris.length ? `couldn't send: ${why}` : `${failed} didn't send: ${why}`);
   };
   const photo = async () => {
     setAdd(false);
@@ -433,11 +476,10 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
     const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.8, allowsMultipleSelection: true, selectionLimit: 30 });
     if (r.canceled) return;
     const uris = r.assets.map((x) => x.uri);
+    // nothing is sent yet: the photos go into the message box, where each can be opened or taken out
     const sendAll = async () => {
-      let failed = 0, why = "";
-      for (const uri of uris.slice(0, 10)) { try { const path = await uploadImage("chat", uri, threadId); await api.sendMessage(threadId, "", path); } catch (e) { failed++; why = why || friendlyError(e); } }
-      if (failed) toast(failed === uris.length ? `couldn't send: ${why}` : `${failed} didn't send: ${why}`);
-      else if (uris.length > 10) toast("sent the first 10 · make an album for the rest");
+      setStaged((old) => [...old, ...uris].slice(0, 10));
+      if (staged.length + uris.length > 10) toast("10 at a time · make an album for more");
     };
     const asAlbum = async () => {
       try {
@@ -499,7 +541,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
             {children}
           </View>
         )}
-        renderItem={({ item: { m, first, last, quiet } }) => {
+        renderItem={({ item: { m, first, last, quiet, pics } }) => {
           if (m.kind === "system" && (m.meta)?.type === "board") {
             // something went up on the org's board: a quiet dashed card, tap to see it
             const bm = m.meta;
@@ -578,7 +620,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
               {bub ? (mineMsg || people.length <= 2 ? null : first ? <Pressable accessibilityLabel={`About ${who.full_name}`} disabled={!who.id} onPress={() => setPerson(who)}><Avatar name={who.full_name} path={who.avatar_path} id={who.id} size={28} /></Pressable> : <View style={{ width: 28 }} />) : (first ? <Pressable accessibilityLabel={`About ${who.full_name}`} disabled={!who.id || who.id === myId} onPress={() => setPerson(who)}><Avatar name={who.full_name} path={who.avatar_path} id={who.id} size={38} /></Pressable> : <View style={{ width: 38 }} />)}
               <View style={bub ? [{ maxWidth: "80%", flexShrink: 1, minWidth: 0, gap: 3, alignItems: mineMsg ? "flex-end" : "flex-start" }, Platform.OS === "web" ? ({ overflowWrap: "anywhere", wordBreak: "break-word" } as object) : null] : { flex: 1, gap: 3 }}>
                 {first && !(bub && (mineMsg || people.length <= 2)) ? <Row gap={8} style={{ alignItems: "baseline" }}><T size={bub ? 12.5 : 15} weight="bold" color={bub ? c.muted2 : c.ink} asis onPress={who.id && who.id !== myId ? () => setPerson(who) : undefined}>{bub ? who.full_name.split(" ")[0] : who.full_name}</T>{ras?.has(who.id) ? <View style={{ paddingHorizontal: 6, height: 17, borderRadius: 6, backgroundColor: c.pink, justifyContent: "center", alignSelf: "center" }}><T size={10.5} weight="black" color={c.pinkInk} asis>RA</T></View> : null}{tags?.get(who.id) ? <View style={{ paddingHorizontal: 7, height: 18, borderRadius: 9, backgroundColor: c.blue, justifyContent: "center", alignSelf: "center" }}><T size={10.5} weight="black" color={c.blueInk} asis>{tags.get(who.id)}</T></View> : null}{roles?.get(who.id) ? <View style={{ paddingHorizontal: 8, height: 19, borderRadius: 10, backgroundColor: c.pink, justifyContent: "center", alignSelf: "center" }}><T size={11} weight="bold" color={c.pinkInk}>{roles.get(who.id)}</T></View> : null}{bub ? null : <T size={11} color={c.faint}>{clock(new Date(m.created_at))}</T>}</Row> : null}
-                {m.kind === "photo" && m.image_path ? <PhotoMsg path={m.image_path} caption={meta.proof ? "proof photo" : undefined} /> : null}
+                {m.kind === "photo" && m.image_path ? (pics && pics.length > 1 ? <PhotoStack paths={pics} /> : <PhotoMsg path={m.image_path} caption={meta.proof ? "proof photo" : undefined} />) : null}
                 {m.kind === "share" && meta.type === "poll" && meta.poll_id ? <PollCard id={meta.poll_id} myId={myId} />
                   : m.kind === "share" && meta.type === "checklist" && (meta as any).checklist_id ? <ChecklistCard id={(meta as any).checklist_id} myId={myId} people={people} />
                   : m.kind === "share" && meta.type === "event" && meta.event_id ? <EventShare id={meta.event_id} />
@@ -657,11 +699,22 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
       ) : null}
       <Left value={draft} max={4000} style={{ marginRight: 12, marginBottom: 2 }} />
         {locked ? <View style={{ minHeight: 54, borderRadius: rad.lg, backgroundColor: c.soft, alignItems: "center", justifyContent: "center", paddingHorizontal: 14 }}><T size={13.5} color={c.muted2} center>{locked}</T></View> : (
-        <Row gap={4} style={{ minHeight: 50, paddingVertical: 4, paddingLeft: 8, paddingRight: 6, borderRadius: rad.lg, ...polished(c), alignItems: "flex-end" }}>
-          {canPhoto ? <Pressable accessibilityLabel="Stickers, photos and more" hitSlop={8} onPress={() => setAdd(true)} style={({ pressed }) => ({ width: 38, height: 40, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] })}><View style={{ width: 32, height: 32, borderRadius: 16, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={16} color={c.ink} stroke={2.2} /></View></Pressable> : null}
+        <View style={{ borderRadius: 22, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
+        {staged.length ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 10, paddingTop: 10, paddingBottom: 2 }}>
+            {staged.map((u, i) => (
+              <View key={u + i}>
+                <Pressable accessibilityLabel={`Photo ${i + 1}, not sent yet. Open`} onPress={() => setPeek(u)}><Image source={{ uri: u }} style={{ width: 64, height: 64, borderRadius: 12 }} contentFit="cover" /></Pressable>
+                <Pressable hitSlop={8} accessibilityLabel={`Remove photo ${i + 1}`} onPress={() => setStaged(staged.filter((_, k) => k !== i))} style={{ position: "absolute", right: -5, top: -5, width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: c.card, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={8} color={c.bg} stroke={3} /></Pressable>
+              </View>
+            ))}
+          </ScrollView>
+        ) : null}
+        <Row gap={4} style={{ minHeight: 44, paddingVertical: 2, paddingLeft: 6, paddingRight: 4, alignItems: "flex-end" }}>
+          {canPhoto ? <Pressable accessibilityLabel="Stickers, photos and more" hitSlop={8} onPress={() => { if (!add && Platform.OS === "web") (document.activeElement as HTMLElement | null)?.blur?.(); setAdd(!add); setStick(false); }} style={({ pressed }) => ({ width: 38, height: 40, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] })}><View style={{ width: 32, height: 32, borderRadius: 16, ...pol(c, add ? c.ink : c.soft), alignItems: "center", justifyContent: "center", transform: [{ rotate: add ? "45deg" : "0deg" }], ...(Platform.OS === "web" ? ({ transitionProperty: "transform, background-color", transitionDuration: "180ms" } as object) : null) }}><Icon name="plus" size={16} color={add ? c.bg : c.ink} stroke={2.2} /></View></Pressable> : null}
           <View style={{ flex: 1 }} onLayout={(e) => setBoxW(e.nativeEvent.layout.width)}>
             {linkCard ? (
-              <View style={{ alignSelf: "flex-start", maxWidth: 280, marginTop: 6, marginLeft: 4, marginRight: 10 }}>
+              <View style={{ alignSelf: "flex-start", maxWidth: 232, marginTop: 6, marginLeft: 4, marginRight: 10 }}>
                 <SharedLink url={linkCard} />
                 <Pressable accessibilityLabel="Turn the card back into a plain link" hitSlop={8} onPress={() => { const u = linkCard; setNoCard(u); setLinkCard(null); setDraft((d) => (d ? d + " " : "") + u); }} style={{ position: "absolute", top: -4, right: -8, width: 22, height: 22, borderRadius: 11, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={10} color={c.bg} stroke={3} /></Pressable>
               </View>
@@ -673,12 +726,16 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
             <TextInput maxFontSizeMultiplier={1.3} ref={box} value={draft} onChangeText={onType} maxLength={4000} placeholder={placeholder} placeholderTextColor={c.ph} multiline {...({ rows: 1 } as object)} style={[{ height: boxH, minHeight: 40, maxHeight: MAX_BOX, paddingHorizontal: 6, paddingTop: 10, paddingBottom: 10, fontSize: 16, lineHeight: 20, color: c.ink, fontFamily: fonts.body }, Platform.OS === "web" ? ({ outlineStyle: "none", resize: "none" } as object) : null]} />
           </View>
           {/* the arrow fills in, a warm brown, once there's something to send */}
-          <Pressable accessibilityLabel="Send message" hitSlop={12} onPress={send} style={({ pressed }) => ({ width: 34, height: 34, marginRight: 3, marginBottom: 3, borderRadius: 17, alignItems: "center", justifyContent: "center", ...pol(c, draft.trim() ? c.ink : c.soft), transform: [{ rotate: "-90deg" }, { scale: pressed && draft.trim() ? 0.9 : 1 }] })}>
-            <Icon name="arrow" size={18} color={draft.trim() || linkCard ? c.bg : c.faint} stroke={2.4} />
+          <Pressable accessibilityLabel="Send message" hitSlop={12} onPress={send} style={({ pressed }) => ({ width: 34, height: 34, marginRight: 3, marginBottom: 3, borderRadius: 17, alignItems: "center", justifyContent: "center", ...pol(c, draft.trim() || staged.length ? c.ink : c.soft), transform: [{ rotate: "-90deg" }, { scale: pressed && draft.trim() ? 0.9 : 1 }] })}>
+            <Icon name="arrow" size={18} color={draft.trim() || linkCard || staged.length ? c.bg : c.faint} stroke={2.4} />
           </Pressable>
         </Row>
+        </View>
         )}
       </View>
+
+      {/* a photo that is waiting in the message box, opened large */}
+      <Sheet open={!!peek} onClose={() => setPeek(null)}>{peek ? <Image source={{ uri: peek }} style={{ width: "100%", height: 420, borderRadius: rad.md }} contentFit="contain" /> : null}</Sheet>
 
       <Sheet open={!!history} onClose={() => setHistory(null)} title="edited" sub="what it said before, oldest first">
         {history ? <EditHistory m={history} people={people} myId={myId} /> : null}
@@ -729,9 +786,10 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
         ] : []} />
 
       <FreeGrid threadId={threadId} open={freeOpen} onClose={() => setFreeOpen(false)} />
-      {/* the plus opens small (Dec 21): one row of round choices, photo first, like the row iMessage shows. stickers
-          open underneath only when asked for. it used to open as a tall list with every sticker under it */}
-      <Sheet open={add} onClose={() => { setAdd(false); setStick(false); }}>
+      {/* the plus works the way Discord's does (Dec 22): it turns into an x and its choices slide up in the page, under
+          the message box, in place of the keyboard. no popup over the chat. tap the x (or pick something) to put it
+          away. stickers open underneath only when asked for */}
+      {add ? <Appear from={22} style={{ paddingTop: 14, paddingBottom: 8, paddingHorizontal: 4, maxHeight: 360 }}>
         <View onTouchStart={(e) => { plusY.current = e.nativeEvent.pageY; }} onTouchMove={(e) => { const dy = e.nativeEvent.pageY - plusY.current; if (dy < -34 && !stick) setStick(true); }} style={{ flexDirection: "row", flexWrap: "wrap", rowGap: 14, paddingTop: 2 }}>
           {([
             { label: "photos", icon: "camera", onPress: () => { setAdd(false); setStick(false); void photo(); } },
@@ -769,7 +827,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
           ))}
         </View>
         </> : null}
-      </Sheet>
+      </Appear> : null}
 
       <Sheet open={pollOpen} onClose={() => setPollOpen(false)} title="new poll">
         <Field value={pq} onChangeText={setPq} placeholder="ask something" maxLength={140} />
@@ -888,14 +946,14 @@ function LinkPreview({ url }: { url: string }) {
     const KNOWN: Record<string, string> = { "docs.google.com": /\/spreadsheets\//.test(url) ? "Google Sheets" : /\/presentation\//.test(url) ? "Google Slides" : /\/forms\//.test(url) ? "Google Forms" : "Google Docs", "drive.google.com": "Google Drive", "forms.gle": "Google Forms", "notion.so": "Notion", "canva.com": "Canva", "figma.com": "Figma", "zoom.us": "Zoom", "dropbox.com": "Dropbox" };
     const name = KNOWN[host] ?? KNOWN[host.split(".").slice(-2).join(".")] ?? host;
     return (
-      <Pressable accessibilityLabel={`Open ${name}`} onPress={() => Linking.openURL(url).catch(() => {})} style={({ pressed }) => ({ marginTop: 6, maxWidth: 280, flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
+      <Pressable accessibilityLabel={`Open ${name}`} onPress={() => Linking.openURL(url).catch(() => {})} style={({ pressed }) => ({ marginTop: 6, maxWidth: 232, flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
         <View style={{ width: 34, height: 34, borderRadius: rad.sm, backgroundColor: c.denimSoft, alignItems: "center", justifyContent: "center" }}><Icon name="external" size={15} color={c.denim} /></View>
         <View style={{ flex: 1, minWidth: 0 }}><T size={14} weight="bold" asis lines={1}>{name}</T><T size={12} color={c.muted2} asis lines={1}>tap to open</T></View>
       </Pressable>
     );
   }
   return (
-    <Pressable accessibilityLabel={`Open ${q.data.title}`} onPress={() => Linking.openURL(url).catch(() => {})} style={({ pressed }) => ({ marginTop: 6, maxWidth: 280, borderRadius: rad.md, overflow: "hidden", backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
+    <Pressable accessibilityLabel={`Open ${q.data.title}`} onPress={() => Linking.openURL(url).catch(() => {})} style={({ pressed }) => ({ marginTop: 6, maxWidth: 232, borderRadius: rad.md, overflow: "hidden", backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
       {q.data.image ? <Image source={{ uri: q.data.image }} style={{ height: 130, ...pol(c, c.soft)}} contentFit="cover" /> : null}
       <View style={{ padding: 10, gap: 2 }}>
         <T size={11} weight="bold" color={c.muted2} asis lines={1}>{q.data.site}</T>

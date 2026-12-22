@@ -100,11 +100,10 @@ export default function TaskScreen() {
           </Card>
         ) : null}
         {t.details ? <Rich text={t.details} /> : null}
-        <T size={12} color={c.muted2}>you and {firstName(t.poster?.full_name)} get a chat for this. the money lands in your balance when they confirm.</T>
         {/* one tap claims it. (it used to open a second sheet asking again, and coming from a card's claim button
             you got the page and the sheet at once, Dec 20) */}
         <View style={{ opacity: busyOnTask ? 0.4 : 1 }}><Button label={`claim for ${pay}`} loading={busy} onPress={() => (busyOnTask ? toast(BUSY_LINE) : run(async () => { await api.claimTask(t.id); registerForPush().catch(() => {}); }))} /></View>
-        <T size={12} color={c.muted2} center>{busyOnTask ? BUSY_LINE : "while you're on it, other tasks are paused for you"}</T>
+        {busyOnTask ? <T size={12} color={c.muted2} center>{BUSY_LINE}</T> : null}
       </Screen>
     );
   }

@@ -1221,3 +1221,16 @@ What other composers do, applied here: a small face and name above the words rat
 - Kept: the beige extras chips, the footer (drafts, clock, post).
 - Dec 22, 1:30am: wording by reader. A wave reads "you waved" for the sender and "waved at you" for the other person, in the chat (`GooseNote` `mine`) and in the chat list preview (`preview` in `social.tsx`). The list also says "you sent a photo / task / post / event" and "you unsent a message" for your own.
 - Dec 22, 1:45am, task form: no "you'll give / you'll pay" heading. The reward is one row (heart, the trade text, "pay instead"), or when paying: the underlined amount, $5/$10/$20, "or trade". The deadline is one row (calendar, then asap · by tonight · this week · pick as words, the chosen one bold and underlined) instead of four tiles. The paid row is NOT seen on screen (paying is off in the fixtures); the "paying in rally opens soon" note was dropped with the heading.
+
+## Dec 22, 2am: compose over the keyboard, plan tab, task guards, chat photos and plus
+
+- **Compose + keyboard**: the card eases (240ms) to full width and runs 40px under the keyboard, square at the bottom, so the post row sits on the keys (Apple Maps / Fizz). The iOS bar with the arrows and tick above the keyboard cannot be removed from a web app.
+- **Plan**: home's "make a plan" opens `/compose?kind=plan`. The plan form is flat (big first line, hairlines, no friends card, beige chips).
+- **Place suggestions** (`compose/Where.tsx`) sit in the page flow; floating, the extras chips showed through them.
+- **Task form**: duration above location; "add a location"; fee line on two lines; "comes down after 3 hours".
+- **Daily drop choices**: 1.5px outline, `rad.md`.
+- **Task guards** (migration 312, tested on Postgres): trigger `tasks_guard`: no claim while 2 of your tasks wait to be confirmed; 6 claims per 24h; proof not within 3 minutes of claiming; auto-confirm window 24h (was 2). `task_reminders()` every 10 min: one notification to poster (and claimer) about an hour before `due_at`. Copy and terms say 24 hours.
+- **Task circle** (`LiveTaskBar`): hidden while you only wait for the other person to confirm (returns on a new message); shows once, with a dot, for a task confirmed in the last 12 hours (`myJustDoneTasks`, seen ids in `rally.doneSeen`) so you can rate it on the task page.
+- **Task page**: the two helper lines under the details are gone. **DM header**: no "direct message".
+- **Home header**: a camera button opens the photo of the week sheet.
+- **Chat**: everything sent in is 232 wide (photos 200); photos you pick wait in the message box (thumbnails with x, tap to open) and go with the next send; photo-only messages from one person within 2 minutes draw as one stack (`PhotoStack`: 2 side by side, 3 as one tall + two, 4+ as 2x2 with +n). Each photo is still its own message underneath (so each is still checked and reportable). The plus rotates to an x and its choices slide up in the page under the message box (no popup). A camera-roll grid like Discord's is not possible in a web app.
