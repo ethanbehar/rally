@@ -1,4 +1,5 @@
 // Part of the posting sheet (app/compose.tsx). Split out of one 1,500-line file on Dec 20.
+import { Image } from "expo-image";
 import { Appear } from "@/components/Motion";
 import { polished, pol, cardFill } from "@/lib/frost";
 import { announcePosted } from "@/lib/posted";
@@ -84,14 +85,14 @@ export function HostMenu({ host = null, setHost, orgs = [], fixed, note }: { hos
   const opts = [{ id: null as string | null, name: me.data?.full_name ?? "you", logo_path: me.data?.avatar_path ?? null, color: c.soft }, ...orgs];
   const cur = opts.find((o) => o.id === host) ?? opts[0];
   return (
-    <View style={{ borderRadius: rad.md, ...cardFill(c) }}>
-      <Pressable accessibilityRole="button" disabled={fixed || opts.length < 2} accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingLeft: 8, paddingRight: 12 }}>
-        <Avatar name={cur.name} path={cur.logo_path} id={cur.id} size={34} square={!!cur.id} bg={cur.id ? cur.color : undefined} />
-        <View style={{ flex: 1, minWidth: 0 }}><T size={11} weight="semi" color={c.muted}>posting as</T><T size={14} weight="semi" asis lines={1}>{cur.name}</T>{note ? <T size={11.5} color={c.muted2} lines={2}>{note}</T> : null}</View>
-        {fixed || opts.length < 2 ? null : <View style={{ transform: [{ rotate: open ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={12} color={c.muted} stroke={2.6} /></View>}
+    <View>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Posting as ${cur.name}`} disabled={fixed || opts.length < 2} accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 40, paddingLeft: 10, paddingRight: 8 }}>
+        <Avatar name={cur.name} path={cur.logo_path} id={cur.id} size={26} square={!!cur.id} bg={cur.id ? cur.color : undefined} />
+        <View style={{ flexShrink: 1, minWidth: 0 }}><T size={14.5} weight="semi" asis lines={1}>{cur.name}</T>{note ? <T size={11.5} color={c.muted2} lines={2}>{note}</T> : null}</View>
+        {fixed || opts.length < 2 ? null : <View style={{ transform: [{ rotate: open ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={10} color={c.muted} stroke={2.6} /></View>}
       </Pressable>
       {open && !fixed ? (
-        <Appear from={-6} style={{ borderTopWidth: 1, borderTopColor: c.div }}>
+        <Appear from={-6} style={{ borderRadius: rad.md, ...cardFill(c), marginTop: 2 }}>
           {opts.map((o) => (
             <Pressable key={o.id ?? "me"} accessibilityState={{ selected: o.id === host }} onPress={() => { setHost?.(o.id); setOpen(false); }} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingLeft: 8, paddingRight: 12 }}>
               <Avatar name={o.name} path={o.logo_path} id={o.id} size={30} square={!!o.id} bg={o.id ? o.color : undefined} />
@@ -106,7 +107,7 @@ export function HostMenu({ host = null, setHost, orgs = [], fixed, note }: { hos
 }
 
 /** The title line and the rich details under it, with bold and bullets (and highlights on events). */
-export function TitleBox({ title, setTitle, body, setBody, ask, detailsPh, id, extra, lead }: { title: string; setTitle: (v: string) => void; body: string; setBody: (v: string) => void; ask: string; detailsPh: string; id: string; extra?: ReactNode; /** left of the title: the event's photo square */ lead?: ReactNode }) {
+export function TitleBox({ title, setTitle, body, setBody, ask, detailsPh, id, extra, lead, media }: { /** the photo button: first in the tool row under the words, with what was picked shown above it */ media?: { uri: string | null; onPick: () => void; onClear?: () => void; label: string }; title: string; setTitle: (v: string) => void; body: string; setBody: (v: string) => void; ask: string; detailsPh: string; id: string; extra?: ReactNode; /** left of the title: the event's photo square */ lead?: ReactNode }) {
   const c = useColors();
   const tool = { width: 32, height: 28, borderRadius: rad.sm, alignItems: "center" as const, justifyContent: "center" as const };
   const glow = useRef(new Animated.Value(0)).current;
@@ -138,7 +139,14 @@ export function TitleBox({ title, setTitle, body, setBody, ask, detailsPh, id, e
       <View style={{ height: 2 }} />
       <RichEditor id={id} value={body} onChange={setBody} placeholder={detailsPh} />
       {body.length > 200 ? <T size={11} weight="semi" color={body.length > 260 ? c.roseInk : c.muted} style={{ alignSelf: "flex-end", marginRight: 16, marginTop: -8 }}>{body.length}/280</T> : null}
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 12, paddingBottom: 10 }}>
+      {media?.uri ? (
+        <View style={{ alignSelf: "flex-start", marginLeft: 12, marginBottom: 8 }}>
+          <Pressable accessibilityLabel={`Change the ${media.label}`} onPress={media.onPick}><Image source={{ uri: media.uri }} style={{ width: 96, height: 96, borderRadius: rad.md }} contentFit="cover" /></Pressable>
+          {media.onClear ? <Pressable hitSlop={8} accessibilityLabel={`Remove the ${media.label}`} onPress={media.onClear} style={{ position: "absolute", right: -6, top: -6, width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: c.bg, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={9} color={c.bg} stroke={3} /></Pressable> : null}
+        </View>
+      ) : null}
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, paddingBottom: 8 }}>
+        {media ? <Pressable accessibilityLabel={media.uri ? `Change the ${media.label}` : `Add a ${media.label}`} onPress={media.onPick} style={tool}><Icon name="camera" size={17} color={c.roseInk} /></Pressable> : null}
         <Pressable accessibilityLabel="Bold" onPress={() => richBold(id)} style={tool}><T size={14} weight="semi" color={c.muted2} asis>B</T></Pressable>
         <Pressable accessibilityLabel="Bulleted list" onPress={() => richList(id)} style={tool}><Icon name="list" size={14} color={c.muted2} /></Pressable>
         {extra}

@@ -124,7 +124,8 @@ export function TaskForm({ frame, report, restore }: FormProps) {
     {/* a task is always from you */}
     <HostMenu fixed />
     <FormCard>
-      <TitleBox id="rl-task-details" title={title} setTitle={setTitle} body={body} setBody={setBody} ask="what do you need done?" detailsPh="add details · what to bring, anything tricky" />
+      <TitleBox id="rl-task-details" title={title} setTitle={setTitle} body={body} setBody={setBody} ask="what do you need done?" detailsPh="add details · what to bring, anything tricky"
+        media={{ uri: null, onPick: addPhotos, label: "photo" }} />
     </FormCard>
     {/* what it's worth: the usual amounts as one-tap picks, "other" for anything else, or a trade */}
     <SecLabel right={canPay ? <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setOther(!other)}><T size={12.5} weight="bold" color={c.roseInk}>{other ? "pay instead" : "or trade"}</T></Pressable> : <T size={12.5} weight="bold" color={c.muted2}>paying in rally opens soon</T>}>{other ? "you'll give" : "you'll pay"}</SecLabel>
@@ -190,7 +191,8 @@ export function TaskForm({ frame, report, restore }: FormProps) {
               <Button label="done" onPress={() => { setPinMoved(true); setMapOpen(false); }} />
     </Sheet>
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-      <Choice icon="camera" label={photos.length ? `${photos.length} photo${photos.length > 1 ? "s" : ""} · add more` : "a photo"} onPress={addPhotos} />
+      {/* the camera sits in the tool row under the words now, as on the other forms; this chip only counts what you added */}
+      {photos.length ? <Choice icon="camera" label={`${photos.length} photo${photos.length > 1 ? "s" : ""} · add more`} on onPress={addPhotos} /> : null}
       {!remote && drop === null ? <Choice icon="send" label="a drop-off" onPress={() => setDrop("")} /> : null}
       {!remote && !pinMoved ? <Choice icon="map" label="pin on the map" onPress={() => { setMapStart(pinAt ?? spotFor(where.place) ?? hereAt ?? CAMPUS_AT); setMapOpen(true); }} /> : null}
       {!remote ? <Choice icon="globe" label="from anywhere" onPress={() => { setRemote(true); setDrop(null); }} /> : null}

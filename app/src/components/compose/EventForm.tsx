@@ -292,26 +292,20 @@ export function EventForm({ frame, report, restore }: FormProps) {
     <>
       <SuggestSheet open={tipOpen} onClose={() => setTipOpen(false)} start="event" only={["event"]} />
       {/* an event is from a club by default when you run one; as yourself it's for small things, with a weekly limit on campus-wide ones */}
-      <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-start" }}>
+      <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-start", marginBottom: -6 }}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <HostMenu host={host} setHost={(id) => { picked.current = true; setHost(id); setTix(false); }} orgs={officerOrgs}
             note={host ? undefined : sees === "campus" ? (left.data === 0 ? "you've used your 2 campus-wide posts this week · make it invite only" : `as yourself · ${left.data ?? 2} of 2 campus-wide posts left this week`) : "as yourself · only the people you invite see it"} />
         </View>
         {/* got a flyer? add a photo of it: we find the event, or post it for you */}
         <Pressable accessibilityRole="button" accessibilityLabel="Got a flyer? Add a photo of it" onPress={() => setTipOpen(true)}
-          style={({ pressed }) => ({ height: 52, paddingHorizontal: 14, borderRadius: rad.lg, flexDirection: "row", alignItems: "center", gap: 7, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
-          <Icon name="camera" size={16} color={c.roseInk} /><T size={14} weight="bold" color={c.roseInk}>flyer</T>
+          style={({ pressed }) => ({ height: 40, paddingHorizontal: 10, flexDirection: "row", alignItems: "center", gap: 6, opacity: pressed ? 0.6 : 1 })}>
+          <Icon name="megaphone" size={14} color={c.muted2} /><T size={13} weight="semi" color={c.muted2}>have a flyer?</T>
         </Pressable>
       </View>
       <FormCard>
         <TitleBox id="rl-event-details" title={title} setTitle={setTitle} body={body} setBody={setBody} ask="what's happening?" detailsPh="add details · what to expect, who it's for"
-          lead={
-            // the photo comes first on an event: it's what people see in the feed and on the map
-            <Pressable accessibilityRole="button" accessibilityLabel={cover ? "Change the cover photo" : "Add a cover photo"} onPress={pickMedia}
-              style={({ pressed }) => ({ width: 64, height: 64, borderRadius: rad.md, overflow: "hidden", alignItems: "center", justifyContent: "center", gap: 2, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
-              {cover ? <Image source={{ uri: cover }} style={{ width: 64, height: 64 }} contentFit="cover" /> : <><Icon name="camera" size={18} color={c.muted} /><T size={11} weight="bold" color={c.muted}>cover</T></>}
-            </Pressable>
-          } />
+          media={{ uri: cover, onPick: pickMedia, onClear: () => { setCover(null); setCoverIsFlyer(false); }, label: "cover photo" }} />
         {adds.hl || hl.length ? (<>
         {/* highlights: the little coloured tags on the poster. tap the usual ones, or write your own */}
         <View style={{ paddingLeft: 16, paddingRight: 12, paddingBottom: 12, gap: 8, marginTop: -4 }}>

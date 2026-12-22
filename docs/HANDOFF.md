@@ -1210,3 +1210,12 @@ See DESIGN.md §14–15 for the look rules. What changed in code:
 - **Board icon** simplified to a board with one note (`board` in `Icon.tsx`).
 - **Event space first**: events opened from inside their org (`OrgPane` links carry `?space=1`) show the event's space right under the name/date/place, under an "event space" heading, with a one-line empty state for non-hosts (`EventSpace` `empty`). Opened from the feed, the page is unchanged. The space is still sections on the event page, not a separate channel.
 - **Board announcement buttons**: `posts.meta.button` = `dues` | `org` | `link` (+ `url`). The board composer has "add a button"; the post shows one button (pay your dues → `/org/dues/<org>`, the org page, or an https link). No migration: `post_to_board` already stores `extra` as `meta`. Not tried against the real backend.
+
+## Dec 22, 1am: posting forms, second pass (after looking at how other apps do it)
+
+What other composers do, applied here: a small face and name above the words rather than a "posting as" box; fewer borders and more space (Discourse's 2026 composer redesign lists exactly that); attachments as a row of icons under the text rather than a button beside the title; settings as plain rows on hairlines; a large title (Luma).
+- `HostMenu` (`compose/shared.tsx`): a slim line (26px face, name, small chevron), no card, on all three forms (the post form gained it, `fixed`).
+- `TitleBox` takes `media` ({uri, onPick, onClear, label}): a camera is the first icon in the tool row under the words; a picked photo shows as a 96px thumbnail above the row. The event form's 64px "cover" square beside the title is gone; the task form's camera is there too (its "a photo" chip only appears once photos are added).
+- Post form: the type / audience / photo chips are one plain row under a hairline, camera first.
+- Event date: a plain row ("add a date and time" … "now"), not two buttons. "have a flyer?" is a small text link. Task "when" heading removed.
+- Kept: the beige extras chips, the footer (drafts, clock, post).

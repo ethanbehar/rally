@@ -17,7 +17,7 @@ import { LISTING, guessType, type PType } from "@/lib/postType";
 import { friendlyError, uploadImage, uploadVideo } from "@/lib/supabase";
 import * as ImagePicker from "expo-image-picker";
 import { fonts, useColors, rad } from "@/lib/theme";
-import { NO_RING, PTYPES, SERVICE_GUESS, afterPost, pickPhotos } from "./shared";
+import { HostMenu, NO_RING, PTYPES, SERVICE_GUESS, afterPost, pickPhotos } from "./shared";
 import type { FormProps } from "./shared";
 
 
@@ -105,6 +105,8 @@ export function PostForm({ frame, report, restore, setKind }: FormProps) {
   const input = (h: number) => [{ minHeight: h, paddingHorizontal: 16, fontSize: 15.5, fontFamily: fonts.body, color: c.ink }, NO_RING];
   const body_ = (
     <>
+      {/* the same slim "posting as" line as the event and task forms, so all three start the same way (Dec 22) */}
+      <View style={{ marginBottom: -8 }}><HostMenu fixed /></View>
       {/* the words */}
       <View style={{ ...box, overflow: "hidden" }}>
         <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel={shout ? "Who you're thanking" : "Headline"} value={title} onChangeText={(v) => setTitle(v.slice(0, shout ? 60 : 100))} placeholder={chosen || title || body ? T_.ph : "what's up?"} placeholderTextColor={c.ph}
@@ -165,13 +167,7 @@ export function PostForm({ frame, report, restore, setKind }: FormProps) {
         // under the words, one quiet row: what kind of post it is, who sees it, and a photo. nothing has to be picked
         // before you can type and post (Dec 20: the "posting to" card and the "it's a" card used to sit above and
         // below the box and made a plain post feel like a form)
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`It's a ${T_.label}. Change`} onPress={() => setPicking(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.press : c.card })}>
-            <Icon name={T_.icon} size={15} color={c.roseInk} /><T size={13.5} weight="bold" asis>{chosen || title || body ? T_.label : "add a type"}</T><Icon name="chevron" size={10} color={c.muted2} />
-          </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Where it goes" onPress={() => setWhereOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.press : c.card, flexShrink: 1 })}>
-            <Icon name="people" size={15} color={c.roseInk} /><T size={13.5} weight="bold" asis lines={1} style={{ flexShrink: 1 }}>{dest}</T><Icon name="chevron" size={10} color={c.muted2} />
-          </Pressable>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 10, rowGap: 2, borderTopWidth: 1, borderTopColor: c.div, paddingTop: 6, paddingHorizontal: 6 }}>
           {shout || type === "wish" || type === "place" || type === "deal" || photo || clip ? null : (
             <Pressable accessibilityRole="button" accessibilityLabel="Add a photo" onPress={async () => {
               if (type === "sell" || type === "service") { const got = await pickPhotos(1); if (got[0]) setPhoto(got[0]); return; }
@@ -183,10 +179,16 @@ export function PostForm({ frame, report, restore, setKind }: FormProps) {
                 if ((a.fileSize ?? 0) > 50 * 1024 * 1024) { toast("that video is too big · trim it or record at a lower quality"); return; }
                 setClip({ uri: a.uri, mime: a.mimeType });
               } else setPhoto(a.uri);
-            }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.press : c.card })}>
-              <Icon name="camera" size={15} color={c.roseInk} /><T size={13.5} weight="bold">photo</T>
+            }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 6, opacity: pressed ? 0.6 : 1 })}>
+              <Icon name="camera" size={18} color={c.roseInk} />
             </Pressable>
           )}
+          <Pressable accessibilityRole="button" accessibilityLabel={`It's a ${T_.label}. Change`} onPress={() => setPicking(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 6, opacity: pressed ? 0.6 : 1 })}>
+            <Icon name={T_.icon} size={15} color={c.roseInk} /><T size={13.5} weight="bold" asis>{chosen || title || body ? T_.label : "add a type"}</T><Icon name="chevron" size={10} color={c.muted2} />
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Where it goes" onPress={() => setWhereOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 6, opacity: pressed ? 0.6 : 1, flexShrink: 1 })}>
+            <Icon name="people" size={15} color={c.roseInk} /><T size={13.5} weight="bold" asis lines={1} style={{ flexShrink: 1 }}>{dest}</T><Icon name="chevron" size={10} color={c.muted2} />
+          </Pressable>
         </View>
       )}
       {/* a PSA about something happening right now (free food, lost and found) can sit on the map for a few hours, and
