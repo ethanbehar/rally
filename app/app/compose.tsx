@@ -28,6 +28,8 @@ export default function Compose() {
   const { height: H } = useWindowDimensions();
   const params = useLocalSearchParams<{ kind?: Kind; title?: string; body?: string }>();
   const [kind, setKind] = useState<Kind>(params.kind ?? "post");
+  const opened = useRef(new Set<Kind>());
+  opened.current.add(kind);
   // which tab of the post menu taps came from, for the analytics view
   useEffect(() => { setTrackSection(kind); }, [kind]);
   useEffect(() => () => setTrackSection(""), []);
@@ -159,7 +161,13 @@ export default function Compose() {
             <CloseX onPress={leave} size={32} />
           </View>
         </View>
-        {kind === "task" ? <TaskForm key={"t" + (restore?.id ?? "")} {...props} /> : kind === "event" ? <EventForm key={"e" + (restore?.id ?? "")} {...props} /> : kind === "post" ? <PostForm key={"x" + (restore?.id ?? "")} {...props} /> : kind === "plan" ? <PlanTab {...props} /> : kind === "list" ? <PostForm key="list" {...props} /> : <PinForm key={"p" + (restore?.id ?? "")} {...props} />}
+        {/* a tab you've opened stays put when you switch away (Dec 22): what you typed is still there and nothing
+            loads again when you come back. the hidden ones just aren't drawn */}
+        {(["post", "event", "task", "plan", "list", "pin"] as Kind[]).filter((k) => k === kind || opened.current.has(k)).map((k) => (
+          <View key={k} style={{ flex: 1, display: k === kind ? "flex" : "none" }}>
+            {k === "task" ? <TaskForm key={"t" + (restore?.id ?? "")} {...props} /> : k === "event" ? <EventForm key={"e" + (restore?.id ?? "")} {...props} /> : k === "post" ? <PostForm key={"x" + (restore?.id ?? "")} {...props} /> : k === "plan" ? <PlanTab {...props} /> : k === "list" ? <PostForm key="list" {...props} /> : <PinForm key={"p" + (restore?.id ?? "")} {...props} />}
+          </View>
+        ))}
       </Animated.View>
     </View>
   );

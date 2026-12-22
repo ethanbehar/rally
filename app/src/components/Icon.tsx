@@ -96,8 +96,9 @@ export const I = {
   // a bulletin-board pushpin, leaning: pinned chats (the map pin read as "a place")
   pushpin: "M15.2 3.6L19.8 7.4L15.6 11.1L16.1 15.7L14.9 17.1L6.5 10.0L7.7 8.6L12.2 8.3zM10.7 13.5L6.5 18.5",
   hand: "M12 4.500a3.300 3.300 0 0 1 2.800 5l.700.800 3.100-4.300a1.700 1.700 0 0 1 2.800 2l-4.400 6.200v3.300a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-3.300L2.600 8a1.700 1.700 0 0 1 2.800-2l3.100 4.300.700-.800A3.300 3.300 0 0 1 12 4.500z",
-  // two map pins with a dotted path between them, for plans: where you are and where you're all heading
-  rocket: "M7 13.500c-2-2.300-3-3.900-3-5.500a3 3 0 0 1 6 0c0 1.600-1 3.200-3 5.500zM7 8h.010M17.500 9c-1.500-1.700-2.200-2.900-2.200-4.100a2.200 2.200 0 0 1 4.400 0c0 1.200-.7 2.400-2.200 4.100zM17.500 4.900h.010M9.500 19.500h.010M12.500 19.500h.010M15.500 19h.010M17.300 17h.010M15.500 15h.010M12.800 14.200h.010M12 12h.010M14 10.500h.010",
+  // two map pins and three dots between them, for plans: where you are and where you're all heading. the pins are
+  // most of the drawing (Dec 22): the first try was mostly dots and too small to read
+  rocket: "M8 16c-3-3.300-4.500-5.700-4.500-8a4.500 4.500 0 0 1 9 0c0 2.300-1.500 4.700-4.500 8zM8 8.300a1.300 1.300 0 1 0 0-.010M18 12.500c-2-2.200-3-3.800-3-5.400a3 3 0 0 1 6 0c0 1.600-1 3.200-3 5.400zM18 7.200h.010M11 20h.010M14.200 19h.010M17 17h.010",
   // unread: a speech bubble with a dot at its corner (the way Messages marks it)
   unread: "M13.800 4.300A7.600 7.600 0 0 0 5.400 15.300L4 19.500l4.600-1.500a7.600 7.600 0 0 0 11-8.200M18.600 7.300a1.700 1.700 0 1 0 0-3.400 1.700 1.700 0 0 0 0 3.400z",
   // an instant camera: a wide body, a big lens, the shutter dot and the viewfinder bump (no print under it, Dec 22)

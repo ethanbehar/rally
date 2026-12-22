@@ -38,6 +38,8 @@ export function SpacePane({ space, selected, onOpen, onGuide, onHoldHeader, onHo
   const inc = useQuery({ queryKey: ["incomingSpace"], queryFn: api.incomingSpace, enabled: space === "@inc" });
   const threads = useThreads();
   const [about, setAbout] = useState(false);
+  const [allAreas, setAllAreas] = useState(false);   // off campus: every neighborhood's channel, not only yours
+  let otherAreas = 0;
   const [people, setPeople] = useState(false);
 
   let title = "", sub = "", bg = c.blue, label: string | undefined, icon: IconName | undefined, page = "/class";
@@ -77,6 +79,13 @@ export function SpacePane({ space, selected, onOpen, onGuide, onHoldHeader, onHo
     title = mine ? (mine.kind === "off" ? "off campus" : mine.name) : "where you live";
     sub = mine ? `${mine.people} ${mine.people === 1 ? "member" : "members"}${mine.ra ? ` · ra ${mine.ra.full_name.split(" ")[0].toLowerCase()}` : mine.i_am_ra ? " · you're the ra" : ""}` : "";
     chans = (mine?.channels ?? []).map((ch) => ({ id: ch.id, name: ch.name, icon: (ch.ra_only ? "megaphone" : mine?.kind === "off" && ch.name === mine.area ? "home" : "chat") as IconName, unread: ch.unread, note: ch.ra_only ? "from your ra" : undefined }));
+    // off campus has a channel for every neighborhood. you see your own; the rest fold away under one line unless
+    // one has something new (Dec 22: the full list read as a wall of channels)
+    if (mine?.kind === "off") {
+      const others = new Set((mine.areas ?? []).filter((a) => a !== mine.area));
+      otherAreas = chans.filter((ch) => others.has(ch.name)).length;
+      if (!allAreas) chans = chans.filter((ch) => !others.has(ch.name) || ch.unread || ch.id === selected);
+    }
     if (homes.isSuccess && !mine) empty = { text: "pick your hall and you're in its space with everyone who lives there", action: "pick where you live", go: () => router.push("/home-space") };
   }
 
@@ -129,6 +138,11 @@ export function SpacePane({ space, selected, onOpen, onGuide, onHoldHeader, onHo
           </Pressable>
         );
       })}
+      {otherAreas ? (
+        <Pressable accessibilityRole="button" onPress={() => setAllAreas(!allAreas)} style={({ pressed }) => ({ paddingHorizontal: 10, paddingVertical: 10, opacity: pressed ? 0.6 : 1 })}>
+          <T size={13.5} weight="bold" color={c.muted2}>{allAreas ? "only my neighborhood" : `${otherAreas} other neighborhoods`}</T>
+        </Pressable>
+      ) : null}
       {space === "@int" && chans.length ? (
         <View style={{ paddingHorizontal: 8, paddingTop: 16, gap: 8 }}>
           <T size={13.5} weight="bold" color={c.muted2}>their pages · who's into it, where it happens, the board</T>

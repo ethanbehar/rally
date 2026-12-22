@@ -1365,3 +1365,14 @@ What other composers do, applied here: a small face and name above the words rat
 - The route crawl now takes about 4 minutes; give it a 400s limit.
 - Dec 22, 6pm: wordy rows shortened in the smaller menus (org owner rows, event qr and recap, task "i can't do this", class space rows). Chat bubbles have dark-mode colours. Tapping a single chat photo swipes through the chat's other photos (ten either side). `nameAmong` now names people in group chat titles, the share sheet and the invite prompt; the other first-name spots show one person at a time and stay first names. Nine loose casts the type checker didn't need were removed (246 left; the rest need real types).
 - Dec 22, 6:15pm: the feed's event card is the poster again (everything on the photo). The only thing kept from the redesign is the when line in words ("starts in 35 min", "thurs, dec 24 · 5pm"), with no icon, right over the name; where stays under the name with its pin. The today card has the same top line as a post: your face, "you", "today".
+
+### Dec 22, 7pm
+- Migration 321: interest chats are made and joined at the campus on screen too (a team member viewing another campus had none there, so the interests space asked them to add interests). Tested on Postgres. This is a best guess at the user's report, not confirmed on his account.
+- Event form: three chips plus "more" (the rest show once it's open), chips line up with the boxes, "where" is a labelled box (`WhereField boxed`), one divider above "who sees it".
+- Posting sheet keeps every tab you've opened mounted (hidden), so switching back is instant and keeps what you typed.
+- Keyboard: `useVisibleArea` waits 220ms before deciding the keyboard is gone while the screen is still short (the sheet dropped and rose again for a frame as it opened).
+- Chat list drag: no panel at the top. A dashed "drop here to pin" slot opens at the top of the list and folder chips are the drop targets (they grow and darken under the finger). Holding opens the menu; moving after that closes it and starts the drag.
+- Folders are views, not hiding places: a chat in a folder is still in the main list, and its folder chip shows a dot when it has something unread.
+- Off-campus space shows your neighborhood's channel; the others fold under "N other neighborhoods" unless one is unread.
+- Class board: opens without waiting (year from your profile, posts warmed from the social tab), fills the page with no frame, paper and pins in the app's colours, and the pin button counts down the one-a-minute wait.
+- Plan icon: two bigger pins, three dots. Whiteboard marker removed. Today card's "you · today" line sits on the banner.

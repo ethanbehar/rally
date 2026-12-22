@@ -34,7 +34,7 @@ export function suggestPlaces(q: string): [string, string][] {
 export type WhereVal = { place: string; dir: string };
 
 /** The where row. `note` is the small line under it (e.g. "exact spot only shared once someone takes it"). */
-export function WhereField({ value, onChange, note, online, onOnlineX, link, onLink, hint, dirLabel, dirHint, right }: { /** a button at the end of the row (the event's "pin on the map") */ right?: React.ReactNode; /** the where box's placeholder */ hint?: string; /** what the second, optional line is called and suggests (a task keeps it private until someone takes it) */ dirLabel?: string; dirHint?: string; value: WhereVal; onChange: (v: WhereVal) => void; note?: string | null; online?: boolean; onOnlineX?: () => void; link?: string; onLink?: (v: string) => void }) {
+export function WhereField({ value, onChange, note, online, onOnlineX, link, onLink, hint, dirLabel, dirHint, right, boxed }: { /** a small "where" label over a soft box, like the date and time boxes in the event form */ boxed?: boolean; /** a button at the end of the row (the event's "pin on the map") */ right?: React.ReactNode; /** the where box's placeholder */ hint?: string; /** what the second, optional line is called and suggests (a task keeps it private until someone takes it) */ dirLabel?: string; dirHint?: string; value: WhereVal; onChange: (v: WhereVal) => void; note?: string | null; online?: boolean; onOnlineX?: () => void; link?: string; onLink?: (v: string) => void }) {
   const c = useColors();
   const [focus, setFocus] = useState(false);
   const [dirOpen, setDirOpen] = useState(!!value.dir);
@@ -50,8 +50,9 @@ export function WhereField({ value, onChange, note, online, onOnlineX, link, onL
     input.current?.focus();
   }), [glow]);
   return (
-    <View style={{ paddingLeft: 16, paddingRight: 12, zIndex: 30 }}>
-      <Animated.View ref={row as never} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, marginLeft: -12, paddingLeft: 12, borderRadius: rad.md, backgroundColor: glow.interpolate({ inputRange: [0, 1], outputRange: ["rgba(214,190,160,0)", "rgba(214,190,160,0.32)"] }) }}>
+    <View style={{ paddingLeft: 16, paddingRight: boxed ? 16 : 12, zIndex: 30, ...(boxed ? { gap: 5, paddingBottom: 14 } : null) }}>
+      {boxed ? <T size={12} weight="black" color={c.muted2}>where</T> : null}
+      <Animated.View ref={row as never} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: boxed ? 46 : 52, marginLeft: boxed ? 0 : -12, paddingLeft: 12, ...(boxed ? { paddingRight: 4 } : null), borderRadius: boxed ? rad.sm : rad.md, backgroundColor: glow.interpolate({ inputRange: [0, 1], outputRange: [boxed ? c.soft : "rgba(214,190,160,0)", boxed ? "rgba(214,190,160,0.75)" : "rgba(214,190,160,0.32)"] }) }}>
         <Icon name={online ? "eye" : "pin"} size={16} color={c.muted2} />
         {online ? (
           <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Meeting link" value={link ?? ""} onChangeText={onLink} placeholder="paste the zoom link" placeholderTextColor={c.ph} autoCapitalize="none" autoCorrect={false} maxLength={200}

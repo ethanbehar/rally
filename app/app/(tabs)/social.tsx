@@ -199,6 +199,8 @@ export default function Social() {
   const warmed = useRef<Set<string>>(new Set()), warmQc = useQueryClient();
   useEffect(() => {
     const top = (threads.data ?? []).filter((t) => t.kind !== "task").slice(0, 8);
+    // the class board too: it opens with its notes already there
+    if (!warmed.current.has("@board")) { warmed.current.add("@board"); void warmQc.prefetchQuery({ queryKey: ["spacePosts"], queryFn: api.spacePosts, staleTime: 30_000 }); void warmQc.prefetchQuery({ queryKey: ["classmates"], queryFn: api.classmates, staleTime: 60_000 }); }
     for (const t of top) { if (warmed.current.has(t.id)) continue; warmed.current.add(t.id); void warmQc.prefetchQuery({ queryKey: ["messages", t.id], queryFn: () => api.messages(t.id), staleTime: 30_000 }); }
   }, [threads.data]);   // eslint-disable-line react-hooks/exhaustive-deps
   // a confirmed task keeps its chat here until you press "done" on it (Dec 22); it used to vanish the moment it was confirmed
@@ -331,7 +333,7 @@ export default function Social() {
 
   // hold a chat and drag it (Dec 22): up onto "pin to the top", or onto a folder. hold without moving still opens the menu
   const [drag, setDrag] = useState<{ t: api.ThreadRow; x: number; y: number; over: string | null } | null>(null);
-  const held = useRef<{ t: api.ThreadRow; x: number; y: number; moved: boolean } | null>(null);
+  const held = useRef<{ t: api.ThreadRow; x: number; y: number; moved: boolean; menu?: boolean } | null>(null);
   const dropAt = (x: number, y: number): string | null => {
     if (Platform.OS !== "web" || typeof document === "undefined") return null;
     const el = document.elementFromPoint(x, y) as HTMLElement | null;
@@ -343,11 +345,12 @@ export default function Social() {
       const h = held.current; if (!h || h.t.id !== t.id) return;
       const p = e.nativeEvent.touches[0];
       if (!h.moved && Math.hypot(p.pageX - h.x, p.pageY - h.y) < 10) return;
+      if (h.menu) { h.menu = false; setMenuFor(null); }   // you started moving it: the menu gets out of the way
       h.moved = true; setDrag({ t, x: p.pageX, y: p.pageY, over: dropAt(p.pageX, p.pageY - 34) });
     },
     onTouchEnd: async (e: GestureResponderEvent) => {
       const h = held.current; held.current = null; holdPage(false); if (menuWait.current) clearTimeout(menuWait.current); if (!h || h.t.id !== t.id) return;
-      if (!h.moved) { setDrag(null); setNewFolder(""); setMenuFor(t); return; }
+      if (!h.moved) { setDrag(null); if (!h.menu) { setNewFolder(""); setMenuFor(t); } return; }
       const p = e.nativeEvent.changedTouches[0], to = dropAt(p.pageX, p.pageY - 34);
       setDrag(null);
       if (!to) return;
@@ -363,7 +366,7 @@ export default function Social() {
   const lift = (t: api.ThreadRow) => { swallowRelease(); if (t.kind === "org_channel" || Platform.OS !== "web") { setNewFolder(""); setMenuFor(t); return; } held.current = { t, ...startAt.current, moved: false }; holdPage(true);
     // it only becomes a drag once your finger actually moves (Dec 22). hold still a moment longer and the menu opens
     if (menuWait.current) clearTimeout(menuWait.current);
-    menuWait.current = setTimeout(() => { const h = held.current; if (h && h.t.id === t.id && !h.moved) { held.current = null; holdPage(false); setNewFolder(""); setMenuFor(t); } }, 260);
+    menuWait.current = setTimeout(() => { const h = held.current; if (h && h.t.id === t.id && !h.moved) { h.menu = true; setNewFolder(""); setMenuFor(t); } }, 260);
   };
   const menuWait = useRef<ReturnType<typeof setTimeout> | null>(null);
   // while a chat is held the page behind must not scroll with your finger
@@ -712,6 +715,17 @@ export default function Social() {
             {/* people you may know: here, with your friends and chats, and only on the main list */}
             {!space && !q.trim() && !openFolder ? <MaybeKnow pad={12} /> : null}
             {/* projects, folders and interests: one slim row of chips above the chats, so your chats come first (Dec 11) */}
+            {/* dragging a chat (Dec 22): a space opens here, where pinned chats live, to drop it into; folders below take
+                it too. nothing pops up over the list any more */}
+            {drag && !space && !q.trim() && !openFolder ? (
+              <View style={{ paddingHorizontal: 10, paddingTop: 6, gap: 6 }}>
+                {([[drag.t.pinned ? "@unpin" : "@pin", drag.t.pinned ? "drop here to unpin" : "drop here to pin"], ...(folderOf(drag.t) ? [["@out", "drop here to take it out of its folder"]] : [])] as [string, string][]).map(([k, label]) => (
+                  <View key={k} {...({ dataSet: { drop: k } } as object)} style={{ height: 56, borderRadius: rad.md, borderWidth: 1.5, borderStyle: "dashed", borderColor: drag.over === k ? c.ink : c.line, backgroundColor: drag.over === k ? c.soft : "transparent", alignItems: "center", justifyContent: "center" }}>
+                    <T size={13.5} weight="bold" color={drag.over === k ? c.ink : c.muted2}>{label}</T>
+                  </View>
+                ))}
+              </View>
+            ) : null}
             {!space && !q.trim() && !openFolder && (folderNames.length || smart.length) ? (
               <View>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} style={fadeEdge("right")} contentContainerStyle={{ gap: 6, paddingLeft: 10, paddingRight: 30, paddingVertical: 6, alignItems: "center" }}>
@@ -723,8 +737,8 @@ export default function Social() {
                   {folderNames.map((f) => {
                     const inside = all.filter((t) => folderOf(t) === f);
                     return (
-                      <Pressable key={f} onPress={() => setOpenFolder(f)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
-                        <Icon name="folder" size={13} color={c.ink} /><T size={13} weight="bold" asis>{f} {inside.length}</T>
+                      <Pressable key={f} {...({ dataSet: { drop: f } } as object)} onPress={() => setOpenFolder(f)} style={({ pressed }) => ({ height: drag ? 40 : 30, paddingHorizontal: drag ? 14 : 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, ...polished(c), ...(drag?.over === f ? { backgroundColor: c.ink } : null), opacity: pressed ? 0.8 : 1 })}>
+                        <Icon name="folder" size={13} color={drag?.over === f ? c.bg : c.ink} /><T size={13} weight="bold" color={drag?.over === f ? c.bg : c.ink} asis>{f} {inside.length}</T>
                         {inside.some((t) => t.unread) ? <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: c.alert }} /> : null}
                       </Pressable>
                     );
@@ -856,15 +870,6 @@ export default function Social() {
           sheet from the bottom). folders need a text box, so "move to a folder" opens the small sheet below */}
       {drag ? (
         <View pointerEvents="box-none" style={[{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, zIndex: 60 }, Platform.OS === "web" ? ({ position: "fixed" } as object) : null]}>
-          <View style={{ position: "absolute", left: 76, right: 10, top: insets.top + 8, padding: 8, gap: 8, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, shadowColor: "#3A2A1C", shadowOpacity: 0.18, shadowRadius: 18, shadowOffset: { width: 0, height: 8 } }}>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-              {([[drag.t.pinned ? "@unpin" : "@pin", drag.t.pinned ? "unpin" : "pin to the top", "pushpin"], ...folderNames.filter((f) => f !== folderOf(drag.t)).slice(0, 5).map((f) => [f, f, "folder"]), ...(folderOf(drag.t) ? [["@out", "out of its folder", "close"]] : [])] as [string, string, IconName][]).map(([k, label, icon]) => (
-                <View key={k} {...({ dataSet: { drop: k } } as object)} style={{ height: 44, paddingHorizontal: 14, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: drag.over === k ? c.ink : c.soft, transform: [{ scale: drag.over === k ? 1.05 : 1 }] }}>
-                  <Icon name={icon} size={15} color={drag.over === k ? c.bg : c.ink} /><T size={14} weight="bold" color={drag.over === k ? c.bg : c.ink} asis>{label}</T>
-                </View>
-              ))}
-            </View>
-          </View>
           <View pointerEvents="none" style={{ position: "absolute", left: Math.max(8, Math.min(drag.x - 110, 160)), top: drag.y - 34 - 24, width: 220, height: 48, paddingHorizontal: 12, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, shadowColor: "#3A2A1C", shadowOpacity: 0.28, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, transform: [{ rotate: "-1.5deg" }] }}>
             <Icon name="chat" size={16} color={c.muted2} /><T size={15} weight="bold" asis lines={1} style={{ flex: 1 }}>{titleOf(drag.t)}</T>
           </View>

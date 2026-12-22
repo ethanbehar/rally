@@ -349,8 +349,7 @@ export function EventForm({ frame, report, restore }: FormProps) {
         </View>
         {/* more than one date in one post (a ski season, weekly meetings): the dates are right here, under "when" */}
         {series ? <SeriesDates title={title} first={when.at ?? null} firstOpt={firstOpt} setFirstOpt={setFirstOpt} dates={dates} setDates={setDates} onOff={() => { setSeries(false); setDates([]); }} /> : null}
-        <Hair />
-        <WhereField value={where} onChange={setWhere} online={online} onOnlineX={() => { setWhere({ place: "", dir: "" }); setLink(""); }} link={link} onLink={setLink}
+        <WhereField boxed value={where} onChange={setWhere} online={online} onOnlineX={() => { setWhere({ place: "", dir: "" }); setLink(""); }} link={link} onLink={setLink}
           note={online ? "the link only goes to people who rsvp" : null}
           right={<Pressable accessibilityRole="button" accessibilityLabel={pinOpen ? "Hide the map pin" : "Pin the exact spot on the map"} accessibilityState={{ expanded: pinOpen }} hitSlop={6} onPress={() => { if (pinOpen) { setPinOpen(false); } else setPinOpen(true); }} style={({ pressed }) => ({ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: pinOpen || pinSpot ? c.soft : "transparent", opacity: pressed ? 0.6 : 1 })}><Icon name="map" size={17} color={pinOpen || pinSpot ? c.ink : c.muted2} /></Pressable>} />
         {/* somewhere without a room number (a field, a trailhead, a spot on the quad): put a pin on the map so
@@ -400,19 +399,18 @@ export function EventForm({ frame, report, restore }: FormProps) {
         ) : null}
       </FormCard>
       {/* add if you need it: everything optional is one tap away, and stays out of the way until then */}
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+      {/* three you'd reach for, and "more" for the rest (Dec 22): nine chips in three rows read as clutter */}
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, paddingHorizontal: 16 }}>
         {hostOrg && !(adds.tix || tix) ? <Choice icon="dollar" label="tickets" onPress={() => setAdds({ ...adds, tix: true })} /> : null}
         {!su ? <Choice icon="list" label="sign-ups" onPress={() => setSu(true)} /> : null}
         {!su && !(adds.spots || spots) ? <Choice icon="people" label="spot limit" onPress={() => { setAdds({ ...adds, spots: true }); setSpots(spots ?? 25); }} /> : null}
-        {!(adds.hl || hl.length) ? <Choice icon="star" label="highlights" onPress={() => setAdds({ ...adds, hl: true })} /> : null}
-        {!clip ? <Choice icon="camera" label="a video" onPress={pickMedia} /> : null}
-        <Choice icon="megaphone" label="make a flyer" onPress={() => setFlyOpen(true)} />
-        <Choice icon="heart" label="free food & perks" on={!!(perks.food || perks.drinks || perks.swag || perks.raffle)} onPress={() => setMore(true)} />
-        <Choice icon="people" label="co-hosts" on={co.length > 0} onPress={() => setMore(true)} />
+        {more && !(adds.hl || hl.length) ? <Choice icon="star" label="highlights" onPress={() => setAdds({ ...adds, hl: true })} /> : null}
+        {more && !clip ? <Choice icon="camera" label="a video" onPress={pickMedia} /> : null}
+        {more ? <Choice icon="megaphone" label="make a flyer" onPress={() => setFlyOpen(true)} /> : null}
         {/* the old "more options" row is one more chip here, so every extra is in the same place (Dec 21) */}
         <Choice icon="more" label={more ? "fewer" : "more"} on={more} onPress={() => setMore(!more)} />
       </View>
-      <FormCard>
+      <FormCard style={{ borderTopWidth: 0 }}>
         {hostOrg && (adds.tix || tix) ? (
           <>
             <Hair />

@@ -11,7 +11,7 @@ export function useVisibleArea(): Seen {
   useEffect(() => {
     if (Platform.OS !== "web" || typeof window === "undefined" || !window.visualViewport) return;
     const v = window.visualViewport;
-    let raf = 0;
+    let raf = 0, grace = 0;
     const read = () => {
       // the keyboard is only "up" while something you type in has the cursor. the sizes alone can't be trusted: in the
       // home-screen app iOS sometimes keeps reporting a short screen after the keyboard has gone (or on a page it
@@ -20,7 +20,17 @@ export function useVisibleArea(): Seen {
       const a = document.activeElement as HTMLElement | null;
       const typing = !!a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.isContentEditable);
       const open = typing && window.innerHeight - v.height > 120;
-      if (!open) { setSeen((s) => (s ? null : s)); if (window.scrollY) window.scrollTo(0, 0); return; }
+      if (!open) {
+        // the cursor can leave the box for a blink while the keyboard is on its way up (the haptic tick's hidden
+        // switch takes it, a tap lands between two boxes). letting go at once dropped the sheet back down for a
+        // frame and then up again (Dec 22 recording). so with the screen still short, wait a beat and look again
+        const short = window.innerHeight - v.height > 120, now = Date.now();
+        if (short && !grace) { grace = now + 220; setTimeout(read, 240); return; }
+        if (short && now < grace) return;
+        grace = 0;
+        setSeen((s) => (s ? null : s)); if (window.scrollY) window.scrollTo(0, 0); return;
+      }
+      grace = 0;
       const top = Math.max(0, Math.round(v.offsetTop)), height = Math.round(v.height);
       setSeen((s) => (s && s.top === top && s.height === height ? s : { top, height }));
     };
