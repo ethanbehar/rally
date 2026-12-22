@@ -86,7 +86,7 @@ export default function Recap() {
         <Row gap={6}>
           <T size={13} weight="bold" color={c.muted2} style={{ flex: 1 }}>who sees these</T>
           {(["everyone", "went"] as const).map((w) => {
-            const on = ((e as any)?.album_who ?? "everyone") === w;
+            const on = (e?.album_who ?? "everyone") === w;
             return (
               <Pressable key={w} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={async () => { if (on) return; try { await api.eventAlbumWho(id, w); qc.invalidateQueries({ queryKey: ["event", id] }); toast(w === "went" ? "only people who went see these now" : "everyone can see these now"); } catch (er) { toast(friendlyError(er)); } }}
                 style={{ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center", ...pol(c, on ? c.ink : c.soft)}}>

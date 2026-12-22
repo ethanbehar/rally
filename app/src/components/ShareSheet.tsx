@@ -1,3 +1,4 @@
+import { nameAmong } from "@/lib/format";
 import { pol, polished, polishedInk } from "@/lib/frost";
 import * as Clipboard from "expo-clipboard";
 import { shareUrl } from "@/lib/shareUrl";
@@ -41,7 +42,7 @@ export function ShareSheet({ item, onClose }: { item: Shareable | null; onClose:
   // your own chats only: one person, or a group chat. newest first (the chats list already is)
   const chats = (threads.data ?? []).filter((t) => (t.kind === "dm" || t.kind === "group") && !t.org_id && !t.home_id && !t.request).map((t) => {
     const others = t.members.map((m) => m.user).filter((u) => u.id !== me.data?.id);
-    return { key: "t:" + t.id, name: t.name ?? others.map((u) => u.full_name.split(" ")[0]).join(", "), path: t.kind === "dm" ? others[0]?.avatar_path : null, group: t.kind !== "dm", dmWith: t.kind === "dm" ? others[0]?.id : null };
+    return { key: "t:" + t.id, name: t.name ?? others.map((u, _i, all) => nameAmong(u, all)).join(", "), path: t.kind === "dm" ? others[0]?.avatar_path : null, group: t.kind !== "dm", dmWith: t.kind === "dm" ? others[0]?.id : null };
   }).filter((x) => x.name);
   const inDm = new Set(chats.map((x) => x.dmWith).filter(Boolean));
   const people = (friends.data ?? []).filter((f) => !inDm.has(f.id)).map((f) => ({ key: "u:" + f.id, name: f.full_name, path: f.avatar_path, group: false, dmWith: f.id }));

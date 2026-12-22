@@ -292,7 +292,7 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
   const banner = c?.page?.banner_path ? publicUrl("media", c.page.banner_path) : null;
   const vid = embed(c?.page?.video_url);
   const share = async () => {
-    try { if ((navigator as any).share) { await (navigator as any).share({ url: shortUrl }); return; } await navigator.clipboard.writeText(shortUrl); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* closed */ }
+    try { if (navigator.share) { await navigator.share({ url: shortUrl }); return; } await navigator.clipboard.writeText(shortUrl); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* closed */ }
   };
   if (gone && !b) return <SiteShell head={<header className="pagehead"><h1>club not found</h1><p>it may have moved. see <Go to={`/clubs/${k}`}>every club at {short}</Go>.</p></header>}><div /></SiteShell>;
   return (

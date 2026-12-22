@@ -1,6 +1,6 @@
 import { Tag } from "@/components/Tag";
 import { useNavAway } from "@/lib/nav";
-import { chanName } from "@/lib/format";
+import { chanName, nameAmong } from "@/lib/format";
 import { pol, polished } from "@/lib/frost";
 import { PlanSheet, usePlans } from "@/components/Plans";
 import { DuckSays } from "@/components/DuckSays";
@@ -107,7 +107,7 @@ export default function Chat() {
   const listed = (all.data ?? []).filter((x) => x.kind !== "task" && !x.home_id && !(x).request && (x.last || x.org_id)).sort((a, b) => b.last_message_at.localeCompare(a.last_message_at));
   const at = listed.findIndex((x) => x.id === t.id);
   const next = listed.find((x) => x.unread && x.id !== t.id) ?? (listed.length > 1 ? listed[(at + 1) % listed.length] : undefined);
-  const nextName = next ? (next.name ? (next.kind === "org_channel" ? "# " + next.name : next.name) : next.members.map((m) => m.user).filter((u) => u.id !== me.data!.id).map((u) => u.full_name.split(" ")[0]).join(", ")) : "";
+  const nextName = next ? (next.name ? (next.kind === "org_channel" ? "# " + next.name : next.name) : next.members.map((m) => m.user).filter((u) => u.id !== me.data!.id).map((u, _i, all) => nameAmong(u, all)).join(", ")) : "";
   const group = t.kind === "group" && !(t).class_year && !homeId;
   const raSet = new Set(ras.data ?? []);
   const guideTags = new Map((guides.data ?? []).map((g) => [g.user_id, `guide${g.class_year ? " · '" + String(g.class_year).slice(2) : ""}`]));
@@ -150,7 +150,7 @@ export default function Chat() {
               {(t).officers_only ? <Icon name="lock" size={12} color={c.muted} /> : null}
               <View style={canSwitch ? { transform: [{ rotate: sw ? "-90deg" : "90deg" }] } : undefined}><Icon name="chevron" size={11} color={c.muted} stroke={2.6} /></View>
             </Row>
-            {t.kind === "dm" ? null : <T size={12} color={c.muted2} asis lines={1}>{/* who it is or where it lives, never a head count */}{t.kind === "org_channel" ? (chanOrg?.name ?? "channel") : group ? others.map((o) => o.full_name.split(" ")[0]).join(", ") : homeId ? "your hall" : (t).class_year ? "your class" : "group chat"}{muted.data ? " · muted" : ""}</T>}
+            {t.kind === "dm" ? null : <T size={12} color={c.muted2} asis lines={1}>{/* who it is or where it lives, never a head count */}{t.kind === "org_channel" ? (chanOrg?.name ?? "channel") : group ? others.map((o, _i, all) => nameAmong(o, all)).join(", ") : homeId ? "your hall" : (t).class_year ? "your class" : "group chat"}{muted.data ? " · muted" : ""}</T>}
           </View>
         </Pressable>
         {t.org_id && boardNew ? (

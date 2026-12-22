@@ -523,7 +523,7 @@ function OneEventCard({ item, onSave, onMenu, onShare, pod, compact }: { pod?: {
   // when it is, the way you'd say it: "starts in 35 min" inside the hour, "happening now" once it has begun
   const soon = (() => {
     const mins = (new Date(e.starts_at).getTime() - Date.now()) / 60000;
-    const over = (e as any).ends_at ? new Date((e as any).ends_at).getTime() < Date.now() : mins < -120;
+    const over = e.ends_at ? new Date(e.ends_at).getTime() < Date.now() : mins < -120;
     if (mins <= 0 && !over) return { line: "happening now", hot: true };
     if (mins > 0 && mins < 60) return { line: `starts in ${Math.max(1, Math.round(mins))} min`, hot: true };
     const w = when(e.starts_at);

@@ -1,3 +1,4 @@
+import { nameAmong } from "@/lib/format";
 import { useMe } from "@/hooks/data";
 import { answerPlan } from "@/components/Plans";
 // A friend invited you to something (a plan): the first time you see it, a slim banner drops in from the top like a
@@ -50,7 +51,7 @@ export function InvitePrompt() {
           {next.place ? <Row gap={8}><Icon name="pin" size={14} color={c.denim} /><T size={14} weight="bold" asis lines={1} style={{ flex: 1 }}>{next.place}</T></Row> : null}
           <Row gap={8}>
             {inn.length ? <Faces names={inn.map((x) => x.full_name)} size={20} /> : <Icon name="people" size={14} color={c.denim} />}
-            <T size={13.5} asis color={c.muted2}>{inn.length ? `${inn.map((x) => x.full_name.split(" ")[0]).slice(0, 3).join(", ")}${inn.length > 3 ? ` +${inn.length - 3}` : ""} ${inn.length === 1 ? "is" : "are"} in` : "you'd be the first one in"}{next.seats ? ` · ${next.seats} spots` : ""}</T>
+            <T size={13.5} asis color={c.muted2}>{inn.length ? `${inn.map((x, _i, all) => nameAmong(x, all)).slice(0, 3).join(", ")}${inn.length > 3 ? ` +${inn.length - 3}` : ""} ${inn.length === 1 ? "is" : "are"} in` : "you'd be the first one in"}{next.seats ? ` · ${next.seats} spots` : ""}</T>
           </Row>
         </View>
       }

@@ -91,7 +91,7 @@ function withQR(url: string, link: string): Promise<string> {
       g.drawImage(im, 0, 0);
       const q = qrcode(0, "M"); q.addData(link); q.make();
       const n = q.getModuleCount(), size = 190, u = size / (n + 4), x0 = cv.width - size - 48, y0 = cv.height - size - 48;
-      g.fillStyle = fx.cream; g.beginPath(); (g as any).roundRect ? (g as any).roundRect(x0 - 10, y0 - 10, size + 20, size + 20, 18) : g.rect(x0 - 10, y0 - 10, size + 20, size + 20); g.fill();
+      g.fillStyle = fx.cream; g.beginPath(); g.roundRect ? g.roundRect(x0 - 10, y0 - 10, size + 20, size + 20, 18) : g.rect(x0 - 10, y0 - 10, size + 20, size + 20); g.fill();
       g.fillStyle = fx.ink;
       for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect(x0 + (x + 2) * u, y0 + (y + 2) * u, u + 0.5, u + 0.5);
       res(cv.toDataURL("image/png"));

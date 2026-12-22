@@ -23,7 +23,7 @@ import { useLive, whereText } from "@/lib/live";
 import * as api from "@/lib/api";
 import { clock, when } from "@/lib/format";
 import { friendlyError, publicUrl, signedUrl, uploadImage } from "@/lib/supabase";
-import { fonts, useColors, rad, fx } from "@/lib/theme";
+import { fonts, useColors, rad, fx, isDark } from "@/lib/theme";
 import { Icon, type IconName } from "./Icon";
 import { useVisibleArea } from "@/lib/keyboard";
 import { GooseNote, gooseKind } from "@/components/GooseNote";
@@ -42,6 +42,10 @@ const REACTIONS: [api.Reaction, string][] = [["like", "Like"], ["love", "Love"],
 
 // bubble colours (Dec 22): yours is a fuller tan-brown, everyone else's a neutral warm grey, so the two sides read apart
 const MINE_BG = "#EBD3AE", THEIR_BG = "#F0E7D8";
+// the same two bubbles in dark mode: yours a deep wheat, theirs a warm charcoal, both dark enough for the light text
+const MINE_BG_DARK = "#5C4630", THEIR_BG_DARK = "#3B342E";
+/** every photo in the open chat, in order, so tapping one lets you swipe through the rest */
+let PHOTO_PATHS: string[] = [];
 const MAX_BOX = 140;   // about six lines, then the box scrolls
 /** Photos sent together: two side by side, three as one tall and two small, four or more as a 2x2 with "+n" on the
  *  last. Each opens large on a tap. */
@@ -104,9 +108,18 @@ function PhotoMsg({ path, caption }: { path: string; caption?: string }) {
   const c = useColors();
   const [uri, setUri] = useState<string | null>(null);
   useEffect(() => { signedUrl(path).then(setUri); }, [path]);
+  // full screen, and you can swipe to the chat's other photos (ten either side of this one)
+  const open = async () => {
+    if (!uri) return;
+    const i = PHOTO_PATHS.indexOf(path);
+    if (i < 0 || PHOTO_PATHS.length < 2) { openPhoto(uri); return; }
+    const from = Math.max(0, i - 10), set = PHOTO_PATHS.slice(from, from + 21);
+    const urls = (await Promise.all(set.map((p) => (p === path ? uri : signedUrl(p).catch(() => null))))).filter(Boolean) as string[];
+    openPhoto(urls, Math.max(0, urls.indexOf(uri)));
+  };
   return (
     <View style={{ gap: 4 }}>
-      <Pressable accessibilityLabel="View photo" onPress={() => uri && openPhoto(uri)} style={{ width: 200, maxWidth: "100%", height: 200, borderRadius: 16, overflow: "hidden", backgroundColor: c.soft }}>
+      <Pressable accessibilityLabel="View photo" onPress={open} style={{ width: 200, maxWidth: "100%", height: 200, borderRadius: 16, overflow: "hidden", backgroundColor: c.soft }}>
         {uri ? <Image source={{ uri }} style={{ flex: 1 }} contentFit="cover" /> : null}
       </Pressable>
       {caption ? <T size={11} weight="bold" color={c.faint}>{caption}</T> : null}
@@ -190,7 +203,7 @@ function ChecklistCard({ id, myId, people }: { id: string; myId: string; people:
         <ActionList items={[
           { label: "hand it to someone", icon: "people", onPress: () => setAssign(true) },
           ...(held?.assignee ? [{ label: "take the name off", icon: "close" as IconName, onPress: () => { const i = held!; setHeld(null); void act(() => api.checklistAssign(i.id, null)); } }] : []),
-          { label: "remove from the list", icon: "trash", danger: true, onPress: () => { const i = held!; setHeld(null); void act(() => api.checklistRemove(i.id)); } },
+          { label: "remove", icon: "trash", danger: true, onPress: () => { const i = held!; setHeld(null); void act(() => api.checklistRemove(i.id)); } },
         ]} />
       </Sheet>
       <Sheet open={assign} onClose={() => { setAssign(false); setHeld(null); }} title="who's on it?">
@@ -450,6 +463,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
       return acc;
     }, []).map((r, i, all) => ({ ...r, last: !all[i + 1] || all[i + 1].first || !!all[i + 1].day || all[i + 1].m.kind === "system" || all[i + 1].m.sender_id !== r.m.sender_id }));
   }, [msgs.data, outbox, threadId, myId]);
+  PHOTO_PATHS = rows.flatMap((r) => r.pics ?? (r.m.kind === "photo" && r.m.image_path ? [r.m.image_path] : []));
 
   // opening: the list is placed at the bottom before it is shown (it used to appear at the oldest message and glide
   // down, Dec 22). after that: a new message glides in; and whenever the content grows while you are at the bottom
@@ -652,10 +666,10 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
           // a message that just arrived rises into place; older ones are simply there
           const pend = (m).pending as undefined | "sending" | "failed";
           const fresh = !pend && Date.now() - new Date(m.created_at).getTime() < 4000;
-          const BUBBLE = (mineMsg: boolean, dim: boolean) => ({ paddingVertical: 9, paddingHorizontal: 14, borderRadius: 20, backgroundColor: mineMsg ? MINE_BG : THEIR_BG,
+          const BUBBLE = (mineMsg: boolean, dim: boolean) => ({ paddingVertical: 9, paddingHorizontal: 14, borderRadius: 20, backgroundColor: mineMsg ? (isDark() ? MINE_BG_DARK : MINE_BG) : (isDark() ? THEIR_BG_DARK : THEIR_BG),
             ...(mineMsg ? { borderTopRightRadius: first ? 20 : 6, borderBottomRightRadius: last ? 20 : 6 } : { borderTopLeftRadius: first ? 20 : 6, borderBottomLeftRadius: last ? 20 : 6 }), ...(dim ? { opacity: 0.6 } : null) }) as object;
           // the last bubble of a run carries a small tail on the sender's side (Dec 21)
-          const tail = !!bubbles && last ? <View pointerEvents="none" style={{ position: "absolute", bottom: 0, ...(m.sender_id === myId ? { right: -5 } : { left: -5, transform: [{ scaleX: -1 }] }) }}><Svg width={13} height={15} viewBox="0 0 13 15"><Path d="M0 0v10.5c0 2.6 1.6 4.2 4.4 4.4 3.1.2 6-.1 8.6-.4-3.200-1-5.400-3.600-5.600-7.300L7.200 0z" fill={m.sender_id === myId ? MINE_BG : THEIR_BG} /></Svg></View> : null;
+          const tail = !!bubbles && last ? <View pointerEvents="none" style={{ position: "absolute", bottom: 0, ...(m.sender_id === myId ? { right: -5 } : { left: -5, transform: [{ scaleX: -1 }] }) }}><Svg width={13} height={15} viewBox="0 0 13 15"><Path d="M0 0v10.5c0 2.6 1.6 4.2 4.4 4.4 3.1.2 6-.1 8.6-.4-3.200-1-5.400-3.600-5.600-7.300L7.200 0z" fill={m.sender_id === myId ? (isDark() ? MINE_BG_DARK : MINE_BG) : (isDark() ? THEIR_BG_DARK : THEIR_BG)} /></Svg></View> : null;
           const Wrap = fresh ? Appear : View;
           // bubbles (DMs and small groups): yours on the right, theirs on the left, no name over every message. org
           // channels keep rows, where who said what matters more (Dec 20)

@@ -559,9 +559,9 @@ export default function EventScreen() {
           ...(ended ? [] : [
             { label: "add to my calendar", icon: "cal" as const, onPress: () => { setMore(false); setCal(true); } },
             // for a slide at a meeting or a printed flyer: scanning it opens the event, where they can save it
-            { label: "qr code for this event", icon: "qr" as const, onPress: () => { setMore(false); setQrBig("link"); } },
+            { label: "qr code", icon: "qr" as const, onPress: () => { setMore(false); setQrBig("link"); } },
           ]),
-          ...(ended ? [{ label: "see the recap album", icon: "camera" as const, onPress: () => { setMore(false); router.push(`/recap/${e.id}`); } }] : []),
+          ...(ended ? [{ label: "recap album", icon: "camera" as const, onPress: () => { setMore(false); router.push(`/recap/${e.id}`); } }] : []),
           { label: canMod ? "remove · mods only" : "report", icon: (canMod ? "trash" : "flag") as "flag", danger: true, onPress: () => { setMore(false); setRep(true); } },
         ]} />
         {/* how the link has done (shown to whoever can see it) */}

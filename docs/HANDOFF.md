@@ -1363,3 +1363,4 @@ What other composers do, applied here: a small face and name above the words rat
 - Class page is only the pinboard with a floating box at the bottom (`Screen` gained a `floating` slot). Chat, people and threads are reached from the class space on social.
 - Pull to refresh gives up after 8 seconds; the home banner scales from its top as far as you pull.
 - The route crawl now takes about 4 minutes; give it a 400s limit.
+- Dec 22, 6pm: wordy rows shortened in the smaller menus (org owner rows, event qr and recap, task "i can't do this", class space rows). Chat bubbles have dark-mode colours. Tapping a single chat photo swipes through the chat's other photos (ten either side). `nameAmong` now names people in group chat titles, the share sheet and the invite prompt; the other first-name spots show one person at a time and stay first names. Nine loose casts the type checker didn't need were removed (246 left; the rest need real types).

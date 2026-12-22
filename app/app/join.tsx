@@ -90,7 +90,7 @@ export default function Join() {
   const share = async () => {
     const msg = `${st?.count ?? ""} of us at ${short} are waiting for rally, the campus app for events, clubs and friends. join the list so it opens here: ${link}`;
     try {
-      if (Platform.OS === "web" && typeof navigator !== "undefined" && (navigator as any).share) await (navigator as any).share({ text: msg });
+      if (Platform.OS === "web" && typeof navigator !== "undefined" && navigator.share) await navigator.share({ text: msg });
       else if (Platform.OS === "web") { await navigator.clipboard.writeText(msg); toast("copied · paste it in your group chats"); }
       else await Share.share({ message: msg });
       if (email) supabase.rpc("waitlist_shared", { e: email }).then(() => {}, () => {});

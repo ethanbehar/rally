@@ -20,7 +20,7 @@ export function BringRallySheet({ open, onClose }: { open: boolean; onClose: () 
       <Button label="share to bring rally there faster" icon="share" disabled={!refs.data} onPress={async () => {
         const url = api.inviteLink(refs.data!.code);
         const msg = `get rally, the campus app for events, clubs and friends. if it's not at your school yet, this puts you on the list: ${url}`;
-        try { if (Platform.OS === "web" && (navigator as any).share) await (navigator as any).share({ text: msg }); else if (Platform.OS === "web") { await navigator.clipboard.writeText(msg); toast("copied"); } else await Share.share({ message: msg }); } catch { /* closed */ }
+        try { if (Platform.OS === "web" && navigator.share) await navigator.share({ text: msg }); else if (Platform.OS === "web") { await navigator.clipboard.writeText(msg); toast("copied"); } else await Share.share({ message: msg }); } catch { /* closed */ }
       }} />
       <Button kind="soft" label="be your school's rep" onPress={() => { onClose(); router.push("/rep" as never); }} />
       <Button kind="soft" label="look around other schools" onPress={() => { onClose(); router.push("/visit"); }} />

@@ -444,7 +444,7 @@ export default function Social() {
     ]]} />
     <HoldSheet open={!!appHold} onClose={() => setAppHold(null)} title={appHold?.name ?? ""} sub="you've applied · waiting to hear back" groups={[[
       { label: "see my application", icon: "open", onPress: () => appHold && router.push(`/apply/${appHold.cycle}` as never) },
-      { label: "open the org's page", icon: "people", onPress: () => appHold && router.push(`/org/${appHold.org}` as never) },
+      { label: "org page", icon: "people", onPress: () => appHold && router.push(`/org/${appHold.org}` as never) },
     ]]} />
     {(() => {
       // holding a space on the strip: read it all, open its full page, and its own one-off (move, step out)
@@ -459,8 +459,8 @@ export default function Social() {
         <HoldSheet open={!!k} onClose={() => setSpaceHold(null)} title={title} pic={pic} sub={`${inK.length} channel${inK.length === 1 ? "" : "s"}`} groups={[
           [{ label: "open it here", icon: "chat", onPress: () => setSpace(k) }, { label: k === "@int" ? "edit your interests" : "page", icon: k === "@int" ? "open" : "globe", onPress: () => router.push((k === "@class" ? "/class" : k === "@inc" ? "/class?incoming=1" : k === "@int" ? "/account" : "/home-space") as never) }],
           unreadK.length ? [{ label: "mark all as read", icon: "eye", onPress: markAll }] : [],
-          k === "@home" ? [{ label: "moved? change where you live", icon: "home", onPress: () => router.push("/home-space") }]
-            : k === "@inc" ? [{ label: "step out as a guide", icon: "close", danger: true, onPress: async () => { try { await api.leaveGuide(); inc.refetch(); if (space === "@inc") setSpace(null); toast("you've stepped out · thanks for helping"); } catch (e) { toast(friendlyError(e)); } } }]
+          k === "@home" ? [{ label: "change where you live", icon: "home", onPress: () => router.push("/home-space") }]
+            : k === "@inc" ? [{ label: "stop being a guide", icon: "close", danger: true, onPress: async () => { try { await api.leaveGuide(); inc.refetch(); if (space === "@inc") setSpace(null); toast("you've stepped out · thanks for helping"); } catch (e) { toast(friendlyError(e)); } } }]
             : [],
         ]} />
       );

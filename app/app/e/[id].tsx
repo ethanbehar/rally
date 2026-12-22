@@ -69,7 +69,7 @@ export default function PublicEvent() {
     const url = `https://${process.env.EXPO_PUBLIC_DOMAIN}/e/${e.share_code ?? e.id}`;
     // one message that can be forwarded as it is: what, when, where, what it costs, why answer now, and the link
     const msg = groupChatText({ title: e.title, when: when(e.starts_at), where: e.location_name, going: e.going_count }, facts.data, url);
-    try { if (Platform.OS === "web" && (navigator as any).share) await (navigator as any).share({ text: msg }); else if (Platform.OS === "web") { await navigator.clipboard.writeText(msg); toast("copied · paste it in the chat"); } } catch { /* closed */ }
+    try { if (Platform.OS === "web" && navigator.share) await navigator.share({ text: msg }); else if (Platform.OS === "web") { await navigator.clipboard.writeText(msg); toast("copied · paste it in the chat"); } } catch { /* closed */ }
   };
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>

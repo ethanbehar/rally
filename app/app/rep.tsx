@@ -29,7 +29,7 @@ export default function Rep() {
   const share = async () => {
     if (!link) return;
     const msg = `get rally, the campus app for events, clubs and friends. this puts you on our school's list: ${link}`;
-    try { if (Platform.OS === "web" && (navigator as any).share) await (navigator as any).share({ text: msg }); else if (Platform.OS === "web") { await navigator.clipboard.writeText(msg); toast("copied"); } else await Share.share({ message: msg }); } catch { /* closed */ }
+    try { if (Platform.OS === "web" && navigator.share) await navigator.share({ text: msg }); else if (Platform.OS === "web") { await navigator.clipboard.writeText(msg); toast("copied"); } else await Share.share({ message: msg }); } catch { /* closed */ }
   };
   const send = async (i: number) => {
     try { await api.suggestCampus("other", `rep · ${NEEDS[i].title}: ${text.trim()}`.slice(0, 300)); setSent({ ...sent, [i]: true }); setOpen(null); setText(""); toast("got it · thank you"); } catch (e) { toast(friendlyError(e)); }

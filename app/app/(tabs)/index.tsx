@@ -837,9 +837,9 @@ export default function Home() {
       <Sheet open={rateMenu && !!toRate.data} onClose={() => setRateMenu(false)} title={toRate.data?.title}>
         <ActionList items={[
           { label: "open the event", icon: "open", onPress: () => { setRateMenu(false); router.push(`/event/${toRate.data!.id}`); } },
-          { label: "add your photos to the recap", icon: "camera", onPress: () => { setRateMenu(false); router.push(`/recap/${toRate.data!.id}`); } },
+          { label: "add photos to the recap", icon: "camera", onPress: () => { setRateMenu(false); router.push(`/recap/${toRate.data!.id}`); } },
           ...(toRate.data?.org ? [{ label: `see ${toRate.data.org.name}`, icon: "people" as const, onPress: () => { const o = toRate.data!.org!; setRateMenu(false); peekOrg({ id: o.id, name: o.name, logo_path: o.logo_path, color: o.color }); } }] : []),
-          { label: "don't ask about this one", icon: "close", onPress: () => { setRateMenu(false); rate(0); } },
+          { label: "don't ask again", icon: "close", onPress: () => { setRateMenu(false); rate(0); } },
         ]} />
       </Sheet>
       {/* press and hold (or the dots): the post lifts out and its actions sit under it, like on an iPhone (Dec 12) */}
