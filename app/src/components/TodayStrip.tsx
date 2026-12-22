@@ -7,7 +7,7 @@ import { Children, createContext, type ReactNode, useContext, useState } from "r
 import { Platform, Pressable, View } from "react-native";
 import { rad, useColors } from "@/lib/theme";
 import { Icon, type IconName } from "./Icon";
-import { Bounce, Row, Sheet, T } from "./ui";
+import { Avatar, Bounce, Row, Sheet, T } from "./ui";
 
 /** how a today card draws itself inside the today card: the banner on top, or one of the rows under it */
 type Mode = false | "hero" | "row";
@@ -18,7 +18,7 @@ export const useTodaySquare = () => !!useContext(ModeCtx);
 /** Home's today section (Dec 22, fourth pass, the user's pick of two mockups joined): one card. the first thing is a
  *  banner with its picture, the next three are rows under it, and when there's more the bottom line counts what's
  *  there and opens the whole list. the card is the same height on a day with five things or fifty. */
-export function TodayStrip({ children, counts }: { children: ReactNode; /** what's in today by kind, for the bottom line ("3 plans · 7 events") */ counts?: { n: number; label: string }[] }) {
+export function TodayStrip({ children, counts, who }: { children: ReactNode; /** whose day it is, for the line at the top that every other card in the feed has */ who?: { name: string; path?: string | null }; /** what's in today by kind, for the bottom line ("3 plans · 7 events") */ counts?: { n: number; label: string }[] }) {
   const c = useColors();
   const [open, setOpen] = useState(false);
   const all = Children.toArray(children);
@@ -27,6 +27,14 @@ export function TodayStrip({ children, counts }: { children: ReactNode; /** what
   const kinds = (counts ?? []).filter((k) => k.n > 0);
   return (
     <View key="card" style={{ marginHorizontal: 6, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>
+      {/* the same top line as a post: a face, a name, and when. here it's you, and today */}
+      {who ? (
+        <Row gap={8} style={{ paddingHorizontal: 14, paddingTop: 12, paddingBottom: 10 }}>
+          <Avatar name={who.name} path={who.path} size={30} />
+          <T size={14} weight="black">you</T>
+          <T size={13} color={c.muted2}>· today</T>
+        </Row>
+      ) : null}
       <ModeCtx.Provider value="hero">{all[0]}</ModeCtx.Provider>
       {/* only the banner and one line under it (Dec 22, later): the three rows made the card busy. the rest is one tap away */}
       {all.length > 1 ? (

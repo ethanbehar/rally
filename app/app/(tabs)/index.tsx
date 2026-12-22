@@ -676,7 +676,7 @@ export default function Home() {
         {freeNow.sheet}
         {/* yours first (what you're hosting, what you're going to, asks and plans waiting on you), then what's coming up
             tomorrow, then the fun extras; at most five, so it doesn't crowd out the feed (Dec 12) */}
-        <TodayStrip counts={town ? [] : [
+        <TodayStrip who={me.data ? { name: (me.data as { full_name?: string }).full_name ?? "you", path: (me.data as { avatar_path?: string | null }).avatar_path } : undefined} counts={town ? [] : [
           { n: (homeCards as any[]).filter((k) => String(k?.key ?? "").startsWith("plan")).length, label: "plans" },
           { n: hosting.length + checkins.filter((i) => !hosting.some((h) => h.id === i.event.id)).length, label: "events" },
           { n: (homeCards as any[]).filter((k) => String(k?.key ?? "").startsWith("ask")).length, label: "asks" },
