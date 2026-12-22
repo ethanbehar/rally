@@ -27,11 +27,6 @@ export function Whiteboard({ children }: { children: React.ReactNode }) {
         {children}
         <View pointerEvents="none" style={{ position: "absolute", left: "50%", top: 12, bottom: 18, width: 2.5, marginLeft: -1, borderRadius: 2, backgroundColor: "rgba(59,47,42,0.75)", transform: [{ rotate: "0.5deg" }] }} />
       </View>
-      {/* the marker: a body and its cap, lying along the bottom edge */}
-      <View pointerEvents="none" style={{ position: "absolute", right: 12, bottom: 7, flexDirection: "row", alignItems: "center", transform: [{ rotate: "-3deg" }] }}>
-        <View style={{ width: 30, height: 7, borderTopLeftRadius: 3.5, borderBottomLeftRadius: 3.5, backgroundColor: "#E4DFD7" }} />
-        <View style={{ width: 11, height: 7, borderTopRightRadius: 3.5, borderBottomRightRadius: 3.5, backgroundColor: MARKER[0] }} />
-      </View>
     </View>
   );
 }

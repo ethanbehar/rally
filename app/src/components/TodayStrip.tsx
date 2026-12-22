@@ -12,6 +12,8 @@ import { Avatar, Bounce, Row, Sheet, T } from "./ui";
 /** how a today card draws itself inside the today card: the banner on top, or one of the rows under it */
 type Mode = false | "hero" | "row";
 const ModeCtx = createContext<Mode>(false);
+/** whose day it is: the banner draws it as its top line, straight on the picture like a post's author */
+const WhoCtx = createContext<{ name: string; path?: string | null } | null>(null);
 /** true inside the today card, for a card that draws itself and should hand over to TodayCard there */
 export const useTodaySquare = () => !!useContext(ModeCtx);
 
@@ -27,15 +29,7 @@ export function TodayStrip({ children, counts, who }: { children: ReactNode; /**
   const kinds = (counts ?? []).filter((k) => k.n > 0);
   return (
     <View key="card" style={{ marginHorizontal: 6, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>
-      {/* the same top line as a post: a face, a name, and when. here it's you, and today */}
-      {who ? (
-        <Row gap={8} style={{ paddingHorizontal: 14, paddingTop: 12, paddingBottom: 10 }}>
-          <Avatar name={who.name} path={who.path} size={30} />
-          <T size={14} weight="black">you</T>
-          <T size={13} color={c.muted2}>· today</T>
-        </Row>
-      ) : null}
-      <ModeCtx.Provider value="hero">{all[0]}</ModeCtx.Provider>
+      <WhoCtx.Provider value={who ?? null}><ModeCtx.Provider value="hero">{all[0]}</ModeCtx.Provider></WhoCtx.Provider>
       {/* only the banner and one line under it (Dec 22, later): the three rows made the card busy. the rest is one tap away */}
       {all.length > 1 ? (
         kinds.length >= 2 ? (
@@ -73,6 +67,14 @@ export function TodayCard({ thumb, tint, bare, at, faces, cover, kicker, title, 
   actions?: { label: string; onPress: () => void; main?: boolean; icon?: IconName }[]; /** under the words, full width */ extra?: ReactNode; /** under the words, in their column (a thin progress bar) */ under?: ReactNode; label?: string; style?: any }) {
   const c = useColors();
   const mode = useContext(ModeCtx);
+  const who = useContext(WhoCtx);
+  const by = (ink: string, soft: string) => (who && mode === "hero" ? (
+    <Row gap={8}>
+      <Avatar name={who.name} path={who.path} size={30} />
+      <T size={14} weight="black" color={ink}>you</T>
+      <T size={13} color={soft}>· today</T>
+    </Row>
+  ) : null);
   // when it is, as words that lead the small line ("today 7pm · you're hosting")
   const day = (() => {
     if (!at) return null;
@@ -87,12 +89,13 @@ export function TodayCard({ thumb, tint, bare, at, faces, cover, kicker, title, 
     const go = onPress ?? actions?.find((a) => a.main)?.onPress ?? actions?.[0]?.onPress;
     const small = [day, kicker, sub, faces?.names.length ? `${faces.names.length} in` : null].filter(Boolean).join(" · ");
     return (
-      <Bounce scale={0.99} label={label ?? title} onPress={go} style={{ height: 132, backgroundColor: "#3B2F2A", overflow: "hidden" }}>
+      <Bounce scale={0.99} label={label ?? title} onPress={go} style={{ height: 176, backgroundColor: "#3B2F2A", overflow: "hidden" }}>
         <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, flexDirection: "row" }}>
           {art.map((u, n) => <Image key={u + n} source={{ uri: u }} style={{ flex: 1, height: "100%" }} contentFit="cover" />)}
         </View>
         <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(30,22,16,0.38)" }} />
         <View style={[{ position: "absolute", left: 0, right: 0, bottom: 0, height: 96 }, Platform.OS === "web" ? ({ backgroundImage: "linear-gradient(to bottom, rgba(30,22,16,0), rgba(30,22,16,0.82))" } as object) : { backgroundColor: "rgba(30,22,16,0.4)" }]} />
+        <View style={{ paddingHorizontal: 14, paddingTop: 12 }}>{by("#fff", "rgba(255,255,255,0.86)")}</View>
         <Row gap={10} style={{ flex: 1, alignItems: "flex-end", padding: 14 }}>
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <T size={20} weight="display" color="#fff" asis lines={2} style={{ lineHeight: 24 }}>{title}</T>
@@ -121,6 +124,7 @@ export function TodayCard({ thumb, tint, bare, at, faces, cover, kicker, title, 
   const shell = mode === "row" ? { borderTopWidth: 1, borderTopColor: c.div } : mode === "hero" ? { backgroundColor: tint ?? c.soft } : { borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card };
   return (
     <Bounce scale={0.99} label={label ?? title} onPress={onPress} style={[{ paddingVertical: 12, paddingHorizontal: 14, gap: 8, justifyContent: "center" }, shell, mode ? null : style]}>
+      {by(c.ink, c.muted2)}
       <Row gap={9}>
         {bare ? <View style={{ width: 42, height: 42, alignItems: "center", justifyContent: "center" }}>{thumb}</View> : <View style={{ width: 42, height: 42, borderRadius: 12, overflow: "hidden", backgroundColor: tint ?? c.wheatSoft, alignItems: "center", justifyContent: "center" }}>{thumb}</View>}
         <View style={{ flex: 1, minWidth: 0 }}>
