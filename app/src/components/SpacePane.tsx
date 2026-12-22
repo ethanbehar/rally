@@ -55,7 +55,7 @@ export function SpacePane({ space, selected, onOpen, onGuide, onHoldHeader, onHo
     chans = [
       ...(cls.data ? [{ id: cls.data, name: "class chat", icon: "chat" as IconName }] : []),
       ...(threadsId.data ? [{ id: threadsId.data, name: "threads", icon: "layers" as IconName, note: "one topic each" }] : []),
-      { id: "board", name: "class board", icon: "board" as IconName, go: () => router.push("/class") },
+      { id: "board", name: "pinboard", icon: "pushpin" as IconName, go: () => router.push("/class") },
     ];
     if (!yr) empty = { text: "add your class year and your year's space opens up", action: "open settings", go: () => router.push("/settings?edit=1") };
   } else if (space === "@inc") {

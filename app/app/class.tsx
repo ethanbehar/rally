@@ -64,7 +64,7 @@ export default function ClassSpace() {
   // only the board (Dec 22): the class chat, people and threads live in the class space on the social tab. the box
   // to pin something floats at the bottom, with the board showing around it
   return (
-    <Screen title={`class of '${String(yr).slice(2)}`} floating={(
+    <Screen title={`'${String(yr).slice(2)} pinboard`} floating={(
       <View style={[{ position: "absolute", zIndex: 50, left: 12, right: 12, bottom: insets.bottom + 12, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden", shadowColor: "#3A2A1C", shadowOpacity: 0.16, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } }]}>
         <TextInput maxFontSizeMultiplier={1.3} value={draft} onChangeText={setDraft} placeholder="pin something for your class" placeholderTextColor={c.ph} maxLength={600} multiline style={{ minHeight: 46, paddingHorizontal: 12, paddingTop: 12, paddingBottom: 6, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
         {flyer ? <View style={{ marginHorizontal: 12, marginBottom: 6, width: 86, height: 86 }}><Image source={{ uri: flyer }} style={{ width: 86, height: 86, borderRadius: rad.sm }} contentFit="cover" /><Pressable accessibilityLabel="Remove the picture" hitSlop={8} onPress={() => setFlyer(null)} style={{ position: "absolute", top: -6, right: -6, width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: c.ink }}><Icon name="close" size={10} color={c.bg} stroke={2.8} /></Pressable></View> : null}
@@ -76,7 +76,7 @@ export default function ClassSpace() {
         </Row>
       </View>
     )}>
-      {posts.isLoading && !posts.isError ? <Loading /> : !(posts.data ?? []).length ? <Empty title="nothing on the board yet" sub="housing questions, class picks, who's going to what" /> : (
+      {posts.isLoading && !posts.isError ? <Loading /> : !(posts.data ?? []).length ? <Empty title="nothing pinned yet" sub="housing questions, class picks, who's going to what" /> : (
         <View style={[{ marginHorizontal: -16, marginTop: -16, marginBottom: -176, paddingHorizontal: 12, paddingTop: 18, paddingBottom: 190, minHeight: winH, backgroundColor: "#E2D0B4", flexDirection: "row", gap: 10 }, Platform.OS === "web" ? ({ backgroundImage: "radial-gradient(rgba(120,84,48,0.22) 1px, transparent 1.4px), radial-gradient(rgba(255,236,200,0.28) 1px, transparent 1.4px)", backgroundSize: "9px 9px, 13px 13px", backgroundPosition: "0 0, 4px 6px" } as object) : null]}>
           {[0, 1].map((col) => (
             <View key={col} style={{ flex: 1, gap: 12 }}>

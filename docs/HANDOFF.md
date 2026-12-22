@@ -1376,3 +1376,4 @@ What other composers do, applied here: a small face and name above the words rat
 - Off-campus space shows your neighborhood's channel; the others fold under "N other neighborhoods" unless one is unread.
 - Class board: opens without waiting (year from your profile, posts warmed from the social tab), fills the page with no frame, paper and pins in the app's colours, and the pin button counts down the one-a-minute wait.
 - Plan icon: two bigger pins, three dots. Whiteboard marker removed. Today card's "you · today" line sits on the banner.
+- The class board is called the pinboard (row in the class space, page title, empty line) with a pin icon, so it isn't confused with an org's board.
