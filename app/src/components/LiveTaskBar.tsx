@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import * as api from "@/lib/api";
+import { useClosedTasks } from "@/lib/taskClosed";
 import { router } from "expo-router";
 import { Icon } from "./Icon";
 import { Animated, Pressable, View } from "react-native";
@@ -25,10 +26,10 @@ export function LiveTaskBar({ bottom, barBottom, show = true }: { /** on the tab
   //    and comes back when the other person writes or confirms
   //  - a task confirmed in the last 12 hours that you haven't opened since, so you can say thanks or how it went
   const done = useQuery({ queryKey: ["justDoneTasks"], queryFn: api.myJustDoneTasks, refetchInterval: 60_000, enabled: !!me.data });
-  const [seenDone, setSeenDone] = useState<string[]>(() => { try { return JSON.parse(globalThis.localStorage?.getItem("rally.doneSeen") ?? "[]") as string[]; } catch { return []; } });
+  const closed = useClosedTasks();   // the circle for a finished task stays until you press "done" on the task, not just until you open it
   const hasNews = (x: { thread_id?: string | null }) => !!x.thread_id && (threads.data ?? []).some((y) => y.id === x.thread_id && y.unread);
   const live = (tasks.data ?? []).find((x) => x.status !== "open" && !(x.status === "review" && x.claimer_id === me.data?.id && !hasNews(x)));
-  const finished = live ? undefined : (done.data ?? []).find((x) => !seenDone.includes(x.id));
+  const finished = live ? undefined : (done.data ?? []).find((x) => !closed.includes(x.id));
   const now = live ?? finished;
   // the same pop the + and search buttons make: a spring in with a little bounce, none on the way out. the last task
   // is kept while it shrinks away, so finishing a task or leaving the tab is a pop-out and not a blink
@@ -55,7 +56,7 @@ export function LiveTaskBar({ bottom, barBottom, show = true }: { /** on the tab
   const fresh = unread || needs;
   return (
     <Animated.View pointerEvents={on ? "box-none" : "none"} style={{ position: "absolute", left: 18, bottom, opacity: shown, transform: [{ translateX: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, -6] }) }, { translateY: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, bottom - barBottom + 2] }) }, { scale: Animated.multiply(navHide.interpolate({ inputRange: [0, 1], outputRange: [1, 0.793] }), shown.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] })) }] }}>
-      <Pressable accessibilityRole="link" accessibilityLabel={`Task in progress with ${firstName(other?.full_name)}: ${v.status}${fresh ? ", something new" : ""}. Open its chat`} onPress={() => { if (t.status === "completed") { const n = [...seenDone, t.id].slice(-30); setSeenDone(n); try { globalThis.localStorage?.setItem("rally.doneSeen", JSON.stringify(n)); } catch { /* private mode */ } } router.push(`/task/${t.id}`); }}
+      <Pressable accessibilityRole="link" accessibilityLabel={`Task in progress with ${firstName(other?.full_name)}: ${v.status}${fresh ? ", something new" : ""}. Open its chat`} onPress={() => { router.push(`/task/${t.id}`); }}
         style={({ pressed }) => ({ width: 58, height: 58, borderRadius: 29, borderWidth: 2.5, borderColor: ink, backgroundColor: ink, shadowColor: fx.shadow, shadowOpacity: 0.22, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, opacity: pressed ? 0.9 : 1 })}>
         <Avatar name={other?.full_name ?? "?"} path={other?.avatar_path} id={other?.id} size={53} />
         {/* while the bar is open: a small arrow on the edge, so it reads as "go to it" */}

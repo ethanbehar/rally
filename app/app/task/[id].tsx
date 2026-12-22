@@ -1,4 +1,5 @@
 import { pol, polished } from "@/lib/frost";
+import { closeTask, useClosedTasks } from "@/lib/taskClosed";
 import { Image } from "expo-image";
 import { cardFill } from "@/lib/frost";
 import { MapWindow } from "@/components/MiniMap";
@@ -45,6 +46,7 @@ export default function TaskScreen() {
   const [menu, setMenu] = useState(false);
   const [rep, setRep] = useState(false);
   const [rated, setRated] = useState<boolean | null>(null);
+  const closedTasks = useClosedTasks();
   const ratedBefore = useQuery({ queryKey: ["taskRated", id], queryFn: () => api.myTaskRating(String(id)), enabled: !!id && q.data?.status === "completed" });
   // the room or exact spot: the server only hands it to the poster and whoever took the task
   const spot = useQuery({ queryKey: ["taskSpot", id, q.data?.claimer_id ?? ""], queryFn: () => api.taskSpot(String(id)), enabled: !!id });
@@ -189,6 +191,8 @@ export default function TaskScreen() {
           <Button small kind="outline" label="something's wrong" loading={busy} onPress={() => run(() => api.disputeTask(t.id, "poster flagged the result"), "a mod will look within the hour")} style={{ flex: 1 }} />
         </Row>
       ) : null}
+      {/* a finished task stays in your chats, with its circle on home, until you press this (Dec 22) */}
+      {t.status === "completed" && !closedTasks.includes(t.id) ? <Button icon="check" label="done · clear this chat" onPress={() => { closeTask(t.id); router.back(); }} /> : null}
       {t.status === "completed" && rated === null && ratedBefore.data === false ? (
         <Card style={{ alignItems: "center" }}>
           {doer ? <T size={36} weight="display" color={c.money}>+{pay}</T> : null}

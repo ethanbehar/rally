@@ -1,4 +1,5 @@
 import { interestIcon } from "@/lib/interestIcons";
+import { useClosedTasks } from "@/lib/taskClosed";
 import { gooseKind } from "@/components/GooseNote";
 import { keyboardNow } from "@/lib/keyboardNow";
 import { chanName } from "@/lib/format";
@@ -189,7 +190,10 @@ export default function Social() {
 
   const myId = me.data?.id;
   const nicks = useNicknames();
-  const live = (tasks.data ?? []).filter((t) => t.status !== "open");
+  // a confirmed task keeps its chat here until you press "done" on it (Dec 22); it used to vanish the moment it was confirmed
+  const justDone = useQuery({ queryKey: ["justDoneTasks"], queryFn: api.myJustDoneTasks, refetchInterval: 60_000, enabled: !!myId });
+  const closedTasks = useClosedTasks();
+  const live = [...(tasks.data ?? []).filter((t) => t.status !== "open"), ...(justDone.data ?? []).filter((t) => !closedTasks.includes(t.id))];
   // a chat that began as a question about a task steps out of the inbox once it has gone quiet and is no longer
   // needed: a day after the task went to someone else (or closed), or a week with no reply while it's still open.
   // friends' chats never hide, and a new message brings it straight back.
