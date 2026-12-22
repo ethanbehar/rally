@@ -154,6 +154,7 @@ export default function Home() {
   // saving shows at once; the server catches up behind it, and it flips back only if that fails
   // the feed isn't refetched after a save: the card updates where it is, so it doesn't jump away under your thumb (Dec 11)
   const saveRun = useAction(async (id: string, next: "saved" | null) => (next ? api.rsvp(id, next) : api.unsave(id)), [["myWeek"]]);
+  const sizeKept = useRef(new Map<string, boolean>());   // event id → drawn small, as first decided
   const save = { mutate: ([id, next]: [string, "saved" | null]) => {
     qc.cancelQueries({ queryKey: ["feed"] });
     const before = qc.getQueryData(["feed"]);
@@ -515,7 +516,10 @@ export default function Home() {
       for (const r of photoEv) {
         const e = r.event, soon = new Date(e.starts_at).getTime() - Date.now() < 36 * 3600e3;
         const matters = r.trending || r.saved.length > 0 || !!r.mine || soon || r.total >= 10 || (e.org_id && (s.orgs[e.org_id] ?? 0) >= 5);
-        if (!matters) compactEv.add(e.id);
+        // decided once per event and kept (Dec 22): saving a small card made it "matter", so its picture jumped to
+        // full height under your thumb and pushed the feed down, then shrank again on unsave
+        if (!sizeKept.current.has(e.id)) sizeKept.current.set(e.id, !matters);
+        if (sizeKept.current.get(e.id)) compactEv.add(e.id);
       }
     }
   }
