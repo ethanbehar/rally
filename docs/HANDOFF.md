@@ -1349,3 +1349,4 @@ What other composers do, applied here: a small face and name above the words rat
 - Muting a chat shows no toast: the row gains a small crossed bell (`ThreadRow.muted`, read with the chat list).
 - Menus trimmed (Dec 22 sweep of every menu with six or more options): the pencil's "new" sheet is three rows (new group chat, join an interest group, find or start an org); the org page's menu has one "settings" row for officers instead of six; the channel menu lost "reorder channels" (it's in the category menu) and its words are shorter (read, unread, mute, pinned, rename, move); the org hold menu lost "new project"; message menu says "pin" and "copy". The settings hub gained "dashboard" and "club challenge".
 - A Design canvas with four mockups of home's today section exists outside the repo ("rally today section options").
+- Category, org hours and member menus: shorter words; the category menu lost its fold row (tapping the heading folds it).

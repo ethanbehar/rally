@@ -41,19 +41,18 @@ export function CategorySheet({ org, cat, top, channels, officer, closed, onTogg
   const unread = channels.filter((t) => t.unread);
   const groups: HoldItem[][] = !org ? [] : [
     [
-      ...(unread.length ? [{ label: "mark all as read", icon: "eye", onPress: act(() => Promise.all(unread.map((t) => api.markRead(t.id))), "all caught up") } as HoldItem] : []),
-      ...(onToggle ? [{ label: closed ? "show its channels" : "fold it away", icon: "chevron", onPress: onToggle } as HoldItem] : []),
+      ...(unread.length ? [{ label: "mark all read", icon: "eye", onPress: act(() => Promise.all(unread.map((t) => api.markRead(t.id))), "all caught up") } as HoldItem] : []),
     ],
     ...(officer ? [[
-      { label: "add a channel here", icon: "plus", keepOpen: true, onPress: () => setMode("channel") },
-      ...(top ? [{ label: "add a category", icon: "folder", keepOpen: true, onPress: () => setMode("category") } as HoldItem] : []),
-      ...(top && onNewProject ? [{ label: "add a project (shared with other orgs)", icon: "layers", onPress: onNewProject } as HoldItem] : []),
-      { label: "reorder channels", icon: "list", onPress: () => setReorder(true) },
+      { label: "add channel", icon: "plus", keepOpen: true, onPress: () => setMode("channel") },
+      ...(top ? [{ label: "add category", icon: "folder", keepOpen: true, onPress: () => setMode("category") } as HoldItem] : []),
+      ...(top && onNewProject ? [{ label: "add project", icon: "layers", onPress: onNewProject } as HoldItem] : []),
+      { label: "reorder", icon: "list", onPress: () => setReorder(true) },
       ...(cat ? [
-        { label: "rename category", icon: "edit", keepOpen: true, onPress: () => { setText(cat); setMode("rename"); } },
+        { label: "rename", icon: "edit", keepOpen: true, onPress: () => { setText(cat); setMode("rename"); } },
       ] as HoldItem[] : []),
     ] as HoldItem[], ...(cat ? [[
-      { label: sure ? "tap again: its channels move up top" : "delete category", icon: "trash", danger: true, keepOpen: !sure, onPress: sure ? act(() => layout.removeCategory(org.id, cat), "category removed") : () => setSure(true) },
+      { label: sure ? "tap again to delete" : "delete", icon: "trash", danger: true, keepOpen: !sure, onPress: sure ? act(() => layout.removeCategory(org.id, cat), "category removed") : () => setSure(true) },
     ] as HoldItem[]] : [])] : []),
   ];
   const kind = (v: boolean, label: string, sub: string) => (

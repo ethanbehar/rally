@@ -347,14 +347,14 @@ export default function ManageOrg() {
 
       <Sheet open={!!picked && !titleOpen && !pointsOpen} onClose={() => setPicked(null)} title={picked?.user.full_name} sub={picked?.title ?? picked?.role}>
         <ActionList items={[
-          { label: "view profile", onPress: () => { const u = picked!.user.id; setPicked(null); router.push(`/u/${u}`); } },
-          { label: "set title", onPress: () => { setText(picked?.title ?? ""); setTitleOpen(true); } },
-          { label: "give points", icon: "star", onPress: () => { setText(""); setNum(""); setPointsOpen(true); } },
+          { label: "profile", onPress: () => { const u = picked!.user.id; setPicked(null); router.push(`/u/${u}`); } },
+          { label: "title", onPress: () => { setText(picked?.title ?? ""); setTitleOpen(true); } },
+          { label: "points", icon: "star", onPress: () => { setText(""); setNum(""); setPointsOpen(true); } },
           ...(picked?.role === "member"
             ? [{ label: "make officer", onPress: () => run(() => api.setMember(id, picked!.user.id, "officer"), "officer added").then(() => setPicked(null)) }]
-            : picked?.role === "officer" ? [...(mine?.role === "owner" ? [{ label: "hand the org over to them", onPress: () => Alert.alert(`make ${picked!.user.full_name} the owner?`, "you'll stay on as an officer", [{ text: "cancel", style: "cancel" as const }, { text: "hand over", onPress: () => run(() => api.handOverOrg(id, picked!.user.id), "handed over · you're an officer now").then(() => setPicked(null)) }]) }] : []), { label: "back to member", onPress: () => run(() => api.setMember(id, picked!.user.id, "member")).then(() => setPicked(null)) }] : []),
+            : picked?.role === "officer" ? [...(mine?.role === "owner" ? [{ label: "make owner", onPress: () => Alert.alert(`make ${picked!.user.full_name} the owner?`, "you'll stay on as an officer", [{ text: "cancel", style: "cancel" as const }, { text: "hand over", onPress: () => run(() => api.handOverOrg(id, picked!.user.id), "handed over · you're an officer now").then(() => setPicked(null)) }]) }] : []), { label: "make member", onPress: () => run(() => api.setMember(id, picked!.user.id, "member")).then(() => setPicked(null)) }] : []),
           ...(picked && picked.role !== "owner" && picked.user.id !== me.data.id
-            ? [{ label: "remove from org", danger: true, onPress: () => Alert.alert(`remove ${picked.user.full_name}?`, undefined, [{ text: "cancel", style: "cancel" }, { text: "remove", style: "destructive", onPress: () => run(() => api.removeMember(id, picked.user.id)).then(() => setPicked(null)) }]) }]
+            ? [{ label: "remove", danger: true, onPress: () => Alert.alert(`remove ${picked.user.full_name}?`, undefined, [{ text: "cancel", style: "cancel" }, { text: "remove", style: "destructive", onPress: () => run(() => api.removeMember(id, picked.user.id)).then(() => setPicked(null)) }]) }]
             : []),
         ]} />
         <T size={12} color={c.muted2}>officers need the verified check</T>

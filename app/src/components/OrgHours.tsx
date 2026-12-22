@@ -45,7 +45,7 @@ export function openNow(h: api.OrgHours, at = new Date()): boolean {
 export function lineFor(h: api.OrgHours): string {
   if (h.kind === "weekly") return `${h.days ? daysText(h.days) : ""} · ${h.starts && h.ends ? span(h.starts, h.ends) : ""}${weekFor(h, 0)?.none ? " · not this week" : ""}`;
   const w = weekFor(h, 0);
-  return !w ? "this week isn't set yet" : w.none ? "none this week" : `this week: ${timesText(w)}`;
+  return !w ? "this week isn't set yet" : w.none ? "skip this week" : `this week: ${timesText(w)}`;
 }
 const readTime = (raw: string): string | null => {
   const s = raw.trim().toLowerCase();
@@ -119,18 +119,18 @@ export function OrgHoursSection({ orgId, canEdit, label = "every week", onColor 
       <Sheet open={!!menu} onClose={() => setMenu(null)} title={menu?.title}>
         {menu ? <ActionList items={[
           ...(menu.kind === "varies" ? [
-            { label: weekFor(menu, 0) ? "change this week's times" : "set this week's times", icon: "cal" as const, onPress: () => { const h = menu; setMenu(null); setWeek(h, 0); } },
-            { label: weekFor(menu, 1) ? "change next week's times" : "set next week's times", icon: "cal" as const, onPress: () => { const h = menu; setMenu(null); setWeek(h, 1); } },
+            { label: weekFor(menu, 0) ? "this week's times" : "this week's times", icon: "cal" as const, onPress: () => { const h = menu; setMenu(null); setWeek(h, 0); } },
+            { label: weekFor(menu, 1) ? "next week's times" : "next week's times", icon: "cal" as const, onPress: () => { const h = menu; setMenu(null); setWeek(h, 1); } },
           ] : [
             weekFor(menu, 0)?.none
               ? { label: "back on this week", icon: "check" as const, onPress: () => { const h = menu; setMenu(null); void act(() => api.orgHoursWeek(h.id, weekOf(0), [], false), "back on this week"); } }
-              : { label: "none this week", icon: "close" as const, onPress: () => { const h = menu; setMenu(null); void act(() => api.orgHoursWeek(h.id, weekOf(0), [], true), "off this week · members were told"); } },
+              : { label: "skip this week", icon: "close" as const, onPress: () => { const h = menu; setMenu(null); void act(() => api.orgHoursWeek(h.id, weekOf(0), [], true), "off this week · members were told"); } },
             weekFor(menu, 1)?.none
               ? { label: "back on next week", icon: "check" as const, onPress: () => { const h = menu; setMenu(null); void act(() => api.orgHoursWeek(h.id, weekOf(1), [], false), "back on next week"); } }
-              : { label: "none next week", icon: "close" as const, onPress: () => { const h = menu; setMenu(null); void act(() => api.orgHoursWeek(h.id, weekOf(1), [], true), "off next week · members were told"); } },
+              : { label: "skip next week", icon: "close" as const, onPress: () => { const h = menu; setMenu(null); void act(() => api.orgHoursWeek(h.id, weekOf(1), [], true), "off next week · members were told"); } },
           ]),
           { label: "edit", icon: "edit" as const, onPress: () => { const h = menu; setMenu(null); edit(h); } },
-          { label: "take them off", icon: "trash" as const, danger: true, onPress: () => { const h = menu; setMenu(null); void act(() => api.orgHoursDelete(h.id), "taken off"); } },
+          { label: "delete", icon: "trash" as const, danger: true, onPress: () => { const h = menu; setMenu(null); void act(() => api.orgHoursDelete(h.id), "taken off"); } },
         ]} /> : null}
       </Sheet>
 
