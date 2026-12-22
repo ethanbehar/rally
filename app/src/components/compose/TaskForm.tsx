@@ -128,14 +128,17 @@ export function TaskForm({ frame, report, restore }: FormProps) {
         media={{ uri: null, onPick: addPhotos, label: "photo" }} />
     </FormCard>
     {/* what it's worth: the usual amounts as one-tap picks, "other" for anything else, or a trade */}
-    <SecLabel right={canPay ? <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setOther(!other)}><T size={12.5} weight="bold" color={c.roseInk}>{other ? "pay instead" : "or trade"}</T></Pressable> : <T size={12.5} weight="bold" color={c.muted2}>paying in rally opens soon</T>}>{other ? "you'll give" : "you'll pay"}</SecLabel>
     {other ? (
       <FormCard>
-        <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="What you'll give" value={reward} onChangeText={(v) => setReward(v.slice(0, 18))} placeholder="pizza, a coffee, a ride…" placeholderTextColor={c.ph} autoFocus
-          style={[{ height: 50, paddingHorizontal: 16, fontSize: 16, fontFamily: fonts.bodySemi, color: c.ink }, NO_RING]} />
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16 }}>
+          <Icon name="heart" size={17} color={c.muted2} />
+          <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="What you'll give" value={reward} onChangeText={(v) => setReward(v.slice(0, 18))} placeholder="you'll give · pizza, a coffee, a ride" placeholderTextColor={c.ph}
+            style={[{ flex: 1, height: 48, fontSize: 16, fontFamily: fonts.bodySemi, color: c.ink }, NO_RING]} />
+          {canPay ? <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setOther(false)}><T size={13} weight="semi" color={c.muted2}>pay instead</T></Pressable> : null}
+        </View>
       </FormCard>
     ) : (
-      <View style={{ gap: 8 }}>
+      <View style={{ gap: 8, borderTopWidth: 1, borderTopColor: c.div, paddingTop: 10, paddingHorizontal: 12 }}>
         {/* the amount itself, underlined: tap it and type. three usual amounts beside it as one-tap picks. it was
             four chips plus "other", which then opened a second box (Dec 21) */}
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 4 }}>
@@ -144,8 +147,10 @@ export function TaskForm({ frame, report, restore }: FormProps) {
             <TextInput maxFontSizeMultiplier={1.2} accessibilityLabel="How much the task pays, in dollars" value={pay ? String(pay) : ""} onChangeText={(v) => setPay(Math.min(500, parseInt(v.replace(/\D/g, "") || "0", 10)))} keyboardType="number-pad" placeholder="0" placeholderTextColor={c.ph} selectTextOnFocus
               style={[{ width: 62, height: 38, paddingLeft: 2, fontSize: 24, fontFamily: fonts.displayBold, color: c.ink }, NO_RING]} />
           </View>
-          <View style={{ flex: 1 }} />
+          <View style={{ width: 4 }} />
           {PAYS.map((v) => <Choice key={v} label={`$${v}`} on={pay === v} onPress={() => setPay(v)} />)}
+          <View style={{ flex: 1 }} />
+          <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setOther(true)}><T size={13} weight="semi" color={c.muted2}>or trade</T></Pressable>
         </View>
         {pay > 0 && pay < 5 ? <T size={12.5} weight="bold" color={c.roseInk} style={{ paddingHorizontal: 4 }}>$5 is the least a task can pay</T> : null}
         {/* the whole total before they pay: what the task pays plus the service fee */}

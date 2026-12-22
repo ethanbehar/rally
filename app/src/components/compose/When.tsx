@@ -59,24 +59,16 @@ export function WhenField({ value, onChange, event, rough, suggest, note }: { va
       : value.hint === "week" ? "done anytime in the next 7 days" : value.hint === "anytime" ? "no rush · up for two weeks" : "as soon as someone can · comes down after 3 hours";
     return (
       <View style={{ gap: 8 }}>
-        <View style={{ flexDirection: "row", gap: 6 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 2, paddingHorizontal: 4 }}>
+          <View style={{ flexShrink: 0, marginRight: 4 }}><Icon name="cal" size={17} color={c.muted2} /></View>
           {opts.map(([k, label]) => {
             const on = k === key;
             return (
               <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={k === "at" ? (at ? "Change the date and time" : "Pick a date and time") : label} onPress={() => pick(k)}
-                style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: rad.md, ...pol(c, on ? tint?.bg ?? c.ink : pressed ? c.press : c.soft),
-                  alignItems: "center", justifyContent: "center", paddingHorizontal: 4, transform: [{ scale: pressed ? 0.985 : 1 }] })}>
-                {k === "at" && at ? (
-                  <View style={{ alignItems: "center", minWidth: 0 }}>
-                    <T size={13} weight="semi" color={tint?.ink ?? c.bg} lines={1} style={{ lineHeight: 15 }}>{DOW[at.getDay()]}</T>
-                    <T size={11} weight="body" color={tint?.ink ?? c.bg} lines={1} style={{ lineHeight: 13, opacity: 0.8 }}>{timeLabel(at)}</T>
-                  </View>
-                ) : (
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-                    {k === "at" ? <Icon name="cal" size={13} color={on ? tint?.ink ?? c.bg : c.ink} /> : null}
-                    <T size={13} weight={on ? "semi" : "body"} color={on ? tint?.ink ?? c.bg : c.ink} lines={1} style={{ opacity: on ? 1 : 0.75 }}>{label}</T>
-                  </View>
-                )}
+                style={({ pressed }) => ({ height: 44, paddingHorizontal: 6, justifyContent: "center", flexShrink: 1, opacity: pressed ? 0.6 : 1 })}>
+                <View style={{ borderBottomWidth: 2, borderBottomColor: on ? c.ink : "transparent", paddingBottom: 1 }}>
+                  <T size={14.5} weight={on ? "bold" : "body"} color={on ? c.ink : c.muted2} lines={1}>{k === "at" && at ? `${DOW[at.getDay()]} ${timeLabel(at)}` : k === "at" ? "pick" : label}</T>
+                </View>
               </Pressable>
             );
           })}
