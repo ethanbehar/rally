@@ -1289,3 +1289,10 @@ What other composers do, applied here: a small face and name above the words rat
 - Home feed ageing (`api/feed.ts`): a task leaves once its due time passes or after 7 days with nothing due within 14; it only counts as "posted today" for 3 days. Recaps leave after 10 days, other posts after 21. Items you've already seen leave from under the "caught up" line after 4 days. Events are untouched.
 - Daily drop: the answer card host is mounted on the drop page and home (from the root it opened behind the page); "see their profile" removed; the "earlier this week" list of your own answers removed (`week` query and `past` state are now unused in `drop.tsx`).
 - Today strip: with 3 or more cards it is a row of small squares (`SquareCtx`, up to 12). The "still going?" card in `FeedCards.tsx` draws itself and is not a square yet.
+
+## Dec 22, 10:40am: profile buttons, peek pull, guides
+- Profile: the friend button always says "friends" in the plain style (it named one list, in blue). In its sheet, taking someone out of a list needs a second tap. Class chip: your own year is wheat and opens `/social?space=class` (the class space, not `/class`); another year is a quiet outline and does nothing.
+- `SheetScreen peek`: the half/full pull is read on the whole card (a pull from the banner never reached the scroller). At full, the pull-down handler returns it to half instead of closing; `drag.y` is not shown while full.
+- `floatCorners` / `floatGap`: an iPhone with a tall screen counts as round-cornered even when the bottom inset reports 0.
+- Class space rows: board icon is `board`; the notes on the right ("slow mode", "one topic each") are gone.
+- Migration 315 `join_as_guide`: guiding the incoming class opens once 5 of that class have joined and is capped at one guide per four of them (at least 5). Tested on Postgres. The incoming year already rolls over by itself each Aug 15 (`incoming_year()`).

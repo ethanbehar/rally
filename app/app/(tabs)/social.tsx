@@ -17,7 +17,7 @@ import { PeekCtx } from "@/lib/peek";
 import { taskPay } from "@/lib/taskFlow";
 import { useSwiping } from "@/components/gestures";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { router, useFocusEffect } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Animated, Easing, Platform, Pressable, ScrollView, Share, TextInput, View, useWindowDimensions } from "react-native";
@@ -115,6 +115,9 @@ export default function Social() {
   const incYY = inc.data ? "'" + String(inc.data.year).slice(2) : "";
   const [proj, setProj] = useState<{ name: string; people: string[]; orgs: string[] } | null>(null);
   const [space, setSpace] = useState<string | null>(null);
+  // a link straight into your class space (the class chip on a profile): /social?space=class
+  const jump = useLocalSearchParams<{ space?: string }>().space;
+  useEffect(() => { if (jump === "class") { setSpace("@class"); router.setParams({ space: undefined } as never); } }, [jump]);
   // joining an org lands you in it here
   useEffect(() => { onOpenSpace((id) => { setSpace(id); setQ(""); }); return () => onOpenSpace(null); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   // the chat you opened last stays highlighted in the list, the way Discord marks the channel you're in

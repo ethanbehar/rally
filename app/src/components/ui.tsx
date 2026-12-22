@@ -51,7 +51,10 @@ export const SEARCH_BOX = { height: 44, borderRadius: rad.sm, flexDirection: "ro
 /** How far a floating popup sits off the bottom: a small gap, a little more on phones with a home bar (but not the whole bar's height, which leaves it stranded). */
 // 8pt at the sides. at the bottom a touch more on a phone with a home bar: against a deeply rounded screen corner an
 // equal gap reads as tighter than it is.
-export const floatGap = (inset: number) => (inset > 0 ? 14 : 8);
+/** An iPhone with a home bar and rounded screen corners, even when the browser reports no bottom inset (the home-screen
+ *  web app sometimes reports 0, and the pop-ups went back to plain corners, Dec 22). */
+const roundPhone = () => web && typeof navigator !== "undefined" && /iPhone/.test(navigator.userAgent) && typeof window !== "undefined" && Math.max(window.screen.height, window.screen.width) >= 812;
+export const floatGap = (inset: number) => (inset > 0 || roundPhone() ? 14 : 8);
 /** The corners of a floating popup. A card that sits 8pt inside a screen with rounded corners only looks right when
  *  its own bottom corners follow the screen's (the screen's radius minus the gap). The web can't read a phone's
  *  corner radius, but phones with a home bar (every iPhone since the X) are all close to one another, so those get
@@ -62,7 +65,7 @@ export const floatCorners = (inset: number) => {
   // the last several years (pixel, galaxy s and a, oneplus) has rounded screen corners, a little tighter than an iphone's
   const android = web && typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent) && !/Tablet|SM-T|Tab /i.test(navigator.userAgent);
   // the top corners are nowhere near the screen's, so they keep the one curve the cards have always had
-  const bottom = inset > 0 ? 41 : android ? 34 : 26, top = 26;
+  const bottom = inset > 0 || roundPhone() ? 41 : android ? 34 : 26, top = 26;
   return { borderTopLeftRadius: top, borderTopRightRadius: top, borderBottomLeftRadius: bottom, borderBottomRightRadius: bottom } as const;
 };
 export const BOUNCE = web ? ({ minHeight: "100.5%" } as const) : undefined;
@@ -194,7 +197,7 @@ export function SheetScreen({ children, pad = true, under, underHeight, over, pi
   const peekMove = (y: number) => {
     if (!peek || !pulling.current) return;
     const dy = y - peekY.current;
-    if (!tall) setPull(Math.max(-span, Math.min(40, dy)));
+    if (!tall) setPull(Math.max(-span, Math.min(0, dy)));
     else if (dy > 0 && atTop.current) setPull(Math.min(span, dy)); else if (pull !== null) setPull(null);
   };
   const peekEnd = () => {
@@ -213,7 +216,9 @@ export function SheetScreen({ children, pad = true, under, underHeight, over, pi
   const token = useRef({}).current;
   const took = useRef(sheetUp?.path === path).current;
   const up = useRef(new Animated.Value(took ? 1 : 0)).current;
-  const drag = useDragDown(close);
+  // a peeking pop-up at full height goes back to half when pulled down; only from half does a pull close it
+  const tallNow = useRef(tall); tallNow.current = tall;
+  const drag: ReturnType<typeof useDragDown> = useDragDown(() => { if (peek && tallNow.current) { drag.y.setValue(0); setTall(false); } else close(); });
   const sy = useRef(new Animated.Value(0)).current;   // how far the content has scrolled
   const [underH, setUnderH] = useState(underHeight ?? 150);
   useEffect(() => {
@@ -228,9 +233,9 @@ export function SheetScreen({ children, pad = true, under, underHeight, over, pi
       <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.scrim, opacity: up }}>
         <Pressable accessibilityLabel="Close" onPress={close} style={{ flex: 1 }} />
       </Animated.View>
-      <Animated.View ref={drag.card} style={{ position: "absolute", left: 8, right: 8, bottom: floatGap(insets.bottom), top: insets.top + 34 + lower, ...(Platform.OS === "web" ? ({ transitionProperty: "top", transitionDuration: pull === null ? "260ms" : "0ms", transitionTimingFunction: "cubic-bezier(.2,.8,.2,1)" } as object) : null), backgroundColor: c.bg, ...glassCard(c), ...(under || underHeight ? { borderTopWidth: 0 } : null), ...floatCorners(insets.bottom), overflow: "hidden", transform: [{ translateY: Animated.add(up.interpolate({ inputRange: [0, 1], outputRange: [900, 0] }), drag.y) }] }}>
+      <Animated.View ref={drag.card} onTouchStart={(e) => peekStart(e.nativeEvent.pageY)} onTouchMove={(e) => peekMove(e.nativeEvent.pageY)} onTouchEnd={peekEnd} onTouchCancel={peekEnd} style={{ position: "absolute", left: 8, right: 8, bottom: floatGap(insets.bottom), top: insets.top + 34 + lower, ...(Platform.OS === "web" ? ({ transitionProperty: "top", transitionDuration: pull === null ? "260ms" : "0ms", transitionTimingFunction: "cubic-bezier(.2,.8,.2,1)" } as object) : null), backgroundColor: c.bg, ...glassCard(c), ...(under || underHeight ? { borderTopWidth: 0 } : null), ...floatCorners(insets.bottom), overflow: "hidden", transform: [{ translateY: peek && tall ? up.interpolate({ inputRange: [0, 1], outputRange: [900, 0] }) : Animated.add(up.interpolate({ inputRange: [0, 1], outputRange: [900, 0] }), drag.y) }] }}>
         {under ? <Animated.View pointerEvents="none" onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); if (h && h !== underH) setUnderH(h); }} style={[{ position: "absolute", top: 0, left: 0, right: 0 }, underMove(sy, underH)]}>{under}</Animated.View> : null}
-        <ScrollView onTouchStart={(e) => peekStart(e.nativeEvent.pageY)} onTouchMove={(e) => peekMove(e.nativeEvent.pageY)} onTouchEnd={peekEnd} onTouchCancel={peekEnd} onScroll={(e) => { atTop.current = e.nativeEvent.contentOffset.y <= 0; drag.onScroll(e); sy.setValue(e.nativeEvent.contentOffset.y); }} scrollEventThrottle={16} scrollEnabled={!drag.locked && (!peek || (tall && pull === null))} bounces={!peek} {...(peek ? ({ dataSet: { nobounce: "1" } } as object) : null)} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerStyle={BOUNCE}>
+        <ScrollView onScroll={(e) => { atTop.current = e.nativeEvent.contentOffset.y <= 0; drag.onScroll(e); sy.setValue(e.nativeEvent.contentOffset.y); }} scrollEventThrottle={16} scrollEnabled={!drag.locked && (!peek || (tall && pull === null))} bounces={!peek} {...(peek ? ({ dataSet: { nobounce: "1" } } as object) : null)} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerStyle={BOUNCE}>
           {underHeight ? (
             <View style={{ flexGrow: 1 }} {...drag.body}>
               {/* a clear gap the height of the picture; what rides on the picture is drawn above the scroller, below */}

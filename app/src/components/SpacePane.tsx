@@ -52,7 +52,7 @@ export function SpacePane({ space, selected, onOpen, onGuide, onHoldHeader, onHo
     chans = [
       ...(cls.data ? [{ id: cls.data, name: "class-chat", icon: "chat" as IconName }] : []),
       ...(threadsId.data ? [{ id: threadsId.data, name: "threads", icon: "layers" as IconName, note: "one topic each" }] : []),
-      { id: "board", name: "class board", icon: "save" as IconName, note: "slow mode", go: () => router.push("/class") },
+      { id: "board", name: "class board", icon: "board" as IconName, go: () => router.push("/class") },
     ];
     if (!yr) empty = { text: "add your class year and your year's space opens up", action: "open settings", go: () => router.push("/settings?edit=1") };
   } else if (space === "@inc") {
@@ -124,7 +124,6 @@ export function SpacePane({ space, selected, onOpen, onGuide, onHoldHeader, onHo
           <Pressable key={ch.id} onPress={() => (ch.go ? ch.go() : onOpen(ch.id))} delayLongPress={200} onLongPress={!ch.go && onHoldChannel ? () => { swallowRelease(); onHoldChannel({ id: ch.id, name: ch.name, unread: ch.unread }); } : undefined} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, marginHorizontal: 2, paddingHorizontal: 8, borderRadius: rad.sm, backgroundColor: on ? c.card : pressed && !swiping ? c.press : "transparent" })}>
             <View style={{ width: 20, alignItems: "center" }}>{ch.icon === "chat" ? <Icon name="hash" size={15} stroke={2} color={strong ? c.ink : c.muted} /> : <Icon name={ch.icon} size={16} color={strong ? c.ink : c.muted} />}</View>
             <T size={16} weight={strong ? "bold" : "semi"} color={strong ? c.ink : c.muted2} asis lines={1} style={{ flex: 1 }}>{ch.name}</T>
-            {ch.note ? <T size={12} color={c.muted}>{ch.note}</T> : null}
             {ch.unread ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.alert }} /> : null}
           </Pressable>
         );
@@ -160,7 +159,7 @@ export function SpacePane({ space, selected, onOpen, onGuide, onHoldHeader, onHo
         <View style={{ borderRadius: rad.lg, backgroundColor: c.card, overflow: "hidden" }}>
           {chans.map((ch, i) => (
             <Pressable key={ch.id} onPress={() => { setAbout(false); ch.go ? ch.go() : onOpen(ch.id); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 54, paddingHorizontal: 16, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
-              <Icon name={ch.icon} size={18} color={c.ink} /><T size={15.5} asis style={{ flex: 1 }}>{ch.name}</T>{ch.note ? <T size={13.5} color={c.muted2}>{ch.note}</T> : null}<Icon name="chevron" size={13} color={c.muted} />
+              <Icon name={ch.icon} size={18} color={c.ink} /><T size={15.5} asis style={{ flex: 1 }}>{ch.name}</T><Icon name="chevron" size={13} color={c.muted} />
             </Pressable>
           ))}
         </View>

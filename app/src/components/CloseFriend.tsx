@@ -20,6 +20,7 @@ export function CloseFriendChip({ userId, name, height = 30, onRemove, grow }: {
   const qc = useQueryClient();
   const groups = useShareGroups();
   const [open, setOpen] = useState(false);
+  const [sure, setSure] = useState<string | null>(null);
   const lists = groups.data ?? [];
   const inLists = lists.filter((g) => g.members.some((m) => m.user_id === userId));
   const close = inLists.length > 0;
@@ -32,9 +33,9 @@ export function CloseFriendChip({ userId, name, height = 30, onRemove, grow }: {
   return (
     <>
       <Pressable accessibilityRole="button" accessibilityLabel={close ? `${first} is a close friend. Change lists` : `Add ${first} to close friends`} onPress={() => (!lists.length && !onRemove ? quickAdd() : setOpen(true))}
-        style={({ pressed }) => ({ height, paddingHorizontal: 12, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, ...(grow ? { flex: 1 } : null), ...(close ? polishedTone(c, c.denim) : polished(c)), opacity: pressed ? 0.8 : 1 })}>
-        <Icon name={onRemove && !close ? "isfriend" : "star"} size={onRemove ? 14 : 12} color={close ? c.bg : onRemove ? c.ink : c.muted2} solid={close} />
-        <T size={onRemove ? 13 : 12.5} weight="bold" color={close ? c.bg : c.ink}>{close ? (inLists.length === 1 && inLists[0].name !== "close friends" ? inLists[0].name : "close friend") : onRemove ? "friends" : "close friend?"}</T>
+        style={({ pressed }) => ({ height, paddingHorizontal: 12, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, ...(grow ? { flex: 1 } : null), ...(close && !onRemove ? polishedTone(c, c.denim) : polished(c)), opacity: pressed ? 0.8 : 1 })}>
+        <Icon name={onRemove ? "isfriend" : "star"} size={onRemove ? 14 : 12} color={onRemove ? c.ink : close ? c.bg : c.muted2} solid={close && !onRemove} />
+        <T size={onRemove ? 13 : 12.5} weight="bold" color={close && !onRemove ? c.bg : c.ink}>{onRemove ? "friends" : close ? (inLists.length === 1 && inLists[0].name !== "close friends" ? inLists[0].name : "close friend") : onRemove ? "friends" : "close friend?"}</T>
       </Pressable>
       <Sheet open={open} onClose={() => setOpen(false)} title={onRemove ? `you and ${first} are friends` : `which of your lists is ${first} in?`} sub={`only you see your lists · ${first} isn't told`}>
         <View style={{ gap: 8 }}>
@@ -43,6 +44,8 @@ export function CloseFriendChip({ userId, name, height = 30, onRemove, grow }: {
             const on = g.members.some((m) => m.user_id === userId);
             return (
               <Pressable key={g.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={async () => {
+                if (on && sure !== g.id) { setSure(g.id); return; }
+                setSure(null);
                 // ticks the moment you tap; the save happens behind it and a failure unticks it
                 const prev = qc.getQueryData(["shareGroups"]);
                 qc.setQueryData(["shareGroups"], (gs: any) => (gs ?? []).map((x: any) => x.id !== g.id ? x : { ...x, members: on ? x.members.filter((m: any) => m.user_id !== userId) : [...x.members, { user_id: userId }] }));
@@ -52,7 +55,7 @@ export function CloseFriendChip({ userId, name, height = 30, onRemove, grow }: {
                 style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}>
                 <View style={{ width: 22, height: 22, borderRadius: 6, ...(on ? polishedInk(c) : polished(c)), alignItems: "center", justifyContent: "center" }}>{on ? <Icon name="check" size={13} color={c.bg} stroke={3} /> : null}</View>
                 <T size={15} weight="semi" asis style={{ flex: 1 }}>{g.name}</T>
-                <T size={12.5} color={c.muted2}>{g.members.length}</T>
+                <T size={12.5} weight={sure === g.id ? "bold" : "body"} color={sure === g.id ? c.danger : c.muted2}>{sure === g.id ? "tap again to take out" : g.members.length}</T>
               </Pressable>
             );
           })}

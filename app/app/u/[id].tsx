@@ -150,7 +150,7 @@ export default function ProfileScreen() {
         {u.major || u.class_year ? (
           <Row gap={8}>
             {u.major && (progs.data ?? []).length < 2 ? <T size={14} weight="bold" color={c.muted2} asis lines={1} style={{ flexShrink: 1 }}>{u.major}</T> : null}
-            {u.class_year ? <Pressable accessibilityLabel={`Class of ${u.class_year}`} disabled={me.data?.class_year !== u.class_year} onPress={() => router.push("/class" as never)} style={({ pressed }) => ({ height: 24, paddingHorizontal: 8, borderRadius: rad.sm, backgroundColor: c.div, justifyContent: "center", opacity: pressed ? 0.7 : 1 })}><T size={12.5} weight="bold" color={c.ink} asis>{(u).role === "alum" ? "alum " : ""}'{String(u.class_year).slice(2)}</T></Pressable> : null}
+            {u.class_year ? <Pressable accessibilityLabel={`Class of ${u.class_year}`} disabled={me.data?.class_year !== u.class_year} onPress={() => router.push("/social?space=class" as never)} style={({ pressed }) => (me.data?.class_year === u.class_year ? { height: 24, paddingHorizontal: 8, borderRadius: rad.sm, backgroundColor: c.wheatSoft, justifyContent: "center", opacity: pressed ? 0.7 : 1 } : { height: 24, paddingHorizontal: 8, borderRadius: rad.sm, borderWidth: 1, borderColor: c.div, justifyContent: "center" })}><T size={12.5} weight="bold" color={me.data?.class_year === u.class_year ? c.wheatInk : c.muted2} asis>{(u).role === "alum" ? "alum " : ""}'{String(u.class_year).slice(2)}</T></Pressable> : null}
           </Row>
         ) : null}
         <ChallengeBadges userId={u.id} />
