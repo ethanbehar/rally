@@ -1251,3 +1251,4 @@ What other composers do, applied here: a small face and name above the words rat
 - **Profile buttons**: message and friend buttons share the row equally (`flexBasis: 0`).
 - NOT fixed: a chat sliding in appears under the page bar. I couldn't find what lifts the bar above the incoming screen.
 - NOT possible in a web app: a camera-roll grid inside the plus panel (only the phone's own picker can read photos), and hiding the iOS bar with arrows and a tick above the keyboard.
+- Dec 22, 3:10am: sender names above bubbles are plain weight (this had NOT landed in the 3am commit; it has now). Group info sheet (`chat/[id].tsx`): five even beige tiles with one-word labels (add, plan, invite, alerts/muted, photos), shorter helper lines, and "events shared here" only shows when there are some (`SharedEvents heading`). Profile: the class year is a small beige chip beside the major; "interests" has a heading like mutuals and positions.

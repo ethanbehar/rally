@@ -146,7 +146,12 @@ export default function ProfileScreen() {
         <ProgramLines userId={u.id} schoolName={school.data?.name} shortName={school.data?.short_name} />
         {spotted.data ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="eye" size={13} color={c.muted2} /><T size={13.5} color={c.muted2}>spotted {spotted.data} {spotted.data === 1 ? "event" : "events"} for campus</T></View> : null}
         {/* class and major are a line of text under the bio; the one row of pills below is what they're into (Dec 11) */}
-        {u.major || u.class_year ? <T size={14} weight="bold" color={c.muted2} asis lines={1} onPress={me.data?.class_year === u.class_year && u.class_year ? () => router.push("/class" as never) : undefined}>{[u.major, u.class_year ? `${(u).role === "alum" ? "alum " : ""}'${String(u.class_year).slice(2)}` : null].filter(Boolean).join(" · ")}</T> : null}
+        {u.major || u.class_year ? (
+          <Row gap={8}>
+            {u.major ? <T size={14} weight="bold" color={c.muted2} asis lines={1} style={{ flexShrink: 1 }}>{u.major}</T> : null}
+            {u.class_year ? <Pressable accessibilityLabel={`Class of ${u.class_year}`} disabled={me.data?.class_year !== u.class_year} onPress={() => router.push("/class" as never)} style={({ pressed }) => ({ height: 24, paddingHorizontal: 8, borderRadius: rad.sm, backgroundColor: c.div, justifyContent: "center", opacity: pressed ? 0.7 : 1 })}><T size={12.5} weight="bold" color={c.ink} asis>{(u).role === "alum" ? "alum " : ""}'{String(u.class_year).slice(2)}</T></Pressable> : null}
+          </Row>
+        ) : null}
         <ChallengeBadges userId={u.id} />
       </View>
       {!isMe ? (
@@ -191,7 +196,8 @@ export default function ProfileScreen() {
       )}
       {/* what they're into. ones you share come first and say so; each opens that interest's page */}
       {ints.length || u.class_year || u.instagram || (u).linkedin ? (
-        <View style={{ gap: 6, marginTop: 2 }}>
+        <View style={{ gap: 8, marginTop: 2 }}>
+          {ints.length ? <T size={17} weight="display">interests</T> : null}
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
             {ints.map((x) => {
               const both = !isMe && shared.includes(x);
