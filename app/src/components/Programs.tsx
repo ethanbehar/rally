@@ -111,7 +111,7 @@ export function ProgramsEditor({ schoolName, major, year, month, grad, onSaved }
 }
 
 /** On a profile: the programs beyond the one the pills already show (a second degree, a school before this one). */
-export function ProgramLines({ userId, schoolName, shortName }: { userId: string; schoolName?: string; shortName?: string }) {
+export function ProgramLines({ userId, schoolName, shortName, major }: { userId: string; schoolName?: string; shortName?: string; /** the major already shown under the name: one degree in that same major adds nothing (Dec 22) */ major?: string | null }) {
   const c = useColors();
   const q = useQuery({ queryKey: ["programs", userId], queryFn: () => api.programs(userId), staleTime: 300_000 });
   const rows = q.data ?? [];
@@ -121,7 +121,8 @@ export function ProgramLines({ userId, schoolName, shortName }: { userId: string
   const initials = (x: string) => x.split(/\s+/).filter((w) => /^[A-Z]/.test(w)).map((w) => w[0]).join("").toLowerCase();
   const here = (n: string) => !schoolName || [schoolName, shortName ?? ""].filter(Boolean).some((s2) => norm(s2) === norm(n) || norm(n).startsWith(norm(s2)) || norm(s2).startsWith(norm(n)) || initials(n) === norm(s2));
   const elsewhere = (r: api.Program) => !here(r.school_name);
-  if (rows.length < 2 && !rows.some(elsewhere)) return null;
+  const same = rows.length === 1 && !!major && rows[0].majors.some((m) => norm(m) === norm(major));
+  if (rows.length < 2 && (same || !rows.some(elsewhere))) return null;
   return (
     <View style={{ gap: 4 }}>
       {rows.map((r, i) => (

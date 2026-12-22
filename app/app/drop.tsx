@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { PickTally, sideColors } from "@/components/DropTally";
+import { dropPrompt, showDropCard } from "@/components/DropCard";
 import { DropNotesRow, NoteWall, SplitBoard, answeredLine, type DropFriend } from "@/components/DropNotes";
 import { PhotoWeekSheet, PotwPair, PotwDone } from "@/components/PhotoWeekSheet";
 import { useMe } from "@/hooks/data";
@@ -36,6 +37,7 @@ export default function Drop() {
   const pair = useQuery({ queryKey: ["potwPair"], queryFn: api.potwPair, enabled: d?.kind === "vote" });
   const st = d?.potw?.status ?? null;
   const friendsToday = ((d?.friends ?? []).filter((f) => f.user)) as DropFriend[];
+  dropPrompt.now = d?.prompt ?? "";
   return (
     <Screen title="daily drop">
       {d && (d.kind === "photo" || d.kind === "vote") ? (
@@ -162,7 +164,7 @@ function FriendAnswers({ friends, kind, options, onHold }: { friends: DropFriend
   return (
     <View style={{ marginTop: 6, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
       {shown.map((f, i) => (
-        <Pressable key={f.user_id} delayLongPress={320} onLongPress={() => onHold(f)} onPress={() => router.push(`/u/${f.user_id}`)}
+        <Pressable key={f.user_id} delayLongPress={320} onLongPress={() => onHold(f)} onPress={() => showDropCard({ user: f.user, body: f.body, shown: kind === "scale" ? `${f.body} / 10` : undefined })}
           style={({ pressed }) => ({ flexDirection: "row", gap: 10, alignItems: kind === "text" ? "flex-start" : "center", paddingVertical: 11, paddingHorizontal: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
           <Avatar name={f.user.full_name} path={f.user.avatar_path} id={f.user.id} size={32} />
           <View style={{ flex: 1, minWidth: 0, gap: 1 }}>

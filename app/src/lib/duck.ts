@@ -33,7 +33,7 @@ export const LINES = {
   noEventsTonight: ["nothing tonight. finally.", "no plans. love that for us.", "a night in. respect.", "nothing on. just staring at a rock."],
   loading: ["loading. no rush.", "one sec. or five.", "loading. hold on.", "waddling. it takes a second.", "getting there. slowly."],
   error: ["something broke. wasn't me.", "that didn't work. relatable.", "something broke. typical.", "it crashed. act surprised.", "something went wrong. not my problem.", "error. i blame the geese.", "hold on. i am asking chageepeetee for help.", "try again later. maybe."],
-  emptyChat: ["no messages yet. peaceful.", "it's quiet. suspiciously.", "say something. or do not.", "you're the only one here. but it's okay. i'm here too.", "the silence is loud."],
+  emptyChat: ["no messages yet. peaceful.", "it's quiet. suspiciously.", "say something. or do not.", "the silence is loud.", "first message gets bragging rights.", "somebody has to go first.", "a blank page. the best kind.", "nothing yet. no pressure.", "i'll wait. i'm a duck. i have time."],
   noResults: ["nothing found. i tried. barely.", "nothing. i looked under every rock.", "no luck. try other words."],
   noneGoing: ["0 going. be the first. or don't.", "nobody yet. trendsetter opportunity."],
   going: ["you're going. proud of you. kind of.", "going. look at you, leaving the house.", "you're in. don't flake."],

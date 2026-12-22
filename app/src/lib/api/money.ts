@@ -82,7 +82,7 @@ export const cashOut = (amount_cents: number, instant: boolean) => fn<{ ok?: boo
 export const startVerification = () => fn<{ session_id: string; ephemeral_key: string; url: string }>("verify", {});
 
 // ---------- services and bookings ----------
-export const SERVICE_CATEGORIES = ["tutoring", "hair", "photo", "tech", "moving", "music", "other"] as const;
+export const SERVICE_CATEGORIES = ["tutoring", "hair", "photo", "food", "tech", "music", "moving", "fitness", "other"] as const;
 export type ServiceCategory = (typeof SERVICE_CATEGORIES)[number];
 export type Slot = { id: string; service_id: string; starts_at: string; booked_by: string | null; note: string | null; booker?: Pick<Profile, "id" | "full_name" | "avatar_path"> | null };
 export type Service = {
@@ -96,7 +96,7 @@ export async function services() {
 export async function service(id: string) {
   return check(await supabase.from("services").select(`*, provider:profiles!services_provider_id_fkey(${card}, verified), slots:service_slots(id, service_id, starts_at, booked_by, note, booker:profiles(${card}))`).eq("id", id).single()) as Service;
 }
-export async function createService(a: { title: string; description?: string; category: ServiceCategory; price_cents: number; duration_min: number; location_name?: string }) {
+export async function createService(a: { title: string; description?: string; category: ServiceCategory; price_cents: number; duration_min: number; location_name?: string; photo_paths?: string[] }) {
   const me_ = check(await supabase.from("profiles").select("school_id").eq("id", await uid()).single()) as { school_id: string };
   return (check(await supabase.from("services").insert({ ...a, school_id: me_.school_id }).select("id").single()) as { id: string }).id;
 }

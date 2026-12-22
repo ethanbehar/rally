@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { TodayCard } from "@/components/TodayStrip";
-import { Avatar, Button, Field, GroupAvatar, Row, SEARCH_BOX, Sheet, T, useToast } from "@/components/ui";
+import { Avatar, Button, Faces, Field, GroupAvatar, Row, SEARCH_BOX, Sheet, T, useToast } from "@/components/ui";
 import { useCloseness, useFriends, useMe, useThreads } from "@/hooks/data";
 import { found } from "@/lib/fold";
 import * as api from "@/lib/api";
@@ -256,19 +256,28 @@ export function PlanCard({ p, style }: { p: api.Plan; style?: any }) {
   const c = useColors();
   return (
     <TodayCard style={style} label={`${p.host.full_name}: ${p.what}`} onPress={() => router.push(`/plan/${p.id}` as never)}
-      // the same tilted calendar leaf as the plan's own page, with whoever made it tucked on its corner (Dec 22)
-      tint={c.wheatSoft}
-      thumb={p.at ? (
+      // about the people (Dec 22): whoever made it is the picture, with the day on a small leaf at its corner, and the
+      // faces of who's in sit under the words
+      bare
+      thumb={(
         <View>
-          <View style={{ width: 42, borderRadius: 10, overflow: "hidden", backgroundColor: c.card, transform: [{ rotate: "-4deg" }], shadowColor: "#3A2A1C", shadowOpacity: 0.14, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } }}>
-            <View style={{ height: 14, backgroundColor: c.rose, alignItems: "center", justifyContent: "center" }}><T size={8.5} weight="black" color="#fff" asis style={{ lineHeight: 11 }}>{new Date(p.at).toLocaleDateString("en-US", { weekday: "short" }).toLowerCase()}</T></View>
-            <View style={{ height: 28, alignItems: "center", justifyContent: "center" }}><T size={17} weight="display" asis style={{ lineHeight: 21 }}>{new Date(p.at).getDate()}</T></View>
-          </View>
-          <View style={{ position: "absolute", right: -6, bottom: -5, borderRadius: 11, borderWidth: 2, borderColor: c.card }}><Avatar name={p.host.full_name} path={p.host.avatar_path} id={p.host.id} size={18} /></View>
+          <Avatar name={p.host.full_name} path={p.host.avatar_path} id={p.host.id} size={42} />
+          {p.at ? (
+            <View style={{ position: "absolute", right: -7, bottom: -5, width: 22, borderRadius: 6, overflow: "hidden", backgroundColor: c.card, borderWidth: 1.5, borderColor: c.card, transform: [{ rotate: "-5deg" }], shadowColor: "#3A2A1C", shadowOpacity: 0.16, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } }}>
+              <View style={{ height: 6, backgroundColor: c.rose }} />
+              <View style={{ height: 14, alignItems: "center", justifyContent: "center" }}><T size={10} weight="black" asis style={{ lineHeight: 12 }}>{new Date(p.at).getDate()}</T></View>
+            </View>
+          ) : null}
         </View>
-      ) : <Avatar name={p.host.full_name} path={p.host.avatar_path} id={p.host.id} size={42} square />}
+      )}
+      under={inn.length ? (
+        <Row gap={6} style={{ marginTop: 5 }}>
+          <Faces names={inn.slice(0, 5).map((x) => x.full_name)} paths={inn.slice(0, 5).map((x) => x.avatar_path)} size={20} />
+          <T size={12} weight="bold" color={c.muted2} asis lines={1} style={{ flexShrink: 1 }}>{inn.length === 1 ? `${inn[0].full_name.split(" ")[0]} is in` : inn.length === 2 ? `${inn[0].full_name.split(" ")[0]} and ${inn[1].full_name.split(" ")[0]} are in` : `${inn[0].full_name.split(" ")[0]} and ${inn.length - 1} more are in`}</T>
+        </Row>
+      ) : undefined}
       kicker={p.mine ? "your plan" : p.me === "in" ? `you're in · ${p.host.full_name.split(" ")[0]}'s plan` : p.me === "out" ? "you said you can't" : `${p.host.full_name.split(" ")[0]} invited you · want in?`} title={p.what}
-      sub={`${planWhen(p.at)}${p.place ? ` · ${p.place}` : ""}${p.stops?.length ? ` · then ${p.stops[0].what}${p.stops.length > 1 ? ` +${p.stops.length - 1}` : ""}` : ""} · ${p.seats ? `${inn.length} of ${p.seats} in` : `${inn.length} in`}`}
+      sub={`${planWhen(p.at)}${p.place ? ` · ${p.place}` : ""}${p.stops?.length ? ` · then ${p.stops[0].what}${p.stops.length > 1 ? ` +${p.stops.length - 1}` : ""}` : ""}${p.seats ? ` · ${inn.length} of ${p.seats} in` : ""}`}
       actions={open ? [{ label: "can't", icon: "close", onPress: () => answer(false) }, { label: "i'm in", icon: "check", main: true, onPress: () => answer(true) }] : undefined} />
   );
 }

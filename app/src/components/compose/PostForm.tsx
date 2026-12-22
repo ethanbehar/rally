@@ -6,7 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, TextInput, View } from "react-native";
+import { Pressable, TextInput, View, ScrollView } from "react-native";
 import { Chip, Hair } from "@/components/compose/kit";
 import { Icon } from "@/components/Icon";
 import { Avatar, Row, Sheet, T, useToast } from "@/components/ui";
@@ -19,6 +19,7 @@ import * as ImagePicker from "expo-image-picker";
 import { fonts, useColors, rad } from "@/lib/theme";
 import { HostMenu, NO_RING, PTYPES, SERVICE_GUESS, afterPost, pickPhotos } from "./shared";
 import type { FormProps } from "./shared";
+import { Choice } from "./kit";
 
 
 export function PostForm({ frame, report, restore, setKind }: FormProps) {
@@ -37,6 +38,9 @@ export function PostForm({ frame, report, restore, setKind }: FormProps) {
   const [where, setWhere] = useState("");
   const [price, setPrice] = useState("");
   const [minutes, setMinutes] = useState("");
+  // the kind of service: guessed from the words until you pick one yourself (Dec 22)
+  const [svcCat, setSvcCat] = useState<api.ServiceCategory | null>(null);
+  const svcGuess = SERVICE_GUESS.find(([re]) => re.test(`${title} ${body}`))?.[1] ?? "other";
   const [trade, setTrade] = useState<string | null>(null);   // sell: what you would take in trade, instead of (or as well as) money
   const bodyRef = useRef<import("react").ComponentRef<typeof TextInput>>(null);   // return in the headline drops you into the details
   const [photo, setPhoto] = useState<string | null>(null);
@@ -77,8 +81,9 @@ export function PostForm({ frame, report, restore, setKind }: FormProps) {
         qc.invalidateQueries({ queryKey: ["listings"] });
         done("listed · it's on the market", "/market");
       } else if (type === "service") {
-        const cat = SERVICE_GUESS.find(([re]) => re.test(`${title} ${body}`))?.[1] ?? "other";
-        const id = await api.createService({ title: title.trim(), description: body.trim() || undefined, category: cat, price_cents: Math.round(Number(price || 0) * 100), duration_min: Math.min(480, Math.max(10, Number(minutes || 30))), location_name: where.trim() || undefined });
+        const cat = svcCat ?? svcGuess;
+        const photo_paths = photo ? [await uploadImage("media", photo, "listings")] : [];   // the picture was picked but never saved before
+        const id = await api.createService({ photo_paths, title: title.trim(), description: body.trim() || undefined, category: cat, price_cents: Math.round(Number(price || 0) * 100), duration_min: Math.min(480, Math.max(10, Number(minutes || 30))), location_name: where.trim() || undefined });
         qc.invalidateQueries({ queryKey: ["services"] });
         done("listed · people can book you from campus", `/service/${id}`);
       } else if (type === "wish") {
@@ -131,6 +136,14 @@ export function PostForm({ frame, report, restore, setKind }: FormProps) {
               ) : null}
               {type === "service" ? <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Minutes" value={minutes} onChangeText={(v) => setMinutes(v.replace(/\D/g, "").slice(0, 3))} keyboardType="number-pad" placeholder="how long · minutes" placeholderTextColor={c.ph} style={[...input(46), { flex: 1, borderLeftWidth: 1, borderLeftColor: c.div }]} /> : null}
             </View>
+            {type === "service" ? (
+              <>
+                <Hair />
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 6, paddingHorizontal: 12, paddingVertical: 9 }}>
+                  {api.SERVICE_CATEGORIES.map((k) => <Choice key={k} label={k} on={(svcCat ?? svcGuess) === k} onPress={() => setSvcCat(k)} />)}
+                </ScrollView>
+              </>
+            ) : null}
             {type === "sell" && trade !== null ? (
               <>
                 <Hair />

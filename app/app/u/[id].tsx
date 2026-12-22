@@ -52,6 +52,7 @@ export default function ProfileScreen() {
   const known = useKnown(id);
   const me = useMe();
   const school = useSchool();
+  const progs = useQuery({ queryKey: ["programs", id], queryFn: () => api.programs(id as string), enabled: !!id, staleTime: 300_000 });
   const founding = useQuery({ queryKey: ["foundingLeft"], queryFn: api.foundingLeft, staleTime: 60_000 });
   const spotted = useQuery({ queryKey: ["spotted", id], queryFn: () => api.spottedCount(id as string), enabled: !!id, staleTime: 300_000 });
   const friends = useFriends();
@@ -135,7 +136,7 @@ export default function ProfileScreen() {
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
           <T size={30} weight="display" asis>{u.full_name}</T>{u.verified ? <VerifiedBadge size={18} /> : null}{u.founding ? <FoundingBadge /> : null}{(u).ride ? <View style={{ marginLeft: 4 }}><PersonRide name={u.full_name} path={u.avatar_path} id={u.id} ride={(u).ride} size={30} /></View> : null}
         </View>
-        {isMe ? <T size={12.5} weight="bold" color={c.muted2}>this is what others see</T> : note.data?.nickname ? <T size={12.5} weight="bold" color={c.muted2} asis>you call them {note.data.nickname}</T> : null}
+        {note.data?.nickname && !isMe ? <T size={12.5} weight="bold" color={c.muted2} asis>you call them {note.data.nickname}</T> : null}
         {u.bio ? <T size={15.5} asis color={c.muted2}>{u.bio}</T> : <T size={13.5} color={c.faint}>{lineOf("emptyBio", u.id)}</T>}
         {u.album_url ? (
           <View style={{ gap: 4 }}>
@@ -143,12 +144,12 @@ export default function ProfileScreen() {
             <Song url={u.album_url} />
           </View>
         ) : null}
-        <ProgramLines userId={u.id} schoolName={school.data?.name} shortName={school.data?.short_name} />
+        <ProgramLines userId={u.id} schoolName={school.data?.name} shortName={school.data?.short_name} major={u.major} />
         {spotted.data ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="eye" size={13} color={c.muted2} /><T size={13.5} color={c.muted2}>spotted {spotted.data} {spotted.data === 1 ? "event" : "events"} for campus</T></View> : null}
         {/* class and major are a line of text under the bio; the one row of pills below is what they're into (Dec 11) */}
         {u.major || u.class_year ? (
           <Row gap={8}>
-            {u.major ? <T size={14} weight="bold" color={c.muted2} asis lines={1} style={{ flexShrink: 1 }}>{u.major}</T> : null}
+            {u.major && (progs.data ?? []).length < 2 ? <T size={14} weight="bold" color={c.muted2} asis lines={1} style={{ flexShrink: 1 }}>{u.major}</T> : null}
             {u.class_year ? <Pressable accessibilityLabel={`Class of ${u.class_year}`} disabled={me.data?.class_year !== u.class_year} onPress={() => router.push("/class" as never)} style={({ pressed }) => ({ height: 24, paddingHorizontal: 8, borderRadius: rad.sm, backgroundColor: c.div, justifyContent: "center", opacity: pressed ? 0.7 : 1 })}><T size={12.5} weight="bold" color={c.ink} asis>{(u).role === "alum" ? "alum " : ""}'{String(u.class_year).slice(2)}</T></Pressable> : null}
           </Row>
         ) : null}

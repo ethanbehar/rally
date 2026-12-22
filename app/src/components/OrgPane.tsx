@@ -171,6 +171,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: reviewOpen }} onPress={() => setReviewOpen(!reviewOpen)} style={({ pressed }) => ({ marginHorizontal: 4, marginTop: 10, paddingHorizontal: 11, paddingVertical: 9, borderRadius: rad.md, gap: 4, ...cardFill(c), opacity: pressed ? 0.8 : 1})}>
           <Row gap={8}><Icon name="clock" size={14} color={c.ink} /><T size={13.5} weight="bold" style={{ flex: 1 }}>waiting on review</T><Tag tone="now">new org</Tag><View style={{ transform: [{ rotate: reviewOpen ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={10} color={c.muted2} /></View></Row>
           {reviewOpen ? <T size={12.5} color={c.muted2}>rally's team checks new orgs before they show in campus search. people with your link can already join.</T> : null}
+          <Row gap={5}><Icon name="eye" size={11} color={c.muted} /><T size={11.5} color={c.muted} style={{ lineHeight: 14 }}>only officers see this</T></Row>
         </Pressable>
       ) : null}
       {live ? (
@@ -193,13 +194,14 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
         const d = open[0], ch = mineCh.get(d.id);
         return (
           // the same shape as the event card above it: a small tile, what it is, what's owed, and the one button
-          <Pressable accessibilityLabel={`Pay ${d.title}`} onPress={() => setPay({ kind: "dues", ref: d.id })} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 4, marginTop: 8, padding: 10, borderRadius: rad.md, ...cardFill(c), opacity: pressed && !swiping ? 0.8 : 1 })}>
-            <View style={{ width: 34, height: 34, borderRadius: rad.sm, backgroundColor: c.denimSoft, alignItems: "center", justifyContent: "center" }}><Icon name="dollar" size={16} color={c.denim} /></View>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <T size={14.5} weight="bold" asis lines={1}>{d.title.toLowerCase()}</T>
-              <T size={12} color={c.muted2} asis lines={1}>${(d.amount_cents / 100).toFixed(d.amount_cents % 100 ? 2 : 0)}{ch ? ` · ${api.payStatusLabel(ch.method, ch.status)}` : d.due_at ? ` · due ${new Date(d.due_at + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" }).toLowerCase()}` : ""}</T>
+          <Pressable accessibilityLabel={`Pay ${d.title}`} onPress={() => setPay({ kind: "dues", ref: d.id })} style={({ pressed }) => ({ marginHorizontal: 4, marginTop: 8, paddingHorizontal: 11, paddingVertical: 9, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 8, ...cardFill(c), opacity: pressed && !swiping ? 0.8 : 1 })}>
+            <Icon name="dollar" size={14} color={c.ink} />
+            <View style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "baseline", gap: 6 }}>
+              <T size={13.5} weight="bold" asis lines={1} style={{ flexShrink: 1 }}>{d.title.toLowerCase()}</T>
+              <T size={12} color={c.muted2} asis lines={1} style={{ flexShrink: 1 }}>${(d.amount_cents / 100).toFixed(d.amount_cents % 100 ? 2 : 0)}{ch ? ` · ${api.payStatusLabel(ch.method, ch.status)}` : d.due_at ? ` · due ${new Date(d.due_at + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" }).toLowerCase()}` : ""}</T>
             </View>
-            {ch ? <Icon name="chevron" size={12} color={c.muted2} /> : <View style={{ height: 32, paddingHorizontal: 14, borderRadius: rad.sm, ...polishedInk(c), justifyContent: "center" }}><T size={13} weight="bold" color={c.bg}>pay</T></View>}
+            {ch ? null : <Tag tone="now">pay</Tag>}
+            <Icon name="chevron" size={10} color={c.muted2} />
           </Pressable>
         );
       })()}

@@ -58,7 +58,8 @@ export function TodayStrip({ children }: { children: ReactNode }) {
  *  title, one grey line under it ("who or what · the detail"), and its answers at the end of the line (the main one
  *  dark brown). More than two short answers go in a row underneath. Everything on home that waits on you today is
  *  built from this so the strip reads as one set. */
-export function TodayCard({ thumb, tint, kicker, title, sub, onPress, onClose, actions, extra, under, label, style }: {
+export function TodayCard({ thumb, tint, bare, kicker, title, sub, onPress, onClose, actions, extra, under, label, style }: {
+  /** the thumb draws itself (a face): no tile behind it */ bare?: boolean;
   /** what's in the square: a photo, an avatar or an icon */ thumb: ReactNode; /** the square's colour behind an icon */ tint?: string;
   kicker?: string | null; title: string; sub?: string | null; onPress?: () => void; onClose?: () => void;
   actions?: { label: string; onPress: () => void; main?: boolean; icon?: IconName }[]; /** under the words, full width */ extra?: ReactNode; /** under the words, in their column (a thin progress bar) */ under?: ReactNode; label?: string; style?: any }) {
@@ -76,9 +77,9 @@ export function TodayCard({ thumb, tint, kicker, title, sub, onPress, onClose, a
   return (
     <Bounce scale={0.99} label={label ?? title} onPress={onPress} style={[{ paddingVertical: 12, paddingHorizontal: 14, gap: 8, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, justifyContent: "center" }, style]}>
       <Row gap={9}>
-        <View style={{ width: 42, height: 42, borderRadius: rad.md, overflow: "hidden", ...pol(c, tint ?? c.soft), alignItems: "center", justifyContent: "center" }}>{thumb}</View>
+        {bare ? <View style={{ width: 42, height: 42, alignItems: "center", justifyContent: "center" }}>{thumb}</View> : <View style={{ width: 42, height: 42, borderRadius: 12, overflow: "hidden", backgroundColor: tint ?? c.wheatSoft, alignItems: "center", justifyContent: "center", transform: [{ rotate: "-4deg" }], shadowColor: "#3A2A1C", shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } }}>{thumb}</View>}
         <View style={{ flex: 1, minWidth: 0 }}>
-          <T size={14.5} weight="black" asis lines={1} style={{ lineHeight: 18 }}>{title}</T>
+          <T size={15.5} weight="display" asis lines={1} style={{ lineHeight: 19 }}>{title}</T>
           {line ? <T size={12} color={c.muted2} asis lines={1} style={{ lineHeight: 16 }}>{line}</T> : null}
           {under}
         </View>

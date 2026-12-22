@@ -1,3 +1,4 @@
+import { nameAmong } from "@/lib/format";
 import { supabase } from "@/lib/supabase";
 import Svg, { Path } from "react-native-svg";
 import { queueAlbumPhotos } from "@/lib/albumQueue";
@@ -13,7 +14,7 @@ import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Alert, Animated, Easing, FlatList, KeyboardAvoidingView, PanResponder, Linking, Modal, Platform, Pressable, Share, Text, TextInput, View, ScrollView } from "react-native";
-import { useChecklist, useEvent, useFriendLocations, useFriends, useMe, useMessages, useOrgLive, usePoll, useTask } from "@/hooks/data";
+import { useChecklist, useEvent, useFriendLocations, useFriends, useMe, useMessages, useTyping, useOrgLive, usePoll, useTask } from "@/hooks/data";
 import { costBits, urgency } from "@/lib/eventFacts";
 import { LiftMenu } from "@/components/LiftMenu";
 import { publicEventFacts } from "@/lib/eventFactsApi";
@@ -325,12 +326,14 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
   const me = useMe();
   const myId = me.data?.id ?? "";
   const msgs = useMessages(threadId);
+  const typing = useTyping(threadId, myId);
   const [draft, setDraft] = useState("");
   // a link you paste (or type and follow with a space or return) leaves the text and becomes its card inside the
   // message box, the way Messages does it. the x on the card turns it back into plain text. it's sent as the link.
   const [linkCard, setLinkCard] = useState<string | null>(null);
   const [noCard, setNoCard] = useState<string | null>(null);   // a link that was turned back into text: leave it alone
   const onType = (t: string) => {
+    typing.ping(!t.trim());
     if (!linkCard && !editing) {
       const m = t.match(/https:\/\/\S{8,}/);
       if (m) {
@@ -494,6 +497,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
   const tag = (p: Person) => { const l = labelOf(p); setDraft((d) => d.replace(/@([^\s@]*)$/, "@" + l + " ")); setTagged((t) => [...t.filter((x) => x.id !== p.id), { label: l, id: p.id }]); setTimeout(() => box.current?.focus(), 0); };
   const encode = (b: string) => tagged.reduce((acc, t) => acc.split("@" + t.label).join(`<@${t.id}>`), b);
   const send = async () => {
+    typing.ping(true);
     if (editing) {
       const b = encode(draft.trim()), m = editing;
       if (!b) return;
@@ -755,6 +759,10 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
           ))}
         </View>
       ) : null}
+      {typing.ids.length && !locked ? (() => {
+        const names = typing.ids.map((u) => { const p = people.find((x) => x.id === u); return p ? nameAmong(p, people) : null; }).filter(Boolean) as string[];
+        return names.length ? <T size={12.5} weight="semi" color={c.muted2} asis lines={1} style={{ paddingLeft: 10, marginBottom: -2 }}>{names.length === 1 ? `${names[0]} is typing…` : names.length === 2 ? `${names[0]} and ${names[1]} are typing…` : "several people are typing…"}</T> : null;
+      })() : null}
       <Left value={draft} max={4000} style={{ marginRight: 12, marginBottom: 2 }} />
         {locked ? <View style={{ minHeight: 54, borderRadius: rad.lg, backgroundColor: c.soft, alignItems: "center", justifyContent: "center", paddingHorizontal: 14 }}><T size={13.5} color={c.muted2} center>{locked}</T></View> : (
         <View style={{ borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, shadowColor: fx.shadow, shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 2 } }}>

@@ -44,6 +44,14 @@ export function initials(name: string): string {
 }
 
 export const firstName = (n?: string | null) => (n || "").split(" ")[0];
+/** What to call someone in a list of people (a chat, a plan): their first name, with a last initial only when someone
+ *  else in that list shares it ("Maya K."), and the whole name if even that matches. One rule everywhere (Dec 22). */
+export function nameAmong(p: { id?: string; full_name: string }, people: { id?: string; full_name: string }[]) {
+  const f = firstName(p.full_name), ini = (n: string) => (n.split(" ").slice(-1)[0]?.[0] ?? "").toUpperCase();
+  const same = people.filter((o) => o.id !== p.id && firstName(o.full_name) === f);
+  if (!same.length || p.full_name.split(" ").length < 2) return f;
+  return same.some((o) => ini(o.full_name) === ini(p.full_name)) ? p.full_name : `${f} ${ini(p.full_name)}.`;
+}
 /** "Alex Park" → "Alex P." : how a person is credited where everyone at school can see it. */
 export const shortName = (n?: string | null) => { const p = (n || "").trim().split(/\s+/).filter(Boolean); return p.length > 1 ? `${p[0]} ${p[p.length - 1][0].toUpperCase()}` : p[0] ?? ""; };
 

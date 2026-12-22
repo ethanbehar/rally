@@ -222,4 +222,4 @@ export const PTYPES: { key: PType; label: string; icon: "ask" | "megaphone" | "h
   { key: "deal", label: "deal", icon: "dollar", ph: "what's the deal? e.g. 15% off with a student id", details: "how to get it, and until when" },
   { key: "opening", label: "opening", icon: "cap", ph: "what's the opening?", details: "who it's for, how to apply, the deadline" },
 ];
-export const SERVICE_GUESS: [RegExp, api.ServiceCategory][] = [[/tutor|calc|chem|physics|essay|class/i, "tutoring"], [/hair|braid|nail|lash|barber/i, "hair"], [/photo|headshot|video/i, "photo"], [/fix|laptop|phone|computer|tech/i, "tech"], [/mov(e|ing)|haul/i, "moving"], [/music|guitar|piano|dj/i, "music"]];
+export const SERVICE_GUESS: [RegExp, api.ServiceCategory][] = [[/tutor|calc|chem|physics|essay|class/i, "tutoring"], [/hair|braid|nail|lash|barber/i, "hair"], [/photo|headshot|video/i, "photo"], [/cake|cook|bak(e|ing)|meal|food|empanada|cookie|dozen/i, "food"], [/lift|gym|workout|run(ning)?\b|yoga|train(er|ing)/i, "fitness"], [/fix|laptop|phone|computer|tech/i, "tech"], [/mov(e|ing)|haul/i, "moving"], [/music|guitar|piano|dj/i, "music"]];

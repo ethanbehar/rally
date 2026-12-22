@@ -115,6 +115,16 @@ export function pagerGo(to: number, width: number, go: () => void) {
   slideTo(to, 340, go);
 }
 
+/** Sliding a finger along the page picker (Dec 22): the row of pages leans toward the page you're over, with the real
+ *  neighbouring page showing at the edge. `v` is how far, in pages (a small fraction). */
+let leaning = false;
+export function pagerLean(v: number, width: number) {
+  if (!leaning) { leaning = true; pagerBusy += 1; sliding = true; pagerFrom = tabNow.index; tabNow.width = width; pagerW.setValue(width); pagerOn.setValue(1); }
+  pagerPos.setValue(pagerFrom + v);
+}
+/** Finger up. With `stay` the row eases back onto its page; otherwise the tab change that follows carries on from the lean. */
+export function pagerLeanEnd(stay: boolean) { if (!leaning) return; leaning = false; if (stay) slideTo(pagerFrom, 240); }
+
 /** For a screen that slides in over the tabs (a chat, a task): the page bar drops away as the screen arrives and
  *  comes back as it leaves, instead of sitting on top of the incoming screen (Dec 22). */
 export function useNavAway() {

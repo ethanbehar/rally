@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { Icon, type IconName } from "./Icon";
 import { T } from "./ui";
 import * as api from "@/lib/api";
@@ -26,7 +26,7 @@ export function useCampusCats(placesTitle = "around town"): CampusCat[] {
     { key: "events", title: "events", sub: "what's on this week", seg: "events" },
     { key: "places", title: placesTitle, sub: "places, things to do and student deals", seg: "places" },   // deals live here now, as a tab
     { key: "orgs", title: "orgs", sub: "clubs, chapters and groups on rally", seg: "orgs" },
-    ...(p && !p.services ? [] : [{ key: "services", title: "services", sub: "tutors, rides and more", path: "/services" }]),
+    ...(p && !p.services ? [] : [{ key: "services", title: "services", sub: "tutors, haircuts, food and more", path: "/services" }]),
     { key: "opportunities", title: "opportunities", sub: "campus jobs, research, internships", path: "/opportunities" },
     { key: "housing", title: "housing", sub: "places rated, landlords, sublets", path: "/housing" },   // always: rating places doesn't need a sublet
     { key: "people", title: "people", sub: "find classmates", seg: "people" },
@@ -139,7 +139,7 @@ export function CatBanner<K extends string>({ current, sub: _sub, photo, stats, 
         </View>
         {tools ? <View style={{ height: toolsH, justifyContent: "center" }}>{tools}</View> : null}
         {tabs ? (
-          <View style={{ height: 40, flexDirection: "row", paddingHorizontal: 8, backgroundColor: "rgba(20,14,10,0.28)" }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ height: 40, flexGrow: 0, backgroundColor: "rgba(20,14,10,0.28)" }} contentContainerStyle={{ paddingHorizontal: 8 }}>
             {tabs.options.map(([k, label]) => {
               const on = k === tabs.value;
               return (
@@ -149,7 +149,7 @@ export function CatBanner<K extends string>({ current, sub: _sub, photo, stats, 
                 </Pressable>
               );
             })}
-          </View>
+          </ScrollView>
         ) : null}
       </View>
       {open ? <CatMenu cats={cats} current={current} style={{ top: insets.top + 80, left: 12 }} onPick={(k) => { setOpen(false); if (k.key === current) return; if (onPick) onPick(k); else goCat(k, true); }} /> : null}

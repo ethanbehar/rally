@@ -1,5 +1,8 @@
 // The daily drop's look: friends' answers as small flat cards you slide through.
 // Until you answer, the cards show who answered and keep what they said sealed (never blurred).
+import { showDropCard } from "./DropCard";
+import { sideColors } from "./DropTally";
+import React from "react";
 import { isMusicLink } from "@/lib/music";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -10,6 +13,27 @@ import { publicUrl } from "@/lib/supabase";
 import { Icon } from "@/components/Icon";
 import { Avatar, T } from "./ui";
 import { useColors, rad } from "@/lib/theme";
+
+export const BOARD_INK = "#3B2F2A";
+/** the two markers: the first side's pink, the second's blue (the same sides as the tally colours) */
+export const MARKER = ["#D9668C", "#4E86C4"];
+/** A whiteboard: white, a brushed-metal frame, a marker line down the middle between its two children, and the tray
+ *  with the two markers along the bottom. It stays white in the dark look, like a real one would. */
+export function Whiteboard({ children }: { children: React.ReactNode }) {
+  return (
+    <View style={{ borderRadius: 12, borderWidth: 3, borderColor: "#D5D0C8", backgroundColor: "#FEFEFC", overflow: "hidden", shadowColor: "#3A2A1C", shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } }}>
+      <View style={{ flexDirection: "row" }}>
+        {children}
+        <View pointerEvents="none" style={{ position: "absolute", left: "50%", top: 10, bottom: 10, width: 2.5, marginLeft: -1, borderRadius: 2, backgroundColor: "rgba(59,47,42,0.75)", transform: [{ rotate: "0.5deg" }] }} />
+      </View>
+      <View style={{ height: 12, backgroundColor: "#D5D0C8", flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 6, paddingRight: 14 }}>
+        <View style={{ width: 26, height: 6, borderRadius: 3, backgroundColor: MARKER[0] }} />
+        <View style={{ width: 26, height: 6, borderRadius: 3, backgroundColor: MARKER[1] }} />
+        <View style={{ width: 18, height: 7, borderRadius: 2, backgroundColor: "#8A8580" }} />
+      </View>
+    </View>
+  );
+}
 
 export type DropFriend = { id?: string; user_id: string; body: string; /** when they answered */ created_at?: string; user: { id: string; full_name: string; avatar_path: string | null } };
 
@@ -22,7 +46,7 @@ export function DropNote({ f, i, hidden, mine, width = 148, photo, onHold, onLoc
   const bg = mine ? c.card : hidden ? c.soft : NOTE[i % NOTE.length];
   const tilt = mine || hidden ? "0deg" : ["-1.6deg", "1.2deg", "-0.8deg", "1.8deg"][i % 4];
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={hidden ? `${f.user.full_name} answered. answer to see theirs` : undefined} disabled={mine || (hidden && !onLocked)} onPress={() => (hidden ? onLocked?.() : router.push(`/u/${f.user_id}`))} delayLongPress={320} onLongPress={onHold}
+    <Pressable accessibilityRole="button" accessibilityLabel={hidden ? `${f.user.full_name} answered. answer to see theirs` : undefined} disabled={mine || (hidden && !onLocked)} onPress={() => (hidden ? onLocked?.() : showDropCard({ user: f.user, body: f.body }))} delayLongPress={320} onLongPress={onHold}
       style={({ pressed }) => ({ width: width === "auto" ? undefined : width, minHeight: 88, padding: 11, gap: 7, borderRadius: 3, backgroundColor: bg,
         borderWidth: mine ? 1.5 : 0, borderColor: c.ink, transform: [{ rotate: tilt }, { scale: pressed ? 0.985 : 1 }] })}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
@@ -107,29 +131,32 @@ export function SplitBoard({ options, tally, mine, friends }: { options: string[
   const c = useColors();
   const total = Object.values(tally ?? {}).reduce((x, y) => x + y, 0);
   return (
-    <View style={{ flexDirection: "row", borderRadius: 18, backgroundColor: "rgba(120,95,75,0.07)", overflow: "hidden" }}>
+    <Whiteboard>
       {options.slice(0, 2).map((o, i) => {
         const n = tally?.[o] ?? 0, pct = total ? Math.round((n / total) * 100) : 0, me_ = mine === o;
         const who = friends.filter((f) => f.body === o);
+        const side = sideColors(c, i);
         return (
-          <View key={o} style={{ flex: 1, padding: 12, gap: 10, borderLeftWidth: i ? 1 : 0, borderLeftColor: "rgba(120,95,75,0.18)", backgroundColor: me_ ? c.wheatSoft : "transparent" }}>
-            <View style={{ gap: 1 }}>
-              <T size={17} weight="display" asis lines={2} style={{ lineHeight: 21 }}>{o}</T>
-              <T size={12.5} weight="bold" color={c.muted2}>{pct}% · {n}{me_ ? " · you" : ""}</T>
+          <View key={o} style={{ flex: 1, paddingHorizontal: 12, paddingTop: 12, paddingBottom: 14, gap: 10 }}>
+            <View style={{ gap: 3 }}>
+              <T size={18} weight="display" color={BOARD_INK} asis lines={2} style={{ lineHeight: 22 }}>{o}</T>
+              {/* underlined in that side's marker */}
+              <View style={{ height: 3, width: "70%", borderRadius: 2, backgroundColor: MARKER[i], transform: [{ rotate: i ? "0.8deg" : "-0.8deg" }] }} />
+              <T size={12.5} weight="bold" color="rgba(59,47,42,0.62)" style={{ marginTop: 3 }}>{pct}% · {n}{me_ ? " · you" : ""}</T>
             </View>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
               {who.slice(0, 9).map((f) => (
-                <Pressable key={f.user_id} accessibilityRole="link" accessibilityLabel={f.user.full_name} onPress={() => router.push(`/u/${f.user_id}`)} style={{ alignItems: "center", width: 44, gap: 2 }}>
-                  <Avatar name={f.user.full_name} path={f.user.avatar_path} id={f.user.id} size={36} />
-                  <T size={10.5} weight="bold" color={c.muted2} asis lines={1}>{f.user.full_name.split(" ")[0]}</T>
+                <Pressable key={f.user_id} accessibilityRole="button" accessibilityLabel={f.user.full_name} onPress={() => showDropCard({ user: f.user, body: f.body })} style={{ alignItems: "center", width: 44, gap: 2 }}>
+                  <View style={{ borderRadius: 20, borderWidth: 2, borderColor: side.bg }}><Avatar name={f.user.full_name} path={f.user.avatar_path} id={f.user.id} size={34} /></View>
+                  <T size={10.5} weight="bold" color="rgba(59,47,42,0.62)" asis lines={1}>{f.user.full_name.split(" ")[0]}</T>
                 </Pressable>
               ))}
-              {who.length > 9 ? <T size={12} weight="bold" color={c.muted2} style={{ alignSelf: "center" }}>+{who.length - 9}</T> : null}
-              {!who.length ? <T size={12} color={c.muted}>no friends here yet</T> : null}
+              {who.length > 9 ? <T size={12} weight="bold" color="rgba(59,47,42,0.62)" style={{ alignSelf: "center" }}>+{who.length - 9}</T> : null}
+              {!who.length ? <T size={12} color="rgba(59,47,42,0.45)">no friends here yet</T> : null}
             </View>
           </View>
         );
       })}
-    </View>
+    </Whiteboard>
   );
 }

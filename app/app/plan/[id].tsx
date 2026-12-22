@@ -1,3 +1,4 @@
+import { nameAmong } from "@/lib/format";
 import { useMe } from "@/hooks/data";
 import { answerPlan } from "@/components/Plans";
 // One plan: what, where, when, who's in, and your answer. Whoever's in shares a chat.
@@ -36,7 +37,7 @@ export default function PlanPage() {
       {list.map((x) => (
         <Pressable key={x.id} accessibilityLabel={x.full_name} onPress={() => router.push(`/u/${x.id}`)} style={{ width: "20%", alignItems: "center", gap: 4, opacity: dim ? 0.55 : 1 }}>
           <Avatar name={x.full_name} path={x.avatar_path} id={x.id} size={48} />
-          <T size={12} weight="semi" asis lines={1}>{x.id === me.data?.id ? "you" : x.full_name.split(" ")[0]}</T>
+          <T size={12} weight="semi" asis lines={1}>{x.id === me.data?.id ? "you" : nameAmong(x, p.people)}</T>
         </Pressable>
       ))}
     </View>

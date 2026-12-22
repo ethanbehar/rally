@@ -5,6 +5,9 @@ import { matte } from "@/lib/frost";
 import { Pressable, View } from "react-native";
 import { Avatar, T } from "./ui";
 import { useColors, rad } from "@/lib/theme";
+import { BOARD_INK, MARKER, Whiteboard } from "./DropNotes";
+
+const Column = ({ children }: { children: React.ReactNode }) => <View style={{ gap: 8 }}>{children}</View>;
 
 type Friend = { user_id: string; body: string; user: { id: string; full_name: string; avatar_path: string | null } };
 const MAX_MARKS = 40;   // past this the bundles stop growing and the count carries it
@@ -39,27 +42,29 @@ export function PickTally({ options, tally, mine, friends, onPick, onOpen, compa
   const two = options.slice(0, 2).map((o) => tally?.[o] ?? 0);
   const top = Math.max(0, ...two), total = two.reduce((a, b) => a + b, 0);
   const scale = top > MAX_MARKS ? MAX_MARKS / top : 1;
+  const Wrap = picked ? Whiteboard : Column;
   return (
     // before you pick: two big white pills, one under the other, nothing else to look at, so the only thing to do is
     // tap one (Dec 20). after: the two sides side by side with the tally
-    <View style={{ flexDirection: picked ? "row" : "column", gap: 8 }}>
+    <Wrap>
       {options.slice(0, 2).map((o, i) => {
         const n = tally?.[o] ?? 0, me = mine === o, side = sideColors(c, i);
         const who = picked ? friends.filter((f) => f.body === o && f.user) : [];
         return (
           <Pressable key={o} disabled={picked && !onOpen} accessibilityRole="button" accessibilityLabel={picked ? `${o}, ${n.toLocaleString()} picks${me ? ", yours" : ""}` : `Pick ${o}`} onPress={() => (picked ? onOpen?.() : onPick(o))}
             style={({ pressed }) => (picked
-              ? { flex: 1, minHeight: compact ? 96 : 120, padding: 12, gap: 10, borderRadius: rad.md, backgroundColor: side.bg, borderWidth: me ? 2 : 1, borderColor: me ? side.ink : c.edge, justifyContent: "flex-start" as const }
+              ? { flex: 1, minHeight: compact ? 96 : 120, padding: 12, gap: 9, justifyContent: "flex-start" as const }
               : { minHeight: 50, paddingHorizontal: 18, paddingVertical: 10, borderRadius: rad.md, backgroundColor: pressed ? c.ink : c.card, borderWidth: 1.5, borderColor: c.grey1, alignItems: "center" as const, justifyContent: "center" as const, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
             {({ pressed }) => (<>
-            <T size={picked ? 15 : 16} weight="bold" color={!picked && pressed ? c.bg : c.ink} asis center={!picked} lines={2}>{o}</T>
+            <T size={picked ? 16 : 16} weight={picked ? "display" : "bold"} color={picked ? BOARD_INK : pressed ? c.bg : c.ink} asis center={!picked} lines={2}>{o}</T>
+            {picked ? <View style={{ height: 3, width: "70%", marginTop: -6, borderRadius: 2, backgroundColor: MARKER[i], transform: [{ rotate: i ? "0.8deg" : "-0.8deg" }] }} /> : null}
             {picked ? (
               <>
-                <Marks n={Math.max(n ? 1 : 0, Math.round(n * scale))} color={side.ink} />
+                <Marks n={Math.max(n ? 1 : 0, Math.round(n * scale))} color={MARKER[i]} />
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: "auto" }}>
-                  <T size={13} weight="black" color={side.ink} style={{ flex: 1 }} lines={1}>{total > 0 ? `${Math.round((n / total) * 100)}%` : "0%"}<T size={12} weight="bold" color={c.muted2}> · {n.toLocaleString()}</T></T>
+                  <T size={13} weight="black" color={BOARD_INK} style={{ flex: 1 }} lines={1}>{total > 0 ? `${Math.round((n / total) * 100)}%` : "0%"}<T size={12} weight="bold" color="rgba(59,47,42,0.6)"> · {n.toLocaleString()}{me ? " · you" : ""}</T></T>
                   <View style={{ flexDirection: "row" }}>
-                    {who.slice(0, 4).map((f, i) => <View key={f.user_id} style={{ marginLeft: i ? -7 : 0, borderRadius: rad.md, borderWidth: 2, borderColor: side.bg }}><Avatar name={f.user.full_name} path={f.user.avatar_path} id={f.user.id} size={20} /></View>)}
+                    {who.slice(0, 4).map((f, i) => <View key={f.user_id} style={{ marginLeft: i ? -7 : 0, borderRadius: rad.md, borderWidth: 2, borderColor: "#FEFEFC" }}><Avatar name={f.user.full_name} path={f.user.avatar_path} id={f.user.id} size={20} /></View>)}
                     {who.length > 4 ? <T size={11} weight="bold" color={c.muted2} style={{ marginLeft: 3, alignSelf: "center" }}>+{who.length - 4}</T> : null}
                   </View>
                 </View>
@@ -69,6 +74,6 @@ export function PickTally({ options, tally, mine, friends, onPick, onOpen, compa
           </Pressable>
         );
       })}
-    </View>
+    </Wrap>
   );
 }

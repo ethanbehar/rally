@@ -24,7 +24,7 @@ import { useCommunityMode } from "@/lib/community";
 import { CommentsHost } from "@/components/CommentsSheet";
 import { TaskPreviewHost } from "@/components/TaskPreview";
 import { CommunityApp } from "@/components/Community";
-import { navGone, navPull, campusSearch, onCampusInCat, navHide, navIsHidden, setNavHidden, setNavPinned, pagerPos, pagerW, pagerOn, tabNow } from "@/lib/nav";
+import { navGone, navPull, pagerLean, pagerLeanEnd, campusSearch, onCampusInCat, navHide, navIsHidden, setNavHidden, setNavPinned, pagerPos, pagerW, pagerOn, tabNow } from "@/lib/nav";
 import { ease, fonts, shadow, useColors, rad, fx } from "@/lib/theme";
 
 const TAB_LIST: { name: string; label: string; icon: IconName }[] = [
@@ -76,18 +76,21 @@ export function Bar({ index, go, unread, me, bottom, onTab, tabs: TABS = TAB_LIS
       const small = navIsHidden();
       const f = Math.max(0, Math.min(TABS.length - 1, (px - (small ? 80 : 20)) / (small ? (W - 148 - 14) / TABS.length : cellNow) - 0.5));
       x.setValue(f);
-      navPull.setValue(Math.max(-1, Math.min(1, f - index)));
+      // the pages lean toward the one you're over: less and less the further you go, never a hard stop, and the
+      // neighbouring page is really there at the edge (it was blank before, Dec 22)
+      const far = f - index, lean = Math.sign(far) * 0.16 * (1 - 1 / (1 + Math.abs(far) * 0.8));
+      pagerLean(lean, Dimensions.get("window").width);
       const i = Math.round(f);
       if (i !== d.at) { d.at = i; tap(); }
     },
     onTouchEnd: () => {
       const d = dragBar.current; if (!d.on) { settle(); return; } d.on = false;
-      settle();
+      settle(); pagerLeanEnd(d.at === index);
       if (d.at !== index) go(TABS[d.at].name);
       else Animated.timing(x, { toValue: index, duration: 220, easing: Easing.bezier(...ease.slide), useNativeDriver: false }).start();
     },
     // the phone can take a touch away mid-drag (a system swipe, a call banner); never leave the page leaning
-    onTouchCancel: () => { dragBar.current.on = false; settle(); Animated.timing(x, { toValue: index, duration: 220, easing: Easing.bezier(...ease.slide), useNativeDriver: false }).start(); },
+    onTouchCancel: () => { dragBar.current.on = false; settle(); pagerLeanEnd(true); Animated.timing(x, { toValue: index, duration: 220, easing: Easing.bezier(...ease.slide), useNativeDriver: false }).start(); },
   };
   if (!W) return <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ position: "absolute", left: 0, right: 0, bottom, height: 1 }} />;
   return (

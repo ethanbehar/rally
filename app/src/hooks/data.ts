@@ -1,6 +1,6 @@
 // React Query hooks + realtime. Keys are short arrays so screens can invalidate each other.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CAMPUS_AT, setCampus } from "@/lib/places";
 import * as api from "@/lib/api";
 import { supabase } from "@/lib/supabase";
@@ -112,6 +112,44 @@ export function useCampus() {
 }
 
 let chanSeq = 0;
+
+/** Who is typing in a chat right now (Dec 22), the way Discord shows it. Nothing is stored: each person's app sends a
+ *  small "typing" signal on the chat's live channel every couple of seconds while they type, and it lapses after five. */
+type Typers = { ch: ReturnType<typeof supabase.channel>; n: number; subs: Set<() => void>; who: Map<string, number> };
+const typers = new Map<string, Typers>();
+export function useTyping(threadId: string | null | undefined, myId: string) {
+  const [ids, setIds] = useState<string[]>([]);
+  const last = useRef(0);
+  useEffect(() => {
+    if (!threadId) return;
+    let e = typers.get(threadId);
+    if (!e) {
+      const who = new Map<string, number>(), subs = new Set<() => void>();
+      const ch = supabase.channel("typing:" + threadId, { config: { broadcast: { self: false } } })
+        .on("broadcast", { event: "typing" }, (p) => {
+          const u = (p.payload as { u?: unknown; stop?: boolean } | undefined)?.u;
+          if (typeof u !== "string") return;
+          if ((p.payload as { stop?: boolean }).stop) who.delete(u); else who.set(u, Date.now());
+          subs.forEach((f) => f());
+        }).subscribe();
+      e = { ch, n: 0, subs, who }; typers.set(threadId, e);
+    }
+    const ent = e; ent.n += 1;
+    const f = () => { const now = Date.now(); const next = [...ent.who].filter(([u, t]) => now - t < 5000 && u !== myId).map(([u]) => u); setIds((old) => (old.join() === next.join() ? old : next)); };
+    ent.subs.add(f);
+    const iv = setInterval(f, 1500);
+    return () => { clearInterval(iv); ent.subs.delete(f); ent.n -= 1; if (ent.n === 0) { void supabase.removeChannel(ent.ch); typers.delete(threadId); } };
+  }, [threadId, myId]);
+  const ping = useCallback((stop?: boolean) => {
+    const e = threadId ? typers.get(threadId) : null;
+    if (!e || !myId) return;
+    const now = Date.now();
+    if (stop ? !last.current : now - last.current < 2500) return;
+    last.current = stop ? 0 : now;
+    void e.ch.send({ type: "broadcast", event: "typing", payload: { u: myId, stop: !!stop } });
+  }, [threadId, myId]);
+  return { ids, ping };
+}
 /** Messages in a thread, kept live with a realtime subscription. With `read` (the chat itself, not a side panel),
  * the chat counts as read the moment it opens: the list loses its bold and dot right away, before the server answers,
  * and anything that arrives while you're looking at it is read too. */

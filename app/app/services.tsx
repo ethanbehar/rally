@@ -26,10 +26,10 @@ export default function Services() {
   const cardW = (Math.min(width, 560) - 32 - 10) / 2;
 
   return (
-    <Screen next={() => goCat(nextCat(cats, "services"), true)} onLeave={exitCats} hero={<CatBanner current="services" sub="tutoring, hair, photos and more, from students" onBack={exitCats}
+    <Screen next={() => goCat(nextCat(cats, "services"), true)} onLeave={exitCats} hero={<CatBanner current="services" sub="tutoring, hair, photos, food and more, from students" onBack={exitCats}
         stats={[`${(q.data ?? []).length} offered`, ...(new Set((q.data ?? []).map((x) => x.category)).size > 1 ? [`${new Set((q.data ?? []).map((x) => x.category)).size} kinds`] : [])]}
         action={{ label: "offer one", onPress: () => router.push("/compose?kind=list&what=service" as never) }}
-        tabs={{ options: [["all", "all"], ["tutoring", "tutoring"], ["hair", "hair"], ["photo", "photo"], ["other", "other"]] as [string, string][], value: ["all", "tutoring", "hair", "photo"].includes(cat) ? (cat as "all") : ("other" as "all") as string, onChange: (v) => setCat(v as api.ServiceCategory | "all") }} />}>
+        tabs={{ options: [["all", "all"], ...api.SERVICE_CATEGORIES.map((k) => [k, k] as [string, string])], value: cat as string, onChange: (v) => setCat(v as api.ServiceCategory | "all") }} />}>
       {q.isLoading ? <Loading /> : !list.length ? <Empty title="nothing here yet" sub="be the first to offer something" /> : (
         // picture first, two to a row: their work (or them), the price on it, then who and when
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>

@@ -1265,3 +1265,16 @@ What other composers do, applied here: a small face and name above the words rat
 - Recap card: tighter top padding, 4px between its three lines. Plan card on home: wheat tint and the tilted calendar leaf.
 - `LiftMenu` keeps its content while closing (no more empty card over the reactions) and shrinks back; holding a message takes 170ms.
 - Chat header sits 7px lower.
+
+## Dec 22, 10am: typing, whiteboard drop, answer cards, services kinds
+- Typing: `useTyping(threadId, myId)` in `hooks/data.ts` (a broadcast on channel `typing:<thread>`, nothing stored, lapses after 5s). ChatView shows "Maya is typing…" above the box. Anyone who knows a thread id could listen for the user ids typing in it; move to a private channel if that matters.
+- Daily drop: `Whiteboard` in `DropNotes.tsx` (white, metal frame, marker line, tray) wraps `SplitBoard` and the picked state of `PickTally`. Tapping a face opens `DropCard` (index card: name, their answer, message; name/picture opens the profile). Host is mounted in `app/_layout.tsx`; `dropPrompt.now` carries the day's question.
+- Today strip: `TodayCard` tile is tilted, flat, shadowed; title in the display face; `bare` for a thumb that draws itself. `PlanCard` leads with the host's face, a small date leaf, and the faces of who's in.
+- Page picker drag: `pagerLean` / `pagerLeanEnd` in `nav.ts`. The row of pages leans (real neighbours showing) by `0.16 * (1 - 1/(1 + 0.8d))` pages, so it eases off and never stops dead.
+- Decided, not changed: tapping a tab from a small page bar still opens the bar (a new page starts at its top, where the bar is always full).
+- Profile: "this is what others see" removed; one degree in the same major as the profile no longer repeats as a degree line; with 2+ degrees the lone major line is hidden.
+- Empty group chat: only the duck's rotating line (more lines added; "you're the only one here" removed). DMs keep "this is the start".
+- Org view: dues line is the same slim card as "waiting on review"; that card says "only officers see this".
+- Services: migration 314 adds kinds `food` and `fitness` and 19 sample listings with pictures and open times on the sample campus. The listing form has a kind picker and now saves the picked photo (it was dropped before). Every kind is a tab; the tab row scrolls.
+- `nameAmong()` in `format.ts`: first name, last initial only on a clash. Used in the typing line and the plan page; chat sender names already did this. Not yet applied to the other ~50 places.
+- `LiftMenu` close and the 170ms hold are in the 9:40 push.

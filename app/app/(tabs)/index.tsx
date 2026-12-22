@@ -34,6 +34,7 @@ import { DrawField } from "@/components/DrawField";
 import { PlanSheet } from "@/components/Plans";
 import { usePocket } from "@/components/OutOfPocket";
 import { PickTally } from "@/components/DropTally";
+import { dropPrompt } from "@/components/DropCard";
 import { GoalCard, WelcomeCard, useHomeCards, useHomeLook, useLiveGoal } from "@/components/HomeExtras";
 import { FULL_WIDTH_FEED } from "@/lib/look";
 
@@ -133,6 +134,7 @@ export default function Home() {
   const myOrgs = useMyOrgs();
   const follows = useQuery({ queryKey: ["myFollows", me.data?.id], enabled: !!me.data?.id, queryFn: async () => (((await supabase.from("org_follows").select("org_id").eq("user_id", me.data!.id)).data ?? []) as { org_id: string }[]).map((r) => r.org_id) });
   const drop = useDailyDrop();
+  dropPrompt.now = drop.data?.prompt ?? dropPrompt.now;
   // the answer nobody else gave gets the credit (only once enough people have answered for it to mean something)
   const rarity = useQuery({ queryKey: ["dropRarity", drop.data?.mine ?? ""], queryFn: api.dropRarity, enabled: !!drop.data?.mine, staleTime: 5 * 60_000 });
   const hereQ = useHereQuiet();
