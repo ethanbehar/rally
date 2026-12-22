@@ -346,7 +346,7 @@ export default function Social() {
       h.moved = true; setDrag({ t, x: p.pageX, y: p.pageY, over: dropAt(p.pageX, p.pageY - 34) });
     },
     onTouchEnd: async (e: GestureResponderEvent) => {
-      const h = held.current; held.current = null; if (!h || h.t.id !== t.id) return;
+      const h = held.current; held.current = null; holdPage(false); if (menuWait.current) clearTimeout(menuWait.current); if (!h || h.t.id !== t.id) return;
       if (!h.moved) { setDrag(null); setNewFolder(""); setMenuFor(t); return; }
       const p = e.nativeEvent.changedTouches[0], to = dropAt(p.pageX, p.pageY - 34);
       setDrag(null);
@@ -357,10 +357,21 @@ export default function Social() {
         else { await api.setChatFolder(t.id, to); folders.refetch(); toast(`in "${to}"`); }
       } catch (er) { toast(friendlyError(er)); }
     },
-    onTouchCancel: () => { held.current = null; setDrag(null); },
+    onTouchCancel: () => { held.current = null; holdPage(false); if (menuWait.current) clearTimeout(menuWait.current); setDrag(null); },
   });
   const startAt = useRef({ x: 0, y: 0 });
-  const lift = (t: api.ThreadRow) => { swallowRelease(); if (t.kind === "org_channel" || Platform.OS !== "web") { setNewFolder(""); setMenuFor(t); return; } held.current = { t, ...startAt.current, moved: false }; setDrag({ t, ...startAt.current, over: null }); };
+  const lift = (t: api.ThreadRow) => { swallowRelease(); if (t.kind === "org_channel" || Platform.OS !== "web") { setNewFolder(""); setMenuFor(t); return; } held.current = { t, ...startAt.current, moved: false }; holdPage(true);
+    // it only becomes a drag once your finger actually moves (Dec 22). hold still a moment longer and the menu opens
+    if (menuWait.current) clearTimeout(menuWait.current);
+    menuWait.current = setTimeout(() => { const h = held.current; if (h && h.t.id === t.id && !h.moved) { held.current = null; holdPage(false); setNewFolder(""); setMenuFor(t); } }, 260);
+  };
+  const menuWait = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // while a chat is held the page behind must not scroll with your finger
+  const stopScroll = useRef((e: Event) => { if (e.cancelable) e.preventDefault(); }).current;
+  const holdPage = (on: boolean) => {
+    if (Platform.OS !== "web" || typeof document === "undefined") return;
+    if (on) document.addEventListener("touchmove", stopScroll, { passive: false }); else document.removeEventListener("touchmove", stopScroll);
+  };
   // one list (Dec 20): pinned chats just come first, with a small pin by the name. the row of big pinned faces, the
   // interest chips and the task row made three different things above your chats
   const pinnedRows: api.ThreadRow[] = [];

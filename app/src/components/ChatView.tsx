@@ -17,6 +17,7 @@ import { Alert, Animated, Easing, FlatList, KeyboardAvoidingView, PanResponder, 
 import { useChecklist, useEvent, useFriendLocations, useFriends, useMe, useMessages, useTyping, useOrgLive, usePoll, useTask } from "@/hooks/data";
 import { costBits, urgency } from "@/lib/eventFacts";
 import { LiftMenu } from "@/components/LiftMenu";
+import { openPhoto } from "@/components/PhotoViewer";
 import { publicEventFacts } from "@/lib/eventFactsApi";
 import { useLive, whereText } from "@/lib/live";
 import * as api from "@/lib/api";
@@ -40,18 +41,17 @@ const EMOJI: Record<api.Reaction, string> = { like: "👍", love: "❤️", laug
 const REACTIONS: [api.Reaction, string][] = [["like", "Like"], ["love", "Love"], ["laugh", "Funny"], ["fire", "Fire"], ["party", "Party"], ["wow", "Wow"]];
 
 // bubble colours (Dec 22): yours is a fuller tan-brown, everyone else's a neutral warm grey, so the two sides read apart
-const MINE_BG = "#EBD3AE", THEIR_BG = "#ECE8E2";
+const MINE_BG = "#EBD3AE", THEIR_BG = "#F0E7D8";
 const MAX_BOX = 140;   // about six lines, then the box scrolls
 /** Photos sent together: two side by side, three as one tall and two small, four or more as a 2x2 with "+n" on the
  *  last. Each opens large on a tap. */
 function PhotoStack({ paths }: { paths: string[] }) {
   const c = useColors();
   const [uris, setUris] = useState<(string | null)[]>([]);
-  const [full, setFull] = useState<string | null>(null);
   useEffect(() => { let on = true; Promise.all(paths.map((p) => signedUrl(p))).then((u) => { if (on) setUris(u); }); return () => { on = false; }; }, [paths.join("|")]);   // eslint-disable-line react-hooks/exhaustive-deps
   const W = 232, G = 3, n = paths.length, shown = Math.min(n, 4);
   const cell = (i: number, w: number, h: number) => (
-    <Pressable key={i} accessibilityLabel={`Photo ${i + 1} of ${n}`} onPress={() => uris[i] && setFull(uris[i])} style={{ width: w, height: h, backgroundColor: c.soft }}>
+    <Pressable key={i} accessibilityLabel={`Photo ${i + 1} of ${n}`} onPress={() => uris[i] && openPhoto(uris.filter(Boolean) as string[], uris.slice(0, i).filter(Boolean).length)} style={{ width: w, height: h, backgroundColor: c.soft }}>
       {uris[i] ? <Image source={{ uri: uris[i]! }} style={{ flex: 1 }} contentFit="cover" /> : null}
       {i === 3 && n > 4 ? <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: "rgba(40,28,22,0.5)", alignItems: "center", justifyContent: "center" }}><T size={20} weight="display" color="#fff" asis>+{n - 4}</T></View> : null}
     </Pressable>
@@ -62,7 +62,6 @@ function PhotoStack({ paths }: { paths: string[] }) {
       {shown === 2 ? [cell(0, half, 150), cell(1, half, 150)]
         : shown === 3 ? [cell(0, half, 200 + G), <View key="r" style={{ gap: G }}>{cell(1, half, 100)}{cell(2, half, 100)}</View>]
         : [0, 1, 2, 3].map((i) => cell(i, half, half))}
-      <Sheet open={!!full} onClose={() => setFull(null)}>{full ? <Image source={{ uri: full }} style={{ width: "100%", height: 440, borderRadius: rad.md }} contentFit="contain" /> : null}</Sheet>
     </View>
   );
 }
@@ -104,19 +103,13 @@ function TimerNote({ body, live, mine, onSend }: { body: string; live: boolean; 
 function PhotoMsg({ path, caption }: { path: string; caption?: string }) {
   const c = useColors();
   const [uri, setUri] = useState<string | null>(null);
-  const [full, setFull] = useState(false);
   useEffect(() => { signedUrl(path).then(setUri); }, [path]);
   return (
     <View style={{ gap: 4 }}>
-      <Pressable accessibilityLabel="View photo" onPress={() => uri && setFull(true)} style={{ width: 200, maxWidth: "100%", height: 200, borderRadius: 16, overflow: "hidden", backgroundColor: c.soft }}>
+      <Pressable accessibilityLabel="View photo" onPress={() => uri && openPhoto(uri)} style={{ width: 200, maxWidth: "100%", height: 200, borderRadius: 16, overflow: "hidden", backgroundColor: c.soft }}>
         {uri ? <Image source={{ uri }} style={{ flex: 1 }} contentFit="cover" /> : null}
       </Pressable>
       {caption ? <T size={11} weight="bold" color={c.faint}>{caption}</T> : null}
-      <Modal visible={full} transparent animationType="fade" onRequestClose={() => setFull(false)}>
-        <Pressable accessibilityLabel="Close photo" onPress={() => setFull(false)} style={{ flex: 1, backgroundColor: "rgba(20,12,8,0.94)", justifyContent: "center" }}>
-          {uri ? <Image source={{ uri }} style={{ width: "100%", height: "80%" }} contentFit="contain" /> : null}
-        </Pressable>
-      </Modal>
     </View>
   );
 }
@@ -322,7 +315,7 @@ let cameByPull = false;
 /** how long a hold takes before the menu comes up, everywhere */
 const HOLD_MS = 190;
 /** minutes of quiet before the same person's next message starts a new run, and before the time is shown again */
-const RUN_GAP_MIN = 15, TIME_GAP_MIN = 60;
+const RUN_GAP_MIN = 15, TIME_GAP_MIN = 30;
 export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart, canRemove, boardOf, roles, pinsTick = 0, threadId, people, top, bottom, placeholder, canPhoto = true, canPoll = true, onPullNext, pullLabel, ras, tags, locked, intro }: { /** DMs and small groups: messages as bubbles, yours on the right */ bubbles?: boolean; /** games can be started here */ canGame?: boolean; /** this is a plan's chat (the duck race) */ planChat?: boolean; /** people here can turn their messages into asks */ canAsk?: boolean; /** when i last read this chat, before opening it now: for the "catch me up" line */ since?: string | null; /** opened from an ask's "reply" on home: start a reply to this message */ replyStart?: string | null; /** a moderator of this space's chat: can take down other people's messages */ canRemove?: boolean; /** the org whose board "posted to the board" lines open */ boardOf?: string | null; /** an org title (president) shown beside a name */ roles?: Map<string, string>; pinsTick?: number; /** shown in a chat with nothing in it yet: who it's with and that this is the start */ intro?: ReactNode; ras?: Set<string>; tags?: Map<string, string>; locked?: string | null; onPullNext?: (() => void) | null; pullLabel?: string; threadId: string; people: Person[]; top?: ReactNode; bottom?: ReactNode; placeholder: string; canPhoto?: boolean; canPoll?: boolean }) {
   const c = useColors();
   const toast = useToast();
@@ -609,7 +602,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
         CellRendererComponent={({ item, children, index: _i, ...rest }: any) => (
           <View {...rest}>
             {/* the day, on a thin line across the chat (not a pill) */}
-            {item?.day ? <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingTop: 16, paddingBottom: 10, paddingHorizontal: 14 }}><View style={{ flex: 1, height: 1, backgroundColor: c.div }} /><T size={12} weight="bold" color={c.muted2}>{item.day}</T><View style={{ flex: 1, height: 1, backgroundColor: c.div }} /></View> : null}
+            {item?.day ? <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingTop: 16, paddingBottom: 10, paddingHorizontal: 14 }}><View style={{ flex: 1, height: 1, backgroundColor: c.div }} /><T size={12} weight="bold" color={c.muted2}>{item.day} {clock(new Date(item.m.created_at))}</T><View style={{ flex: 1, height: 1, backgroundColor: c.div }} /></View> : null}
             {children}
           </View>
         )}
@@ -834,7 +827,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
       <LiftMenu open={!!picked} onClose={() => setPicked(null)}
         preview={picked ? (
           <View style={{ padding: 12, gap: 4, backgroundColor: c.card }}>
-            <T size={13} weight="bold" color={c.muted2} asis lines={1}>{picked.sender_id === myId ? "you" : (people.find((p) => p.id === picked.sender_id)?.full_name ?? "")}</T>
+            <T size={13} weight="bold" color={c.muted2} asis lines={1}>{picked.sender_id === myId ? "you" : (people.find((p) => p.id === picked.sender_id)?.full_name ?? "")} · {new Date(picked.created_at).toDateString() === new Date().toDateString() ? "" : `${new Date(picked.created_at).toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase()} `}{clock(new Date(picked.created_at))}</T>
             <T size={15} asis lines={5}>{picked.body ? api.plainMentions(picked.body, people) : picked.kind === "photo" ? "photo" : ""}</T>
           </View>
         ) : null}

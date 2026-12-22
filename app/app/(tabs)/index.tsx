@@ -542,9 +542,12 @@ export default function Home() {
   // the photo: fixed behind everything, it only grows a little while you pull
   const fixedHero = (
     <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, opacity: scrollY.interpolate({ inputRange: [0, 420, 520], outputRange: [1, 1, 0], extrapolate: "clamp" }) }}>
+      {/* the photo grows from its top edge as far as you pull, so the sheet never slides off the bottom of it */}
+      <Animated.View style={[{ transform: [{ scale: pull.y.interpolate({ inputRange: [0, 260], outputRange: [1, 1.9], extrapolate: "clamp" }) }] }, { transformOrigin: "top" } as object]}>
       <Hero height={290} photo={town ? (Platform.OS === "web" ? "/demo/street.jpg" : "https://rallyu.app/demo/street.jpg") : showField ? null : publicUrl("media", heroCover) ?? (sceneSwap ? publicUrl("media", sceneSwap) : null) ?? gooseScene()}
         background={!town && showField ? <DrawField marks={field.data ?? []} scene={dweek!.scene} width={winW} height={290 + insets.top} floor={112} ceil={insets.top + 64} /> : undefined}>
       </Hero>
+      </Animated.View>
       {pocket.card}
       {/* on a photo, the duck rides in along the bottom once (the drawn scenes already have their duck) */}
       {/* the duck rides on the + button now (and flies off when you post), not on the banner */}
@@ -614,20 +617,10 @@ export default function Home() {
         <Row gap={7} style={{ paddingHorizontal: 6, height: 40 }}>
           {school.data ? <CommunityTitle icon="cap" name={school.data?.short_name ?? ""} color={(school.data)?.color} canSwitch={!!isAdmin.data} admin={!!school.data && school.data.home === false} onPress={() => setSpaceOpen(!spaceOpen)} label="Switch community"  /> : <View style={{ height: 40, flex: 1 }} />}
           <View style={{ flex: 1 }} />
-          {/* for you: everything, picked for you. my orgs: only what the orgs you're in or follow are putting on */}
-          {/* two plain words; the open one is simply darker (no pill, no underline: both read as too much up here) */}
-          <Row gap={14}>
-            {([["you", "for you"], ["clubs", "my orgs"]] as const).map(([k, label]) => {
-              const on = sort === k;
-              return (
-                <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} hitSlop={8} onPress={() => { setSort(k); toTop(); }} style={{ height: 34, justifyContent: "center" }}>
-                  <T size={14.5} weight={on ? "bold" : "semi"} color={on ? c.ink : c.muted}>{label}</T>
-                </Pressable>
-              );
-            })}
-          </Row>
           {/* swap: the app's pink running into its blue, corner to corner. photo of the week: quiet, in the same tint as
               the switch beside it, so the two don't compete */}
+          {/* the header's buttons sit in one soft bar (Dec 22), not three loose circles */}
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 2, paddingHorizontal: 4, height: 40, borderRadius: rad.md, backgroundColor: town ? "transparent" : c.soft }}>
           {/* heading somewhere? ask friends along. it lives here, by the swap, not as a row on the feed */}
           {town ? null : <Pressable accessibilityLabel="Make a plan" onPress={() => router.push("/compose?kind=plan" as never)} hitSlop={6} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, backgroundColor: pressed ? c.press : "transparent", alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] })}><Icon name="rocket" size={17} color={c.ink} /></Pressable>}
           {/* photo of the week: always one tap away up here, not only from its card in the feed (Dec 22) */}
@@ -649,6 +642,20 @@ export default function Home() {
               {fresh2[b.k] ? <View style={{ position: "absolute", top: -1, right: -1, width: 11, height: 11, borderRadius: 6, backgroundColor: c.rose, borderWidth: 2, borderColor: c.bg }} /> : null}
             </Pressable>
           ))}
+          </View>
+        </Row>
+        {/* for you / my orgs sits where the word "today" used to, right over the today card (Dec 22) */}
+        <Row gap={14} style={{ paddingHorizontal: 12, marginTop: -2 }}>
+          {/* for you: everything, picked for you. my orgs: only what the orgs you're in or follow are putting on */}
+          {/* two plain words; the open one is simply darker (no pill, no underline: both read as too much up here) */}
+            {([["you", "for you"], ["clubs", "my orgs"]] as const).map(([k, label]) => {
+              const on = sort === k;
+              return (
+                <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} hitSlop={8} onPress={() => { setSort(k); toTop(); }} style={{ height: 34, justifyContent: "center" }}>
+                  <T size={14.5} weight={on ? "bold" : "semi"} color={on ? c.ink : c.muted}>{label}</T>
+                </Pressable>
+              );
+            })}
         </Row>
         {/* everything waiting on you today, as one card you slide through, so the feed starts higher */}
         {/* admins only: many people are hitting errors right now */}
@@ -790,8 +797,8 @@ export default function Home() {
                 {(() => { const q = endQuote; return (<>
                   {/* "get this bread" comes with the duck eating its toast */}
                   <Image source={q === "get this bread." ? POSES.toast : POSES.flat} style={q === "get this bread." ? { position: "absolute", right: 4, bottom: -6, width: 96, height: 96 } : { position: "absolute", right: -1, top: "50%", marginTop: -46, width: 92, height: 92 }} contentFit="contain" />
-                  <T size={16} weight="bold">you're all caught up</T>
-                  <T size={12.5} color={c.faint} style={{ marginTop: 2 }}>“{q}”</T>
+                  {/* the line itself is the title (Dec 22): no "you're all caught up" over it, no quote marks */}
+                  <T size={16} weight="bold" asis>{q}</T>
                 </>); })()}
                 <Pressable onPress={toTop} style={({ pressed }) => ({ alignSelf: "flex-start", marginTop: 8, height: 34, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center", opacity: pressed ? 0.8 : 1, ...polished(c) })}><T size={13} weight="bold">back to the top</T></Pressable>
               </View>

@@ -28,8 +28,8 @@ export function TodayStrip({ children, counts }: { children: ReactNode; /** what
   return (
     <View key="card" style={{ marginHorizontal: 6, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>
       <ModeCtx.Provider value="hero">{all[0]}</ModeCtx.Provider>
-      <ModeCtx.Provider value="row">{all.slice(1, 4)}</ModeCtx.Provider>
-      {all.length > 4 ? (
+      {/* only the banner and one line under it (Dec 22, later): the three rows made the card busy. the rest is one tap away */}
+      {all.length > 1 ? (
         kinds.length >= 2 ? (
           <Pressable accessibilityRole="button" accessibilityLabel="See everything today" onPress={() => setOpen(true)} style={({ pressed }) => ({ flexDirection: "row", borderTopWidth: 1, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
             {kinds.slice(0, 3).map((k, i) => (
@@ -41,7 +41,7 @@ export function TodayStrip({ children, counts }: { children: ReactNode; /** what
           </Pressable>
         ) : (
           <Pressable accessibilityRole="button" onPress={() => setOpen(true)} style={({ pressed }) => ({ height: 42, alignItems: "center", justifyContent: "center", borderTopWidth: 1, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
-            <T size={13.5} weight="bold">see all</T>
+            <T size={13.5} weight="bold">see all today</T>
           </Pressable>
         )
       ) : null}

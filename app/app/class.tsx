@@ -12,6 +12,7 @@ import { ActionList, Avatar, Button, Empty, Loading, Row, Screen, Sheet, T, useT
 import { useClassSpace, useMe } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago } from "@/lib/format";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
 import { fonts, useColors, rad } from "@/lib/theme";
 
@@ -21,6 +22,7 @@ const NOTE_COLORS = ["#FFF3A8", "#FFD9E0", "#D6ECFF", "#DDF3D2", "#FFE2BF"];
 const PIN_COLORS = ["#3F7FD0", "#E0A21B", "#3E9A62", "#D2445C"];
 
 export default function ClassSpace() {
+  const insets = useSafeAreaInsets();
   const canMod = useCanModerate();   // a mod removes (marked) instead of reporting to themselves
   const c = useColors();
   const toast = useToast();
@@ -49,37 +51,11 @@ export default function ClassSpace() {
   const vote = async (p: any) => { try { await api.voteSpacePost(p.id, !p.mine); posts.refetch(); } catch (e) { toast(friendlyError(e)); } };
   if (mates.isLoading) return <Screen title="your class"><Loading /></Screen>;
   if (!yr) return <Screen title="your class"><Empty title="add your class year" sub="set it in settings and your year's space opens up" action="open settings" onAction={() => router.push("/account" as never)} /><Button label="open settings" onPress={() => router.push("/settings?edit=1")} /></Screen>;
+  // only the board (Dec 22): the class chat, people and threads live in the class space on the social tab. the box
+  // to pin something floats at the bottom, with the board showing around it
   return (
-    <Screen hero={<PhotoHero photo="ev/street.jpg" title={`class of '${String(yr).slice(2)}`} sub="your year's space" />}>
-      <StoryStrip />
-      <Row gap={8}>
-        {cls.data ? <Pressable accessibilityLabel="Class chat" onPress={() => router.push(`/chat/${cls.data}`)} style={({ pressed }) => ({ flex: 1, padding: 14, borderRadius: rad.lg, ...cardFill(c), opacity: pressed ? 0.8 : 1, gap: 2 })}><Icon name="chat" size={18} color={c.ink} /><T size={15} weight="black">class chat</T><T size={12.5} color={c.blueInk}>everyone in your year</T></Pressable> : null}
-        <Pressable accessibilityLabel="People in your class" onPress={() => setPeople(true)} style={({ pressed }) => ({ flex: 1, padding: 14, borderRadius: rad.lg, ...cardFill(c), opacity: pressed ? 0.8 : 1, gap: 2 })}><Icon name="people" size={18} color={c.ink} /><T size={15} weight="black">{(mates.data?.people ?? []).length} people</T><T size={12.5} color={c.pinkInk}>on rally in your year</T></Pressable>
-      </Row>
-      {/* threads: one conversation per topic, each with its own replies */}
-      {threadsId.data ? (
-        <View style={{ gap: 2 }}>
-          <Row style={{ marginBottom: 2 }}>
-            <T size={13} weight="black" color={c.muted2} style={{ flex: 1 }}>threads</T>
-            <Pressable accessibilityLabel="New thread" hitSlop={8} onPress={() => router.push(`/chat/${threadsId.data}?new=1` as never)} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}><Icon name="plus" size={12} color={c.ink} stroke={2.6} /><T size={13.5} weight="bold">new</T></Pressable>
-          </Row>
-          {(threadList.data ?? []).slice(0, 4).map((p) => (
-            <Pressable key={p.id} onPress={() => router.push(`/chat/${threadsId.data}?post=${p.id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "flex-start", gap: 12, paddingVertical: 10, paddingHorizontal: 6, borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent" })}>
-              <View style={{ marginTop: 2 }}><Icon name="chat" size={17} color={c.muted} /></View>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <T size={15.5} weight="bold" asis lines={1}>{p.title}</T>
-                <T size={12.5} color={c.muted2}>{p.replies} {p.replies === 1 ? "reply" : "replies"} · {ago(p.last_reply_at)}</T>
-              </View>
-            </Pressable>
-          ))}
-          {threadList.isSuccess && !threadList.data.length ? <T size={13.5} color={c.muted2} style={{ paddingHorizontal: 6, paddingVertical: 6 }}>start one: housing lottery, two 8ams, selling a textbook</T> : null}
-          {(threadList.data ?? []).length > 4 ? <T size={13.5} weight="bold" color={c.tanInk} style={{ paddingHorizontal: 6, paddingTop: 4 }} onPress={() => router.push(`/chat/${threadsId.data}` as never)}>see all {threadList.data!.length} threads</T> : null}
-        </View>
-      ) : null}
-      {/* the class board is a pinboard (Dec 22): flyers, notes and announcements pinned up in two columns, newest at the
-          top, on cork you scroll down. it was a plain list of text posts */}
-      <T size={13} weight="black" color={c.muted2}>class board</T>
-      <View style={{ borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
+    <Screen title={`class of '${String(yr).slice(2)}`} floating={(
+      <View style={[{ position: "absolute", zIndex: 50, left: 12, right: 12, bottom: insets.bottom + 12, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden", shadowColor: "#3A2A1C", shadowOpacity: 0.16, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } }]}>
         <TextInput maxFontSizeMultiplier={1.3} value={draft} onChangeText={setDraft} placeholder="pin something for your class" placeholderTextColor={c.ph} maxLength={600} multiline style={{ minHeight: 46, paddingHorizontal: 12, paddingTop: 12, paddingBottom: 6, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
         {flyer ? <View style={{ marginHorizontal: 12, marginBottom: 6, width: 86, height: 86 }}><Image source={{ uri: flyer }} style={{ width: 86, height: 86, borderRadius: rad.sm }} contentFit="cover" /><Pressable accessibilityLabel="Remove the picture" hitSlop={8} onPress={() => setFlyer(null)} style={{ position: "absolute", top: -6, right: -6, width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: c.ink }}><Icon name="close" size={10} color={c.bg} stroke={2.8} /></Pressable></View> : null}
         <Row gap={6} style={{ paddingHorizontal: 6, paddingBottom: 6 }}>
@@ -89,6 +65,7 @@ export default function ClassSpace() {
           <Pressable accessibilityLabel="Pin it" disabled={(!draft.trim() && !flyer) || busy} onPress={send} style={{ height: 36, paddingHorizontal: 14, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: draft.trim() || flyer ? c.ink : c.div }}><T size={13.5} weight="bold" color={draft.trim() || flyer ? c.bg : c.muted}>{busy ? "pinning…" : "pin it"}</T></Pressable>
         </Row>
       </View>
+    )}>
       {posts.isLoading ? <Loading /> : !(posts.data ?? []).length ? <Empty title="nothing on the board yet" sub="housing questions, class picks, who's going to what" /> : (
         <View style={[{ marginHorizontal: -8, padding: 10, borderRadius: rad.lg, backgroundColor: "#D8B88A", borderWidth: 5, borderColor: "#A9825A", flexDirection: "row", gap: 10 }, Platform.OS === "web" ? ({ backgroundImage: "radial-gradient(rgba(120,84,48,0.22) 1px, transparent 1.4px), radial-gradient(rgba(255,236,200,0.28) 1px, transparent 1.4px)", backgroundSize: "9px 9px, 13px 13px", backgroundPosition: "0 0, 4px 6px" } as object) : null]}>
           {[0, 1].map((col) => (
@@ -139,6 +116,7 @@ export default function ClassSpace() {
           ))}
         </ScrollView>
       </Sheet>
+      <View style={{ height: 120 }} />
     </Screen>
   );
 }

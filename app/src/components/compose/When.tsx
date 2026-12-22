@@ -97,29 +97,33 @@ export function WhenField({ value, onChange, event, rough, suggest, note }: { va
         // the same look as a task's "when": a row of tiles and one line under it saying what was picked. a task
         // picks a deadline (asap, tonight, this week, or a time); an event picks when it starts (a date, or now)
         <>
-          {/* no "when" heading: the button already says "pick a date" (Dec 21) */}
-          <View style={{ gap: 8 }}>
-            {/* the date and the time are two lines (Dec 22), "add date" then "add time": one long line with the whole
-                thing written out was a lot. how far off it is sits at the end of the date line ("in 2 days") */}
-            <View style={{ flexDirection: "row", gap: 6 }}>
-              <Pressable accessibilityRole="button" accessibilityLabel={at ? "Change the date" : "Add a date"} accessibilityState={{ selected: !!at }} onPress={() => { tick(); pickAt(); }}
-                style={({ pressed }) => ({ flex: 1, height: 42, flexDirection: "row", alignItems: "center", gap: 10, opacity: pressed ? 0.6 : 1 })}>
-                <Icon name="cal" size={16} color={at ? c.ink : c.muted2} />
-                <T size={16} weight={at ? "semi" : "body"} color={at ? c.ink : c.ph} lines={1} style={{ flexShrink: 1 }}>{at ? dayLabel(at) : "add date"}</T>
-                {at ? <T size={12.5} color={c.muted2} lines={1}>{howSoon(at)}</T> : null}
+          {/* Dec 22, from Discord's event form: a small label over each box, the date and the time side by side,
+              and the end on its own row. every box opens the same calendar and time popup */}
+          {(() => {
+            const lbl = (t: string, right?: React.ReactNode) => <View style={{ flexDirection: "row", alignItems: "center", height: 16 }}><T size={12} weight="black" color={c.muted2} style={{ flex: 1 }}>{t}</T>{right}</View>;
+            const box = (text: string, set: boolean, label: string) => (
+              <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => { tick(); pickAt(); }}
+                style={({ pressed }) => ({ height: 46, borderRadius: rad.sm, backgroundColor: c.soft, paddingHorizontal: 12, justifyContent: "center", opacity: pressed ? 0.7 : 1 })}>
+                <T size={15.5} weight={set ? "semi" : "body"} color={set ? c.ink : c.ph} lines={1}>{text}</T>
               </Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel="Starting now" onPress={() => { tick(); onChange({ at: new Date(Math.round(Date.now() / 300000) * 300000), end: null }); }}
-                style={({ pressed }) => ({ height: 42, paddingHorizontal: 10, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}>
-                <T size={13.5} weight="semi" color={c.muted2}>now</T>
-              </Pressable>
-            </View>
-            <View style={{ height: 1, backgroundColor: c.div, marginLeft: 26 }} />
-            <Pressable accessibilityRole="button" accessibilityLabel={at ? "Change the time" : "Add a time"} onPress={() => { tick(); pickAt(); }}
-              style={({ pressed }) => ({ height: 42, flexDirection: "row", alignItems: "center", gap: 10, opacity: pressed ? 0.6 : 1 })}>
-              <Icon name="clock" size={16} color={at ? c.ink : c.muted2} />
-              <T size={16} weight={at ? "semi" : "body"} color={at ? c.ink : c.ph} lines={1}>{at ? `${timeLabel(at)}${value.end ? ` to ${sameDay(at, value.end) ? timeLabel(value.end) : `${DOW[value.end.getDay()]} ${timeLabel(value.end)}`}` : ""}` : "add time"}</T>
-            </Pressable>
-          </View>
+            );
+            const end = value.end;
+            return (
+              <View style={{ gap: 10 }}>
+                <View style={{ flexDirection: "row", gap: 10 }}>
+                  <View style={{ flex: 1.6, gap: 5 }}>{lbl("starts", at ? <T size={12} color={c.muted2}>{howSoon(at)}</T> : null)}{box(at ? dayLabel(at) : "add date", !!at, at ? "Change the date" : "Add a date")}</View>
+                  <View style={{ flex: 1, gap: 5 }}>
+                    {lbl("at", <Pressable accessibilityRole="button" accessibilityLabel="Starting now" hitSlop={10} onPress={() => { tick(); onChange({ at: new Date(Math.round(Date.now() / 300000) * 300000), end: null }); }}><T size={12} weight="bold" color={c.muted2}>now</T></Pressable>)}
+                    {box(at ? timeLabel(at) : "add time", !!at, at ? "Change the time" : "Add a time")}
+                  </View>
+                </View>
+                <View style={{ flexDirection: "row", gap: 10 }}>
+                  <View style={{ flex: 1.6, gap: 5 }}>{lbl("ends")}{box(end && at && !sameDay(at, end) ? dayLabel(end) : "same day", !!end, "Change when it ends")}</View>
+                  <View style={{ flex: 1, gap: 5 }}>{lbl("at")}{box(end ? timeLabel(end) : "add end", !!end, end ? "Change the end time" : "Add an end time")}</View>
+                </View>
+              </View>
+            );
+          })()}
         </>
       ) : (
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>

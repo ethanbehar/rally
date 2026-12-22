@@ -213,6 +213,7 @@ export function EventForm({ frame, report, restore }: FormProps) {
   const [closeAt, setCloseAt] = useState(() => new Date(Date.now() + 2 * 86400e3));
   const [series, setSeries] = useState(false);
   const [dates, setDates] = useState<SeriesDate[]>([]);
+  const [repOpen, setRepOpen] = useState(false);
   const [firstOpt, setFirstOpt] = useState<Omit<SeriesDate, "at" | "t">>({});
   const [guests, setGuests] = useState(0);
   const [form, setForm] = useState("");
@@ -337,6 +338,15 @@ export function EventForm({ frame, report, restore }: FormProps) {
       </FormCard>
       <FormCard>
         <WhenField value={when} onChange={setWhen} event suggest={sameAsLast} note={busyNote} />
+        {/* one drop-down for repeating, like Discord's: it fills in the dates, which you can still change underneath */}
+        <View style={{ paddingHorizontal: 16, paddingBottom: 14, gap: 5 }}>
+          <T size={12} weight="black" color={c.muted2}>repeats</T>
+          <Pressable accessibilityRole="button" accessibilityLabel="How often it repeats" onPress={() => setRepOpen(true)}
+            style={({ pressed }) => ({ height: 46, borderRadius: rad.sm, backgroundColor: c.soft, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", opacity: pressed ? 0.7 : 1 })}>
+            <T size={15.5} weight="semi" style={{ flex: 1 }}>{series && dates.length ? `${dates.length + 1} dates` : "doesn't repeat"}</T>
+            <Icon name="chevron" size={14} color={c.muted2} />
+          </Pressable>
+        </View>
         {/* more than one date in one post (a ski season, weekly meetings): the dates are right here, under "when" */}
         {series ? <SeriesDates title={title} first={when.at ?? null} firstOpt={firstOpt} setFirstOpt={setFirstOpt} dates={dates} setDates={setDates} onOff={() => { setSeries(false); setDates([]); }} /> : null}
         <Hair />
@@ -392,7 +402,6 @@ export function EventForm({ frame, report, restore }: FormProps) {
       {/* add if you need it: everything optional is one tap away, and stays out of the way until then */}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
         {hostOrg && !(adds.tix || tix) ? <Choice icon="dollar" label="tickets" onPress={() => setAdds({ ...adds, tix: true })} /> : null}
-        {!series ? <Choice icon="cal" label="more dates" onPress={() => { setSeries(true); if (!dates.length) setDates([{ at: new Date((when.at ?? new Date()).getTime() + 7 * 86400e3), t: "" }]); }} /> : null}
         {!su ? <Choice icon="list" label="sign-ups" onPress={() => setSu(true)} /> : null}
         {!su && !(adds.spots || spots) ? <Choice icon="people" label="spot limit" onPress={() => { setAdds({ ...adds, spots: true }); setSpots(spots ?? 25); }} /> : null}
         {!(adds.hl || hl.length) ? <Choice icon="star" label="highlights" onPress={() => setAdds({ ...adds, hl: true })} /> : null}
@@ -617,6 +626,40 @@ export function EventForm({ frame, report, restore }: FormProps) {
           </View>
         )}
       </FormCard>
+      {/* how the post will read in the feed, before you post it: when, the name, where */}
+      {title.trim().length >= 2 && when.at ? (
+        <View style={{ gap: 5, paddingHorizontal: 4 }}>
+          <T size={12} weight="black" color={c.muted2}>how it will look</T>
+          <View style={{ borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>
+            {cover ? <Image source={{ uri: cover }} style={{ height: 96 }} contentFit="cover" /> : null}
+            <View style={{ paddingHorizontal: 14, paddingVertical: 12, gap: 3 }}>
+              <T size={12.5} weight="black" color={c.muted2} asis>{`${dayLabel(when.at)} · ${timeLabel(when.at)}`}</T>
+              <T size={17} weight="display" asis lines={2}>{title.trim()}</T>
+              {where.place.trim() ? <T size={13.5} color={c.muted2} asis lines={1}>{where.place.trim()}</T> : null}
+            </View>
+          </View>
+        </View>
+      ) : null}
+      <Sheet open={repOpen} onClose={() => setRepOpen(false)} title="repeats">
+        {(() => {
+          const base = when.at ?? new Date(Date.now() + 86400e3);
+          const day = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"][base.getDay()];
+          const fill = (step: number) => { if (!when.at) setWhen({ at: base, end: null }); setSeries(true); setDates([1, 2, 3, 4].map((n) => ({ at: new Date(base.getTime() + n * step * 86400e3), t: "" }))); setRepOpen(false); };
+          const rows: [string, boolean, () => void][] = [
+            ["doesn't repeat", !series, () => { setSeries(false); setDates([]); setRepOpen(false); }],
+            [`weekly on ${day}`, false, () => fill(7)],
+            [`every other ${day}`, false, () => fill(14)],
+            ["pick the dates myself", false, () => { setSeries(true); if (!dates.length) setDates([{ at: new Date(base.getTime() + 7 * 86400e3), t: "" }]); setRepOpen(false); }],
+          ];
+          return rows.map(([label, on, go], i) => (
+            <Pressable key={label} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={go}
+              style={({ pressed }) => ({ height: 52, flexDirection: "row", alignItems: "center", borderTopWidth: i ? 1 : 0, borderTopColor: c.div, opacity: pressed ? 0.6 : 1 })}>
+              <T size={16} weight={on ? "bold" : "body"} style={{ flex: 1 }}>{label}</T>
+              <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: on ? c.ink : c.line, alignItems: "center", justifyContent: "center" }}>{on ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: c.ink }} /> : null}</View>
+            </Pressable>
+          ));
+        })()}
+      </Sheet>
       {flyOpen ? <Suspense fallback={null}><FlyerMaker open={flyOpen} onClose={() => setFlyOpen(false)} org={hostOrg ? { name: hostOrg.name, category: hostOrg.category ?? hostOrg.kind, logo: hostOrg.logo_path ? publicUrl("media", hostOrg.logo_path) : null } : null}
         ctx={{ title: title.trim(), when: (when.at ?? new Date()).toLocaleString("en", { weekday: "short", hour: "numeric", minute: (when.at ?? new Date()).getMinutes() ? "2-digit" : undefined }).toLowerCase().replace(",", ""), place: where.place.trim(), free: food.trim() || hl.join(" · "), host: (me.data?.full_name ?? "").split(" ")[0].toLowerCase(), details: body, dates: [], link: `https://${process.env.EXPO_PUBLIC_DOMAIN ?? "rallyu.app"}/f/${flyCode}` }}
         onTitle={(t) => { if (!title.trim()) setTitle(t); }} onUse={(url) => { setCover(url); setCoverIsFlyer(true); }} /></Suspense> : null}

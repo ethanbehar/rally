@@ -31,7 +31,8 @@ export function usePull(onRefresh: () => unknown, offset = 6) {
     at.current.busy = true;
     setLabel("getting new stuff…");
     settle(40, heldBy); if (heldBy !== y) y.setValue(40);
-    Promise.resolve(onRefresh()).catch(() => {}).finally(() => setTimeout(() => { at.current.busy = false; settle(0, heldBy); if (heldBy !== y) settle(0, y); setLabel("pull for new stuff"); }, 450));
+    // a refresh that never answers (no signal) lets go after 8 seconds: it used to say "getting new stuff" forever
+    Promise.race([Promise.resolve().then(onRefresh), new Promise((r) => setTimeout(r, 8000))]).catch(() => {}).finally(() => setTimeout(() => { at.current.busy = false; settle(0, heldBy); if (heldBy !== y) settle(0, y); setLabel("pull for new stuff"); }, 450));
   };
   const touch = useMemo(() => (!web ? {} : rubber ? {
     onTouchStart: () => { at.current.touching = true; at.current.min = 0; },
@@ -62,7 +63,7 @@ export function usePull(onRefresh: () => unknown, offset = 6) {
     if (!rubber || s.busy) return;
     if (o < 0) {
       if (s.touching) { s.min = Math.min(s.min, o); setLabel(o < -64 ? "let go" : "pull for new stuff"); }
-      y.setValue(Math.min(84, -o));
+      y.setValue(Math.min(260, -o));   // past 84 only the banner cares: it keeps growing so nothing shows under it
     } else y.setValue(0);
   };
   const note: ReactNode = !web ? null : (

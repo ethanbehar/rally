@@ -1351,3 +1351,15 @@ What other composers do, applied here: a small face and name above the words rat
 - A Design canvas with four mockups of home's today section exists outside the repo ("rally today section options").
 - Category, org hours and member menus: shorter words; the category menu lost its fold row (tapping the heading folds it).
 - Home's today section is one card now (`TodayStrip`): the first thing as a banner with its picture, the next three as flat rows, and, past four things, a bottom line of counts (plans, events, asks; passed in from home as `counts`) or "see all" that opens the whole list in a sheet. The squares and the sliding cards are gone. `TodayCard` draws itself as banner or row from `ModeCtx`. An event you host no longer also shows as "still going?". Order is still yours first, not by time, so the banner isn't labelled "next up".
+
+### Dec 22, 5:30pm
+- Feed event card: the picture is only a picture now (host and tags on it). Under it: a when line ("starts in 35 min", "happening now", or the date), the name, where, then the buttons in the plain post style.
+- Event form: date and time are labelled boxes (starts / at, ends / at), a "repeats" drop-down (doesn't repeat, weekly, every other week, pick the dates myself) fills in the dates editor, and a "how it will look" card shows at the bottom once there's a name and a time. "more dates" chip removed. The title box was left as it was.
+- Today card on home slimmed again: banner plus one line (counts, or "see all today"). Rows only show in the pop-up.
+- Home header: for you / my orgs moved to its own line over the today card; the plan, photo and swap buttons sit in one soft bar. Plan icon is two pins joined by a dotted path (still named `rocket`).
+- End of feed card: the line itself is the title, no "you're all caught up", no quote marks.
+- Chat list hold: it's only a drag once the finger moves 10pt; holding still opens the menu after a beat; the page can't scroll while a chat is held (document touchmove blocked).
+- Chat: day dividers carry the time ("today 4:32pm"), a time shows after 30 quiet minutes, the hold preview shows when a message was sent, other people's bubbles are a warm beige, photos open in the app's full-screen viewer (a stack swipes between its photos).
+- Class page is only the pinboard with a floating box at the bottom (`Screen` gained a `floating` slot). Chat, people and threads are reached from the class space on social.
+- Pull to refresh gives up after 8 seconds; the home banner scales from its top as far as you pull.
+- The route crawl now takes about 4 minutes; give it a 400s limit.
