@@ -28,6 +28,20 @@ export type When = { at: Date | null; end?: Date | null; hint?: Hint | null };
 export const HINTS: [Hint, string][] = [["tonight", "tonight"], ["tomorrow", "tomorrow"], ["week", "this week"], ["anytime", "anytime"]];
 
 /** `rough` (tasks) adds "tonight / tomorrow / this week / anytime" for when an exact time doesn't matter. */
+/** How far off a time is, in a couple of words: "in 40 min", "in 3 hours", "tomorrow", "in 2 days", "in 3 weeks". */
+function howSoon(d: Date) {
+  const ms = d.getTime() - Date.now(), min = Math.round(ms / 60000);
+  if (min < -5) return "already started";
+  if (min < 2) return "now";
+  if (min < 60) return `in ${min} min`;
+  const days = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()).getTime()) / 864e5);
+  if (days === 0) { const h = Math.round(min / 60); return `in ${h} hour${h === 1 ? "" : "s"}`; }
+  if (days === 1) return "tomorrow";
+  if (days < 14) return `in ${days} days`;
+  if (days < 60) return `in ${Math.round(days / 7)} weeks`;
+  return `in ${Math.round(days / 30)} months`;
+}
+
 export function WhenField({ value, onChange, event, rough, suggest, note }: { value: When; onChange: (v: When) => void; event?: boolean; rough?: boolean;
   /** one-tap times worked out for this post ("same time as last time") */ suggest?: { label: string; at: Date; end?: Date | null }[];
   /** a line under the time: who's free then */ note?: string | null }) {
@@ -85,18 +99,26 @@ export function WhenField({ value, onChange, event, rough, suggest, note }: { va
         <>
           {/* no "when" heading: the button already says "pick a date" (Dec 21) */}
           <View style={{ gap: 8 }}>
+            {/* the date and the time are two lines (Dec 22), "add date" then "add time": one long line with the whole
+                thing written out was a lot. how far off it is sits at the end of the date line ("in 2 days") */}
             <View style={{ flexDirection: "row", gap: 6 }}>
-              <Pressable accessibilityRole="button" accessibilityLabel={at ? "Change the date and time" : "Pick a date and time"} accessibilityState={{ selected: !!at }} onPress={() => { tick(); pickAt(); }}
-                style={({ pressed }) => ({ flex: 1, height: 44, flexDirection: "row", alignItems: "center", gap: 10, opacity: pressed ? 0.6 : 1 })}>
+              <Pressable accessibilityRole="button" accessibilityLabel={at ? "Change the date" : "Add a date"} accessibilityState={{ selected: !!at }} onPress={() => { tick(); pickAt(); }}
+                style={({ pressed }) => ({ flex: 1, height: 42, flexDirection: "row", alignItems: "center", gap: 10, opacity: pressed ? 0.6 : 1 })}>
                 <Icon name="cal" size={16} color={at ? c.ink : c.muted2} />
-                <T size={16} weight={at ? "semi" : "body"} color={at ? c.ink : c.ph} lines={1}>{at ? `${dayLabel(at)} · ${sub}` : "add a date"}</T>
+                <T size={16} weight={at ? "semi" : "body"} color={at ? c.ink : c.ph} lines={1} style={{ flexShrink: 1 }}>{at ? dayLabel(at) : "add date"}</T>
+                {at ? <T size={12.5} color={c.muted2} lines={1}>{howSoon(at)}</T> : null}
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel="Starting now" onPress={() => { tick(); onChange({ at: new Date(Math.round(Date.now() / 300000) * 300000), end: null }); }}
-                style={({ pressed }) => ({ height: 44, paddingHorizontal: 10, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}>
+                style={({ pressed }) => ({ height: 42, paddingHorizontal: 10, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}>
                 <T size={13.5} weight="semi" color={c.muted2}>now</T>
               </Pressable>
             </View>
-            <T size={11} weight="body" color={c.muted}>{at ? `starts ${dayLabel(at)} at ${timeLabel(at)}${value.end ? `, ends ${sameDay(at, value.end) ? timeLabel(value.end) : `${DOW[value.end.getDay()]} ${timeLabel(value.end)}`}` : ""}` : ""}</T>
+            <View style={{ height: 1, backgroundColor: c.div, marginLeft: 26 }} />
+            <Pressable accessibilityRole="button" accessibilityLabel={at ? "Change the time" : "Add a time"} onPress={() => { tick(); pickAt(); }}
+              style={({ pressed }) => ({ height: 42, flexDirection: "row", alignItems: "center", gap: 10, opacity: pressed ? 0.6 : 1 })}>
+              <Icon name="clock" size={16} color={at ? c.ink : c.muted2} />
+              <T size={16} weight={at ? "semi" : "body"} color={at ? c.ink : c.ph} lines={1}>{at ? `${timeLabel(at)}${value.end ? ` to ${sameDay(at, value.end) ? timeLabel(value.end) : `${DOW[value.end.getDay()]} ${timeLabel(value.end)}`}` : ""}` : "add time"}</T>
+            </Pressable>
           </View>
         </>
       ) : (

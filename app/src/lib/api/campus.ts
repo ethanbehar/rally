@@ -217,7 +217,7 @@ export async function spacePosts() {
   const rows = ((await supabase.from("space_posts").select(`*, author:profiles!space_posts_author_id_fkey(${card}), votes:space_post_votes(user_id)`).order("pinned", { ascending: false }).order("created_at", { ascending: false }).limit(60)).data ?? []) as any[];
   return rows.map((r) => ({ ...r, up: (r.votes ?? []).length, mine: (r.votes ?? []).some((v: any) => v.user_id === me_), own: r.author_id === me_ }));
 }
-export const postToSpace = async (body: string) => check(await supabase.rpc("post_to_space", { b: body }));
+export const postToSpace = async (body: string, image?: string | null, kind: "note" | "flyer" | "announcement" = "note") => check(await supabase.rpc("post_to_space", { b: body, image: image ?? null, k: kind }));
 export const setSpacePost = async (id: string, pin: boolean | null, hide: boolean | null) => check(await supabase.rpc("set_space_post", { p: id, pin, hide }));
 export const voteSpacePost = (id: string, on: boolean) => flip("space_post_votes", "post_id", id, on);
 export async function classmates() {

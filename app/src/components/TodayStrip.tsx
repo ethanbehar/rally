@@ -1,3 +1,5 @@
+import { publicUrl } from "@/lib/supabase";
+import { Image } from "expo-image";
 import { pol } from "@/lib/frost";
 // The things on home that are waiting on you today (a check-in, an event you're hosting, "still going?", how was it),
 // as one card you slide through instead of a stack that pushes the feed down the page.
@@ -9,6 +11,10 @@ import { Bounce, Row, T, Faces } from "./ui";
 
 /** inside the row of squares, a today card draws itself as a small square */
 const SquareCtx = createContext(false);
+/** true inside the row of squares, for a card that draws itself and needs to become a square there */
+export const useTodaySquare = () => useContext(SquareCtx);
+/** every square in the today row is this size */
+const SQ = 124;
 
 export function TodayStrip({ children }: { children: ReactNode }) {
   const c = useColors();
@@ -72,8 +78,9 @@ export function TodayStrip({ children }: { children: ReactNode }) {
  *  title, one grey line under it ("who or what · the detail"), and its answers at the end of the line (the main one
  *  dark brown). More than two short answers go in a row underneath. Everything on home that waits on you today is
  *  built from this so the strip reads as one set. */
-export function TodayCard({ thumb, tint, bare, at, faces, kicker, title, sub, onPress, onClose, actions, extra, under, label, style }: {
+export function TodayCard({ thumb, tint, bare, at, faces, cover, kicker, title, sub, onPress, onClose, actions, extra, under, label, style }: {
   /** the thumb draws itself (a face): no tile behind it */ bare?: boolean;
+  /** a picture that fills a square behind the words (an event's cover) */ cover?: string | null;
   /** when it happens, for the day chip on a square */ at?: string | null; /** who is already in or going, shown as faces on a square */ faces?: { names: string[]; paths: (string | null)[] };
   /** what's in the square: a photo, an avatar or an icon */ thumb: ReactNode; /** the square's colour behind an icon */ tint?: string;
   kicker?: string | null; title: string; sub?: string | null; onPress?: () => void; onClose?: () => void;
@@ -82,25 +89,41 @@ export function TodayCard({ thumb, tint, bare, at, faces, kicker, title, sub, on
   const square = useContext(SquareCtx);
   if (square) {
     const go = onPress ?? actions?.find((a) => a.main)?.onPress ?? actions?.[0]?.onPress;
-    // when it is: "today 7pm" stands out, tomorrow is "tmrw", later is the weekday
+    // when it is, as words that lead the small line ("today 7pm · you're hosting"): one line, not a chip and a line
     const day = (() => {
       if (!at) return null;
       const d = new Date(at), now = new Date(), days = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 864e5);
       const t = d.toLocaleTimeString("en-US", { hour: "numeric", minute: d.getMinutes() ? "2-digit" : undefined }).toLowerCase().replace(" ", "");
-      return days === 0 ? { text: `today ${t}`, hot: true } : days === 1 ? { text: `tmrw ${t}`, hot: false } : days > 1 && days < 7 ? { text: d.toLocaleDateString("en-US", { weekday: "short" }).toLowerCase(), hot: false } : null;
+      return days === 0 ? `today ${t}` : days === 1 ? `tmrw ${t}` : days > 1 && days < 7 ? `${d.toLocaleDateString("en-US", { weekday: "short" }).toLowerCase()} ${t}` : null;
     })();
-    return (
-      <Bounce scale={0.97} label={label ?? title} onPress={go} style={{ width: 132, padding: 10, gap: 7, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
-        <Row gap={6} style={{ alignItems: "flex-start" }}>
-          {bare ? <View style={{ width: 42, height: 42, alignItems: "center", justifyContent: "center" }}>{thumb}</View> : <View style={{ width: 42, height: 42, borderRadius: 11, overflow: "hidden", backgroundColor: tint ?? c.wheatSoft, alignItems: "center", justifyContent: "center" }}>{thumb}</View>}
-          <View style={{ flex: 1 }} />
-          {day ? <View style={{ height: 20, paddingHorizontal: 6, borderRadius: 6, justifyContent: "center", backgroundColor: day.hot ? c.rose : c.div }}><T size={10.5} weight="black" color={day.hot ? "#fff" : c.ink} asis style={{ lineHeight: 13 }}>{day.text}</T></View> : null}
-        </Row>
-        <View style={{ gap: 2 }}>
-          <T size={13.5} weight="display" asis lines={2} style={{ lineHeight: 16 }}>{title}</T>
-          {kicker || sub ? <T size={11} color={c.muted2} asis lines={1} style={{ lineHeight: 14 }}>{kicker ?? sub}</T> : null}
+    const hot = !!day && day.startsWith("today");
+    const line = [day, kicker ?? (day ? null : sub)].filter(Boolean).join(" · ");
+    const pics = (faces?.paths ?? []).filter(Boolean).slice(0, 4) as string[];
+    const art = cover ? [cover] : pics.map((p) => (/^https?:/.test(p) ? p : publicUrl("avatars", p)!)).filter(Boolean);
+    // every square is the same size (Dec 22, third pass). an event's picture, or the faces of who's in a plan, fill
+    // the whole square behind the words, faded under a dark wash so the words read
+    if (art.length) return (
+      <Bounce scale={0.97} label={label ?? title} onPress={go} style={{ width: SQ, height: SQ, borderRadius: rad.lg, overflow: "hidden", backgroundColor: "#3B2F2A" }}>
+        <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, flexDirection: "row", flexWrap: "wrap" }}>
+          {art.map((u, n) => <Image key={u + n} source={{ uri: u }} style={{ width: art.length === 1 ? "100%" : "50%", height: art.length <= 2 ? "100%" : "50%", ...(art.length === 3 && n === 2 ? { width: "100%" } : null) }} contentFit="cover" />)}
         </View>
-        {faces?.names.length ? <Row gap={5}><Faces names={faces.names.slice(0, 4)} paths={faces.paths.slice(0, 4)} size={18} /><T size={11} weight="bold" color={c.muted2} asis lines={1}>{faces.names.length} in</T></Row> : null}
+        <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(30,22,16,0.38)" }} />
+        <View style={[{ position: "absolute", left: 0, right: 0, bottom: 0, height: SQ * 0.7 }, Platform.OS === "web" ? ({ backgroundImage: "linear-gradient(to bottom, rgba(30,22,16,0), rgba(30,22,16,0.82))" } as object) : { backgroundColor: "rgba(30,22,16,0.4)" }]} />
+        <View style={{ flex: 1, justifyContent: "flex-end", padding: 10, gap: 2 }}>
+          {line ? <T size={11} weight="black" color={hot ? "#FFC9D6" : "rgba(255,255,255,0.86)"} asis lines={1} style={{ lineHeight: 14 }}>{line}</T> : null}
+          <T size={14} weight="display" color="#fff" asis lines={2} style={{ lineHeight: 17 }}>{title}</T>
+          {faces?.names.length ? <T size={11} weight="bold" color="rgba(255,255,255,0.86)" asis lines={1}>{faces.names.length} in</T> : null}
+        </View>
+      </Bounce>
+    );
+    return (
+      <Bounce scale={0.97} label={label ?? title} onPress={go} style={{ width: SQ, height: SQ, padding: 10, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, justifyContent: "space-between" }}>
+        {bare ? <View style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}>{thumb}</View> : <View style={{ width: 40, height: 40, borderRadius: 11, overflow: "hidden", backgroundColor: tint ?? c.wheatSoft, alignItems: "center", justifyContent: "center" }}>{thumb}</View>}
+        <View style={{ gap: 2 }}>
+          {line ? <T size={11} weight="black" color={hot ? c.roseInk : c.muted2} asis lines={1} style={{ lineHeight: 14 }}>{line}</T> : null}
+          <T size={13.5} weight="display" asis lines={2} style={{ lineHeight: 16 }}>{title}</T>
+          {faces?.names.length ? <T size={11} weight="bold" color={c.muted2} asis lines={1}>{faces.names.length} in</T> : null}
+        </View>
       </Bounce>
     );
   }

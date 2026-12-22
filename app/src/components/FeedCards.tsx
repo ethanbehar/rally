@@ -1,3 +1,4 @@
+import { TodayCard, useTodaySquare } from "./TodayStrip";
 import { tap } from "@/lib/haptics";
 import { createElement } from "react";
 import { LoopVideo } from "@/components/LoopVideo";
@@ -878,6 +879,9 @@ export function CheckInCard({ e, onAnswer, onMenu }: { e: EventRow; onAnswer: (g
   const [on, setOn] = useState<0 | 1 | 2>(0);
   const host = e.org?.name ?? e.host?.full_name ?? null;
   const answer = (yes: boolean) => { if (on) return; setOn(yes ? 1 : 2); setTimeout(() => onAnswer(yes), 320); };
+  // in the row of squares it is a square like the rest: the cover behind, "still going?" and the name. tap for the event
+  const square = useTodaySquare();
+  if (square) return <TodayCard cover={publicUrl("media", e.cover_path)} at={e.starts_at} kicker="still going?" title={e.title} thumb={<Icon name="cal" size={18} color={c.ink} />} onPress={() => router.push(`/event/${e.id}`)} />;
   // a quick check before something you saved starts: who's putting it on, when, and one tap. hold it for more.
   // slim, like the other cards in the today strip
   return (

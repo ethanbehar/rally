@@ -213,6 +213,9 @@ const off = Animated.subtract(1, pagerOn);
 /** One page's place: in the swiped row while a swipe is on, otherwise the soft shift. */
 const pagedScene = (p0: Animated.AnimatedInterpolation<number> | Animated.Value, i: number) => pagedSceneOf(p0 as Animated.Value, i);
 const pagedSceneOf = (progress: Animated.Value, i: number) => ({ sceneStyle: {
+  // each page is its own layer on the web, so sliding the row moves pictures the browser already has instead of
+  // repainting whole pages each frame (the slide between pages was choppy, Dec 22)
+  ...(Platform.OS === "web" ? ({ willChange: "transform", backfaceVisibility: "hidden" } as object) : null),
   opacity: Animated.add(progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [0, 1, 0] }), pagerOn).interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolate: "clamp" }),
   transform: [{ translateX: Animated.add(
     Animated.multiply(pagerOn, Animated.multiply(Animated.subtract(i, pagerPos), pagerW)),

@@ -1328,3 +1328,11 @@ What other composers do, applied here: a small face and name above the words rat
 - Campus events tile opens the events catalog, not the one event.
 - Peek pop-ups: a pull down from full height closes (no stop at half); the loading state opens at the same size as the loaded one (it opened tall and then dropped).
 - Whiteboard: no grey frame or tray; a hairline white board, the marker line, one marker in the corner.
+
+## Dec 22, 2:30pm: today squares v3, class pinboard, date and time rows, tab icons
+- Today squares are one size (`SQ` 124). With a `cover` (an event's picture) or `faces` paths (a plan's people) the art fills the square under a dark wash with the words on top; without, the small tile and words. The day leads the small line ("today 7pm · you're hosting"); no separate chip. `useTodaySquare()` lets `CheckInCard` ("still going?") draw as a square too.
+- Migration 320 (tested): `space_posts.image_path` and `kind` (note / flyer / announcement); `post_to_space(b, image, k)`; nine sample posts per class year on the sample campus. `app/class.tsx` shows the board as cork with pinned cards in two columns; the composer has "flyer" and "announcement". Not seen with posts here (the fixtures have none).
+- Event form: "add date" and "add time" are two rows; how far off it is ("in 2 days") sits on the date row; the end time is on the time row. Both open the same picker.
+- Icons: `home` (separate roof, no dot), `nearby` (ring clear of the pin), `polaroid` (no print under the camera).
+- Tab pages get `will-change: transform` on the web to smooth the slide between pages. A guess at the cause; not measured.
+- Decided, not changed: the three small buttons stay in home's header (the "today" row disappears when it is empty, and they would go with it).

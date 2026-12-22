@@ -14,7 +14,9 @@ export const I = {
   plus: "M12 5v14M5 12h14",
   // a paper plane with soft corners
   send: "M20.3 3.7L4.2 9.4a.9.9 0 0 0-.1 1.6l6.2 3a1 1 0 0 1 .5.5l3 6.2a.9.9 0 0 0 1.6-.1L20.9 4.6a.7.7 0 0 0-.6-.9zM10.9 13.1L15 9",
-  home: "M3.8 10.2L10.7 4.6a2 2 0 0 1 2.6 0l6.9 5.6M5.8 9v9.2a2 2 0 0 0 2 2h8.4a2 2 0 0 0 2-2V9M12 16.4a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6z",
+  // home (Dec 22): the roof is its own rounded triangle with a gap above the walls, and nothing inside, so it sits
+  // with the social icon (separate shapes that don't touch)
+  home: "M12 3.600L20.200 10H3.800zM6.200 13.200h11.600v5a2 2 0 0 1-2 2H8.200a2 2 0 0 1-2-2z",
   social: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a6 6 0 0 1 12 0v1M16 3.5a4 4 0 0 1 0 7.5M22 21v-1a6 6 0 0 0-4-5.6",
   compass: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.5 8.5l-2 5-5 2 2-5z",
   expand: "M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7",
@@ -36,7 +38,8 @@ export const I = {
   leaf: "M5 19c0-8 5-14 15-14 0 10-6 15-14 15M5 19c2.5-3.5 5.5-6 9-8",
   fork: "M7 3v8a2 2 0 0 0 2 2v8M5 3v5M9 3v5M17 21V3c-2 0-3.5 2-3.5 5.5S15 13 17 13",
   // a pin standing in a ring on the ground: what's around you, not one spot (the campus tab)
-  nearby: "M12 16.6s4.6-4 4.6-7.6a4.6 4.6 0 1 0-9.2 0c0 3.6 4.6 7.6 4.6 7.6zM12 10.6a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2zM8.2 15.2C5.1 15.7 3 16.7 3 17.8 3 19.6 7 21 12 21s9-1.4 9-3.2c0-1.1-2.1-2.1-5.2-2.6",
+  // campus: a pin over a ring on the ground. the ring stops well clear of the pin on both sides
+  nearby: "M12 15s-4.300-3.700-4.300-7.200a4.300 4.300 0 1 1 8.600 0c0 3.500-4.300 7.200-4.300 7.200zM12 9.300a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3zM6.400 15.900C4.300 16.500 3 17.300 3 18.200 3 19.800 7 21 12 21s9-1.200 9-2.800c0-.900-1.300-1.700-3.400-2.300",
   pin: "M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
   cal: "M4 6h16v14H4zM4 10h16M9 3v4M15 3v4",
   clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2",
@@ -96,8 +99,8 @@ export const I = {
   hand: "M12 4.500a3.300 3.300 0 0 1 2.800 5l.700.800 3.100-4.300a1.700 1.700 0 0 1 2.800 2l-4.400 6.200v3.300a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-3.300L2.600 8a1.700 1.700 0 0 1 2.800-2l3.100 4.300.700-.800A3.300 3.300 0 0 1 12 4.500z",
   // a rocket on the diagonal, for plans: nose to the top right, a window, two fins and the trail
   rocket: "M13.500 4.500c2.700-1.300 5.300-1.300 6.500-1 .3 1.200.3 3.800-1 6.500L12.500 16.500l-5-5zM9 9.500l-4 .5-1.500 2.500 4 1M14.500 15l-.5 4-2.500 1.500-1-4M15.300 8.700h.010M5.500 15.500c-1.200 1-1.700 3-1.500 4.500 1.500.2 3.500-.3 4.500-1.500",
-  // an instant camera: the body with its lens, and the print coming out of the bottom
-  polaroid: "M5 3.500h14a2 2 0 0 1 2 2V14H3V5.500a2 2 0 0 1 2-2zM12 11.500a2.600 2.600 0 1 0 0-5.200 2.600 2.600 0 0 0 0 5.200zM16.800 6.300h1.200M6.500 14v6.500h11V14",
+  // an instant camera: a wide body, a big lens, the shutter dot and the viewfinder bump (no print under it, Dec 22)
+  polaroid: "M4 6.500h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2zM12 16.600a3.600 3.600 0 1 0 0-7.200 3.600 3.600 0 0 0 0 7.200zM17.300 9.800h1.400M6 6.500V5h4.500v1.500",
   board: "M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM8 10h8M8 14h8",
   hash: "M5 9.2h14.5M4.5 14.8h14.5M10 4.5L8.6 19.5M15.4 4.5L14 19.5",
   smile: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.2 14.2a4.6 4.6 0 0 0 7.6 0M9 9.5h.01M15 9.5h.01",

@@ -2,7 +2,9 @@ import { pol, cardFill } from "@/lib/frost";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Pressable, ScrollView, TextInput, View } from "react-native";
+import { Platform, Pressable, ScrollView, TextInput, View } from "react-native";
+import { Image } from "expo-image";
+import * as ImagePicker from "expo-image-picker";
 import { PhotoHero } from "@/components/PhotoHero";
 import { Icon } from "@/components/Icon";
 import { StoryStrip } from "@/components/Stories";
@@ -10,10 +12,14 @@ import { ActionList, Avatar, Button, Empty, Loading, Row, Screen, Sheet, T, useT
 import { useClassSpace, useMe } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago } from "@/lib/format";
-import { friendlyError } from "@/lib/supabase";
+import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
 import { fonts, useColors, rad } from "@/lib/theme";
 
 /** Your class year's space: the class chat, who's in your year, and a board with slow mode. */
+/** sticky-note papers and pin heads for the class pinboard */
+const NOTE_COLORS = ["#FFF3A8", "#FFD9E0", "#D6ECFF", "#DDF3D2", "#FFE2BF"];
+const PIN_COLORS = ["#3F7FD0", "#E0A21B", "#3E9A62", "#D2445C"];
+
 export default function ClassSpace() {
   const canMod = useCanModerate();   // a mod removes (marked) instead of reporting to themselves
   const c = useColors();
@@ -25,6 +31,8 @@ export default function ClassSpace() {
   const threadList = useQuery({ queryKey: ["forum", threadsId.data], queryFn: () => api.forumPosts(threadsId.data!), enabled: !!threadsId.data });
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
+  const [flyer, setFlyer] = useState<string | null>(null);   // a picture to pin
+  const [loud, setLoud] = useState(false);                   // post it as an announcement
   const [pick, setPick] = useState<any | null>(null);
   const [people, setPeople] = useState(false);
   const yr = mates.data?.year;
@@ -34,9 +42,9 @@ export default function ClassSpace() {
   if (incoming === "1" || me.data?.incoming) return <IncomingClass data={inc.data ?? null} loading={inc.isLoading} guide={!!inc.data?.guide} onLeave={async () => { try { await api.leaveGuide(); inc.refetch(); toast("you've stepped out · thanks for helping"); router.back(); } catch (e) { toast(friendlyError(e)); } }} />;
   const send = async () => {
     const b = draft.trim();
-    if (!b) return;
+    if (!b && !flyer) return;
     setBusy(true);
-    try { await api.postToSpace(b); setDraft(""); posts.refetch(); } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
+    try { const image = flyer ? await uploadImage("media", flyer, "board") : null; await api.postToSpace(b, image, loud ? "announcement" : "note"); setDraft(""); setFlyer(null); setLoud(false); posts.refetch(); } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
   const vote = async (p: any) => { try { await api.voteSpacePost(p.id, !p.mine); posts.refetch(); } catch (e) { toast(friendlyError(e)); } };
   if (mates.isLoading) return <Screen title="your class"><Loading /></Screen>;
@@ -68,25 +76,51 @@ export default function ClassSpace() {
           {(threadList.data ?? []).length > 4 ? <T size={13.5} weight="bold" color={c.tanInk} style={{ paddingHorizontal: 6, paddingTop: 4 }} onPress={() => router.push(`/chat/${threadsId.data}` as never)}>see all {threadList.data!.length} threads</T> : null}
         </View>
       ) : null}
-      <Row><T size={13} weight="black" color={c.muted2} style={{ flex: 1 }}>class board</T><View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}><Icon name="clock" size={12} color={c.muted2} /><T size={12} color={c.muted2}>slow mode · one post a minute</T></View></Row>
-      <Row gap={6} style={{ minHeight: 50, padding: 4, borderRadius: rad.md, backgroundColor: c.soft, borderWidth: 1, borderColor: c.div }}>
-        <TextInput maxFontSizeMultiplier={1.3} value={draft} onChangeText={setDraft} placeholder="ask your class something" placeholderTextColor={c.ph} maxLength={600} multiline style={{ flex: 1, minHeight: 42, paddingHorizontal: 10, paddingTop: 11, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
-        <Pressable accessibilityLabel="Post" disabled={!draft.trim() || busy} onPress={send} style={{ width: 42, height: 42, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...pol(c, draft.trim() ? c.ink : "transparent")}}><Icon name="send" size={17} color={draft.trim() ? c.bg : c.muted} /></Pressable>
-      </Row>
-      {posts.isLoading ? <Loading /> : !(posts.data ?? []).length ? <Empty title="nothing on the board yet" sub="housing questions, class picks, who's going to what" /> : (posts.data ?? []).map((p) => (
-        <View key={p.id} style={{ flexDirection: "row", gap: 10, padding: 12, borderRadius: rad.lg, backgroundColor: p.pinned ? c.warm : c.card, borderWidth: 1, borderColor: c.div }}>
-          <Pressable accessibilityLabel="Upvote" accessibilityState={{ selected: p.mine }} hitSlop={6} onPress={() => vote(p)} style={{ alignItems: "center", width: 34, gap: 1 }}>
-            <View style={{ transform: [{ rotate: "-90deg" }] }}><Icon name="chevron" size={15} color={p.mine ? c.roseInk : c.muted} stroke={2.8} /></View>
-            <T size={13} weight="bold" color={p.mine ? c.roseInk : c.muted2}>{p.up}</T>
-          </Pressable>
-          <View style={{ flex: 1, gap: 3 }}>
-            {p.pinned ? <T size={11} weight="black" color={c.roseInk}>pinned</T> : null}
-            <T size={15} asis>{p.body}</T>
-            <Row gap={6}><Pressable onPress={() => router.push(`/u/${p.author_id}`)}><T size={12} weight="bold" color={c.muted2} asis>{p.author?.full_name}</T></Pressable><T size={12} color={c.faint}>{ago(p.created_at)}</T></Row>
-          </View>
-          <Pressable accessibilityLabel="More" hitSlop={10} onPress={() => setPick(p)}><Icon name="more" size={18} color={c.muted} /></Pressable>
+      {/* the class board is a pinboard (Dec 22): flyers, notes and announcements pinned up in two columns, newest at the
+          top, on cork you scroll down. it was a plain list of text posts */}
+      <T size={13} weight="black" color={c.muted2}>class board</T>
+      <View style={{ borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
+        <TextInput maxFontSizeMultiplier={1.3} value={draft} onChangeText={setDraft} placeholder="pin something for your class" placeholderTextColor={c.ph} maxLength={600} multiline style={{ minHeight: 46, paddingHorizontal: 12, paddingTop: 12, paddingBottom: 6, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+        {flyer ? <View style={{ marginHorizontal: 12, marginBottom: 6, width: 86, height: 86 }}><Image source={{ uri: flyer }} style={{ width: 86, height: 86, borderRadius: rad.sm }} contentFit="cover" /><Pressable accessibilityLabel="Remove the picture" hitSlop={8} onPress={() => setFlyer(null)} style={{ position: "absolute", top: -6, right: -6, width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: c.ink }}><Icon name="close" size={10} color={c.bg} stroke={2.8} /></Pressable></View> : null}
+        <Row gap={6} style={{ paddingHorizontal: 6, paddingBottom: 6 }}>
+          <Pressable accessibilityLabel="Add a flyer or photo" onPress={async () => { const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.85 }); if (!r.canceled) setFlyer(r.assets[0].uri); }} style={({ pressed }) => ({ height: 36, paddingHorizontal: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, opacity: pressed ? 0.6 : 1 })}><Icon name="camera" size={16} color={c.roseInk} /><T size={13} weight="bold" color={c.roseInk}>flyer</T></Pressable>
+          <Pressable accessibilityRole="switch" accessibilityState={{ checked: loud }} onPress={() => setLoud(!loud)} style={{ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: loud ? c.ink : "transparent", borderWidth: 1, borderColor: loud ? c.ink : c.div }}><Icon name="megaphone" size={13} color={loud ? c.bg : c.ink} /><T size={12.5} weight="bold" color={loud ? c.bg : c.ink}>announcement</T></Pressable>
+          <View style={{ flex: 1 }} />
+          <Pressable accessibilityLabel="Pin it" disabled={(!draft.trim() && !flyer) || busy} onPress={send} style={{ height: 36, paddingHorizontal: 14, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: draft.trim() || flyer ? c.ink : c.div }}><T size={13.5} weight="bold" color={draft.trim() || flyer ? c.bg : c.muted}>{busy ? "pinning…" : "pin it"}</T></Pressable>
+        </Row>
+      </View>
+      {posts.isLoading ? <Loading /> : !(posts.data ?? []).length ? <Empty title="nothing on the board yet" sub="housing questions, class picks, who's going to what" /> : (
+        <View style={[{ marginHorizontal: -8, padding: 10, borderRadius: rad.lg, backgroundColor: "#D8B88A", borderWidth: 5, borderColor: "#A9825A", flexDirection: "row", gap: 10 }, Platform.OS === "web" ? ({ backgroundImage: "radial-gradient(rgba(120,84,48,0.22) 1px, transparent 1.4px), radial-gradient(rgba(255,236,200,0.28) 1px, transparent 1.4px)", backgroundSize: "9px 9px, 13px 13px", backgroundPosition: "0 0, 4px 6px" } as object) : null]}>
+          {[0, 1].map((col) => (
+            <View key={col} style={{ flex: 1, gap: 12 }}>
+              {(posts.data ?? []).filter((_, n) => n % 2 === col).map((p, n) => {
+                const tilt = ((p.id.charCodeAt(0) + p.id.charCodeAt(1)) % 5 - 2) * 0.7;
+                const note = NOTE_COLORS[(p.id.charCodeAt(2) + n) % NOTE_COLORS.length];
+                const pic = p.image_path ? (/^https?:/.test(p.image_path) ? p.image_path : publicUrl("media", p.image_path)) : null;
+                const paper = p.kind === "announcement" ? "#FFFDF6" : pic ? "#FFFDF6" : note;
+                return (
+                  <Pressable key={p.id} accessibilityLabel={`${p.kind === "announcement" ? "Announcement" : pic ? "Flyer" : "Note"} from ${p.author?.full_name ?? "a classmate"}. Hold for more`} onPress={() => setPick(p)} onLongPress={() => setPick(p)} delayLongPress={200}
+                    style={({ pressed }) => ({ backgroundColor: paper, borderRadius: pic || p.kind === "announcement" ? 6 : 3, transform: [{ rotate: `${tilt}deg` }, { scale: pressed ? 0.98 : 1 }], shadowColor: "#3A2A1C", shadowOpacity: 0.28, shadowRadius: 5, shadowOffset: { width: 0, height: 3 } })}>
+                    {/* the pin */}
+                    <View style={{ position: "absolute", top: -6, left: "50%", marginLeft: -7, width: 14, height: 14, borderRadius: 7, backgroundColor: p.pinned || p.kind === "announcement" ? "#D2445C" : PIN_COLORS[(p.id.charCodeAt(3) + n) % PIN_COLORS.length], borderWidth: 1.5, borderColor: "rgba(255,255,255,0.55)", zIndex: 2, shadowColor: "#000", shadowOpacity: 0.3, shadowRadius: 2, shadowOffset: { width: 0, height: 1 } }} />
+                    {p.kind === "announcement" ? <View style={{ height: 22, borderTopLeftRadius: 6, borderTopRightRadius: 6, backgroundColor: "#D2445C", justifyContent: "center", paddingHorizontal: 10 }}><T size={10.5} weight="black" color="#fff" style={{ lineHeight: 13 }}>{p.pinned ? "pinned · announcement" : "announcement"}</T></View> : null}
+                    {pic ? <Image source={{ uri: pic! }} style={{ margin: 6, marginBottom: 0, height: 124, borderRadius: 3, backgroundColor: "#EDE6DA" }} contentFit="cover" /> : null}
+                    <View style={{ padding: 10, paddingTop: p.kind === "announcement" || pic ? 8 : 14, gap: 6 }}>
+                      {p.body ? <T size={p.body.length > 90 ? 13 : 14.5} weight={p.kind === "announcement" ? "bold" : "semi"} color="#3B2F2A" asis style={{ lineHeight: p.body.length > 90 ? 17 : 19 }}>{p.body}</T> : null}
+                      <Row gap={6}>
+                        <T size={11} weight="bold" color="rgba(59,47,42,0.6)" asis lines={1} style={{ flex: 1 }}>{p.author?.full_name?.split(" ")[0]} · {ago(p.created_at)}</T>
+                        <Pressable accessibilityLabel="Upvote" accessibilityState={{ selected: p.mine }} hitSlop={8} onPress={() => vote(p)} style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>
+                          <Icon name="heart" size={12} color={p.mine ? "#D2445C" : "rgba(59,47,42,0.5)"} fill={p.mine ? "#D2445C" : undefined} />{p.up ? <T size={11} weight="bold" color={p.mine ? "#D2445C" : "rgba(59,47,42,0.6)"} asis>{p.up}</T> : null}
+                        </Pressable>
+                      </Row>
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ))}
         </View>
-      ))}
+      )}
       <Sheet open={!!pick} onClose={() => setPick(null)}>
         {pick ? <ActionList items={[
           { label: "message them", icon: "chat" as const, onPress: async () => { const p = pick; setPick(null); try { router.push(`/chat/${await api.startDm(p.author_id)}`); } catch (e) { toast(friendlyError(e)); } } },

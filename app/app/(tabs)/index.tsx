@@ -667,7 +667,7 @@ export default function Home() {
             tomorrow, then the fun extras; at most five, so it doesn't crowd out the feed (Dec 12) */}
         <TodayStrip>
           {(town ? [] : hosting).map((h) => (
-          <TodayCard key={h.key} onPress={() => router.push(`/event/${h.id}`)} tint={c.soft} at={(h as any).starts_at ?? (h as any).at ?? null}
+          <TodayCard key={h.key} onPress={() => router.push(`/event/${h.id}`)} tint={c.soft} at={(h as any).starts_at ?? (h as any).at ?? null} cover={h.cover ? publicUrl("media", h.cover) : null}
             thumb={h.cover ? <Image source={{ uri: publicUrl("media", h.cover)! }} style={{ width: 42, height: 42 }} contentFit="cover" /> : <GradTile hue={hueFor(h.id)} size={42} radius={rad.md} icon="cal" iconSize={19} />}
             kicker="you're hosting" title={h.title} sub={h.going ? `${h.going} going so far` : "nobody's said they're going yet"} />
         ))}
