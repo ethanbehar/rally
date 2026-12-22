@@ -132,11 +132,12 @@ export function usePlanForm({ open, onDone, fromChat, start }: { open: boolean; 
       onDone();   // straight back to what they were doing; the plan's on home and in the chat
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
-  const chip = (on: boolean) => ({ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center" as const, ...(on ? polishedTone(c, c.denim) : polished(c)) });
+  const chip = (on: boolean) => ({ height: 34, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center" as const, backgroundColor: on ? c.ink : c.div });
   const body = (
     <>
-      <Field value={what} onChangeText={setWhat} placeholder="tacos friday 7, gym in 20, dinner?" maxLength={80} />
-      {!titleAt && !what.trim() ? <T size={12.5} color={c.muted2}>put a time in, like “fri 7”, and we’ll set it</T> : null}
+      <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="The plan" value={what} onChangeText={(v) => setWhat(v.slice(0, 80))} placeholder="tacos friday 7, gym in 20…" placeholderTextColor={c.ph}
+        style={{ minHeight: 46, paddingHorizontal: 12, paddingTop: 6, fontSize: 21, fontFamily: fonts.displayBold, color: c.ink, ...({ outlineStyle: "none" } as object) }} />
+      {!titleAt && !what.trim() ? <T size={12.5} color={c.muted2} style={{ paddingHorizontal: 12, marginTop: -8 }}>put a time in, like “fri 7”, and we’ll set it</T> : null}
       {titleAt ? <T size={12.5} weight="bold" color={c.muted2} asis>{planWhen(titleAt.toISOString())}{titleAt.toDateString() !== new Date().toDateString() ? ` · ${titleAt.toLocaleDateString("en-US", { month: "short", day: "numeric" }).toLowerCase()}` : ""} · from what you typed</T> : null}
       {extra.place ? <Field value={place} onChangeText={setPlace} placeholder="where, or where to meet" maxLength={80} autoFocus /> : null}
       {extra.time ? (
@@ -153,7 +154,7 @@ export function usePlanForm({ open, onDone, fromChat, start }: { open: boolean; 
       ) : null}
       {fromChat ? null : (
         <>
-          <T size={13} weight="bold" color={c.muted2}>who · {chat ? `everyone in ${chat.name}` : picked.length ? `${picked.length} picked` : "a group chat, or friends"}</T>
+          <T size={13} weight="bold" color={c.muted2} style={{ borderTopWidth: 1, borderTopColor: c.div, paddingTop: 12, paddingHorizontal: 4 }}>who · {chat ? `everyone in ${chat.name}` : picked.length ? `${picked.length} picked` : "a group chat, or friends"}</T>
           {/* one even grid: group chats first, then friends, then "more" to search everyone. picking a chat unpicks
               friends and the other way round */}
           {/* the same search box as everywhere else, always there (it was a dashed "more" circle that opened a field
@@ -165,7 +166,7 @@ export function usePlanForm({ open, onDone, fromChat, start }: { open: boolean; 
               {find.trim() ? <Pressable accessibilityLabel="Clear search" hitSlop={8} onPress={() => setFind("")}><Icon name="close" size={13} color={c.muted2} /></Pressable> : null}
             </View>
           ) : null}
-          <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: 12, paddingVertical: 12, paddingHorizontal: 4, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: 12, paddingVertical: 4 }}>
             {(find.trim() ? [] : groups).map((g) => {
               const on = chat?.id === g.id;
               return (
@@ -205,12 +206,12 @@ export function usePlanForm({ open, onDone, fromChat, start }: { open: boolean; 
       ))}
       </>
       {/* everything else is optional and one tap away */}
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-        {!extra.place ? <Pressable onPress={() => setExtra({ ...extra, place: true })} style={chip(false)}><T size={13} weight="bold">+ where</T></Pressable> : null}
-        {!extra.time ? <Pressable onPress={() => setExtra({ ...extra, time: true })} style={chip(false)}><T size={13} weight="bold">+ time</T></Pressable> : null}
-        {stops.length < 5 ? <Pressable onPress={() => setStops([...stops, { what: "", place: "", at: "" }])} style={chip(false)}><T size={13} weight="bold">+ then…</T></Pressable> : null}
-        {limit === null ? <Pressable onPress={() => setLimit(4)} style={chip(false)}><T size={13} weight="bold">+ limit</T></Pressable> : null}
-        {fromChat || chat ? null : <Pressable accessibilityRole="switch" accessibilityState={{ checked: everyone }} onPress={() => setEveryone(!everyone)} style={chip(everyone)}><T size={13} weight="bold" color={everyone ? c.bg : c.ink}>{everyone ? "any friend can join ✓" : "+ any friend can join"}</T></Pressable>}
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, borderTopWidth: 1, borderTopColor: c.div, paddingTop: 12 }}>
+        {!extra.place ? <Pressable onPress={() => setExtra({ ...extra, place: true })} style={chip(false)}><T size={13.5} weight="semi">where</T></Pressable> : null}
+        {!extra.time ? <Pressable onPress={() => setExtra({ ...extra, time: true })} style={chip(false)}><T size={13.5} weight="semi">time</T></Pressable> : null}
+        {stops.length < 5 ? <Pressable onPress={() => setStops([...stops, { what: "", place: "", at: "" }])} style={chip(false)}><T size={13.5} weight="semi">another stop</T></Pressable> : null}
+        {limit === null ? <Pressable onPress={() => setLimit(4)} style={chip(false)}><T size={13.5} weight="semi">spot limit</T></Pressable> : null}
+        {fromChat || chat ? null : <Pressable accessibilityRole="switch" accessibilityState={{ checked: everyone }} onPress={() => setEveryone(!everyone)} style={chip(everyone)}><T size={13} weight="bold" color={everyone ? c.bg : c.ink}>any friend can join</T></Pressable>}
       </View>
       {limit === null ? null : (
         <Row gap={10}>

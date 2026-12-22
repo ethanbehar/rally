@@ -154,11 +154,20 @@ export function TaskForm({ frame, report, restore }: FormProps) {
         </View>
         {pay > 0 && pay < 5 ? <T size={12.5} weight="bold" color={c.roseInk} style={{ paddingHorizontal: 4 }}>$5 is the least a task can pay</T> : null}
         {/* the whole total before they pay: what the task pays plus the service fee */}
-        {pay >= 5 ? <T size={13} color={c.muted2} style={{ paddingHorizontal: 4 }}>{dollars(pay * 100)} task + {dollars(taskFee(pay * 100))} service fee = <T size={13} weight="bold" asis>{dollars(pay * 100 + taskFee(pay * 100))}</T> · held on your card, charged when it's done</T> : null}
+        {pay >= 5 ? <T size={13} color={c.muted2} style={{ paddingHorizontal: 4 }}>{dollars(pay * 100)} task + {dollars(taskFee(pay * 100))} fee = <T size={13} weight="bold" asis>{dollars(pay * 100 + taskFee(pay * 100))}</T>{"\n"}held on your card, charged when it's done</T> : null}
       </View>
     )}
     <FormCard>
       <WhenField value={when} onChange={setWhen} rough />
+      <Hair />
+      {/* how long comes before where (Dec 22) */}
+      {/* how long: one line; "change" opens the choices */}
+      <Pressable accessibilityRole="button" onPress={() => setDurOpen(!durOpen)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, paddingLeft: 16, paddingRight: 14 }}>
+        <Icon name="clock" size={16} color={c.muted2} />
+        <T size={15.5} weight="semi" style={{ flex: 1 }}>about {DUR_OPTS.find(([k]) => Number(k) === dur)?.[1] ?? `${dur} min`}</T>
+        <T size={13.5} weight="bold" color={c.roseInk}>{durOpen ? "done" : "change"}</T>
+      </Pressable>
+      {durOpen ? <View style={{ paddingHorizontal: 16, paddingBottom: 14 }}><Slide height={36} options={DUR_OPTS} value={String(DUR_OPTS.some(([k]) => Number(k) === dur) ? dur : 60) as string} onChange={(k) => setDur(Number(k))} /></View> : null}
       <Hair />
       {remote ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, paddingLeft: 16, paddingRight: 12 }}>
@@ -166,7 +175,7 @@ export function TaskForm({ frame, report, restore }: FormProps) {
           <Pressable accessibilityLabel="Add a place" hitSlop={10} onPress={() => setRemote(false)}><T size={13} weight="bold" color={c.roseInk}>add a place</T></Pressable>
         </View>
       ) : (
-          <WhereField value={where} onChange={setWhere} hint="where · the building or area" dirLabel="+ room or exact spot (private)" dirHint="room 214, side door · only whoever takes it sees this" note="everyone sees the building. the room and the pin are only for whoever takes it" />
+          <WhereField value={where} onChange={setWhere} hint="add a location" dirLabel="+ room or exact spot (private)" dirHint="room 214, side door · only whoever takes it sees this" note="everyone sees the building. the room and the pin are only for whoever takes it" />
       )}
       {pinMoved && !remote ? (
         <Pressable accessibilityRole="button" onPress={() => { setMapStart(pinAt ?? spotFor(where.place) ?? hereAt ?? CAMPUS_AT); setMapOpen(true); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, paddingHorizontal: 16, opacity: pressed ? 0.8 : 1 })}>
@@ -182,14 +191,6 @@ export function TaskForm({ frame, report, restore }: FormProps) {
           <Pressable accessibilityLabel="Remove the drop-off" hitSlop={10} onPress={() => setDrop(null)}><Icon name="close" size={13} color={c.muted} /></Pressable>
         </View>
       )}
-      <Hair />
-      {/* how long: one line; "change" opens the choices */}
-      <Pressable accessibilityRole="button" onPress={() => setDurOpen(!durOpen)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, paddingLeft: 16, paddingRight: 14 }}>
-        <Icon name="clock" size={16} color={c.muted2} />
-        <T size={15.5} weight="semi" style={{ flex: 1 }}>about {DUR_OPTS.find(([k]) => Number(k) === dur)?.[1] ?? `${dur} min`}</T>
-        <T size={13.5} weight="bold" color={c.roseInk}>{durOpen ? "done" : "change"}</T>
-      </Pressable>
-      {durOpen ? <View style={{ paddingHorizontal: 16, paddingBottom: 14 }}><Slide height={36} options={DUR_OPTS} value={String(DUR_OPTS.some(([k]) => Number(k) === dur) ? dur : 60) as string} onChange={(k) => setDur(Number(k))} /></View> : null}
     </FormCard>
     <Sheet open={mapOpen} onClose={() => setMapOpen(false)} title="the exact spot" sub="drag the map under the pin · only whoever takes it sees this">
               <PlaceMap start={mapStart ?? CAMPUS_AT} onMove={(p) => { setPinAt(p); }} color="#f6dcae" label={where.place.trim() || (hereAt ? "where you are now" : undefined)} height={320} />

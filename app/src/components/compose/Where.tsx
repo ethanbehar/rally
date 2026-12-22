@@ -57,14 +57,14 @@ export function WhereField({ value, onChange, note, online, onOnlineX, link, onL
             style={{ flex: 1, minWidth: 0, minHeight: 44, fontSize: 16, fontFamily: fonts.body, color: c.ink }} />
         ) : (
           <TextInput ref={input} maxFontSizeMultiplier={1.3} accessibilityLabel="Where" value={value.place} onChangeText={(t) => onChange({ ...value, place: t.slice(0, 48) })} onFocus={() => setFocus(true)} onBlur={() => setTimeout(() => setFocus(false), 150)}
-            placeholder={hint ?? "where · e.g. Union 121, DCC 308"} placeholderTextColor={c.ph} autoCorrect={false}
+            placeholder={hint ?? "add a location"} placeholderTextColor={c.ph} autoCorrect={false}
             style={{ flex: 1, minWidth: 0, minHeight: 44, fontSize: 16, fontFamily: fonts.body, color: c.ink }} />
         )}
         {online ? <Pressable accessibilityLabel="Not online" onPress={onOnlineX} style={{ width: 32, height: 32, borderRadius: 16, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="close" size={11} color={c.muted} stroke={2.6} /></Pressable> : null}
       </Animated.View>
       {sugs.length ? (
-        <View style={{ height: 0, zIndex: 30 }}>
-          <View accessibilityRole="list" style={{ position: "absolute", top: -6, left: 22, right: 0, padding: 6, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, shadowColor: fx.ink, shadowOpacity: 0.16, shadowRadius: 28, shadowOffset: { width: 0, height: 12 }, elevation: 8 }}>
+        <View>
+          <View accessibilityRole="list" style={{ marginLeft: 22, marginBottom: 8, padding: 6, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
             {sugs.map(([name, full]) => (
               <Pressable key={name} onPress={() => { onChange({ ...value, place: name + " " }); setFocus(false); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingHorizontal: 10, paddingVertical: 6, borderRadius: rad.sm, ...pol(c, pressed ? c.soft : "transparent")})}>
                 <Icon name="home" size={14} color={c.muted2} />
