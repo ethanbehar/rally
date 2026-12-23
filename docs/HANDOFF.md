@@ -1512,3 +1512,12 @@ Ethan looked at the paper-under-photo card and asked to go "all the way back". `
 - The duck in the website's header goes to `/`; signed-in people get `/welcome`, since `/` is their app.
 - `public/site/home/app.jpg` is the new event card, from the screenshot tool with `serviceWorkers: "block"` (without it the service
   worker takes the image requests and every photo comes out blank).
+
+## Dec 22, 11:50pm — RPI club pages filled in
+
+Ethan sent a scrape of the Union's club directory (names and links only; the descriptions hadn't come through) and asked to fill RPI's blank club pages. I read each club's public directory page and migration 326 gives every unclaimed RPI club a short tagline and a one or two sentence `about`, written fresh (not copied), plus the club's own website / Facebook / Discord under `page.links` and its Instagram where listed.
+
+- Only touches clubs that are still `unclaimed` with no `about`; never overwrites a page a club has written. Existing `page.links` / `page.instagram` are kept.
+- Left out on purpose: officer names and emails, logos (they're the clubs' own; officers add them when they claim the page), and anything dated.
+- Not filled: Student Senate, Executive Board and their committees, UPAC and Union Show Techs (Ethan's rule: Union and student-government things need his supervisor's OK first). Also eight clubs in rally that aren't in the Union's directory any more (Colleges Against Cancer, Design for America, a second "Outing Club", RPI Juggling and Unicycling, RPIgnite, Red Zone, Sigma Delta Sorority, Student Government Communications Committee).
+- Tested on Postgres with the clubs loaded as in production: 178 of 198 filled, a claimed club and a club with its own Instagram were left untouched.
