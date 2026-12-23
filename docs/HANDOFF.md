@@ -1386,3 +1386,4 @@ What other composers do, applied here: a small face and name above the words rat
 - Home header: hairlines between the bar's buttons; for you / my orgs is a `PillSwitch subtle` (no track, faint pill, draggable).
 - Feed hold menu: no "open" (tap the lifted card), no "mute <org>". "edit" on an org's event shows for that org's officers only; on a personal one, for whoever posted it. Tapping the lifted card waits for the close (200ms) before the page opens.
 - Canvas "rally today section options" gained "event poster, calmer" (two alternatives beside the current card). Nothing built from it.
+- Event card (option C): a calendar icon leads the when line, no pin on the place. `ON_PHOTO` is a wide faint haze (0.3, radius 16), not a tight dark shadow.

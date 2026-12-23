@@ -65,7 +65,9 @@ const mid = { alignSelf: "center" } as const;
  *  and dark from just under halfway down, where the title and details sit. */
 export const PHOTO_WASH = { colors: ["rgba(30,20,15,0.42)", "rgba(30,20,15,0)", "rgba(30,20,15,0.34)", "rgba(30,20,15,0.9)"] as const, locations: [0, 0.2, 0.46, 1] as const };
 /** A soft dark edge for words on a picture, so a title still reads where the picture behind it is light. */
-export const ON_PHOTO = { textShadowColor: "rgba(20,12,8,0.6)", textShadowRadius: 7, textShadowOffset: { width: 0, height: 1 } } as const;
+// (Dec 22: a tight dark shadow made the words look heavy and harsh. this is a wide, faint haze instead: you don't see
+// it as a shadow, it only darkens the picture a little right around the letters. the wash does the rest)
+export const ON_PHOTO = { textShadowColor: "rgba(20,12,8,0.3)", textShadowRadius: 16, textShadowOffset: { width: 0, height: 0 } } as const;
 
 export function Author({ name, path, square, verified, sub, onPress, right, end, under, at, edited }: { /** when it was posted */ at?: string; edited?: boolean; name: string; path?: string | null; square?: boolean; verified?: boolean; sub?: string; onPress?: () => void; right?: React.ReactNode; /** under the name */ under?: React.ReactNode; /** at the far right of the row */ end?: React.ReactNode }) {
   const hold = useContext(CardHold);
@@ -560,11 +562,11 @@ function OneEventCard({ item, onSave, onMenu, onShare, pod, compact }: { pod?: {
             {hotEv ? <TrendTag onPhoto line={`trending · ${big(hotEv.going)} going`} /> : null}
             {/* when it is, in words, right over the name (Dec 22): no icon. where stays under the name with its pin */}
             <View style={{ gap: 2 }}>
-              <T size={13.5} weight="black" color={soon.hot ? "#FFC9D6" : cream} asis lines={1} style={ON_PHOTO}>{soon.line}</T>
+              <Row gap={6}><Icon name="cal" size={14} color={soon.hot ? "#FFC9D6" : cream} /><T size={13.5} weight="black" color={soon.hot ? "#FFC9D6" : cream} asis lines={1} style={ON_PHOTO}>{soon.line}</T></Row>
               <T size={21} weight="display" color={cream} asis lines={3} style={[{ lineHeight: 26 }, ON_PHOTO]}>{e.title}</T>
             </View>
             <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 14, rowGap: 4, marginTop: -3, marginBottom: 7 }}>
-              {e.location_name ? <Row gap={6} style={{ flexShrink: 1, minWidth: 0 }}><View style={{ marginTop: 0.5 }}><Icon name="pin" size={14} color={cream} /></View><T size={14} weight="semi" color={cream} asis lines={1} style={[{ flexShrink: 1 }, ON_PHOTO]}>{e.location_name}{(e).meet_at ? ` · meet at ${(e).meet_at}` : ""}</T></Row> : null}
+              {e.location_name ? <Row gap={6} style={{ flexShrink: 1, minWidth: 0 }}><T size={14} weight="semi" color={cream} asis lines={1} style={[{ flexShrink: 1 }, ON_PHOTO]}>{e.location_name}{(e).meet_at ? ` · meet at ${(e).meet_at}` : ""}</T></Row> : null}
             </View>
             <Row gap={6}>
               <Animated.View style={{ transform: [{ scale: pop }] }}>{/* saved fills the bookmark in; going (set from the event's own page) shows a check, and tapping it opens that page, where you can change it */}
