@@ -1500,3 +1500,6 @@ Ethan said the event posts "lost their spark" and passed on a spec from Gemini. 
 - `/features`, `/for-orgs` and `/join` no longer use the `/tour/` screenshots; only sign-in does.
 - Not changed, for the app chat: every public page is drawn twice on load (React #418). Two causes: `ToastLayer.web.tsx` draws the
   toast on the server but a portal in the browser (return null until mounted), and `Root` in `_layout.tsx` returns null until fonts load.
+## Dec 22, 11:20pm — event feed card: back to the original poster, one new line
+
+Ethan looked at the paper-under-photo card and asked to go "all the way back". `OneEventCard`, `PHOTO_WASH` and `ON_PHOTO` are restored to what they were at `5c12c53` (before any of Dec 22's card changes: title 21, glass buttons 36 tall, four-stop wash). The one thing kept, which he said he loves: when and where are one line under the name, the time bold and the place right after it in regular weight, no icons. The entry above this one no longer describes the card.
