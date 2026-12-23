@@ -1521,3 +1521,11 @@ Ethan sent a scrape of the Union's club directory (names and links only; the des
 - Left out on purpose: officer names and emails, logos (they're the clubs' own; officers add them when they claim the page), and anything dated.
 - Not filled: Student Senate, Executive Board and their committees, UPAC and Union Show Techs (Ethan's rule: Union and student-government things need his supervisor's OK first). Also eight clubs in rally that aren't in the Union's directory any more (Colleges Against Cancer, Design for America, a second "Outing Club", RPI Juggling and Unicycling, RPIgnite, Red Zone, Sigma Delta Sorority, Student Government Communications Committee).
 - Tested on Postgres with the clubs loaded as in production: 178 of 198 filled, a claimed club and a club with its own Instagram were left untouched.
+
+## Dec 23, 12:10am — NYU's clubs loaded
+
+Migration 327 adds 257 NYU clubs as unclaimed pages, the same way RPI's were first loaded: every university-wide club and Greek organization from NYU's public directory (engage.nyu.edu has an open search endpoint that returns all 958 organizations). Each has a category, `source_url` back to its Engage page and a one-line `about` written fresh from the club's public summary. Skips any club whose name already exists at NYU, so it is safe to run again.
+
+- Not included: the ~700 school-specific groups (Stern, Tisch, Dentistry, Law…), departments, residence halls and class-year groups. `/tmp` scripts aren't kept; to add a school's clubs later, read the same endpoint and filter by `BranchId`.
+- No logos, websites or Instagram: the search endpoint doesn't return links, and logos are the clubs' own.
+- Tested on Postgres: 257 inserted, 27 Greek, unique slugs, share codes set, second run adds nothing, `public_club_directory('NYU')` returns them.
