@@ -1387,3 +1387,4 @@ What other composers do, applied here: a small face and name above the words rat
 - Feed hold menu: no "open" (tap the lifted card), no "mute <org>". "edit" on an org's event shows for that org's officers only; on a personal one, for whoever posted it. Tapping the lifted card waits for the close (200ms) before the page opens.
 - Canvas "rally today section options" gained "event poster, calmer" (two alternatives beside the current card). Nothing built from it.
 - Event card (option C): a calendar icon leads the when line, no pin on the place. `ON_PHOTO` is a small faint shadow (0.28, radius 4); a wide blur clips into a grey box behind clamped lines.
+- Event card (mockup B): name at 28 (24 on the short card), date a small light label over it, place lighter, glass buttons 32 tall. The date turns rose when the event is today, tomorrow or trending (`accent`).

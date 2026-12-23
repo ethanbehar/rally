@@ -523,7 +523,7 @@ function OneEventCard({ item, onSave, onMenu, onShare, pod, compact }: { pod?: {
     onSave(e, item.mine ? null : "saved");
     if (!item.mine) maybeAskNotify();
   };
-  const glass = { height: 36, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,253,246,0.18)", borderWidth: 1, borderColor: "rgba(255,253,246,0.34)", ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) } as const;
+  const glass = { height: 32, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,253,246,0.18)", borderWidth: 1, borderColor: "rgba(255,253,246,0.34)", ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) } as const;
   // when it is, the way you'd say it: "starts in 35 min" inside the hour, "happening now" once it has begun
   const soon = (() => {
     const mins = (new Date(e.starts_at).getTime() - Date.now()) / 60000;
@@ -531,8 +531,9 @@ function OneEventCard({ item, onSave, onMenu, onShare, pod, compact }: { pod?: {
     if (mins <= 0 && !over) return { line: "happening now", hot: true };
     if (mins > 0 && mins < 60) return { line: `starts in ${Math.max(1, Math.round(mins))} min`, hot: true };
     const w = when(e.starts_at);
-    return { line: w, hot: /^(today|tonight)/.test(w) };
+    return { line: w, hot: /^(today|tonight|tmrw|tomorrow)/.test(w) };
   })();
+  const accent = soon.hot || !!item.trending;
   return (
     <CardHold.Provider value={onMenu}>
     <>
@@ -563,11 +564,13 @@ function OneEventCard({ item, onSave, onMenu, onShare, pod, compact }: { pod?: {
             {hotEv ? <TrendTag onPhoto line={`trending · ${big(hotEv.going)} going`} /> : null}
             {/* when it is, in words, right over the name (Dec 22): no icon. where stays under the name with its pin */}
             <View style={{ gap: 2 }}>
-              <Row gap={6}><Icon name="cal" size={14} color={soon.hot ? "#FFC9D6" : cream} /><T size={13.5} weight="black" color={soon.hot ? "#FFC9D6" : cream} asis lines={1} style={ON_PHOTO}>{soon.line}</T></Row>
-              <T size={21} weight="display" color={cream} asis lines={3} style={[{ lineHeight: 26 }, ON_PHOTO]}>{e.title}</T>
+              {/* the name is the loud thing again (Dec 22, mockup B): big and heavy, with the date as a small light
+                  label over it. the date turns rose when it's worth a second look: today, tomorrow, or trending */}
+              <Row gap={5}><Icon name="cal" size={12} color={accent ? "#FFC9D6" : cream} /><T size={12.5} weight={accent ? "bold" : "semi"} color={accent ? "#FFC9D6" : cream} asis lines={1} style={[ON_PHOTO, accent ? null : { opacity: 0.92 }]}>{soon.line}</T></Row>
+              <T size={compact ? 24 : 28} weight="display" color={cream} asis lines={3} style={[{ lineHeight: compact ? 27 : 31, letterSpacing: -0.3 }, ON_PHOTO]}>{e.title}</T>
             </View>
             <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 14, rowGap: 4, marginTop: -3, marginBottom: 7 }}>
-              {e.location_name ? <Row gap={6} style={{ flexShrink: 1, minWidth: 0 }}><T size={14} weight="semi" color={cream} asis lines={1} style={[{ flexShrink: 1 }, ON_PHOTO]}>{e.location_name}{(e).meet_at ? ` · meet at ${(e).meet_at}` : ""}</T></Row> : null}
+              {e.location_name ? <Row gap={6} style={{ flexShrink: 1, minWidth: 0 }}><T size={13.5} weight="body" color={cream} asis lines={1} style={[{ flexShrink: 1, opacity: 0.92 }, ON_PHOTO]}>{e.location_name}{(e).meet_at ? ` · meet at ${(e).meet_at}` : ""}</T></Row> : null}
             </View>
             <Row gap={6}>
               <Animated.View style={{ transform: [{ scale: pop }] }}>{/* saved fills the bookmark in; going (set from the event's own page) shows a check, and tapping it opens that page, where you can change it */}
