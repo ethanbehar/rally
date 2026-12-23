@@ -2,6 +2,7 @@
 // "see all" on each, the way Airbnb, Yelp and the App Store lay out a browse page. Before, you landed on places and
 // had to know to switch tabs to find the rest.
 import { Image } from "expo-image";
+import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { Pressable, ScrollView, View } from "react-native";
 import * as api from "@/lib/api";
@@ -14,6 +15,10 @@ import { T } from "./ui";
 export type TownTab = "places" | "things" | "deals" | "traditions";
 export function TownOverview({ places, things, deals, onSee }: { places: api.LocalPlace[]; things: api.Activity[]; deals: api.Deal[]; onSee: (t: TownTab) => void }) {
   const c = useColors();
+  // classes at local studios, at a student price (featured ones first): its own shelf, at the top when there are any
+  const classes = useQuery({ queryKey: ["classes"], queryFn: api.classesList, staleTime: 60_000 });
+  const seen = new Set<string>();
+  const topClasses = (classes.data ?? []).filter((s) => (seen.has(s.class_id) ? false : (seen.add(s.class_id), true))).slice(0, 8);
   const img = (p: string | null | undefined) => (p ? (/^https?:/.test(p) ? p : publicUrl("media", p)) : null);
   const topPlaces = [...places].sort((a, b) => Number(!!b.image_path) - Number(!!a.image_path) || (b.likes + b.went) - (a.likes + a.went)).slice(0, 8);
   const topThings = [...things].sort((a, b) => Number(!!coverOf(b)) - Number(!!coverOf(a)) || (b.up + b.went) - (a.up + a.went)).slice(0, 8);
@@ -38,6 +43,16 @@ export function TownOverview({ places, things, deals, onSee }: { places: api.Loc
   const shelf = (kids: React.ReactNode) => <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 14, gap: 10 }}>{kids}</ScrollView>;
   return (
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 22, paddingTop: 4, paddingBottom: 130 }}>
+      {topClasses.length ? (
+        <View style={{ gap: 10 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Classes. See all" onPress={() => router.push("/classes" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14, opacity: pressed ? 0.6 : 1 })}>
+            <T size={18} weight="display" style={{ flex: 1 }}>classes</T>
+            <T size={13} weight="bold" color={c.muted2}>see all</T>
+            <Icon name="chevron" size={12} color={c.muted2} />
+          </Pressable>
+          {shelf(topClasses.map((s) => tile(s.session_id, img(s.cover_path), s.title, `${s.business} · ${api.usd(s.price_cents)}`, "compass", () => router.push("/classes" as never), 170)))}
+        </View>
+      ) : null}
       {topPlaces.length ? (
         <View style={{ gap: 10 }}>
           {head("places", places.length, "places")}

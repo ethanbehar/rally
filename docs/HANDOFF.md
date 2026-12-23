@@ -1390,3 +1390,24 @@ What other composers do, applied here: a small face and name above the words rat
 - Event card (mockup B): name at 28 (24 on the short card), date a small light label over it, place lighter, glass buttons 32 tall. The date turns rose when the event is today, tomorrow or trending (`accent`).
 - Home icon is the original again: the house with the dot in the middle.
 - Event card words back to full weight (date black 13.5, place bold 14, no opacity); only the bigger name stays from mockup B. `PHOTO_WASH` is darker under the words (five stops) and `ON_PHOTO` is 0.45/radius 5.
+
+### Dec 22, 10pm — local businesses (from the doc "rally: local business playbook")
+- Migration 322 (tested on Postgres: booking, refunds, first-visit rule, check-in, pausing, spots, mod tools, payouts).
+  Tables `business_leads`, `businesses`, `biz_classes`, `biz_sessions`, `biz_bookings`, `biz_payouts`; all read and
+  written only through functions. Weekly classes get their dates for the next two weeks from `biz_make_sessions()`
+  (cron every six hours, and on every class save). Four sample studios on the sample campus.
+- Students: `/classes` (tickets at the top with a QR and code, featured classes first, then by day; book from a rally
+  balance; full refund until 24 hours before; student price is first visit only when the class says so; friends
+  going). A "classes" shelf leads around town's "all" tab.
+- Businesses: `/biz/<key>` is their own page, opened with a private link, no account: door (roster, tick names or type
+  a ticket code, change spots, skip a date), classes (weekly or a one-off night, prices, spots, first visit only),
+  money (owed, sent), details (about, contact, show/hide on rally, the agreement). `biz` is in `PUBLIC` in `_layout`.
+- Website: `/for-businesses` is the class-spots pitch with a form (`business_lead`, open to signed-out visitors,
+  rate limited). Free listings and deals are a short section at the end.
+- Mods only: `/biz-admin` (linked from the admin page): who wrote in, add a business and get its link, feature a
+  class, mark money sent, pause a business.
+- Not built, needs Stripe: paying by card, paying businesses automatically, the 3% + 50 cent fee on club tickets
+  (`ticket_fee_cents` exists, nothing charges it). See docs/LAUNCH.md.
+- Not built from the doc: the 12-hour release is only "booking closes" (rally can't hand a spot back to a studio's own
+  system), flat-fee food drops, sponsored quests.
+- The screenshot tool has fixtures for these pages (classes_list, my_class_bookings, biz_portal, biz_admin).

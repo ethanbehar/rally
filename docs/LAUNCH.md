@@ -132,6 +132,19 @@ cents) from the provider's side. What is missing is paying by card when the bala
 2. A refund to the card, instead of to the balance, when a card-paid booking is cancelled.
 3. Providers need a connected Stripe account to move a balance out (the same payout path tasks use).
 
+### Class spots at local businesses, and ticket fees (added Dec 22)
+
+Class spots (`/classes`, migration 322) work end to end today, but only a rally balance can pay for one, and a
+business is sent its money by hand. Three things to build once Stripe is live:
+
+1. Paying for a spot by card: a PaymentIntent for `biz_classes.price_cents`, which on success adds the amount to the
+   student's ledger and then calls `book_class(session)`. A refund inside the 24-hour rule goes back to the card.
+2. Paying the business: each business gets a Stripe Connect account (their page at `/biz/<key>` is where they'd link
+   it), and what `biz_owed()` reports is transferred after each class. Until then a mod sends it (Venmo, a check) and
+   taps "mark money sent" on `/biz-admin`, which is what the business sees under "sent to you".
+3. Student-run paid events: when a club sells tickets by card, rally's fee is `ticket_fee_cents(amount)`, 3% + 50
+   cents, which only covers Stripe. Tickets are paid outside rally today (Venmo, the bursar), so nothing charges it yet.
+
 ## Part 4a — See the app in your browser (15 min)
 
 ```powershell
