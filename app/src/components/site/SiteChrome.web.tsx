@@ -15,12 +15,21 @@ export function Go({ to, className, children, label }: { to: string; className?:
   return <a href={to} className={className} onClick={onClick} aria-label={label}>{children}</a>;
 }
 
+/** The duck goes to the front page. That's "/", except for someone signed in: there "/" is the app, so they get the same
+ *  page at /welcome. Already on it: back to the top. */
+const home = (e: MouseEvent) => {
+  if (e.metaKey || e.ctrlKey) return;
+  e.preventDefault();
+  let to = "/"; try { if (Object.keys(localStorage).some((k) => /^sb-.*-auth-token$/.test(k))) to = "/welcome"; } catch { /* private mode */ }
+  if (location.pathname === to) window.scrollTo({ top: 0, behavior: "smooth" }); else router.push(to as never);
+};
+
 const LINKS: [string, string][] = [["/features", "what it does"], ["/clubs", "clubs"], ["/for-orgs", "for officers"], ["/schools", "schools"], ["/about", "about"]];
 export function Nav() {
   const [open, setOpen] = useState(false);
   return (
     <nav className="nav" aria-label="rally">
-      <Go to="/welcome" className="brand" label="rally home"><img src="/goose.png" alt="" /><span>rally</span></Go>
+      <a href="/" className="brand" aria-label="rally home" onClick={home}><img src="/goose.png" alt="" /><span>rally</span></a>
       {LINKS.map(([to, label]) => <Go key={to} to={to} className="l">{label}</Go>)}
       <Go to="/sign-in" className="btn small">sign in</Go>
       {/* on a phone the links fold into a menu */}
