@@ -1442,3 +1442,16 @@ Ethan asked if creator booking profiles were meant to be the same as services; t
 - Both ways of booking are unchanged: request-a-date stays a DM, time slots still use the existing service booking and payment.
 - Checked: migration on a fresh Postgres (`rally_m`, all 324 applied; one listing + one review of each kind gave 1 service, 2 reviews, 4.0 stars, signed out), tsc, tests, build, smoke, crawl, and fixture screenshots of `/services` and `/c/dj.maya`. Not checked on a phone.
 - Left as is: someone with listings but no booking page still has only the old provider page; service detail pages don't link back to the person's booking page except through the provider link.
+
+### Dec 22, late — new front page (website chat)
+- `components/site/Home.web.tsx` is rewritten and `HomeHero.web.tsx` is new. It sells the feeling, not the features:
+  hero → "you were going to stay in." → a couch note you can claim → people → one look at the app → spring 2027 → email.
+  Feature copy lives on `/features`; don't put it back on the front page.
+- The hero is pinned for 1.5 screens. One rAF loop runs springs and writes only transform and opacity; it sleeps when
+  settled. The middle print is laid out full size and starts scaled down so it's sharp when it fills the screen.
+- Sticky needs `html.site body` to be `overflow-x: clip` while `.rs.home` is in the page (`hidden` breaks it).
+- Every hydration ends in React error #418 on all public pages (it did before this too), which redraws the page. The hero
+  carries on its opening from where it was (`--e`) instead of playing twice. The cause is still worth finding.
+- Photos in `public/site/home/` are stand-ins (centre.jpg is a stock photo). Replace a file with the same name. A video for the
+  middle print: set `CENTRE_VIDEO`.
+- With less motion asked for, nothing pins and the first scene is a still (`.calm`).
