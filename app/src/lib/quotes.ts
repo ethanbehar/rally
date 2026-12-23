@@ -136,6 +136,8 @@ export const quotes = [
   "end of feed. touch something that isn't glass.",
   "that's every post. real life has no refresh button. try it anyway.",
 
+  // Ethan's (Dec 23)
+  "i clap when the plane lands",
 ];
 /** Late at night (11pm to 5am) the end of the feed says one of these instead. */
 export const nightQuotes = [

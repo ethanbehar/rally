@@ -1575,3 +1575,7 @@ The rally team builds a club's page and hands it to the real officer with a one-
 - **No public claim button.** `org/new.tsx` no longer offers "yes, it's mine"; if the name matches a page that's already up it says to email hello@rallyu.app for a private link. The website's "run this club? ask for a claim code" box is now the small text "managed by rally", which also shows on the unclaimed club's page in the app.
 - **Checked on Postgres:** make, replace (old link dies), preview signed out, non-admin refused, wrong school refused, claim, second use refused, admin sees who, undo, expired link refused; migration run twice. tsc, tests, build, smoke, crawl; fixture screenshots of the claim page and the admin screen. Not tried end to end on the live site, and the sign-up-then-land-back step was not run through a real sign-up.
 - **Known gaps:** events added from the admin screen take a name, place, day and an hour from a short list (no photo or end time there; open the event to add them). The claim button lowercases the club's name like every button.
+
+## Dec 23, 5:40pm — a duck line
+
+Added "i clap when the plane lands" to the built-in list (`app/src/lib/quotes.ts`) and to `goose_quotes` (migration 331, safe to run twice).
