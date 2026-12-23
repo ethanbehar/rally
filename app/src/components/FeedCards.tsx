@@ -65,9 +65,10 @@ const mid = { alignSelf: "center" } as const;
  *  and dark from just under halfway down, where the title and details sit. */
 export const PHOTO_WASH = { colors: ["rgba(30,20,15,0.42)", "rgba(30,20,15,0)", "rgba(30,20,15,0.34)", "rgba(30,20,15,0.9)"] as const, locations: [0, 0.2, 0.46, 1] as const };
 /** A soft dark edge for words on a picture, so a title still reads where the picture behind it is light. */
-// (Dec 22: a tight dark shadow made the words look heavy and harsh. this is a wide, faint haze instead: you don't see
-// it as a shadow, it only darkens the picture a little right around the letters. the wash does the rest)
-export const ON_PHOTO = { textShadowColor: "rgba(20,12,8,0.3)", textShadowRadius: 16, textShadowOffset: { width: 0, height: 0 } } as const;
+// (Dec 22: a tight dark shadow made the words look heavy and harsh. this is a small, faint one: about half as dark
+// as before. the wash under the words does most of the work)
+// (kept small on purpose: a wide blur gets cut off at the edge of the line and shows as a grey box behind the words)
+export const ON_PHOTO = { textShadowColor: "rgba(20,12,8,0.28)", textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } } as const;
 
 export function Author({ name, path, square, verified, sub, onPress, right, end, under, at, edited }: { /** when it was posted */ at?: string; edited?: boolean; name: string; path?: string | null; square?: boolean; verified?: boolean; sub?: string; onPress?: () => void; right?: React.ReactNode; /** under the name */ under?: React.ReactNode; /** at the far right of the row */ end?: React.ReactNode }) {
   const hold = useContext(CardHold);
