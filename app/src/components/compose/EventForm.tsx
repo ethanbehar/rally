@@ -624,6 +624,14 @@ export function EventForm({ frame, report, restore }: FormProps) {
           </View>
         )}
       </FormCard>
+      {/* a club planning an event is who hires a DJ or a photographer: one quiet line to the people who take bookings */}
+      {hostOrg ? (
+        <Pressable accessibilityRole="link" onPress={() => router.push("/book" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 6, opacity: pressed ? 0.6 : 1 })}>
+          <Icon name="music" size={14} color={c.muted2} />
+          <T size={13.5} color={c.muted2} asis style={{ flex: 1 }}>need a DJ or photographer? book one on rally</T>
+          <Icon name="chevron" size={12} color={c.muted2} />
+        </Pressable>
+      ) : null}
       {/* how the post will read in the feed, before you post it: when, the name, where */}
       {title.trim().length >= 2 && when.at ? (
         <View style={{ gap: 5, paddingHorizontal: 4 }}>

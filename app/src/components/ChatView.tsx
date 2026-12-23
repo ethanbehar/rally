@@ -17,6 +17,7 @@ import { Alert, Animated, Easing, FlatList, KeyboardAvoidingView, PanResponder, 
 import { useChecklist, useEvent, useFriendLocations, useFriends, useMe, useMessages, useTyping, useOrgLive, usePoll, useTask } from "@/hooks/data";
 import { costBits, urgency } from "@/lib/eventFacts";
 import { LiftMenu } from "@/components/LiftMenu";
+import { BookRequestCard, type BookMeta } from "@/components/BookRequestCard";
 import { openPhoto } from "@/components/PhotoViewer";
 import { publicEventFacts } from "@/lib/eventFactsApi";
 import { useLive, whereText } from "@/lib/live";
@@ -635,6 +636,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
               </Pressable>
             );
           }
+          if (m.kind === "system" && (m.meta)?.type === "book_request") return <BookRequestCard meta={m.meta as BookMeta} myId={myId} />;
           if (m.kind === "system") {
             const money = !!(m.meta)?.money;
             // "Ethan pinned a message" and "made an earlier message an ask" go to that message when tapped

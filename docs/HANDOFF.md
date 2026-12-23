@@ -1411,3 +1411,23 @@ What other composers do, applied here: a small face and name above the words rat
 - Not built from the doc: the 12-hour release is only "booking closes" (rally can't hand a spot back to a studio's own
   system), flat-fee food drops, sponsored quests.
 - The screenshot tool has fixtures for these pages (classes_list, my_class_bookings, biz_portal, biz_admin).
+
+### Dec 22, 11pm — creator booking profiles
+- Migration 323 (tested on Postgres: becoming a creator, handles, tapping dates, requesting, mark booked, review
+  prompts, reviews). Tables `creators`, `creator_dates` (only dates the creator has touched; untouched weekends are
+  open, weekdays hidden), `creator_requests`, `creator_reviews`. Review prompts go out by cron the day after.
+- `/creator` ("i take bookings", from settings and from "book someone"): switch, type, handle, bio, price range,
+  where, up to six media items (photos and a video clip upload; an audio track is a link), the calendar (one tap a
+  date: open → booked → open; a weekday goes open → booked → hidden), "show weekdays as open too".
+- `/c/<handle>` is the creator's page and works signed out (`c` is in `PUBLIC`). `rallyu.app/@handle` redirects to it
+  (vercel.json `redirects`). Request to book opens a sheet (event, where, hours, budget, message) and then a normal
+  chat whose first item is a card (`BookRequestCard`, a system message with `meta.type = "book_request"`). The
+  creator sees "mark booked" on the card; it turns the date red. No payment, nothing auto-confirms.
+- `/book` ("book someone", a page on the campus tab's page list): type filters and light cards. A profile with
+  bookings on shows a "book <name>" line. Posting an event as an org shows "need a DJ or photographer? book one on
+  rally".
+- `/creator-review?r=<request>`: stars and a line, once each; reviews about a creator show on their page.
+- Three sample creators (a DJ, a photographer, a tutor) are on the sample campus, on three existing sample accounts.
+  The user asked for them "in the RPI community"; they were put on the sample campus because migration 201 keeps
+  sample people out of real schools. Move them only if he confirms he wants sample accounts at RPI itself.
+- Not built: paying a creator through rally (the spec called it optional, later).

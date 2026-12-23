@@ -145,6 +145,14 @@
       "destination": "/task/[id]"
     },
     {
+      "source": "/c/:handle",
+      "destination": "/c/[handle]"
+    },
+    {
+      "source": "/biz/:key",
+      "destination": "/biz/[key]"
+    },
+    {
       "source": "/u/:id",
       "destination": "/u/[id]"
     },
@@ -297,6 +305,13 @@
           "value": "noindex"
         }
       ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/@:handle",
+      "destination": "/c/:handle",
+      "permanent": false
     }
   ]
 }

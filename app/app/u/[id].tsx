@@ -49,6 +49,7 @@ export default function ProfileScreen() {
   const { id, share, pass } = useLocalSearchParams<{ id: string; share?: string; pass?: string }>();
   useEffect(() => { trackItem(`person:${id}`); }, [id]);   // what you open shapes your order and what trends
   const p = useProfile(id);
+  const booking = useQuery({ queryKey: ["creator", "u", id], queryFn: () => api.creatorPage({ u: String(id) }), enabled: !!id, staleTime: 120_000 });
   const known = useKnown(id);
   const me = useMe();
   const school = useSchool();
@@ -155,6 +156,14 @@ export default function ProfileScreen() {
         ) : null}
         <ChallengeBadges userId={u.id} />
       </View>
+      {/* they take bookings: one line to their dates and prices */}
+      {booking.data?.active ? (
+        <Pressable accessibilityRole="button" onPress={() => router.push(`/c/${booking.data!.handle}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 46, paddingHorizontal: 14, borderRadius: rad.md, backgroundColor: c.soft, opacity: pressed ? 0.7 : 1 })}>
+          <Icon name="cal" size={16} color={c.ink} />
+          <T size={14.5} weight="bold" asis lines={1} style={{ flex: 1 }}>{isMe ? "my booking page" : `book ${u.full_name.split(" ")[0]}`}{booking.data.price ? ` · ${booking.data.price}` : ""}</T>
+          <Icon name="chevron" size={13} color={c.muted2} />
+        </Pressable>
+      ) : null}
       {!isMe ? (
         // one row, slim, same shape as the buttons on an event. the second button follows where you two stand:
         // add friend → requested (tap to take it back) → friends (a small icon; tap for remove). if they asked you: accept.

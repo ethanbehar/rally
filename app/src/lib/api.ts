@@ -11,3 +11,4 @@ export * from "./api/chat";
 export * from "./api/money";
 export * from "./api/campus";
 export * from "./api/biz";
+export * from "./api/creators";

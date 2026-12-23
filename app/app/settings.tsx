@@ -140,6 +140,7 @@ export default function Settings() {
       ]} />
 
       <Group label="yours" rows={[
+        { icon: "cal", title: "i take bookings", sub: "for DJs, photographers, videographers and tutors", onPress: () => router.push("/creator" as never) },
         { icon: "dollar", title: "your money", sub: "rally balance, cashing out, your bank and cards", onPress: () => router.push("/money") },
         { icon: "clock", title: "history", sub: "events, tasks and posts from before", onPress: () => router.push("/history") },
         { icon: "edit", title: "your mark on the wall", sub: "add it, change it, or see everyone's", onPress: () => router.push("/wall" as never) },
