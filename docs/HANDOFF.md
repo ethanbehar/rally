@@ -1466,3 +1466,10 @@ Twenty minutes after the merge Ethan asked for two places instead of one: a DJ o
 - Name choices were mine: "talent" from his list; "help" rather than "tasks" because tasks already means requests people post, and these are offers.
 - Checked: migration on Postgres (`rally_m`), tsc, tests, build, smoke, crawl, fixture screenshots of both pages. Not checked on a phone.
 - Not done: the campus tab has no tile for talent yet (it is in the category switcher and reachable from the event form and `/book`); photo and music time-slot listings by people without a talent page still live only in help.
+
+## Dec 22, late — talent: the two leftovers
+
+- The campus tab has a wide talent tile under housing/help: three people's work side by side with name and kind, opening `/talent`. Hidden when nobody has a talent page.
+- Photo and music time-slot listings moved from help to talent: they show under "book a time" below the cards (only for people without a talent page, since a page already lists its own). Help, its count, and the campus help tile leave those two kinds out.
+- Reran the page crawl on the code combined with the other chat's new front page.
+- Decided not to auto-create talent pages for people who only have listings: a public page at rallyu.app/@handle should be something the person makes.

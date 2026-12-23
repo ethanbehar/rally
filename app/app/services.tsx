@@ -27,7 +27,8 @@ export default function Services() {
   const [find, setFind] = useState("");
   const [order, setOrder] = useState<"soon" | "price">("soon");
   const nextOpen = (s: api.Service) => Math.min(...(s.slots ?? []).filter((x) => !x.booked_by && new Date(x.starts_at).getTime() > now).map((x) => new Date(x.starts_at).getTime()), Infinity);
-  const list = (q.data ?? []).filter((s) => cat === "all" || s.category === cat)
+  const mine_ = (q.data ?? []).filter((s) => s.category !== "photo" && s.category !== "music");
+  const list = mine_.filter((s) => cat === "all" || s.category === cat)
     .filter((s) => finds(find, s.title, s.description, s.category, s.location_name, s.provider?.full_name, ...((s.tags as string[] | null | undefined) ?? [])))
     .sort((a, b) => (order === "price" ? a.price_cents - b.price_cents : nextOpen(a) - nextOpen(b)));
   // people who take bookings by date (DJs, photographers, tutors) are found here too (Dec 22): one page for anyone
@@ -41,7 +42,7 @@ export default function Services() {
 
   return (
     <Screen next={() => goCat(nextCat(cats, "services"), true)} onLeave={exitCats} hero={<CatBanner current="services" sub="tutoring, haircuts, tech, moving and more, from students" onBack={exitCats}
-        stats={[`${(q.data ?? []).length + (people_.data ?? []).filter((p) => p.kind === "tutor").length} offered`, ...(new Set((q.data ?? []).map((x) => x.category)).size > 1 ? [`${new Set((q.data ?? []).map((x) => x.category)).size} kinds`] : [])]}
+        stats={[`${mine_.length + (people_.data ?? []).filter((p) => p.kind === "tutor").length} offered`, ...(new Set(mine_.map((x) => x.category)).size > 1 ? [`${new Set(mine_.map((x) => x.category)).size} kinds`] : [])]}
         action={{ label: "offer one", onPress: () => router.push("/compose?kind=list&what=service" as never) }}
         tabs={{ options: [["all", "all"], ...api.SERVICE_CATEGORIES.filter((k) => k !== "photo" && k !== "music").map((k) => [k, k] as [string, string])], value: cat as string, onChange: (v) => setCat(v as api.ServiceCategory | "all") }} />}>
       <View style={[SEARCH_BOX, { backgroundColor: c.glassBar }]}>

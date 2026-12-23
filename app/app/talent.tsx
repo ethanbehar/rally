@@ -9,6 +9,9 @@ import { Pressable, View } from "react-native";
 import { Avatar, Button, Empty, Loading, Row, Screen, T } from "@/components/ui";
 import { CatBanner, exitCats, goCat, nextCat, useCampusCats } from "@/components/CampusCats";
 import * as api from "@/lib/api";
+import { useServices } from "@/hooks/data";
+import { publicUrl } from "@/lib/supabase";
+import { price } from "./services";
 import { rad, useColors } from "@/lib/theme";
 import { mediaUrl } from "./c/[handle]";
 
@@ -22,13 +25,18 @@ export default function Talent() {
   const cats = useCampusCats();
   const all = (q.data ?? []).filter((p) => p.kind !== "tutor");
   const list = all.filter((p) => !kind || p.kind === kind);
+  // photo and music work offered by the hour, from people who haven't made a page yet: it belongs here, not in help
+  const sv = useServices();
+  const has = new Set(all.map((p) => p.id));
+  const CAT: Record<string, string[]> = { photographer: ["photo"], videographer: ["photo"], dj: ["music"] };
+  const slots = (sv.data ?? []).filter((s) => (s.category === "photo" || s.category === "music") && !(s.provider?.id && has.has(s.provider.id)) && (!kind || (CAT[kind] ?? []).includes(s.category)));
   const pic = (path: string) => <Image source={{ uri: mediaUrl(path) }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} />;
   return (
     <Screen next={() => goCat(nextCat(cats, "talent"), true)} onLeave={exitCats} hero={<CatBanner current="talent" sub="students who DJ, shoot, design and make things" onBack={exitCats}
         stats={all.length ? [`${all.length} ${all.length === 1 ? "person" : "people"}`] : []}
         action={{ label: mine.data ? "my page" : "show my work", onPress: () => router.push("/creator" as never) }}
         tabs={{ options: [["all", "everyone"], ...api.TALENT_KINDS.map(([k, l]) => [k, k === "dj" ? "DJs" : k === "other" ? "other" : l + "s"] as [string, string])], value: kind ?? "all", onChange: (v) => setKind(v === "all" ? null : (v as api.CreatorKind)) }} />}>
-      {q.isLoading ? <Loading /> : !list.length ? (
+      {q.isLoading ? <Loading /> : !list.length && !slots.length ? (
         <Empty title="nobody yet" action="show my work" onAction={() => router.push("/creator" as never)} says={["i'd dj. nobody asked.", "empty. i only know one song."]} />
       ) : list.map((p) => {
         const work = (p.work?.length ? p.work : p.cover ? [p.cover] : []).slice(0, 3);
@@ -56,6 +64,26 @@ export default function Talent() {
           </Pressable>
         );
       })}
+      {slots.length ? (
+        <View style={{ gap: 8 }}>
+          <T size={13} weight="black" color={c.muted2}>book a time</T>
+          <View style={{ borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
+            {slots.map((s, i) => {
+              const img = publicUrl("media", s.photo_paths?.[0]);
+              return (
+                <Pressable key={s.id} accessibilityRole="button" onPress={() => router.push(`/service/${s.id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, opacity: pressed ? 0.8 : 1 })}>
+                  {img ? <Image source={{ uri: img }} style={{ width: 52, height: 52, borderRadius: rad.md }} contentFit="cover" /> : <Avatar name={s.provider?.full_name ?? ""} path={s.provider?.avatar_path} id={s.provider?.id} size={52} />}
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <T size={15.5} weight="bold" asis lines={1}>{s.title}</T>
+                    <T size={13} color={c.muted2} asis lines={1}>{s.provider?.full_name}</T>
+                  </View>
+                  <T size={15} weight="black" color={c.money}>{price(s.price_cents)}</T>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      ) : null}
     </Screen>
   );
 }
