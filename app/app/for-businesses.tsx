@@ -27,7 +27,22 @@ const RULES = [
   "walk-ins pay your normal price. the student spots are a separate block.",
   "a student who comes back on their own pays you full price. that's the point.",
 ];
-const box: React.CSSProperties = { height: 48, padding: "0 14px", borderRadius: 12, border: `1px solid #E5C9C2`, background: "#FFFDF6", fontSize: 16, fontFamily: "inherit", color: fx.ink, width: "100%", boxSizing: "border-box" };
+const CSS = `
+.bz1 { display: grid; gap: 54px; }
+.bz1 p { margin-top: 20px; font-size: 19px; line-height: 1.45; max-width: 36ch; }
+.slip { justify-self: center; width: min(330px, 92%); padding: 26px 22px 30px; background: #fffdf6; box-shadow: 0 14px 30px rgba(60,38,18,.2); rotate: -2deg;
+  clip-path: polygon(0 0, 100% 0, 100% 97%, 96% 100%, 92% 97%, 88% 100%, 84% 97%, 80% 100%, 76% 97%, 72% 100%, 68% 97%, 64% 100%, 60% 97%, 56% 100%, 52% 97%, 48% 100%, 44% 97%, 40% 100%, 36% 97%, 32% 100%, 28% 97%, 24% 100%, 20% 97%, 16% 100%, 12% 97%, 8% 100%, 4% 97%, 0 100%); }
+.slip > b { display: block; font-family: RallyDisplay, sans-serif; font-weight: 900; font-size: 27px; letter-spacing: -.03em; padding-bottom: 12px; border-bottom: 2px dashed rgba(78,58,46,.4); }
+.slip table { width: 100%; border-collapse: collapse; font-size: 16.5px; font-variant-numeric: tabular-nums; } .slip td { padding: 11px 0; border-bottom: 1px solid #eadfce; } .slip td + td { text-align: right; font-weight: 700; padding-left: 14px; }
+.slip tr:last-child td { border: 0; font-family: RallyDisplay, sans-serif; font-weight: 900; font-size: 20px; }
+.slip em { display: block; text-align: center; font-style: normal; font-size: 23px; color: #722C47; padding: 6px 0 8px; }
+.how { list-style: none; counter-reset: n; margin: 26px 0 0; padding: 0; } .how li { counter-increment: n; position: relative; padding: 18px 0 20px 54px; border-top: 1px solid #dccdb9; font-size: 17.5px; line-height: 1.45; }
+.how li::before { content: counter(n); position: absolute; left: 0; top: 10px; font-family: RallyHand, cursive; font-size: 40px; line-height: 1; color: #722C47; }
+.how b { display: block; font-family: Figtree_700Bold, Figtree, sans-serif; font-size: 20px; line-height: 1.25; } .how span { color: #6b5d55; }
+.rul { list-style: none; margin: 26px 0 0; padding: 0; display: grid; gap: 14px; } .rul li { font-size: 19px; line-height: 1.4; padding-left: 18px; border-left: 4px solid #D89D3F; max-width: 46ch; }
+.bzf { margin-top: 26px; display: grid; gap: 16px; } .bzf label { display: grid; gap: 7px; font-size: 15px; font-family: Figtree_700Bold, Figtree, sans-serif; } .bzf .two { display: grid; gap: 16px; }
+@media (min-width: 860px) { .bz1 { grid-template-columns: 1fr 1.2fr; align-items: center; } .how { columns: 2; column-gap: 60px; } .how li { break-inside: avoid; } .bzf .two { grid-template-columns: 1fr 1fr; } }
+`;
 
 export default function ForBusinesses() {
   const [v, setV] = useState({ business: "", name: "", email: "", phone: "", kind: "", near: "", note: "" });
@@ -39,50 +54,46 @@ export default function ForBusinesses() {
     try { await api.businessLead(v); setState("sent"); } catch (x) { setErr(friendlyError(x)); setState("idle"); }
   };
   return (
-    <SitePage title="fill your empty class spots with students" lead="give rally the open spots in one quiet class a week. we fill them with students who've never been, at a student price. no ad spend, and you're only sent students who book and pay.">
-      <section style={{ maxWidth: 680 }}>
-        <h2 style={{ fontSize: 34 }}>the deal</h2>
-        <table style={{ marginTop: 16, width: "100%", maxWidth: 460, borderCollapse: "collapse", fontSize: 18 }}>
-          <tbody>
-            {DEAL.map(([a, b], i) => (
-              <tr key={a} style={{ borderTop: i ? `1px solid #E5C9C2` : undefined }}>
-                <td style={{ padding: "10px 0", color: i === 3 ? fx.ink : fx.inkMid, fontWeight: i === 3 ? 700 : 400 }}>{a}</td>
-                <td style={{ padding: "10px 0", textAlign: "right", fontWeight: 700 }}>{b}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p style={{ marginTop: 14, fontSize: 18, color: fx.inkMid }}>one more person in a class that's already running costs you almost nothing. the first night is free: see who turns up before we take anything.</p>
+    <SitePage title="fill your empty class spots with students" says="tuesday at 7 is half empty." tone="wheat"
+      lead="give us those spots. we'll fill them with students who've never been, at a student price. you only get people who booked and paid."
+      desc="Give rally the open spots in one quiet class a week. We fill them with students who've never been, at a student price. No ad spend.">
+      <style dangerouslySetInnerHTML={{ __html: CSS }} />
+      <section className="bz1">
+        <div className="slip rv" style={{ ["--t" as string]: "6deg" }}>
+          <b>one student</b>
+          <table><tbody>{DEAL.map(([a, b]) => <tr key={a}><td>{a}</td><td>{b}</td></tr>)}</tbody></table>
+          <em className="hand">thank you, come again</em>
+        </div>
+        <div>
+          <h2 className="big">the class is running anyway.</h2>
+          <p>one more person in it costs you almost nothing. the first night is free: see who turns up before we take anything.</p>
+        </div>
       </section>
-      <section style={{ maxWidth: 680, marginTop: 48 }}>
-        <h2 style={{ fontSize: 34 }}>how it runs</h2>
-        <ol style={{ marginTop: 16, paddingLeft: 22, display: "grid", gap: 14, fontSize: 18 }}>
-          {HOW.map(([t, b]) => <li key={t}><b>{t}</b><br /><span style={{ color: fx.inkMid }}>{b}</span></li>)}
-        </ol>
+      <section style={{ marginTop: 76 }}>
+        <h2 className="big">how it runs</h2>
+        <ol className="how">{HOW.map(([t, b]) => <li key={t}><b>{t}</b><span>{b}</span></li>)}</ol>
       </section>
-      <section style={{ maxWidth: 680, marginTop: 48 }}>
-        <h2 style={{ fontSize: 34 }}>the three rules</h2>
-        <ul style={{ marginTop: 16, paddingLeft: 22, display: "grid", gap: 10, fontSize: 18, color: fx.inkMid }}>
-          {RULES.map((r) => <li key={r}>{r}</li>)}
-        </ul>
+      <section style={{ marginTop: 76 }}>
+        <h2 className="big">three rules</h2>
+        <ul className="rul">{RULES.map((r) => <li key={r}>{r}</li>)}</ul>
       </section>
-      <section style={{ maxWidth: 560, marginTop: 48 }} id="start">
-        <h2 style={{ fontSize: 34 }}>start with one class</h2>
+      <section style={{ maxWidth: 600, marginTop: 76 }} id="start">
+        <h2 className="big">start with one class</h2>
         {state === "sent" ? (
           <p style={{ marginTop: 16, fontSize: 18 }}><b>got it.</b> <span style={{ color: fx.inkMid }}>someone from rally will write to {v.email} within a couple of days to set a time to come by.</span></p>
         ) : (
-          <form onSubmit={send} style={{ marginTop: 16, display: "grid", gap: 12 }}>
-            <label style={{ display: "grid", gap: 6, fontSize: 14, fontWeight: 700 }}>your business<input required maxLength={80} value={v.business} onChange={set("business")} style={box} /></label>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-              <label style={{ display: "grid", gap: 6, fontSize: 14, fontWeight: 700 }}>your name<input required maxLength={80} value={v.name} onChange={set("name")} style={box} /></label>
-              <label style={{ display: "grid", gap: 6, fontSize: 14, fontWeight: 700 }}>what you teach<input maxLength={40} placeholder="pilates, boxing, cooking" value={v.kind} onChange={set("kind")} style={box} /></label>
+          <form onSubmit={send} className="bzf">
+            <label>your business<input required maxLength={80} value={v.business} onChange={set("business")} className="field" /></label>
+            <div className="two">
+              <label>your name<input required maxLength={80} value={v.name} onChange={set("name")} className="field" /></label>
+              <label>what you teach<input maxLength={40} placeholder="pilates, boxing, cooking" value={v.kind} onChange={set("kind")} className="field" /></label>
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-              <label style={{ display: "grid", gap: 6, fontSize: 14, fontWeight: 700 }}>email<input required type="email" maxLength={120} value={v.email} onChange={set("email")} style={box} /></label>
-              <label style={{ display: "grid", gap: 6, fontSize: 14, fontWeight: 700 }}>phone<input type="tel" maxLength={30} value={v.phone} onChange={set("phone")} style={box} /></label>
+            <div className="two">
+              <label>email<input required type="email" maxLength={120} value={v.email} onChange={set("email")} className="field" /></label>
+              <label>phone<input type="tel" maxLength={30} value={v.phone} onChange={set("phone")} className="field" /></label>
             </div>
-            <label style={{ display: "grid", gap: 6, fontSize: 14, fontWeight: 700 }}>which campus are you near<input maxLength={80} placeholder="RPI, in Troy" value={v.near} onChange={set("near")} style={box} /></label>
-            <label style={{ display: "grid", gap: 6, fontSize: 14, fontWeight: 700 }}>anything else<textarea maxLength={600} rows={3} value={v.note} onChange={set("note")} style={{ ...box, height: "auto", padding: "12px 14px", resize: "vertical" }} /></label>
+            <label>which campus are you near<input maxLength={80} placeholder="RPI, in Troy" value={v.near} onChange={set("near")} className="field" /></label>
+            <label>anything else<textarea maxLength={600} rows={3} value={v.note} onChange={set("note")} className="field" /></label>
             {err ? <p role="alert" style={{ fontSize: 15, color: fx.pinkInk }}>{err}</p> : null}
             <p style={{ display: "flex", gap: 16, flexWrap: "wrap", alignItems: "center" }}>
               <button className="btn" type="submit" disabled={state === "busy"}>{state === "busy" ? "sending…" : "send it"}</button>
@@ -91,8 +102,8 @@ export default function ForBusinesses() {
           </form>
         )}
       </section>
-      <section style={{ maxWidth: 680, marginTop: 56 }}>
-        <h2 style={{ fontSize: 28 }}>a café, a food spot, somewhere to study?</h2>
+      <section style={{ maxWidth: 680, marginTop: 80 }}>
+        <h2 style={{ fontSize: 38, maxWidth: "16ch" }}>a café, a food spot, somewhere to study?</h2>
         <p style={{ marginTop: 12, fontSize: 18, color: fx.inkMid }}>listings and student deals are free. email <a className="t" href="mailto:hello@rallyu.app?subject=A%20student%20deal%20on%20rally">hello@rallyu.app</a> with your place and the deal ("15% off any bagel"), and it goes on the campus tab and the map.</p>
         <p style={{ marginTop: 18 }}><Go to="/schools" className="t">schools on rally</Go></p>
       </section>

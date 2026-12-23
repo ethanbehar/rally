@@ -1,8 +1,8 @@
 import { router } from "expo-router";
-import { View } from "react-native";
-import { ADDRESS, COMPANY, CONTACT, SitePage } from "@/components/Site";
+import { Platform, View } from "react-native";
+import { Address, Block, COMPANY, CONTACT, List, P, SitePage } from "@/components/Site";
+import { Go } from "@/components/site/SiteChrome";
 import { T } from "@/components/ui";
-import { useColors, rad } from "@/lib/theme";
 
 // Rally's privacy policy. It follows the outline of the policy drafted by the founders, with every statement
 // checked against what the app actually does: what it stores, who can read it, and which outside services it uses.
@@ -137,46 +137,22 @@ const SECTIONS: { title: string; parts: Part[] }[] = [
 ];
 
 export default function Privacy() {
-  const c = useColors();
-  const body = { lineHeight: 25 } as const;
   return (
-    <SitePage title="privacy policy" lead="what rally collects, who sees it, and how to delete it.">
-      <View style={{ gap: 6 }}>
-        <T size={14} weight="bold" color={c.muted2} asis>last updated {UPDATED}</T>
-        <T size={16.5} color={c.muted2} asis style={body}>
-          this policy explains what {COMPANY} ("rally", "we") collects when you use the rally app and rallyu.app, why, who can see it, and the choices you have. if you don't agree with it, please don't use rally. questions: {CONTACT}.
-        </T>
-      </View>
-      <View style={{ backgroundColor: c.card, borderWidth: 1, borderColor: c.edge, borderRadius: rad.lg, padding: 20, gap: 14 }}>
-        {PROMISES.map(([big, small]) => (
-          <View key={big} style={{ gap: 2 }}>
-            <T size={22} weight="display" style={{ lineHeight: 27 }}>{big}</T>
-            <T size={15.5} color={c.muted2} asis style={{ lineHeight: 22 }}>{small}</T>
-          </View>
-        ))}
-      </View>
+    <SitePage small title="privacy policy" says="privacy." lead="what rally collects, who sees it, and how to delete it." tone="kraft">
+      <P>last updated {UPDATED}</P>
+      <P>this policy explains what {COMPANY} ("rally", "we") collects when you use the rally app and rallyu.app, why, who can see it, and the choices you have. if you don't agree with it, please don't use rally. questions: {CONTACT}.</P>
+      <View style={{ height: 34 }} />
+      {PROMISES.map(([big, small]) => <Block key={big} title={big}>{small}</Block>)}
       {SECTIONS.map((s) => (
-        <View key={s.title} style={{ gap: 10 }}>
-          <T size={24} weight="display">{s.title}</T>
-          {s.parts.map((p, i) => typeof p === "string"
-            ? <T key={i} size={16.5} color={c.muted2} asis style={body}>{p}</T>
-            : (
-              <View key={i} style={{ gap: 8 }}>
-                {p.map((li, j) => (
-                  <View key={j} style={{ flexDirection: "row", gap: 10, paddingLeft: 4 }}>
-                    <T size={16.5} color={c.roseInk} asis style={body}>•</T>
-                    <T size={16.5} color={c.muted2} asis style={[body, { flex: 1 }]}>{li}</T>
-                  </View>
-                ))}
-              </View>
-            ))}
-        </View>
+        <Block key={s.title} title={s.title}>
+          <>{s.parts.map((p, i) => typeof p === "string" ? <P key={i}>{p}</P> : <List key={i} items={p} />)}</>
+        </Block>
       ))}
-      <View style={{ gap: 10 }}>
-        <T size={24} weight="display">11. contact us</T>
-        <T size={16.5} color={c.muted2} asis style={body}>email {CONTACT}, or write to:{"\n"}{COMPANY}{"\n"}{ADDRESS.join(", ")}</T>
-        <T size={15} weight="bold" onPress={() => router.push("/delete-account")}>how to delete your account  ›</T>
-      </View>
+      <Block title="11. contact us">
+        <P>email {CONTACT}, or write to:</P>
+        <Address />
+        {Platform.OS === "web" ? <P><Go to="/delete-account" className="t">how to delete your account</Go></P> : <T size={15} weight="bold" onPress={() => router.push("/delete-account")}>how to delete your account  ›</T>}
+      </Block>
     </SitePage>
   );
 }

@@ -9,6 +9,7 @@ import { useEffect, useMemo, useState } from "react";
 import { publicUrl, supabase } from "@/lib/supabase";
 import SITE from "@/generated/site.json";
 import { Go, SiteShell } from "./SiteChrome.web";
+import { Flyer, Rise } from "./motion.web";
 import { ClubBlocks, HeroBanners, HoursList, BLOCK_CSS, WebCal, type WebEv } from "./ClubBlocks.web";
 import type { OrgHours } from "@/lib/api";
 import { logOrgClick, logOrgWebView, logShareOpen } from "@/lib/api";
@@ -32,7 +33,7 @@ const initials = (n: string) => n.replace(/[^A-Za-z0-9 ]/g, "").split(/\s+/).fil
 
 const CSS = `
 .rs .dirtools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 26px; }
-.rs .dirtools input { flex: 1 1 260px; height: 50px; border-radius: 14px; border: 2px solid var(--ink); padding: 0 16px; font: inherit; font-size: 17px; background: var(--card); color: var(--ink); }
+.rs .dirtools input { flex: 1 1 260px; height: 54px; border-radius: 12px; border: 2px solid var(--ink); padding: 0 16px; font: inherit; font-size: 17px; background: var(--card); color: var(--ink); }
 .rs .cats { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 34px; }
 .rs .cats button { height: 36px; padding: 0 14px; border-radius: 10px; border: 2px solid rgba(78,68,64,0.25); background: transparent; color: var(--ink); font: inherit; font-family: Figtree_700Bold, Figtree, sans-serif; font-size: 14px; cursor: pointer; }
 .rs .cats button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
@@ -44,7 +45,7 @@ const CSS = `
 .rs .cn { font-family: Figtree_700Bold, Figtree, sans-serif; font-size: 18px; }
 .rs .cm { display: block; font-size: 14.5px; color: #6b5d55; }
 .rs .cr { font-size: 14px; color: #6b5d55; white-space: nowrap; }
-.rs .club-hero { position: relative; border-radius: 22px; overflow: hidden; min-height: 220px; display: flex; align-items: flex-end; padding: 24px; margin-bottom: 30px; }
+.rs .club-hero { position: relative; border-radius: 14px; overflow: hidden; min-height: 240px; display: flex; align-items: flex-end; padding: 24px; margin-bottom: 30px; }
 .rs .club-hero img.bn { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .rs .club-hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 35%, rgba(40,24,12,0.55)); }
 .rs .club-hero .in { position: relative; z-index: 1; display: flex; gap: 18px; align-items: flex-end; color: #fffdf6; }
@@ -57,18 +58,18 @@ const CSS = `
 .rs .club-grid aside { position: sticky; top: 20px; display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: 20px; background: var(--card); border: 1px solid #e8dccd; }
 .rs .club-about { font-size: 19px; line-height: 1.6; color: #4E3A2E; white-space: pre-wrap; }
 .rs .club-sec { margin-top: 40px; }
-.rs .club-sec h2 { font-size: 30px; margin-bottom: 14px; letter-spacing: -0.02em; }
+.rs .club-sec h2 { font-size: 36px; margin-bottom: 16px; }
 .rs .ev { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 14px; align-items: center; padding: 10px 0; border-bottom: 1px solid #e3d6c8; text-decoration: none; }
 .rs .ev img, .rs .ev .ph { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; background: var(--kraft); }
 .rs .gal { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
 .rs .gal img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; }
 .rs .lnk { display: block; padding: 12px 14px; border-radius: 12px; border: 2px solid rgba(78,68,64,0.2); text-decoration: none; font-family: Figtree_700Bold, Figtree, sans-serif; margin-bottom: 8px; }
 .rs .catsec { margin-bottom: 46px; }
-.rs .cath { font-size: 30px; letter-spacing: -0.02em; margin-bottom: 8px; display: flex; align-items: baseline; gap: 14px; }
-.rs .cath span { font-family: Figtree_700Bold, Figtree, sans-serif; font-size: 14px; letter-spacing: 0; color: #2f7a4b; }
+.rs .cath { font-size: clamp(32px, 8.6vw, 52px); margin-bottom: 16px; flex-wrap: wrap; display: flex; align-items: baseline; gap: 14px; }
+.rs .cath span { font-family: Figtree_700Bold, Figtree, sans-serif; font-size: 14px; letter-spacing: 0; color: var(--blueInk); }
 .rs .clubrow.live .cn { font-size: 19px; }
-.rs .dot { display: inline-block; width: 8px; height: 8px; border-radius: 4px; background: #5fb37a; margin-right: 7px; vertical-align: 1px; }
-.rs .cr { color: #2f7a4b; font-family: Figtree_700Bold, Figtree, sans-serif; }
+.rs .dot { display: inline-block; width: 8px; height: 8px; border-radius: 4px; background: var(--blueInk); margin-right: 7px; vertical-align: 1px; }
+.rs .cr { color: var(--blueInk); font-family: Figtree_700Bold, Figtree, sans-serif; }
 .rs .sharedby { display: flex; align-items: center; gap: 10px; margin: -12px 0 22px; font-size: 16px; color: #4E3A2E; }
 .rs .sharedby img { width: 30px; height: 30px; border-radius: 15px; object-fit: cover; }
 .rs .subclub { padding-left: 34px; border-left: 3px solid #e3d6c8; margin-left: 24px; }
@@ -78,13 +79,13 @@ const CSS = `
 .rs .listed .cn { font-size: 16px; font-family: Figtree_500Medium, Figtree, sans-serif; }
 .rs .lh { font-size: 13.5px; color: #7a6d66; margin: 6px 0 2px; }
 .rs .morebtn { margin-top: 8px; background: transparent; border: 0; font: inherit; font-family: Figtree_700Bold, Figtree, sans-serif; font-size: 14.5px; color: var(--ink); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; padding: 6px 0; }
-.rs .onrally { padding: 24px 22px 24px; border-radius: 24px; background: #FBE7E4; margin-bottom: 8px; }
+.rs .onrally { padding: 0; margin-bottom: 8px; }
 .rs .unclaimed { padding: 18px; border-radius: 18px; border: 2px dashed rgba(78,68,64,0.35); }
 .rs .chev { flex: none; width: 18px; height: 18px; color: #9a8a80; }
 .rs .clubrow { grid-template-columns: 52px minmax(0, 1fr) auto 18px; }
 .rs .listed .clubrow { grid-template-columns: 40px minmax(0, 1fr) auto 18px; }
 .rs .cards { display: grid; width: 100%; align-self: stretch; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; margin-top: 6px; }
-.rs .card { position: relative; display: flex; flex-direction: column; border-radius: 20px; overflow: hidden; background: var(--card); text-decoration: none; color: var(--ink);
+.rs .card { position: relative; display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; background: var(--card); text-decoration: none; color: var(--ink);
   box-shadow: 0 1px 0 rgba(78,68,64,0.08), 0 10px 22px rgba(60,38,18,0.08); transition: transform .18s ease, box-shadow .18s ease; }
 .rs .card:hover { transform: translateY(-3px); box-shadow: 0 1px 0 rgba(78,68,64,0.08), 0 18px 30px rgba(60,38,18,0.14); }
 .rs .card:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
@@ -96,22 +97,15 @@ const CSS = `
 .rs .card .nm { font-family: Figtree_700Bold, Figtree, sans-serif; font-size: 19px; line-height: 1.2; display: flex; align-items: center; gap: 8px; }
 .rs .card .tg { font-size: 14.5px; color: #6b5d55; line-height: 1.4; }
 .rs .card .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 8px; }
-.rs .card .chip2 { font-size: 12.5px; font-family: Figtree_700Bold, Figtree, sans-serif; padding: 4px 9px; border-radius: 999px; background: #f1e8da; color: #4E3A2E; white-space: nowrap; }
-.rs .card .chip2.live { background: #dcebdd; color: #2f6b45; }
+.rs .card .chip2 { font-size: 12.5px; font-family: Figtree_700Bold, Figtree, sans-serif; padding: 4px 9px; border-radius: 6px; background: #f1e8da; color: #4E3A2E; white-space: nowrap; }
+.rs .card .chip2.live { background: var(--blue); color: #3c4d5d; }
 .rs .card .go { position: absolute; right: 14px; bottom: 14px; }
-.rs .newtag { font-size: 11.5px; font-family: Figtree_700Bold, Figtree, sans-serif; padding: 3px 8px; border-radius: 999px; background: #C2737B; color: #fffdf6; letter-spacing: 0.02em; }
-.rs .greeklink { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 18px; background: #efe3f6; text-decoration: none; color: var(--ink); margin-bottom: 30px; }
+.rs .newtag { font-size: 11.5px; font-family: Figtree_700Bold, Figtree, sans-serif; padding: 3px 8px; border-radius: 6px; background: var(--pinkInk); color: #fffdf6; }
+.rs .greeklink { display: flex; align-items: center; gap: 14px; padding: 18px; border-radius: 12px; background: var(--blue); text-decoration: none; color: var(--ink); margin-bottom: 30px; }
 .rs .greeklink b { font-family: RallyDisplay, sans-serif; font-size: 22px; letter-spacing: -0.02em; }
 .rs .greeklink span { color: #6b5d55; font-size: 15px; }
-.rs .schoollist { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-.rs .srow { display: grid; grid-template-columns: 64px minmax(0, 1fr) 20px; gap: 16px; align-items: center; padding: 16px 18px; border-radius: 18px; background: var(--card); text-decoration: none; color: var(--ink);
-  box-shadow: 0 1px 0 rgba(78,68,64,0.08), 0 8px 18px rgba(60,38,18,0.06); transition: transform .15s ease, box-shadow .15s ease; }
-.rs .srow:hover { transform: translateY(-2px); box-shadow: 0 1px 0 rgba(78,68,64,0.08), 0 14px 26px rgba(60,38,18,0.12); }
-.rs .srow .sb { width: 64px; height: 64px; border-radius: 18px; background: #ffd5d8; display: flex; align-items: center; justify-content: center; font-family: RallyDisplay, sans-serif; font-weight: 900; font-size: 18px; letter-spacing: -0.02em; }
-.rs .srow .stt { font-family: Figtree_700Bold, Figtree, sans-serif; font-size: 20px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.rs .srow .ss { font-size: 15px; color: #6b5d55; }
 @media (max-width: 600px) { .rs .club-hero { min-height: 190px; padding: 18px; margin-bottom: 20px; } .rs .club-hero .badge { width: 62px; height: 62px; border-radius: 17px; font-size: 22px; } .rs .club-hero .in { gap: 12px; } .rs .club-hero h1 { font-size: 30px; line-height: 1.05; overflow-wrap: anywhere; } .rs .club-hero p { font-size: 15px !important; } .rs .club-about { font-size: 17px; } }
-@media (max-width: 860px) { .rs .club-grid { grid-template-columns: 1fr; gap: 28px; } .rs .club-grid aside { position: static; order: -1; padding: 14px; } .rs .cr { display: none; } .rs .clubrow { grid-template-columns: 52px minmax(0, 1fr); } }
+@media (max-width: 860px) { .rs .club-grid { grid-template-columns: 1fr; gap: 28px; } .rs .club-grid aside { position: static; order: -1; padding: 14px; } .rs .cr { display: none; } .rs .clubrow { grid-template-columns: 52px minmax(0, 1fr) 18px; } .rs .listed .clubrow { grid-template-columns: 40px minmax(0, 1fr) 18px; } }
 `;
 
 type DirClub = { id?: string; slug: string; name: string; tagline: string | null; category: string; kind?: string; logo_path?: string | null; color?: string | null; members?: number; unclaimed: boolean; group?: boolean; parent?: string | null;
@@ -156,7 +150,6 @@ function Listed({ list, k, committeesOf, open }: { list: DirClub[]; k: string; c
   const shown = more ? list : list.slice(0, 4);
   return (
     <div className="listed">
-      <p className="lh">from the Union's list · not on rally yet, and some may not be active</p>
       {shown.map((c) => <div key={c.slug}><Row c={c} k={k} on={false} />{(committeesOf.get(c.name) ?? []).map((x) => <div key={x.slug} className="subclub"><Row c={x} k={k} on={false} /></div>)}</div>)}
       {list.length > 4 && !more ? <button type="button" className="morebtn" onClick={() => setMore(true)}>show {list.length - 4} more</button> : null}
     </div>
@@ -208,9 +201,9 @@ export function ClubDirectory({ school }: { school: string }) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "ItemList", name: `${short} clubs and organizations`, numberOfItems: clubs.length,
           itemListElement: clubs.slice(0, 300).map((c, i) => ({ "@type": "ListItem", position: i + 1, url: `https://rallyu.app/clubs/${k}/${c.slug}`, name: c.name })) }) }} />
       </Head>
-      <SiteShell head={<header className="pagehead"><h1>{short} clubs</h1><p>{clubs.length ? `every club at ${sch?.name ?? short}, by kind. ${liveCount ? `${liveCount} ${liveCount === 1 ? "is" : "are"} running on rally` : "clubs show up here as their officers set up their page"}, and the rest are from the Union's list.` : `the club directory for ${sch?.name ?? short}. clubs show up here as they join rally.`}</p></header>}>
+      <SiteShell tone="denim" head={<header className="pagehead small"><h1><Rise>{`${short} clubs`}</Rise></h1><p>{clubs.length ? `every club at ${sch?.name ?? short}, by kind. ${liveCount ? `${liveCount} ${liveCount === 1 ? "is" : "are"} running on rally` : "clubs show up here as their officers set up their page"}, and the rest are from the Union's list.` : `the club directory for ${sch?.name ?? short}. clubs show up here as they join rally.`}</p></header>}>
         <style dangerouslySetInnerHTML={{ __html: CSS }} />
-        <div className="wrap" style={{ paddingTop: 48, paddingBottom: 90, maxWidth: 960 }}>
+        <div className="wrap" style={{ paddingTop: 56, paddingBottom: 100, maxWidth: 1180 }}>
           <div className="dirtools">
             <input type="search" aria-label={`Search ${short} clubs`} placeholder={`search ${clubs.length || ""} clubs`} value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
@@ -237,7 +230,7 @@ export function ClubDirectory({ school }: { school: string }) {
               {order.filter(([, sec]) => sec.listed.length).length ? <h2 className="cath" style={{ marginTop: 40 }}>from the union's list<span>not on rally yet · some may be inactive</span></h2> : null}
               {order.filter(([, sec]) => sec.listed.length).map(([key, sec]) => (
                 <section key={key} className="catsec" aria-label={catLabel(key)}>
-                  <h3 className="cath" style={{ fontSize: 18 }}>{catLabel(key)}<span>{sec.listed.length}</span></h3>
+                  <h3 className="cath" style={{ fontSize: 26, marginBottom: 4 }}>{catLabel(key)}<span>{sec.listed.length}</span></h3>
                   <Listed list={sec.listed} k={k} committeesOf={committeesOf} open={!!term || !!cat} />
                 </section>
               ))}
@@ -294,7 +287,7 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
   const share = async () => {
     try { if (navigator.share) { await navigator.share({ url: shortUrl }); return; } await navigator.clipboard.writeText(shortUrl); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* closed */ }
   };
-  if (gone && !b) return <SiteShell head={<header className="pagehead"><h1>club not found</h1><p>it may have moved. see <Go to={`/clubs/${k}`}>every club at {short}</Go>.</p></header>}><div /></SiteShell>;
+  if (gone && !b) return <SiteShell head={<header className="pagehead small"><h1>club not found</h1><p>it may have moved. see <Go to={`/clubs/${k}`}>every club at {short}</Go>.</p></header>}><div /></SiteShell>;
   return (
     <>
       <Head>
@@ -308,7 +301,7 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "Organization", name, description: desc, url,
           parentOrganization: { "@type": "CollegeOrUniversity", name: built?.name ?? short }, ...(c?.logo_path ? { logo: publicUrl("media", c.logo_path) } : {}) }) }} />
       </Head>
-      <SiteShell head={<p style={{ padding: "0 0 26px", fontFamily: "Figtree_700Bold, Figtree, sans-serif" }}><Go to={`/clubs/${k}`}>{short} clubs</Go></p>}>
+      <SiteShell bare tone="kraft" head={<p style={{ padding: "0 0 22px", fontFamily: "Figtree_700Bold, Figtree, sans-serif" }}><Go to={`/clubs/${k}`}>{short} clubs</Go></p>}>
         <style dangerouslySetInnerHTML={{ __html: CSS }} />
         <div className="wrap" style={{ paddingTop: 34, paddingBottom: 90 }}>
           <div className="club-hero" style={{ background: heroWash(name) }}>
@@ -366,22 +359,20 @@ export function AllClubs() {
   return (
     <>
       <Head><title>college clubs, by school · rally</title><meta name="description" content="Find every club, team and fraternity at your school: what each one does, when it meets and how to join. Pick your school on rally." /><link rel="canonical" href="https://rallyu.app/clubs" /></Head>
-      <SiteShell head={<header className="pagehead"><h1>clubs</h1><p>pick your school to see every club there, starting with the ones running on rally.</p></header>}>
+      <SiteShell tone="denim" head={<header className="pagehead tall"><h1><Rise>find your people.</Rise></h1><p>every club at your school, starting with the ones on rally.</p></header>}
+        pins={[{ at: { left: "4%", bottom: "6%", width: "min(40%, 230px)" }, r: -6, dx: -60, dy: 30, dr: -15, body: <Flyer name="jam" /> }, { at: { right: "4%", bottom: "9%", width: "min(42%, 240px)" }, r: 5, dx: 60, dy: -40, dr: 15, body: <Flyer name="ski" tape="b" /> }]}>
         <style dangerouslySetInnerHTML={{ __html: CSS }} />
-        <div className="wrap" style={{ paddingTop: 48, paddingBottom: 90, maxWidth: 900 }}>
+        <div className="wrap" style={{ paddingTop: 56, paddingBottom: 100 }}>
           <div className="dirtools"><input type="search" aria-label="Search schools" placeholder="search for your school" value={q} onChange={(e) => setQ(e.target.value)} /></div>
-          <ul className="schoollist">
+          <ul className="rows0">
             {list.map((s) => {
               const on = s.clubs.filter((c) => !c.unclaimed).length;
               const fresh = s.added ? new Date(s.added).getTime() > month : false;
               return (
                 <li key={s.short}>
-                  <Go to={`/clubs/${schoolKey(s.short)}`} className="srow" label={`${s.name} clubs`}>
-                    <span className="sb">{s.short}</span>
-                    <span>
-                      <span className="stt">{s.name}{fresh ? <span className="newtag">new</span> : null}</span>
-                      <span className="ss">{[s.city, s.clubs.length ? `${s.clubs.length} clubs` : "clubs joining now", on ? `${on} on rally` : null].filter(Boolean).join(" · ")}</span>
-                    </span>
+                  <Go to={`/clubs/${schoolKey(s.short)}`} label={`${s.name} clubs`}>
+                    <b>{s.short}</b>
+                    <span>{s.name}{fresh ? " · new" : ""}<br />{[s.city, s.clubs.length ? `${s.clubs.length} clubs` : "clubs joining now", on ? `${on} on rally` : null].filter(Boolean).join(" · ")}</span>
                     <Chev />
                   </Go>
                 </li>
@@ -422,9 +413,9 @@ export function GreekPage({ school }: { school: string }) {
         <meta property="og:title" content={`Greek life at ${short}`} />
         <meta property="og:description" content={desc} />
       </Head>
-      <SiteShell head={<header className="pagehead"><h1>fraternities & sororities at {short}</h1><p>every chapter at {built?.name ?? short}. rush sign-ups, events and bid day all happen in rally.</p></header>}>
+      <SiteShell head={<header className="pagehead small"><h1>fraternities & sororities at {short}</h1><p>every chapter at {built?.name ?? short}. rush sign-ups, events and bid day all happen in rally.</p></header>}>
         <style dangerouslySetInnerHTML={{ __html: CSS }} />
-        <div className="wrap" style={{ paddingTop: 48, paddingBottom: 90, maxWidth: 960 }}>
+        <div className="wrap" style={{ paddingTop: 56, paddingBottom: 100, maxWidth: 1180 }}>
           {sec("fraternities", frat)}
           {sec("sororities", soro)}
           {!all.length ? <p style={{ fontSize: 18, color: fx.inkSoft }}>no chapters listed yet.</p> : null}

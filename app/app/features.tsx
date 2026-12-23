@@ -1,48 +1,42 @@
 import { SitePage } from "@/components/Site";
+import { Flyer, Tag } from "@/components/site/motion";
 import { Go } from "@/components/site/SiteChrome";
 
-// each group of features beside the real screen it lives on
-const GROUPS: { shot: string; title: string; note: string; items: [string, string][] }[] = [
-  { shot: "home", title: "what's happening", note: "the feed knows which ones your friends saved", items: [
-    ["the campus feed", "every public event at your school, with the friends who saved it."],
-    ["updates from hosts", "save an event and you hear about room changes and cancellations right away."],
-    ["several dates, one post", "a season of ski trips or a run of shows: pick your dates and sign up for each."],
-    ["check-in at the door", "hosts show a 4-digit code and you tap it in. no sign-in sheet."],
-    ["photo of the week", "students vote on the photo that sits at the top of the app."],
-  ] },
-  { shot: "map", title: "your people", note: "location is off until you turn it on", items: [
-    ["the friends map", "see which friends are out, and tell them you're coming in one tap."],
-    ["chats that stay organized", "messages, groups, a space for your class year and a channel for every club."],
-    ["your week", "add your classes once so friends can see when you're free."],
-  ] },
-  { shot: "org", title: "your clubs", note: "officers: see the clubs page", items: [
-    ["join, or follow", "every club at your school, with its events and announcements in one place."],
-    ["sign-ups and trips", "sign up, bring a guest, get a spot off the waitlist when someone drops."],
-    ["campus news", "approved clubs and offices post news for the whole school."],
-  ] },
-  { shot: "deals", title: "around town", note: "Troy, filled in by students", items: [
-    ["places worth going", "parks, cafés, food and things to do near campus, with what students actually do there."],
-    ["student deals", "discounts at local spots, with what to show at the counter."],
-    ["paid tasks", "need help moving a couch? post it. the money is held until you confirm it's done."],
-    ["move-out swap", "sell what you're not taking home, or find what someone else left behind."],
-  ] },
+// What rally does, told as an ordinary week instead of a list of features. The big line is what happened; the small one
+// is the plain fact of what the app does, so nothing here is only a mood.
+const WEEK: [string, string, string][] = [
+  ["mon", "free bagels. DCC lobby. 9am.", "every public event at your school is in one feed, with which of your friends saved it."],
+  ["tue", "they moved the room. you already knew.", "save an event and you hear from the host when something changes."],
+  ["wed", "someone needs a couch carried. $20.", "post a paid task or pick one up. the money is held until the poster says it's done."],
+  ["thu", "four numbers on the whiteboard. you're checked in.", "join your clubs, get their updates, and tap in a code at the door. no sign-in sheet."],
+  ["fri", "maya's at the union. \"coming.\"", "friends who share their spot show up on a map. sharing is off until you turn it on, and you pick who sees you."],
+  ["sat", "one seat left on the ski bus.", "trips and sign-ups with a waitlist. if someone drops, the next person is in."],
+  ["sun", "everybody votes on one photo.", "students send in pictures of the week. the winner sits at the top of the app for the whole school."],
 ];
+const CSS = `
+.wk { list-style: none; margin: 0; padding: 0; }
+.wk li { position: relative; padding: 30px 0 34px; border-top: 2px solid var(--ink); }
+.wk .d { font-family: RallyHand, cursive; font-size: 34px; line-height: 1; color: #722C47; display: inline-block; rotate: -4deg; }
+.rs .wk h2 { font-size: clamp(38px, 10.6vw, 84px); max-width: 12ch; margin: 10px 0 16px; }
+.wk p { font-size: 18px; line-height: 1.45; max-width: 36ch; color: #6b5d55; }
+.also { font-size: 20px; line-height: 1.5; max-width: 40ch; }
+@media (min-width: 860px) { .wk li { display: grid; grid-template-columns: 130px minmax(0, 1fr) 300px; gap: 24px; align-items: end; padding: 40px 0 44px; } .wk .d { align-self: start; font-size: 44px; } .rs .wk h2 { margin: 0; } }
+`;
 
 export default function Features() {
   return (
-    <SitePage wide title="what rally does" lead="the flyer wall, the club group chats and the campus map, in one app.">
-      <div>
-        {GROUPS.map((g) => (
-          <section key={g.title} className="feat" aria-labelledby={g.shot}>
-            <div className="frame"><img src={`/tour/${g.shot}.jpg`} alt={`rally screen: ${g.title}`} width={585} height={1170} loading="lazy" /></div>
-            <div>
-              <h2 id={g.shot}>{g.title}</h2>
-              <ul>{g.items.map(([t, b]) => <li key={t}><b>{t}</b><span>{b}</span></li>)}</ul>
-              <span className="hand">{g.note}</span>
-            </div>
-          </section>
-        ))}
-        <p style={{ fontSize: 19 }}>rally is free for students. <Go to="/join" className="btn" label="Get rally">get rally</Go></p>
+    <SitePage title="what rally does" says="a week, roughly." lead="one app for what's on, who's going and what needs doing." tone="wheat"
+      desc="The campus feed, clubs, sign-ups, paid tasks, a friends map and student deals, in one app for students."
+      pins={[
+        { at: { right: "-5%", bottom: "4%", width: "min(46%, 250px)" }, r: 7, dx: 60, dy: -50, dr: 16, body: <Flyer name="bagels" /> },
+        { at: { left: "7%", bottom: "9%", width: "min(38%, 220px)" }, r: -6, dx: -70, dy: 40, dr: -18, body: <Flyer name="trivia" tape="b" /> },
+        { at: { left: "36%", bottom: "28%" }, r: -3, dx: 20, dy: 90, dr: 8, body: <Tag live>starts in 20 min</Tag> },
+      ]}>
+      <style dangerouslySetInnerHTML={{ __html: CSS }} />
+      <ol className="wk">{WEEK.map(([d, t, b]) => <li key={d}><span className="d">{d}</span><h2 className="rv">{t}</h2><p>{b}</p></li>)}</ol>
+      <div style={{ borderTop: "2px solid var(--ink)", paddingTop: 40 }}>
+        <p className="also">there's also student deals, group chats that don't fall apart, a map of places worth going, and a swap for everything you can't fit in the car in may.</p>
+        <div className="go2"><Go to="/join" className="btn">let me in</Go><span>free for students.</span></div>
       </div>
     </SitePage>
   );

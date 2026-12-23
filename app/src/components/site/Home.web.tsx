@@ -5,17 +5,11 @@
 //   people.jpg (3:4, the clubs moment) · app.jpg (the one look at the app, a phone screenshot)
 import { useSiteScroll } from "@/lib/siteScroll";
 import { router } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { HERO_CSS, HomeHero } from "./HomeHero.web";
-import { ADDRESS, COMPANY, CONTACT, Go } from "./SiteChrome.web";
+import { Torn, useOpening, useReveals } from "./motion.web";
+import { Footer } from "./SiteChrome.web";
 import { SITE_CSS } from "./siteStyle";
-
-const TEAR_BACK = "M0 60V30L29 28.8L53 28.2L67 41.0L81 36.0L99 33.3L119 29.7L145 28.3L159 27.3L174 32.7L202 32.3L213 30.6L243 27.9L265 32.3L288 31.7L311 34.0L334 39.6L355 29.0L365 40.2L385 29.7L414 35.1L438 39.3L453 32.0L480 28.9L505 28.4L529 36.8L558 38.8L577 29.8L589 34.4L609 28.0L637 34.1L661 30.1L675 27.2L691 30.7L709 32.3L736 39.5L748 32.5L761 36.3L790 29.8L815 31.2L825 37.7L841 29.4L859 30.2L877 33.2L894 35.2L909 28.3L920 28.5L940 32.0L966 34.1L990 40.7L1000 27.2L1012 32.4L1033 37.4L1050 40.5L1059 38.7L1072 39.3L1082 40.5L1107 40.9L1128 29.5L1157 33.2L1168 35.5L1188 33.6L1200 28.7L1200 34.0V60Z";
-const TEAR = "M0 60V17L20 19.7L42 24.3L52 13.2L79 17.7L93 30.9L112 28.1L131 24.5L143 24.4L170 22.4L195 25.1L205 26.6L227 18.4L236 28.6L255 25.9L283 25.9L311 20.1L337 21.0L365 28.8L376 15.4L390 30.4L408 24.3L424 22.1L441 19.3L462 23.5L490 25.3L518 28.4L548 25.1L561 28.5L590 29.3L611 25.8L624 28.0L645 18.1L656 28.4L685 14.6L711 20.4L723 18.3L749 28.7L758 24.1L768 25.9L784 28.9L814 22.1L844 18.6L855 23.8L864 16.6L882 24.0L894 13.8L921 18.6L950 29.1L967 21.3L987 24.6L1009 23.1L1031 29.9L1050 20.8L1075 17.3L1090 30.6L1110 22.9L1119 20.5L1140 13.4L1162 24.4L1172 24.3L1191 25.2L1200 22.0V60Z";
-/** a ripped paper edge that lies over whatever is above it */
-const Torn = ({ fill }: { fill: string }) => (
-  <svg className="torn" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden><path d={TEAR} fill="#fffdf6" opacity=".75" /><path d={TEAR_BACK} fill={fill} /></svg>
-);
 
 const Stamp = () => (
   <svg className="stamp" viewBox="0 0 200 200" role="img" aria-label="RPI and NYU, spring 2027">
@@ -32,13 +26,7 @@ const Stamp = () => (
 const CSS = `
 .rs.home section { position: relative; }
 .rs.home h2 { font-size: clamp(50px, 14.6vw, 124px); line-height: .92; letter-spacing: -.038em; word-spacing: .05em; }
-.rs.home .torn { position: absolute; z-index: 2; left: 0; bottom: calc(100% - 2px); width: 100%; height: 44px; display: block; pointer-events: none; }
 .rs.home .in2 { max-width: 1180px; margin: 0 auto; padding: 0 22px; }
-
-/* things settle into place as you reach them. only once the page is awake, so nothing is ever hidden without it */
-.rs.home.awake .rv { opacity: 0; transform: translateY(44px) rotate(var(--t, 0deg)); }
-.rs.home .rv { transition: opacity .5s ease-out, transform .95s cubic-bezier(.2,1.3,.35,1); transition-delay: var(--d, 0s); }
-.rs.home.awake .rv.seen { opacity: 1; transform: none; }
 
 /* a couch */
 .couch { padding: 96px 0 90px; background: var(--paper); }
@@ -89,15 +77,10 @@ const CSS = `
 .come input { height: 56px; border: 2px solid var(--ink); border-radius: 12px; padding: 0 16px; font: inherit; font-size: 17px; background: var(--card); color: var(--ink); min-width: 0; }
 .rs.home .come .btn { height: 56px; border-radius: 12px; font-size: 17px; }
 .come .ig { display: inline-block; margin-top: 26px; font-size: 17px; text-underline-offset: 5px; text-decoration-thickness: 2px; }
-.end { padding: 0 0 34px; background: var(--paper); font-size: 14.5px; }
-.end nav { display: flex; flex-wrap: wrap; gap: 4px 20px; padding: 20px 0 14px; border-top: 2px solid var(--ink); }
-.end nav a { text-decoration: none; padding: 7px 0; font-family: Figtree_700Bold, Figtree, sans-serif; }
-.end small { display: block; color: #6b5d55; font-size: 13px; line-height: 1.5; }
 
 @media (min-width: 800px) {
   .rs.home .in2 { padding: 0 40px; }
-  .rs.home .torn { height: 60px; }
-  .couch { padding: 160px 0 150px; }
+    .couch { padding: 160px 0 150px; }
   .couch .in2 { grid-template-columns: 1.4fr 1fr; align-items: center; }
   .folks .big { width: 46%; margin-left: 50%; }
   .folks h2 { margin-top: -4em; max-width: 7.2ch; }
@@ -105,24 +88,18 @@ const CSS = `
   .wave { padding: 170px 0; }
   .wave .stamp { right: 40px; bottom: -20px; }
 }
-@media (prefers-reduced-motion: reduce) { .rs.home.awake .rv, .rs.home.awake .wave .stamp { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .rs.home.awake .wave .stamp { opacity: 1; transform: none; } }
 `;
 
 export default function SiteHome() {
   useSiteScroll();
   const root = useRef<HTMLDivElement>(null);
-  const [awake, setAwake] = useState(false);
   const [mine, setMine] = useState(false);
   const [email, setEmail] = useState("");
-  useEffect(() => {
-    const els = root.current?.querySelectorAll(".rv, .stamp") ?? [];
-    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("seen"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -12% 0px" });
-    els.forEach((el) => { if (el.getBoundingClientRect().top < window.innerHeight) el.classList.add("seen"); else io.observe(el); });
-    setAwake(true);
-    return () => io.disconnect();
-  }, []);
+  useOpening(root);
+  useReveals(root);
   return (
-    <div className={`rs home${awake ? " awake" : ""}`} ref={root}>
+    <div className="rs home" ref={root}>
       <style dangerouslySetInnerHTML={{ __html: SITE_CSS + HERO_CSS + CSS }} />
       <HomeHero />
 
@@ -182,12 +159,7 @@ export default function SiteHome() {
         </section>
       </main>
 
-      <footer className="end">
-        <div className="in2">
-          <nav aria-label="More"><Go to="/about">about</Go><Go to="/for-orgs">for clubs</Go><Go to="/for-businesses">for businesses</Go><Go to="/schools">schools</Go><Go to="/safety">safety</Go><Go to="/privacy">privacy</Go><Go to="/terms">terms</Go><a href={`mailto:${CONTACT}`}>{CONTACT}</a></nav>
-          <small>© {new Date().getFullYear()} {COMPANY}, {ADDRESS.join(", ")}</small>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }

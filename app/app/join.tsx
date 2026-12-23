@@ -1,4 +1,6 @@
 import { PageHead } from "@/components/site/PageHead";
+import { Rise } from "@/components/site/motion";
+import { Go, SiteShell } from "@/components/site/SiteChrome";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
@@ -11,6 +13,14 @@ import { useColors, rad } from "@/lib/theme";
 import { TOUR } from "@/lib/tour";
 
 const SAVED = "rally.waitlist";
+const JOIN_CSS = `
+.rs .pagehead.jn { padding-bottom: 104px; } .rs .pagehead.jn h1 { font-size: clamp(56px, 17vw, 148px); }
+.jcard { margin-top: 32px; max-width: 460px; padding: 20px; background: #fffdf6; color: var(--ink); box-shadow: 0 14px 30px rgba(35,8,18,.35); rotate: -.8deg; display: grid; gap: 12px; }
+.jcard form, .rep { display: grid; gap: 12px; } .rep { margin-top: 20px; max-width: 460px; }
+.rs .jcard .btn { height: 54px; font-size: 17px; width: 100%; }
+.jcard b { font-family: RallyDisplay, sans-serif; font-weight: 900; font-size: 27px; letter-spacing: -.03em; line-height: 1; } .jcard small { color: #6b5d55; overflow-wrap: anywhere; }
+.rs .btn:disabled { opacity: .5; }
+`;
 type Status = { key: string; name: string | null; count: number; position?: number; open?: boolean; code?: string; brought?: number };
 
 /** A school that isn't on Rally yet: join its list, see how many are waiting, share it, offer to be the campus rep,
@@ -97,6 +107,67 @@ export default function Join() {
     } catch { /* closed the share sheet */ }
   };
 
+  const signIn = () => router.replace(`/sign-in?prefill=${encodeURIComponent(email.trim())}`);
+  const sendRep = async () => {
+    const { error } = await supabase.rpc("waitlist_rep", { e: email.trim().toLowerCase(), note: repNote.trim() });
+    if (error) { toast(friendlyError(error)); return; }
+    setRepDone(true); setRepOpen(false); toast("got it · we'll reach out");
+  };
+
+  // on the website it's a page like the others: the wall, and a card on it with the one thing to do
+  if (Platform.OS === "web") {
+    const many = (n: number) => `${n} ${n === 1 ? "student" : "students"}`;
+    const says = loading ? "come on in." : joined && st ? "you're on the list." : st?.open ? `it's open at ${short}.` : refCode && st ? "a friend sent you." : st?.name ? "not there yet." : "come on in.";
+    const lead = joined && st ? `${many(st.count)} at ${short} ${st.count === 1 ? "is" : "are"} waiting${st.position ? `. you're number ${st.position}` : ""}. we'll email you the day it opens.`
+      : st?.open ? "sign in with your school email." : st?.name ? (st.count > 0 ? `${many(st.count)} at ${short} ${st.count === 1 ? "is" : "are"} waiting. add yourself and we'll tell you when it opens.` : `be the first name on the list at ${short}.`)
+      : "your school email is the key. open at your school? you're in. not yet? we save your spot.";
+    return (
+      <>
+        <PageHead title="Join rally" desc="Sign in to rally with your school email. Students only, at RPI and NYU." path="/join" />
+        <SiteShell tone="ox" head={
+          <header className="pagehead jn"><h1 key={says}><Rise>{says}</Rise></h1><p>{lead}</p>
+            <div className="jcard" aria-busy={loading}>
+              {joined && st ? (<>
+                <b>bring it here faster</b>
+                <span>the longest lists open first. one group chat goes a long way.</span>
+                <button type="button" className="btn" onClick={share}>share your link</button>
+                <small data-selectable="1">{link.replace("https://", "")}{st.brought ? ` · ${st.brought} joined through you` : ""}</small>
+              </>) : st?.open ? <button type="button" className="btn" onClick={signIn}>sign in</button> : (
+                <form onSubmit={(e) => { e.preventDefault(); if (!busy) void join(); }}>
+                  <input className="field" type="email" aria-label="Your school email" placeholder="you@school.edu" autoCapitalize="none" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+                  {needName ? <input className="field" aria-label="Your school's name" placeholder="what's your school called?" maxLength={120} value={nm} onChange={(e) => setNm(e.target.value)} /> : null}
+                  <button className="btn" type="submit" disabled={busy}>{busy ? "one second" : st?.name ? "save my spot" : "continue"}</button>
+                </form>
+              )}
+            </div>
+          </header>}>
+          <style dangerouslySetInnerHTML={{ __html: JOIN_CSS }} />
+          <div className="wrap page">
+            {joined && st ? (
+              <section className="bl">
+                <h2>{repDone ? "thanks. we'll be in touch." : `help open ${short}`}</h2>
+                <div>
+                  <p>{repDone ? "we read every one of these." : "we pick schools that have a campus rep: someone who knows the clubs, spreads the word and tells us what's broken."}</p>
+                  {repDone ? null : repOpen ? (
+                    <form className="rep" onSubmit={(e) => { e.preventDefault(); void sendRep(); }}>
+                      <textarea className="field" rows={4} maxLength={400} aria-label="Why you?" placeholder="why you? clubs you're in, people you know, anything" value={repNote} onChange={(e) => setRepNote(e.target.value)} />
+                      <button className="btn" type="submit" disabled={repNote.trim().length < 10}>put my name in</button>
+                    </form>
+                  ) : <p style={{ marginTop: 20 }}><button type="button" className="btn" onClick={() => setRepOpen(true)}>that's me</button></p>}
+                </div>
+              </section>
+            ) : null}
+            <ul className="rows0">
+              {([["/visit/rpi", "look around first", "what's on at RPI, where it started"], ["/clubs", "see the clubs", "every one at your school"], ["/sign-in", "sign in", "already at a school on rally"]] as const).map(([to, t, b]) => (
+                <li key={to}><Go to={to}><b>{t}</b><span>{b}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 5l7 7-7 7" /></svg></Go></li>
+              ))}
+            </ul>
+          </div>
+        </SiteShell>
+      </>
+    );
+  }
+
   const card = { borderRadius: rad.xl, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, padding: 16, gap: 8 } as const;
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ alignItems: "center", padding: 20, paddingTop: 54, paddingBottom: 90 }} keyboardShouldPersistTaps="handled">
@@ -161,11 +232,7 @@ export default function Join() {
 
       <Sheet open={repOpen} onClose={() => setRepOpen(false)} title={`campus rep at ${short}`} sub="pick the first clubs, spread the word, tell us what's broken. good on a resume, too.">
         <Field value={repNote} onChangeText={setRepNote} placeholder="why you? clubs you're in, people you know, anything" maxLength={400} multiline />
-        <Button label="put my name in" disabled={repNote.trim().length < 10} onPress={async () => {
-          const { error } = await supabase.rpc("waitlist_rep", { e: email.trim().toLowerCase(), note: repNote.trim() });
-          if (error) { toast(friendlyError(error)); return; }
-          setRepDone(true); setRepOpen(false); toast("got it · we'll reach out");
-        }} />
+        <Button label="put my name in" disabled={repNote.trim().length < 10} onPress={sendRep} />
       </Sheet>
     </ScrollView>
   );

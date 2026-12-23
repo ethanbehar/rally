@@ -1485,3 +1485,18 @@ Ethan said the event posts "lost their spark" and passed on a spec from Gemini. 
 - The caption no longer repeats the host's name.
 - This is close to the under-photo layout he undid at 5:47pm the same day; the poster version is in git at `0a86c95` if he wants it back. The series card (events with several dates) and the today banner still use the poster look.
 - Checked: tsc, tests, build, smoke, crawl; seen only in fixture screenshots, where stored photos don't load, so not seen with a real picture.
+
+
+### Dec 22, late: the rest of the website (website chat)
+- Every public page now uses one frame: `SiteShell` (a wall of coloured paper via `tone`, optional `pins`, a ripped edge, cream paper,
+  a short footer). Moving parts and paper props are in `components/site/motion.web.tsx`; `SitePage` takes `says` (headline), `tone`,
+  `pins`, `small`. `title` stays the plain one search engines get. `Block`, `P`, `List`, `Address` draw plain HTML on the web, so
+  pages no longer go unreadable for visitors whose phone is in dark mode.
+- Fixed: moving between website pages stacked the old page above the new one. `+html.tsx` forced `display:block` on every page that
+  holds `.rs`, including the hidden ones. It now skips anything with `display: none`.
+- `useSiteScroll` opens a new page at its top and brings you back to where you were.
+- Fixed: `/for-businesses` opened directly sent signed-out visitors to the front page (missing from the boot script's `pub` list). A new
+  public page needs adding there as well as in `PUBLIC`.
+- `/features`, `/for-orgs` and `/join` no longer use the `/tour/` screenshots; only sign-in does.
+- Not changed, for the app chat: every public page is drawn twice on load (React #418). Two causes: `ToastLayer.web.tsx` draws the
+  toast on the server but a portal in the browser (return null until mounted), and `Root` in `_layout.tsx` returns null until fonts load.

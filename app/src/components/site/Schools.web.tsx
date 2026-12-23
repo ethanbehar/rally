@@ -2,10 +2,11 @@ import { schoolKey } from "@/lib/schoolKey";
 import { PageHead } from "./PageHead";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
+import { Rise } from "./motion.web";
 import { SiteShell, Go } from "./SiteChrome.web";
 import * as api from "@/lib/api";
 
-import { fx, rad } from "@/lib/theme";
+import { fx } from "@/lib/theme";
 const since = (d: string) => new Date(d).toLocaleDateString("en", { month: "long", year: "numeric" }).toLowerCase();
 const shortOf = (n: string) => n.replace(/^(the )?university of /i, "").replace(/ (university|college|institute of technology)$/i, "");
 
@@ -18,9 +19,9 @@ export default function Schools() {
   return (
     <>
       <PageHead title="Schools on rally" desc="Every campus on rally, and the schools that are next." path="/schools" />
-      <SiteShell head={<header className="pagehead"><h1>schools on rally</h1><p>{d ? `${open.length} ${open.length === 1 ? "campus" : "campuses"} open${d.waiting.length ? `, and ${d.waiting.length} more ${d.waiting.length === 1 ? "school" : "schools"} with students on the list` : ""}.` : "every campus on rally, and the ones that are next."}</p></header>}>
-        <div className="wrap" style={{ paddingTop: 56, paddingBottom: 90, maxWidth: 900 }}>
-          <h2 style={{ fontSize: 34, marginBottom: 16 }}>open now</h2>
+      <SiteShell tone="ox" head={<header className="pagehead small"><h1><Rise>one campus at a time.</Rise></h1><p>{d ? `${open.length} ${open.length === 1 ? "campus" : "campuses"} open${d.waiting.length ? `, and ${d.waiting.length} more ${d.waiting.length === 1 ? "school" : "schools"} with students on the list` : ""}.` : "every campus on rally, and the ones that are next."}</p></header>}>
+        <div className="wrap" style={{ paddingTop: 64, paddingBottom: 100 }}>
+          <h2 className="big" style={{ marginBottom: 24 }}>open now</h2>
           <ul className="slist">
             {!d ? <li><span className="nm">loading</span></li> : open.map((s) => (
               <li key={s.short}>
@@ -32,7 +33,7 @@ export default function Schools() {
           </ul>
           {d?.waiting.length ? (
             <>
-              <h2 style={{ fontSize: 34, margin: "64px 0 16px" }}>coming next</h2>
+              <h2 className="big" style={{ margin: "84px 0 16px" }}>coming next</h2>
               <p style={{ color: fx.inkMid, maxWidth: "52ch", marginBottom: 18 }}>these schools have students on the list. rally opens a school when enough students ask and one of them helps launch it.</p>
               <ul className="slist">
                 {d.waiting.map((w) => (
@@ -45,11 +46,10 @@ export default function Schools() {
               </ul>
             </>
           ) : null}
-          <h2 style={{ fontSize: 34, margin: "64px 0 12px" }}>not on the list?</h2>
+          <h2 className="big" style={{ margin: "84px 0 14px" }}>yours isn't here?</h2>
           <p style={{ color: fx.inkMid, maxWidth: "52ch" }}>start your school's list with your school email. the longest lists open first.</p>
-          <form style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 18 }} onSubmit={(e) => { e.preventDefault(); router.push(`/join${email.trim() ? `?email=${encodeURIComponent(email.trim())}` : ""}` as never); }}>
-            <input type="email" aria-label="Your school email" placeholder="your school email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email"
-              style={{ flex: "1 1 240px", height: 48, borderRadius: rad.md, border: "2px solid #4E3A2E", padding: "0 16px", font: "inherit", fontSize: 16, background: fx.cream, color: fx.ink }} />
+          <form style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 24, maxWidth: 560 }} onSubmit={(e) => { e.preventDefault(); router.push(`/join${email.trim() ? `?email=${encodeURIComponent(email.trim())}` : ""}` as never); }}>
+            <input type="email" aria-label="Your school email" placeholder="your school email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" className="field" style={{ flex: "1 1 240px" }} />
             <button className="btn" type="submit">bring it to my school</button>
           </form>
         </div>

@@ -6,7 +6,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import type { ReactNode } from "react";
 import { Linking, Platform, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
-import { SiteShell } from "./site/SiteChrome";
+import { SiteShell, type Pin, type Tone } from "./site/SiteChrome";
+import { Rise } from "./site/motion";
 import { heroGradient, useColors, rad, fx } from "@/lib/theme";
 import { Logo, T } from "./ui";
 
@@ -66,17 +67,16 @@ export function SiteFooter() {
 }
 
 /** A full public page: gradient header with the nav and a title, content, footer. */
-export function SitePage({ title, lead, children, wide }: { title: string; lead?: string; children: ReactNode; wide?: boolean }) {
+export function SitePage({ title, lead, children, says, tone, pins, desc, small }: { title: string; lead?: string; children: ReactNode; wide?: boolean;
+  /** the headline, when it isn't the plain title search engines get */ says?: string; tone?: Tone; pins?: Pin[]; desc?: string; small?: boolean }) {
   const c = useColors();
   const path = usePathname();
-  // on the website: the kraft-paper wall with the title on it, then the page on paper (see components/site)
+  // on the website: a wall of coloured paper with the headline on it, then the page (see components/site)
   if (Platform.OS === "web") return (
     <>
-    <PageHead title={title.charAt(0).toUpperCase() + title.slice(1)} desc={lead ?? undefined} path={path} />
-    <SiteShell head={<header className="pagehead"><h1>{title}</h1>{lead ? <p>{lead}</p> : null}</header>}>
-      <div className="wrap" style={{ paddingTop: 56, paddingBottom: 90 }}>
-        <View {...({ dataSet: { selectable: "1" } } as object)} style={{ width: "100%", maxWidth: wide ? 1132 : 760, gap: 30 }}>{children}</View>
-      </div>
+    <PageHead title={title.charAt(0).toUpperCase() + title.slice(1)} desc={desc ?? lead ?? undefined} path={path} />
+    <SiteShell tone={tone} pins={pins} head={<header className={`pagehead${pins ? " tall" : ""}${small ? " small" : ""}`}><h1><Rise>{says ?? title}</Rise></h1>{lead ? <p>{lead}</p> : null}</header>}>
+      <div className="wrap page" data-selectable="1">{children}</div>
     </SiteShell>
     </>
   );
@@ -99,6 +99,7 @@ export function SitePage({ title, lead, children, wide }: { title: string; lead?
 
 export function Block({ title, children }: { title: string; children: ReactNode }) {
   const c = useColors();
+  if (Platform.OS === "web") return <section className="bl"><h2>{title}</h2><div>{typeof children === "string" ? <p>{children}</p> : children}</div></section>;
   return (
     <View style={{ gap: 8 }}>
       <T size={24} weight="display">{title}</T>
@@ -108,5 +109,17 @@ export function Block({ title, children }: { title: string; children: ReactNode 
 }
 export function P({ children }: { children: ReactNode }) {
   const c = useColors();
+  if (Platform.OS === "web") return <p>{children}</p>;
   return <T size={16.5} color={c.muted2} style={{ lineHeight: 25 }}>{children}</T>;
+}
+
+/** A plain list inside a Block. */
+export function List({ items }: { items: string[] }) {
+  if (Platform.OS === "web") return <ul>{items.map((x) => <li key={x}>{x}</li>)}</ul>;
+  return <View style={{ gap: 6 }}>{items.map((x) => <P key={x}>{`•  ${x}`}</P>)}</View>;
+}
+/** The company and its address, on its own lines. */
+export function Address() {
+  if (Platform.OS === "web") return <p>{[COMPANY, ...ADDRESS].map((x) => <span key={x} style={{ display: "block" }}>{x}</span>)}</p>;
+  return <T size={15} asis style={{ lineHeight: 23 }}>{COMPANY}{"\n"}{ADDRESS.join("\n")}</T>;
 }

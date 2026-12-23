@@ -9,7 +9,7 @@
 // Every photo here is a stand-in. To swap one, replace the file of the same name in public/site/home/:
 //   centre.jpg (4:5, the one that fills the screen) · flash.jpg (landscape) · polaroid.jpg (square)
 // For a video in the middle print, put a muted 4:5 mp4 there and set CENTRE_VIDEO to its path.
-import { useEffect, useLayoutEffect, useRef, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { Go, Nav } from "./SiteChrome.web";
 
 const CENTRE_VIDEO = "";
@@ -155,12 +155,6 @@ html.site body:has(.rs.home) { overflow-x: clip !important; }
 }
 `;
 
-// The page arrives already drawn and its opening plays before the app's code is here. When the code wakes up, React may
-// redraw the page from scratch, which would play the opening twice. So remember the drawn one, and if it was replaced,
-// start the new one as far in as the old one had got.
-const drawn = typeof document === "undefined" ? null : document.querySelector(".hs");
-const useWake = typeof document === "undefined" ? useEffect : useLayoutEffect;
-
 const clamp = (v: number, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
 const ease = (t: number) => t * t * (3 - 2 * t);
 const span = (p: number, a: number, b: number) => ease(clamp((p - a) / (b - a)));
@@ -174,13 +168,6 @@ const Words = ({ children }: { children: string }) => <>{children.split(" ").map
 export function HomeHero() {
   const root = useRef<HTMLElement>(null);
   const kick = useRef<(key: string, dir: number) => void>(() => {});
-
-  useWake(() => {
-    if (!drawn || drawn === root.current || !root.current || root.current.dataset.on) return;
-    const paint = performance.getEntriesByName("first-contentful-paint")[0]?.startTime ?? 0;
-    root.current.style.setProperty("--e", `${Math.min(4, Math.max(0, (performance.now() - paint) / 1000)).toFixed(2)}s`);
-    root.current.dataset.on = "1";
-  }, []);
 
   useEffect(() => {
     const hs = root.current;

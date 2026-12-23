@@ -6,4 +6,6 @@ export const CONTACT = "hello@rallyu.app";
 export const Go = ({ children }: { to: string; className?: string; children: ReactNode; label?: string }) => <>{children}</>;
 export const Nav = () => null;
 export const Footer = () => null;
-export const SiteShell = ({ children }: { children: ReactNode; head?: ReactNode }) => <>{children}</>;
+export type Tone = "kraft" | "ox" | "denim" | "wheat" | "ink";
+export type Pin = { at: object; r: number; dx: number; dy: number; dr: number; d?: number; body: ReactNode };
+export const SiteShell = ({ children }: { children?: ReactNode; head?: ReactNode; tone?: Tone; pins?: Pin[]; bare?: boolean }) => <>{children}</>;

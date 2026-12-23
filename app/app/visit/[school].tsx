@@ -1,6 +1,8 @@
 import { pol, polished, picked as pk } from "@/lib/frost";
 import { schoolKey } from "@/lib/schoolKey";
 import { PageHead } from "@/components/site/PageHead";
+import { Rise } from "@/components/site/motion";
+import { SiteShell } from "@/components/site/SiteChrome";
 import { Image } from "expo-image";
 import { useSiteScroll } from "@/lib/siteScroll";
 import { router, useLocalSearchParams } from "expo-router";
@@ -67,37 +69,17 @@ export default function Visit() {
       <T size={12.5} weight="bold" color={c.muted2}>{label}</T>
     </View>
   );
-  return (
-    // an ordinary web page (the document scrolls, so a phone's browser bars tuck away): see the [data-site] rules
-    <View {...({ dataSet: { site: "1" } } as object)} style={{ backgroundColor: c.bg }}>
-      {/* a live look-around page: its content loads in the browser, so it stays out of search (the clubs pages are the indexed ones) */}
-      <PageHead title={`What's happening at ${String(school ?? "").toUpperCase()}`} desc="A look at events and clubs on rally." path={`/visit/${school}`} noindex />
-      {/* the top: kraft paper, like the rest of the website */}
-      <View style={{ backgroundColor: KRAFT, paddingHorizontal: 20, paddingTop: 18, paddingBottom: 46 }}>
-        <View style={[wide, { gap: 26 }]}>
-          <Row>
-            <Pressable accessibilityLabel="rally" onPress={() => router.push("/welcome")} style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}><Logo height={36} /><T size={26} weight="display" color={INK}>rally</T></Pressable>
-            <Pressable accessibilityRole="button" onPress={() => router.push("/sign-in")} style={({ pressed }) => ({ height: 40, paddingHorizontal: 16, borderRadius: rad.md, backgroundColor: pressed ? fx.inkDeep : INK, justifyContent: "center" })}><T size={14.5} weight="bold" color={fx.cream}>sign in</T></Pressable>
-          </Row>
-          <View style={{ gap: 8 }}>
-            <T size={22} weight="display" color={fx.pinkInk}>visiting, or thinking about coming?</T>
-            <T size={46} weight="display" color={INK} asis style={{ lineHeight: 46, letterSpacing: -0.6 }}>a week at {d.school.short_name}</T>
-            <T size={16} color={fx.inkSoft} asis>{d.school.name}{d.school.city ? " · " + d.school.city : ""}. this is what students here are up to, straight from the app they use.</T>
-          </View>
-          <View style={{ flexDirection: "row", gap: 8 }}>
-            {stat(String(d.week || 0), d.week === 1 ? "thing on this week" : "things on this week")}
-            {stat(String(d.orgs.length), d.orgs.length === 1 ? "club on rally" : "clubs on rally")}
-            {d.inc?.guides ? stat(String(d.inc.guides), "students answering questions") : null}
-          </View>
-        </View>
-      </View>
-
-      <View style={[wide, { marginTop: -22, borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: c.bg, paddingHorizontal: 16, paddingTop: 22, paddingBottom: 150, gap: 28 }]}>
+  // a live look-around page: its content loads in the browser, so it stays out of search (the clubs pages are the indexed ones)
+  const meta = <PageHead title={`What's happening at ${String(school ?? "").toUpperCase()}`} desc="A look at events and clubs on rally." path={`/visit/${school}`} noindex />;
+  const web = Platform.OS === "web";
+  const body = (
+    <>
+      <View style={[wide, { marginTop: web ? 0 : -22, borderTopLeftRadius: web ? 0 : 26, borderTopRightRadius: web ? 0 : 26, backgroundColor: c.bg, paddingHorizontal: web ? 20 : 16, paddingTop: web ? 56 : 22, paddingBottom: 150, gap: 28 }]}>
         {/* what a week looks like: flyers pinned up, the way the app shows them */}
         <View style={{ gap: 14 }}>
           <View style={{ gap: 4 }}>
-            <T size={26} weight="display">what's on</T>
-            <T size={15} color={c.muted2}>trips, free food, shows and game nights. the real list is in the app, for students at {d.school.short_name}. it looks like this:</T>
+            <T size={web ? 36 : 26} weight="display">what's on</T>
+            <T size={15} color={c.muted2} asis>trips, free food, shows and game nights. the real list is in the app, for students at {d.school.short_name}. it looks like this:</T>
           </View>
           <View style={{ flexDirection: "row", justifyContent: "center", paddingVertical: 10, paddingHorizontal: 8 }}>
             {["ski", "trivia", "bagels"].map((f, i) => (
@@ -112,7 +94,7 @@ export default function Visit() {
         {/* clubs: what there is to join */}
         <View style={{ gap: 12 }}>
           <View style={{ gap: 4 }}>
-            <T size={26} weight="display">{d.orgs.length ? `${d.orgs.length} clubs to join` : "clubs"}</T>
+            <T size={web ? 36 : 26} weight="display">{d.orgs.length ? `${d.orgs.length} clubs to join` : "clubs"}</T>
             {kinds.length ? <T size={15} color={c.muted2}>students here are big on:</T> : null}
           </View>
           {kinds.length ? (
@@ -157,7 +139,7 @@ export default function Visit() {
 
         {/* looking at a few schools */}
         <View style={{ gap: 12 }}>
-          <View style={{ gap: 4 }}><T size={26} weight="display">comparing schools?</T><T size={15} color={c.muted2}>add another and see them side by side. no rankings, just what students show.</T></View>
+          <View style={{ gap: 4 }}><T size={web ? 36 : 26} weight="display">comparing schools?</T><T size={15} color={c.muted2}>add another and see them side by side. no rankings, just what students show.</T></View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
             {seen.map((k) => { const on = k === me; return (
               <Pressable key={k} onPress={() => !on && router.replace(`/visit/${k}`)} style={{ flexDirection: "row", alignItems: "center", gap: 7, height: 38, paddingHorizontal: 14, borderRadius: rad.md, ...pk(c, !!(on))}}>
@@ -198,6 +180,41 @@ export default function Visit() {
           </View>
         </View>
       </View>
+    </>
+  );
+  if (web) return (
+    <>
+      {meta}
+      <SiteShell tone="ox" head={<header className="pagehead small"><h1><Rise>{`a week at ${d.school.short_name}.`}</Rise></h1>
+        <p>{d.school.name}{d.school.city ? `, ${d.school.city}` : ""}. {d.week ? `${d.week} ${d.week === 1 ? "thing" : "things"} on this week, ` : ""}{d.orgs.length} {d.orgs.length === 1 ? "club" : "clubs"} on rally{d.inc?.guides ? `, and ${d.inc.guides} ${d.inc.guides === 1 ? "student" : "students"} answering questions` : ""}.</p></header>}>
+        <View style={{ backgroundColor: c.bg }}>{body}</View>
+      </SiteShell>
+    </>
+  );
+  return (
+    <View style={{ backgroundColor: c.bg }}>
+      {meta}
+      {/* the top: kraft paper, like the rest of the website */}
+      <View style={{ backgroundColor: KRAFT, paddingHorizontal: 20, paddingTop: 18, paddingBottom: 46 }}>
+        <View style={[wide, { gap: 26 }]}>
+          <Row>
+            <Pressable accessibilityLabel="rally" onPress={() => router.push("/welcome")} style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}><Logo height={36} /><T size={26} weight="display" color={INK}>rally</T></Pressable>
+            <Pressable accessibilityRole="button" onPress={() => router.push("/sign-in")} style={({ pressed }) => ({ height: 40, paddingHorizontal: 16, borderRadius: rad.md, backgroundColor: pressed ? fx.inkDeep : INK, justifyContent: "center" })}><T size={14.5} weight="bold" color={fx.cream}>sign in</T></Pressable>
+          </Row>
+          <View style={{ gap: 8 }}>
+            <T size={22} weight="display" color={fx.pinkInk}>visiting, or thinking about coming?</T>
+            <T size={46} weight="display" color={INK} asis style={{ lineHeight: 46, letterSpacing: -0.6 }}>a week at {d.school.short_name}</T>
+            <T size={16} color={fx.inkSoft} asis>{d.school.name}{d.school.city ? " · " + d.school.city : ""}. this is what students here are up to, straight from the app they use.</T>
+          </View>
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            {stat(String(d.week || 0), d.week === 1 ? "thing on this week" : "things on this week")}
+            {stat(String(d.orgs.length), d.orgs.length === 1 ? "club on rally" : "clubs on rally")}
+            {d.inc?.guides ? stat(String(d.inc.guides), "students answering questions") : null}
+          </View>
+        </View>
+      </View>
+
+      {body}
     </View>
   );
 }

@@ -1,7 +1,5 @@
 import { View } from "react-native";
-import { SitePage } from "@/components/Site";
-import { T } from "@/components/ui";
-import { useColors } from "@/lib/theme";
+import { Block, P, SitePage } from "@/components/Site";
 
 // Written to match how Rally works today. Have a lawyer review before launch, especially
 // sections 6 (tasks and payments), 12 (liability) and 13 (disputes).
@@ -107,22 +105,12 @@ const SECTIONS: { title: string; parts: string[] }[] = [
 ];
 
 export default function Terms() {
-  const c = useColors();
-  const body = { lineHeight: 25 } as const;
   return (
-    <SitePage title="terms of use" lead="the rules for using rally.">
-      <View style={{ gap: 6 }}>
-        <T size={14} weight="bold" color={c.muted2} asis>last updated {UPDATED}</T>
-        <T size={16.5} color={c.muted2} asis style={body}>
-          rally is a service of {COMPANY} ("rally", "we"). by creating an account or using the rally app or rallyu.app, you agree to these terms and to the privacy policy. if you don't agree, please don't use rally.
-        </T>
-      </View>
-      {SECTIONS.map((s) => (
-        <View key={s.title} style={{ gap: 8 }}>
-          <T size={24} weight="display" asis>{s.title}</T>
-          {s.parts.map((p, i) => <T key={i} size={16.5} color={c.muted2} asis style={body}>{p}</T>)}
-        </View>
-      ))}
+    <SitePage small title="terms of use" says="the rules." lead="the terms for using rally." tone="kraft">
+      <P>last updated {UPDATED}</P>
+      <P>rally is a service of {COMPANY} ("rally", "we"). by creating an account or using the rally app or rallyu.app, you agree to these terms and to the privacy policy. if you don't agree, please don't use rally.</P>
+      <View style={{ height: 34 }} />
+      {SECTIONS.map((s) => <Block key={s.title} title={s.title}><>{s.parts.map((p, i) => <P key={i}>{p}</P>)}</></Block>)}
     </SitePage>
   );
 }

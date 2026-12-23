@@ -1,9 +1,11 @@
 import { schoolKey } from "@/lib/schoolKey";
 import { PageHead } from "@/components/site/PageHead";
+import { Flyer, Rise } from "@/components/site/motion";
+import { Go, SiteShell } from "@/components/site/SiteChrome";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Pressable, ScrollView, TextInput, View } from "react-native";
+import { Platform, Pressable, ScrollView, TextInput, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { Loading, T } from "@/components/ui";
 import { supabase } from "@/lib/supabase";
@@ -16,6 +18,24 @@ export default function PickSchool() {
   const { add } = useLocalSearchParams<{ add?: string }>();
   const schools = useQuery({ queryKey: ["publicSchools"], queryFn: async () => ((await supabase.rpc("public_schools")).data ?? []) as { short_name: string; name: string; city: string | null }[] });
   const list = (schools.data ?? []).filter((s) => !q.trim() || (s.name + " " + s.short_name).toLowerCase().includes(q.trim().toLowerCase()));
+  if (Platform.OS === "web") return (
+    <>
+      <PageHead title="Look around rally" desc="See what's happening at a school on rally before you sign in." path="/visit" />
+      <SiteShell tone="kraft" head={<header className="pagehead tall"><h1><Rise>{add ? "add another." : "have a look around."}</Rise></h1><p>pick a school. no account needed.</p></header>}
+        pins={[{ at: { left: "5%", bottom: "7%", width: "min(40%, 230px)" }, r: -5, dx: -60, dy: 30, dr: -15, body: <Flyer name="glow" /> }, { at: { right: "3%", bottom: "9%", width: "min(42%, 240px)" }, r: 6, dx: 60, dy: -40, dr: 15, body: <Flyer name="pitch" tape="b" /> }]}>
+        <div className="wrap page">
+          {(schools.data ?? []).length > 6 ? <p style={{ marginBottom: 26, maxWidth: 460 }}><input className="field" type="search" aria-label="Search schools" placeholder="search schools" value={q} onChange={(e) => setQ(e.target.value)} /></p> : null}
+          <ul className="rows0">
+            {list.map((s) => { const to = `/visit/${schoolKey(s.short_name)}`; return (
+              <li key={s.short_name}><Go to={to}><b>{s.short_name}</b><span>{s.name}{s.city ? ` · ${s.city}` : ""}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 5l7 7-7 7" /></svg></Go></li>
+            ); })}
+          </ul>
+          {schools.isLoading ? <p style={{ fontSize: 18, marginTop: 20 }}>one second.</p> : !list.length ? <p style={{ fontSize: 18, marginTop: 20 }}>rally isn't at that school yet. it opens one campus at a time.</p> : null}
+          <div className="go2"><Go to="/join" className="btn">let me in</Go></div>
+        </div>
+      </SiteShell>
+    </>
+  );
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ alignItems: "center", padding: 20, paddingTop: 60, paddingBottom: 80 }} keyboardShouldPersistTaps="handled">
       <PageHead title="Look around rally" desc="See what's happening at a school on rally before you sign in." path="/visit" />
