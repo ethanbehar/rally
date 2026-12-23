@@ -1,5 +1,7 @@
 // rallyu.app's front page. Most people land here from Instagram, on a phone, so it sells the feeling of campus, not the
-// software: short lines, one evening, one look at the app. The moving wall at the top is HomeHero.web.tsx.
+// software: short lines, one look at the app. What it leads with comes from the founders' interviews: people find out too
+// late, because things are posted all over. Then clubs. Paid tasks are an extra, not the headline.
+// The moving parts are HomeHero.web.tsx and HomeScatter.web.tsx.
 //
 // The photos in public/site/home/ are stand-ins: replace a file of the same name and nothing here changes.
 //   people.jpg (3:4, the clubs moment) · app.jpg (the one look at the app, a phone screenshot)
@@ -7,8 +9,9 @@ import { useSiteScroll } from "@/lib/siteScroll";
 import { router } from "expo-router";
 import { useRef, useState } from "react";
 import { HERO_CSS, HomeHero } from "./HomeHero.web";
+import { HomeScatter, SCATTER_CSS } from "./HomeScatter.web";
 import { Torn, useOpening, useReveals } from "./motion.web";
-import { Footer } from "./SiteChrome.web";
+import { Footer, Go } from "./SiteChrome.web";
 import { SITE_CSS } from "./siteStyle";
 
 const Stamp = () => (
@@ -23,14 +26,27 @@ const Stamp = () => (
   </svg>
 );
 
+// one evening, as an example
+const WED: [string, string, string][] = [["6pm", "pottery. no experience.", "/site/flyer-pottery"], ["7:30", "strings and candles in the chapel.", "/demo/concert"], ["9pm", "trivia at the rat.", "/site/flyer-trivia"], ["late", "pancakes. nobody knows why.", "/demo/ev/pancakes"]];
+
 const CSS = `
 .rs.home section { position: relative; }
 .rs.home h2 { font-size: clamp(50px, 14.6vw, 124px); line-height: .92; letter-spacing: -.038em; word-spacing: .05em; }
 .rs.home .in2 { max-width: 1180px; margin: 0 auto; padding: 0 22px; }
 
-/* a couch */
-.couch { padding: 96px 0 90px; background: var(--paper); }
-.couch .in2 { display: grid; gap: 54px; }
+/* a night out, in four lines */
+.wed { padding: 92px 0 100px; background: var(--paper); }
+.wed ul { list-style: none; margin: 44px 0 0; padding: 0; border-top: 2px solid var(--ink); }
+.wed li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 84px; gap: 2px 16px; align-items: center; padding: 18px 0 20px; border-bottom: 1px solid #dccdb9; }
+.wed li .hand { grid-column: 1; font-size: 27px; color: #722C47; } .wed li b { grid-column: 1; font-family: RallyDisplay, sans-serif; font-weight: 900; font-size: clamp(27px, 7.6vw, 56px); letter-spacing: -.035em; line-height: 1; }
+.wed li img { grid-column: 2; grid-row: 1 / 3; width: 84px; height: 84px; object-fit: cover; border: 5px solid #fffdf6; box-shadow: 0 6px 14px rgba(60,38,18,.22); }
+.wed p { margin-top: 24px; font-size: 20px; }
+.rs .sub2 { margin-top: 20px; font-size: 20px; line-height: 1.4; max-width: 30ch; } .rs .sub2 + .sub2 { margin-top: 10px; } .sub2 a { font-family: Figtree_700Bold, Figtree, sans-serif; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+
+/* the extra: a paid task, as a note */
+.aside { padding: 90px 0 120px; background: var(--paper); }
+.aside .in2 { display: grid; gap: 44px; }
+.rs.home .aside h2 { font-size: clamp(36px, 9.8vw, 72px); max-width: 11ch; }
 .pad { position: relative; justify-self: center; width: min(300px, 82%); padding: 30px 24px 26px 46px; rotate: -3deg; color: #3A2A1C;
   background: linear-gradient(90deg, #0000 33px, rgba(194,115,123,.55) 33px 34.5px, #0000 34.5px), repeating-linear-gradient(#fffdf6 0 33px, #d9e1e8 33px 34px); box-shadow: 0 14px 30px rgba(60,38,18,.2), 0 1px 3px rgba(60,38,18,.2); }
 .pad p { font-size: min(34px, 8.1vw); line-height: 34px; }
@@ -80,8 +96,8 @@ const CSS = `
 
 @media (min-width: 800px) {
   .rs.home .in2 { padding: 0 40px; }
-    .couch { padding: 160px 0 150px; }
-  .couch .in2 { grid-template-columns: 1.4fr 1fr; align-items: center; }
+  .aside .in2 { grid-template-columns: 1.3fr 1fr; align-items: center; }
+  .wed li { grid-template-columns: 130px minmax(0, 1fr) 130px; } .wed li b { grid-column: 2; } .wed li img { grid-column: 3; grid-row: 1; width: 130px; height: 110px; } .wed li .hand { font-size: 40px; }
   .folks .big { width: 46%; margin-left: 50%; }
   .folks h2 { margin-top: -4em; max-width: 7.2ch; }
   .come form { grid-template-columns: 1fr auto; max-width: 560px; }
@@ -100,22 +116,18 @@ export default function SiteHome() {
   useReveals(root);
   return (
     <div className="rs home" ref={root}>
-      <style dangerouslySetInnerHTML={{ __html: SITE_CSS + HERO_CSS + CSS }} />
+      <style dangerouslySetInnerHTML={{ __html: SITE_CSS + HERO_CSS + SCATTER_CSS + CSS }} />
       <HomeHero />
 
       <main>
-        <section className="couch">
+        <HomeScatter />
+
+        <section className="wed">
           <Torn fill="#faf6ee" />
           <div className="in2">
-            <h2 className="rv">someone has a couch. you have arms.</h2>
-            <div className="rv" style={{ display: "grid", ["--t" as string]: "7deg", ["--d" as string]: ".08s" }}>
-              <div className={`pad${mine ? " mine" : ""}`}>
-                <span className="tape" />
-                <p className="hand">couch. two floors.<br />no elevator. sorry.<br />$20 + a slice</p>
-                <button type="button" onClick={() => setMine(true)} disabled={mine}>i got it</button>
-                <span className="got" aria-live="polite">{mine ? "yours" : ""}</span>
-              </div>
-            </div>
+            <h2 className="rv">an ordinary wednesday.</h2>
+            <ul>{WED.map(([t, what, img], i) => <li key={t} className="rv" style={{ ["--t" as string]: i % 2 ? "2deg" : "-2deg" }}><span className="hand">{t}</span><b>{what}</b><img src={`${img}.jpg`} alt="" loading="lazy" style={{ rotate: `${[-4, 3, -2, 5][i]}deg` }} /></li>)}</ul>
+            <p className="rv">and that's a slow one.</p>
           </div>
         </section>
 
@@ -126,7 +138,9 @@ export default function SiteHome() {
               <figcaption className="hand">some tuesday</figcaption>
             </figure>
           </div>
-          <div className="in2"><h2 className="rv">you don't have to know anyone yet.</h2></div>
+          <div className="in2"><h2 className="rv">you don't have to know anyone yet.</h2>
+            <p className="sub2 rv">every club, what they do and when they meet. <Go to="/clubs">find yours</Go></p>
+            <p className="sub2 rv">run one? <Go to="/for-orgs">stop posting it four times</Go></p></div>
         </section>
 
         <section className="peek">
@@ -134,6 +148,21 @@ export default function SiteHome() {
           <div className="in2">
             <h2 className="rv">look once. then go.</h2>
             <div className="ph rv" style={{ ["--d" as string]: ".1s" }}><img src="/site/home/app.jpg" alt="An event open in the rally app" width={780} height={1160} loading="lazy" /></div>
+          </div>
+        </section>
+
+        <section className="aside">
+          <Torn fill="#faf6ee" />
+          <div className="in2">
+            <h2 className="rv">also, someone needs a couch moved.</h2>
+            <div className="rv" style={{ display: "grid", ["--t" as string]: "7deg", ["--d" as string]: ".08s" }}>
+              <div className={`pad${mine ? " mine" : ""}`}>
+                <span className="tape" />
+                <p className="hand">couch. two floors.<br />no elevator. sorry.<br />$20 + a slice</p>
+                <button type="button" onClick={() => setMine(true)} disabled={mine}>i got it</button>
+                <span className="got" aria-live="polite">{mine ? "yours" : ""}</span>
+              </div>
+            </div>
           </div>
         </section>
 

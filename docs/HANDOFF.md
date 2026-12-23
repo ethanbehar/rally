@@ -1503,3 +1503,12 @@ Ethan said the event posts "lost their spark" and passed on a spec from Gemini. 
 ## Dec 22, 11:20pm — event feed card: back to the original poster, one new line
 
 Ethan looked at the paper-under-photo card and asked to go "all the way back". `OneEventCard`, `PHOTO_WASH` and `ON_PHOTO` are restored to what they were at `5c12c53` (before any of Dec 22's card changes: title 21, glass buttons 36 tall, four-stop wash). The one thing kept, which he said he loves: when and where are one line under the name, the time bold and the place right after it in regular weight, no icons. The entry above this one no longer describes the card.
+
+
+### Dec 22, 11:40pm: what the front page leads with (website chat)
+- Ethan: it read as if rally were a tasks app. The order now follows the outreach sheet and the vision doc: people find out too late
+  ("it was thursday. you saw it friday."), because it's posted all over (`HomeScatter.web.tsx`: four scraps become one card), then
+  an ordinary night, then clubs with a line for officers. The paid task is a small aside near the end. Keep that order.
+- The duck in the website's header goes to `/`; signed-in people get `/welcome`, since `/` is their app.
+- `public/site/home/app.jpg` is the new event card, from the screenshot tool with `serviceWorkers: "block"` (without it the service
+  worker takes the image requests and every photo comes out blank).

@@ -273,14 +273,14 @@ export function HomeHero() {
             ))}
           </h1>
           <div className="foot0">
-            <p>or at least know it was happening.</p>
+            <p>or at least not find out the day after.</p>
             <Go to="/join" className="btn go">let me in</Go>
           </div>
         </div>
         <div className="grain" aria-hidden />
-        <div className="scene"><h2><Words>you were going to stay in.</Words></h2></div>
+        <div className="scene"><h2><Words>it was thursday. you saw it friday.</Words></h2></div>
       </div>
-      <div className="calm"><h2>you were going to stay in.</h2></div>
+      <div className="calm"><h2>it was thursday. you saw it friday.</h2></div>
     </header>
   );
 }
