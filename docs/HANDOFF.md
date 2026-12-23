@@ -1389,3 +1389,4 @@ What other composers do, applied here: a small face and name above the words rat
 - Event card (option C): a calendar icon leads the when line, no pin on the place. `ON_PHOTO` is a small faint shadow (0.28, radius 4); a wide blur clips into a grey box behind clamped lines.
 - Event card (mockup B): name at 28 (24 on the short card), date a small light label over it, place lighter, glass buttons 32 tall. The date turns rose when the event is today, tomorrow or trending (`accent`).
 - Home icon is the original again: the house with the dot in the middle.
+- Event card words back to full weight (date black 13.5, place bold 14, no opacity); only the bigger name stays from mockup B. `PHOTO_WASH` is darker under the words (five stops) and `ON_PHOTO` is 0.45/radius 5.
