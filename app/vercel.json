@@ -145,6 +145,10 @@
       "destination": "/task/[id]"
     },
     {
+      "source": "/claim/:code",
+      "destination": "/claim/[code]"
+    },
+    {
       "source": "/c/:handle",
       "destination": "/c/[handle]"
     },

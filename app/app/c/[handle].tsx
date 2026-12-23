@@ -1,6 +1,7 @@
 // A creator's booking page: rallyu.app/@handle (the short link sends people here). It works signed out, so a DJ can
 // put it in her Instagram bio in place of the dates graphic: photo, name, type, price range, where they work, a few
 // media items, the calendar, reviews, and "request to book", which opens a normal chat with a card at the top.
+import { rememberNext } from "@/lib/nextPage";
 import { Image } from "expo-image";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
@@ -42,7 +43,7 @@ export default function CreatorPage() {
   );
   const photos = p.media.filter((m) => m.kind === "photo"), others = p.media.filter((m) => m.kind !== "photo");
   const open = (day: string | null) => {
-    if (signedIn === false) { router.push((`/join?next=${encodeURIComponent(`/c/${p.handle}`)}`) as never); return; }
+    if (signedIn === false) { rememberNext(`/c/${p.handle}`); router.push("/join" as never); return; }
     setAsk({ day, event_type: "", location: "", hours: "", budget: "", note: "" });
   };
   const send = async () => {
@@ -114,7 +115,7 @@ export default function CreatorPage() {
           <View style={{ paddingHorizontal: 16, gap: 8 }}>
             <T size={13} weight="black" color={c.muted2}>book a time</T>
             {p.services.map((s) => (
-              <Pressable key={s.id} accessibilityRole="button" onPress={() => (signedIn === false ? router.push(`/join?next=${encodeURIComponent(`/service/${s.id}`)}` as never) : router.push(`/service/${s.id}` as never))}
+              <Pressable key={s.id} accessibilityRole="button" onPress={() => (signedIn === false ? (rememberNext(`/c/${p.handle}`), router.push("/join" as never)) : router.push(`/service/${s.id}` as never))}
                 style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, opacity: pressed ? 0.85 : 1 })}>
                 <View style={{ width: 52, height: 52, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}>
                   {s.photo ? <Image source={{ uri: mediaUrl(s.photo) }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : <Icon name="clock" size={18} color={c.muted2} />}

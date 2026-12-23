@@ -1,0 +1,90 @@
+// A private claim link: rallyu.app/claim/<code>. The rally team built this club's page and sent the link to its
+// officer. They see the page, one button, and after signing in with their school email it's theirs. Works once.
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Image } from "expo-image";
+import { router, useLocalSearchParams } from "expo-router";
+import { useEffect, useState } from "react";
+import { ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Icon } from "@/components/Icon";
+import { Avatar, Button, Loading, T, useToast } from "@/components/ui";
+import * as claims from "@/lib/api/claims";
+import { when } from "@/lib/format";
+import { rememberNext } from "@/lib/nextPage";
+import { friendlyError, publicUrl, supabase } from "@/lib/supabase";
+import { rad, useColors } from "@/lib/theme";
+
+export default function Claim() {
+  const c = useColors();
+  const insets = useSafeAreaInsets();
+  const toast = useToast();
+  const qc = useQueryClient();
+  const { code } = useLocalSearchParams<{ code: string }>();
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  useEffect(() => { supabase.auth.getSession().then(({ data }) => setSignedIn(!!data.session)); }, []);
+  const q = useQuery({ queryKey: ["claim", code, signedIn], queryFn: () => claims.claimPreview(String(code)), enabled: !!code && signedIn !== null, retry: false });
+  const [busy, setBusy] = useState(false);
+  const wrap = (kids: React.ReactNode) => (
+    <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={{ padding: 20, paddingTop: insets.top + 28, paddingBottom: insets.bottom + 40, gap: 16, width: "100%", maxWidth: 560, alignSelf: "center" }}>{kids}</ScrollView>
+  );
+  if (q.isLoading || signedIn === null) return <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top + 40 }}><Loading /></View>;
+  const p = q.data;
+  if (!p || p.state === "gone" || p.state === "expired") return wrap(
+    <>
+      <T size={26} weight="display">{p?.state === "expired" ? "this link has expired" : "this link doesn't work"}</T>
+      <T size={15.5} color={c.muted2}>{p?.state === "expired" ? `ask whoever sent it for a new link to claim ${p.name}.` : "check that you copied all of it, or ask for a new one."}</T>
+      <Button label="rally" kind="soft" onPress={() => router.replace("/" as never)} style={{ alignSelf: "flex-start" }} />
+    </>
+  );
+  if (p.state === "used") return wrap(
+    <>
+      <T size={26} weight="display">this page has already been claimed</T>
+      <T size={15.5} color={c.muted2}>{p.mine ? `${p.name} is yours.` : `${p.name} has an owner now. if that should be you, ask the rally team.`}</T>
+      <Button label={p.mine ? `open ${p.name}` : "rally"} kind={p.mine ? "ink" : "soft"} onPress={() => router.replace((p.mine ? `/org/${p.org_id}` : "/") as never)} style={{ alignSelf: "flex-start" }} />
+    </>
+  );
+  const o = p.org;
+  const go = async () => {
+    if (!signedIn) { rememberNext(`/claim/${code}`); router.push("/join" as never); return; }
+    setBusy(true);
+    try { const id = await claims.claimClub(String(code)); qc.invalidateQueries(); toast(`${o.name} is yours`); router.replace(`/org/${id}` as never); }
+    catch (e) { toast(friendlyError(e)); q.refetch(); } finally { setBusy(false); }
+  };
+  return wrap(
+    <>
+      {/* the banner: gone the moment it's claimed */}
+      <View style={{ gap: 12, padding: 16, borderRadius: rad.lg, backgroundColor: c.soft }}>
+        <T size={17} weight="black" asis style={{ lineHeight: 23 }}>this page was made for {o.name}. claim it to make it yours.</T>
+        <Button label={`claim ${o.name}`} loading={busy} onPress={go} />
+        <T size={12.5} color={c.muted2} asis>{signedIn ? (p.same_school ? "you'll be its owner, with full edit access." : `you'll need to be signed in with your ${o.school} email.`) : `sign up or log in with your ${o.school} email first. you'll land back here.`}</T>
+      </View>
+      {/* the page as it stands */}
+      <View style={{ borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, padding: 16, gap: 12 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+          <Avatar name={o.name} path={o.logo_path} size={56} square bg={o.color ?? undefined} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <T size={20} weight="display" asis lines={2}>{o.name}</T>
+            <T size={13} color={c.muted2} asis lines={1}>{o.tagline ? `${o.tagline} · ${o.school}` : o.school}</T>
+          </View>
+        </View>
+        {o.about ? <T size={15} asis style={{ lineHeight: 22 }}>{o.about}</T> : null}
+        {p.events.length ? (
+          <View style={{ gap: 2 }}>
+            <T size={12.5} weight="black" color={c.muted2}>coming up</T>
+            {p.events.map((e, i) => (
+              <View key={e.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 9, borderTopWidth: i ? 1 : 0, borderTopColor: c.div }}>
+                {e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ width: 44, height: 44, borderRadius: rad.sm }} contentFit="cover" /> : <View style={{ width: 44, height: 44, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="cal" size={17} color={c.ink} /></View>}
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <T size={15} weight="bold" asis lines={1}>{e.title}</T>
+                  <T size={12.5} color={c.muted2} asis lines={1}>{when(e.starts_at)}{e.location_name ? ` · ${e.location_name}` : ""}</T>
+                </View>
+              </View>
+            ))}
+          </View>
+        ) : null}
+        <T size={12} color={c.muted2}>managed by rally</T>
+      </View>
+      <T size={12.5} color={c.muted2} asis>this link works once and stops working on {new Date(p.expires_at).toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase()}. not your club? just close this page.</T>
+    </>
+  );
+}

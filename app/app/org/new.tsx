@@ -44,9 +44,8 @@ export default function NewOrg() {
   const [typed, setTyped] = useState(name);
   useEffect(() => { const t = setTimeout(() => setTyped(name.trim()), 350); return () => clearTimeout(t); }, [name]);
   const matches = useQuery({ queryKey: ["listingMatches", typed], queryFn: () => api.listingMatches(typed), enabled: mode === "club" && typed.length >= 3 });
-  const [claim, setClaim] = useState<api.ListingMatch | null>(null);
   const [notMine, setNotMine] = useState<string[]>([]);
-  const offer = (matches.data ?? []).filter((m) => !notMine.includes(m.id) && m.id !== claim?.id);
+  const offer = (matches.data ?? []).filter((m) => !notMine.includes(m.id));
   const existing = useQuery({ queryKey: ["existingMatches", typed], queryFn: () => api.existingMatches(typed), enabled: typed.length >= 3 });
   const [notThese, setNotThese] = useState("");
   const twin = (existing.data ?? []).some((m) => m.name.trim().toLowerCase() === typed.trim().toLowerCase());
@@ -63,8 +62,8 @@ export default function NewOrg() {
     setBusy(true);
     try {
       const path = logo ? await uploadImage("avatars", logo, "orgs") : null;
-      const id = await api.createOrg({ name, tagline: tag, category: cat, kind: official ? "official" : cat === "greek" ? "greek" : "club", join, logo: path, title, claim: claim?.id ?? null });
-      toast(claim ? `${claim.name} is yours now · it's in review, but members can join` : "your org is up · it's in review, but members can join");
+      const id = await api.createOrg({ name, tagline: tag, category: cat, kind: official ? "official" : cat === "greek" ? "greek" : "club", join, logo: path, title, claim: null });
+      toast("your org is up · it's in review, but members can join");
       qc.invalidateQueries({ queryKey: ["myOrgs"] }); qc.invalidateQueries({ queryKey: ["threads"] }); qc.invalidateQueries({ queryKey: ["orgs"] });
       router.replace(`/org/setup/${id}` as never);
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
@@ -95,27 +94,17 @@ export default function NewOrg() {
         </Pressable>
         <View style={{ flex: 1 }}><Field value={name} onChangeText={setName} placeholder="org name" maxLength={60} /></View>
       </Row>
-      {claim ? (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: rad.md, backgroundColor: c.soft }}>
-          <Icon name="check" size={16} color={c.ink} stroke={2.6} />
-          <View style={{ flex: 1 }}><T size={14} weight="bold">taking over the union's page for</T><T size={14} asis>{claim.name}</T></View>
-          <T size={13} weight="bold" color={c.muted2} onPress={() => setClaim(null)}>undo</T>
-        </View>
-      ) : offer.length ? (
-        <View style={{ gap: 8, padding: 12, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.line, borderStyle: "dashed" }}>
-          <T size={14} weight="bold">is this your club?</T>
-          <T size={12.5} color={c.muted2}>it's already on the union's list. claim it so its page, link and history come with you instead of starting over.</T>
-          {offer.map((m) => (
-            <Row key={m.id} gap={8}>
-              <View style={{ flex: 1 }}><T size={14.5} weight="bold" asis lines={1}>{m.name}</T>{m.tagline ? <T size={12} color={c.muted2} asis lines={1}>{m.tagline}</T> : null}</View>
-              <Pressable onPress={() => setNotMine((x) => [...x, m.id])} style={{ height: 32, paddingHorizontal: 10, justifyContent: "center" }}><T size={12.5} weight="bold" color={c.muted2}>no</T></Pressable>
-              <Pressable onPress={() => { setClaim(m); if (m.category && CATS.some(([k]) => k === m.category)) setCat(m.category); }} style={{ height: 32, paddingHorizontal: 12, borderRadius: rad.sm, ...pol(c, c.ink), justifyContent: "center" }}><T size={12.5} weight="bold" color={c.bg}>yes, it's mine</T></Pressable>
-            </Row>
-          ))}
+      {offer.length ? (
+        // a page for this club may already be up. it can't be taken over from here: the rally team sends its officer a private link
+        <View style={{ gap: 6, padding: 12, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.line, borderStyle: "dashed" }}>
+          <T size={14} weight="bold">already on rally?</T>
+          {offer.slice(0, 3).map((m) => <T key={m.id} size={14} asis lines={1} onPress={() => router.push(`/org/${m.id}` as never)}>{m.name}</T>)}
+          <T size={12.5} color={c.muted2}>if one of these is your club, don't start a second page. email hello@rallyu.app from your school address and we'll send you a private link to make it yours.</T>
+          <T size={12.5} weight="bold" color={c.muted2} onPress={() => setNotMine((x) => [...x, ...offer.map((m) => m.id)])}>not mine</T>
         </View>
       ) : null}
       {/* asked once, while you type, and easy to wave off: someone may already run this one */}
-      {!claim && already.length ? (
+      {already.length ? (
         <View style={{ gap: 8, padding: 12, borderRadius: rad.md, backgroundColor: c.soft }}>
           <T size={14} weight="bold">{twin ? "there's already an org with this name" : "looking for one of these?"}</T>
           {already.map((m) => (

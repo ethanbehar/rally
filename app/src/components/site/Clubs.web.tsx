@@ -236,7 +236,7 @@ export function ClubDirectory({ school }: { school: string }) {
               ))}
             </>
           )}
-          <p style={{ marginTop: 48, color: fx.inkSoft }}>missing a club, or is one of these yours? officers can claim their club's page in the rally app. <a href="mailto:hello@rallyu.app?subject=Our club on rally">tell us</a></p>
+          <p style={{ marginTop: 48, color: fx.inkSoft }}>missing a club, or is one of these yours? <a href="mailto:hello@rallyu.app?subject=Our club on rally">tell us</a> and we'll send your officer a private link to make the page theirs.</p>
         </div>
       </SiteShell>
     </>
@@ -338,9 +338,7 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
               <button type="button" className="btn paper" onClick={share}>{copied ? "link copied" : "share this club"}</button>
               {c?.members ? <p style={{ fontSize: 15, color: fx.inkSoft }}>{c.members} {c.members === 1 ? "member" : "members"} on rally</p> : null}
               {c?.page?.instagram && /^[A-Za-z0-9._]{1,30}$/.test(c.page.instagram) ? <a className="lnk" href={`https://instagram.com/${c.page.instagram}`} target="_blank" rel="noopener noreferrer" onClick={() => logOrgClick(c.id, "instagram", "web")}>instagram · @{c.page.instagram}</a> : null}
-              {c?.unclaimed || (!c && b?.unclaimed) ? (
-                <div className="unclaimed"><p style={{ fontFamily: "Figtree_700Bold, Figtree, sans-serif" }}>run this club?</p><p style={{ fontSize: 15, color: fx.inkSoft, marginTop: 4 }}>claim this page to add your logo, about, events and photos. <a href={`mailto:hello@rallyu.app?subject=${encodeURIComponent(`Claim ${name} on rally`)}`}>ask for a claim code</a></p></div>
-              ) : null}
+              {c?.unclaimed || (!c && b?.unclaimed) ? <p style={{ fontSize: 13, color: fx.inkFaint }}>managed by rally</p> : null}
               {c?.source_url ? <a href={c.source_url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 13, color: fx.inkFaint }}>also listed in the Union's directory</a> : null}
             </aside>
           </div>

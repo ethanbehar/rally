@@ -165,6 +165,8 @@ export default function OrgScreen() {
           </View>
         </Row>
         {o.tagline ? <T size={15} weight="semi" asis color={fx.creamWarm}>{o.tagline}</T> : null}
+        {/* nobody from the club has claimed this page yet: the rally team keeps it up so it never looks abandoned */}
+        {(o as { unclaimed?: boolean }).unclaimed ? <T size={12} asis color={fx.creamWarm} style={{ opacity: 0.85 }}>managed by rally</T> : null}
         {/* who's in, small, on the banner: the count and any friends' faces */}
         <Pressable accessibilityRole="button" accessibilityLabel={`${total} members`} onPress={() => setPeopleOpen(true)} hitSlop={6} style={{ flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start" }}>
           {friendMembers.length ? <Faces names={friendMembers.map((m) => m.user.full_name)} paths={friendMembers.map((m) => m.user.avatar_path)} size={20} /> : <Icon name="people" size={14} color="rgba(255,253,246,0.85)" />}

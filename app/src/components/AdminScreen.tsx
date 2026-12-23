@@ -201,6 +201,7 @@ export default function Admin() {
             }],
             ...(isMod ? [] : [["dollar", "how clubs get paid", (payQ.data?.ways ?? []).map((w) => (w === "account" ? `${payQ.data?.acct_label} (${payQ.data?.sid_label})` : w === "link" ? "school site" : w)).join(", ") || "not set", () => { setPayForm({ on: !!payQ.data?.acct_label, acct: payQ.data?.acct_label ?? "", sid: payQ.data?.sid_label ?? "", digits: payQ.data?.digits ? String(payQ.data.digits) : "", ways: (payQ.data?.ways ?? ALL_WAYS).filter((x) => x !== "account") }); setPaySetOpen(true); }] as [IconName, string, string, () => void]]),
             ["camera", "photo of the week theme", school.data && (school.data).potw_theme ? `now: ${(school.data).potw_theme}` : "anything on campus", () => setThemeOpen(true)],
+            ["link", "club pages", "build a club's page, make a private claim link, see who claimed", () => router.push("/club-builder" as never)],
             ["dollar", "local businesses", "who wrote in, their page links, featured classes, money owed", () => router.push("/biz-admin" as never)],
             ...(isMod ? [] : [["star", "quests", "make, edit and end them", () => router.push("/quest-admin" as never)]]),
             ...(isMod ? [] : [["star", "golden egg hunt", "make one, print its stickers, see who's winning", () => router.push("/egg-admin" as never)]]),

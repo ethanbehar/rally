@@ -1,4 +1,5 @@
 import { queryClient } from "@/lib/queryClient";
+import { takeNext } from "@/lib/nextPage";
 import { thinBars } from "@/lib/thinBars";
 import { AlbumUploadBar } from "@/components/AlbumUploadBar";
 import * as api from "@/lib/api";
@@ -41,7 +42,7 @@ const qc = queryClient;
 persistCache(qc);
 
 // pages anyone can open on the website without an account
-const PUBLIC = new Set(["biz", "c", "e", "o", "v", "i", "[school]", "join", "schools", "clubs", "privacy", "delete-account", "terms", "welcome", "support", "stripe", "visit", "incoming", "+not-found", "features", "for-orgs", "for-businesses", "safety", "about", "contact", "egg"]);
+const PUBLIC = new Set(["claim", "biz", "c", "e", "o", "v", "i", "[school]", "join", "schools", "clubs", "privacy", "delete-account", "terms", "welcome", "support", "stripe", "visit", "incoming", "+not-found", "features", "for-orgs", "for-businesses", "safety", "about", "contact", "egg"]);
 
 const SIDE_PAGES = ["hunt", "egg-admin", "wrapped", "wall", "draw", "plan/[id]", "moments", "moment/[id]", "shoutouts", "traditions", "borrow", "regulars", "org-board", "admin", "alumni", "class", "deals", "drop", "friends", "g/[code]", "greek", "guide", "history", "home-space", "landlords", "list", "location-groups", "market", "money", "notifications", "opportunities", "org/albums/[id]", "org/elections/[id]", "org/apps/[id]", "apply/[id]", "org/house/[id]", "org/manage/[id]", "org/new", "org/news/[id]", "org/notes/[id]", "org/setup/[id]", "org/tools/[id]", "passport", "post/[id]", "quest-admin", "recap/[id]", "schedule", "service/[id]", "services", "settings", "study", "task/[id]", "town", "swap", "graduating", "quest/[id]", "org/dues/[id]", "organize/[id]", "bid/[id]", "interest/[name]"];
 const sheetOpts = { presentation: "transparentModal", animation: "none", contentStyle: { backgroundColor: "transparent" } } as const;
@@ -124,6 +125,8 @@ function Gate() {
     if (me.data && !me.data.onboarded && (seg as string[])[1] !== "onboarding") router.replace("/onboarding");
     else if (me.data?.onboarded && inAuth) router.replace("/");
   }, [ready, session, me.data, seg]);
+  // a claim link or a creator's page that sent someone to sign up: open it again now that they have an account
+  useEffect(() => { if (session && me.data?.onboarded) takeNext().then((to) => { if (to) router.replace(to as never); }); }, [!!session, me.data?.onboarded]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => listenForTaps(), []);
   // the goose's lines, if an admin has written their own
