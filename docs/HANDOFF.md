@@ -1388,3 +1388,4 @@ What other composers do, applied here: a small face and name above the words rat
 - Canvas "rally today section options" gained "event poster, calmer" (two alternatives beside the current card). Nothing built from it.
 - Event card (option C): a calendar icon leads the when line, no pin on the place. `ON_PHOTO` is a small faint shadow (0.28, radius 4); a wide blur clips into a grey box behind clamped lines.
 - Event card (mockup B): name at 28 (24 on the short card), date a small light label over it, place lighter, glass buttons 32 tall. The date turns rose when the event is today, tomorrow or trending (`accent`).
+- Home icon is the original again: the house with the dot in the middle.
