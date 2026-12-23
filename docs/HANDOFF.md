@@ -1431,3 +1431,14 @@ What other composers do, applied here: a small face and name above the words rat
   The user asked for them "in the RPI community"; they were put on the sample campus because migration 201 keeps
   sample people out of real schools. Move them only if he confirms he wants sample accounts at RPI itself.
 - Not built: paying a creator through rally (the spec called it optional, later).
+
+## Dec 22, 11:30pm — creator booking pages and services are one thing
+
+Ethan asked if creator booking profiles were meant to be the same as services; they overlapped, so they are merged behind one door.
+
+- **Browse**: `/services` is the one place. People who take bookings by date show first in a "book by date" row (photo, name, kind, stars, price), with the time-slot listings under "book a time". The kind tabs filter both (`KIND_OF` in `app/app/services.tsx`: tutoring → tutors, photo → photographers and videographers, music → DJs). Search covers both. "i take bookings" sits on that row.
+- **`/book`** now redirects to `/services` (with `?cat=` for an old `?kind=`). The separate "book someone" entry is gone from `CampusCats`. The event form's "need a DJ or photographer?" line goes to `/services?cat=music`.
+- **One page per person**: migration 324 makes `creator_page` also return the person's active `services`, and `stars`/`reviews` now combine `creator_reviews` with `service_reviews` on their listings (`creators_list` stars too). `/c/<handle>` shows a "book a time" list linking to `/service/<id>`. `/provider/<id>` sends visitors to `/c/<handle>` when that person has an active booking page (the owner still sees their own provider page to edit hours).
+- Both ways of booking are unchanged: request-a-date stays a DM, time slots still use the existing service booking and payment.
+- Checked: migration on a fresh Postgres (`rally_m`, all 324 applied; one listing + one review of each kind gave 1 service, 2 reviews, 4.0 stars, signed out), tsc, tests, build, smoke, crawl, and fixture screenshots of `/services` and `/c/dj.maya`. Not checked on a phone.
+- Left as is: someone with listings but no booking page still has only the old provider page; service detail pages don't link back to the person's booking page except through the provider link.

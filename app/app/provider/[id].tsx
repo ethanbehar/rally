@@ -6,7 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Linking, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "@/components/Icon";
@@ -30,6 +30,9 @@ export default function Provider() {
   const { width } = useWindowDimensions();
   const { id } = useLocalSearchParams<{ id: string }>();
   const q = useQuery({ queryKey: ["provider", id], queryFn: () => api.providerPage(id) });
+  // someone with a booking page has one page (Dec 22): their dates, their listings and their reviews are all there
+  const one = useQuery({ queryKey: ["creator", "u", id], queryFn: () => api.creatorPage({ u: String(id) }), enabled: !!id, staleTime: 120_000 });
+  useEffect(() => { if (one.data?.active && !one.data.mine) router.replace(`/c/${one.data.handle}` as never); }, [one.data]);
   const [pickDay, setPickDay] = useState(0);
   const [slot, setSlot] = useState<api.ProviderPage["slots"][number] | null>(null);
   const [note, setNote] = useState("");

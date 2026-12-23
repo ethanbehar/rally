@@ -13,6 +13,7 @@ export type CreatorPage = {
   id: string; full_name: string; avatar_path: string | null; school: string | null; kind: CreatorKind; handle: string; bio: string | null; price: string | null; area: string | null;
   media: CreatorMedia[]; weekdays_open: boolean; mine: boolean; active: boolean; days: Record<string, DayState>; stars: number | null;
   reviews: { stars: number; body: string | null; by: string; at: string }[];
+  /** the fixed-price things they offer with time slots */ services: { id: string; title: string; price_cents: number; duration_min: number; photo: string | null }[];
 };
 export type CreatorCard = { id: string; handle: string; full_name: string; avatar_path: string | null; kind: CreatorKind; price: string | null; area: string | null; cover: string | null; stars: number | null };
 

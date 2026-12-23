@@ -110,6 +110,24 @@ export default function CreatorPage() {
         <View style={{ marginHorizontal: 16, padding: 14, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
           <CreatorCalendar days={p.days} weekdaysOpen={p.weekdays_open} onDay={onDay} busy={tapping} />
         </View>
+        {(p.services ?? []).length ? (
+          <View style={{ paddingHorizontal: 16, gap: 8 }}>
+            <T size={13} weight="black" color={c.muted2}>book a time</T>
+            {p.services.map((s) => (
+              <Pressable key={s.id} accessibilityRole="button" onPress={() => (signedIn === false ? router.push(`/join?next=${encodeURIComponent(`/service/${s.id}`)}` as never) : router.push(`/service/${s.id}` as never))}
+                style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, opacity: pressed ? 0.85 : 1 })}>
+                <View style={{ width: 52, height: 52, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}>
+                  {s.photo ? <Image source={{ uri: mediaUrl(s.photo) }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : <Icon name="clock" size={18} color={c.muted2} />}
+                </View>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <T size={15.5} weight="bold" asis lines={1}>{s.title}</T>
+                  <T size={13} color={c.muted2}>{s.duration_min} min</T>
+                </View>
+                <T size={15} weight="black">{s.price_cents ? `$${(s.price_cents / 100).toFixed(s.price_cents % 100 ? 2 : 0)}` : "free"}</T>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
         {p.reviews.length ? (
           <View style={{ paddingHorizontal: 16, gap: 10 }}>
             <T size={13} weight="black" color={c.muted2}>reviews</T>
