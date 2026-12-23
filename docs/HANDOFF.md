@@ -1533,3 +1533,34 @@ Migration 327 adds 257 NYU clubs as unclaimed pages, the same way RPI's were fir
 ## Dec 22, midnight — event feed card: fully back to the original
 
 Ethan asked to put the event posts "fully back to how they were, with the icons". `OneEventCard` is now byte-for-byte what it was at `5c12c53`: calendar icon + when, pin icon + place, both semi-bold on one wrapping row. The bold-time-then-place line from an hour earlier is gone.
+
+## Dec 23, 12:30am — the officer workspace
+
+Ethan's spec: a workspace inside every club where the e-board runs it, opening on a dashboard, with one tab row and a club switcher so it never feels like nine tools. Officers only.
+
+**Where it is.** `/org/workspace/<org id>?tab=home|events|tasks|members|money|notes|calendar` (`app/app/org/workspace/[id].tsx`, data in `src/lib/api/workspace.ts`). `/org/workspace/all` is every club you're an officer of. Ways in: a "workspace" row above "org inbox" in the club (officers only), a workspace tile on each club in "orgs you run", and "your tasks" at the top of that sheet (`src/components/YourTasks.tsx`; red dot on the run avatars when a task of yours is due by tomorrow or a reimbursement is waiting).
+
+**Database (migration 328, safe to run twice).** New tables, all row-security-on with no policies (functions only, each checks `is_org_officer`): `org_tasks` (officer to-dos; with `event_id` it is a line on that event's checklist; with `note_id` an action item), `org_task_templates` (six built in: general meeting, trip, fundraiser, social, workshop, tabling; clubs save their own), `org_ledger` (budget lines, receipts, reimbursement requests), `org_content` (content calendar), `org_handoffs`. New columns: `org_notes.held_on/decisions/attendee_ids/event_id`, `org_members.stage/stage_manual`, `orgs.pinned_post_id/ws_started`, `events.thanked_at`, `polls.anonymous/closes_at`. Functions are all `ws_*`: `ws_home` (dashboard), `ws_mine` (switcher, all-clubs, your tasks), `ws_tasks/_task_save/_task_done/_task_remove`, `ws_templates/_template_save/_apply_template`, `ws_events`, `ws_members/_set_stage/_message`, `ws_pin`, `ws_pass_on`, `ws_money/_ledger_save/_ledger_decide/_ledger_remove`, `ws_export`, `ws_notes/_note_save`, `ws_content/_content_save`, `ws_calendar`, `ws_search`, `ws_poll`. Two cron jobs: `rally-workspace-morning` (tasks due today, posts due tomorrow, closes polls past their time) and `rally-workspace-hourly` (thanks people who checked in and asks for a rating).
+
+**What each tab does.**
+- home: today's line, then cards (next event with a checklist ring, your tasks, members, money, latest announcement with seen-by, open poll, content calendar, last event's turnout), each with one number and one button, and the semester's numbers with an export.
+- events: every event with RSVPs vs capacity, waitlist count, RSVP close time, turnout and rating once it's past; tap to open its checklist, pick a template, add a task, plan a post, save the list as your own template. Check-in, the QR and the sign-up list stay on the event's own page (linked).
+- tasks: overdue / this week / later / done, everyone's or mine; assign to an officer (they get a notification), due date, optional event.
+- members: the ladder (interested, came once, regular = 2+, officer) counted from check-ins and editable by hand; filters (active, inactive 30+ days, unpaid dues, new this month); "message these N"; per person: ladder, profile, role, and for the president "pass the club on".
+- money: in / out / left this semester, dues with "remind unpaid", event fees, reimbursements to approve (treasurer = `handles_money`, or the president), the budget by category with receipt photos, CSV exports (dues, budget, attendance, members).
+- notes: meeting notes with who was there (pulled from an event's check-in), decisions, and action items that become tasks; links to the club's links, albums and the handoff binder.
+- calendar: events, meetings, posts and task due dates on one list; a content calendar with posted checkboxes.
+- header: club switcher (logo, name, chevron; red dot per club that needs you; "all my clubs"), search (members, events, tasks, notes, expenses), and a + that adds to the tab you're on (on home it asks: event, task, announcement, poll, expense, meeting note, post).
+- members' side: a pinned announcement shows at the top of the club. Nothing else changed for members.
+
+**Sample data (migration 329).** Entrepreneurship Society on the sample campus: president + treasurer + social chair, 27 members across the ladder, Kickoff and Founder fireside with attendance, Pitch night with a half-done checklist and ten sign-ups, Spring dues with some unpaid, seven budget lines (one waiting for approval), two meeting notes, six officer tasks, an open poll, five planned posts. Runs once.
+
+**Checked.** Migrations on Postgres with a test club: every function called as the president, a plain member refused, the sample data on a stand-in sample campus, both migrations run twice. tsc, tests, build, smoke, crawl. Seen only in fixture screenshots (all seven tabs and all-my-clubs).
+
+**Not in yet (told to Ethan).**
+- Sign-up sheets with limited slots for rides, gear sizes, shifts and food choices. Today's sign-up list has capacity, waitlist, waiver and bus only; slots need a new table and a member-side picker on the event page.
+- Importing members by CSV or pasted emails from inside the workspace: the members tab links to the existing invite screen instead.
+- "Anonymous" on a poll is stored but the chat's poll view still shows who voted; closing time works.
+- Elections are untouched (existing `org/elections` screen; Ethan's supervisor rule) and not linked from the workspace.
+- Announcements to a filtered group go out as notifications from the members tab ("message these N"), not as a post with seen-by.
+- A date picker: dates use quick picks and a day stepper.

@@ -6,7 +6,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useSwiping } from "./gestures";
 import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { friendlyError, publicUrl } from "@/lib/supabase";
+import { friendlyError, publicUrl, supabase } from "@/lib/supabase";
 import { Image as ExpoImage } from "expo-image";
 import { orgWord } from "@/lib/format";
 import { MembersList } from "./MembersList";
@@ -45,6 +45,8 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
   const mine = members.find((m) => m.user?.id === me.data?.id);
   const officer = !!mine && mine.role !== "member";
   const boardNew = useBoardNew()(orgId);
+  const pinId = (o as { pinned_post_id?: string | null } | undefined)?.pinned_post_id ?? null;
+  const pinned = useQuery({ queryKey: ["orgPinned", pinId], enabled: !!pinId, staleTime: 120_000, queryFn: async () => (await supabase.from("posts").select("id,title,body").eq("id", pinId!).maybeSingle()).data as { id: string; title: string | null; body: string | null } | null });
   const inbox = useQuery({ queryKey: ["orgInbox", orgId], queryFn: () => api.orgInbox(orgId), enabled: officer });
   const fam = useQuery({ queryKey: ["orgFamily", orgId], queryFn: () => api.orgFamily(orgId) });
   // following the org puts its board posts and events in your feed (no notifications)
@@ -241,13 +243,27 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
         {officer ? <Button small icon="plus" label="add an event" onPress={() => { setEvOpen(false); router.push(`/compose?kind=event&org=${o.id}` as never); }} /> : null}
         <Button small kind="soft" label="see the calendar" onPress={() => { setEvOpen(false); router.push(`/org/${o.id}`); }} />
       </Sheet>
+      {pinned.data ? (
+        // the one announcement the officers pinned to the top of the club
+        <Pressable accessibilityRole="button" accessibilityLabel="Pinned announcement" onPress={() => router.push(`/post/${pinned.data!.id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, marginHorizontal: 4, marginTop: 10, paddingHorizontal: 10, paddingVertical: 8, borderRadius: rad.sm, backgroundColor: pressed ? c.press : c.soft })}>
+          <Icon name="megaphone" size={16} color={c.ink} />
+          <T size={14.5} weight="bold" asis lines={2} style={{ flex: 1 }}>{pinned.data.title || pinned.data.body}</T>
+        </Pressable>
+      ) : null}
       <View style={{ height: 1, backgroundColor: c.div, marginHorizontal: 4, marginTop: 10 }} />
       {officer ? (
+        <>
+        <Pressable accessibilityLabel="Workspace" onPress={() => router.push(`/org/workspace/${o.id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, marginHorizontal: 4, marginTop: 8, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
+          <View style={{ width: 20, alignItems: "center" }}><Icon name="layers" size={17} color={c.ink} /></View>
+          <T size={16} weight="bold" style={{ flex: 1 }}>workspace</T>
+          <T size={12.5} color={c.muted2}>officers only</T>
+        </Pressable>
         <Pressable accessibilityLabel="Org inbox" onPress={() => router.push(`/org/tools/${o.id}`)} onLongPress={() => setHold({ title: "org inbox", sub: waiting ? `${waiting} waiting for an answer` : "all answered", pic: tile("mail"), groups: [[{ label: "open the inbox", icon: "mail", onPress: () => router.push(`/org/tools/${o.id}`) }], [{ label: "org settings", icon: "gear", onPress: () => router.push(`/org/manage/${o.id}` as never) }]] })} delayLongPress={200} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, marginHorizontal: 4, marginTop: 8, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
           <View style={{ width: 20, alignItems: "center" }}><Icon name="mail" size={17} color={waiting ? c.ink : c.muted} /></View>
           <T size={16} weight={waiting ? "bold" : "semi"} color={waiting ? c.ink : c.muted2} style={{ flex: 1 }}>org inbox</T>
           {waiting ? <View style={{ minWidth: 17, height: 17, borderRadius: 9, paddingHorizontal: 5, backgroundColor: c.alert, alignItems: "center", justifyContent: "center" }}><T size={10.5} weight="black" color={fx.cream} style={{ lineHeight: 13 }}>{waiting}</T></View> : null}
         </Pressable>
+        </>
       ) : null}
       {fam.data?.parent ? (
         <Pressable accessibilityLabel={`Part of ${fam.data.parent.name}`} onPress={() => router.push(`/org/${fam.data!.parent!.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 6, marginLeft: 8, marginTop: 8 }}>

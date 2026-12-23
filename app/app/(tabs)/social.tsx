@@ -1,4 +1,5 @@
 import { ChanIcon } from "@/components/ChanIcon";
+import { YourTasks, useTasksNeedYou } from "@/components/YourTasks";
 import { interestIcon } from "@/lib/interestIcons";
 import { useClosedTasks } from "@/lib/taskClosed";
 import { gooseKind } from "@/components/GooseNote";
@@ -170,6 +171,7 @@ export default function Social() {
   const [railLock, setRailLock] = useState(false);
   const [chanFor, setChanFor] = useState<ChannelLite | null>(null);
   const run = ((orgs.data ?? []) as any[]).filter((m) => !!m.title || (m.role && m.role !== "member"));
+  const needYou = useTasksNeedYou(run.length > 0);
   const cls = useClassSpace();
   const locs = useFriendLocations();
   const out = useLive(locs.data as any[] | undefined) as any[];
@@ -581,6 +583,7 @@ export default function Social() {
               <Pressable accessibilityLabel="Orgs you run" onPress={() => setRunOpen(true)} hitSlop={6} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 3, height: 32, paddingHorizontal: 4, borderRadius: rad.sm, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
                 {run.slice(0, 3).map((m: any, i: number) => <View key={m.org.id} style={{ marginLeft: i ? -12 : 0, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.card, zIndex: 3 - i }}><Avatar name={m.org.name} path={m.org.logo_path} id={m.org.id} size={24} square bg={m.org.color} /></View>)}
                 {run.length > 3 ? <T size={11.5} weight="black" color={c.muted2} style={{ marginLeft: 2 }}>+{run.length - 3}</T> : null}
+                {needYou ? <View accessibilityLabel="a task needs you" style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.alert, marginLeft: 3 }} /> : null}
                 <View style={{ transform: [{ rotate: "90deg" }], marginLeft: 1 }}><Icon name="chevron" size={11} color={c.muted2} stroke={2.6} /></View>
               </Pressable>
             ) : null}
@@ -932,6 +935,7 @@ export default function Social() {
       </Sheet>
       <SpacesSheet open={spacesOpen} onClose={() => setSpacesOpen(false)} onOpenOrg={(id) => setSpace(id)} />
       <Sheet open={runOpen} onClose={() => setRunOpen(false)} title="orgs you run">
+        <YourTasks onGo={() => setRunOpen(false)} />
         {run.map((m: any) => {
           const go = (path: string) => { setRunOpen(false); router.push(path as never); };
           const tile = { flex: 1, alignItems: "center", gap: 4, paddingVertical: 8, borderRadius: rad.sm, borderWidth: 1, borderColor: c.div } as const;
@@ -943,6 +947,7 @@ export default function Social() {
                 <Icon name="chevron" size={14} color={c.muted} />
               </Pressable>
               <Row gap={6}>
+                <Pressable onPress={() => go(`/org/workspace/${m.org.id}`)} style={tile}><Icon name="layers" size={17} color={c.ink} /><T size={11} weight="bold">workspace</T></Pressable>
                 <Pressable onPress={() => go(`/org/tools/${m.org.id}?tab=announce`)} style={tile}><Icon name="megaphone" size={17} color={c.ink} /><T size={11} weight="bold">announce</T></Pressable>
                 <Pressable onPress={() => go(`/org/manage/${m.org.id}?tab=attendance`)} style={tile}><Icon name="qr" size={17} color={c.ink} /><T size={11} weight="bold">check-in</T></Pressable>
                 <Pressable onPress={() => go(`/org/tools/${m.org.id}`)} style={tile}><Icon name="gear" size={17} color={c.ink} /><T size={11} weight="bold">settings</T></Pressable>
