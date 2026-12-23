@@ -26,7 +26,7 @@ export function useCampusCats(placesTitle = "around town"): CampusCat[] {
     { key: "events", title: "events", sub: "what's on this week", seg: "events" },
     { key: "places", title: placesTitle, sub: "places, things to do and student deals", seg: "places" },   // deals live here now, as a tab
     { key: "orgs", title: "orgs", sub: "clubs, chapters and groups on rally", seg: "orgs" },
-    ...(p && !p.services ? [] : [{ key: "services", title: "services", sub: "tutors, haircuts, photos, DJs and more", path: "/services" }]),
+    ...(p && !p.services ? [] : [{ key: "services", title: "help", sub: "tutoring, haircuts, tech, moving", path: "/services" }, { key: "talent", title: "talent", sub: "DJs, photographers, designers, artists", path: "/talent" }]),
     { key: "opportunities", title: "opportunities", sub: "campus jobs, research, internships", path: "/opportunities" },
     { key: "housing", title: "housing", sub: "places rated, landlords, sublets", path: "/housing" },   // always: rating places doesn't need a sublet
     { key: "people", title: "people", sub: "find classmates", seg: "people" },
@@ -67,7 +67,7 @@ export function CatMenu({ cats, current, onPick, style }: { cats: CampusCat[]; c
 // housing, not one plain colour
 const MOTIFS: Record<string, IconName[]> = {
   events: ["cal", "megaphone", "star", "people"], places: ["pin", "map", "compass", "walk"], orgs: ["people", "flag", "megaphone", "star"],
-  people: ["smile", "addfriend", "chat", "heart"], opportunities: ["cap", "tool", "star", "compass"], deals: ["star", "dollar", "heart", "box"], services: ["tool", "camera", "cap", "clock"],
+  people: ["smile", "addfriend", "chat", "heart"], opportunities: ["cap", "tool", "star", "compass"], deals: ["star", "dollar", "heart", "box"], services: ["tool", "cap", "clock", "box"], talent: ["camera", "music", "star", "image"],
   housing: ["home", "pin", "box", "lock"],
 };
 function Motif({ k }: { k: string }) {
@@ -88,7 +88,7 @@ function Motif({ k }: { k: string }) {
 // each category's own colour, behind its banner when there's no photo to show
 const WASHES: Record<string, [string, string]> = {
   events: ["#D98C93", "#F2BCC3"], places: ["#7E9A73", "#B9CFAE"], orgs: ["#6F8E9A", "#B9CFD7"], people: ["#A88AA0", "#D9C3D3"], opportunities: ["#7C8A6A", "#D3D9B8"],
-  deals: ["#C99A4E", "#EFCF9F"], services: ["#8E7A6A", "#DCC0A4"], housing: ["#6F7F5E", "#C9D6B4"],
+  deals: ["#C99A4E", "#EFCF9F"], services: ["#8E7A6A", "#DCC0A4"], talent: ["#B0707C", "#E6B8BF"], housing: ["#6F7F5E", "#C9D6B4"],
 };
 
 

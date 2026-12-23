@@ -3,8 +3,10 @@
 import { supabase } from "../supabase";
 import { check } from "./core";
 
-export type CreatorKind = "dj" | "photographer" | "videographer" | "tutor" | "other";
-export const CREATOR_KINDS: [CreatorKind, string][] = [["dj", "DJ"], ["photographer", "photographer"], ["videographer", "videographer"], ["tutor", "tutor"], ["other", "other"]];
+export type CreatorKind = "dj" | "photographer" | "videographer" | "designer" | "artist" | "tutor" | "other";
+export const CREATOR_KINDS: [CreatorKind, string][] = [["dj", "DJ"], ["photographer", "photographer"], ["videographer", "videographer"], ["designer", "designer"], ["artist", "artist"], ["tutor", "tutor"], ["other", "other"]];
+/** the kinds shown on the talent page (tutors sit with everyday help) */
+export const TALENT_KINDS = CREATOR_KINDS.filter((k) => k[0] !== "tutor");
 export const creatorKindLabel = (k: string) => CREATOR_KINDS.find((x) => x[0] === k)?.[1] ?? k;
 export type CreatorMedia = { kind: "photo" | "video" | "audio"; path: string; label?: string };
 export type DayState = "open" | "booked" | "off";
@@ -15,7 +17,7 @@ export type CreatorPage = {
   reviews: { stars: number; body: string | null; by: string; at: string }[];
   /** the fixed-price things they offer with time slots */ services: { id: string; title: string; price_cents: number; duration_min: number; photo: string | null }[];
 };
-export type CreatorCard = { id: string; handle: string; full_name: string; avatar_path: string | null; kind: CreatorKind; price: string | null; area: string | null; cover: string | null; stars: number | null };
+export type CreatorCard = { id: string; handle: string; full_name: string; avatar_path: string | null; kind: CreatorKind; price: string | null; area: string | null; cover: string | null; /** up to three pieces of their work */ work?: string[]; stars: number | null };
 
 export const creatorMine = async () => check(await supabase.rpc("creator_mine")) as CreatorRow | null;
 export const creatorSave = async (patch: Record<string, unknown>) => check(await supabase.rpc("creator_save", { patch })) as CreatorRow;

@@ -39,7 +39,7 @@ export default function Provider() {
   const [editing, setEditing] = useState(false);
   const p = q.data;
   if (q.isLoading) return <Screen title=""><Loading /></Screen>;
-  if (!p) return <Screen title="services"><Empty title="that page isn't here" /></Screen>;
+  if (!p) return <Screen title="help"><Empty title="that page isn't here" /></Screen>;
   const first = p.full_name.split(" ")[0];
   const banner = publicUrl("media", p.banner_path);
   // the next 14 days, with how many open times each has
@@ -181,7 +181,7 @@ function EditPage({ open, onClose, page }: { open: boolean; onClose: () => void;
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
   return (
-    <Sheet open={open} onClose={onClose} title="your services page" sub="what people see before they book you">
+    <Sheet open={open} onClose={onClose} title="your booking page" sub="what people see before they book you">
       <View style={{ gap: 12 }}>
         <Pressable onPress={async () => { try { const u = await pickPhoto([16, 9]); if (u) setBanner(u); } catch (e) { toast(friendlyError(e)); } }} style={{ height: 110, borderRadius: rad.md, overflow: "hidden", ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}>
           {banner || publicUrl("media", page.banner_path) ? <Image source={{ uri: banner ?? publicUrl("media", page.banner_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : null}

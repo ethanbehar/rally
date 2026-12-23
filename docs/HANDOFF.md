@@ -1455,3 +1455,14 @@ Ethan asked if creator booking profiles were meant to be the same as services; t
 - Photos in `public/site/home/` are stand-ins (centre.jpg is a stock photo). Replace a file with the same name. A video for the
   middle print: set `CENTRE_VIDEO`.
 - With less motion asked for, nothing pins and the first scene is a still (`.calm`).
+## Dec 22, midnight — split again: "talent" and "help"
+
+Twenty minutes after the merge Ethan asked for two places instead of one: a DJ or photographer shouldn't sit in the same list as everyday help, and "services" read like a utility directory. This replaces the browse part of the entry above (one page per person and one set of reviews still stand).
+
+- **talent** (`app/app/talent.tsx`, `/talent`, in the campus switcher): DJs, photographers, videographers, designers, artists, other. Picture first: each person is a big card of their work (one large piece plus two beside it when they have three), then name, kind, stars, price and "book". Opens `/c/<handle>`. Banner action is "show my work" (or "my page").
+- **help** (`app/app/services.tsx`, still at `/services`; only the name people see changed): a compact list. Tutors who take bookings by date sit at the top of it; time-slot listings follow, one row each (title, who, next opening, price). The photo and music tabs are gone from help; listings in those kinds still show under "all".
+- Migration 325: creator kinds gain `designer` and `artist`; `creators_list` returns `work` (first three photos). `api.TALENT_KINDS` = every kind except tutor.
+- `/book` redirects to `/talent` (`?kind=tutor` goes to `/services?cat=tutoring`). The event form's "need a DJ or photographer?" goes to `/talent`.
+- Name choices were mine: "talent" from his list; "help" rather than "tasks" because tasks already means requests people post, and these are offers.
+- Checked: migration on Postgres (`rally_m`), tsc, tests, build, smoke, crawl, fixture screenshots of both pages. Not checked on a phone.
+- Not done: the campus tab has no tile for talent yet (it is in the category switcher and reachable from the event form and `/book`); photo and music time-slot listings by people without a talent page still live only in help.

@@ -1,12 +1,11 @@
-import { Tag } from "@/components/Tag";
 import { useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, TextInput, View, useWindowDimensions } from "react-native";
+import { Pressable, TextInput, View } from "react-native";
 import { Image } from "expo-image";
 import { Icon } from "@/components/Icon";
 import { publicUrl } from "@/lib/supabase";
-import { Avatar, Empty, Loading, Row, SEARCH_BOX, Screen, T, VerifiedBadge } from "@/components/ui";
+import { Avatar, Empty, Loading, Row, SEARCH_BOX, Screen, T } from "@/components/ui";
 import { finds } from "@/lib/format";
 import { useMe, useServices } from "@/hooks/data";
 import { CatBanner, exitCats, goCat, nextCat, useCampusCats } from "@/components/CampusCats";
@@ -36,20 +35,18 @@ export default function Services() {
   const { cat: startCat } = useLocalSearchParams<{ cat?: string }>();
   useEffect(() => { if (startCat && (api.SERVICE_CATEGORIES as readonly string[]).includes(startCat)) setCat(startCat as api.ServiceCategory); }, [startCat]);
   const people_ = useQuery({ queryKey: ["creators", null], queryFn: () => api.creatorsList(null), staleTime: 60_000 });
-  const KIND_OF: Record<string, api.CreatorKind[]> = { tutoring: ["tutor"], photo: ["photographer", "videographer"], music: ["dj"], other: ["other"] };
-  const people = (people_.data ?? []).filter((p) => cat === "all" || (KIND_OF[cat] ?? []).includes(p.kind))
-    .filter((p) => finds(find, p.full_name, api.creatorKindLabel(p.kind), p.kind, p.area, p.price));
-  const { width } = useWindowDimensions();
-  const cardW = (Math.min(width, 560) - 32 - 10) / 2;
+  // tutors take bookings by date too; they sit here with the everyday help. the makers (DJs, photographers…) are on /talent
+  const people = (people_.data ?? []).filter((p) => p.kind === "tutor" && (cat === "all" || cat === "tutoring"))
+    .filter((p) => finds(find, p.full_name, "tutor", "tutoring", p.area, p.price));
 
   return (
-    <Screen next={() => goCat(nextCat(cats, "services"), true)} onLeave={exitCats} hero={<CatBanner current="services" sub="tutors, haircuts, photos, DJs and more, from students" onBack={exitCats}
-        stats={[`${(q.data ?? []).length + (people_.data ?? []).length} offered`, ...(new Set((q.data ?? []).map((x) => x.category)).size > 1 ? [`${new Set((q.data ?? []).map((x) => x.category)).size} kinds`] : [])]}
+    <Screen next={() => goCat(nextCat(cats, "services"), true)} onLeave={exitCats} hero={<CatBanner current="services" sub="tutoring, haircuts, tech, moving and more, from students" onBack={exitCats}
+        stats={[`${(q.data ?? []).length + (people_.data ?? []).filter((p) => p.kind === "tutor").length} offered`, ...(new Set((q.data ?? []).map((x) => x.category)).size > 1 ? [`${new Set((q.data ?? []).map((x) => x.category)).size} kinds`] : [])]}
         action={{ label: "offer one", onPress: () => router.push("/compose?kind=list&what=service" as never) }}
-        tabs={{ options: [["all", "all"], ...api.SERVICE_CATEGORIES.map((k) => [k, k] as [string, string])], value: cat as string, onChange: (v) => setCat(v as api.ServiceCategory | "all") }} />}>
+        tabs={{ options: [["all", "all"], ...api.SERVICE_CATEGORIES.filter((k) => k !== "photo" && k !== "music").map((k) => [k, k] as [string, string])], value: cat as string, onChange: (v) => setCat(v as api.ServiceCategory | "all") }} />}>
       <View style={[SEARCH_BOX, { backgroundColor: c.glassBar }]}>
         <Icon name="search" size={18} color={c.muted2} />
-        <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Search services" value={find} onChangeText={setFind} placeholder="what do you need? · haircut, calc, photos" placeholderTextColor={c.ph} returnKeyType="search" style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+        <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Search help" value={find} onChangeText={setFind} placeholder="what do you need? · haircut, calc, moving" placeholderTextColor={c.ph} returnKeyType="search" style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
         {find ? <Pressable accessibilityLabel="Clear search" hitSlop={8} onPress={() => setFind("")}><Icon name="close" size={15} color={c.muted2} /></Pressable> : null}
       </View>
       <Row gap={6}>
@@ -57,51 +54,30 @@ export default function Services() {
           <Pressable key={k} accessibilityRole="radio" accessibilityState={{ selected: order === k }} onPress={() => setOrder(k)} style={{ height: 32, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", backgroundColor: order === k ? c.ink : "transparent", borderWidth: 1, borderColor: order === k ? c.ink : c.div }}><T size={12.5} weight="bold" color={order === k ? c.bg : c.ink}>{l}</T></Pressable>
         ))}
       </Row>
-      {people.length ? (
-        <View style={{ gap: 8 }}>
-          <Row gap={8}>
-            <T size={13} weight="black" color={c.muted2} style={{ flex: 1 }}>book by date</T>
-            <T size={13} weight="bold" color={c.roseInk} onPress={() => router.push("/creator" as never)}>i take bookings</T>
-          </Row>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}>
-            {people.map((p) => (
-              <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={`${p.full_name}, ${api.creatorKindLabel(p.kind)}`} onPress={() => router.push(`/c/${p.handle}` as never)} style={({ pressed }) => ({ width: 132, gap: 6, opacity: pressed ? 0.8 : 1 })}>
-                <View style={{ height: 150, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.wheatSoft, alignItems: "center", justifyContent: "center" }}>
-                  {p.cover ? <Image source={{ uri: /^https?:/.test(p.cover) ? p.cover : publicUrl("media", p.cover)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : <Avatar name={p.full_name} path={p.avatar_path} size={64} />}
-                </View>
-                <View style={{ gap: 1, paddingHorizontal: 2 }}>
-                  <T size={14.5} weight="bold" asis lines={1}>{p.full_name}</T>
-                  <T size={12.5} weight="bold" color={c.roseInk} asis lines={1}>{api.creatorKindLabel(p.kind)}{p.stars ? ` · ★ ${p.stars}` : ""}</T>
-                  {p.price ? <T size={12.5} color={c.muted2} asis lines={1}>{p.price}</T> : null}
-                </View>
-              </Pressable>
-            ))}
-          </ScrollView>
-          {list.length ? <T size={13} weight="black" color={c.muted2} style={{ marginTop: 6 }}>book a time</T> : null}
-        </View>
-      ) : null}
-      {q.isLoading ? <Loading /> : !list.length ? (people.length ? null : find.trim() ? <Empty title={`nothing for "${find.trim()}"`} sub="try another word, or offer it yourself" /> : <Empty title="nothing here yet" sub="be the first to offer something" />) : (
-        // picture first, two to a row: their work (or them), the price on it, then who and when
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
-          {list.map((s) => {
-            const openSlots = (s.slots ?? []).filter((x) => !x.booked_by && new Date(x.starts_at).getTime() > now).length;
-            const pic = publicUrl("media", s.photo_paths?.[0]) ?? publicUrl("avatars", s.provider?.avatar_path);
+      {q.isLoading ? <Loading /> : !list.length && !people.length ? (find.trim() ? <Empty title={`nothing for "${find.trim()}"`} sub="try another word, or offer it yourself" /> : <Empty title="nothing here yet" sub="be the first to offer something" />) : (
+        // a fast list: what it is, who does it, when they're next free, what it costs
+        <View style={{ borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
+          {people.map((p, i) => (
+            <Pressable key={p.id} accessibilityRole="button" onPress={() => router.push(`/c/${p.handle}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, opacity: pressed ? 0.8 : 1 })}>
+              <Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={44} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <T size={15.5} weight="bold" asis lines={1}>{p.full_name}</T>
+                <T size={13} color={c.muted2} asis lines={1}>tutor{p.stars ? ` · ★ ${p.stars}` : ""} · pick a date</T>
+              </View>
+              {p.price ? <T size={13.5} weight="black" asis style={{ maxWidth: 120 }} lines={1}>{p.price.split(" /")[0]}</T> : null}
+            </Pressable>
+          ))}
+          {list.map((s, i) => {
+            const next = nextOpen(s);
+            const pic = publicUrl("media", s.photo_paths?.[0]);
             return (
-              <Pressable key={s.id} onPress={() => router.push(`/service/${s.id}`)} style={({ pressed }) => ({ width: cardW, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div, opacity: pressed ? 0.8 : 1 })}>
-                <View style={{ height: cardW * 0.85, backgroundColor: c.blue }}>
-                  {pic ? <Image source={{ uri: pic }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} />
-                    : <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><Icon name="tool" size={30} color={c.blueInk} /></View>}
-                  <Tag bg={"rgba(255,253,246,0.95)"} fg={c.money} style={{ position: "absolute", left: 8, bottom: 8 }}>{price(s.price_cents)}</Tag>
-                  {openSlots ? <Tag tone="matters" style={{ position: "absolute", right: 8, top: 8 }}>{openSlots} open</Tag> : null}
+              <Pressable key={s.id} accessibilityRole="button" onPress={() => router.push(`/service/${s.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderTopWidth: i || people.length ? 1 : 0, borderTopColor: c.div, opacity: pressed ? 0.8 : 1 })}>
+                {pic ? <Image source={{ uri: pic }} style={{ width: 44, height: 44, borderRadius: rad.md }} contentFit="cover" /> : <Avatar name={s.provider?.full_name ?? ""} path={s.provider?.avatar_path} id={s.provider?.id} size={44} />}
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <T size={15.5} weight="bold" asis lines={1}>{s.title}</T>
+                  <T size={13} color={c.muted2} asis lines={1}>{s.provider?.id === me.data?.id ? "yours" : s.provider?.full_name}{Number.isFinite(next) ? ` · next ${new Date(next).toLocaleDateString("en", { weekday: "short" }).toLowerCase()} ${new Date(next).toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" }).toLowerCase().replace(":00", "").replace(" ", "")}` : ""}</T>
                 </View>
-                <View style={{ padding: 10, gap: 4 }}>
-                  <T size={14.5} weight="black" asis lines={2} style={{ lineHeight: 18 }}>{s.title}</T>
-                  <Row gap={5}>
-                    <Avatar name={s.provider?.full_name ?? ""} path={s.provider?.avatar_path} id={s.provider?.id} size={20} />
-                    <T size={12} color={c.muted2} asis lines={1} style={{ flexShrink: 1 }}>{s.provider?.id === me.data?.id ? "yours" : s.provider?.full_name}</T>
-                    {s.provider?.verified ? <VerifiedBadge size={11} /> : null}
-                  </Row>
-                </View>
+                <T size={15} weight="black" color={c.money}>{price(s.price_cents)}</T>
               </Pressable>
             );
           })}

@@ -285,7 +285,7 @@ const i=eq(qs,'id');if(i){const e=events.find(e=>e.id===i);return single?e||null
   case 'rpc/potw_friend_entries': return [maya,jordan,alex].map((u,k)=>({user_id:u.id,full_name:u.full_name,avatar_path:null,image_path:'http://localhost:4173/demo/'+['sunset','tree','street'][k]+'.jpg',created_at:iso(-k*H)}));
   case 'rpc/potw_pick': return null;
   case 'rpc/creators_list': return [
-   {id:maya.id,handle:'dj.maya',full_name:'Maya Rao',avatar_path:null,kind:'dj',price:'$150–300 / event',area:'Albany + Troy',cover:'http://localhost:4173/demo/concert.jpg',stars:5},
+   {id:maya.id,handle:'dj.maya',full_name:'Maya Rao',avatar_path:null,kind:'dj',price:'$150–300 / event',area:'Albany + Troy',cover:'http://localhost:4173/demo/concert.jpg',work:['http://localhost:4173/demo/concert.jpg','http://localhost:4173/demo/sunset.jpg','http://localhost:4173/demo/street.jpg'],stars:5},
    {id:jordan.id,handle:'jordan.photo',full_name:'Jordan Lee',avatar_path:null,kind:'photographer',price:'$60–120 / hour',area:'Troy + campus',cover:'http://localhost:4173/demo/ev/photog.jpg',stars:5},
    {id:alex.id,handle:'alex.tutors',full_name:'Alex Park',avatar_path:null,kind:'tutor',price:'$25–35 / hour',area:'on campus or online',cover:'http://localhost:4173/demo/ev/circuit.jpg',stars:4}].filter(x=>!body||!body.kind||x.kind===body.kind);
   case 'rpc/creator_page': { const day=(n)=>new Date(now+n*D).toISOString().slice(0,10); const dow=new Date().getDay(); const sat=(6-dow+7)%7; const days={}; [0,7,13,21,28].forEach(n=>days[day(sat+n)]='booked'); days[day(sat+12)]='open';

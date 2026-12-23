@@ -228,7 +228,7 @@ export default function Campus() {
   /** A tile's top strip with which one of the trending few you're on. */
   // a tile's top line, like a feed card's "from" line: the category's icon in a small chip, its name, how many, what's
   // new, and the way in. on a photo it's cream; on paper it's ink
-  const iconFor = (t: string): IconName => (t.startsWith("around") ? "pin" : t === "deals" ? "star" : t === "orgs" ? "people" : t === "housing" ? "home" : t === "services" ? "tool" : t === "events" ? "cal" : t === "opportunities" ? "cap" : t === "people" ? "smile" : "compass");
+  const iconFor = (t: string): IconName => (t.startsWith("around") ? "pin" : t === "deals" ? "star" : t === "orgs" ? "people" : t === "housing" ? "home" : t === "help" ? "tool" : t === "events" ? "cal" : t === "opportunities" ? "cap" : t === "people" ? "smile" : "compass");
   const headN = (title: string, count: number, light: boolean, _i?: number, _n?: number, fresh = 0) => (
     <Row gap={7} style={{ height: 40, paddingHorizontal: 11 }}>
       <View style={{ width: 22, height: 22, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: light ? "rgba(255,253,246,0.9)" : c.soft }}><Icon name={iconFor(title)} size={12} color={c.ink} /></View>
@@ -289,7 +289,7 @@ export default function Campus() {
     { title: "people", items: rankBy((people.data ?? []).filter((p: any) => has(t, p.full_name, p.major)), (p: any) => sc.person(p.id)).slice(0, 6).map(personRow) },
     { title: "places", items: placesAll.filter((x) => has(t, x.name, x.category, x.area, ...(x.tags ?? []))).slice(0, 5).map((x) => ({ key: "l" + x.id, title: x.name, sub: [x.category, x.area].filter(Boolean).join(" · "), photo: (x.cover?.path ?? x.image_path) ? publicUrl("media", x.cover?.path ?? x.image_path) : null, icon: "pin" as const, onPress: () => { setHotStart(0); setSeg("places"); } })) },
     { title: "tasks", items: rankBy(tasks.filter((x: any) => has(t, x.title)), (x: any) => sc.person(x.poster_id)).slice(0, 4).map((x: any) => ({ key: "t" + x.id, title: x.title, sub: x.location_name ?? null, icon: "check" as const, onPress: () => router.push(`/task/${x.id}`) })) },
-    { title: "services", items: (services.data ?? []).filter((x) => has(t, x.title, x.category)).slice(0, 4).map((x) => ({ key: "s" + x.id, title: x.title, sub: x.provider?.full_name ?? x.category, icon: "star" as const, onPress: () => router.push(`/service/${x.id}`) })) },
+    { title: "help", items: (services.data ?? []).filter((x) => has(t, x.title, x.category)).slice(0, 4).map((x) => ({ key: "s" + x.id, title: x.title, sub: x.provider?.full_name ?? x.category, icon: "star" as const, onPress: () => router.push(`/service/${x.id}`) })) },
   ];
   const titleBlock = (
     <Row gap={10}>
@@ -563,8 +563,8 @@ export default function Campus() {
                   <T size={12.5} color={c.muted2}>landlords scored, rent people paid, and sublets</T>
                 </View>
               ); }} /></View>
-            <View style={{ flex: 1 }}><Pager n={(services.data ?? []).length} height={TILE.height} bg={c.card} border={c.div} label="Services" onOpen={() => router.push("/services" as never)}
-              head={(i) => headN("services", (services.data ?? []).length, false, i, undefined, newer(services.data as any))}
+            <View style={{ flex: 1 }}><Pager n={(services.data ?? []).length} height={TILE.height} bg={c.card} border={c.div} label="Help" onOpen={() => router.push("/services" as never)}
+              head={(i) => headN("help", (services.data ?? []).length, false, i, undefined, newer(services.data as any))}
               page={(i) => { const sv = (services.data ?? [])[i]; const rv = sv?.reviews ?? []; const avg = rv.length ? rv.reduce((t, x) => t + x.stars, 0) / rv.length : null;
                 const booked = (sv?.slots ?? []).filter((x) => x.booked_by).length; const open = (sv?.slots ?? []).filter((x) => !x.booked_by && new Date(x.starts_at).getTime() > Date.now()).sort((x, y) => x.starts_at.localeCompare(y.starts_at))[0]; return (
                 <View style={{ flex: 1, paddingHorizontal: 11, paddingTop: 42, paddingBottom: 11, gap: 10 }}>
