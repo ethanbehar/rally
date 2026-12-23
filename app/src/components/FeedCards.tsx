@@ -534,60 +534,54 @@ function OneEventCard({ item, onSave, onMenu, onShare, pod, compact }: { pod?: {
     return { line: w, hot: /^(today|tonight|tmrw|tomorrow)/.test(w) };
   })();
   const accent = soon.hot || !!item.trending;
+  // the tag on the photo's corner, like a printed date stamp: "fri 25 · 5pm"
+  const stamp = (() => { const d = new Date(e.starts_at); return `${d.toLocaleDateString("en", { weekday: "short" }).toLowerCase()} ${d.getDate()} · ${d.toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" }).toLowerCase().replace(":00", "").replace(" ", "")}`; })();
   return (
     <CardHold.Provider value={onMenu}>
     <>
-    <Bounce scale={0.99} onPress={() => router.push(`/event/${e.id}`)} onLongPress={onMenu} style={{ borderRadius: rad.md, overflow: "hidden", ...cardFill(c), borderWidth: 0 }}>
-      {/* with a photo it's a tall poster; without one it's a short card on the host's colors, sized to what's on it.
-          who saved it, the caption and the first comment sit on the picture too, under the buttons: no white strip */}
-      <View style={{ minHeight: uri ? (compact ? 300 : 470) : undefined, backgroundColor: PHOTO_BG }}>
+    <Bounce scale={0.99} onPress={() => router.push(`/event/${e.id}`)} onLongPress={onMenu} style={{ borderRadius: rad.md, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
+      {/* Dec 22, late: the photo is left alone. who posted sits above it once, a small printed date tag sits on its
+          corner, and the name, when, where and the actions are on paper underneath, split by a ticket's dashed line */}
+      <Row gap={8} style={{ paddingHorizontal: 12, paddingVertical: 10 }}>
+        <Pressable onLongPress={onMenu} delayLongPress={200} onPress={goHost}><Avatar name={hostName} path={e.org?.logo_path ?? e.host?.avatar_path} size={30} square={!!e.org} bg={(e.org)?.color} /></Pressable>
+        <NameRow>
+          <T size={14} weight="black" asis lines={1} onPress={goHost} style={{ flexShrink: 1 }}>{hostName}</T>
+          {e.org?.kind === "official" ? <View style={mid}><VerifiedBadge official /></View> : null}
+          <Posted at={e.created_at} color={c.muted2} />
+        </NameRow>
+        <View style={{ flex: 1 }} />
+        <Pressable onLongPress={onMenu} delayLongPress={200} accessibilityLabel="More" hitSlop={10} onPress={onMenu}><Icon name="more" size={18} color={c.muted2} stroke={3} /></Pressable>
+      </Row>
+      <View style={{ height: uri ? (compact ? 230 : 330) : 92, backgroundColor: PHOTO_BG }}>
         <EventCover e={e} />
-        <LinearGradient colors={uri ? PHOTO_WASH.colors : ["rgba(84,56,34,0.12)", "rgba(84,56,34,0.18)", "rgba(84,56,34,0.42)", "rgba(84,56,34,0.64)"]} locations={uri ? PHOTO_WASH.locations : [0, 0.2, 0.46, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
-        <View style={{ flex: uri ? 1 : undefined, padding: 16, justifyContent: "space-between", gap: uri ? 0 : 26 }}>
-          <Row gap={7}>
-            <Pressable onLongPress={onMenu} delayLongPress={200} onPress={goHost}><Avatar name={hostName} path={e.org?.logo_path ?? e.host?.avatar_path} size={30} square={!!e.org} bg={(e.org)?.color} /></Pressable>
-            <NameRow>
-              <T size={14} weight="black" color={cream} asis lines={1} onPress={goHost} style={{ flexShrink: 1 }}>{hostName}</T>
-              {e.org?.kind === "official" ? <View style={mid}><VerifiedBadge official /></View> : null}
-              <Posted at={e.created_at} color={cream} />
-            </NameRow>
-            <View style={{ flex: 1 }} />
-            <Pressable onLongPress={onMenu} delayLongPress={200} accessibilityLabel="More" hitSlop={10} onPress={onMenu}><Icon name="more" size={18} color={cream} stroke={3} /></Pressable>
-          </Row>
-          <View style={{ gap: 9 }}>
-            {/* what's good about it, as see-through tags that sit on the picture and don't shout over it */}
-            {e.free_note || (e).highlights?.length ? (
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-                {[e.free_note, ...(((e).highlights ?? []) as string[])].filter(Boolean).slice(0, 3).map((h) => <GlassTag key={h as string} label={h as string} />)}
-              </View>
-            ) : null}
-            {hotEv ? <TrendTag onPhoto line={`trending · ${big(hotEv.going)} going`} /> : null}
-            {/* when it is, in words, right over the name (Dec 22): no icon. where stays under the name with its pin */}
-            <View style={{ gap: 2 }}>
-              {/* the name is the loud thing again (Dec 22, mockup B): big and heavy, with the date as a small light
-                  label over it. the date turns rose when it's worth a second look: today, tomorrow, or trending */}
-              <Row gap={5}><Icon name="cal" size={13} color={accent ? "#FFC9D6" : cream} stroke={2.2} /><T size={13.5} weight="black" color={accent ? "#FFC9D6" : cream} asis lines={1} style={ON_PHOTO}>{soon.line}</T></Row>
-              <T size={compact ? 24 : 28} weight="display" color={cream} asis lines={3} style={[{ lineHeight: compact ? 27 : 31, letterSpacing: -0.3 }, ON_PHOTO]}>{e.title}</T>
-            </View>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 14, rowGap: 4, marginTop: -3, marginBottom: 7 }}>
-              {e.location_name ? <Row gap={6} style={{ flexShrink: 1, minWidth: 0 }}><T size={14} weight="bold" color={cream} asis lines={1} style={[{ flexShrink: 1 }, ON_PHOTO]}>{e.location_name}{(e).meet_at ? ` · meet at ${(e).meet_at}` : ""}</T></Row> : null}
-            </View>
-            <Row gap={6}>
-              <Animated.View style={{ transform: [{ scale: pop }] }}>{/* saved fills the bookmark in; going (set from the event's own page) shows a check, and tapping it opens that page, where you can change it */}
-              <Pressable onLongPress={onMenu} delayLongPress={200} accessibilityRole="button" onPress={e.signup_required ? () => setSignOpen(true) : item.mine === "going" ? () => router.push(`/event/${e.id}`) : save} style={[glass, { minWidth: 84, paddingHorizontal: 14, flexDirection: "row", gap: 6 }, item.mine ? { backgroundColor: "rgba(245,184,189,0.55)" } : null]}>
-                {item.mine === "going" ? <Icon name="check" size={14} color={cream} stroke={2.6} /> : <Icon name={e.signup_required ? "heart" : "save"} size={14} color={cream} solid={!!item.mine} />}
-                <T size={13} weight="black" color={cream}>{e.signup_required ? (item.mine === "going" ? "signed up" : "sign up") : item.mine === "going" ? "going" : item.mine ? "saved" : "save"}</T>
-              </Pressable></Animated.View>
-              {item.mine ? <Appear from={0}><Pressable onLongPress={onMenu} delayLongPress={200} accessibilityRole="button" onPress={() => (onShare ? onShare() : router.push(`/event/${e.id}`))} style={[glass, { minWidth: 84, paddingHorizontal: 14, flexDirection: "row", gap: 6 }]}><Icon name="addfriend" size={14} color={cream} /><T size={13} weight="bold" color={cream}>invite</T></Pressable></Appear> : null}
-              <View style={{ flex: 1 }} />
-              <Pressable onLongPress={onMenu} delayLongPress={200} accessibilityLabel="Comments" onPress={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} style={[glass, { width: 44 }]}><Icon name="chat" size={17} color={cream} /></Pressable>
-              <Pressable onLongPress={onMenu} delayLongPress={200} accessibilityLabel="Send to friends" onPress={() => (onShare ? onShare() : router.push(`/event/${e.id}`))} style={[glass, { width: 36 }]}><Icon name="send" size={16} color={cream} /></Pressable>
-            </Row>
-          </View>
+        <View style={{ position: "absolute", left: 10, top: 10, height: 26, paddingHorizontal: 9, borderRadius: 4, justifyContent: "center", backgroundColor: accent ? c.rose : "rgba(255,253,246,0.96)", transform: [{ rotate: "-1.5deg" }], ...(Platform.OS === "web" ? ({ boxShadow: "0 1px 3px rgba(20,12,8,0.25)" } as object) : {}) }}>
+          <T size={12} weight="black" color={accent ? "#FFFDF6" : c.ink} asis style={{ letterSpacing: 0.4 }}>{stamp}</T>
         </View>
       </View>
-      {/* under the picture, as before: who saved it, going together, the caption, the first comment */}
-      {foot ? <View style={{ paddingHorizontal: 14, paddingTop: 11, paddingBottom: 13, gap: 8, backgroundColor: c.card }}>
+      <View style={{ paddingHorizontal: 14, paddingTop: 12, gap: 5 }}>
+        <T size={compact ? 22 : 25} weight="display" asis lines={3} style={{ lineHeight: compact ? 25 : 28, letterSpacing: -0.6 }}>{e.title}</T>
+        <T size={13.5} color={c.muted2} asis lines={2}><T size={13.5} weight="bold" color={accent ? c.roseInk : c.ink} asis>{soon.line}</T>{e.location_name ? ` · ${e.location_name}${(e).meet_at ? ` · meet at ${(e).meet_at}` : ""}` : ""}</T>
+        {hotEv || e.free_note || (e).highlights?.length ? (
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 3 }}>
+            {hotEv ? <View style={{ height: 24, paddingHorizontal: 8, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.pink }}><T size={12} weight="bold" color={c.pinkInk} asis>{`trending · ${big(hotEv.going)} going`}</T></View> : null}
+            {[e.free_note, ...(((e).highlights ?? []) as string[])].filter(Boolean).slice(0, 3).map((h) => <View key={h as string} style={{ height: 24, paddingHorizontal: 8, borderRadius: rad.sm, justifyContent: "center", backgroundColor: c.soft }}><T size={12} weight="bold" asis>{h as string}</T></View>)}
+          </View>
+        ) : null}
+      </View>
+      <View style={{ marginHorizontal: 14, marginTop: 12, borderTopWidth: 1, borderStyle: "dashed", borderColor: c.line }} />
+      <Row gap={18} style={{ paddingHorizontal: 14, height: 46 }}>
+        <Animated.View style={{ transform: [{ scale: pop }] }}>
+          <Pressable onLongPress={onMenu} delayLongPress={200} accessibilityRole="button" hitSlop={8} onPress={e.signup_required ? () => setSignOpen(true) : item.mine === "going" ? () => router.push(`/event/${e.id}`) : save} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+            {item.mine === "going" ? <Icon name="check" size={17} color={c.roseInk} stroke={2.6} /> : <Icon name={e.signup_required ? "heart" : "save"} size={17} color={item.mine ? c.roseInk : c.ink} solid={!!item.mine} />}
+            <T size={13.5} weight="black" color={item.mine ? c.roseInk : c.ink}>{e.signup_required ? (item.mine === "going" ? "signed up" : "sign up") : item.mine === "going" ? "going" : item.mine ? "saved" : "save"}</T>
+          </Pressable>
+        </Animated.View>
+        {item.mine ? <Appear from={0}><Pressable onLongPress={onMenu} delayLongPress={200} accessibilityRole="button" hitSlop={8} onPress={() => (onShare ? onShare() : router.push(`/event/${e.id}`))} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="addfriend" size={16} color={c.ink} /><T size={13.5} weight="bold">invite</T></Pressable></Appear> : null}
+        <View style={{ flex: 1 }} />
+        <Pressable onLongPress={onMenu} delayLongPress={200} accessibilityLabel="Comments" hitSlop={10} onPress={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })}><Icon name="chat" size={19} color={c.ink} /></Pressable>
+        <Pressable onLongPress={onMenu} delayLongPress={200} accessibilityLabel="Send to friends" hitSlop={10} onPress={() => (onShare ? onShare() : router.push(`/event/${e.id}`))}><Icon name="send" size={18} color={c.ink} /></Pressable>
+      </Row>
+      {foot ? <View style={{ paddingHorizontal: 14, paddingBottom: 13, gap: 8 }}>
         <SpottedBy event={e} />
         {proof ? <Pressable onLongPress={onMenu} delayLongPress={200} accessibilityLabel="See who saved this" hitSlop={6} onTouchStart={(e) => e.stopPropagation()} onPressIn={(e) => e.stopPropagation?.()} onPress={() => setWho(true)} style={({ pressed }) => ({ alignSelf: "flex-start", marginHorizontal: -6, paddingHorizontal: 6, paddingVertical: 3, borderRadius: rad.sm, ...pol(c, pressed ? c.soft : "transparent"), transform: [{ scale: pressed ? 0.985 : 1 }] })}><Row gap={4}>{item.saved.length ? <Faces names={item.saved} paths={savedPaths} size={20} /> : null}<T size={13} weight="bold" asis>{proof}</T></Row></Pressable> : null}
         {pod && pod.people > 0 ? (
@@ -598,7 +592,7 @@ function OneEventCard({ item, onSave, onMenu, onShare, pod, compact }: { pod?: {
             <T size={12} color={c.muted2}>going alone?</T>
           </Pressable>
         ) : null}
-        {e.description ? <Caption name={hostName} text={e.description} lines={2} named onComments={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} /> : null}
+        {e.description ? <Caption name={hostName} text={e.description} lines={2} onComments={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} /> : null}
         <TalkLine talk={item.talk} onOpen={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} />
       </View> : null}
     </Bounce>

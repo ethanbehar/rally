@@ -1473,3 +1473,15 @@ Twenty minutes after the merge Ethan asked for two places instead of one: a DJ o
 - Photo and music time-slot listings moved from help to talent: they show under "book a time" below the cards (only for people without a talent page, since a page already lists its own). Help, its count, and the campus help tile leave those two kinds out.
 - Reran the page crawl on the code combined with the other chat's new front page.
 - Decided not to auto-create talent pages for people who only have listings: a public page at rallyu.app/@handle should be something the person makes.
+
+## Dec 22, late — event feed card: photo left clean, details on paper (single events)
+
+Ethan said the event posts "lost their spark" and passed on a spec from Gemini. Applied to `OneEventCard` in `FeedCards.tsx`:
+
+- Who posted (avatar, name, time, more) sits once above the photo, on the card.
+- The photo has nothing on it except a small tilted date tag in the corner ("fri 25 · 5pm"); the tag is rose when the event is today, tomorrow or trending. No dark wash, no words, no glass buttons. Height 330 (230 compact), 92 without a photo.
+- Under it on paper with a 1px hairline around the card: the name (display, 25, tight), then one line with when in words (bold, rose when soon) and where; trending and highlights as small flat tags.
+- A dashed ticket line, then a quiet row: save (or going / signed up), invite once saved, comments, send. Icons and text, no pills.
+- The caption no longer repeats the host's name.
+- This is close to the under-photo layout he undid at 5:47pm the same day; the poster version is in git at `0a86c95` if he wants it back. The series card (events with several dates) and the today banner still use the poster look.
+- Checked: tsc, tests, build, smoke, crawl; seen only in fixture screenshots, where stored photos don't load, so not seen with a real picture.
