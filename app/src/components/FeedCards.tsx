@@ -554,8 +554,10 @@ function OneEventCard({ item, onSave, onMenu, onShare, pod, compact }: { pod?: {
             ) : null}
             {hotEv ? <TrendTag onPhoto line={`trending · ${big(hotEv.going)} going`} /> : null}
             <T size={21} weight="display" color={cream} asis lines={3} style={[{ lineHeight: 26 }, ON_PHOTO]}>{e.title}</T>
-            {/* when, bold, then where right after it in regular weight, on one line (Dec 22: the one thing kept from the redesigns) */}
-            <T size={14} color={cream} asis lines={2} style={ON_PHOTO}><T size={14} weight="black" color={cream} asis style={ON_PHOTO}>{when(e.starts_at)}</T>{e.location_name ? ` · ${e.location_name}${(e).meet_at ? ` · meet at ${(e).meet_at}` : ""}` : ""}</T>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 14, rowGap: 4 }}>
+              <Row gap={6}><View style={{ marginTop: 1 }}><Icon name="cal" size={14} color={cream} /></View><T size={14} weight="semi" color={cream} style={ON_PHOTO}>{when(e.starts_at)}</T></Row>
+              {e.location_name ? <Row gap={6} style={{ flexShrink: 1, minWidth: 0 }}><View style={{ marginTop: 0.5 }}><Icon name="pin" size={14} color={cream} /></View><T size={14} weight="semi" color={cream} asis lines={1} style={[{ flexShrink: 1 }, ON_PHOTO]}>{e.location_name}{(e).meet_at ? ` · meet at ${(e).meet_at}` : ""}</T></Row> : null}
+            </View>
             <Row gap={6}>
               <Animated.View style={{ transform: [{ scale: pop }] }}>{/* saved fills the bookmark in; going (set from the event's own page) shows a check, and tapping it opens that page, where you can change it */}
               <Pressable onLongPress={onMenu} delayLongPress={200} accessibilityRole="button" onPress={e.signup_required ? () => setSignOpen(true) : item.mine === "going" ? () => router.push(`/event/${e.id}`) : save} style={[glass, { minWidth: 84, paddingHorizontal: 14, flexDirection: "row", gap: 6 }, item.mine ? { backgroundColor: "rgba(245,184,189,0.55)" } : null]}>

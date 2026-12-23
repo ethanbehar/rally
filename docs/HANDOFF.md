@@ -1529,3 +1529,7 @@ Migration 327 adds 257 NYU clubs as unclaimed pages, the same way RPI's were fir
 - Not included: the ~700 school-specific groups (Stern, Tisch, Dentistry, Law…), departments, residence halls and class-year groups. `/tmp` scripts aren't kept; to add a school's clubs later, read the same endpoint and filter by `BranchId`.
 - No logos, websites or Instagram: the search endpoint doesn't return links, and logos are the clubs' own.
 - Tested on Postgres: 257 inserted, 27 Greek, unique slugs, share codes set, second run adds nothing, `public_club_directory('NYU')` returns them.
+
+## Dec 22, midnight — event feed card: fully back to the original
+
+Ethan asked to put the event posts "fully back to how they were, with the icons". `OneEventCard` is now byte-for-byte what it was at `5c12c53`: calendar icon + when, pin icon + place, both semi-bold on one wrapping row. The bold-time-then-place line from an hour earlier is gone.
