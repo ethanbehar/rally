@@ -147,8 +147,8 @@ export function TitleBox({ title, setTitle, body, setBody, ask, detailsPh, id, e
       ) : null}
       <View style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, paddingBottom: 8 }}>
         {media ? (media.big && !media.uri
-          ? <Pressable accessibilityLabel={`Add a ${media.label}`} onPress={media.onPick} style={({ pressed }) => ({ height: 36, paddingHorizontal: 12, marginRight: 4, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: c.pinkTint, opacity: pressed ? 0.7 : 1 })}><Icon name="camera" size={16} color={c.roseInk} /><T size={13.5} weight="bold" color={c.roseInk}>add a {media.label}</T></Pressable>
-          : <Pressable accessibilityLabel={media.uri ? `Change the ${media.label}` : `Add a ${media.label}`} onPress={media.onPick} style={tool}><Icon name="camera" size={17} color={c.roseInk} /></Pressable>) : null}
+          ? <Pressable accessibilityLabel={`Add a ${media.label}`} onPress={media.onPick} style={({ pressed }) => ({ height: 36, paddingHorizontal: 12, marginRight: 4, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: c.pinkTint, opacity: pressed ? 0.7 : 1 })}><Icon name="image" size={16} color={c.roseInk} /><T size={13.5} weight="bold" color={c.roseInk}>add a {media.label}</T></Pressable>
+          : <Pressable accessibilityLabel={media.uri ? `Change the ${media.label}` : `Add a ${media.label}`} onPress={media.onPick} style={tool}><Icon name="image" size={17} color={c.roseInk} /></Pressable>) : null}
         <Pressable accessibilityLabel="Bold" onPress={() => richBold(id)} style={tool}><T size={14} weight="semi" color={c.muted2} asis>B</T></Pressable>
         <Pressable accessibilityLabel="Bulleted list" onPress={() => richList(id)} style={tool}><Icon name="list" size={14} color={c.muted2} /></Pressable>
         {extra}

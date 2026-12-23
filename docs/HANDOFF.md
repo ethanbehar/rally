@@ -1377,3 +1377,12 @@ What other composers do, applied here: a small face and name above the words rat
 - Class board: opens without waiting (year from your profile, posts warmed from the social tab), fills the page with no frame, paper and pins in the app's colours, and the pin button counts down the one-a-minute wait.
 - Plan icon: two bigger pins, three dots. Whiteboard marker removed. Today card's "you · today" line sits on the banner.
 - The class board is called the pinboard (row in the class space, page title, empty line) with a pin icon, so it isn't confused with an org's board.
+
+### Dec 22, 7:30pm
+- Messages list: "people you may know" moved under the chats; the "unread" chip is gone (the unread section already does that job).
+- Org board posts read like channel messages (face, name line, text, hairline between), not cards.
+- Renaming the main chat fills in "main chat", and saving it unchanged does nothing (the channel keeps its real name, "general").
+- Icons: `rocket` (plans) is a pin with a second pin half hidden behind it; `album` (a stack, like Photos' collections) on album rows; `image` (frame, sun, hill) for adding a photo from your library (cover photo, chat's photos row); `polaroid` is squarer.
+- Home header: hairlines between the bar's buttons; for you / my orgs is a `PillSwitch subtle` (no track, faint pill, draggable).
+- Feed hold menu: no "open" (tap the lifted card), no "mute <org>". "edit" on an org's event shows for that org's officers only; on a personal one, for whoever posted it. Tapping the lifted card waits for the close (200ms) before the page opens.
+- Canvas "rally today section options" gained "event poster, calmer" (two alternatives beside the current card). Nothing built from it.

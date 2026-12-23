@@ -74,7 +74,7 @@ export function ChannelSheet({ channel, onClose, onPins, onEvents, onShared }: {
     // a space's chat (a class year, a hall) has student moderators instead of officers
     ...(!ch.org_id ? [[{ label: "moderators", icon: "star", onPress: () => setTimeout(() => setModsFor(ch.id), 250) } as HoldItem]] : []),
     ...(officer && o ? [[
-      { label: "rename", icon: "edit", keepOpen: true, onPress: () => { setName(nm); setMode("rename"); } },
+      { label: "rename", icon: "edit", keepOpen: true, onPress: () => { setName(chanName(ch.name)); setMode("rename"); } },
       { label: "move", icon: "folder", keepOpen: true, right: ch.category ?? "", onPress: () => setMode("move") },
       // who's in it, changeable after it's made (mods only). general always stays open
       ...(nm !== "general" ? [{ label: ch.officers_only ? "open it to everyone in the org" : "make it officers only", icon: "lock", right: ch.officers_only ? "officers" : "everyone", onPress: act(() => api.setChannelAccess(ch.id, !ch.officers_only), ch.officers_only ? "everyone in the org can see it now" : "only officers can see it now") } as HoldItem] : []),
@@ -91,7 +91,8 @@ export function ChannelSheet({ channel, onClose, onPins, onEvents, onShared }: {
       {mode === "rename" ? (
         <View style={{ gap: 10 }}>
           <Field value={name} onChangeText={(v) => setName(v.toLowerCase().replace(/\s{2,}/g, " "))} maxLength={24} placeholder="channel name" autoFocus />
-          <Button label="save" disabled={name.trim().length < 2} onPress={async () => { try { await api.renameOrgChannel(ch!.id, name.trim()); done(); qc.invalidateQueries({ queryKey: ["thread", ch!.id] }); onClose(); toast("renamed"); } catch (e) { toast(friendlyError(e)); } }} />
+          <Button label="save" disabled={name.trim().length < 2} onPress={async () => { if (name.trim().toLowerCase() === chanName(ch!.name).toLowerCase()) { onClose(); return; }   /* unchanged: nothing to save (and the main chat keeps its real name) */
+            try { await api.renameOrgChannel(ch!.id, name.trim()); done(); qc.invalidateQueries({ queryKey: ["thread", ch!.id] }); onClose(); toast("renamed"); } catch (e) { toast(friendlyError(e)); } }} />
         </View>
       ) : mode === "move" && o ? (
         <View style={{ gap: 8 }}>

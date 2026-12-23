@@ -329,7 +329,7 @@ export default function Social() {
   // header, then everything else. headers only show when both halves have something in them
   const mainList = !space && !q.trim() && !openFolder;
   const inbox = all.filter((t) => t.id !== clsId && !t.home_id && !t.org_id && !isRequest(t) && !!t.last);
-  const smart = ([["@unread", "unread", inbox.filter((t) => t.unread).length], ["@groups", "groups", inbox.filter((t) => t.kind === "group").length]] as [string, string, number][]).filter((x) => x[2] > 0 && inbox.length >= 6);
+  const smart = ([["@groups", "groups", inbox.filter((t) => t.kind === "group").length]] as [string, string, number][]).filter((x) => x[2] > 0 && inbox.length >= 6);
 
   // hold a chat and drag it (Dec 22): up onto "pin to the top", or onto a folder. hold without moving still opens the menu
   const [drag, setDrag] = useState<{ t: api.ThreadRow; x: number; y: number; over: string | null } | null>(null);
@@ -687,7 +687,8 @@ export default function Social() {
           onScroll={(e) => { drop.onScroll(e); onNavScroll(e, true); const y = e.nativeEvent.contentOffset.y; scrolledRef.current = y > 40; const n = e.nativeEvent; const u = y > 2 && (n.contentSize?.height ?? 1e9) > (n.layoutMeasurement?.height ?? 0) + 6; if (u !== under) setUnder(u);  }}
           scrollEventThrottle={16}
           contentContainerStyle={{ padding: 4, paddingLeft: space ? 8 : 4, paddingRight: space ? 12 : 4, paddingBottom: 76, ...BOUNCE }}
-          ListFooterComponent={space && !isSpaceKey(space) ? <OrgPane orgId={space} part="foot" /> : undefined}
+          // people you may know sits under your chats now (Dec 22), not above them: the top of messages is only messages
+          ListFooterComponent={space && !isSpaceKey(space) ? <OrgPane orgId={space} part="foot" /> : !space && !q.trim() && !openFolder ? <View style={{ paddingTop: 14 }}><MaybeKnow pad={12} /></View> : undefined}
           ListHeaderComponent={<View>
             {isSpaceKey(space) ? <SpacePane space={space} selected={lastOpen} onOpen={openChat} onGuide={() => setGuideOpen(true)} onHoldHeader={() => setSpaceHold(space)} onHoldChannel={(ch) => setChanFor({ id: ch.id, name: ch.name, org_id: null, unread: ch.unread })} />
               : space ? <OrgPane orgId={space} part="body" q={q} onQ={setQ} boardOn={lastOpen === "board"} onBoard={() => openBoard(space)} onChannelsHold={() => { swallowRelease(); setCatTop(true); }} onChannelsFold={setChShut} onNewProject={() => setProj({ name: "", people: [], orgs: [space] })} /> : null}
@@ -713,7 +714,6 @@ export default function Social() {
               </View>
             ) : null}
             {/* people you may know: here, with your friends and chats, and only on the main list */}
-            {!space && !q.trim() && !openFolder ? <MaybeKnow pad={12} /> : null}
             {/* projects, folders and interests: one slim row of chips above the chats, so your chats come first (Dec 11) */}
             {/* dragging a chat (Dec 22): a space opens here, where pinned chats live, to drop it into; folders below take
                 it too. nothing pops up over the list any more */}

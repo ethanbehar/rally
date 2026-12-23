@@ -42,7 +42,7 @@ export function AlbumsFolder({ orgId, extra = 0, onHold, slim }: { orgId: string
   if (slim) return (
     <Pressable accessibilityLabel="Photo albums" onPress={() => router.push(`/org/albums/${orgId}` as never)} onLongPress={onHold} delayLongPress={200}
       style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, marginHorizontal: 2, paddingHorizontal: 8, borderRadius: rad.sm, backgroundColor: pressed ? c.press : "transparent" })}>
-      <View style={{ width: 20, alignItems: "center" }}><Icon name="camera" size={16} color={c.muted} /></View>
+      <View style={{ width: 20, alignItems: "center" }}><Icon name="album" size={16} color={c.muted} /></View>
       <T size={16} weight="semi" color={c.muted2} style={{ flex: 1 }}>photo albums</T>
       <T size={12} weight="bold" color={c.muted2}>{albums.length ? `${albums.length} · ${photos.length + extra} photos` : `${extra} photos`}</T>
     </Pressable>
@@ -85,7 +85,7 @@ export function EventPhotos({ eventId, canAdd }: { eventId: string; canAdd: bool
   // nothing yet: one quiet row, not a card
   if (!photos.length) return (
     <Row gap={10} style={{ paddingHorizontal: 2 }}>
-      <Icon name="camera" size={16} color={c.muted2} />
+      <Icon name="album" size={16} color={c.muted2} />
       <T size={13} color={c.muted2} lines={1} style={{ flex: 1 }}>no photos yet · add yours to the album</T>
       <Pressable accessibilityRole="button" disabled={busy} onPress={add} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, ...(pressed ? { backgroundColor: c.press } : polished(c)), opacity: busy ? 0.6 : 1 })}>
         <Icon name="plus" size={12} color={c.ink} stroke={2.4} /><T size={12.5} weight="bold">{busy ? "adding…" : "add"}</T>

@@ -480,6 +480,8 @@ export default function Home() {
   // the prototype threads these two between posts instead of stacking them above the feed
   type RowItem = api.FeedItem | { type: "shout"; s: api.Shoutout } | { type: "todo" } | { type: "drop" } | { type: "week" } | { type: "taste" } | { type: "rate" } | { type: "clubsQuiet" } | { type: "tasksQuiet" } | { type: "goal" } | { type: "fund" };
   // the orgs you're in (clubs, greek, official ones alike) and the ones you only follow
+  // the orgs you help run: only their officers get "edit" on an org's event (it used to go by who made the row)
+  const officerOf = new Set(((myOrgs.data ?? []) as any[]).filter((m) => m.role === "owner" || m.role === "officer").map((m) => m.org?.id ?? m.org_id).filter(Boolean) as string[]);
   const clubIds = new Set([...((myOrgs.data ?? []) as any[]).map((m) => m.org?.id ?? m.org_id), ...(follows.data ?? [])].filter(Boolean));
   const fromMyClubs = (i: api.FeedItem) => (i.type === "event" ? clubIds.has((i.event).org_id) : i.type === "post" ? clubIds.has(i.post.org?.id ?? i.post.org_id) : i.type === "update" ? clubIds.has(i.update.event?.org?.id) : false);
   // my orgs with nothing new: say so in one line, then carry on with the rest of campus rather than an empty page
@@ -623,9 +625,11 @@ export default function Home() {
           <View style={{ flexDirection: "row", alignItems: "center", gap: 2, paddingHorizontal: 4, height: 40, borderRadius: rad.md, backgroundColor: town ? "transparent" : c.soft }}>
           {/* heading somewhere? ask friends along. it lives here, by the swap, not as a row on the feed */}
           {town ? null : <Pressable accessibilityLabel="Make a plan" onPress={() => router.push("/compose?kind=plan" as never)} hitSlop={6} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, backgroundColor: pressed ? c.press : "transparent", alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] })}><Icon name="rocket" size={17} color={c.ink} /></Pressable>}
+          {town ? null : <View style={{ width: 1, height: 16, backgroundColor: c.div }} />}
           {/* photo of the week: always one tap away up here, not only from its card in the feed (Dec 22) */}
           {town ? null : <Pressable accessibilityLabel="Send in a photo of the week" onPress={() => setPhotoOpen(true)} hitSlop={6} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, backgroundColor: pressed ? c.press : "transparent", alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] })}><Icon name="polaroid" size={17} color={c.ink} /></Pressable>}
           {/* the swap button only shows in season: six weeks before move-out and move-in until each ends */}
+          {town || !swapSoon() ? null : <View style={{ width: 1, height: 16, backgroundColor: c.div }} />}
           {town || !swapSoon() ? null : ([
             { k: "swap" as const, label: "Move-out swap", icon: "box" as const, bg: "transparent", ink: HUES.pink.ink, grad: HUES.pink.grad as readonly string[] | null, ring: null as string | null, wave: false, go: () => router.push("/swap") },
           ]).map((b) => (
@@ -645,18 +649,10 @@ export default function Home() {
           </View>
         </Row>
         {/* for you / my orgs sits where the word "today" used to, right over the today card (Dec 22) */}
-        <Row gap={14} style={{ paddingHorizontal: 12, marginTop: -2 }}>
-          {/* for you: everything, picked for you. my orgs: only what the orgs you're in or follow are putting on */}
-          {/* two plain words; the open one is simply darker (no pill, no underline: both read as too much up here) */}
-            {([["you", "for you"], ["clubs", "my orgs"]] as const).map(([k, label]) => {
-              const on = sort === k;
-              return (
-                <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} hitSlop={8} onPress={() => { setSort(k); toTop(); }} style={{ height: 34, justifyContent: "center" }}>
-                  <T size={14.5} weight={on ? "bold" : "semi"} color={on ? c.ink : c.muted}>{label}</T>
-                </Pressable>
-              );
-            })}
-        </Row>
+        <View style={{ flexDirection: "row", width: 204, paddingHorizontal: 6, marginTop: -2 }}>
+          {/* a slider you can drag, but barely drawn: a faint pill behind the picked one (Dec 22) */}
+          <PillSwitch subtle round grow size={14.5} height={32} options={[["you", "for you"], ["clubs", "my orgs"]] as const} value={sort as "you" | "clubs"} onChange={(k) => { setSort(k); toTop(); }} />
+        </View>
         {/* everything waiting on you today, as one card you slide through, so the feed starts higher */}
         {/* admins only: many people are hitting errors right now */}
         {alert.data ? (
@@ -750,7 +746,7 @@ export default function Home() {
                  <View style={{ flex: 1, height: 1, backgroundColor: c.line }} />
                </View>
              ) :
-             item.type === "event" ? <EventCard pod={pods.data?.[item.event.id]} compact={compactEv.has(item.event.id)} item={item} onShare={() => setSharing({ title: item.event.title, link: `/event/${item.event.id}` })} onMenu={() => setMenu({ kind: "event", id: item.event.id, title: item.event.title, link: `/event/${item.event.id}`, event: item.event, owner: ownerOf(item), mine: !!me.data && ((item.event).created_by === me.data.id || (item.event).host_user_id === me.data.id) })} onSave={(e, next) => save.mutate([e.id, next])} /> :
+             item.type === "event" ? <EventCard pod={pods.data?.[item.event.id]} compact={compactEv.has(item.event.id)} item={item} onShare={() => setSharing({ title: item.event.title, link: `/event/${item.event.id}` })} onMenu={() => setMenu({ kind: "event", id: item.event.id, title: item.event.title, link: `/event/${item.event.id}`, event: item.event, owner: ownerOf(item), mine: !!me.data && ((item.event).org_id ? officerOf.has((item.event).org_id as string) : ((item.event).created_by === me.data.id || (item.event).host_user_id === me.data.id)) })} onSave={(e, next) => save.mutate([e.id, next])} /> :
              item.type === "task" ? <View style={{ gap: 10 }}>
                {item.task.id === firstTaskId && taskCount && sort === "tasks" ? (
                  <T size={13} weight="bold" color={c.muted2} style={{ paddingHorizontal: 4 }}>{taskCount} open {taskCount === 1 ? "task" : "tasks"} · <T size={13} weight="black" color={c.money}>{dollars(taskTotal)}</T> up for grabs</T>
@@ -848,7 +844,7 @@ export default function Home() {
         onOpen={() => { if (menu) router.push(menu.link as never); }}
         items={menu ? [
 
-          { label: "open", icon: "open" as const, onPress: () => { const m = menu; setMenu(null); router.push(m.link as never); } },
+          // no "open" row: tapping the lifted card opens it (Dec 22) 
           ...(menu.mine ? [{ label: "edit", icon: "edit" as const, onPress: () => { const m = menu; setMenu(null); router.push({ pathname: "/edit", params: { kind: m.kind, id: m.id } } as never); } }] : []),
           { label: "send to friends", icon: "send", onPress: () => { const m = menu; setMenu(null); setSharing({ title: m.title, link: m.link }); } },
           ...(menu.event ? [{ label: "add to calendar", icon: "cal" as const, onPress: () => { const m = menu; setMenu(null); setCal(m.event!); } }] : []),
@@ -857,7 +853,6 @@ export default function Home() {
         more={menu ? [
 
           // the heavier things, kept off the first menu
-          ...(menu.owner ? [{ label: `mute ${menu.owner.name}`, icon: "bellOff" as const, onPress: () => { const o = menu.owner!; setMenu(null); mute(o.key, o.name); toast(`muted · you won't see ${o.name} in your feed. undo it in settings`); } }] : []),
           { label: canMod ? "remove · mods only" : "report", icon: canMod ? "trash" : "flag", danger: true, onPress: () => { const m = menu; setMenu(null); setRep({ type: m.kind, id: m.id }); } },
           ...(menu.owner?.userId ? [{ label: `block ${menu.owner.name}`, icon: "close" as const, danger: true, onPress: async () => { const o = menu.owner!; setMenu(null); try { await api.blockUser(o.userId!); feed.refetch(); toast("blocked · they can't see you or message you"); } catch (e) { toast(friendlyError(e)); } } }] : []),
         ] : []} />

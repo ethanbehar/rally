@@ -96,13 +96,17 @@ export const I = {
   // a bulletin-board pushpin, leaning: pinned chats (the map pin read as "a place")
   pushpin: "M15.2 3.6L19.8 7.4L15.6 11.1L16.1 15.7L14.9 17.1L6.5 10.0L7.7 8.6L12.2 8.3zM10.7 13.5L6.5 18.5",
   hand: "M12 4.500a3.300 3.300 0 0 1 2.800 5l.700.800 3.100-4.300a1.700 1.700 0 0 1 2.800 2l-4.400 6.200v3.300a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-3.300L2.600 8a1.700 1.700 0 0 1 2.800-2l3.100 4.300.700-.800A3.300 3.300 0 0 1 12 4.500z",
-  // two map pins and three dots between them, for plans: where you are and where you're all heading. the pins are
-  // most of the drawing (Dec 22): the first try was mostly dots and too small to read
-  rocket: "M8 16c-3-3.300-4.500-5.700-4.500-8a4.500 4.500 0 0 1 9 0c0 2.300-1.500 4.700-4.500 8zM8 8.300a1.300 1.300 0 1 0 0-.010M18 12.500c-2-2.200-3-3.800-3-5.400a3 3 0 0 1 6 0c0 1.600-1 3.200-3 5.400zM18 7.200h.010M11 20h.010M14.200 19h.010M17 17h.010",
+  // plans: a map pin with a second one behind it, up and to the right, mostly hidden: drawn the way the social
+  // tab's two people are (Dec 22, third try: the dotted path was too small to read)
+  rocket: "M9 20.500c-3.600-3.900-5.500-6.900-5.500-10a5.500 5.500 0 0 1 11 0c0 3.100-1.900 6.100-5.500 10zM9 12.300a1.900 1.900 0 1 0 0-3.800 1.900 1.900 0 0 0 0 3.800zM15.200 3.300a4.600 4.600 0 0 1 5.600 4.500c0 2.300-1.300 4.600-3.800 7.400",
+  // a stack of albums, like the collections tab in Photos: one card with the edges of two more above it
+  album: "M5 10h14a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM5.500 7h13M8 4h8",
+  // a picture from your library (not the camera): a frame, a sun and a hill
+  image: "M5.500 4h13a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM15.200 10.300a1.600 1.600 0 1 0 0-3.200 1.600 1.600 0 0 0 0 3.200zM3.500 16.500l5-5 6 6M13 15.500l2.500-2.300 5 4.800",
   // unread: a speech bubble with a dot at its corner (the way Messages marks it)
   unread: "M13.800 4.300A7.600 7.600 0 0 0 5.400 15.300L4 19.500l4.600-1.500a7.600 7.600 0 0 0 11-8.200M18.600 7.300a1.700 1.700 0 1 0 0-3.400 1.700 1.700 0 0 0 0 3.400z",
   // an instant camera: a wide body, a big lens, the shutter dot and the viewfinder bump (no print under it, Dec 22)
-  polaroid: "M4 6.500h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2zM12 16.600a3.600 3.600 0 1 0 0-7.200 3.600 3.600 0 0 0 0 7.200zM17.300 9.800h1.400M6 6.500V5h4.500v1.500",
+  polaroid: "M5.500 4.500h13a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2zM12 15.900a3.400 3.400 0 1 0 0-6.800 3.400 3.400 0 0 0 0 6.800zM16.700 7.600h1.300",
   board: "M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM8 10h8M8 14h8",
   hash: "M5 9.2h14.5M4.5 14.8h14.5M10 4.5L8.6 19.5M15.4 4.5L14 19.5",
   smile: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.2 14.2a4.6 4.6 0 0 0 7.6 0M9 9.5h.01M15 9.5h.01",

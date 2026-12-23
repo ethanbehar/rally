@@ -120,18 +120,20 @@ function PostCard({ p, orgId, myId, role, focus, onReact, act }: { p: api.BoardP
   const [flag, setFlag] = useState<FlagTarget>(null);
   const date = p.meta?.date ? new Date(p.meta.date) : null;
   return (
-    <View style={{ padding: 14, borderRadius: rad.xl, backgroundColor: c.card, gap: 10, borderWidth: focus ? 1.5 : 0, borderColor: c.rose }}>
-      <Row gap={10}>
-        <Avatar name={p.author?.full_name ?? "officer"} path={p.author?.avatar_path} id={p.author?.id} size={40} />
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <T size={15} weight="bold" asis lines={1}>{p.author ? shortName(p.author.full_name) : "an officer"}</T>
-          <T size={12.5} color={c.muted2} lines={1}>{role ?? "officer"} · {ago(p.created_at)}{p.audience === "members" ? " · members" : p.audience === "officers" ? " · e-board" : ""}</T>
-        </View>
-        <Tag bg={c[tint]} fg={c[(tint + "Ink") as "pinkInk"] ?? c.ink}>{tag}</Tag>
+    // a board post reads like a message in a channel (Dec 22): a face, a name line, then what they said, with a
+    // hairline between posts. the cards made the board feel blocky
+    <View style={{ flexDirection: "row", gap: 10, paddingVertical: 14, paddingHorizontal: 6, borderBottomWidth: 1, borderBottomColor: c.div, ...(focus ? { backgroundColor: c.soft, borderRadius: rad.md } : null) }}>
+      <Avatar name={p.author?.full_name ?? "officer"} path={p.author?.avatar_path} id={p.author?.id} size={36} />
+      <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
+      <Row gap={6}>
+        <T size={15} weight="bold" asis lines={1} style={{ flexShrink: 1 }}>{p.author ? shortName(p.author.full_name) : "an officer"}</T>
+        <T size={12.5} color={c.muted2} lines={1}>{role ?? "officer"} · {ago(p.created_at)}{p.audience === "members" ? " · members" : p.audience === "officers" ? " · e-board" : ""}</T>
+        <View style={{ flex: 1 }} />
+        <T size={12} weight="black" color={c[(tint + "Ink") as "pinkInk"] ?? c.ink}>{tag}</T>
         {p.author?.id && p.author.id !== myId ? <Pressable accessibilityLabel="Report or block" hitSlop={10} onPress={() => setFlag({ type: "post", id: p.id, userId: p.author!.id, name: p.author!.full_name })}><Icon name="more" size={17} color={c.muted2} /></Pressable> : null}
       </Row>
       <FlagSheet target={flag} onClose={() => setFlag(null)} />
-      {p.title ? <T size={20} weight="display" asis style={{ lineHeight: 25 }}>{p.title}</T> : null}
+      {p.title ? <T size={17} weight="display" asis style={{ lineHeight: 22 }}>{p.title}</T> : null}
       {date ? (
         <Row gap={10}>
           <View style={{ width: 48, height: 52, borderRadius: rad.md, backgroundColor: c.butter, alignItems: "center", justifyContent: "center" }}>
@@ -192,6 +194,7 @@ function PostCard({ p, orgId, myId, role, focus, onReact, act }: { p: api.BoardP
         <View style={{ flex: 1 }} />
         <Pressable accessibilityLabel="Comments" onPress={() => router.push(`/post/${p.id}`)} hitSlop={6} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 34, paddingHorizontal: 10, borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent" })}><Icon name="chat" size={15} color={c.muted2} /><T size={13} weight="bold" color={c.muted2}>reply</T></Pressable>
       </Row>
+      </View>
     </View>
   );
 }

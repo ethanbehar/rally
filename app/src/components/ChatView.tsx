@@ -890,7 +890,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
             ] : []),
             { label: "timer", icon: "clock", onPress: () => { setAdd(false); setTools(false); setTimerOpen(true); } },
           ] : [
-            { label: "photos", icon: "camera", onPress: () => { setAdd(false); setStick(false); void photo(); } },
+            { label: "photos", icon: "image", onPress: () => { setAdd(false); setStick(false); void photo(); } },
             { label: "stickers", icon: "smile", onPress: () => setStick(true) },
             { label: "tools", icon: "tool", onPress: () => setTools(true) },
             ...(canGame ? [{ label: "game", icon: "people", onPress: () => { setAdd(false); setStick(false); setGaming(true); } }] : []),
