@@ -1,7 +1,7 @@
 import Head from "expo-router/head";
 
 const TITLE = "rally · the campus app for events, clubs and friends";
-const DESC = "Know what's happening on campus tonight, find your clubs, and pick up a quick task. Made by students, for students. Starting at RPI and NYU, spring 2027.";
+const DESC = "See what's happening on campus, find clubs and pick up paid tasks, all in one app. Made by two students, one at RPI and one at NYU.";
 
 /** Search and share tags for the front page, plus what search engines read about Rally itself. */
 export function SiteHead() {

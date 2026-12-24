@@ -128,7 +128,7 @@ html.site body:has(.rs.home) { overflow-x: clip !important; }
   .a-pola { right: 5%; top: 13%; width: 17%; }
   .hs .pola em { font-size: 25px; }
   .a-flyer { right: 9%; top: 56%; width: 16%; }
-  .a-tick { left: 21%; top: 84%; scale: 1.35; }
+  .a-tick { left: 23.5%; top: 84%; scale: 1.35; }
   .a-tag1 { right: 25%; top: 36%; scale: 1.2; }
   .a-tag2 { left: 50%; top: 88%; scale: 1.2; }
   .hs .scene { left: 40px; bottom: 80px; }
@@ -273,14 +273,14 @@ export function HomeHero() {
             ))}
           </h1>
           <div className="foot0">
-            <p>or at least not find out the day after.</p>
-            <Go to="/join" className="btn go">let me in</Go>
+            <p>everything happening on campus, in one app.</p>
+            <Go to="/join" className="btn go">sign me up</Go>
           </div>
         </div>
         <div className="grain" aria-hidden />
-        <div className="scene"><h2><Words>it was thursday. you saw it friday.</Words></h2></div>
+        <div className="scene"><h2><Words>ever find out about stuff the day after?</Words></h2></div>
       </div>
-      <div className="calm"><h2>it was thursday. you saw it friday.</h2></div>
+      <div className="calm"><h2>ever find out about stuff the day after?</h2></div>
     </header>
   );
 }

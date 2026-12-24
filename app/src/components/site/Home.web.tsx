@@ -20,14 +20,14 @@ const Stamp = () => (
     <g fill="none" stroke="currentColor"><path strokeWidth="5" d="M100 5c53-1 95 41 95 95s-41 96-96 95S4 153 5 99 47 6 100 5Z" /><path strokeWidth="2" d="M100 48c30 0 52 22 52 52s-22 53-53 52-51-23-51-53 22-51 52-51Z" /></g>
     <g fill="currentColor" style={{ fontFamily: "RallyDisplay, sans-serif", fontWeight: 900 }}>
       <text fontSize="21" letterSpacing="2.5"><textPath href="#st-a" startOffset="50%" textAnchor="middle">RPI · NYU</textPath></text>
-      <text fontSize="19" letterSpacing="2.5"><textPath href="#st-b" startOffset="50%" textAnchor="middle">first wave</textPath></text>
+      <text fontSize="19" letterSpacing="2.5"><textPath href="#st-b" startOffset="50%" textAnchor="middle">launching</textPath></text>
       <text x="100" y="96" fontSize="25" textAnchor="middle">spring</text><text x="100" y="125" fontSize="32" textAnchor="middle">2027</text>
     </g>
   </svg>
 );
 
-// one evening, as an example
-const WED: [string, string, string][] = [["6pm", "pottery. no experience.", "/site/flyer-pottery"], ["7:30", "strings and candles in the chapel.", "/demo/concert"], ["9pm", "trivia at the rat.", "/site/flyer-trivia"], ["late", "pancakes. nobody knows why.", "/demo/ev/pancakes"]];
+// a week, as an example
+const WED: [string, string, string][] = [["mon 6pm", "pottery night", "/site/flyer-pottery"], ["tues 7:30", "candlelight concert", "/demo/concert"], ["wed 9pm", "trivia at the rat", "/site/flyer-trivia"], ["thurs 11pm", "free pancakes", "/demo/ev/pancakes"]];
 
 const CSS = `
 .rs.home section { position: relative; }
@@ -125,9 +125,9 @@ export default function SiteHome() {
         <section className="wed">
           <Torn fill="#faf6ee" />
           <div className="in2">
-            <h2 className="rv">an ordinary wednesday.</h2>
+            <h2 className="rv">what a normal week looks like</h2>
             <ul>{WED.map(([t, what, img], i) => <li key={t} className="rv" style={{ ["--t" as string]: i % 2 ? "2deg" : "-2deg" }}><span className="hand">{t}</span><b>{what}</b><img src={`${img}.jpg`} alt="" loading="lazy" style={{ rotate: `${[-4, 3, -2, 5][i]}deg` }} /></li>)}</ul>
-            <p className="rv">and that's a slow one.</p>
+            <p className="rv">there's actually a lot going on, it's just hard to find.</p>
           </div>
         </section>
 
@@ -135,18 +135,18 @@ export default function SiteHome() {
           <div className="rv" style={{ ["--t" as string]: "-5deg" }}>
             <figure className="big">
               <div className="win"><img src="/site/home/people.jpg" alt="Two students mid-jump off a giant wooden chair in the fall" width={694} height={900} loading="lazy" /></div>
-              <figcaption className="hand">some tuesday</figcaption>
+              <figcaption className="hand">fall</figcaption>
             </figure>
           </div>
-          <div className="in2"><h2 className="rv">you don't have to know anyone yet.</h2>
-            <p className="sub2 rv">every club, what they do and when they meet. <Go to="/clubs">find yours</Go></p>
-            <p className="sub2 rv">run one? <Go to="/for-orgs">stop posting it four times</Go></p></div>
+          <div className="in2"><h2 className="rv">you can just show up to stuff</h2>
+            <p className="sub2 rv">not sure where to start? <Go to="/clubs">see the clubs</Go></p>
+            <p className="sub2 rv">run a club? <Go to="/for-orgs">here's what you get</Go></p></div>
         </section>
 
         <section className="peek">
           <Torn fill="#F6E7CC" />
           <div className="in2">
-            <h2 className="rv">look once. then go.</h2>
+            <h2 className="rv">this is what it looks like</h2>
             <div className="ph rv" style={{ ["--d" as string]: ".1s" }}><img src="/site/home/app.jpg" alt="An event open in the rally app" width={780} height={1160} loading="lazy" /></div>
           </div>
         </section>
@@ -154,12 +154,12 @@ export default function SiteHome() {
         <section className="aside">
           <Torn fill="#faf6ee" />
           <div className="in2">
-            <h2 className="rv">also, someone needs a couch moved.</h2>
+            <h2 className="rv">you can also make some money</h2>
             <div className="rv" style={{ display: "grid", ["--t" as string]: "7deg", ["--d" as string]: ".08s" }}>
               <div className={`pad${mine ? " mine" : ""}`}>
                 <span className="tape" />
-                <p className="hand">couch. two floors.<br />no elevator. sorry.<br />$20 + a slice</p>
-                <button type="button" onClick={() => setMine(true)} disabled={mine}>i got it</button>
+                <p className="hand">help me move<br />a couch? 2nd floor<br />$20 + i'll buy pizza</p>
+                <button type="button" onClick={() => setMine(true)} disabled={mine}>i'll do it</button>
                 <span className="got" aria-live="polite">{mine ? "yours" : ""}</span>
               </div>
             </div>
@@ -169,8 +169,8 @@ export default function SiteHome() {
         <section className="wave wall">
           <Torn fill="#E6D2BB" />
           <div className="in2">
-            <h2 className="rv">it starts at RPI and NYU.</h2>
-            <p className="rv" style={{ ["--d" as string]: ".1s" }}>spring 2027. you're hearing about it early.</p>
+            <h2 className="rv">we're starting at RPI and NYU</h2>
+            <p className="rv" style={{ ["--d" as string]: ".1s" }}>spring 2027. we're two students, one at each.</p>
             <Stamp />
           </div>
         </section>
@@ -178,12 +178,12 @@ export default function SiteHome() {
         <section className="come">
           <Torn fill="#faf6ee" />
           <div className="in2">
-            <h2 className="rv">see you out there.</h2>
+            <h2 className="rv">want in?</h2>
             <form className="rv" onSubmit={(e) => { e.preventDefault(); router.push(`/join${email.trim() ? `?email=${encodeURIComponent(email.trim())}` : ""}` as never); }}>
               <input type="email" aria-label="Your school email" placeholder="you@school.edu" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" autoCapitalize="none" />
-              <button className="btn" type="submit">save me a spot</button>
+              <button className="btn" type="submit">sign me up</button>
             </form>
-            <a className="ig" href="https://www.instagram.com/rally.universe/" target="_blank" rel="noopener">or just watch us figure it out</a>
+            <a className="ig" href="https://www.instagram.com/rally.universe/" target="_blank" rel="noopener">or follow us on instagram</a>
           </div>
         </section>
       </main>

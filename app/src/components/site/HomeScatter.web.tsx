@@ -5,9 +5,9 @@ import { Torn } from "./motion.web";
 
 // where each scrap starts, from the middle of the pile, in hundredths of the screen's width and height
 const SCRAPS: { x: number; y: number; r: number; k: number; c: number; body: ReactNode }[] = [
-  { x: -21, y: -18, r: -7, k: 70, c: 11, body: <span className="s-story"><i /><b>a story</b><em>gone in 2 hours</em></span> },
-  { x: 20, y: -10, r: 5, k: 110, c: 13, body: <span className="s-chat"><b>the group chat</b><span>wait is this still happening</span><u>214 unread</u></span> },
-  { x: -19, y: 10, r: 4, k: 90, c: 12, body: <span className="s-serv"><b># announcements</b><span>muted since september</span></span> },
+  { x: -21, y: -18, r: -7, k: 70, c: 11, body: <span className="s-story"><i /><b>ig story</b><em>posted 23h ago</em></span> },
+  { x: 20, y: -10, r: 5, k: 110, c: 13, body: <span className="s-chat"><b>groupchat</b><span>wait is it tonight or tmrw</span><u>47</u></span> },
+  { x: -19, y: 10, r: 4, k: 90, c: 12, body: <span className="s-serv"><b># announcements</b><span>@everyone its 9pm now</span></span> },
   { x: 21, y: 16, r: -6, k: 60, c: 10, body: <span className="s-fly"><img src="/site/flyer-trivia.jpg" alt="" width={540} height={675} loading="lazy" /><img className="over" src="/site/flyer-pitch.jpg" alt="" width={540} height={675} loading="lazy" /></span> },
 ];
 export const SCATTER_CSS = `
@@ -88,10 +88,10 @@ export function HomeScatter() {
       <Torn fill="#E6D2BB" />
       <div className="st">
         <div className="grain" aria-hidden />
-        <div className="says"><h2 className="one"><W>it was posted in four places.</W></h2><h2 className="two"><W>now it's in one.</W></h2></div>
+        <div className="says"><h2 className="one"><W>clubs post in like 4 places.</W></h2><h2 className="two"><W>so we put it all in one.</W></h2></div>
         <div className="pile" aria-hidden>
           {SCRAPS.map((s, i) => <div key={i} className="scrap" style={{ "--x": s.x, "--y": s.y, "--r": `${s.r}deg` } as CSSProperties}>{s.body}</div>)}
-          <div className="one1"><div className="im"><span className="when">wed · 9pm</span></div><div className="tx"><b>trivia at the rat</b><p>teams of four. everyone welcome.</p><div className="who"><img src="/demo/av/w1.jpg" alt="" /><img src="/demo/av/m3.jpg" alt="" /><img src="/demo/av/w10.jpg" alt="" /><span>3 friends going</span></div></div></div>
+          <div className="one1"><div className="im"><span className="when">wed · 9pm</span></div><div className="tx"><b>trivia at the rat</b><p>teams of up to 4, anyone can come</p><div className="who"><img src="/demo/av/w1.jpg" alt="" /><img src="/demo/av/m3.jpg" alt="" /><img src="/demo/av/w10.jpg" alt="" /><span>3 friends going</span></div></div></div>
         </div>
       </div>
     </section>

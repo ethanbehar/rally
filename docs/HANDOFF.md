@@ -1579,3 +1579,7 @@ The rally team builds a club's page and hands it to the real officer with a one-
 ## Dec 23, 5:40pm — a duck line
 
 Added "i clap when the plane lands" to the built-in list (`app/src/lib/quotes.ts`) and to `goose_quotes` (migration 331, safe to run twice).
+
+### Dec 24: front page wording (website chat)
+- Ethan said the copy sounded like AI: it was all short two-part punchlines ("look once. then go."). Rewritten as plain sentences a student would text.
+  Keep it that way: no paired fragments, no clever turn at the end of a line, say the ordinary thing. Design unchanged.
