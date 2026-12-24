@@ -57,10 +57,14 @@ html.site body:has(.rs.home) { overflow-x: clip !important; }
 @keyframes hs-gate { 0% { transform: translate(0,0); } 17% { transform: translate(-41px,23px); } 34% { transform: translate(33px,-57px); } 51% { transform: translate(-19px,-31px); } 68% { transform: translate(57px,47px); } 85% { transform: translate(-63px,11px); } }
 
 /* the headline: each word climbs out of its own slot */
-.rs .hs h1 { position: absolute; z-index: 12; top: 78px; left: 20px; right: 12px; pointer-events: none; font-size: min(25vw, 18.5svh); line-height: .83; letter-spacing: -.055em; text-wrap: nowrap; }
+.rs .hs h1 { position: absolute; z-index: 12; top: 78px; left: 20px; right: 12px; pointer-events: none; font-size: min(20vw, 14.2svh); line-height: .84; letter-spacing: -.055em; text-wrap: nowrap; }
 .hs h1 .ln { display: block; will-change: transform; }
-.hs h1 .l2 { padding-left: .52em; }
-.hs h1 .l3 { padding-left: .06em; }
+.hs h1 .l2 { padding-left: .06em; }
+.hs h1 .l3 { padding-left: .04em; }
+.hs h1 .l4 { padding-left: .62em; }
+.hs h1 .sm { font-weight: 400; letter-spacing: 0; line-height: 1; padding: 4px 0 0 4px; }
+.hs h1 .sm > span { display: block; width: max-content; rotate: -2deg; animation: hs-in .5s ease-out both; animation-delay: calc(.85s - var(--e, 0s)); }
+.hs h1 .near { font-size: 34px; } .hs h1 .want { font-size: 22px; margin-top: 3px; animation-delay: calc(1.15s - var(--e, 0s)) !important; }
 .hs .m { display: inline-block; overflow: hidden; vertical-align: top; padding: .06em .07em .2em 0; margin: -.06em 0 -.2em; }
 .hs .m > span { display: inline-block; transform-origin: 0 100%; }
 .hs h1 .m > span { animation: hs-up .95s cubic-bezier(.16,1,.3,1) both; animation-delay: calc(var(--d) - var(--e, 0s)); }
@@ -73,7 +77,7 @@ html.site body:has(.rs.home) { overflow-x: clip !important; }
 @keyframes hs-in { from { opacity: 0; } to { opacity: 1; } }
 
 /* the middle print. it is laid out at its full size and starts small, so it is sharp when it fills the screen */
-.hs .centre { --s0:.365; --x0:18; --y0:6; --r0:6; --w:max(100vw, 80lvh); position: absolute; z-index: 5; left: 50%; top: 50%; width: var(--w); height: calc(var(--w) * 1.25);
+.hs .centre { --s0:.34; --x0:21; --y0:7; --r0:6; --w:max(100vw, 80lvh); position: absolute; z-index: 5; left: 50%; top: 50%; width: var(--w); height: calc(var(--w) * 1.25);
   margin: calc(var(--w) * -.625) 0 0 calc(var(--w) * -.5); will-change: transform;
   transform: translate3d(calc(var(--x0) * 1vw), calc(var(--y0) * 1vh), 0) rotate(calc(var(--r0) * 1deg)) scale(var(--s0)); }
 .hs .centre .paper { position: absolute; inset: -3.5% -3.5% -13%; background: #fffdf6; box-shadow: 0 30px 70px rgba(35,8,18,.45); }
@@ -102,10 +106,10 @@ html.site body:has(.rs.home) { overflow-x: clip !important; }
 .hs .tag.w { background: #D89D3F; color: #3A2A1C; }
 @keyframes hs-blink { 60% { opacity: .15; } }
 
-.a-flash { z-index: 7; left: -10%; top: 56.5%; width: 49%; --r:-8deg; --d:.34s; }
-.a-pola { z-index: 6; right: -6%; top: 9.5%; width: 33%; --r:8deg; --d:.46s; }
+.a-flash { z-index: 7; left: -9%; top: 62.5%; width: 41%; --r:-8deg; --d:.34s; }
+.a-pola { z-index: 6; right: -10%; top: 8.5%; width: 32%; --r:8deg; --d:.46s; }
 .a-flyer { z-index: 4; right: -13%; top: 72%; width: 36%; --r:-9deg; --d:.22s; }
-.a-tick { z-index: 9; left: 4%; top: 48%; --r:-6deg; --d:.6s; }
+.a-tick { z-index: 9; left: 2%; top: 67%; display: none; --r:-6deg; --d:.6s; }
 .a-tag1 { z-index: 14; right: 7%; top: 47%; --r:4deg; --d:.75s; }
 .a-tag2 { z-index: 14; left: 47%; top: 74%; --r:-3deg; --d:.85s; }
 
@@ -118,9 +122,11 @@ html.site body:has(.rs.home) { overflow-x: clip !important; }
 
 @media (min-width: 800px) {
   .hs .topbar .wrap { max-width: none; padding: 0 40px; }
-  .rs .hs h1 { top: 12svh; left: 40px; font-size: min(18.5vw, 24.5svh); }
-  .hs h1 .l2 { padding-left: 1.05em; }
-  .hs h1 .l3 { padding-left: .3em; }
+  .rs .hs h1 { top: 12svh; left: 40px; font-size: min(14.5vw, 16.4svh); }
+  .hs h1 .l2 { padding-left: .8em; }
+  .hs h1 .l3 { padding-left: .2em; }
+  .hs h1 .l4 { padding-left: 1.3em; }
+  .hs h1 .near { font-size: 42px; } .hs h1 .want { font-size: 27px; } .hs h1 .want br { display: none; }
   .hs .centre { --s0:.25; --x0:12; --y0:8; --r0:5; --w:max(100vw, 80lvh); }
   .hs .foot0 { left: 40px; right: auto; bottom: 40px; }
   .hs .foot0 p { font-size: 23px; }
@@ -128,7 +134,7 @@ html.site body:has(.rs.home) { overflow-x: clip !important; }
   .a-pola { right: 5%; top: 13%; width: 17%; }
   .hs .pola em { font-size: 25px; }
   .a-flyer { right: 9%; top: 56%; width: 16%; }
-  .a-tick { left: 23.5%; top: 84%; scale: 1.35; }
+  .a-tick { display: block; left: 23.5%; top: 84%; scale: 1.35; }
   .a-tag1 { right: 25%; top: 36%; scale: 1.2; }
   .a-tag2 { left: 50%; top: 88%; scale: 1.2; }
   .hs .scene { left: 40px; bottom: 80px; }
@@ -136,13 +142,14 @@ html.site body:has(.rs.home) { overflow-x: clip !important; }
 }
 /* a short screen (a small phone inside Instagram): fewer things, closer together */
 @media (max-width: 799px) and (max-height: 620px) {
-  .rs .hs h1 { font-size: min(23vw, 15.5svh); top: 72px; }
+  .rs .hs h1 { font-size: min(18.5vw, 12svh); top: 70px; }
   .a-tick { display: none; }
   .hs .centre { --s0:.31; --x0:20; --y0:3; }
   .a-tag2 { top: 70%; }
   .hs .foot0 p { max-width: 14ch; }
-  .a-flash { width: 40%; top: 52%; }
+  .a-flash { display: none; }
   .a-tag1 { top: 54%; }
+  .hs h1 .near { font-size: 27px; } .hs h1 .want { font-size: 18.5px; }
 }
 /* asked for less motion: the wall stays a wall, and the first scene is a still under it */
 .hs .calm { display: none; }
@@ -208,7 +215,9 @@ export function HomeHero() {
       const t = type.x;
       lines[0].style.transform = `translate3d(${-t * W * 0.75 + cx.x * -5}px,${-t * H * 0.1}px,0)`;
       lines[1].style.transform = `translate3d(${t * W * 0.95 + cx.x * -9}px,${-t * H * 0.05}px,0) skewX(${sway.x * -3}deg)`;
-      lines[2].style.transform = `translate3d(${-t * W * 0.5 + cx.x * -6}px,${t * H * 0.06}px,0)`;
+      lines[2].style.transform = `translate3d(${-t * W * 0.5 + cx.x * -6}px,${t * H * 0.03}px,0)`;
+      lines[3].style.transform = `translate3d(${t * W * 0.8 + cx.x * -10}px,${t * H * 0.07}px,0) skewX(${sway.x * -3}deg)`;
+      lines[4].style.transform = `translate3d(${-t * W * 0.35 + cx.x * -4}px,${t * H * 0.1}px,0)`;
       const gone = 1 - span(t, 0.3, 0.52); for (const l of lines) l.style.opacity = String(gone);
       const f = 1 - span(p, 0.02, 0.17); foot.style.opacity = String(f); foot.style.visibility = f < 0.02 ? "hidden" : "visible"; foot.style.animation = p > 0 ? "none" : "";
       top.style.opacity = String(1 - span(p, 0.3, 0.45)); top.style.visibility = p > 0.45 ? "hidden" : "visible";
@@ -267,10 +276,11 @@ export function HomeHero() {
         </div>
         <div className="safe">
           {ART.map((a) => <div key={a.key} className={`art ${a.cls}`} aria-hidden onPointerDown={tap(a.key)}><span className="set">{a.body}</span></div>)}
-          <h1 aria-label="you had to be there">
-            {[["you", "had"], ["to be"], ["there."]].map((l, i) => (
+          <h1 aria-label="what's going on RIGHT NOW? near you, that you actually want to go to">
+            {[["what's"], ["going", "on"], ["RIGHT"], ["NOW?"]].map((l, i) => (
               <span key={i} className={`ln l${i + 1}`} aria-hidden>{l.map((w, j) => <span key={w} className="m" style={{ "--d": `${0.08 + i * 0.13 + j * 0.09}s`, marginRight: j < l.length - 1 ? ".12em" : 0 } as CSSProperties}><span>{w}</span></span>)}</span>
             ))}
+            <span className="ln sm" aria-hidden><span className="hand near">near you</span><span className="hand want">that you actually <br />want to go to</span></span>
           </h1>
           <div className="foot0">
             <p>everything happening on campus, in one app.</p>

@@ -1613,3 +1613,6 @@ From Ethan's spec ("unify the 4 posting composer tabs"); he picked "build all of
 ## Dec 24, 1:40am — post tab: unpicking a kind chip left its boxes behind
 
 From a screen recording: tap "shoutout", tap it again, and the shoutout's extra box stayed while the camera and poll buttons were gone. Unpicking only cleared `chosen`; `type` stayed "shoutout". It now also sets the type back to what the words suggest, or a plain post. Replayed the taps in a headless browser: after unpicking, no extra box, camera and poll back, "what's up?".
+
+### Dec 24: front page headline (website chat)
+- Ethan wrote it: "what's going on RIGHT NOW?" (his capitals), then small and handwritten "near you", then smaller "that you actually want to go to". Do not reword it.
