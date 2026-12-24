@@ -1642,3 +1642,6 @@ Ethan: task and plan are the standard; make event match.
 - The DJ / photographer line has its own row height and space above it.
 - Plan's chips were already the same height and padding as the task's (34 high, 11 at the sides); the repeats row is the same `ValueRow` as the task's duration, category, location and pay. No change needed for either.
 - Checked: tsc, tests, build, smoke, crawl; fixture screenshots collapsed and open. Not on a phone.
+
+### Dec 24: front page, people section (website chat)
+- Ethan's lines: "those damn cell phones" (handwritten) over the jump photo, then "get off your phone and actually go". The hero tag says "starts in 10 mins".

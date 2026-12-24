@@ -60,11 +60,13 @@ const CSS = `
 @keyframes thunk { 0% { transform: none; } 30% { transform: translateY(5px) rotate(1.2deg); } 65% { transform: translateY(-2px) rotate(-.5deg); } 100% { transform: none; } }
 
 /* people */
-.folks { padding: 30px 0 130px; background: var(--paper); overflow-x: clip; }
+.folks { padding: 74px 0 130px; background: var(--paper); overflow-x: clip; }
 .folks .big { position: relative; width: 88%; margin-left: 17%; rotate: 2.5deg; background: #fffdf6; padding: 12px 12px 46px; box-shadow: 0 18px 40px rgba(60,38,18,.22), 0 1px 3px rgba(60,38,18,.2); }
 .folks .big .win { overflow: hidden; }
 .folks .big img { display: block; width: 100%; height: auto; }
 .folks .big .hand { position: absolute; left: 18px; bottom: 11px; font-size: 25px; }
+.rs .folks .damn { position: absolute; z-index: 0; top: 4px; left: 20px; font-size: min(9.4vw, 44px); line-height: 1; white-space: nowrap; rotate: -4deg; color: #722C47; }
+.folks .big { z-index: 1; }
 .folks h2 { position: relative; z-index: 2; margin-top: -.62em; }
 @supports (animation-timeline: view()) {
   .folks .big img { animation: drift linear both; animation-timeline: view(); }
@@ -99,6 +101,7 @@ const CSS = `
   .aside .in2 { grid-template-columns: 1.3fr 1fr; align-items: center; }
   .wed li { grid-template-columns: 130px minmax(0, 1fr) 130px; } .wed li b { grid-column: 2; } .wed li img { grid-column: 3; grid-row: 1; width: 130px; height: 110px; } .wed li .hand { font-size: 40px; }
   .folks .big { width: 46%; margin-left: 50%; }
+  .rs .folks .damn { left: max(40px, calc(50vw - 550px)); top: 170px; font-size: min(4.4vw, 62px); }
   .rs.home .folks h2 { margin-top: -4em; max-width: 7.2ch; font-size: min(7.6vw, 104px); }
   .come form { grid-template-columns: 1fr auto; max-width: 560px; }
   .wave { padding: 170px 0; }
@@ -132,13 +135,14 @@ export default function SiteHome() {
         </section>
 
         <section className="folks">
+          <p className="damn hand rv">"those damn cell phones"</p>
           <div className="rv" style={{ ["--t" as string]: "-5deg" }}>
             <figure className="big">
               <div className="win"><img src="/site/home/people.jpg" alt="Two students mid-jump off a giant wooden chair in the fall" width={694} height={900} loading="lazy" /></div>
               <figcaption className="hand">fall</figcaption>
             </figure>
           </div>
-          <div className="in2"><h2 className="rv">get off the app and actually go</h2>
+          <div className="in2"><h2 className="rv">get off your phone and actually go</h2>
             <p className="sub2 rv">not sure where to start? <Go to="/clubs">see the clubs</Go></p>
             <p className="sub2 rv">run a club? <Go to="/for-orgs">here's what you get</Go></p></div>
         </section>
