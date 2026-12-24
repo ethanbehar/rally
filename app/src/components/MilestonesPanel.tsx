@@ -1,3 +1,5 @@
+import { router } from "expo-router";
+import { UNLOCKS, UNLOCK_ORDER } from "@/hooks/unlocks";
 import { polished, polishedInk } from "@/lib/frost";
 // Where each school stands against the milestones, and the numbers that define them. A milestone turns on by itself
 // the hour a school reaches it; admins can change a number, or switch one on (or back off) at a school by hand.
@@ -24,6 +26,13 @@ export function MilestonesPanel() {
   return (
     <View style={{ gap: 12 }}>
       <T size={13} color={c.muted2}>each one turns on by itself when a school gets there, and you're told when it's close. "active" is people who opened rally in the last 7 days.</T>
+      {/* the full-screen moment each unlock plays, to look at before a school gets there */}
+      <Card style={{ gap: 10 }}>
+        <T size={13} weight="black" color={c.muted2}>preview the unlock screens</T>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+          {UNLOCK_ORDER.map((k) => <Button key={k} small kind="soft" label={UNLOCKS[k].title} onPress={() => router.push(`/unlocked?k=${k}` as never)} />)}
+        </View>
+      </Card>
       {d.schools.map((s) => (
         <Card key={s.id} style={{ gap: 12 }}>
           <Row>
@@ -42,6 +51,8 @@ export function MilestonesPanel() {
                   <T size={12.5} weight="bold" color={c.muted2}>{reached ? "reached" : `${have} of ${m.goal}${m.kind === "active" ? " active" : ""}`}</T>
                 </Row>
                 {reached ? null : <View style={{ height: 6, borderRadius: 3, backgroundColor: c.soft, overflow: "hidden" }}><View style={{ width: `${Math.round(part * 100)}%`, height: 6, borderRadius: 3, backgroundColor: part >= 0.8 ? c.rose : c.muted2 }} /></View>}
+                {/* what this step turns on, in the same words the unlock screen uses */}
+                {m.unlocks && (UNLOCKS as Record<string, (typeof UNLOCKS)[keyof typeof UNLOCKS]>)[m.unlocks] ? <T size={12.5} color={c.muted2} asis>{(UNLOCKS as Record<string, (typeof UNLOCKS)[keyof typeof UNLOCKS]>)[m.unlocks].items.map((it) => it.name).join(" · ")}</T> : null}
                 {d.can_edit && m.unlocks ? (
                   <Pressable hitSlop={6} onPress={() => run(() => api.adminMilestoneForce(s.id, m.key, !reached), reached ? "turned off there" : "turned on there")} style={{ alignSelf: "flex-start" }}>
                     <T size={12.5} weight="bold" color={c.muted2}>{reached ? "turn it off here" : "turn it on here now"}</T>

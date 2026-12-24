@@ -10,7 +10,7 @@ import { router } from "expo-router";
 import { lazy, useEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, Platform, Pressable, TextInput, View } from "react-native";
 import { RichEditor, richBold, richList } from "@/components/compose/RichEditor";
-import { Icon } from "@/components/Icon";
+import { Icon, type IconName } from "@/components/Icon";
 import { Avatar, Sheet, T, Left } from "@/components/ui";
 import { useMe } from "@/hooks/data";
 import * as api from "@/lib/api";
@@ -118,7 +118,7 @@ export function HeadRow({ left, right }: { left: ReactNode; right?: ReactNode })
 }
 /** The audience pill at the top right. With `options` it opens a short list to pick from; with `onPress` it opens
  *  whatever the tab already has; with neither it only says where the post goes. */
-export function Audience<K extends string>({ label, title = "who sees it", options, value, onChange, onPress, note }: { label: string; title?: string; options?: readonly { key: K; label: string; sub?: string }[]; value?: K; onChange?: (k: K) => void; onPress?: () => void; note?: string }) {
+export function Audience<K extends string>({ label, title = "who sees it", options, value, onChange, onPress, note, icon = "people" }: { /** the small mark before the words: people by default, a plus for "add something" */ icon?: IconName; label: string; title?: string; options?: readonly { key: K; label: string; sub?: string }[]; value?: K; onChange?: (k: K) => void; onPress?: () => void; note?: string }) {
   const c = useColors();
   const [open, setOpen] = useState(false);
   const can = !!options || !!onPress;
@@ -126,7 +126,7 @@ export function Audience<K extends string>({ label, title = "who sees it", optio
     <>
       <Pressable accessibilityRole="button" accessibilityLabel={`${title}: ${label}`} disabled={!can} onPress={() => (onPress ? onPress() : setOpen(true))}
         style={({ pressed }) => ({ height: 32, paddingLeft: 10, paddingRight: can ? 8 : 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: c.div, opacity: pressed ? 0.7 : 1 })}>
-        <Icon name="people" size={13} color={c.muted2} />
+        <Icon name={icon} size={13} color={c.muted2} stroke={icon === "plus" ? 2.6 : undefined} />
         <T size={13} weight="semi" asis lines={1} style={{ flexShrink: 1 }}>{label}</T>
         {can ? <View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={9} color={c.muted} stroke={2.6} /></View> : null}
       </Pressable>

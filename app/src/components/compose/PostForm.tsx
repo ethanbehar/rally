@@ -105,7 +105,7 @@ export function PostForm({ frame, report, restore, setKind }: FormProps) {
       }
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); setSending(""); }
   };
-  const dest = type === "sell" ? "the market" : type === "service" ? "campus · help" : type === "wish" ? "the campus wishlist" : type === "place" ? "campus · places" : type === "deal" ? "campus · deals" : interest ? interest.toLowerCase() : "campus";
+  const dest = type === "sell" ? "the market" : type === "service" ? "campus · help" : type === "wish" ? "the campus wishlist" : type === "place" ? "campus · places" : type === "deal" ? "campus · deals" : interest ? interest.toLowerCase() : "interest";
   // a quick poll: only on a plain post (a question or news), two to four options
   const [poll, setPoll] = useState<string[] | null>(null);
   const plain = type === "ask" || type === "psa" || type === "opening";
@@ -121,8 +121,7 @@ export function PostForm({ frame, report, restore, setKind }: FormProps) {
       {/* the same slim "posting as" line as the event and task forms, so all three start the same way (Dec 22) */}
       {/* the same top as an event or a task: who is posting, then a line (Dec 22) */}
       {/* the same first row as every tab: who it's from, and who sees it (the pill opens where it goes) */}
-      <HeadRow left={<HostMenu fixed />} right={<Audience label={dest} title="where it goes" onPress={() => setWhereOpen(true)} />} />
-      <Hair inset={0} />
+      <HeadRow left={<HostMenu fixed />} right={<Audience label={dest} icon={listing ? "people" : interest ? "star" : "plus"} title={listing ? "where it goes" : "add an interest"} onPress={() => setWhereOpen(true)} />} />
       {/* the words */}
       <View style={{ ...box, overflow: "hidden" }}>
         <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel={shout ? "Who you're thanking" : "Headline"} value={title} onChangeText={(v) => setTitle(v.slice(0, shout ? 60 : 100))} placeholder={chosen || title || body ? T_.ph : "what's up?"} placeholderTextColor={c.ph}
@@ -164,7 +163,7 @@ export function PostForm({ frame, report, restore, setKind }: FormProps) {
           </>
         ) : null}
         {shout || type === "place" || type === "deal" || type === "sell" || type === "service" ? <Hair /> : null}
-        <TextInput ref={bodyRef} maxFontSizeMultiplier={1.3} accessibilityLabel={shout ? "What they did" : "Details"} value={body} onChangeText={(v) => setBody(v.slice(0, shout ? 280 : 1000))} placeholder={chosen || title || body ? T_.details : "a question, news, a thank-you, something you're selling or offering"} placeholderTextColor={c.ph} multiline
+        <TextInput ref={bodyRef} maxFontSizeMultiplier={1.3} accessibilityLabel={shout ? "What they did" : "Details"} value={body} onChangeText={(v) => setBody(v.slice(0, shout ? 280 : 1000))} placeholder={chosen || title || body ? T_.details : "add details"} placeholderTextColor={c.ph} multiline
           style={[{ minHeight: 80, paddingHorizontal: 12, paddingTop: 6, paddingBottom: 10, fontSize: 15.5, fontFamily: fonts.body, color: c.ink, textAlignVertical: "top" }, NO_RING]} />
       </View>
       {/* under the words: the photo button, then what kind of post it is as one row of chips. one tap picks a kind,
@@ -251,7 +250,7 @@ export function PostForm({ frame, report, restore, setKind }: FormProps) {
           </Row>
         </View>
       )}
-      <Sheet open={whereOpen} onClose={() => setWhereOpen(false)} title={listing ? "where it goes" : "who sees it"} sub={listing ? "listings stay up on the campus page" : undefined}>
+      <Sheet open={whereOpen} onClose={() => setWhereOpen(false)} title={listing ? "where it goes" : "add an interest"} sub={listing ? "listings stay up on the campus page" : "everyone on campus sees it either way"}>
         <View style={{ gap: 8 }}>
           {listing ? (
             <T size={14} color={c.muted2}>{type === "sell" ? "it goes on the market, where people message you about it." : type === "service" ? "it goes under help on campus, where people book a time with you." : type === "wish" ? "it goes on the campus wishlist without your name, for everyone to upvote." : type === "opening" ? "it goes in the feed and on opportunities." : "a moderator checks it, usually within a day or two, then it's on the campus page."}</T>
@@ -263,8 +262,8 @@ export function PostForm({ frame, report, restore, setKind }: FormProps) {
                   <Pressable key={n ?? "all"} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => { setInterest(n); setWhereOpen(false); }}
                     style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, paddingVertical: 6, opacity: pressed ? 0.7 : 1 })}>
                     <View style={{ flex: 1 }}>
-                      <T size={15.5} weight={on ? "black" : "bold"} asis>{n ? n.toLowerCase() : "campus"}</T>
-                      <T size={12.5} color={c.muted2} asis>{n ? "in the feed, and on its interest page" : "everyone at your school"}</T>
+                      <T size={15.5} weight={on ? "black" : "bold"} asis>{n ? n.toLowerCase() : "no interest"}</T>
+                      <T size={12.5} color={c.muted2} asis>{n ? "also on its interest page" : "just the campus feed"}</T>
                     </View>
                     {on ? <Icon name="check" size={16} color={c.ink} stroke={2.6} /> : null}
                   </Pressable>

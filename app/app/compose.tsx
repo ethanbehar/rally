@@ -164,11 +164,15 @@ export default function Compose() {
         </View>
         {/* a tab you've opened stays put when you switch away (Dec 22): what you typed is still there and nothing
             loads again when you come back. the hidden ones just aren't drawn */}
+        {/* the pages live inside one wrapper: the menu's opening fade applies to its direct children, and a page that
+            was a direct child faded in again every time you switched to it (Dec 24). now switching is instant */}
+        <View style={{ flex: 1 }}>
         {(["post", "event", "task", "plan", "list", "pin"] as Kind[]).filter((k) => k === kind || opened.current.has(k)).map((k) => (
           <View key={k} style={{ flex: 1, display: k === kind ? "flex" : "none" }}>
             {k === "task" ? <TaskForm key={"t" + (restore?.id ?? "")} {...props} /> : k === "event" ? <EventForm key={"e" + (restore?.id ?? "")} {...props} /> : k === "post" ? <PostForm key={"x" + (restore?.id ?? "")} {...props} /> : k === "plan" ? <PlanTab {...props} /> : k === "list" ? <PostForm key="list" {...props} /> : <PinForm key={"p" + (restore?.id ?? "")} {...props} />}
           </View>
         ))}
+        </View>
       </Animated.View>
     </View>
   );

@@ -1705,3 +1705,9 @@ The "need a DJ or photographer?" line on the event tab only shows once "more opt
 - Home's for you / my orgs is the subtle pill again (Ethan tried the blue one and switched back).
 - Event and task feed cards: the pin sits 2.5px closer to its text so it matches the calendar's gap.
 - Composer top: content gap back to 10 and the author row tightened, since the title had drifted down.
+
+## Dec 24 · unlock previews in admin, "+ interest", no fade between posting tabs
+
+- Admin → numbers → milestones: a "preview the unlock screens" card (opens `/unlocked?k=…`), and each step that turns something on lists what, in the unlock screen's own words.
+- Post tab: the pill at the top right is "+ interest" (a post always goes to campus; the only choice is adding an interest page). It shows the interest with a star once picked; listings still show where they go. The doubled line under the author row on that tab is gone, and its details box says "add details".
+- Posting tabs no longer fade when you switch: the pages were direct children of the menu's `data-fabin` wrapper, whose opening fade re-ran each time a page went from hidden to shown. They sit inside one plain wrapper now. Measured: full opacity 60ms after a switch.
