@@ -1,5 +1,6 @@
 // "when": a day from a two-week calendar (more weeks on tap) and a time on three small wheels, in a popup.
 // Events lead with picking a date, since an event starting this second is rare; tasks lead with "now".
+import { ValueRow } from "@/components/compose/kit";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { polished, pol, polishedInk, picked } from "@/lib/frost";
 import { Animated, Easing, Platform, Pressable, ScrollView, View } from "react-native";
@@ -85,7 +86,6 @@ export function WhenField({ value, onChange, event, rough, suggest, note }: { va
             );
           })}
         </View>
-        <T size={11} weight="body" color={c.muted}>{up}</T>
       </View>
     );
   })() : null;
@@ -97,36 +97,12 @@ export function WhenField({ value, onChange, event, rough, suggest, note }: { va
         <>
           {/* Dec 22, from Discord's event form: a small label over each box, the date and the time side by side,
               and the end on its own row. every box opens the same calendar and time popup */}
-          {(() => {
-            // Dec 24: two slim rows (starts · date · time, ends · date · time) with the label on the left, instead of four
-            // tall boxes each with a label over it, so the place and the perks fit before you scroll
-            const lbl = (t: string) => <T size={13} weight="black" color={c.muted2} style={{ width: 44 }}>{t}</T>;
-            const box = (text: string, set: boolean, label: string, flex: number) => (
-              <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => { tick(); pickAt(); }}
-                style={({ pressed }) => ({ flex, height: 42, borderRadius: rad.md, backgroundColor: c.soft, paddingHorizontal: 12, justifyContent: "center", opacity: pressed ? 0.7 : 1 })}>
-                <T size={15} weight={set ? "semi" : "body"} color={set ? c.ink : c.ph} lines={1}>{text}</T>
-              </Pressable>
-            );
-            const end = value.end;
-            return (
-              <View style={{ gap: 8 }}>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                  {lbl("starts")}
-                  {box(at ? dayLabel(at) : "add date", !!at, at ? "Change the date" : "Add a date", 1.5)}
-                  {box(at ? timeLabel(at) : "add time", !!at, at ? "Change the time" : "Add a time", 1)}
-                  {at ? null : <Pressable accessibilityRole="button" accessibilityLabel="Starting now" hitSlop={10} onPress={() => { tick(); onChange({ at: new Date(Math.round(Date.now() / 300000) * 300000), end: null }); }}><T size={13.5} weight="bold" color={c.muted2} style={{ width: 28 }}>now</T></Pressable>}
-                </View>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                  {lbl("ends")}
-                  {box(end && at && !sameDay(at, end) ? dayLabel(end) : "same day", !!end, "Change when it ends", 1.5)}
-                  {box(end ? timeLabel(end) : "add end", !!end, end ? "Change the end time" : "Add an end time", 1)}
-                  {/* keeps the two rows' boxes lined up while "now" is showing on the row above */}
-                  {at ? null : <View style={{ width: 28 }} />}
-                </View>
-                {at ? <T size={12} color={c.muted2} style={{ marginLeft: 52 }}>{howSoon(at)}</T> : null}
-              </View>
-            );
-          })()}
+          {/* Dec 24, later: starts and ends are two rows like repeats and the options under them (name left, value
+              right), not boxes. "now" is gone: an event starting this second is rare, and the picker has it */}
+          <View style={{ marginHorizontal: -16, marginTop: -12, marginBottom: -14 }}>
+            <ValueRow label="starts" value={at ? `${dayLabel(at)} · ${timeLabel(at)}` : "add"} muted={!at} onPress={() => { tick(); pickAt(); }} />
+            <ValueRow label="ends" value={value.end ? (at && !sameDay(at, value.end) ? `${dayLabel(value.end)} · ${timeLabel(value.end)}` : timeLabel(value.end)) : "add"} muted={!value.end} onPress={() => { tick(); pickAt(); }} />
+          </View>
         </>
       ) : (
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>

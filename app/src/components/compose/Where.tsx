@@ -50,17 +50,16 @@ export function WhereField({ value, onChange, note, online, onOnlineX, link, onL
     input.current?.focus();
   }), [glow]);
   return (
-    <View style={{ paddingLeft: 16, paddingRight: boxed ? 16 : 12, zIndex: 30, ...(boxed ? { gap: 5, paddingBottom: 14 } : null) }}>
-      {boxed ? <T size={12} weight="black" color={c.muted2}>where</T> : null}
-      <Animated.View ref={row as never} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: boxed ? 46 : 52, marginLeft: boxed ? 0 : -12, paddingLeft: 12, ...(boxed ? { paddingRight: 4 } : null), borderRadius: boxed ? rad.sm : rad.md, backgroundColor: glow.interpolate({ inputRange: [0, 1], outputRange: [boxed ? c.soft : "rgba(214,190,160,0)", boxed ? "rgba(214,190,160,0.75)" : "rgba(214,190,160,0.32)"] }) }}>
-        <Icon name={online ? "eye" : "pin"} size={16} color={c.muted2} />
+    <View style={{ paddingLeft: 16, paddingRight: boxed ? 16 : 12, zIndex: 30, }}>
+      <Animated.View ref={row as never} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: boxed ? 46 : 52, marginLeft: boxed ? 0 : -12, paddingLeft: boxed ? 0 : 12, ...(boxed ? { borderBottomWidth: 1, borderBottomColor: c.div } : null), borderRadius: boxed ? 0 : rad.md, backgroundColor: glow.interpolate({ inputRange: [0, 1], outputRange: ["rgba(214,190,160,0)", "rgba(214,190,160,0.32)"] }) }}>
+        {boxed ? <T size={15} weight="body" color={c.muted2}>{online ? "link" : "where"}</T> : <Icon name={online ? "eye" : "pin"} size={16} color={c.muted2} />}
         {online ? (
           <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Meeting link" value={link ?? ""} onChangeText={onLink} placeholder="paste the zoom link" placeholderTextColor={c.ph} autoCapitalize="none" autoCorrect={false} maxLength={200}
             style={{ flex: 1, minWidth: 0, minHeight: 44, fontSize: 16, fontFamily: fonts.body, color: c.ink }} />
         ) : (
           <TextInput ref={input} maxFontSizeMultiplier={1.3} accessibilityLabel="Where" value={value.place} onChangeText={(t) => onChange({ ...value, place: t.slice(0, 48) })} onFocus={() => setFocus(true)} onBlur={() => setTimeout(() => setFocus(false), 150)}
-            placeholder={hint ?? "add a location"} placeholderTextColor={c.ph} autoCorrect={false}
-            style={{ flex: 1, minWidth: 0, minHeight: 44, fontSize: 16, fontFamily: fonts.body, color: c.ink }} />
+            placeholder={hint ?? (boxed ? "add" : "add a location")} placeholderTextColor={boxed ? c.muted2 : c.ph} autoCorrect={false}
+            style={{ flex: 1, minWidth: 0, minHeight: 44, fontSize: 16, fontFamily: boxed ? fonts.bodySemi : fonts.body, color: c.ink, ...(boxed ? { textAlign: "right" as const } : null) }} />
         )}
         {!online ? right : null}
         {online ? <Pressable accessibilityLabel="Not online" onPress={onOnlineX} style={{ width: 32, height: 32, borderRadius: 16, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="close" size={11} color={c.muted} stroke={2.6} /></Pressable> : null}

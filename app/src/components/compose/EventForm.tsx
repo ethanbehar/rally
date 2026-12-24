@@ -202,7 +202,7 @@ export function EventForm({ frame, report, restore }: FormProps) {
   const [invMembers, setInvMembers] = useState(false);
   const [spots, setSpots] = useState<number | null>(null);
   // "add if you need it": extras stay hidden until you add them (Dec 10)
-  const [adds, setAdds] = useState<{ hl?: boolean; tix?: boolean; spots?: boolean }>({});
+  const [adds, setAdds] = useState<{ hl?: boolean; tix?: boolean; spots?: boolean; form?: boolean; co?: boolean }>({});
   const [cover, setCover] = useState<string | null>(null);
   const [coverIsFlyer, setCoverIsFlyer] = useState(false);
   // the one way in for flyers: a short sheet with "i have one" and "make one"
@@ -310,7 +310,7 @@ export function EventForm({ frame, report, restore }: FormProps) {
         onChange={(k) => { if (k === "org" && !host) { toast("post as an org to limit it to members"); return; } setSees(k); }}
         options={[{ key: "campus", label: "campus", sub: "everyone at your school" }, { key: "org", label: "members", sub: host ? `only ${hostOrg?.name ?? "your org"}'s members` : "post as an org to use this" }, { key: "invite", label: "invite only", sub: "just the people you invite" }] as const} />} />
       <FormCard>
-        <TitleBox id="rl-event-details" title={title} setTitle={setTitle} body={body} setBody={setBody} ask="what's happening?" detailsPh="add details · what to expect, who it's for"
+        <TitleBox id="rl-event-details" title={title} setTitle={setTitle} body={body} setBody={setBody} ask="what's happening?" detailsPh="add details"
           media={{ uri: cover, onPick: pickMedia, onClear: () => { setCover(null); setCoverIsFlyer(false); }, label: "cover photo", big: true }}
           extra={<Pressable accessibilityRole="button" accessibilityLabel="Flyer: use one you have, or make one" onPress={() => setFlyAsk(true)} style={({ pressed }) => ({ height: 28, paddingHorizontal: 8, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, opacity: pressed ? 0.6 : 1 })}><Icon name="megaphone" size={14} color={c.muted2} /><T size={13} weight="semi" color={c.muted2}>flyer</T></Pressable>} />
         {adds.hl || hl.length ? (<>
@@ -398,8 +398,7 @@ export function EventForm({ frame, report, restore }: FormProps) {
         {series ? <SeriesDates title={title} first={when.at ?? null} firstOpt={firstOpt} setFirstOpt={setFirstOpt} dates={dates} setDates={setDates} onOff={() => { setSeries(false); setDates([]); }} /> : null}
       </FormCard>
       {/* perks sit up here, always showing: free food is what gets people to tap (they were inside "more") */}
-      <View style={{ gap: 8, paddingHorizontal: 16, paddingTop: 2, paddingBottom: 10 }}>
-        <T size={12} weight="black" color={c.muted2}>perks at the door</T>
+      <View style={{ gap: 8, marginHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: c.div }}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{PERKS.map(([k, l]) => <Chip key={k} label={l} on={!!perks[k]} onPress={() => setPerks({ ...perks, [k]: !perks[k] })} />)}</View>
         {perks.food || perks.drinks ? <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="What food or drinks" value={food} onChangeText={(v) => setFood(v.slice(0, 50))} placeholder="what? · e.g. pizza, boba, dinosaur bbq" placeholderTextColor={c.ph} style={{ height: 44, borderRadius: rad.sm, borderWidth: 1, borderColor: c.edge, paddingHorizontal: 12, fontSize: 16, fontFamily: fonts.body, color: c.ink }} /> : null}
         {perks.swag ? (
@@ -425,10 +424,7 @@ export function EventForm({ frame, report, restore }: FormProps) {
           duration and location: its name on the left, what it's set to on the right (Dec 24). it was a grid of chips
           with a "fewer" chip and a "fewer options" link both closing it */}
       <View>
-        <Pressable accessibilityRole="button" accessibilityState={{ expanded: more }} onPress={() => setMore(!more)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, paddingHorizontal: 16, opacity: pressed ? 0.6 : 1 })}>
-          <T size={15} weight="semi" style={{ flex: 1 }}>{more ? "fewer options" : "more options"}</T>
-          <View style={{ transform: [{ rotate: more ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={12} color={c.muted} /></View>
-        </Pressable>
+        <ValueRow label={more ? "fewer options" : "more options"} value="" open={more} onPress={() => setMore(!more)} />
         {more ? (
           <>
             {hostOrg ? <ValueRow label="tickets" value={tix ? `$${tix}` : adds.tix ? "set below" : "none"} muted={!(adds.tix || tix)} onPress={() => setAdds({ ...adds, tix: true })} /> : null}
@@ -436,8 +432,46 @@ export function EventForm({ frame, report, restore }: FormProps) {
             {!su ? <ValueRow label="spot limit" value={spots ? String(spots) : "none"} muted={!(adds.spots || spots)} onPress={() => { setAdds({ ...adds, spots: true }); setSpots(spots ?? 25); }} /> : null}
             <ValueRow label="highlights" value={hl.length ? String(hl.length) : "add"} muted={!hl.length} onPress={() => setAdds({ ...adds, hl: true })} />
             <ValueRow label="take part" value={partOn && partLabel.trim() ? `${partLabel.trim()}${partSpots ? " · " + partSpots : ""}` : "off"} muted={!partOn} open={partOn} onPress={() => setPartOn(!partOn)} />
-            {partOn ? <View style={{ paddingVertical: 6 }}><PartFields label={partLabel} setLabel={setPartLabel} spots={partSpots} setSpots={setPartSpots} ask={partAsk} setAsk={setPartAsk} /></View> : null}
+            {partOn ? <View style={{ paddingHorizontal: 16, paddingVertical: 10 }}><PartFields label={partLabel} setLabel={setPartLabel} spots={partSpots} setSpots={setPartSpots} ask={partAsk} setAsk={setPartAsk} /></View> : null}
             <ValueRow label="a video" value={clip ? "added" : "add"} muted={!clip} onPress={pickMedia} />
+            {/* Dec 24, later: guests, the form link, co-hosts and comments were their own blocks under the list, each
+                with a title and a line of help. they're rows in the list now; the two that need typing open under their row */}
+            {su ? <ValueRow label="sign-ups close" value={closeOn ? "at a set time" : "never"} muted={!closeOn} open={closeOn} onPress={() => setCloseOn(!closeOn)} /> : null}
+            {su && closeOn ? <View style={{ paddingHorizontal: 16, paddingVertical: 8 }}><DatePick value={closeAt} onChange={setCloseAt} onClose={() => {}} /></View> : null}
+            <ValueRow label="guests" value={guests ? `up to ${guests}` : "none"} muted={!guests} onPress={() => setGuests(guests >= 4 ? 0 : guests + 1)} />
+            <ValueRow label="sign-up form" value={form.trim() ? "added" : "add a link"} muted={!form.trim()} open={!!adds.form} onPress={() => setAdds({ ...adds, form: !adds.form })} />
+            {adds.form ? (
+              <View style={{ paddingHorizontal: 16, paddingVertical: 8 }}>
+                <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Sign-up form link" value={form} onChangeText={setForm} placeholder="forms.gle/…" placeholderTextColor={c.ph} autoCapitalize="none" autoCorrect={false} autoFocus
+                  style={[{ height: 46, borderRadius: rad.md, backgroundColor: c.soft, paddingHorizontal: 12, fontSize: 16, fontFamily: fonts.body, color: c.ink }, NO_RING]} />
+              </View>
+            ) : null}
+            <ValueRow label="co-hosts" value={co.length ? String(co.length) : "add"} muted={!co.length} open={!!adds.co} onPress={() => setAdds({ ...adds, co: !adds.co })} />
+            {adds.co ? (
+              <View style={{ gap: 8, paddingHorizontal: 16, paddingVertical: 8 }}>
+                {co.map((id) => { const o = (allOrgs.data ?? []).find((x) => x.id === id); return o ? (
+                  <View key={id} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}>
+                    <Avatar name={o.name} path={o.logo_path} id={o.id} size={32} square bg={o.color} />
+                    <T size={14} weight="body" asis lines={1} style={{ flex: 1 }}>{o.name}</T>
+                    <Pressable accessibilityLabel={`Remove ${o.name}`} hitSlop={8} onPress={() => setCo(co.filter((x) => x !== id))}><Icon name="close" size={13} color={c.muted} /></Pressable>
+                  </View>
+                ) : null; })}
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 10, height: 46, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: c.soft }}>
+                  <Icon name="search" size={17} color={c.muted2} />
+                  <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Search for a co-host" value={coQ} onChangeText={setCoQ} placeholder="search orgs" placeholderTextColor={c.ph} style={[{ flex: 1, height: 44, fontSize: 16, fontFamily: fonts.body, color: c.ink }, NO_RING]} />
+                </View>
+                {coRes.map((o) => (
+                  <Pressable key={o.id} onPress={() => { if (co.length >= 4) { toast("up to 4 co-hosts per event"); return; } setCo([...co, o.id]); setCoQ(""); }} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}>
+                    <Avatar name={o.name} path={o.logo_path} id={o.id} size={32} square bg={o.color} />
+                    <T size={14} weight="body" asis lines={1} style={{ flex: 1 }}>{o.name}</T>
+                    <Icon name="plus" size={13} color={c.ink} />
+                  </Pressable>
+                ))}
+                {coQ.trim().length > 1 && !coRes.length ? <T size={13} color={c.muted}>nothing called that yet</T> : null}
+              </View>
+            ) : null}
+            <ValueRow label="comments" value={comments === "on" ? "on" : "off"} muted={comments !== "on"} onPress={() => setComments(comments === "on" ? "off" : "on")} />
+            {hostOrg ? <ValueRow label="a dj or photographer" value="book" muted onPress={() => router.push("/talent" as never)} /> : null}
           </>
         ) : null}
       </View>
@@ -582,59 +616,8 @@ export function EventForm({ frame, report, restore }: FormProps) {
             ) : null}
             {clip ? <View style={{ gap: 6 }}><Clip uri={clip.uri} /><T size={13} weight="semi" color={c.muted2} onPress={() => setClip(null)}>remove video</T></View> : null}
           </View>
-        ) : (
-          <View style={{ marginHorizontal: 16, paddingVertical: 14, borderTopWidth: 0, borderTopColor: c.div, gap: 4 }}>
-            <View style={{ marginHorizontal: -16 }}>
-              {su ? (
-                <>
-                  <LineRow label="sign-ups close" sub="stop sign-ups at a set time" right={<Toggle on={closeOn} onPress={() => setCloseOn(!closeOn)} label="Sign-ups close" />} />
-                  {closeOn ? <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}><DatePick value={closeAt} onChange={setCloseAt} onClose={() => {}} /></View> : null}
-                </>
-              ) : null}
-              <Hair />
-              <LineRow label="guests" sub="people can bring a +1 · we check if they're on rally" right={<Stepper label="guests" width={58} value={guests ? `up to ${guests}` : "none"} onMinus={() => setGuests(Math.max(0, guests - 1))} onPlus={() => setGuests(Math.min(10, guests + 1))} minusOff={!guests} />} />
-              <View style={{ paddingHorizontal: 16, paddingTop: 6, gap: 6 }}>
-                <Label icon="list">sign-up form</Label>
-                <T size={11} weight="body" color={c.muted}>already using a google form or calendly? paste it and people can open it from the event</T>
-                <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Sign-up form link" value={form} onChangeText={setForm} placeholder="optional · forms.gle/…" placeholderTextColor={c.ph} autoCapitalize="none" autoCorrect={false} keyboardType="url"
-                  style={[{ height: 46, borderRadius: rad.md, backgroundColor: c.soft, paddingHorizontal: 12, fontSize: 16, fontFamily: fonts.body, color: c.ink }, NO_RING]} />
-              </View>
-            </View>
-            <View style={{ gap: 8 }}>
-              <T size={14} weight="body" style={{ marginTop: 4 }}>co-host with <T size={14} color={c.muted}>· optional</T></T>
-              {co.map((id) => { const o = (allOrgs.data ?? []).find((x) => x.id === id); return o ? (
-                <View key={id} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}>
-                  <Avatar name={o.name} path={o.logo_path} id={o.id} size={32} square bg={o.color} />
-                  <T size={14} weight="body" asis lines={1} style={{ flex: 1 }}>{o.name}</T>
-                  <Pressable accessibilityLabel={`Remove ${o.name}`} onPress={() => setCo(co.filter((x) => x !== id))} style={{ width: 32, height: 32, borderRadius: rad.sm, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="close" size={11} color={c.muted2} stroke={2.6} /></Pressable>
-                </View>
-              ) : null; })}
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 10, height: 46, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: c.soft }}>
-                <Icon name="search" size={17} color={c.muted2} />
-                <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Search for a co-host" value={coQ} onChangeText={setCoQ} placeholder="search orgs" placeholderTextColor={c.ph} style={[{ flex: 1, height: 44, fontSize: 16, fontFamily: fonts.body, color: c.ink }, NO_RING]} />
-              </View>
-              {coRes.map((o) => (
-                <Pressable key={o.id} onPress={() => { if (co.length >= 4) { toast("up to 4 co-hosts per event"); return; } setCo([...co, o.id]); setCoQ(""); }} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48 }}>
-                  <Avatar name={o.name} path={o.logo_path} id={o.id} size={32} square bg={o.color} />
-                  <T size={14} weight="body" asis lines={1} style={{ flex: 1 }}>{o.name}</T>
-                  <View style={{ width: 30, height: 30, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...polished(c) }}><Icon name="plus" size={13} color={c.ink} /></View>
-                </Pressable>
-              ))}
-              {coQ.trim().length > 1 && !coRes.length ? <T size={13} color={c.muted} style={{ paddingVertical: 10 }}>nothing called that yet. co-hosts need to be on rally.</T> : null}
-            </View>
-            <View style={{ marginHorizontal: -16, marginTop: 6 }}><LineRow label="comments" right={<Toggle on={comments === "on"} onPress={() => setComments(comments === "on" ? "off" : "on")} label="Comments" />} /></View>
-          </View>
-        )}
+        ) : null}
       </FormCard>
-      {/* a club planning an event is who hires a DJ or a photographer: one quiet line to the people who take bookings */}
-      {/* tucked away: it only shows once "more options" is open (Dec 24) */}
-      {hostOrg && more ? (
-        <Pressable accessibilityRole="link" onPress={() => router.push("/talent" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 40, paddingHorizontal: 16, marginTop: 4, opacity: pressed ? 0.6 : 1 })}>
-          <Icon name="music" size={14} color={c.muted2} />
-          <T size={13.5} color={c.muted2} asis style={{ flex: 1 }}>need a DJ or photographer? book one on rally</T>
-          <Icon name="chevron" size={12} color={c.muted2} />
-        </Pressable>
-      ) : null}
       {/* how the post will read in the feed, before you post it: when, the name, where */}
       {title.trim().length >= 2 && when.at ? (
         <View style={{ gap: 5, paddingHorizontal: 4 }}>

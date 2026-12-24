@@ -203,3 +203,11 @@ case does not fit, change the shared piece for all of them. Shared pieces added 
 - Every tab starts with the same row: who it's from (left), who sees it (right, a soft pill).
 - One chip: soft beige, no border, when off; espresso fill with cream words when picked. No underlined or outlined choices.
 - The pink pill is only for an event's cover photo.
+
+### Composer rows (Dec 24, later)
+
+- Every optional thing in the composer is a `ValueRow`: its name on the left, what it's set to on the right, a hairline under it. Starts, ends, where, repeats, a task's when, a plan's when / where / spot limit all use it.
+- The hairline under rows is back (Ethan asked). No titles over inputs ("where", "perks at the door"): the row's own name is the title.
+- A row that needs typing opens its field under itself. No helper sentences under rows.
+- The details box says "add details" and nothing else.
+- Audience pill reads "campus" on every tab; its popup is the plain list with a tick.

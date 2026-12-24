@@ -191,9 +191,10 @@ export function TitleBox({ title, setTitle, body, setBody, ask, detailsPh, id, e
         {media ? (media.big && !media.uri
           ? <Pressable accessibilityLabel={`Add a ${media.label}`} onPress={media.onPick} style={({ pressed }) => ({ height: 36, paddingHorizontal: 12, marginRight: 4, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: c.pinkTint, opacity: pressed ? 0.7 : 1 })}><Icon name="image" size={16} color={c.roseInk} /><T size={13.5} weight="bold" color={c.roseInk}>add a {media.label}</T></Pressable>
           : <Pressable accessibilityLabel={media.uri ? `Change the ${media.label}` : `Add a ${media.label}`} onPress={media.onPick} style={tool}><Icon name="image" size={17} color={c.roseInk} /></Pressable>) : null}
+        {/* with a flyer button too (events): the two picture buttons sit together on the left, the two text ones on the right */}
+        {extra ? <>{extra}<View style={{ flex: 1 }} /></> : null}
         <Pressable accessibilityLabel="Bold" onPress={() => richBold(id)} style={tool}><T size={14} weight="semi" color={c.muted2} asis>B</T></Pressable>
         <Pressable accessibilityLabel="Bulleted list" onPress={() => richList(id)} style={tool}><Icon name="list" size={14} color={c.muted2} /></Pressable>
-        {extra}
       </View>
     </>
   );
@@ -256,7 +257,7 @@ export function VisLine({ idx, labels, onPick }: { idx: number; labels: string[]
 // it. Posts (ask, PSA, shoutout) move through the feed; listings (sell, service, wish, place, deal, opening) stay up on
 // campus too. Place and deal still go to a mod first.
 export const PTYPES: { key: PType; label: string; icon: "ask" | "megaphone" | "heart" | "box" | "tool" | "star" | "pin" | "dollar" | "cap"; ph: string; details: string }[] = [
-  { key: "ask", label: "ask", icon: "ask", ph: "what do you want to know?", details: "add details (optional)" },
+  { key: "ask", label: "ask", icon: "ask", ph: "what do you want to know?", details: "add details" },
   { key: "psa", label: "PSA", icon: "megaphone", ph: "what should people know?", details: "where, when, anything else (optional)" },
   { key: "shoutout", label: "shoutout", icon: "heart", ph: "who are you thanking? a first name is plenty", details: "what they did" },
   { key: "sell", label: "sell", icon: "box", ph: "what are you selling?", details: "condition, pickup, anything else (optional)" },

@@ -1680,3 +1680,12 @@ The "need a DJ or photographer?" line on the event tab only shows once "more opt
 - Not done: taking part isn't offered per date on multi-date events, the feed card doesn't mention it, and people taking part don't count against the event's own spot limit check (they are added as going regardless).
 - Home's for you / my orgs switch is back to the blue pill from Dec 11 (`tone={c.denim} height={30} round flat`, 164 wide).
 - Checked: migration on Postgres (non-host refused, spots fill, notes hidden from others, host removal, direct table read refused), tsc, tests, build, smoke, crawl (routes 136), screenshots with fixture data.
+
+## Dec 24 · composer: one row style everywhere, lines back
+
+- Ethan's feedback on the posting menu. All tabs: details placeholder is "add details"; `ValueRow` has its hairline again; `Hair` is a line again.
+- Event: starts / ends are two `ValueRow`s (no boxes, no "now"); where is a row with its name on the left and the typing on the right (`WhereField boxed`); perks chips lost their title; the tool row puts cover photo + flyer on the left and B + list on the right; "more options" is itself a row, and guests, sign-up form, co-hosts, comments, sign-ups close and "a dj or photographer" are rows in that same list (they were separate blocks with titles and help text). Kept as a dropdown: eleven rows always open would make posting an event look like a form.
+- Task: when is a row that opens the picks; the $5/$10/$20 picks are gone ("trade instead" is a text link); the total is one line.
+- Plan (composer tab only, the sheet is unchanged): "what's the plan?", no help line, no "who ·" title until someone is picked, and when / where / spot limit / another stop are rows instead of chips.
+- Post: the audience reads "campus" (was "everyone at <school>"), and its popup is the same plain list as the other tabs.
+- Checked: tsc, tests, build, smoke, screenshots of event, task and plan with fixture data. The task price row still can't be seen in fixtures (the sample account can't pay).

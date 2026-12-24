@@ -16,7 +16,8 @@ export const useTint = () => useContext(TintCtx);
 /** Rows inside a form used to be split by hairlines. They are set apart by space now (Dec 24), so the sheet reads as
  *  one open page instead of slices. Kept as a component so every form spaces its rows the same. */
 export function Hair({ style }: { inset?: number; style?: ViewStyle }) {
-  return <View style={[{ height: 4 }, style]} />;
+  const c = useColors();
+  return <View style={[{ height: 1, marginHorizontal: 16, backgroundColor: c.div }, style]} />;
 }
 
 /** A group of rows in a form. No rule above it any more: space does the separating. */
@@ -30,10 +31,13 @@ export function ValueRow({ label, value, onPress, open, muted }: { label: string
   const c = useColors();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${value}`} accessibilityState={open == null ? undefined : { expanded: open }} onPress={onPress}
-      style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, paddingHorizontal: 16, opacity: pressed ? 0.6 : 1 })}>
-      <T size={15} weight="body" color={c.muted2}>{label}</T>
-      <T size={15} weight="semi" color={muted ? c.muted2 : c.ink} asis lines={1} style={{ flex: 1, textAlign: "right" }}>{value}</T>
-      <View style={{ transform: [{ rotate: open ? "90deg" : "0deg" }] }}><Icon name="chevron" size={12} color={c.muted} /></View>
+      style={({ pressed }) => ({ paddingHorizontal: 16, opacity: pressed ? 0.6 : 1 })}>
+      {/* the hairline under each row is back (Dec 24, Ethan): it's what makes a run of these read as one list */}
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 46, borderBottomWidth: 1, borderBottomColor: c.div }}>
+        <T size={15} weight="body" color={c.muted2}>{label}</T>
+        <T size={15} weight="semi" color={muted ? c.muted2 : c.ink} asis lines={1} style={{ flex: 1, textAlign: "right" }}>{value}</T>
+        <View style={{ transform: [{ rotate: open ? "90deg" : "0deg" }] }}><Icon name="chevron" size={12} color={c.muted} /></View>
+      </View>
     </Pressable>
   );
 }

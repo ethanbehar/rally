@@ -105,7 +105,7 @@ export function PostForm({ frame, report, restore, setKind }: FormProps) {
       }
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); setSending(""); }
   };
-  const dest = type === "sell" ? "the market" : type === "service" ? "campus · help" : type === "wish" ? "the campus wishlist" : type === "place" ? "campus · places" : type === "deal" ? "campus · deals" : interest ? interest.toLowerCase() : `everyone at ${schoolName}`;
+  const dest = type === "sell" ? "the market" : type === "service" ? "campus · help" : type === "wish" ? "the campus wishlist" : type === "place" ? "campus · places" : type === "deal" ? "campus · deals" : interest ? interest.toLowerCase() : "campus";
   // a quick poll: only on a plain post (a question or news), two to four options
   const [poll, setPoll] = useState<string[] | null>(null);
   const plain = type === "ask" || type === "psa" || type === "opening";
@@ -251,27 +251,26 @@ export function PostForm({ frame, report, restore, setKind }: FormProps) {
           </Row>
         </View>
       )}
-      <Sheet open={whereOpen} onClose={() => setWhereOpen(false)} title={listing ? "where it goes" : "where should it go?"} sub={listing ? "listings stay up on the campus page" : undefined}>
+      <Sheet open={whereOpen} onClose={() => setWhereOpen(false)} title={listing ? "where it goes" : "who sees it"} sub={listing ? "listings stay up on the campus page" : undefined}>
         <View style={{ gap: 8 }}>
           {listing ? (
             <T size={14} color={c.muted2}>{type === "sell" ? "it goes on the market, where people message you about it." : type === "service" ? "it goes under help on campus, where people book a time with you." : type === "wish" ? "it goes on the campus wishlist without your name, for everyone to upvote." : type === "opening" ? "it goes in the feed and on opportunities." : "a moderator checks it, usually within a day or two, then it's on the campus page."}</T>
           ) : (
-            <>
+            <View style={{ marginVertical: -8 }}>
               {[null, ...mineInt].map((n) => {
                 const on = interest === n;
                 return (
                   <Pressable key={n ?? "all"} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => { setInterest(n); setWhereOpen(false); }}
-                    style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.md, ...polished(c), opacity: pressed ? 0.8 : 1 })}>
+                    style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, paddingVertical: 6, opacity: pressed ? 0.7 : 1 })}>
                     <View style={{ flex: 1 }}>
-                      <T size={15} weight="bold" asis>{n ? n.toLowerCase() : `everyone at ${schoolName}`}</T>
-                      <T size={12.5} color={c.muted2}>{n ? "in the feed, and on its interest page" : "the campus feed"}</T>
+                      <T size={15.5} weight={on ? "black" : "bold"} asis>{n ? n.toLowerCase() : "campus"}</T>
+                      <T size={12.5} color={c.muted2} asis>{n ? "in the feed, and on its interest page" : "everyone at your school"}</T>
                     </View>
-                    <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: on ? 0 : 1.5, borderColor: c.grey1, backgroundColor: on ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{on ? <Icon name="check" size={12} color={c.bg} stroke={3} /> : null}</View>
+                    {on ? <Icon name="check" size={16} color={c.ink} stroke={2.6} /> : null}
                   </Pressable>
                 );
               })}
-              {!mineInt.length ? <T size={12.5} color={c.muted2}>pick interests on your profile to post to their pages too</T> : null}
-            </>
+            </View>
           )}
         </View>
       </Sheet>

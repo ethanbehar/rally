@@ -116,6 +116,7 @@ export function TaskForm({ frame, report, restore }: FormProps) {
     } finally { setBusy(false); }
   };
 
+  const [whenOpen, setWhenOpen] = useState(false);
   const [durOpen, setDurOpen] = useState(false);
   const PAYS = [5, 10, 20];
   // what kind of task, so people scrolling can tell at a glance (optional)
@@ -129,7 +130,7 @@ export function TaskForm({ frame, report, restore }: FormProps) {
     {/* the same first row as every tab. a task is always from you and always goes to campus */}
     <HeadRow left={<HostMenu fixed />} right={<Audience label="campus" />} />
     <FormCard>
-      <TitleBox id="rl-task-details" title={title} setTitle={setTitle} body={body} setBody={setBody} ask="what do you need done?" detailsPh="add details · what to bring, anything tricky"
+      <TitleBox id="rl-task-details" title={title} setTitle={setTitle} body={body} setBody={setBody} ask="what do you need done?" detailsPh="add details"
         media={{ uri: null, onPick: addPhotos, label: "photo" }} />
     </FormCard>
     {/* what it's worth: the usual amounts as one-tap picks, "other" for anything else, or a trade */}
@@ -137,7 +138,7 @@ export function TaskForm({ frame, report, restore }: FormProps) {
       <FormCard>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 16, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: c.soft }}>
           <Icon name="heart" size={17} color={c.muted2} />
-          <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="What you'll give" value={reward} onChangeText={(v) => setReward(v.slice(0, 18))} placeholder="you'll give · pizza, a coffee, a ride" placeholderTextColor={c.ph}
+          <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="What you'll give" value={reward} onChangeText={(v) => setReward(v.slice(0, 18))} placeholder="what you'll give" placeholderTextColor={c.ph}
             style={[{ flex: 1, height: 48, fontSize: 16, fontFamily: fonts.bodySemi, color: c.ink }, NO_RING]} />
           {canPay ? <Link label="pay instead" onPress={() => setOther(false)} /> : null}
         </View>
@@ -152,17 +153,19 @@ export function TaskForm({ frame, report, restore }: FormProps) {
             <TextInput maxFontSizeMultiplier={1.2} accessibilityLabel="How much the task pays, in dollars" value={pay ? String(pay) : ""} onChangeText={(v) => setPay(Math.min(500, parseInt(v.replace(/\D/g, "") || "0", 10)))} keyboardType="number-pad" placeholder="0" placeholderTextColor={c.ph} selectTextOnFocus
               style={[{ width: 52, height: 40, paddingLeft: 2, fontSize: 20, fontFamily: fonts.displayBold, color: c.ink }, NO_RING]} />
           </View>
-          {PAYS.map((v) => <Choice key={v} label={`$${v}`} on={pay === v} onPress={() => setPay(v)} />)}
-          <Choice label="trade" onPress={() => setOther(true)} />
+          {/* the $5 / $10 / $20 picks are gone (Dec 24): typing the number is as quick, and they made the row busy */}
+          <View style={{ flex: 1 }} />
+          <Link label="trade instead" onPress={() => setOther(true)} />
         </View>
         {pay > 0 && pay < 5 ? <T size={12.5} weight="bold" color={c.roseInk} style={{ paddingHorizontal: 4 }}>$5 is the least a task can pay</T> : null}
         {/* the whole total before they pay: what the task pays plus the service fee */}
-        {pay >= 5 ? <T size={13} color={c.muted2} style={{ paddingHorizontal: 4 }}>{dollars(pay * 100)} task + {dollars(taskFee(pay * 100))} fee = <T size={13} weight="bold" asis>{dollars(pay * 100 + taskFee(pay * 100))}</T>{"\n"}held on your card, charged when it's done</T> : null}
+        {pay >= 5 ? <T size={13} color={c.muted2} style={{ paddingHorizontal: 4 }}><T size={13} weight="bold" asis>{dollars(pay * 100 + taskFee(pay * 100))}</T> with the {dollars(taskFee(pay * 100))} fee · charged when it's done</T> : null}
       </View>
     )}
     <FormCard>
-      <WhenField value={when} onChange={setWhen} rough />
-      <Hair />
+      {/* when is a row like the ones under it (it was four chips and a line of help); the picks open under it */}
+      <ValueRow label="when" value={when.at ? new Date(when.at).toLocaleString("en", { weekday: "short", hour: "numeric", minute: "2-digit" }).toLowerCase() : when.hint === "tonight" ? "by tonight" : when.hint === "week" ? "this week" : (when.hint as string | undefined) ?? "asap"} open={whenOpen} onPress={() => setWhenOpen(!whenOpen)} />
+      {whenOpen ? <WhenField value={when} onChange={setWhen} rough /> : null}
       {/* how long comes before where (Dec 22) */}
       {/* optional details are one line each: the name, what it's set to, a chevron. tap to open */}
       <ValueRow label="duration" value={`about ${DUR_OPTS.find(([k]) => Number(k) === dur)?.[1] ?? `${dur} min`}`} open={durOpen} onPress={() => setDurOpen(!durOpen)} />
