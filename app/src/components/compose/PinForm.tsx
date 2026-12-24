@@ -19,15 +19,20 @@ import { currentSpot } from "@/lib/location";
 import { DEFAULT_MINUTES, PLACEHOLDER, RIDE_WORDS, type PinKind } from "@/lib/pins";
 import { friendlyError, uploadImage } from "@/lib/supabase";
 import { fonts, useColors, rad, fx } from "@/lib/theme";
-import { HostMenu, afterPost, close, pickPhotos } from "./shared";
+import { Audience, HeadRow, HostMenu, afterPost, close, pickPhotos } from "./shared";
 import type { FormProps } from "./shared";
 
 
 /** The plan tab: the same form as home's "make a plan", in the post menu's frame. Plans go out right away. */
 export function PlanTab({ frame }: FormProps) {
   const toast = useToast();
-  const f = usePlanForm({ open: true, onDone: close });
+  const f = usePlanForm({ open: true, onDone: close, tab: true });
   return <>{frame(<>
+    {/* the same first row as every tab: it's from you, and the pill says who can join */}
+    <HeadRow left={<HostMenu fixed />} right={f.chat
+      ? <Audience label="the group chat" title="who can join" />
+      : <Audience label={f.everyone ? "any friend can join" : "invite only"} title="who can join" value={f.everyone ? "any" : "invite"} onChange={(k) => f.setEveryone(k === "any")}
+          options={[{ key: "invite", label: "invite only", sub: "just the friends or the chat you pick" }, { key: "any", label: "any friend can join", sub: "your friends see it on home and can say they're in" }] as const} />} />
     {f.body}
   </>, { label: f.label, ready: f.ready, busy: f.busy, onPost: f.send, scheduled: false, onSchedule: () => toast("plans go out right away") })}</>;
 }

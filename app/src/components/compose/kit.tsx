@@ -66,12 +66,12 @@ export function Label({ icon, children, style }: { icon: IconName; children: Rea
 /** A chip that toggles; outlined in ink on a soft fill when on (light, like the rest of the forms). */
 export function Chip({ label, on, onPress, tint, dashed, height = 34 }: { label: string; on?: boolean; onPress: () => void; tint?: string; dashed?: boolean; height?: number }) {
   const c = useColors();
-  // polished like every other button: light when off, dark when picked (DESIGN.md §3). "dashed" (an open-ended
+  // one chip look across the composer (Dec 24): soft beige with no border when off, espresso with cream words when picked. "dashed" (an open-ended
   // choice) gets a + instead of a dashed outline
   void tint;
   return (
     <Pressable accessibilityState={{ selected: !!on }} onPress={onPress}
-      style={({ pressed }) => ({ height, paddingHorizontal: 12, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, ...picked(c, !!on), opacity: pressed ? 0.8 : 1 })}>
+      style={({ pressed }) => ({ height, paddingHorizontal: 12, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: on ? c.ink : c.div, opacity: pressed ? 0.8 : 1 })}>
       {dashed && !on ? <Icon name="plus" size={11} color={c.ink} stroke={2.6} /> : null}
       <T size={13} weight="semi" color={on ? c.bg : c.ink}>{label}</T>
     </Pressable>

@@ -21,7 +21,9 @@ export async function myJustDoneTasks() {
   return check(await supabase.from("tasks").select(`*, poster:profiles!tasks_poster_id_fkey(${card}), claimer:profiles!tasks_claimer_id_fkey(${card})`)
     .or(`claimer_id.eq.${me_},poster_id.eq.${me_}`).eq("status", "completed").gt("completed_at", new Date(Date.now() - 12 * 3600_000).toISOString()).order("completed_at", { ascending: false }).limit(3)) as Task[];
 }
-export async function postTask(t: { title: string; details?: string; kind: TaskKind; pay_cents: number; location_name?: string; from_name?: string; to_name?: string; due_at?: string; when_hint?: string | null; est_minutes?: number | null; lat?: number; lng?: number; directions?: string | null; reward_text?: string | null; long_term?: boolean; photo_paths?: string[]; anywhere?: boolean }) {
+export const TASK_TAGS = ["errand", "moving", "ride", "tutoring", "other"] as const;
+export type TaskTag = (typeof TASK_TAGS)[number];
+export async function postTask(t: { title: string; details?: string; kind: TaskKind; pay_cents: number; location_name?: string; from_name?: string; to_name?: string; due_at?: string; when_hint?: string | null; est_minutes?: number | null; lat?: number; lng?: number; directions?: string | null; reward_text?: string | null; long_term?: boolean; photo_paths?: string[]; anywhere?: boolean; tag?: TaskTag | null }) {
   const me_ = await uid();
   const { data: p } = await supabase.from("profiles").select("school_id").eq("id", me_).single();
   return check(await supabase.from("tasks").insert({ ...t, school_id: p!.school_id, poster_id: me_ }).select().single()) as Task;

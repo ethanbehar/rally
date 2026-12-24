@@ -649,9 +649,9 @@ export default function Home() {
           </View>
         </Row>
         {/* for you / my orgs sits where the word "today" used to, right over the today card (Dec 22) */}
-        <View style={{ flexDirection: "row", width: 204, paddingHorizontal: 6, marginTop: -2 }}>
+        <View style={{ flexDirection: "row", width: 178, paddingHorizontal: 6, marginTop: -2 }}>
           {/* a slider you can drag, but barely drawn: a faint pill behind the picked one (Dec 22) */}
-          <PillSwitch subtle round grow size={14.5} height={32} options={[["you", "for you"], ["clubs", "my orgs"]] as const} value={sort as "you" | "clubs"} onChange={(k) => { setSort(k); toTop(); }} />
+          <PillSwitch subtle round grow size={14.5} height={27} options={[["you", "for you"], ["clubs", "my orgs"]] as const} value={sort as "you" | "clubs"} onChange={(k) => { setSort(k); toTop(); }} />
         </View>
         {/* everything waiting on you today, as one card you slide through, so the feed starts higher */}
         {/* admins only: many people are hitting errors right now */}

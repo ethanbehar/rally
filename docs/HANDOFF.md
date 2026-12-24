@@ -1583,3 +1583,25 @@ Added "i clap when the plane lands" to the built-in list (`app/src/lib/quotes.ts
 ### Dec 24: front page wording (website chat)
 - Ethan said the copy sounded like AI: it was all short two-part punchlines ("look once. then go."). Rewritten as plain sentences a student would text.
   Keep it that way: no paired fragments, no clever turn at the end of a line, say the ordinary thing. Design unchanged.
+
+## Dec 24, 1am — the four composer tabs made into one system
+
+From Ethan's spec ("unify the 4 posting composer tabs"); he picked "build all of it now".
+
+**Shared by all four (post, event, task, plan)**
+- **One top row** (`HeadRow` + `Audience` in `compose/shared.tsx`): who it's from on the left (`HostMenu`), an audience pill on the right. Post: the pill opens "where it goes" (campus or an interest page). Event: campus / members / invite only (this replaced the three-stop "who sees it" line; the invite list and the notes still show under "more" when they apply). Task: "campus", not tappable (tasks always go to campus). Plan: invite only / any friend can join (replaced the chip at the bottom; default unchanged = invite only).
+- **One chip look**: soft beige with no border when off, espresso with cream words when picked. `kit.Chip` now draws like `kit.Choice`; the task's underlined asap / by tonight / this week / pick are chips.
+- **Tabs**: every tab is icon + name on one line at the same size; the open one gets the soft pane and a heavier name and is only slightly wider, so nothing jumps.
+- **Bottom**: 32px under the last row so nothing sits under the bar. Buttons read `post`, `post event`, `post task`, `make plan`.
+
+**Per tab**
+- post: the kinds are one row of chips (question, news, shoutout, sell / trade, …) instead of "add a type"; a poll button beside the camera (2 to 4 options; plain posts only).
+- event: order is title → when → where → a slim "doesn't repeat" row → perks at the door (always showing now) → the option chips. One flyer entry: a "flyer" tool beside bold and bullets opens a sheet with "i have a flyer" and "make one" ("have a flyer?" at the top and the "make a flyer" chip are gone).
+- task: a row of kind chips (errand, moving, ride, tutoring, other), saved as `tasks.tag` (migration 332) and shown on the task card.
+- plan: the time it reads from your words shows as a pill under the line ("tomorrow 7pm · dec 25 ×"); × drops it until the words change. Tighter spacing above and below the friends grid.
+
+**Polls on feed posts (migration 333)**: `posts.poll` (the options) and `post_poll_votes` (one vote each, functions only): `post_poll_set`, `post_poll`, `post_poll_vote`. `src/components/PostPoll.tsx` draws it on the post card: tap to vote, shares show once you have, tap another to change.
+
+**Also**: home's "for you / my orgs" pill is a little tighter (height 27, width 178).
+
+**Checked**: both migrations on Postgres (twice each; poll set / vote / change / refusals), tsc, tests, build, smoke, crawl, fixture screenshots of all four tabs, the poll boxes, the time pill and the audience sheet. Not posted for real, not seen on a phone.

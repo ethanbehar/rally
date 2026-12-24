@@ -83,7 +83,7 @@ export function PlanSheet({ open, onClose, fromChat, start }: { open: boolean; o
 }
 
 /** The plan form itself (what, where, when, more stops, who, a limit), for the sheet and for the post menu's plan tab. */
-export function usePlanForm({ open, onDone, fromChat, start }: { open: boolean; onDone: () => void; fromChat?: { id: string; name: string; count: number } | null; start?: { what?: string; place?: string } }) {
+export function usePlanForm({ open, onDone, fromChat, start, tab }: { /** inside the post menu: who-can-join is the pill at the top, so the chip at the bottom is left out */ tab?: boolean; open: boolean; onDone: () => void; fromChat?: { id: string; name: string; count: number } | null; start?: { what?: string; place?: string } }) {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
@@ -113,7 +113,9 @@ export function usePlanForm({ open, onDone, fromChat, start }: { open: boolean; 
   const shown = find.trim() ? all.filter((f) => found(f.full_name, find)).slice(0, 8) : [...all.slice(0, 5), ...all.slice(5).filter((f) => ask[f.id])];
   const ownAt = own !== null ? readWhen(own) : null;
   // a time at the end of the title ("tacos friday 7") is the plan's time unless they picked one
-  const titleAt = own === null && ti < 0 && /\d/.test(what) ? readWhen(what) : null;
+  // × on the time it read from your words: leave that reading alone until the words change
+  const [skipRead, setSkipRead] = useState<string | null>(null);
+  const titleAt = own === null && ti < 0 && skipRead !== what && /\d/.test(what) ? readWhen(what) : null;
   const at = own !== null ? ownAt : ti >= 0 ? opts[ti].at : titleAt;
   const send = async () => {
     if (what.trim().length < 2) { toast("say what the plan is"); return; }
@@ -138,7 +140,15 @@ export function usePlanForm({ open, onDone, fromChat, start }: { open: boolean; 
       <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="The plan" value={what} onChangeText={(v) => setWhat(v.slice(0, 80))} placeholder="tacos friday 7, gym in 20…" placeholderTextColor={c.ph}
         style={{ minHeight: 46, paddingHorizontal: 12, paddingTop: 6, fontSize: 21, fontFamily: fonts.displayBold, color: c.ink, ...({ outlineStyle: "none" } as object) }} />
       {!titleAt && !what.trim() ? <T size={12.5} color={c.muted2} style={{ paddingHorizontal: 12, marginTop: -8 }}>put a time in, like “fri 7”, and we’ll set it</T> : null}
-      {titleAt ? <T size={12.5} weight="bold" color={c.muted2} asis>{planWhen(titleAt.toISOString())}{titleAt.toDateString() !== new Date().toDateString() ? ` · ${titleAt.toLocaleDateString("en-US", { month: "short", day: "numeric" }).toLowerCase()}` : ""} · from what you typed</T> : null}
+      {/* the time it caught, right under what you typed, so you know it got it. × drops it */}
+      {titleAt ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={`Time set to ${planWhen(titleAt.toISOString())}. Remove`} onPress={() => setSkipRead(what)}
+          style={{ alignSelf: "flex-start", marginLeft: 10, marginTop: -4, height: 32, paddingLeft: 11, paddingRight: 9, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: c.ink }}>
+          <Icon name="clock" size={13} color={c.bg} />
+          <T size={13.5} weight="semi" color={c.bg} asis>{planWhen(titleAt.toISOString())}{titleAt.toDateString() !== new Date().toDateString() ? ` · ${titleAt.toLocaleDateString("en-US", { month: "short", day: "numeric" }).toLowerCase()}` : ""}</T>
+          <Icon name="close" size={10} color={c.bg} stroke={2.8} />
+        </Pressable>
+      ) : null}
       {extra.place ? <Field value={place} onChangeText={setPlace} placeholder="where, or where to meet" maxLength={80} autoFocus /> : null}
       {extra.time ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginHorizontal: -14 }} contentContainerStyle={{ gap: 6, paddingHorizontal: 14 }}>
@@ -154,7 +164,7 @@ export function usePlanForm({ open, onDone, fromChat, start }: { open: boolean; 
       ) : null}
       {fromChat ? null : (
         <>
-          <T size={13} weight="bold" color={c.muted2} style={{ borderTopWidth: 1, borderTopColor: c.div, paddingTop: 12, paddingHorizontal: 4 }}>who · {chat ? `everyone in ${chat.name}` : picked.length ? `${picked.length} picked` : "a group chat, or friends"}</T>
+          <T size={13} weight="bold" color={c.muted2} style={{ borderTopWidth: 1, borderTopColor: c.div, paddingTop: 8, paddingHorizontal: 4 }}>who · {chat ? `everyone in ${chat.name}` : picked.length ? `${picked.length} picked` : "a group chat, or friends"}</T>
           {/* one even grid: group chats first, then friends, then "more" to search everyone. picking a chat unpicks
               friends and the other way round */}
           {/* the same search box as everywhere else, always there (it was a dashed "more" circle that opened a field
@@ -206,12 +216,12 @@ export function usePlanForm({ open, onDone, fromChat, start }: { open: boolean; 
       ))}
       </>
       {/* everything else is optional and one tap away */}
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, borderTopWidth: 1, borderTopColor: c.div, paddingTop: 12 }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, borderTopWidth: 1, borderTopColor: c.div, paddingTop: 8, marginTop: -4 }}>
         {!extra.place ? <Pressable onPress={() => setExtra({ ...extra, place: true })} style={chip(false)}><T size={13.5} weight="semi">where</T></Pressable> : null}
         {!extra.time ? <Pressable onPress={() => setExtra({ ...extra, time: true })} style={chip(false)}><T size={13.5} weight="semi">time</T></Pressable> : null}
         {stops.length < 5 ? <Pressable onPress={() => setStops([...stops, { what: "", place: "", at: "" }])} style={chip(false)}><T size={13.5} weight="semi">another stop</T></Pressable> : null}
         {limit === null ? <Pressable onPress={() => setLimit(4)} style={chip(false)}><T size={13.5} weight="semi">spot limit</T></Pressable> : null}
-        {fromChat || chat ? null : <Pressable accessibilityRole="switch" accessibilityState={{ checked: everyone }} onPress={() => setEveryone(!everyone)} style={chip(everyone)}><T size={13} weight="bold" color={everyone ? c.bg : c.ink}>any friend can join</T></Pressable>}
+        {fromChat || chat || tab ? null : <Pressable accessibilityRole="switch" accessibilityState={{ checked: everyone }} onPress={() => setEveryone(!everyone)} style={chip(everyone)}><T size={13} weight="bold" color={everyone ? c.bg : c.ink}>any friend can join</T></Pressable>}
       </View>
       {limit === null ? null : (
         <Row gap={10}>
@@ -225,7 +235,7 @@ export function usePlanForm({ open, onDone, fromChat, start }: { open: boolean; 
     </>
   );
   const label = fromChat ? "make it a plan" : chat ? `ask ${chat.name}` : picked.length ? `ask ${picked.length === 1 ? "them" : "all " + picked.length}` : "make the plan";
-  return { body, send, busy, label, ready: what.trim().length >= 2 };
+  return { body, send, busy, label: tab && !fromChat && !chat && !picked.length ? "make plan" : label, ready: what.trim().length >= 2, everyone, setEveryone, chat };
 }
 
 /** Plans you've answered this session: they stay where they were on home (showing "you're in") instead of dropping out

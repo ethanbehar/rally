@@ -79,7 +79,7 @@ export default function Compose() {
     <>
       <View style={{ flex: 1, marginHorizontal: -14 }} {...drag.body}>
         <ScrollView onScroll={drag.onScroll} scrollEventThrottle={16} scrollEnabled={!drag.locked} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 2, paddingBottom: 12, gap: 10 }}>
+          contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 2, paddingBottom: 32, gap: 10 }}>
           {showDrafts ? <DraftList drafts={drafts} kind={kind} onBack={() => setShowDrafts(false)} onPick={(d) => { setKind(d.kind); setRestore(d); setShowDrafts(false); const next = drafts.filter((x) => x.id !== d.id); setDrafts(next); saveDrafts(next); }} onDelete={(d) => { const next = drafts.filter((x) => x.id !== d.id); setDrafts(next); saveDrafts(next); }} /> : body}
         </ScrollView>
       </View>
@@ -140,18 +140,16 @@ export default function Compose() {
                   const near = slide.pos.interpolate({ inputRange: [i - 1, i, i + 1], outputRange: [0, 1, 0], extrapolate: "clamp" });
                   const ink = c.roseInk;   // one colour for every kind (plan used to turn the sheet blue)
                   return (
-                    <Animated.View key={k} style={{ flex: near.interpolate({ inputRange: [0, 1], outputRange: [1, 2.2] }) as unknown as number, height: 44 }}>
+                    // every tab reads the same way, open or not: icon then name on one line, the same size. the open one
+                    // gets the soft pane and a heavier name, and is only a little wider, so nothing jumps (Dec 24)
+                    <Animated.View key={k} style={{ flex: near.interpolate({ inputRange: [0, 1], outputRange: [1, 1.3] }) as unknown as number, height: 42 }}>
                       <Pressable accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label} onPress={() => { setKind(k); setShowDrafts(false); }}
                         style={({ pressed }) => ({ flex: 1, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: pressed && !on ? "rgba(255,255,255,0.4)" : "transparent" })}>
                         <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: rad.md + 1, backgroundColor: "rgba(140,110,85,0.12)", opacity: near }} />
-                        <Animated.View pointerEvents="none" style={{ position: "absolute", alignItems: "center", gap: 1, opacity: near.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 0, 0] }) }}>
+                        <View pointerEvents="none" style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
                           <Icon name={icon} size={15} color={ink} />
-                          <T size={10} weight="bold" color={ink} style={{ lineHeight: 11 }}>{label}</T>
-                        </Animated.View>
-                        <Animated.View pointerEvents="none" style={{ flexDirection: "row", alignItems: "center", gap: 6, opacity: near.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 0, 1] }) }}>
-                          <Icon name={icon} size={16} color={ink} />
-                          <T size={14.5} weight="bold" color={ink} lines={1}>{label}</T>
-                        </Animated.View>
+                          <T size={13.5} weight={on ? "black" : "semi"} color={ink} lines={1}>{label}</T>
+                        </View>
                       </Pressable>
                     </Animated.View>
                   );

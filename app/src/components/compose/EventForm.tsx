@@ -25,7 +25,7 @@ import { nudge } from "@/lib/nudge";
 import { spotFor } from "@/lib/places";
 import { friendlyError, publicUrl, supabase, uploadImage, uploadVideo } from "@/lib/supabase";
 import { fonts, useColors, rad, fx } from "@/lib/theme";
-import { FlyerMaker, HL_IDEAS, HostMenu, PERKS, Tick, TitleBox, VisLine, afterPost, useRallyAccount } from "./shared";
+import { Audience, FlyerMaker, HL_IDEAS, HeadRow, HostMenu, PERKS, Tick, TitleBox, afterPost, useRallyAccount } from "./shared";
 import type { FormProps, SeriesDate } from "./shared";
 
 
@@ -204,6 +204,8 @@ export function EventForm({ frame, report, restore }: FormProps) {
   const [adds, setAdds] = useState<{ hl?: boolean; tix?: boolean; spots?: boolean }>({});
   const [cover, setCover] = useState<string | null>(null);
   const [coverIsFlyer, setCoverIsFlyer] = useState(false);
+  // the one way in for flyers: a short sheet with "i have one" and "make one"
+  const [flyAsk, setFlyAsk] = useState(false);
   const [clip, setClip] = useState<{ uri: string; mime?: string | null } | null>(null);
   const [flyOpen, setFlyOpen] = useState(false);
   // the flyer's QR code opens this event: the code is picked now, before the event exists, and saved with it
@@ -293,20 +295,17 @@ export function EventForm({ frame, report, restore }: FormProps) {
     <>
       <SuggestSheet open={tipOpen} onClose={() => setTipOpen(false)} start="event" only={["event"]} />
       {/* an event is from a club by default when you run one; as yourself it's for small things, with a weekly limit on campus-wide ones */}
-      <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-start", marginBottom: -6 }}>
-        <View style={{ flex: 1, minWidth: 0 }}>
+      {/* the same first row as every tab: who it's from, and who sees it (this pill replaced the three-stop line further down) */}
+      <HeadRow left={
           <HostMenu host={host} setHost={(id) => { picked.current = true; setHost(id); setTix(false); }} orgs={officerOrgs}
             note={host ? undefined : sees === "campus" ? (left.data === 0 ? "you've used your 2 campus-wide posts this week · make it invite only" : `as yourself · ${left.data ?? 2} of 2 campus-wide posts left this week`) : "as yourself · only the people you invite see it"} />
-        </View>
-        {/* got a flyer? add a photo of it: we find the event, or post it for you */}
-        <Pressable accessibilityRole="button" accessibilityLabel="Got a flyer? Add a photo of it" onPress={() => setTipOpen(true)}
-          style={({ pressed }) => ({ height: 40, paddingHorizontal: 10, flexDirection: "row", alignItems: "center", gap: 6, opacity: pressed ? 0.6 : 1 })}>
-          <Icon name="megaphone" size={14} color={c.muted2} /><T size={13} weight="semi" color={c.muted2}>have a flyer?</T>
-        </Pressable>
-      </View>
+      } right={<Audience label={sees === "invite" ? "invite only" : sees === "org" ? "members" : "campus"} value={sees}
+        onChange={(k) => { if (k === "org" && !host) { toast("post as an org to limit it to members"); return; } setSees(k); }}
+        options={[{ key: "campus", label: "campus", sub: "everyone at your school" }, { key: "org", label: "members", sub: host ? `only ${hostOrg?.name ?? "your org"}'s members` : "post as an org to use this" }, { key: "invite", label: "invite only", sub: "just the people you invite" }] as const} />} />
       <FormCard>
         <TitleBox id="rl-event-details" title={title} setTitle={setTitle} body={body} setBody={setBody} ask="what's happening?" detailsPh="add details · what to expect, who it's for"
-          media={{ uri: cover, onPick: pickMedia, onClear: () => { setCover(null); setCoverIsFlyer(false); }, label: "cover photo", big: true }} />
+          media={{ uri: cover, onPick: pickMedia, onClear: () => { setCover(null); setCoverIsFlyer(false); }, label: "cover photo", big: true }}
+          extra={<Pressable accessibilityRole="button" accessibilityLabel="Flyer: use one you have, or make one" onPress={() => setFlyAsk(true)} style={({ pressed }) => ({ height: 28, paddingHorizontal: 8, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, opacity: pressed ? 0.6 : 1 })}><Icon name="megaphone" size={14} color={c.muted2} /><T size={13} weight="semi" color={c.muted2}>flyer</T></Pressable>} />
         {adds.hl || hl.length ? (<>
         {/* highlights: the little coloured tags on the poster. tap the usual ones, or write your own */}
         <View style={{ paddingLeft: 16, paddingRight: 12, paddingBottom: 12, gap: 8, marginTop: -4 }}>
@@ -338,17 +337,6 @@ export function EventForm({ frame, report, restore }: FormProps) {
       </FormCard>
       <FormCard>
         <WhenField value={when} onChange={setWhen} event suggest={sameAsLast} note={busyNote} />
-        {/* one drop-down for repeating, like Discord's: it fills in the dates, which you can still change underneath */}
-        <View style={{ paddingHorizontal: 16, paddingBottom: 14, gap: 5 }}>
-          <T size={12} weight="black" color={c.muted2}>repeats</T>
-          <Pressable accessibilityRole="button" accessibilityLabel="How often it repeats" onPress={() => setRepOpen(true)}
-            style={({ pressed }) => ({ height: 46, borderRadius: rad.sm, backgroundColor: c.soft, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", opacity: pressed ? 0.7 : 1 })}>
-            <T size={15.5} weight="semi" style={{ flex: 1 }}>{series && dates.length ? `${dates.length + 1} dates` : "doesn't repeat"}</T>
-            <Icon name="chevron" size={14} color={c.muted2} />
-          </Pressable>
-        </View>
-        {/* more than one date in one post (a ski season, weekly meetings): the dates are right here, under "when" */}
-        {series ? <SeriesDates title={title} first={when.at ?? null} firstOpt={firstOpt} setFirstOpt={setFirstOpt} dates={dates} setDates={setDates} onOff={() => { setSeries(false); setDates([]); }} /> : null}
         <WhereField boxed value={where} onChange={setWhere} online={online} onOnlineX={() => { setWhere({ place: "", dir: "" }); setLink(""); }} link={link} onLink={setLink}
           note={online ? "the link only goes to people who rsvp" : null}
           right={<Pressable accessibilityRole="button" accessibilityLabel={pinOpen ? "Hide the map pin" : "Pin the exact spot on the map"} accessibilityState={{ expanded: pinOpen }} hitSlop={6} onPress={() => { if (pinOpen) { setPinOpen(false); } else setPinOpen(true); }} style={({ pressed }) => ({ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: pinOpen || pinSpot ? c.soft : "transparent", opacity: pressed ? 0.6 : 1 })}><Icon name="map" size={17} color={pinOpen || pinSpot ? c.ink : c.muted2} /></Pressable>} />
@@ -397,7 +385,40 @@ export function EventForm({ frame, report, restore }: FormProps) {
             ) : null}
           </View>
         ) : null}
+        {/* repeating is one slim row under where (Dec 24), so the cover, name, time and place fit before you scroll */}
+        <Pressable accessibilityRole="button" accessibilityLabel="How often it repeats" onPress={() => setRepOpen(true)}
+          style={({ pressed }) => ({ marginHorizontal: 16, marginBottom: 12, minHeight: 40, flexDirection: "row", alignItems: "center", gap: 8, opacity: pressed ? 0.7 : 1 })}>
+          <Icon name="clock" size={15} color={c.muted2} />
+          <T size={14.5} weight="semi" style={{ flex: 1 }}>{series && dates.length ? `repeats · ${dates.length + 1} dates` : "doesn't repeat"}</T>
+          <Icon name="chevron" size={12} color={c.muted2} />
+        </Pressable>
+        {/* more than one date in one post (a ski season, weekly meetings): the dates are right here, under "when" */}
+        {series ? <SeriesDates title={title} first={when.at ?? null} firstOpt={firstOpt} setFirstOpt={setFirstOpt} dates={dates} setDates={setDates} onOff={() => { setSeries(false); setDates([]); }} /> : null}
       </FormCard>
+      {/* perks sit up here, always showing: free food is what gets people to tap (they were inside "more") */}
+      <View style={{ gap: 8, paddingHorizontal: 16, paddingTop: 2, paddingBottom: 10 }}>
+        <T size={12} weight="black" color={c.muted2}>perks at the door</T>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{PERKS.map(([k, l]) => <Chip key={k} label={l} on={!!perks[k]} onPress={() => setPerks({ ...perks, [k]: !perks[k] })} />)}</View>
+        {perks.food || perks.drinks ? <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="What food or drinks" value={food} onChangeText={(v) => setFood(v.slice(0, 50))} placeholder="what? · e.g. pizza, boba, dinosaur bbq" placeholderTextColor={c.ph} style={{ height: 44, borderRadius: rad.sm, borderWidth: 1, borderColor: c.edge, paddingHorizontal: 12, fontSize: 16, fontFamily: fonts.body, color: c.ink }} /> : null}
+        {perks.swag ? (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, paddingLeft: 12, paddingRight: 6, borderRadius: rad.sm, borderWidth: 1, borderColor: c.edge }}>
+            <T size={14} style={{ flex: 1 }}>first people through the door</T>
+            <Stepper label="people" value={String(swagN)} onMinus={() => setSwagN(Math.max(5, swagN - 5))} onPlus={() => setSwagN(Math.min(500, swagN + 5))} />
+          </View>
+        ) : null}
+        {perks.raffle ? (
+          <View style={{ gap: 8 }}>
+            {prizes.map((p, i) => (
+              <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 48, paddingLeft: 12, paddingRight: 6, borderRadius: rad.sm, borderWidth: 1, borderColor: c.edge }}>
+                <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Prize" value={p.n} onChangeText={(v) => setPrizes(prizes.map((x, k) => (k === i ? { ...x, n: v.slice(0, 40) } : x)))} placeholder="prize · e.g. airpods, a club hoodie" placeholderTextColor={c.ph} style={{ flex: 1, minWidth: 0, height: 40, fontSize: 16, fontFamily: fonts.body, color: c.ink }} />
+                <Stepper label="winners" width={22} value={String(p.c)} onMinus={() => setPrizes(prizes.map((x, k) => (k === i ? { ...x, c: Math.max(1, x.c - 1) } : x)))} onPlus={() => setPrizes(prizes.map((x, k) => (k === i ? { ...x, c: Math.min(20, x.c + 1) } : x)))} />
+              </View>
+            ))}
+            <Pressable onPress={() => setPrizes([...prizes, { n: "", c: 1 }])} style={{ alignSelf: "flex-start", height: 34, paddingHorizontal: 12, borderRadius: rad.sm, ...polished(c), flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="plus" size={13} color={c.ink} stroke={2.4} /><T size={13} weight="semi">add a prize</T></Pressable>
+            <T size={12} color={c.muted2}>free to enter from your post. you draw winners at the event, from people who checked in. you bring the prizes.</T>
+          </View>
+        ) : null}
+      </View>
       {/* add if you need it: everything optional is one tap away, and stays out of the way until then */}
       {/* three you'd reach for, and "more" for the rest (Dec 22): nine chips in three rows read as clutter */}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, paddingHorizontal: 16 }}>
@@ -406,7 +427,6 @@ export function EventForm({ frame, report, restore }: FormProps) {
         {!su && !(adds.spots || spots) ? <Choice icon="people" label="spot limit" onPress={() => { setAdds({ ...adds, spots: true }); setSpots(spots ?? 25); }} /> : null}
         {more && !(adds.hl || hl.length) ? <Choice icon="star" label="highlights" onPress={() => setAdds({ ...adds, hl: true })} /> : null}
         {more && !clip ? <Choice icon="camera" label="a video" onPress={pickMedia} /> : null}
-        {more ? <Choice icon="megaphone" label="make a flyer" onPress={() => setFlyOpen(true)} /> : null}
         {/* the old "more options" row is one more chip here, so every extra is in the same place (Dec 21) */}
         <Choice icon="more" label={more ? "fewer" : "more"} on={more} onPress={() => setMore(!more)} />
       </View>
@@ -493,9 +513,7 @@ export function EventForm({ frame, report, restore }: FormProps) {
               right={<Toggle on={rush} onPress={() => { const n = !rush; setRush(n); if (n) setSees("campus"); }} label="Rush event" />} />
           </View>
         ) : null}
-        <View style={{ gap: 10, marginHorizontal: 16, paddingVertical: 14, borderTopWidth: 1, borderTopColor: c.div }}>
-          <Label icon="eye">who sees it</Label>
-          <VisLine idx={visIdx} labels={["invite only", "members", "campus"]} onPick={(i) => { const k = (["invite", "org", "campus"] as const)[i]; if (k === "org" && !host) { toast("post as an org to limit it to members"); return; } setSees(k); }} />
+        <View style={{ gap: 10, marginHorizontal: 16, paddingVertical: sees === "campus" && !rush ? 0 : 14, borderTopWidth: sees === "campus" && !rush ? 0 : 1, borderTopColor: c.div }}>
           {sees === "campus" && rush ? <T size={12} weight="body" color={c.muted} center>{rush ? "on the campus feed and the rush calendar, so people who aren't members can find it and rsvp" : "reaches followers first, then everyone as it picks up"}</T> : null}
           {rush && sees !== "campus" ? <T size={12} weight="semi" color={c.roseInk} center>people rushing won't see it unless it's campus</T> : null}
           {sees === "org" ? <T size={12} weight="body" color={c.muted} center>only {hostOrg?.name ?? "your org"}'s members see it</T> : null}
@@ -547,7 +565,7 @@ export function EventForm({ frame, report, restore }: FormProps) {
                 ) : null}
                 <View><Label icon="camera">{cover ? (coverIsFlyer ? "flyer" : "photo") : clip ? "video" : "add media"}</Label><T size={11} weight="body" color={c.muted} style={{ marginLeft: 26 }}>{cover || clip ? (coverIsFlyer ? "tap flyer to edit it" : clip ? "plays on the event, in the feed too" : "shows on the event") : "a short video gets the most looks · under a minute"}</T></View>
               </View>
-              <Pressable onPress={() => setFlyOpen(true)} style={{ height: 44, paddingHorizontal: 12, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 7, ...polished(c) }}><Icon name="folder" size={14} color={c.ink} /><T size={13} weight="semi">flyer</T></Pressable>
+              <Pressable onPress={() => setFlyAsk(true)} style={{ height: 44, paddingHorizontal: 12, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 7, ...polished(c) }}><Icon name="folder" size={14} color={c.ink} /><T size={13} weight="semi">flyer</T></Pressable>
               <Pressable onPress={pickMedia} style={{ height: 44, paddingHorizontal: 12, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 7, ...polished(c) }}><Icon name="camera" size={14} color={c.ink} /><T size={13} weight="semi">photo/video</T></Pressable>
             </View>
             ) : null}
@@ -570,29 +588,6 @@ export function EventForm({ frame, report, restore }: FormProps) {
                 <T size={11} weight="body" color={c.muted}>already using a google form or calendly? paste it and people can open it from the event</T>
                 <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Sign-up form link" value={form} onChangeText={setForm} placeholder="optional · forms.gle/…" placeholderTextColor={c.ph} autoCapitalize="none" autoCorrect={false} keyboardType="url"
                   style={{ height: 40, borderRadius: rad.sm, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, paddingHorizontal: 12, fontSize: 16, fontFamily: fonts.body, color: c.ink }} />
-              </View>
-              <View style={{ gap: 8, paddingHorizontal: 16, paddingVertical: 12 }}>
-                <View><Label icon="heart">perks at the door</Label><T size={11} weight="body" color={c.muted}>optional · the #1 reason people actually show up</T></View>
-                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{PERKS.map(([k, l]) => <Chip key={k} label={l} on={!!perks[k]} onPress={() => setPerks({ ...perks, [k]: !perks[k] })} />)}</View>
-                {perks.food || perks.drinks ? <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="What food or drinks" value={food} onChangeText={(v) => setFood(v.slice(0, 50))} placeholder="what? · e.g. pizza, boba, dinosaur bbq" placeholderTextColor={c.ph} style={{ height: 44, borderRadius: rad.sm, borderWidth: 1, borderColor: c.edge, paddingHorizontal: 12, fontSize: 16, fontFamily: fonts.body, color: c.ink }} /> : null}
-                {perks.swag ? (
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, paddingLeft: 12, paddingRight: 6, borderRadius: rad.sm, borderWidth: 1, borderColor: c.edge }}>
-                    <T size={14} style={{ flex: 1 }}>first people through the door</T>
-                    <Stepper label="people" value={String(swagN)} onMinus={() => setSwagN(Math.max(5, swagN - 5))} onPlus={() => setSwagN(Math.min(500, swagN + 5))} />
-                  </View>
-                ) : null}
-                {perks.raffle ? (
-                  <View style={{ gap: 8 }}>
-                    {prizes.map((p, i) => (
-                      <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 48, paddingLeft: 12, paddingRight: 6, borderRadius: rad.sm, borderWidth: 1, borderColor: c.edge }}>
-                        <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Prize" value={p.n} onChangeText={(v) => setPrizes(prizes.map((x, k) => (k === i ? { ...x, n: v.slice(0, 40) } : x)))} placeholder="prize · e.g. airpods, a club hoodie" placeholderTextColor={c.ph} style={{ flex: 1, minWidth: 0, height: 40, fontSize: 16, fontFamily: fonts.body, color: c.ink }} />
-                        <Stepper label="winners" width={22} value={String(p.c)} onMinus={() => setPrizes(prizes.map((x, k) => (k === i ? { ...x, c: Math.max(1, x.c - 1) } : x)))} onPlus={() => setPrizes(prizes.map((x, k) => (k === i ? { ...x, c: Math.min(20, x.c + 1) } : x)))} />
-                      </View>
-                    ))}
-                    <Pressable onPress={() => setPrizes([...prizes, { n: "", c: 1 }])} style={{ alignSelf: "flex-start", height: 34, paddingHorizontal: 12, borderRadius: rad.sm, ...polished(c), flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="plus" size={13} color={c.ink} stroke={2.4} /><T size={13} weight="semi">add a prize</T></Pressable>
-                    <T size={12} color={c.muted2}>free to enter from your post. you draw winners at the event, from people who checked in. you bring the prizes.</T>
-                  </View>
-                ) : null}
               </View>
             </View>
             <View style={{ gap: 8 }}>
@@ -646,6 +641,16 @@ export function EventForm({ frame, report, restore }: FormProps) {
           </View>
         </View>
       ) : null}
+      <Sheet open={flyAsk} onClose={() => setFlyAsk(false)} title="flyer">
+        <View>
+          {([["camera", "i have a flyer", "add a photo of it and we fill in the event", () => { setFlyAsk(false); setTipOpen(true); }], ["edit", "make one", "a flyer with a QR code that opens this event", () => { setFlyAsk(false); setFlyOpen(true); }]] as const).map(([icon, t, sub, go]) => (
+            <Pressable key={t} accessibilityRole="button" onPress={go} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, opacity: pressed ? 0.7 : 1 })}>
+              <Icon name={icon} size={19} color={c.ink} />
+              <View style={{ flex: 1 }}><T size={15.5} weight="bold">{t}</T><T size={12.5} color={c.muted2}>{sub}</T></View>
+            </Pressable>
+          ))}
+        </View>
+      </Sheet>
       <Sheet open={repOpen} onClose={() => setRepOpen(false)} title="repeats">
         {(() => {
           const base = when.at ?? new Date(Date.now() + 86400e3);
@@ -679,5 +684,5 @@ export function EventForm({ frame, report, restore }: FormProps) {
       </Sheet>
     </>
   );
-  return <>{frame(body_, { onBlocked: () => (title.trim().length < 2 ? nudge("title") : !when.at ? toast("pick a time") : undefined), label: later ? `schedule · ${dayLabel(later)}` : title.trim().length >= 2 && !when.at ? "pick a time" : series && dates.length ? `post ${dates.length + 1} events` : "post", ready, busy, onPost: post, scheduled: !!later, onSchedule: () => setLaterOpen(true) })}</>;
+  return <>{frame(body_, { onBlocked: () => (title.trim().length < 2 ? nudge("title") : !when.at ? toast("pick a time") : undefined), label: later ? `schedule · ${dayLabel(later)}` : title.trim().length >= 2 && !when.at ? "pick a time" : series && dates.length ? `post ${dates.length + 1} events` : "post event", ready, busy, onPost: post, scheduled: !!later, onSchedule: () => setLaterOpen(true) })}</>;
 }

@@ -1,4 +1,5 @@
 // Part of the posting sheet (app/compose.tsx). Split out of one 1,500-line file on Dec 20.
+import { postPollSet } from "@/components/PostPoll";
 import { polished, pol, picked as pk, cardFill } from "@/lib/frost";
 import { rulesOk } from "@/components/RulesCheck";
 import { showDone } from "@/components/DoneOverlay";
@@ -17,7 +18,7 @@ import { LISTING, guessType, type PType } from "@/lib/postType";
 import { friendlyError, uploadImage, uploadVideo } from "@/lib/supabase";
 import * as ImagePicker from "expo-image-picker";
 import { fonts, useColors, rad } from "@/lib/theme";
-import { HostMenu, NO_RING, PTYPES, SERVICE_GUESS, afterPost, pickPhotos } from "./shared";
+import { Audience, HeadRow, HostMenu, NO_RING, PTYPES, SERVICE_GUESS, afterPost, pickPhotos } from "./shared";
 import type { FormProps } from "./shared";
 import { Choice } from "./kit";
 
@@ -32,7 +33,6 @@ export function PostForm({ frame, report, restore, setKind }: FormProps) {
   const start: PType | null = lp.what === "service" || lp.what === "place" || lp.what === "deal" || lp.what === "sell" ? lp.what : lp.what === "idea" ? "wish" : null;
   const [type, setType] = useState<PType>(start ?? "ask");
   const [chosen, setChosen] = useState(!!start);   // picked by hand: stop guessing
-  const [picking, setPicking] = useState(false);
   const [title, setTitle] = useState(restore?.kind === "post" ? restore.title : lp.name ? String(lp.name).slice(0, 80) : "");
   const [body, setBody] = useState(restore?.kind === "post" ? restore.body : "");
   const [where, setWhere] = useState("");
@@ -98,12 +98,18 @@ export function PostForm({ frame, report, restore, setKind }: FormProps) {
         if (clip) setSending("uploading the video…");
         const path = clip ? await uploadVideo(clip.uri, "posts", clip.mime) : photo ? await uploadImage("media", photo, "posts") : null;
         const made = await api.postToCampus(tag, title, body, path, interest);
+        // the poll goes on once the post exists; if it can't, the post still stands
+        if (pollOpts.length >= 2) await postPollSet(made.id, pollOpts).catch(() => toast("posted, but the poll didn't save"));
         qc.invalidateQueries({ queryKey: ["feed"] }); qc.invalidateQueries({ queryKey: ["taggedPosts"] }); qc.invalidateQueries({ queryKey: ["pageCounts"] });
         done(type === "opening" ? "posted · it's on opportunities too" : "posted", `/post/${made.id}`);
       }
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); setSending(""); }
   };
   const dest = type === "sell" ? "the market" : type === "service" ? "campus · help" : type === "wish" ? "the campus wishlist" : type === "place" ? "campus · places" : type === "deal" ? "campus · deals" : interest ? interest.toLowerCase() : `everyone at ${schoolName}`;
+  // a quick poll: only on a plain post (a question or news), two to four options
+  const [poll, setPoll] = useState<string[] | null>(null);
+  const plain = type === "ask" || type === "psa" || type === "opening";
+  const pollOpts = plain && poll ? poll.map((x) => x.trim()).filter(Boolean) : [];
   const label = type === "sell" || type === "service" ? "list it" : type === "wish" ? "add to the wishlist" : type === "place" || type === "deal" ? "add to campus" : "post";
   // flat, like the other forms: the headline big, the details under it with no line or card between (Dec 21)
   const box = {} as const;
@@ -112,7 +118,8 @@ export function PostForm({ frame, report, restore, setKind }: FormProps) {
     <>
       {/* the same slim "posting as" line as the event and task forms, so all three start the same way (Dec 22) */}
       {/* the same top as an event or a task: who is posting, then a line (Dec 22) */}
-      <HostMenu fixed />
+      {/* the same first row as every tab: who it's from, and who sees it (the pill opens where it goes) */}
+      <HeadRow left={<HostMenu fixed />} right={<Audience label={dest} title="where it goes" onPress={() => setWhereOpen(true)} />} />
       <Hair inset={0} />
       {/* the words */}
       <View style={{ ...box, overflow: "hidden" }}>
@@ -158,31 +165,10 @@ export function PostForm({ frame, report, restore, setKind }: FormProps) {
         <TextInput ref={bodyRef} maxFontSizeMultiplier={1.3} accessibilityLabel={shout ? "What they did" : "Details"} value={body} onChangeText={(v) => setBody(v.slice(0, shout ? 280 : 1000))} placeholder={chosen || title || body ? T_.details : "a question, news, a thank-you, something you're selling or offering"} placeholderTextColor={c.ph} multiline
           style={[{ minHeight: 80, paddingHorizontal: 12, paddingTop: 6, paddingBottom: 10, fontSize: 15.5, fontFamily: fonts.body, color: c.ink, textAlignVertical: "top" }, NO_RING]} />
       </View>
-      {/* what it is: one line with the type it picked; "change" opens all nine */}
-      {picking ? (
-        <View style={{ gap: 8 }}>
-          <Row gap={8} style={{ paddingHorizontal: 2 }}>
-            <T size={12.5} weight="black" color={c.muted} style={{ flex: 1 }}>what is it?</T>
-            <Pressable hitSlop={8} onPress={() => setPicking(false)}><T size={13} weight="black" color={c.roseInk}>done</T></Pressable>
-          </Row>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-            {PTYPES.map((x) => {
-              const on = x.key === type;
-              return (
-                <Pressable key={x.key} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={x.label} onPress={() => { setType(x.key); setChosen(true); setPicking(false); }}
-                  style={({ pressed }) => ({ width: "32%", flexGrow: 1, height: 58, borderRadius: rad.md, alignItems: "center", justifyContent: "center", gap: 4, ...pk(c, on), opacity: pressed ? 0.8 : 1 })}>
-                  <Icon name={x.icon} size={17} color={on ? c.bg : c.muted} />
-                  <T size={12.5} weight="semi" color={on ? c.bg : c.ink} asis>{x.label}</T>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
-      ) : (
-        // under the words, one quiet row: what kind of post it is, who sees it, and a photo. nothing has to be picked
-        // before you can type and post (Dec 20: the "posting to" card and the "it's a" card used to sit above and
-        // below the box and made a plain post feel like a form)
-        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 10, rowGap: 2, borderTopWidth: 1, borderTopColor: c.div, paddingTop: 6, paddingHorizontal: 6 }}>
+      {/* under the words: the photo button, then what kind of post it is as one row of chips. one tap picks a kind,
+          a second tap on it clears it. nothing has to be picked before you can post (Dec 24: the kinds used to hide
+          behind "add a type", and who-sees-it sat here too; that is the pill at the top now) */}
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 4, borderTopWidth: 1, borderTopColor: c.div, paddingTop: 6, paddingHorizontal: 6, minHeight: 40 }}>
           {shout || type === "wish" || type === "place" || type === "deal" || photo || clip ? null : (
             <Pressable accessibilityRole="button" accessibilityLabel="Add a photo" onPress={async () => {
               if (type === "sell" || type === "service") { const got = await pickPhotos(1); if (got[0]) setPhoto(got[0]); return; }
@@ -198,14 +184,29 @@ export function PostForm({ frame, report, restore, setKind }: FormProps) {
               <Icon name="camera" size={18} color={c.roseInk} />
             </Pressable>
           )}
-          <Pressable accessibilityRole="button" accessibilityLabel={`It's a ${T_.label}. Change`} onPress={() => setPicking(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 6, opacity: pressed ? 0.6 : 1 })}>
-            <Icon name={T_.icon} size={15} color={c.roseInk} /><T size={13.5} weight="bold" asis>{chosen || title || body ? T_.label : "add a type"}</T><Icon name="chevron" size={10} color={c.muted2} />
+        {plain ? (
+          <Pressable accessibilityRole="button" accessibilityState={{ selected: !!poll }} accessibilityLabel={poll ? "Remove the poll" : "Add a poll"} onPress={() => setPoll(poll ? null : ["", ""])}
+            style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 8, borderRadius: rad.sm, backgroundColor: poll ? c.ink : "transparent", opacity: pressed ? 0.6 : 1 })}>
+            <Icon name="poll" size={17} color={poll ? c.bg : c.roseInk} />{poll ? <T size={13} weight="semi" color={c.bg}>poll</T> : null}
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Where it goes" onPress={() => setWhereOpen(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 6, opacity: pressed ? 0.6 : 1, flexShrink: 1 })}>
-            <Icon name="people" size={15} color={c.roseInk} /><T size={13.5} weight="bold" asis lines={1} style={{ flexShrink: 1 }}>{dest}</T><Icon name="chevron" size={10} color={c.muted2} />
-          </Pressable>
+        ) : null}
+      </View>
+      {plain && poll ? (
+        <View style={{ gap: 6, paddingHorizontal: 6 }}>
+          {poll.map((o, i) => (
+            <TextInput key={i} maxFontSizeMultiplier={1.3} accessibilityLabel={`Option ${i + 1}`} value={o} onChangeText={(v) => setPoll(poll.map((y, k) => (k === i ? v.slice(0, 60) : y)))} placeholder={`option ${i + 1}`} placeholderTextColor={c.ph}
+              style={[{ height: 42, borderRadius: rad.sm, backgroundColor: c.soft, paddingHorizontal: 12, fontSize: 15.5, fontFamily: fonts.body, color: c.ink }, NO_RING]} />
+          ))}
+          {poll.length < 4 ? <Pressable hitSlop={6} onPress={() => setPoll([...poll, ""])}><T size={13} weight="bold" color={c.roseInk}>add an option</T></Pressable> : null}
         </View>
-      )}
+      ) : null}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginHorizontal: -14, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 14, gap: 6 }}>
+        {PTYPES.map((x) => {
+          // the kind it guessed from your words shows picked too; tapping a picked one you chose yourself lets go of it
+          const on = x.key === type && (chosen || !!title || !!body);
+          return <Choice key={x.key} icon={x.icon} label={({ ask: "question", psa: "news", sell: "sell / trade" } as Record<string, string>)[x.key] ?? x.label} on={on} onPress={() => { if (on && chosen) setChosen(false); else { setType(x.key); setChosen(true); } }} />;
+        })}
+      </ScrollView>
       {/* a PSA about something happening right now (free food, lost and found) can sit on the map for a few hours, and
           free stuff on the map shows up in "free right now" on home */}
       {type === "psa" ? (

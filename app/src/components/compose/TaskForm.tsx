@@ -26,7 +26,7 @@ import { CAMPUS_AT, spotFor } from "@/lib/places";
 import { registerForPush } from "@/lib/push";
 import { friendlyError, uploadImage } from "@/lib/supabase";
 import { fonts, useColors, rad } from "@/lib/theme";
-import { DUR_OPTS, HostMenu, NO_RING, TitleBox, afterPost, pickPhotos } from "./shared";
+import { Audience, DUR_OPTS, HeadRow, HostMenu, NO_RING, TitleBox, afterPost, pickPhotos } from "./shared";
 import type { FormProps } from "./shared";
 
 
@@ -87,7 +87,7 @@ export function TaskForm({ frame, report, restore }: FormProps) {
       const photo_paths = await Promise.all(photos.map((p) => uploadImage("media", p, "tasks")));
       created = await api.postTask({
         title: title.trim(), details: body.trim() || undefined, kind: !remote && drop?.trim() ? "pickup" : "service", ...(!remote && drop?.trim() ? { from_name: where.place.trim() || undefined, to_name: drop.trim() } : {}), pay_cents: other ? 0 : pay * 100, reward_text: other ? reward.trim() : null,
-        est_minutes: dur, long_term: false, due_at: when.at ? when.at.toISOString() : undefined, when_hint: when.at ? null : when.hint ?? null,
+        est_minutes: dur, long_term: false, tag, due_at: when.at ? when.at.toISOString() : undefined, when_hint: when.at ? null : when.hint ?? null,
         ...(remote ? {} : { lat: here?.lat, lng: here?.lng, ...(spotFor(where.place) ?? {}), ...(pinAt ?? {}) }),
         location_name: remote ? undefined : where.place.trim() || undefined, directions: where.dir.trim() || null, photo_paths, anywhere: remote,
       });
@@ -118,15 +118,21 @@ export function TaskForm({ frame, report, restore }: FormProps) {
 
   const [durOpen, setDurOpen] = useState(false);
   const PAYS = [5, 10, 20];
+  // what kind of task, so people scrolling can tell at a glance (optional)
+  const [tag, setTag] = useState<api.TaskTag | null>(null);
   const addPhotos = async () => { const got = await pickPhotos(6 - photos.length); if (got.length) setPhotos([...photos, ...got].slice(0, 6)); };
   const body_ = (
     <>
-    {/* a task is always from you */}
-    <HostMenu fixed />
+    {/* the same first row as every tab. a task is always from you and always goes to campus */}
+    <HeadRow left={<HostMenu fixed />} right={<Audience label="campus" />} />
     <FormCard>
       <TitleBox id="rl-task-details" title={title} setTitle={setTitle} body={body} setBody={setBody} ask="what do you need done?" detailsPh="add details · what to bring, anything tricky"
         media={{ uri: null, onPick: addPhotos, label: "photo" }} />
     </FormCard>
+    {/* one row to say what kind of task it is. optional; tap again to clear */}
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginHorizontal: -14, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 14, gap: 6 }}>
+      {api.TASK_TAGS.map((k) => <Choice key={k} label={k} on={tag === k} onPress={() => setTag(tag === k ? null : k)} />)}
+    </ScrollView>
     {/* what it's worth: the usual amounts as one-tap picks, "other" for anything else, or a trade */}
     {other ? (
       <FormCard>
@@ -244,5 +250,5 @@ export function TaskForm({ frame, report, restore }: FormProps) {
           )}
     </>
   );
-  return <>{frame(body_, { onBlocked: () => (title.trim().length < 3 ? nudge("title") : !placed ? nudge("where") : other ? toast("say what you'll give") : undefined), label: title.trim().length >= 3 && !placed ? "add where it is" : !ready ? "post" : other ? `post · for ${reward.trim()}` : `post · $${pay}`, ready, busy, note: title.trim().length >= 3 && !placed ? "type the building, or tap from anywhere" : ready && !other ? (src === "balance" ? `$${pay} from your rally balance · held until it's done` : quick ? `holds $${pay} on ${api.cardName(quick)} · charged only when it's done` : undefined) : undefined, onPost: post, scheduled: !!when.at, onSchedule: () => setWhen(when.at ? { at: null } : { at: new Date(Math.ceil((Date.now() + 36e5) / 9e5) * 9e5) }) })}</>;
+  return <>{frame(body_, { onBlocked: () => (title.trim().length < 3 ? nudge("title") : !placed ? nudge("where") : other ? toast("say what you'll give") : undefined), label: title.trim().length >= 3 && !placed ? "add where it is" : !ready ? "post task" : other ? `post task · ${reward.trim()}` : `post task · $${pay}`, ready, busy, note: title.trim().length >= 3 && !placed ? "type the building, or tap from anywhere" : ready && !other ? (src === "balance" ? `$${pay} from your rally balance · held until it's done` : quick ? `holds $${pay} on ${api.cardName(quick)} · charged only when it's done` : undefined) : undefined, onPost: post, scheduled: !!when.at, onSchedule: () => setWhen(when.at ? { at: null } : { at: new Date(Math.ceil((Date.now() + 36e5) / 9e5) * 9e5) }) })}</>;
 }

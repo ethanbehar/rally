@@ -11,7 +11,7 @@ import { lazy, useEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, Platform, Pressable, TextInput, View } from "react-native";
 import { RichEditor, richBold, richList } from "@/components/compose/RichEditor";
 import { Icon } from "@/components/Icon";
-import { Avatar, T, Left } from "@/components/ui";
+import { Avatar, Sheet, T, Left } from "@/components/ui";
 import { useMe } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { onNudge, scrollToNode } from "@/lib/nudge";
@@ -103,6 +103,48 @@ export function HostMenu({ host = null, setHost, orgs = [], fixed, note }: { hos
         </Appear>
       ) : null}
     </View>
+  );
+}
+
+/** The first row of every tab: who it's from (left) and who sees it (right). One row, the same place, on all four. */
+export function HeadRow({ left, right }: { left: ReactNode; right?: ReactNode }) {
+  return (
+    <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, marginBottom: -6 }}>
+      <View style={{ flex: 1, minWidth: 0 }}>{left}</View>
+      {right ? <View style={{ paddingTop: 4, flexShrink: 0, maxWidth: "52%" }}>{right}</View> : null}
+    </View>
+  );
+}
+/** The audience pill at the top right. With `options` it opens a short list to pick from; with `onPress` it opens
+ *  whatever the tab already has; with neither it only says where the post goes. */
+export function Audience<K extends string>({ label, title = "who sees it", options, value, onChange, onPress, note }: { label: string; title?: string; options?: readonly { key: K; label: string; sub?: string }[]; value?: K; onChange?: (k: K) => void; onPress?: () => void; note?: string }) {
+  const c = useColors();
+  const [open, setOpen] = useState(false);
+  const can = !!options || !!onPress;
+  return (
+    <>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${title}: ${label}`} disabled={!can} onPress={() => (onPress ? onPress() : setOpen(true))}
+        style={({ pressed }) => ({ height: 32, paddingLeft: 10, paddingRight: can ? 8 : 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: c.div, opacity: pressed ? 0.7 : 1 })}>
+        <Icon name="people" size={13} color={c.muted2} />
+        <T size={13} weight="semi" asis lines={1} style={{ flexShrink: 1 }}>{label}</T>
+        {can ? <View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={9} color={c.muted} stroke={2.6} /></View> : null}
+      </Pressable>
+      {options ? (
+        <Sheet open={open} onClose={() => setOpen(false)} title={title} sub={note}>
+          <View>
+            {options.map((o) => (
+              <Pressable key={o.key} accessibilityRole="radio" accessibilityState={{ selected: o.key === value }} onPress={() => { onChange?.(o.key); setOpen(false); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, paddingVertical: 6, opacity: pressed ? 0.7 : 1 })}>
+                <View style={{ flex: 1 }}>
+                  <T size={15.5} weight={o.key === value ? "black" : "bold"} asis>{o.label}</T>
+                  {o.sub ? <T size={12.5} color={c.muted2} asis>{o.sub}</T> : null}
+                </View>
+                {o.key === value ? <Icon name="check" size={16} color={c.ink} stroke={2.6} /> : null}
+              </Pressable>
+            ))}
+          </View>
+        </Sheet>
+      ) : null}
+    </>
   );
 }
 

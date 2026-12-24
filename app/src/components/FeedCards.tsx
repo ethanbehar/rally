@@ -1,4 +1,5 @@
 import { TodayCard, useTodaySquare } from "./TodayStrip";
+import { PostPoll } from "@/components/PostPoll";
 import { tap } from "@/lib/haptics";
 import { createElement } from "react";
 import { LoopVideo } from "@/components/LoopVideo";
@@ -667,6 +668,8 @@ export function TaskCard({ task, onMenu, onShare, bigOK = true }: { task: Task; 
       </Row>
       {/* when and where in one row; how long it takes is under the value on the right */}
       <View style={{ flexDirection: "row", alignItems: "center", columnGap: 14, marginTop: -3, paddingRight: task.est_minutes ? valW + 10 : 0 }}>
+        {/* what kind of task, when the poster said (errand, moving, ride, tutoring) */}
+        {(task as { tag?: string | null }).tag && (task as { tag?: string | null }).tag !== "other" ? <T size={13} weight="black" color={c.muted2} asis>{(task as { tag?: string | null }).tag}</T> : null}
         <Row gap={6}><View style={{ marginTop: 1 }}><Icon name="cal" size={14} color={c.muted2} /></View><T size={14} weight="semi" asis>{big ? (soon <= 10 ? "now" : soon < 60 ? `in ${soon} min` : when(task.due_at!)) : task.due_at ? when(task.due_at) : roughWhen(task)}</T></Row>
         {place ? <Row gap={6} style={{ flexShrink: 1, minWidth: 0 }}><View style={{ marginTop: 0.5 }}><Icon name="pin" size={14} color={c.muted2} /></View><T size={14} weight="semi" asis lines={1} style={{ flexShrink: 1 }}>{place}</T></Row> : null}
       </View>
@@ -834,6 +837,8 @@ export function PostCard({ post, onMenu, here, talk, onShare }: { post: any; onM
       {post.sub ? <T size={12.5} weight="bold" color={c.muted2} asis>{post.sub}</T> : null}
       {post.kind === "recap" ? <T size={12.5} weight="black" color={c.roseInk}>recap{photos.length ? ` · ${photos.length} ${photos.length === 1 ? "photo" : "photos"}` : ""}</T> : null}
       {post.body ? (isNewOrg ? <T size={14.5} lines={4} asis><Name>{name}</Name> {post.body}</T> : <Caption name={name} text={post.body} lines={3} onComments={() => openComments({ type: "post", id: post.id, title: post.title ?? name, by: name, byPath: post.org?.logo_path ?? post.author?.avatar_path, body: post.body })} />) : null}
+      {/* a quick poll under the words: tap to vote */}
+      {post.poll?.options?.length ? <PostPoll postId={post.id} options={post.poll.options} /> : null}
       {isNewOrg ? null : <TalkLine bare talk={talk} onOpen={() => openComments({ type: "post", id: post.id, title: post.title ?? name, by: name, byPath: post.org?.logo_path ?? post.author?.avatar_path, body: post.body })} />}
       {/* the new style, the same as an event card's: one pill on the left (upvote), square buttons on the right
           (comments, send to friends), outlined on the white card the way they're frosted on a picture */}

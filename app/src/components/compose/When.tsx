@@ -73,16 +73,15 @@ export function WhenField({ value, onChange, event, rough, suggest, note }: { va
       : value.hint === "week" ? "done anytime in the next 7 days" : value.hint === "anytime" ? "no rush · up for two weeks" : "comes down after 3 hours";
     return (
       <View style={{ gap: 8 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 2, paddingHorizontal: 4 }}>
-          <View style={{ flexShrink: 0, marginRight: 4 }}><Icon name="cal" size={17} color={c.muted2} /></View>
+        {/* the same chips as the rest of the composer: soft beige, espresso when picked (they were underlined words) */}
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6, paddingHorizontal: 4 }}>
           {opts.map(([k, label]) => {
             const on = k === key;
             return (
               <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={k === "at" ? (at ? "Change the date and time" : "Pick a date and time") : label} onPress={() => pick(k)}
-                style={({ pressed }) => ({ height: 44, paddingHorizontal: 6, justifyContent: "center", flexShrink: 1, opacity: pressed ? 0.6 : 1 })}>
-                <View style={{ borderBottomWidth: 2, borderBottomColor: on ? c.ink : "transparent", paddingBottom: 1 }}>
-                  <T size={14.5} weight={on ? "bold" : "body"} color={on ? c.ink : c.muted2} lines={1}>{k === "at" && at ? `${DOW[at.getDay()]} ${timeLabel(at)}` : k === "at" ? "pick" : label}</T>
-                </View>
+                style={({ pressed }) => ({ height: 34, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: on ? c.ink : c.div, opacity: pressed ? 0.8 : 1 })}>
+                {k === "at" ? <Icon name="cal" size={13} color={on ? c.bg : c.muted2} /> : null}
+                <T size={13.5} weight="semi" color={on ? c.bg : c.ink} lines={1}>{k === "at" && at ? `${DOW[at.getDay()]} ${timeLabel(at)}` : k === "at" ? "pick" : label}</T>
               </Pressable>
             );
           })}

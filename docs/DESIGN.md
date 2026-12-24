@@ -197,3 +197,9 @@ case does not fit, change the shared piece for all of them. Shared pieces added 
   actions in one list under it, can be nudged around, and goes back if you pull it down or tap outside. Done: home
   posts and chats. Still bottom sheets, to convert: a message inside a chat, org channels, comments, map pins.
   Anything that needs typing (a folder name) stays a small sheet opened from the menu.
+
+## Composer (Dec 24)
+
+- Every tab starts with the same row: who it's from (left), who sees it (right, a soft pill).
+- One chip: soft beige, no border, when off; espresso fill with cream words when picked. No underlined or outlined choices.
+- The pink pill is only for an event's cover photo.
