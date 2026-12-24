@@ -1672,3 +1672,11 @@ The "need a DJ or photographer?" line on the event tab only shows once "more opt
 
 
 - Dec 24: no "trivia at the rat" on the website: Ethan says it is strange and not relatable. The example event is night skiing.
+## Dec 24 · two ways to come to an event, and the blue home switch
+
+- Ethan: Pitch Night lets you sign up to pitch or just watch, and the app only did one. Decision: "i'm going" stays as it is for people watching; a host can add one "take part" sign-up on top (pitch, perform, play, speak, volunteer or their own word) with a spot count and one optional question.
+- Migration 335: `events.part` (`{label, spots, ask}`), table `event_parts` (functions only), `event_part_save` (hosts), `event_part`, `part_take` (also marks you going, tells the event's creator), `part_leave` (yourself, or a host removing someone). What people answer is for hosts only; the line-up of names is public to the school.
+- `components/EventPart.tsx`: the card on the event page, its sign-up sheet, the line-up sheet, and the host's set-up sheet (hosts can add it to an event that's already posted). `PartFields` is shared with the composer: "take part" under more options on the event tab.
+- Not done: taking part isn't offered per date on multi-date events, the feed card doesn't mention it, and people taking part don't count against the event's own spot limit check (they are added as going regardless).
+- Home's for you / my orgs switch is back to the blue pill from Dec 11 (`tone={c.denim} height={30} round flat`, 164 wide).
+- Checked: migration on Postgres (non-host refused, spots fill, notes hidden from others, host removal, direct table read refused), tsc, tests, build, smoke, crawl (routes 136), screenshots with fixture data.

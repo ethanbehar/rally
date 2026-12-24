@@ -220,3 +220,13 @@ export async function setOrgFormCheck(orgId: string, key: string, on: boolean) {
 }
 export const peopleByIds = async (ids: string[]) =>
   ids.length ? ((check(await supabase.from("profiles").select(card).in("id", ids)) ?? []) as { id: string; full_name: string; avatar_path: string | null }[]) : [];
+
+// ---- taking part in an event (pitching, performing, playing), next to plain "i'm going" ----
+export type EventPart = { label: string; spots: number | null; ask: string | null; taken: number; mine: boolean; host: boolean; closed: boolean;
+  people: { id: string; name: string; avatar_path: string | null; note: string | null }[] };
+export const eventPart = async (eventId: string) => check(await supabase.rpc("event_part", { e: eventId })) as EventPart | null;
+export const eventPartSave = async (eventId: string, label: string | null, spots: number | null, ask: string | null) =>
+  check(await supabase.rpc("event_part_save", { e: eventId, label_: label ?? "", spots_: spots, ask_: ask }));
+export const partTake = async (eventId: string, note: string | null) => check(await supabase.rpc("part_take", { e: eventId, note_: note }));
+export const partLeave = async (eventId: string, userId?: string) => check(await supabase.rpc("part_leave", { e: eventId, u: userId ?? null }));
+export const PART_KINDS = ["pitch", "perform", "play", "speak", "volunteer"] as const;

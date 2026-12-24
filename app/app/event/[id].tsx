@@ -1,3 +1,4 @@
+import { EventPart } from "@/components/EventPart";
 import { tap } from "@/lib/haptics";
 import { useImageTint } from "@/lib/imageTint";
 import { Tag } from "@/components/Tag";
@@ -360,6 +361,8 @@ export default function EventScreen() {
       </Row>
       )}
       {series ? <T size={12.5} color={c.muted2}>save it and you can invite friends · if a friend saves it too, you'll see them</T> : null}
+      {/* a second way to come: a set number of spots to pitch, perform or play, next to plain "i'm going" */}
+      {oneDate ? null : <EventPart eventId={e.id} canEdit={canEdit} past={ended || started} onChange={() => people.refetch()} />}
       <SpottedBy event={e} />
       <EventSchedule event={e} focus={dateParam} host={canEdit} />
       {/* hosts can fold their other events into this one, so a run of trips becomes one post with a schedule */}

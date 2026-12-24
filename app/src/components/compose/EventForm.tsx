@@ -1,4 +1,5 @@
 // Part of the posting sheet (app/compose.tsx). Split out of one 1,500-line file on Dec 20.
+import { PartFields } from "@/components/EventPart";
 import { polished, pol, polishedInk, picked as pk } from "@/lib/frost";
 import { SuggestSheet } from "@/components/SuggestSheet";
 import { rulesOk } from "@/components/RulesCheck";
@@ -228,6 +229,11 @@ export function EventForm({ frame, report, restore }: FormProps) {
   const [comments, setComments] = useState<"on" | "off">("on");
   const [later, setLater] = useState<Date | null>(null);
   const [laterOpen, setLaterOpen] = useState(false);
+  // a second way to come: spots to pitch, perform or play, next to plain "i'm going"
+  const [partOn, setPartOn] = useState(false);
+  const [partLabel, setPartLabel] = useState("");
+  const [partSpots, setPartSpots] = useState<number | null>(8);
+  const [partAsk, setPartAsk] = useState("");
   const [busy, setBusy] = useState(false);
   useEffect(() => { report({ title, body }); }, [title, body, report]);
   const moneyReady = !!hostOrg && (hostOrg.money_on || money);
@@ -259,6 +265,7 @@ export function EventForm({ frame, report, restore }: FormProps) {
         ...(coverIsFlyer ? { flyer_code: flyCode } : {}), cohost_org_ids: co, comments_on: comments === "on", ...(rush && hostOrg?.kind === "greek" ? { rush: true } : {}), visibility: sees === "org" && !host ? "campus" : sees, publish_at: later ? later.toISOString() : null,
       } as any);
       const id = (e).id as string;
+      if (partOn && partLabel.trim()) await api.eventPartSave(id, partLabel.trim(), partSpots, partAsk.trim() || null).catch(() => {});
       const more_ = series ? dates.filter((d) => d.t.trim()) : [];
       const extra = (o: Omit<SeriesDate, "at" | "t">) => ({ note: o.note?.trim() || null, capacity: o.cap ?? null, signups_open_at: o.openAt?.toISOString() ?? null, announce_at: o.announceAt?.toISOString() ?? null });
       if (more_.length) await api.setEventDates(id, [{ starts_at: start.toISOString(), title: title.trim(), cover_path, ...extra(firstOpt) }, ...more_.map((d) => ({ starts_at: d.at.toISOString(), title: d.t.trim(), ...extra(d) }))]);
@@ -428,6 +435,8 @@ export function EventForm({ frame, report, restore }: FormProps) {
             <ValueRow label="sign-ups" value={su ? "on" : "off"} muted={!su} onPress={() => setSu(true)} />
             {!su ? <ValueRow label="spot limit" value={spots ? String(spots) : "none"} muted={!(adds.spots || spots)} onPress={() => { setAdds({ ...adds, spots: true }); setSpots(spots ?? 25); }} /> : null}
             <ValueRow label="highlights" value={hl.length ? String(hl.length) : "add"} muted={!hl.length} onPress={() => setAdds({ ...adds, hl: true })} />
+            <ValueRow label="take part" value={partOn && partLabel.trim() ? `${partLabel.trim()}${partSpots ? " · " + partSpots : ""}` : "off"} muted={!partOn} open={partOn} onPress={() => setPartOn(!partOn)} />
+            {partOn ? <View style={{ paddingVertical: 6 }}><PartFields label={partLabel} setLabel={setPartLabel} spots={partSpots} setSpots={setPartSpots} ask={partAsk} setAsk={setPartAsk} /></View> : null}
             <ValueRow label="a video" value={clip ? "added" : "add"} muted={!clip} onPress={pickMedia} />
           </>
         ) : null}
