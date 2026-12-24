@@ -164,13 +164,13 @@ export function usePlanForm({ open, onDone, fromChat, start, tab }: { /** inside
       ) : null}
       {fromChat ? null : (
         <>
-          <T size={13} weight="bold" color={c.muted2} style={{ borderTopWidth: 1, borderTopColor: c.div, paddingTop: 8, paddingHorizontal: 4 }}>who · {chat ? `everyone in ${chat.name}` : picked.length ? `${picked.length} picked` : "a group chat, or friends"}</T>
+          <T size={13} weight="bold" color={c.muted2} style={{ paddingTop: 4, paddingHorizontal: 4 }}>who · {chat ? `everyone in ${chat.name}` : picked.length ? `${picked.length} picked` : "a group chat, or friends"}</T>
           {/* one even grid: group chats first, then friends, then "more" to search everyone. picking a chat unpicks
               friends and the other way round */}
           {/* the same search box as everywhere else, always there (it was a dashed "more" circle that opened a field
               under the faces, Dec 20) */}
           {all.length > 3 ? (
-            <View style={[SEARCH_BOX, { backgroundColor: c.glassBar }]}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 10, height: 46, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: c.soft }}>
               <Icon name="search" size={18} color={c.muted2} />
               <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Search your friends" value={find.trimStart()} onChangeText={setFind} placeholder="search friends" placeholderTextColor={c.ph} autoCapitalize="none" autoCorrect={false} style={{ flex: 1, minWidth: 0, height: 44, fontSize: 16, fontFamily: fonts.body, color: c.ink }} />
               {find.trim() ? <Pressable accessibilityLabel="Clear search" hitSlop={8} onPress={() => setFind("")}><Icon name="close" size={13} color={c.muted2} /></Pressable> : null}
@@ -216,7 +216,7 @@ export function usePlanForm({ open, onDone, fromChat, start, tab }: { /** inside
       ))}
       </>
       {/* everything else is optional and one tap away */}
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, borderTopWidth: 1, borderTopColor: c.div, paddingTop: 8, marginTop: -4 }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, paddingTop: 2 }}>
         {!extra.place ? <Pressable onPress={() => setExtra({ ...extra, place: true })} style={chip(false)}><T size={13.5} weight="semi">where</T></Pressable> : null}
         {!extra.time ? <Pressable onPress={() => setExtra({ ...extra, time: true })} style={chip(false)}><T size={13.5} weight="semi">time</T></Pressable> : null}
         {stops.length < 5 ? <Pressable onPress={() => setStops([...stops, { what: "", place: "", at: "" }])} style={chip(false)}><T size={13.5} weight="semi">another stop</T></Pressable> : null}

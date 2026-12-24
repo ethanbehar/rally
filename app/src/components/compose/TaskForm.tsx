@@ -9,7 +9,7 @@ import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
-import { Choice, FormCard, Hair, SecLabel, Slide, Label } from "@/components/compose/kit";
+import { Choice, FormCard, Hair, Link, SecLabel, Slide, Label, ValueRow } from "@/components/compose/kit";
 import { PayAmount } from "@/components/compose/TaskBits";
 import { WhenField, type When } from "@/components/compose/When";
 import { PlaceMap, type Spot } from "@/components/compose/PlaceMap";
@@ -120,6 +120,9 @@ export function TaskForm({ frame, report, restore }: FormProps) {
   const PAYS = [5, 10, 20];
   // what kind of task, so people scrolling can tell at a glance (optional)
   const [tag, setTag] = useState<api.TaskTag | null>(null);
+  const [tagOpen, setTagOpen] = useState(false);
+  // the location line is shut until you tap it (or until post is pressed with no place, which opens it)
+  const [locOpen, setLocOpen] = useState(false);
   const addPhotos = async () => { const got = await pickPhotos(6 - photos.length); if (got.length) setPhotos([...photos, ...got].slice(0, 6)); };
   const body_ = (
     <>
@@ -129,34 +132,28 @@ export function TaskForm({ frame, report, restore }: FormProps) {
       <TitleBox id="rl-task-details" title={title} setTitle={setTitle} body={body} setBody={setBody} ask="what do you need done?" detailsPh="add details · what to bring, anything tricky"
         media={{ uri: null, onPick: addPhotos, label: "photo" }} />
     </FormCard>
-    {/* one row to say what kind of task it is. optional; tap again to clear */}
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginHorizontal: -14, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 14, gap: 6 }}>
-      {api.TASK_TAGS.map((k) => <Choice key={k} label={k} on={tag === k} onPress={() => setTag(tag === k ? null : k)} />)}
-    </ScrollView>
     {/* what it's worth: the usual amounts as one-tap picks, "other" for anything else, or a trade */}
     {other ? (
       <FormCard>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 16, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: c.soft }}>
           <Icon name="heart" size={17} color={c.muted2} />
           <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="What you'll give" value={reward} onChangeText={(v) => setReward(v.slice(0, 18))} placeholder="you'll give · pizza, a coffee, a ride" placeholderTextColor={c.ph}
             style={[{ flex: 1, height: 48, fontSize: 16, fontFamily: fonts.bodySemi, color: c.ink }, NO_RING]} />
-          {canPay ? <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setOther(false)}><T size={13} weight="semi" color={c.muted2}>pay instead</T></Pressable> : null}
+          {canPay ? <Link label="pay instead" onPress={() => setOther(false)} /> : null}
         </View>
       </FormCard>
     ) : (
-      <View style={{ gap: 8, borderTopWidth: 1, borderTopColor: c.div, paddingTop: 10, paddingHorizontal: 12 }}>
-        {/* the amount itself, underlined: tap it and type. three usual amounts beside it as one-tap picks. it was
-            four chips plus "other", which then opened a second box (Dec 21) */}
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 4 }}>
-          <View style={{ flexDirection: "row", alignItems: "center", borderBottomWidth: 2, borderBottomColor: c.ink, paddingBottom: 1 }}>
-            <T size={24} weight="display" color={c.ink} asis>$</T>
+      <View style={{ gap: 8, paddingHorizontal: 12 }}>
+        {/* the amount in the same soft box as every other input (it was underlined), the three usual amounts, and
+            "trade" as a chip like the rest so it's plainly tappable */}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 4 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", height: 44, paddingLeft: 12, paddingRight: 4, borderRadius: rad.md, backgroundColor: c.soft, marginRight: 4 }}>
+            <T size={20} weight="display" color={c.ink} asis>$</T>
             <TextInput maxFontSizeMultiplier={1.2} accessibilityLabel="How much the task pays, in dollars" value={pay ? String(pay) : ""} onChangeText={(v) => setPay(Math.min(500, parseInt(v.replace(/\D/g, "") || "0", 10)))} keyboardType="number-pad" placeholder="0" placeholderTextColor={c.ph} selectTextOnFocus
-              style={[{ width: 62, height: 38, paddingLeft: 2, fontSize: 24, fontFamily: fonts.displayBold, color: c.ink }, NO_RING]} />
+              style={[{ width: 52, height: 40, paddingLeft: 2, fontSize: 20, fontFamily: fonts.displayBold, color: c.ink }, NO_RING]} />
           </View>
-          <View style={{ width: 4 }} />
           {PAYS.map((v) => <Choice key={v} label={`$${v}`} on={pay === v} onPress={() => setPay(v)} />)}
-          <View style={{ flex: 1 }} />
-          <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setOther(true)}><T size={13} weight="semi" color={c.muted2}>or trade</T></Pressable>
+          <Choice label="trade" onPress={() => setOther(true)} />
         </View>
         {pay > 0 && pay < 5 ? <T size={12.5} weight="bold" color={c.roseInk} style={{ paddingHorizontal: 4 }}>$5 is the least a task can pay</T> : null}
         {/* the whole total before they pay: what the task pays plus the service fee */}
@@ -167,21 +164,21 @@ export function TaskForm({ frame, report, restore }: FormProps) {
       <WhenField value={when} onChange={setWhen} rough />
       <Hair />
       {/* how long comes before where (Dec 22) */}
-      {/* how long: one line; "change" opens the choices */}
-      <Pressable accessibilityRole="button" onPress={() => setDurOpen(!durOpen)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, paddingLeft: 16, paddingRight: 14 }}>
-        <Icon name="clock" size={16} color={c.muted2} />
-        <T size={15.5} weight="semi" style={{ flex: 1 }}>about {DUR_OPTS.find(([k]) => Number(k) === dur)?.[1] ?? `${dur} min`}</T>
-        <T size={13.5} weight="bold" color={c.roseInk}>{durOpen ? "done" : "change"}</T>
-      </Pressable>
+      {/* optional details are one line each: the name, what it's set to, a chevron. tap to open */}
+      <ValueRow label="duration" value={`about ${DUR_OPTS.find(([k]) => Number(k) === dur)?.[1] ?? `${dur} min`}`} open={durOpen} onPress={() => setDurOpen(!durOpen)} />
       {durOpen ? <View style={{ paddingHorizontal: 16, paddingBottom: 14 }}><Slide height={36} options={DUR_OPTS} value={String(DUR_OPTS.some(([k]) => Number(k) === dur) ? dur : 60) as string} onChange={(k) => setDur(Number(k))} /></View> : null}
-      <Hair />
+      <ValueRow label="category" value={tag ?? "none"} muted={!tag} open={tagOpen} onPress={() => setTagOpen(!tagOpen)} />
+      {tagOpen ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, paddingHorizontal: 16, paddingBottom: 10 }}>{api.TASK_TAGS.map((k) => <Choice key={k} label={k} on={tag === k} onPress={() => { setTag(tag === k ? null : k); setTagOpen(false); }} />)}</View> : null}
+      {/* where: one line until you open it. the place box, and the drop-off, the map pin and "from anywhere", are inside */}
+      <ValueRow label="location" value={remote ? "from anywhere" : where.place.trim() ? (drop?.trim() ? `${where.place.trim()} → ${drop.trim()}` : where.place.trim()) : "add"} muted={!remote && !where.place.trim()} open={locOpen} onPress={() => setLocOpen(!locOpen)} />
+      {locOpen ? (<>
       {remote ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, paddingLeft: 16, paddingRight: 12 }}>
           <Icon name="globe" size={16} color={c.muted2} /><T size={15} weight="body" style={{ flex: 1 }}>from anywhere · no place needed</T>
-          <Pressable accessibilityLabel="Add a place" hitSlop={10} onPress={() => setRemote(false)}><T size={13} weight="bold" color={c.roseInk}>add a place</T></Pressable>
+          <Link label="add a place" onPress={() => setRemote(false)} />
         </View>
       ) : (
-          <WhereField value={where} onChange={setWhere} hint="add a location" dirLabel="+ room or exact spot (private)" dirHint="room 214, side door · only whoever takes it sees this" note="everyone sees the building. the room and the pin are only for whoever takes it" />
+          <WhereField boxed value={where} onChange={setWhere} hint="add a location" dirLabel="+ room or exact spot (private)" dirHint="room 214, side door · only whoever takes it sees this" note="everyone sees the building. the room and the pin are only for whoever takes it" />
       )}
       {pinMoved && !remote ? (
         <Pressable accessibilityRole="button" onPress={() => { setMapStart(pinAt ?? spotFor(where.place) ?? hereAt ?? CAMPUS_AT); setMapOpen(true); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, paddingHorizontal: 16, opacity: pressed ? 0.8 : 1 })}>
@@ -197,6 +194,14 @@ export function TaskForm({ frame, report, restore }: FormProps) {
           <Pressable accessibilityLabel="Remove the drop-off" hitSlop={10} onPress={() => setDrop(null)}><Icon name="close" size={13} color={c.muted} /></Pressable>
         </View>
       )}
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, paddingHorizontal: 16, paddingBottom: 10 }}>
+        {!remote && drop === null ? <Choice label="a drop-off" onPress={() => setDrop("")} /> : null}
+        {!remote && !pinMoved ? <Choice label="pin on the map" onPress={() => { setMapStart(pinAt ?? spotFor(where.place) ?? hereAt ?? CAMPUS_AT); setMapOpen(true); }} /> : null}
+        {!remote ? <Choice label="from anywhere" onPress={() => { setRemote(true); setDrop(null); }} /> : null}
+      </View>
+      </>) : null}
+      {/* how you pay: the same kind of line */}
+      {other ? null : <ValueRow label="pay" value={src === "balance" ? `rally balance · $${balance.toFixed(0)}` : quick ? api.cardName(quick) : saved.data ? "a different card" : "card or apple pay"} onPress={() => setPayOpen(true)} />}
     </FormCard>
     <Sheet open={mapOpen} onClose={() => setMapOpen(false)} title="the exact spot" sub="drag the map under the pin · only whoever takes it sees this">
               <PlaceMap start={mapStart ?? CAMPUS_AT} onMove={(p) => { setPinAt(p); }} color="#f6dcae" label={where.place.trim() || (hereAt ? "where you are now" : undefined)} height={320} />
@@ -205,9 +210,6 @@ export function TaskForm({ frame, report, restore }: FormProps) {
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
       {/* the camera sits in the tool row under the words now, as on the other forms; this chip only counts what you added */}
       {photos.length ? <Choice icon="camera" label={`${photos.length} photo${photos.length > 1 ? "s" : ""} · add more`} on onPress={addPhotos} /> : null}
-      {!remote && drop === null ? <Choice icon="send" label="a drop-off" onPress={() => setDrop("")} /> : null}
-      {!remote && !pinMoved ? <Choice icon="map" label="pin on the map" onPress={() => { setMapStart(pinAt ?? spotFor(where.place) ?? hereAt ?? CAMPUS_AT); setMapOpen(true); }} /> : null}
-      {!remote ? <Choice icon="globe" label="from anywhere" onPress={() => { setRemote(true); setDrop(null); }} /> : null}
     </View>
           {photos.length ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingHorizontal: 2, paddingBottom: 2 }}>
@@ -219,19 +221,6 @@ export function TaskForm({ frame, report, restore }: FormProps) {
               ))}
             </ScrollView>
           ) : null}
-    {other ? null : (
-      <FormCard>
-          {/* how you pay: the one thing that used to hide behind "more options", so it's just here */}
-          {other ? null : (
-            <Pressable accessibilityRole="button" onPress={() => setPayOpen(true)}
-              style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, marginHorizontal: 16 }}>
-              <View style={{ flex: 1, gap: 1 }}><Label icon="bank">how you pay</Label><T size={11} weight="body" color={c.muted} style={{ marginLeft: 26 }}>held until it's done</T></View>
-              <T size={13} weight="semi" asis>{src === "balance" ? `rally balance · $${balance.toFixed(0)}` : quick ? api.cardName(quick) : saved.data ? "a different card" : "card or apple pay"}</T>
-              <Icon name="chevron" size={12} color={c.muted} />
-            </Pressable>
-          )}
-      </FormCard>
-    )}
           {other ? null : (
             <Sheet open={payOpen} onClose={() => setPayOpen(false)} title="how you pay" sub={`$${pay} is held now and only charged once it's done`}>
               {[
@@ -250,5 +239,5 @@ export function TaskForm({ frame, report, restore }: FormProps) {
           )}
     </>
   );
-  return <>{frame(body_, { onBlocked: () => (title.trim().length < 3 ? nudge("title") : !placed ? nudge("where") : other ? toast("say what you'll give") : undefined), label: title.trim().length >= 3 && !placed ? "add where it is" : !ready ? "post task" : other ? `post task · ${reward.trim()}` : `post task · $${pay}`, ready, busy, note: title.trim().length >= 3 && !placed ? "type the building, or tap from anywhere" : ready && !other ? (src === "balance" ? `$${pay} from your rally balance · held until it's done` : quick ? `holds $${pay} on ${api.cardName(quick)} · charged only when it's done` : undefined) : undefined, onPost: post, scheduled: !!when.at, onSchedule: () => setWhen(when.at ? { at: null } : { at: new Date(Math.ceil((Date.now() + 36e5) / 9e5) * 9e5) }) })}</>;
+  return <>{frame(body_, { onBlocked: () => (title.trim().length < 3 ? nudge("title") : !placed ? (setLocOpen(true), setTimeout(() => nudge("where"), 60)) : other ? toast("say what you'll give") : undefined), label: title.trim().length >= 3 && !placed ? "add where it is" : !ready ? "post task" : other ? `post task · ${reward.trim()}` : `post task · $${pay}`, ready, busy, note: title.trim().length >= 3 && !placed ? "type the building, or tap from anywhere" : ready && !other ? (src === "balance" ? `$${pay} from your rally balance · held until it's done` : quick ? `holds $${pay} on ${api.cardName(quick)} · charged only when it's done` : undefined) : undefined, onPost: post, scheduled: !!when.at, onSchedule: () => setWhen(when.at ? { at: null } : { at: new Date(Math.ceil((Date.now() + 36e5) / 9e5) * 9e5) }) })}</>;
 }

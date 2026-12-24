@@ -1616,3 +1616,17 @@ From a screen recording: tap "shoutout", tap it again, and the shoutout's extra 
 
 ### Dec 24: front page headline (website chat)
 - Ethan wrote it: "what's going on RIGHT NOW?" (his capitals), then small and handwritten "near you", then smaller "that you actually want to go to". Do not reword it.
+
+## Dec 24, 2am — composer simplification pass, and the invite blink
+
+From Ethan's second spec ("one final simplification pass … calmer").
+
+- **Three pieces, used everywhere** (`compose/kit.tsx`): inputs are a soft beige box with no border or shadow; chips are one height, beige off and espresso on, words only; an optional detail is a `ValueRow` (name left, value and chevron right). Small text actions use `Link`.
+- **No hairlines.** `Hair` is now a 4px gap and `FormCard` has no rule above it; the tool rows and the event's deeper sections lost their top borders too. The gap between sections went from 10 to 12.
+- **Bottom padding** is 96 so the last row always clears the bar.
+- **post:** four kinds on one line (question, news, shoutout, sell) plus "more", which opens a short list of the rest. The "happening right now?" card is a soft box.
+- **plan:** the search box is the soft box (was white with a shadow); the rules above "who" and above the chips are gone.
+- **task:** the price is in a soft box (no underline) with $5 / $10 / $20 and a "trade" chip; "pick" has no icon; duration, category, location and pay are one line each. Location opens the place box with drop-off, map pin and "from anywhere" inside it; pressing post with no place opens it and points at it. The category chips left the top of the form.
+- **event:** starts and ends are two slim rows with the label on the left; repeats is a compact row. Perks now sit fully above the bar on a phone-sized screen.
+- **Invite blink:** press and hold on a saved event card redraws the card as a lifted copy, and the invite button faded in again (`Appear`) each time. A card that is drawn already saved now shows it at once.
+- Checked: tsc, tests, build, smoke, crawl; fixture screenshots of the four tabs; opened the task's location and category rows in a headless browser. The task's price row wasn't seen (the test account can't pay), and none of it on a phone.

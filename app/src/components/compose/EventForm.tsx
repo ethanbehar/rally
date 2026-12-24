@@ -11,7 +11,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { Suspense, useMemo, useEffect, useRef, useState } from "react";
 import { Platform, Pressable, TextInput, View } from "react-native";
 import { Clip } from "@/components/Clip";
-import { Chip, Choice, FormCard, Hair, SecLabel, IconInput, LineRow, Slide, Stepper, Toggle, Label } from "@/components/compose/kit";
+import { Chip, Choice, FormCard, Hair, SecLabel, IconInput, LineRow, Slide, Stepper, Toggle, Label, ValueRow } from "@/components/compose/kit";
 import { MoneySetup } from "@/components/compose/MoneySetup";
 import { WhenField, dayLabel, timeLabel, type When } from "@/components/compose/When";
 import { PlaceMap } from "@/components/compose/PlaceMap";
@@ -84,7 +84,7 @@ function SeriesDates({ title, first, firstOpt, setFirstOpt, dates, setDates, onO
         <Pressable hitSlop={8} onPress={onOff}><T size={12.5} weight="bold" color={c.muted2}>just one date</T></Pressable>
       </Row>
       {/* the first date is the event itself */}
-      <View style={{ borderTopWidth: 1, borderTopColor: c.div }}>
+      <View style={{ borderTopWidth: 0, borderTopColor: c.div }}>
         <Row gap={10} style={{ minHeight: 50 }}>
           <Num n={1} />
           <View style={{ flex: 1, minWidth: 0 }}>
@@ -96,7 +96,7 @@ function SeriesDates({ title, first, firstOpt, setFirstOpt, dates, setDates, onO
         {open === -1 ? options(-1) : null}
       </View>
       {dates.map((d, i) => (
-        <View key={i} style={{ borderTopWidth: 1, borderTopColor: c.div }}>
+        <View key={i} style={{ borderTopWidth: 0, borderTopColor: c.div }}>
           <Row gap={10} style={{ minHeight: 54 }}>
             <Num n={i + 2} />
             <View style={{ flex: 1, minWidth: 0 }}>
@@ -111,7 +111,7 @@ function SeriesDates({ title, first, firstOpt, setFirstOpt, dates, setDates, onO
           {open === i ? options(i) : null}
         </View>
       ))}
-      <Row gap={6} style={{ flexWrap: "wrap", paddingTop: 8, borderTopWidth: 1, borderTopColor: c.div }}>
+      <Row gap={6} style={{ flexWrap: "wrap", paddingTop: 8, borderTopWidth: 0, borderTopColor: c.div }}>
         <Choice icon="plus" label="add a date" dashed onPress={() => { const last = dates.length ? dates[dates.length - 1].at : first ?? new Date(); setDates([...dates, { at: new Date(last.getTime() + 7 * 864e5), t: "" }]); }} />
         {/* the weekly meeting in one tap: the same day and time, every week */}
         {([[4, "weekly × 4"], [8, "weekly × 8"], [0, "weekly all semester"]] as const).map(([n, label]) => (
@@ -386,12 +386,7 @@ export function EventForm({ frame, report, restore }: FormProps) {
           </View>
         ) : null}
         {/* repeating is one slim row under where (Dec 24), so the cover, name, time and place fit before you scroll */}
-        <Pressable accessibilityRole="button" accessibilityLabel="How often it repeats" onPress={() => setRepOpen(true)}
-          style={({ pressed }) => ({ marginHorizontal: 16, marginBottom: 12, minHeight: 40, flexDirection: "row", alignItems: "center", gap: 8, opacity: pressed ? 0.7 : 1 })}>
-          <Icon name="clock" size={15} color={c.muted2} />
-          <T size={14.5} weight="semi" style={{ flex: 1 }}>{series && dates.length ? `repeats · ${dates.length + 1} dates` : "doesn't repeat"}</T>
-          <Icon name="chevron" size={12} color={c.muted2} />
-        </Pressable>
+        <ValueRow label="repeats" value={series && dates.length ? `${dates.length + 1} dates` : "no"} muted={!(series && dates.length)} onPress={() => setRepOpen(true)} />
         {/* more than one date in one post (a ski season, weekly meetings): the dates are right here, under "when" */}
         {series ? <SeriesDates title={title} first={when.at ?? null} firstOpt={firstOpt} setFirstOpt={setFirstOpt} dates={dates} setDates={setDates} onOff={() => { setSeries(false); setDates([]); }} /> : null}
       </FormCard>
@@ -486,7 +481,7 @@ export function EventForm({ frame, report, restore }: FormProps) {
           </>
         ) : null}
         {su ? (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, paddingLeft: 16, paddingRight: 12, borderTopWidth: 1, borderTopColor: c.div }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, paddingLeft: 16, paddingRight: 12, borderTopWidth: 0, borderTopColor: c.div }}>
           <Label icon="list" style={{ flex: 1 }}>sign-ups</Label>
           <Toggle on={su} onPress={() => setSu(!su)} label="Take sign-ups" />
         </View>
@@ -508,7 +503,7 @@ export function EventForm({ frame, report, restore }: FormProps) {
           </View>
         ) : null}
         {(hostOrg)?.kind === "greek" ? (
-          <View style={{ marginHorizontal: 16, paddingVertical: 6, borderTopWidth: 1, borderTopColor: c.div }}>
+          <View style={{ marginHorizontal: 16, paddingVertical: 6, borderTopWidth: 0, borderTopColor: c.div }}>
             <LineRow label="rush event" sub={rush ? "on the rush calendar for everyone rushing · whoever checks in lands on your rush list" : "put it on the rush calendar, and add whoever checks in to your rush list"}
               right={<Toggle on={rush} onPress={() => { const n = !rush; setRush(n); if (n) setSees("campus"); }} label="Rush event" />} />
           </View>
@@ -547,7 +542,7 @@ export function EventForm({ frame, report, restore }: FormProps) {
           ) : null}
         </View>
         {!more ? (
-          <View style={{ gap: 12, marginHorizontal: 16, paddingVertical: 14, borderTopWidth: 1, borderTopColor: c.div }}>
+          <View style={{ gap: 12, marginHorizontal: 16, paddingVertical: 14, borderTopWidth: 0, borderTopColor: c.div }}>
             {!su && (adds.spots || spots) ? (
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginHorizontal: -4 }}>
                 <Label icon="people">spots</Label>
@@ -572,7 +567,7 @@ export function EventForm({ frame, report, restore }: FormProps) {
             {clip ? <View style={{ gap: 6 }}><Clip uri={clip.uri} /><T size={13} weight="semi" color={c.muted2} onPress={() => setClip(null)}>remove video</T></View> : null}
           </View>
         ) : (
-          <View style={{ marginHorizontal: 16, paddingVertical: 14, borderTopWidth: 1, borderTopColor: c.div, gap: 4 }}>
+          <View style={{ marginHorizontal: 16, paddingVertical: 14, borderTopWidth: 0, borderTopColor: c.div, gap: 4 }}>
             <Pressable onPress={() => setMore(false)} style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 4, height: 34, marginLeft: -4, paddingRight: 10 }}><Icon name="back" size={12} color={c.muted2} /><T size={13} weight="semi" color={c.muted2}>fewer options</T></Pressable>
             <View style={{ marginHorizontal: -16 }}>
               {su ? (

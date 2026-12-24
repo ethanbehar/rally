@@ -110,6 +110,8 @@ export function PostForm({ frame, report, restore, setKind }: FormProps) {
   const [poll, setPoll] = useState<string[] | null>(null);
   const plain = type === "ask" || type === "psa" || type === "opening";
   const pollOpts = plain && poll ? poll.map((x) => x.trim()).filter(Boolean) : [];
+  const [kindsOpen, setKindsOpen] = useState(false);
+  const moreKind = !(["ask", "psa", "shoutout", "sell"] as string[]).includes(type) && (chosen || !!title || !!body);
   const label = type === "sell" || type === "service" ? "list it" : type === "wish" ? "add to the wishlist" : type === "place" || type === "deal" ? "add to campus" : "post";
   // flat, like the other forms: the headline big, the details under it with no line or card between (Dec 21)
   const box = {} as const;
@@ -168,7 +170,7 @@ export function PostForm({ frame, report, restore, setKind }: FormProps) {
       {/* under the words: the photo button, then what kind of post it is as one row of chips. one tap picks a kind,
           a second tap on it clears it. nothing has to be picked before you can post (Dec 24: the kinds used to hide
           behind "add a type", and who-sees-it sat here too; that is the pill at the top now) */}
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 4, borderTopWidth: 1, borderTopColor: c.div, paddingTop: 6, paddingHorizontal: 6, minHeight: 40 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 6, minHeight: 36 }}>
           {shout || type === "wish" || type === "place" || type === "deal" || photo || clip ? null : (
             <Pressable accessibilityRole="button" accessibilityLabel="Add a photo" onPress={async () => {
               if (type === "sell" || type === "service") { const got = await pickPhotos(1); if (got[0]) setPhoto(got[0]); return; }
@@ -200,18 +202,32 @@ export function PostForm({ frame, report, restore, setKind }: FormProps) {
           {poll.length < 4 ? <Pressable hitSlop={6} onPress={() => setPoll([...poll, ""])}><T size={13} weight="bold" color={c.roseInk}>add an option</T></Pressable> : null}
         </View>
       ) : null}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginHorizontal: -14, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 14, gap: 6 }}>
-        {PTYPES.map((x) => {
-          // the kind it guessed from your words shows picked too; tapping a picked one you chose yourself lets go of it,
-          // and the form goes back to a plain post (it used to keep that kind's extra boxes, Dec 24)
-          const on = x.key === type && (chosen || !!title || !!body);
-          return <Choice key={x.key} icon={x.icon} label={({ ask: "question", psa: "news", sell: "sell / trade" } as Record<string, string>)[x.key] ?? x.label} on={on} onPress={() => { if (on && chosen) { setChosen(false); setType(guessType(`${title} ${body}`) ?? "ask"); } else { setType(x.key); setChosen(true); } }} />;
+      {/* four kinds that fit on one line, words only, and "more" for the rest (a service, a wish, a place, a deal,
+          an opening). the kind it guessed from your words shows picked too; tapping one you picked lets go of it and
+          the form goes back to a plain post */}
+      <View style={{ flexDirection: "row", gap: 6, paddingHorizontal: 2 }}>
+        {(["ask", "psa", "shoutout", "sell"] as PType[]).map((k) => {
+          const on = k === type && (chosen || !!title || !!body);
+          return <Choice key={k} grow label={({ ask: "question", psa: "news" } as Record<string, string>)[k] ?? k} on={on} onPress={() => { if (on && chosen) { setChosen(false); setType(guessType(`${title} ${body}`) ?? "ask"); } else { setType(k); setChosen(true); } }} />;
         })}
-      </ScrollView>
+        <Choice grow label={moreKind ? T_.label : "more"} on={moreKind} onPress={() => setKindsOpen(true)} />
+      </View>
+      <Sheet open={kindsOpen} onClose={() => setKindsOpen(false)} title="what is it?">
+        <View>
+          {PTYPES.filter((x) => !["ask", "psa", "shoutout", "sell"].includes(x.key)).map((x) => (
+            <Pressable key={x.key} accessibilityRole="radio" accessibilityState={{ selected: chosen && x.key === type }} onPress={() => { if (chosen && x.key === type) { setChosen(false); setType(guessType(`${title} ${body}`) ?? "ask"); } else { setType(x.key); setChosen(true); } setKindsOpen(false); }}
+              style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 50, opacity: pressed ? 0.7 : 1 })}>
+              <Icon name={x.icon} size={18} color={c.ink} />
+              <T size={15.5} weight={chosen && x.key === type ? "black" : "bold"} asis style={{ flex: 1 }}>{x.label}</T>
+              {chosen && x.key === type ? <Icon name="check" size={16} color={c.ink} stroke={2.6} /> : null}
+            </Pressable>
+          ))}
+        </View>
+      </Sheet>
       {/* a PSA about something happening right now (free food, lost and found) can sit on the map for a few hours, and
           free stuff on the map shows up in "free right now" on home */}
       {type === "psa" ? (
-        <Pressable accessibilityRole="button" onPress={() => setKind?.("pin")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: rad.md, ...cardFill(c), opacity: pressed ? 0.8 : 1 })}>
+        <Pressable accessibilityRole="button" onPress={() => setKind?.("pin")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: rad.md, backgroundColor: c.soft, opacity: pressed ? 0.8 : 1 })}>
           <Icon name="pin" size={16} color={c.butterInk} />
           <View style={{ flex: 1 }}><T size={14} weight="black" color={c.butterInk}>{free ? "free right now?" : "happening right now?"}</T><T size={12.5} color={c.butterInk}>{free ? "drop it on the map · it shows in free right now on home, and ends on its own" : "put it on the map for a few hours instead"}</T></View>
           <Icon name="chevron" size={12} color={c.butterInk} />

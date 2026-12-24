@@ -13,16 +13,35 @@ export type Tint = { bg: string; ink: string };
 export const TintCtx = createContext<Tint | null>(null);
 export const useTint = () => useContext(TintCtx);
 
-/** The hairline between rows inside a card. */
-export function Hair({ inset = 16, style }: { inset?: number; style?: ViewStyle }) {
-  const c = useColors();
-  return <View style={[{ height: 1, marginHorizontal: inset, backgroundColor: c.div }, style]} />;
+/** Rows inside a form used to be split by hairlines. They are set apart by space now (Dec 24), so the sheet reads as
+ *  one open page instead of slices. Kept as a component so every form spaces its rows the same. */
+export function Hair({ style }: { inset?: number; style?: ViewStyle }) {
+  return <View style={[{ height: 4 }, style]} />;
 }
 
-/** The white rounded card every form is built on. */
+/** A group of rows in a form. No rule above it any more: space does the separating. */
 export function FormCard({ children, style }: { children: ReactNode; style?: ViewStyle }) {
+  return <View style={[{ paddingTop: 2 }, style]}>{children}</View>;
+}
+
+/** An optional detail as one calm line: its name on the left, what it's set to and a chevron on the right. The
+ *  composer's one way to show something you can open (duration, category, location, how you pay, repeats). */
+export function ValueRow({ label, value, onPress, open, muted }: { label: string; value: string; onPress: () => void; /** it's open underneath: the chevron points down */ open?: boolean; /** nothing set yet: the value reads quieter */ muted?: boolean }) {
   const c = useColors();
-  return <View style={[{ borderTopWidth: 1, borderTopColor: c.div, paddingTop: 2 }, style]}>{children}</View>;
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${value}`} accessibilityState={open == null ? undefined : { expanded: open }} onPress={onPress}
+      style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, paddingHorizontal: 16, opacity: pressed ? 0.6 : 1 })}>
+      <T size={15} weight="body" color={c.muted2}>{label}</T>
+      <T size={15} weight="semi" color={muted ? c.muted2 : c.ink} asis lines={1} style={{ flex: 1, textAlign: "right" }}>{value}</T>
+      <View style={{ transform: [{ rotate: open ? "90deg" : "0deg" }] }}><Icon name="chevron" size={12} color={c.muted} /></View>
+    </Pressable>
+  );
+}
+
+/** The one look for a small text action beside a row ("pay instead", "add a place"). */
+export function Link({ label, onPress }: { label: string; onPress: () => void }) {
+  const c = useColors();
+  return <Pressable accessibilityRole="button" hitSlop={8} onPress={onPress}><T size={13.5} weight="bold" color={c.muted2}>{label}</T></Pressable>;
 }
 
 /** A 44×26 switch, the prototype's, with the knob sliding across. */

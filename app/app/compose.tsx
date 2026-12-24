@@ -79,7 +79,7 @@ export default function Compose() {
     <>
       <View style={{ flex: 1, marginHorizontal: -14 }} {...drag.body}>
         <ScrollView onScroll={drag.onScroll} scrollEventThrottle={16} scrollEnabled={!drag.locked} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 2, paddingBottom: 32, gap: 10 }}>
+          contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 2, paddingBottom: 96, gap: 12 }}>
           {showDrafts ? <DraftList drafts={drafts} kind={kind} onBack={() => setShowDrafts(false)} onPick={(d) => { setKind(d.kind); setRestore(d); setShowDrafts(false); const next = drafts.filter((x) => x.id !== d.id); setDrafts(next); saveDrafts(next); }} onDelete={(d) => { const next = drafts.filter((x) => x.id !== d.id); setDrafts(next); saveDrafts(next); }} /> : body}
         </ScrollView>
       </View>

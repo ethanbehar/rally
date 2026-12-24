@@ -502,6 +502,7 @@ export function EventCard(props: { /** people going together to it, if any */ po
 }
 function OneEventCard({ item, onSave, onMenu, onShare, pod, compact }: { pod?: { groups: number; people: number }; compact?: boolean; item: Extract<FeedItem, { type: "event" }>; onSave: (e: EventRow, next: "saved" | null) => void; onMenu?: () => void; onShare?: () => void }) {
   const c = useColors();
+  const savedAtStart = useRef(!!item.mine).current;
   const trendingEv = useTrending();
   const e = item.event;
   const hotEv = trendingEv.data?.events.find((x) => x.id === e.id);
@@ -565,7 +566,8 @@ function OneEventCard({ item, onSave, onMenu, onShare, pod, compact }: { pod?: {
                 {item.mine === "going" ? <Icon name="check" size={14} color={cream} stroke={2.6} /> : <Icon name={e.signup_required ? "heart" : "save"} size={14} color={cream} solid={!!item.mine} />}
                 <T size={13} weight="black" color={cream}>{e.signup_required ? (item.mine === "going" ? "signed up" : "sign up") : item.mine === "going" ? "going" : item.mine ? "saved" : "save"}</T>
               </Pressable></Animated.View>
-              {item.mine ? <Appear from={0}><Pressable onLongPress={onMenu} delayLongPress={200} accessibilityRole="button" onPress={() => (onShare ? onShare() : router.push(`/event/${e.id}`))} style={[glass, { minWidth: 84, paddingHorizontal: 14, flexDirection: "row", gap: 6 }]}><Icon name="addfriend" size={14} color={cream} /><T size={13} weight="bold" color={cream}>invite</T></Pressable></Appear> : null}
+              {/* invite fades in when you save, but a card that is drawn already saved (the lifted copy when you press and hold) shows it at once: it used to blink out for a moment (Dec 24) */}
+              {item.mine ? (savedAtStart ? <Pressable onLongPress={onMenu} delayLongPress={200} accessibilityRole="button" onPress={() => (onShare ? onShare() : router.push(`/event/${e.id}`))} style={[glass, { minWidth: 84, paddingHorizontal: 14, flexDirection: "row", gap: 6 }]}><Icon name="addfriend" size={14} color={cream} /><T size={13} weight="bold" color={cream}>invite</T></Pressable> : <Appear from={0}><Pressable onLongPress={onMenu} delayLongPress={200} accessibilityRole="button" onPress={() => (onShare ? onShare() : router.push(`/event/${e.id}`))} style={[glass, { minWidth: 84, paddingHorizontal: 14, flexDirection: "row", gap: 6 }]}><Icon name="addfriend" size={14} color={cream} /><T size={13} weight="bold" color={cream}>invite</T></Pressable></Appear>) : null}
               <View style={{ flex: 1 }} />
               <Pressable onLongPress={onMenu} delayLongPress={200} accessibilityLabel="Comments" onPress={() => openComments({ type: "event", id: e.id, title: e.title, by: hostName, body: e.description })} style={[glass, { width: 44 }]}><Icon name="chat" size={17} color={cream} /></Pressable>
               <Pressable onLongPress={onMenu} delayLongPress={200} accessibilityLabel="Send to friends" onPress={() => (onShare ? onShare() : router.push(`/event/${e.id}`))} style={[glass, { width: 36 }]}><Icon name="send" size={16} color={cream} /></Pressable>
