@@ -1609,3 +1609,7 @@ From Ethan's spec ("unify the 4 posting composer tabs"); he picked "build all of
 ## Dec 24, 1:20am — pop-ups slide away however they are closed
 
 `SheetScreen` (the org pop-up and every page that opens the same way) only animated out on a drag down. A tap outside, or pulling down from fully open, closed it at once. Both now run the same 230ms slide (`out()` in `ui.tsx`) before closing. Checked in a headless browser that the page is still there 90ms after the tap and gone by 500ms; not on a phone.
+
+## Dec 24, 1:40am — post tab: unpicking a kind chip left its boxes behind
+
+From a screen recording: tap "shoutout", tap it again, and the shoutout's extra box stayed while the camera and poll buttons were gone. Unpicking only cleared `chosen`; `type` stayed "shoutout". It now also sets the type back to what the words suggest, or a plain post. Replayed the taps in a headless browser: after unpicking, no extra box, camera and poll back, "what's up?".

@@ -202,9 +202,10 @@ export function PostForm({ frame, report, restore, setKind }: FormProps) {
       ) : null}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginHorizontal: -14, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 14, gap: 6 }}>
         {PTYPES.map((x) => {
-          // the kind it guessed from your words shows picked too; tapping a picked one you chose yourself lets go of it
+          // the kind it guessed from your words shows picked too; tapping a picked one you chose yourself lets go of it,
+          // and the form goes back to a plain post (it used to keep that kind's extra boxes, Dec 24)
           const on = x.key === type && (chosen || !!title || !!body);
-          return <Choice key={x.key} icon={x.icon} label={({ ask: "question", psa: "news", sell: "sell / trade" } as Record<string, string>)[x.key] ?? x.label} on={on} onPress={() => { if (on && chosen) setChosen(false); else { setType(x.key); setChosen(true); } }} />;
+          return <Choice key={x.key} icon={x.icon} label={({ ask: "question", psa: "news", sell: "sell / trade" } as Record<string, string>)[x.key] ?? x.label} on={on} onPress={() => { if (on && chosen) { setChosen(false); setType(guessType(`${title} ${body}`) ?? "ask"); } else { setType(x.key); setChosen(true); } }} />;
         })}
       </ScrollView>
       {/* a PSA about something happening right now (free food, lost and found) can sit on the map for a few hours, and
