@@ -1645,3 +1645,7 @@ Ethan: task and plan are the standard; make event match.
 
 ### Dec 24: front page, people section (website chat)
 - Ethan's lines: "those damn cell phones" (handwritten) over the jump photo, then "get off your phone and actually go". The hero tag says "starts in 10 mins".
+
+## Dec 24, 3:10am — home pill
+
+"for you / my orgs": a touch taller and a little narrower (height 29, width 164).
