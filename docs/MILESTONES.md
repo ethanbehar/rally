@@ -90,3 +90,11 @@ Everything below "always on" is a proposal for what else to hold back until a ca
   - stops once a school passes 500 people
 - new orgs already get their own post in the feed
 - hitting a member milestone already shows a card
+
+## The three buttons at the top of home (Ethan, Dec 24: plan only, not built)
+
+- Yes: they arrive one at a time, each right after its unlock is announced, so the header grows with the campus.
+  - make a plan: there from the start (it only needs your own friends)
+  - photo of the week: with "your people" at 30 members (it needs enough people to send photos and vote)
+  - the third button (the box): with "tasks" at 100 members
+- Until a button arrives its place is empty, not greyed out.

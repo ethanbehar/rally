@@ -108,5 +108,7 @@ export async function uploadVideo(localUri: string, folder = "video", mime?: str
  *  Database functions raise plain lowercase sentences ("add a first and last name"). */
 export function friendlyError(e: unknown): string {
   const m = (e as { message?: string })?.message ?? String(e);
+  // a dropped connection or a bug in the app never shows its raw text ("TypeError: Load failed"): one plain line instead
+  if ((e as { name?: string })?.name === "TypeError" || /TypeError|Load failed|Failed to fetch|NetworkError|is not a function|is not an object|Cannot read prop|undefined is not|null is not/i.test(m)) return "something went wrong. try again in a bit";
   return m.replace(/^verification required:\s*/, "").split("\n")[0];
 }

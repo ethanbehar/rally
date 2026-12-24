@@ -40,7 +40,7 @@ export function ago(iso: string, now = new Date()): string {
 
 export function initials(name: string): string {
   const stop = new Set(["of", "the", "and", "at", "for", "a", "an", "&"]);
-  const w = name.trim().split(/\s+/).filter((x) => x && !stop.has(x.toLowerCase()));
+  const w = String(name ?? "").trim().split(/\s+/).filter((x) => x && !stop.has(x.toLowerCase()));
   if (!w.length) return "?";
   return (w.length > 1 ? w[0][0] + w[1][0] : w[0].slice(0, 2)).toUpperCase();
 }

@@ -1689,3 +1689,11 @@ The "need a DJ or photographer?" line on the event tab only shows once "more opt
 - Plan (composer tab only, the sheet is unchanged): "what's the plan?", no help line, no "who ·" title until someone is picked, and when / where / spot limit / another stop are rows instead of chips.
 - Post: the audience reads "campus" (was "everyone at <school>"), and its popup is the same plain list as the other tabs.
 - Checked: tsc, tests, build, smoke, screenshots of event, task and plan with fixture data. The task price row still can't be seen in fixtures (the sample account can't pay).
+
+## Dec 24 · "TypeError" on the live app, and the error screen
+
+- Ethan got a screen that said TypeError and wouldn't load (about 10:00 UTC). Not reproduced: the build runs clean in Chrome with fixtures, the live signed-out page loads in both engines, and there is no access to the live error log from here (it's in admin → errors). The fixture tool does not intercept requests in the Safari engine, so signed-in Safari can't be tested here.
+- Hardened anyway: `initials()` takes a missing name; the "new this week" card drops faces with no name (migration 336 does the same in `school_pulse`).
+- The error screen no longer prints the raw error. It's the duck with "oops." and "something went wrong. try again in a bit." and the go back button. The error is still logged.
+- `friendlyError` turns raw app or connection errors ("TypeError: Load failed") into the same plain line, so toasts don't show them either.
+- `docs/MILESTONES.md`: the three home header buttons arrive one at a time with the unlocks (plan only).

@@ -183,7 +183,8 @@ const pulseWeek = () => { const d = new Date(); const y = new Date(d.getFullYear
 export function PulseCard({ school, strip, onClose, style }: { style?: any; school?: string | null; strip?: boolean; onClose?: () => void }) {
   const c = useColors();
   const q = useQuery({ queryKey: ["schoolPulse"], queryFn: api.schoolPulse, staleTime: 10 * 60_000 });
-  const p = q.data;
+  // a new account can have no name yet: those faces are skipped, never drawn (a missing name crashed home on Dec 24)
+  const p = q.data ? { ...q.data, faces: (q.data.faces ?? []).filter((f) => f && typeof f.name === "string" && f.name.trim()) } : q.data;
   const [seen, setSeen] = useState<string | null | undefined>(undefined);
   useEffect(() => { AsyncStorage.getItem("rally.pulseSeen").then((v) => setSeen(v)).catch(() => setSeen(null)); }, []);
   if (!p || seen === undefined || seen === pulseWeek() || p.members >= 500 || p.people + p.orgs < 1) return null;
