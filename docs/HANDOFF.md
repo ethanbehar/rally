@@ -1654,3 +1654,7 @@ Ethan: task and plan are the standard; make event match.
 
 - The campus tab uses a new `campus` icon: the same pin on its ring without the dot inside (`nearby` is unchanged where else it is used).
 - `docs/MILESTONES.md`: a proposal for which features to hold back until a campus is big enough and what unlocks when. A plan only; nothing gated beyond the daily drop yet.
+
+## Dec 24, 3:30am — DJ line tucked away
+
+The "need a DJ or photographer?" line on the event tab only shows once "more options" is open. (Ethan re-sent the event spec; its seven points were already in from the entry above. Confirmed each in the code.)

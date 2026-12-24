@@ -618,7 +618,8 @@ export function EventForm({ frame, report, restore }: FormProps) {
         )}
       </FormCard>
       {/* a club planning an event is who hires a DJ or a photographer: one quiet line to the people who take bookings */}
-      {hostOrg ? (
+      {/* tucked away: it only shows once "more options" is open (Dec 24) */}
+      {hostOrg && more ? (
         <Pressable accessibilityRole="link" onPress={() => router.push("/talent" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 40, paddingHorizontal: 16, marginTop: 4, opacity: pressed ? 0.6 : 1 })}>
           <Icon name="music" size={14} color={c.muted2} />
           <T size={13.5} color={c.muted2} asis style={{ flex: 1 }}>need a DJ or photographer? book one on rally</T>
