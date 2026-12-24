@@ -203,7 +203,7 @@ export function SheetScreen({ children, pad = true, under, underHeight, over, pi
   };
   const peekEnd = () => {
     if (pull === null) return;
-    if (tall && pull > span / 3) { pulling.current = false; close(); return; }   // the pull stays where it is while it slides away
+    if (tall && pull > span / 3) { pulling.current = false; out(); return; }   // the pull stays where it is while it slides away
     if (!tall && pull < -span / 3) setTall(true);
     setPull(null); pulling.current = false;
   };
@@ -219,6 +219,13 @@ export function SheetScreen({ children, pad = true, under, underHeight, over, pi
   const took = useRef(sheetUp?.path === path).current;
   const up = useRef(new Animated.Value(took ? 1 : 0)).current;
   const drag = useDragDown(close);
+  // closing any other way (the ×, a tap outside, pulling down from fully open) slides it away too, the same as a
+  // drag down does. it used to vanish when closed from fully open (Dec 24)
+  const going = useRef(false);
+  const out = () => {
+    if (going.current) return; going.current = true;
+    Animated.timing(up, { toValue: 0, duration: 230, easing: Easing.in(Easing.quad), useNativeDriver: false }).start(() => close());
+  };
   const sy = useRef(new Animated.Value(0)).current;   // how far the content has scrolled
   const [underH, setUnderH] = useState(underHeight ?? 150);
   useEffect(() => {
@@ -228,10 +235,10 @@ export function SheetScreen({ children, pad = true, under, underHeight, over, pi
   }, [up]);   // eslint-disable-line react-hooks/exhaustive-deps
   return (
     // in its own top layer on the web, like side pages, so opening one from a side page puts it on top
-    <SheetScroll.Provider value={sy}><Overlay onClose={close}>
+    <SheetScroll.Provider value={sy}><Overlay onClose={out}>
     <View style={{ flex: 1 }}>
       <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.scrim, opacity: up }}>
-        <Pressable accessibilityLabel="Close" onPress={close} style={{ flex: 1 }} />
+        <Pressable accessibilityLabel="Close" onPress={out} style={{ flex: 1 }} />
       </Animated.View>
       <Animated.View ref={drag.card} onTouchStart={(e) => peekStart(e.nativeEvent.pageY)} onTouchMove={(e) => peekMove(e.nativeEvent.pageY)} onTouchEnd={peekEnd} onTouchCancel={peekEnd} style={{ position: "absolute", left: 8, right: 8, bottom: floatGap(insets.bottom), top: insets.top + 34 + lower, ...(Platform.OS === "web" ? ({ transitionProperty: "top", transitionDuration: pull === null ? "260ms" : "0ms", transitionTimingFunction: "cubic-bezier(.2,.8,.2,1)" } as object) : null), backgroundColor: c.bg, ...glassCard(c), ...(under || underHeight ? { borderTopWidth: 0 } : null), ...floatCorners(insets.bottom), overflow: "hidden", transform: [{ translateY: Animated.add(up.interpolate({ inputRange: [0, 1], outputRange: [900, 0] }), drag.y) }] }}>
         {under ? <Animated.View pointerEvents="none" onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); if (h && h !== underH) setUnderH(h); }} style={[{ position: "absolute", top: 0, left: 0, right: 0 }, underMove(sy, underH)]}>{under}</Animated.View> : null}

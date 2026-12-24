@@ -1605,3 +1605,7 @@ From Ethan's spec ("unify the 4 posting composer tabs"); he picked "build all of
 **Also**: home's "for you / my orgs" pill is a little tighter (height 27, width 178).
 
 **Checked**: both migrations on Postgres (twice each; poll set / vote / change / refusals), tsc, tests, build, smoke, crawl, fixture screenshots of all four tabs, the poll boxes, the time pill and the audience sheet. Not posted for real, not seen on a phone.
+
+## Dec 24, 1:20am — pop-ups slide away however they are closed
+
+`SheetScreen` (the org pop-up and every page that opens the same way) only animated out on a drag down. A tap outside, or pulling down from fully open, closed it at once. Both now run the same 230ms slide (`out()` in `ui.tsx`) before closing. Checked in a headless browser that the page is still there 90ms after the tap and gone by 500ms; not on a phone.
