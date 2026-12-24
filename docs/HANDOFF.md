@@ -1669,3 +1669,6 @@ The "need a DJ or photographer?" line on the event tab only shows once "more opt
 - No "X joined" posts per person: one roll-up only.
 - `docs/MILESTONES.md`: the wall, talent and help moved to always on (Ethan's call). The gating itself is still not built.
 - Checked: migration on Postgres as a signed-in student, tsc, tests, build, smoke, a screenshot with fixture data.
+
+
+- Dec 24: no "trivia at the rat" on the website: Ethan says it is strange and not relatable. The example event is night skiing.

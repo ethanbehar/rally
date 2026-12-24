@@ -12,7 +12,7 @@ const START: Flyer[] = [
   { id: "a", img: "ski", to: "/features", label: "what rally does", x: 4, y: 6, r: -6, tape: "" },
   { id: "b", img: "jam", to: "/clubs/rpi", label: "every RPI club", x: 70, y: 2, r: 5, tape: "blue" },
   { id: "c", img: "pitch", to: "/for-orgs", label: "rally for clubs", x: 72, y: 52, r: -4, tape: "butter" },
-  { id: "d", img: "trivia", to: "/visit", label: "look around a campus", x: 6, y: 56, r: 4, tape: "blue" },
+  { id: "d", img: "glow", to: "/visit", label: "look around a campus", x: 6, y: 56, r: 4, tape: "blue" },
 ];
 const FINDS: [string, string][] = [["/", "the front page"], ["/clubs/rpi", "every RPI club"], ["/visit/rpi", "what's on at RPI"], ["/features", "what rally does"], ["/for-businesses", "rally for local businesses"], ["/join", "bring rally to your school"]];
 const HONKS = ["quack", "QUACK", "quack?", "quack quack", "QUACK!!"];

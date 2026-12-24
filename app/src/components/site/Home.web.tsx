@@ -27,7 +27,7 @@ const Stamp = () => (
 );
 
 // a week, as an example
-const WED: [string, string, string][] = [["mon 6pm", "pottery night", "/site/flyer-pottery"], ["tues 7:30", "candlelight concert", "/demo/concert"], ["wed 9pm", "trivia at the rat", "/site/flyer-trivia"], ["thurs 11pm", "free pancakes", "/demo/ev/pancakes"]];
+const WED: [string, string, string][] = [["mon 6pm", "pottery night", "/site/flyer-pottery"], ["tues 7:30", "candlelight concert", "/demo/concert"], ["thurs 11pm", "free pancakes", "/demo/ev/pancakes"], ["fri 5pm", "night skiing", "/site/flyer-ski"]];
 
 const CSS = `
 .rs.home section { position: relative; }

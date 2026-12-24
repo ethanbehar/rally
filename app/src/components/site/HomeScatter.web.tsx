@@ -7,8 +7,8 @@ import { Torn } from "./motion.web";
 const SCRAPS: { x: number; y: number; r: number; k: number; c: number; body: ReactNode }[] = [
   { x: -21, y: -18, r: -7, k: 70, c: 11, body: <span className="s-story"><i /><b>ig story</b><em>posted 23h ago</em></span> },
   { x: 20, y: -10, r: 5, k: 110, c: 13, body: <span className="s-chat"><b>groupchat</b><span>wait is it tonight or tmrw</span><u>47</u></span> },
-  { x: -19, y: 10, r: 4, k: 90, c: 12, body: <span className="s-serv"><b># announcements</b><span>@everyone its 9pm now</span></span> },
-  { x: 21, y: 16, r: -6, k: 60, c: 10, body: <span className="s-fly"><img src="/site/flyer-trivia.jpg" alt="" width={540} height={675} loading="lazy" /><img className="over" src="/site/flyer-pitch.jpg" alt="" width={540} height={675} loading="lazy" /></span> },
+  { x: -19, y: 10, r: 4, k: 90, c: 12, body: <span className="s-serv"><b># announcements</b><span>@everyone bus is at 5 now</span></span> },
+  { x: 21, y: 16, r: -6, k: 60, c: 10, body: <span className="s-fly"><img src="/site/flyer-ski.jpg" alt="" width={540} height={675} loading="lazy" /><img className="over" src="/site/flyer-pitch.jpg" alt="" width={540} height={675} loading="lazy" /></span> },
 ];
 export const SCATTER_CSS = `
 .sc { position: relative; height: 230vh; height: 230lvh; background: #E6D2BB; }
@@ -31,7 +31,7 @@ export const SCATTER_CSS = `
 .s-serv { width: 180px; padding: 14px; border-radius: 8px; background: #566A7C; color: #fffdf6; line-height: 1.3; } .s-serv span { display: block; font-size: 14px; }
 .s-fly { width: 118px; } .s-fly img { display: block; width: 100%; height: auto; } .s-fly .over { position: absolute; left: 26%; top: 30%; rotate: 9deg; box-shadow: 0 6px 14px rgba(60,38,18,.3); }
 .sc .one1 { position: absolute; left: 0; top: 0; width: min(292px, 76vw); translate: -50% -50%; will-change: transform; opacity: 0; background: #fffdf6; border-radius: 14px; box-shadow: 0 16px 36px rgba(60,38,18,.28); overflow: hidden; }
-.sc .one1 .im { position: relative; height: min(23svh, 190px); background: #22211f url(/site/flyer-trivia.jpg) center 14% / cover; }
+.sc .one1 .im { position: relative; height: min(23svh, 190px); background: #bcdcf0 url(/site/flyer-ski.jpg) center 13% / cover; }
 .sc .one1 .when { position: absolute; left: 12px; bottom: -13px; background: #D89D3F; color: #3A2A1C; font-family: Figtree_700Bold, Figtree, sans-serif; font-size: 13.5px; padding: 4px 10px; border-radius: 4px; rotate: -2deg; }
 .sc .one1 .tx { padding: 24px 16px 16px; line-height: 1.3; } .sc .one1 b { display: block; font-family: RallyDisplay, sans-serif; font-weight: 900; font-size: 27px; letter-spacing: -.03em; line-height: 1; margin-bottom: 6px; } .sc .one1 p { font-size: 15.5px; color: #6b5d55; }
 .sc .one1 .who { display: flex; align-items: center; margin-top: 12px; font-size: 15px; color: #4E3A2E; } .sc .one1 .who img { width: 28px; height: 28px; border-radius: 14px; object-fit: cover; border: 2px solid #fffdf6; margin-right: -9px; } .sc .one1 .who span { margin-left: 17px; }
@@ -91,7 +91,7 @@ export function HomeScatter() {
         <div className="says"><h2 className="one"><W>clubs post in like 4 places.</W></h2><h2 className="two"><W>so we put it all in one.</W></h2></div>
         <div className="pile" aria-hidden>
           {SCRAPS.map((s, i) => <div key={i} className="scrap" style={{ "--x": s.x, "--y": s.y, "--r": `${s.r}deg` } as CSSProperties}>{s.body}</div>)}
-          <div className="one1"><div className="im"><span className="when">wed · 9pm</span></div><div className="tx"><b>trivia at the rat</b><p>teams of up to 4, anyone can come</p><div className="who"><img src="/demo/av/w1.jpg" alt="" /><img src="/demo/av/m3.jpg" alt="" /><img src="/demo/av/w10.jpg" alt="" /><span>3 friends going</span></div></div></div>
+          <div className="one1"><div className="im"><span className="when">fri · 5pm</span></div><div className="tx"><b>night skiing</b><p>bus from the union, beginners ok</p><div className="who"><img src="/demo/av/w1.jpg" alt="" /><img src="/demo/av/m3.jpg" alt="" /><img src="/demo/av/w10.jpg" alt="" /><span>3 friends going</span></div></div></div>
         </div>
       </div>
     </section>

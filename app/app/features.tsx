@@ -29,7 +29,7 @@ export default function Features() {
       desc="The campus feed, clubs, sign-ups, paid tasks, a friends map and student deals, in one app for students."
       pins={[
         { at: { right: "-5%", bottom: "4%", width: "min(46%, 250px)" }, r: 7, dx: 60, dy: -50, dr: 16, body: <Flyer name="bagels" /> },
-        { at: { left: "7%", bottom: "9%", width: "min(38%, 220px)" }, r: -6, dx: -70, dy: 40, dr: -18, body: <Flyer name="trivia" tape="b" /> },
+        { at: { left: "7%", bottom: "9%", width: "min(38%, 220px)" }, r: -6, dx: -70, dy: 40, dr: -18, body: <Flyer name="ski" tape="b" /> },
         { at: { left: "36%", bottom: "28%" }, r: -3, dx: 20, dy: 90, dr: 8, body: <Tag live>starts in 20 min</Tag> },
       ]}>
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
