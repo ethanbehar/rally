@@ -39,6 +39,8 @@ export const I = {
   // a pin standing in a ring on the ground: what's around you, not one spot (the campus tab)
   // campus: a pin over a ring on the ground. the ring stops well clear of the pin on both sides
   nearby: "M12 15s-4.300-3.700-4.300-7.200a4.300 4.300 0 1 1 8.600 0c0 3.500-4.300 7.200-4.300 7.200zM12 9.300a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3zM6.400 15.900C4.300 16.500 3 17.300 3 18.200 3 19.800 7 21 12 21s9-1.200 9-2.800c0-.900-1.300-1.700-3.400-2.300",
+  // the campus tab: the same pin on its ring, without the dot inside the pin (Dec 24)
+  campus: "M12 15s-4.300-3.700-4.300-7.200a4.300 4.300 0 1 1 8.600 0c0 3.500-4.300 7.200-4.300 7.200zM6.400 15.900C4.300 16.500 3 17.300 3 18.200 3 19.800 7 21 12 21s9-1.200 9-2.800c0-.900-1.300-1.700-3.400-2.300",
   pin: "M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
   cal: "M4 6h16v14H4zM4 10h16M9 3v4M15 3v4",
   clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2",

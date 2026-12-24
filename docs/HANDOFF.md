@@ -1649,3 +1649,8 @@ Ethan: task and plan are the standard; make event match.
 ## Dec 24, 3:10am — home pill
 
 "for you / my orgs": a touch taller and a little narrower (height 29, width 164).
+
+## Dec 24, 3:20am — campus tab icon, and a plan for unlocks
+
+- The campus tab uses a new `campus` icon: the same pin on its ring without the dot inside (`nearby` is unchanged where else it is used).
+- `docs/MILESTONES.md`: a proposal for which features to hold back until a campus is big enough and what unlocks when. A plan only; nothing gated beyond the daily drop yet.

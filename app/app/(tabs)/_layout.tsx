@@ -30,7 +30,7 @@ import { ease, fonts, shadow, useColors, rad, fx } from "@/lib/theme";
 const TAB_LIST: { name: string; label: string; icon: IconName }[] = [
   { name: "index", label: "home", icon: "home" },
   { name: "social", label: "social", icon: "social" },
-  { name: "campus", label: "campus", icon: "nearby" },
+  { name: "campus", label: "campus", icon: "campus" },
   { name: "you", label: "you", icon: "people" },
 ];
 const TABS = TAB_LIST;
