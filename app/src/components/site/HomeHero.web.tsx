@@ -7,7 +7,7 @@
 // small tags snap. The loop sleeps when everything has settled or the hero is off screen.
 //
 // Every photo here is a stand-in. To swap one, replace the file of the same name in public/site/home/:
-//   centre.jpg (4:5, the one that fills the screen) · flash.jpg (landscape) · polaroid.jpg (square)
+//   centre.jpg (4:5, the one that fills the screen) · polaroid.jpg (square)
 // For a video in the middle print, put a muted 4:5 mp4 there and set CENTRE_VIDEO to its path.
 import { useEffect, useRef, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { Go, Nav } from "./SiteChrome.web";
@@ -26,8 +26,6 @@ type Art = {
 };
 
 const ART: Art[] = [
-  { key: "flash", cls: "a-flash", x: -78, y: 16, r: -22, near: 16, k: 60, c: 10, body: (
-    <span className="pr"><img src="/site/home/flash.jpg" alt="" width={720} height={478} /></span>) },
   { key: "polaroid", cls: "a-pola", x: 74, y: -46, r: 26, near: 22, k: 85, c: 11, body: (
     <span className="pr pola"><i className="tp" /><img src="/site/home/polaroid.jpg" alt="" width={480} height={480} /><em className="hand">the encore</em></span>) },
   { key: "flyer", cls: "a-flyer", x: 82, y: 34, r: 18, near: 12, k: 55, c: 10, body: (
@@ -57,12 +55,12 @@ html.site body:has(.rs.home) { overflow-x: clip !important; }
 @keyframes hs-gate { 0% { transform: translate(0,0); } 17% { transform: translate(-41px,23px); } 34% { transform: translate(33px,-57px); } 51% { transform: translate(-19px,-31px); } 68% { transform: translate(57px,47px); } 85% { transform: translate(-63px,11px); } }
 
 /* the headline: each word climbs out of its own slot */
-.rs .hs h1 { position: absolute; z-index: 12; top: 78px; left: 20px; right: 12px; pointer-events: none; font-size: min(20vw, 14.2svh); line-height: .84; letter-spacing: -.055em; text-wrap: nowrap; }
+.rs .hs h1 { position: absolute; z-index: 12; top: 78px; left: 20px; right: 12px; pointer-events: none; font-size: min(17.6vw, 11.6svh); line-height: .97; letter-spacing: -.055em; text-wrap: nowrap; }
 .hs h1 .ln { display: block; will-change: transform; }
 .hs h1 .l2 { padding-left: .06em; }
 .hs h1 .l3 { padding-left: .04em; }
 .hs h1 .l4 { padding-left: .62em; }
-.hs h1 .sm { font-weight: 400; letter-spacing: 0; line-height: 1; padding: 4px 0 0 4px; }
+.hs h1 .sm { font-weight: 400; letter-spacing: 0; line-height: 1; padding: 12px 0 0 4px; }
 .hs h1 .sm > span { display: block; width: max-content; rotate: -2deg; animation: hs-in .5s ease-out both; animation-delay: calc(.85s - var(--e, 0s)); }
 .hs h1 .near { font-size: 34px; } .hs h1 .want { font-size: 22px; margin-top: 3px; animation-delay: calc(1.15s - var(--e, 0s)) !important; }
 .hs .m { display: inline-block; overflow: hidden; vertical-align: top; padding: .06em .07em .2em 0; margin: -.06em 0 -.2em; }
@@ -71,15 +69,15 @@ html.site body:has(.rs.home) { overflow-x: clip !important; }
 @keyframes hs-up { from { transform: translateY(112%) rotate(5deg); } to { transform: none; } }
 
 .hs .foot0 { position: absolute; z-index: 13; left: 20px; right: 20px; bottom: 26px; display: flex; flex-direction: column; align-items: flex-start; gap: 16px; animation: hs-in .7s ease-out both; animation-delay: calc(.75s - var(--e, 0s)); }
-.hs .foot0 p { font-size: 19px; line-height: 1.3; max-width: 17ch; }
+.hs .foot0 p { font-size: 17px; line-height: 1.35; max-width: 19ch; }
 .rs .hs .go { background: var(--paper); color: var(--ink); height: 54px; padding: 0 28px; font-size: 18px; box-shadow: 0 4px 0 rgba(40,12,22,.45); }
 .rs .hs .go:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(40,12,22,.45); }
 @keyframes hs-in { from { opacity: 0; } to { opacity: 1; } }
 
 /* the middle print. it is laid out at its full size and starts small, so it is sharp when it fills the screen */
-.hs .centre { --s0:.34; --x0:21; --y0:7; --r0:6; --w:max(100vw, 80lvh); position: absolute; z-index: 5; left: 50%; top: 50%; width: var(--w); height: calc(var(--w) * 1.25);
+.hs .centre { --s0:.235; --x0:27; --cy:74; --r0:6; --w:max(100vw, 80lvh); position: absolute; z-index: 5; left: 50%; top: 50%; width: var(--w); height: calc(var(--w) * 1.25);
   margin: calc(var(--w) * -.625) 0 0 calc(var(--w) * -.5); will-change: transform;
-  transform: translate3d(calc(var(--x0) * 1vw), calc(var(--y0) * 1vh), 0) rotate(calc(var(--r0) * 1deg)) scale(var(--s0)); }
+  transform: translate3d(calc(var(--x0) * 1vw), calc(var(--cy) * 1svh - 50lvh), 0) rotate(calc(var(--r0) * 1deg)) scale(var(--s0)); }
 .hs .centre .paper { position: absolute; inset: -3.5% -3.5% -13%; background: #fffdf6; box-shadow: 0 30px 70px rgba(35,8,18,.45); }
 .hs .centre img, .hs .centre video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .hs .centre .dim { position: absolute; inset: 0; background: linear-gradient(rgba(38,18,8,.05) 35%, rgba(38,18,8,.72)); opacity: 0; }
@@ -105,13 +103,11 @@ html.site body:has(.rs.home) { overflow-x: clip !important; }
 .hs .tag i { width: 8px; height: 8px; border-radius: 4px; background: #722C47; animation: hs-blink 1.6s steps(1) infinite; }
 .hs .tag.w { background: #D89D3F; color: #3A2A1C; }
 @keyframes hs-blink { 60% { opacity: .15; } }
-
-.a-flash { z-index: 7; left: -9%; top: 62.5%; width: 41%; --r:-8deg; --d:.34s; }
-.a-pola { z-index: 6; right: -10%; top: 8.5%; width: 32%; --r:8deg; --d:.46s; }
-.a-flyer { z-index: 4; right: -13%; top: 72%; width: 36%; --r:-9deg; --d:.22s; }
+.a-pola { display: none; z-index: 6; right: -10%; top: 8.5%; width: 32%; --r:8deg; --d:.46s; }
+.a-flyer { display: none; z-index: 4; right: -13%; top: 72%; width: 36%; --r:-9deg; --d:.22s; }
 .a-tick { z-index: 9; left: 2%; top: 67%; display: none; --r:-6deg; --d:.6s; }
-.a-tag1 { z-index: 14; right: 7%; top: 47%; --r:4deg; --d:.75s; }
-.a-tag2 { z-index: 14; left: 47%; top: 74%; --r:-3deg; --d:.85s; }
+.a-tag1 { z-index: 14; right: 5%; top: 88%; --r:4deg; --d:.75s; }
+.a-tag2 { display: none; z-index: 14; left: 47%; top: 74%; --r:-3deg; --d:.85s; }
 
 /* what the print says once it has become the room */
 .hs .scene { position: absolute; z-index: 14; left: 20px; right: 20px; bottom: calc(100lvh - 100svh + 92px); pointer-events: none; }
@@ -122,19 +118,18 @@ html.site body:has(.rs.home) { overflow-x: clip !important; }
 
 @media (min-width: 800px) {
   .hs .topbar .wrap { max-width: none; padding: 0 40px; }
-  .rs .hs h1 { top: 12svh; left: 40px; font-size: min(14.5vw, 16.4svh); }
+  .rs .hs h1 { top: 12svh; left: 40px; font-size: min(12vw, 13.4svh); line-height: .95; }
   .hs h1 .l2 { padding-left: .8em; }
   .hs h1 .l3 { padding-left: .2em; }
   .hs h1 .l4 { padding-left: 1.3em; }
   .hs h1 .near { font-size: 42px; } .hs h1 .want { font-size: 27px; } .hs h1 .want br { display: none; }
-  .hs .centre { --s0:.25; --x0:12; --y0:8; --r0:5; --w:max(100vw, 80lvh); }
+  .hs .centre { --s0:.25; --x0:13; --cy:57; --r0:5; --w:max(100vw, 80lvh); }
   .hs .foot0 { left: 40px; right: auto; bottom: 40px; }
   .hs .foot0 p { font-size: 23px; }
-  .a-flash { left: 33%; top: 58%; width: 24%; }
+  .a-pola, .a-flyer, .a-tag2 { display: block; }
   .a-pola { right: 5%; top: 13%; width: 17%; }
   .hs .pola em { font-size: 25px; }
   .a-flyer { right: 9%; top: 56%; width: 16%; }
-  .a-tick { display: block; left: 23.5%; top: 84%; scale: 1.35; }
   .a-tag1 { right: 25%; top: 36%; scale: 1.2; }
   .a-tag2 { left: 50%; top: 88%; scale: 1.2; }
   .hs .scene { left: 40px; bottom: 80px; }
@@ -142,13 +137,7 @@ html.site body:has(.rs.home) { overflow-x: clip !important; }
 }
 /* a short screen (a small phone inside Instagram): fewer things, closer together */
 @media (max-width: 799px) and (max-height: 620px) {
-  .rs .hs h1 { font-size: min(18.5vw, 12svh); top: 70px; }
-  .a-tick { display: none; }
-  .hs .centre { --s0:.31; --x0:20; --y0:3; }
-  .a-tag2 { top: 70%; }
-  .hs .foot0 p { max-width: 14ch; }
-  .a-flash { display: none; }
-  .a-tag1 { top: 54%; }
+  .rs .hs h1 { top: 70px; }
   .hs h1 .near { font-size: 27px; } .hs h1 .want { font-size: 18.5px; }
 }
 /* asked for less motion: the wall stays a wall, and the first scene is a still under it */
@@ -180,7 +169,7 @@ export function HomeHero() {
     const hs = root.current;
     if (!hs || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const $ = (q: string) => hs.querySelector<HTMLElement>(q)!;
-    const stage = $(".stage"), centre = $(".centre"), dim = $(".dim"), foot = $(".foot0"), scene = $(".scene"), top = $(".topbar");
+    const stage = $(".stage"), safe = $(".safe"), centre = $(".centre"), dim = $(".dim"), foot = $(".foot0"), scene = $(".scene"), top = $(".topbar");
     const lines = Array.from(hs.querySelectorAll<HTMLElement>("h1 .ln"));
     const arts = ART.map((a) => ({ a, el: $(`.${a.cls}`), out: spring(a.k, a.c), px: spring(a.k, a.c), py: spring(a.k, a.c), rot: spring(a.k * 1.3, a.c * 0.55) }));
     const zoom = spring(150, 22), type = spring(110, 17), sway = spring(70, 9), cx = spring(60, 11), cy = spring(60, 11);
@@ -189,7 +178,7 @@ export function HomeHero() {
     const measure = () => {
       W = stage.offsetWidth; H = stage.offsetHeight; travel = Math.max(1, hs.offsetHeight - H);
       const cs = getComputedStyle(centre), n = (v: string) => parseFloat(cs.getPropertyValue(v));
-      s0 = n("--s0"); x0 = n("--x0"); y0 = n("--y0"); r0 = n("--r0");
+      s0 = n("--s0"); x0 = n("--x0"); y0 = n("--cy") / 100 * safe.offsetHeight - H / 2; r0 = n("--r0");
     };
     const frame = (now: number) => {
       raf = 0;
@@ -205,7 +194,7 @@ export function HomeHero() {
       // the print: off its tape, straightens, and comes up until you're in it
       const e = span(zoom.x, 0.04, 0.66), s = Math.pow(s0, 1 - e) * (1 + 0.07 * clamp((zoom.x - 0.62) / 0.38));
       const free = 1 - e;
-      centre.style.transform = `translate3d(${(x0 * W / 100 + cx.x * 10) * free}px,${(y0 * H / 100 + cy.x * 8) * free}px,0) rotate(${(r0 + sway.x * 4) * free}deg) scale(${s})`;
+      centre.style.transform = `translate3d(${(x0 * W / 100 + cx.x * 10) * free}px,${(y0 + cy.x * 8) * free}px,0) rotate(${(r0 + sway.x * 4) * free}deg) scale(${s})`;
       dim.style.opacity = String(span(zoom.x, 0.5, 0.75));
       for (const o of arts) {
         const q = o.out.x, m = q * q * 0.9 + q * 0.75;   // leaves gently, then goes
