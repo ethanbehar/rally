@@ -34,7 +34,7 @@ const ART: Art[] = [
     <span className="fl"><i className="tp b" /><img src="/site/flyer-bagels.jpg" alt="" width={540} height={675} /></span>) },
   { key: "ticket", cls: "a-tick", x: -70, y: -40, r: -34, near: 30, k: 130, c: 13, body: (
     <span className="tick"><b>admit one</b><span>the back room<br />doors 8pm</span><u>0412</u></span>) },
-  { key: "tonight", cls: "a-tag1", x: 62, y: 10, r: 9, near: 38, k: 190, c: 15, body: <span className="tag"><i />tonight · 8pm</span> },
+  { key: "tonight", cls: "a-tag1", x: 62, y: 10, r: 9, near: 38, k: 190, c: 15, body: <span className="tag"><i />starts in 10 mins</span> },
   { key: "near", cls: "a-tag2", x: -58, y: 44, r: -12, near: 42, k: 200, c: 15, body: <span className="tag w">2 mins away</span> },
 ];
 

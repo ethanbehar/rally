@@ -99,7 +99,7 @@ const CSS = `
   .aside .in2 { grid-template-columns: 1.3fr 1fr; align-items: center; }
   .wed li { grid-template-columns: 130px minmax(0, 1fr) 130px; } .wed li b { grid-column: 2; } .wed li img { grid-column: 3; grid-row: 1; width: 130px; height: 110px; } .wed li .hand { font-size: 40px; }
   .folks .big { width: 46%; margin-left: 50%; }
-  .folks h2 { margin-top: -4em; max-width: 7.2ch; }
+  .rs.home .folks h2 { margin-top: -4em; max-width: 7.2ch; font-size: min(7.6vw, 104px); }
   .come form { grid-template-columns: 1fr auto; max-width: 560px; }
   .wave { padding: 170px 0; }
   .wave .stamp { right: 40px; bottom: -20px; }
@@ -138,7 +138,7 @@ export default function SiteHome() {
               <figcaption className="hand">fall</figcaption>
             </figure>
           </div>
-          <div className="in2"><h2 className="rv">you can just show up to stuff</h2>
+          <div className="in2"><h2 className="rv">get off the app and actually go</h2>
             <p className="sub2 rv">not sure where to start? <Go to="/clubs">see the clubs</Go></p>
             <p className="sub2 rv">run a club? <Go to="/for-orgs">here's what you get</Go></p></div>
         </section>
