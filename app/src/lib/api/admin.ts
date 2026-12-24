@@ -315,6 +315,9 @@ export type Stroke = { c: string; w: number; p: number[] };   // colour, width, 
 export type Mark = { id: string; kind: "draw" | "sticker"; strokes: Stroke[] | null; sticker: string | null; color: string | null; status: "pending" | "approved" | "removed"; user_id: string; name: string; avatar_path: string | null; founding: boolean; votes: number; voted: boolean; friend: boolean; mine: boolean };
 export type DrawWeek = { id: string; prompt: string; blurb: string | null; scene: string; opens_at: string; closes_at: string; banner_from: string; banner_until: string; open: boolean; showing: boolean; n: number; mine: Mark["status"] | null };
 export type HomeLook = { banners: { id: string; path: string; credit: string | null }[]; ride: string | null; art: Record<string, string>; week: DrawWeek | null; wall: Mark["status"] | null; wall_n: number; party: { key: string; goal: number; reached_at: string } | null };
+export type SchoolPulse = { members: number; people: number; orgs: number; events: number; posts: number; faces: { id: string; name: string; avatar_path: string | null }[] };
+/** what's new at your school in the last seven days */
+export const schoolPulse = async () => (((await supabase.rpc("school_pulse")).data ?? null) as SchoolPulse | null);
 export const homeLook = async () => (((await supabase.rpc("home_look")).data ?? null) as HomeLook | null);
 export const drawField = async (week: string | null) => ((check(await supabase.rpc("draw_field", { week_: week })) ?? []) as Mark[]);
 export const drawingSubmit = async (week: string | null, d: { kind: "draw"; strokes: Stroke[] } | { kind: "sticker"; sticker: string; color: string | null }) =>

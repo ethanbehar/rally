@@ -35,6 +35,8 @@ Everything below "always on" is a proposal for what else to hold back until a ca
   - deals
   - housing
   - classes from local businesses
+  - the wall (Ethan, Dec 24: open from the start, so everyone fills it in and you can see the campus growing)
+  - talent and help (Ethan, Dec 24: he is asking people to set up pages and listings by hand before launch, so they won't be empty)
 - you
   - profile, calendar
 
@@ -46,14 +48,10 @@ Everything below "always on" is a proposal for what else to hold back until a ca
 2. **your people** · 30 members
    - interest chats
    - class pinboards
-3. **help** · 50 members
-   - tutoring, haircuts, tech, moving
-4. **talent** · 3 people with a talent page (supply, not size)
-   - DJs, photographers, designers, artists
-5. **tasks** · 100 members and 40 active
+3. **tasks** · 100 members and 40 active
    - post a task, take a task, get paid
-6. **the whole campus** · 250 members
-   - traditions and the wall
+4. **the whole campus** · 250 members
+   - traditions
    - quests and the egg hunt
    - the semester recap
    - find people
@@ -82,3 +80,13 @@ Everything below "always on" is a proposal for what else to hold back until a ca
 - Should a locked feature be hidden completely, or shown greyed out?
 - Should RPI and NYU start with everything on, since the team is seeding them by hand?
 - Are 30 / 50 / 100 / 250 right for a school RPI's size? NYU is about seven times larger.
+
+## Seeing the campus grow (built Dec 24)
+
+- a "this week at [school]" card on home
+  - new people, new orgs, new events in the last seven days
+  - a couple of first names
+  - once a week, only when someone or some org is new
+  - stops once a school passes 500 people
+- new orgs already get their own post in the feed
+- hitting a member milestone already shows a card

@@ -1662,3 +1662,10 @@ The "need a DJ or photographer?" line on the event tab only shows once "more opt
 ### Dec 24: calmer hero (website chat)
 - Ethan found the opening overwhelming because things overlapped. He did not want anything taken away: all the prints, the flyer and both tags stay, hung around the words (down the right side on phones, sized from `--h`). Photos may touch each other, never the words.
 - Place things in the hero by `svh` (what you can see), never `lvh`: iPhone Safari's bars make lvh about 150px taller, which had pushed the print into the text. Desktop browsers and the test browsers have svh = lvh, so test by swapping `lvh` for a bigger px value.
+## Dec 24 · "new this week" card on home, and what's always on
+
+- Ethan asked for a way to see a small campus getting busier. Migration 334 adds `school_pulse()`: the last seven days' new people, newly made or claimed orgs, new upcoming events, plus up to five new faces (demo accounts, blocked people and yourself left out).
+- `PulseCard` in `HomeExtras.tsx`, shown on home under the today card: "6 new people this week" over "2 new orgs · 5 new events", tap goes to campus, × hides it until next week (`rally.pulseSeen`). It hides itself when nobody and no org is new, and once a school has 500 people. It is not inside the today card because that card only shows its first item.
+- No "X joined" posts per person: one roll-up only.
+- `docs/MILESTONES.md`: the wall, talent and help moved to always on (Ethan's call). The gating itself is still not built.
+- Checked: migration on Postgres as a signed-in student, tsc, tests, build, smoke, a screenshot with fixture data.

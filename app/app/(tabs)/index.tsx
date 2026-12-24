@@ -35,7 +35,7 @@ import { PlanSheet } from "@/components/Plans";
 import { usePocket } from "@/components/OutOfPocket";
 import { PickTally } from "@/components/DropTally";
 import { DropCardHost, dropPrompt } from "@/components/DropCard";
-import { GoalCard, WelcomeCard, useHomeCards, useHomeLook, useLiveGoal } from "@/components/HomeExtras";
+import { GoalCard, PulseCard, WelcomeCard, useHomeCards, useHomeLook, useLiveGoal } from "@/components/HomeExtras";
 import { FULL_WIDTH_FEED } from "@/lib/look";
 
 // the edge-to-edge trial (src/lib/look.ts): a feed row with no side gap and a thin line under it. on the web it also
@@ -712,6 +712,7 @@ export default function Home() {
           {!town && dealCheck.data ? <DealCheckCard deal={dealCheck.data} onDone={() => qc.setQueryData(["dealToCheck"], null)} /> : null}
         </TodayStrip>
         <View style={{ marginTop: 4, marginHorizontal: 4 }}><WelcomeCard strip /></View>
+        {town ? null : <View style={{ marginVertical: 8, marginHorizontal: 6 }}><PulseCard strip school={school.data?.short_name ?? school.data?.name} /></View>}
       </HeroSheet>
     </View>
   );

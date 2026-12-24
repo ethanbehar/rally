@@ -176,6 +176,29 @@ export function MilestoneCard({ school, strip, onClose, style }: { style?: any; 
   );
 }
 
+/** "this week at RPI": new people, new orgs and new events in the last seven days, with a few new faces. It is for a
+ *  small campus, so people can see it filling up: it stops showing once a school passes 500 people, shows once a week,
+ *  and only when someone or some org is actually new. */
+const pulseWeek = () => { const d = new Date(); const y = new Date(d.getFullYear(), 0, 1); return `${d.getFullYear()}-${Math.floor((d.getTime() - y.getTime()) / 604800000)}`; };
+export function PulseCard({ school, strip, onClose, style }: { style?: any; school?: string | null; strip?: boolean; onClose?: () => void }) {
+  const c = useColors();
+  const q = useQuery({ queryKey: ["schoolPulse"], queryFn: api.schoolPulse, staleTime: 10 * 60_000 });
+  const p = q.data;
+  const [seen, setSeen] = useState<string | null | undefined>(undefined);
+  useEffect(() => { AsyncStorage.getItem("rally.pulseSeen").then((v) => setSeen(v)).catch(() => setSeen(null)); }, []);
+  if (!p || seen === undefined || seen === pulseWeek() || p.members >= 500 || p.people + p.orgs < 1) return null;
+  const n = (k: number, one: string, many: string) => (k ? `${k} ${k === 1 ? one : many}` : null);
+  const lead = n(p.people, "new person", "new people") ?? n(p.orgs, "new org", "new orgs")!;
+  const rest = [p.people ? n(p.orgs, "new org", "new orgs") : null, n(p.events, "new event", "new events")].filter(Boolean);
+  return (
+    <TodayCard style={[strip ? null : { marginHorizontal: 14, marginBottom: 10 }, style]} tint={c.blue} bare={!!p.faces.length}
+      thumb={p.faces.length ? <Avatar name={p.faces[0].name} path={p.faces[0].avatar_path} id={p.faces[0].id} size={42} /> : <Icon name="people" size={20} color={c.ink} />}
+      title={`${lead} this week`} sub={rest.length ? rest.join(" · ") : school ? `${school} is filling up` : "it's filling up"}
+      onPress={() => router.push("/campus" as never)}
+      onClose={() => { setSeen(pulseWeek()); AsyncStorage.setItem("rally.pulseSeen", pulseWeek()).catch(() => {}); onClose?.(); }} />
+  );
+}
+
 /** The newest school-wide goal that's still running, if there is one. */
 export function useLiveGoal() {
   const q = useQuery({ queryKey: ["goals"], queryFn: api.goalsList, staleTime: 5 * 60_000 });
@@ -263,10 +286,10 @@ export function useHomeCards(school?: string | null): React.ReactNode[] {
   const moments = useQuery({ queryKey: ["moments"], queryFn: api.momentsList, staleTime: 5 * 60_000 });
   const rk = recapKey();
   const wr = useQuery({ queryKey: ["wrapped"], queryFn: api.wrapped, staleTime: 30 * 60_000, enabled: recapSeason() });
-  const [flags, setFlags] = useState<{ welcome: boolean; party: string | null; recap: boolean } | null>(null);
+  const [flags, setFlags] = useState<{ welcome: boolean; party: string | null; recap: boolean; pulse?: string | null } | null>(null);
   useEffect(() => {
-    Promise.all([AsyncStorage.getItem("rally.welcomeOff"), AsyncStorage.getItem("rally.partySeen"), AsyncStorage.getItem(rk)])
-      .then(([w, p, r]) => setFlags({ welcome: w === "1", party: p, recap: r === "1" })).catch(() => setFlags({ welcome: false, party: null, recap: false }));
+    Promise.all([AsyncStorage.getItem("rally.welcomeOff"), AsyncStorage.getItem("rally.partySeen"), AsyncStorage.getItem(rk), AsyncStorage.getItem("rally.pulseSeen")])
+      .then(([w, p, r, pu]) => setFlags({ welcome: w === "1", party: p, recap: r === "1", pulse: pu })).catch(() => setFlags({ welcome: false, party: null, recap: false }));
   }, [rk]);
   if (!flags) return [];
   const out: React.ReactNode[] = [];
