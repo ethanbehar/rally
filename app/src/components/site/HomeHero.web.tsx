@@ -7,7 +7,7 @@
 // small tags snap. The loop sleeps when everything has settled or the hero is off screen.
 //
 // Every photo here is a stand-in. To swap one, replace the file of the same name in public/site/home/:
-//   centre.jpg (4:5, the one that fills the screen) · polaroid.jpg (square)
+//   centre.jpg (4:5, the one that fills the screen) · flash.jpg (landscape) · polaroid.jpg (square)
 // For a video in the middle print, put a muted 4:5 mp4 there and set CENTRE_VIDEO to its path.
 import { useEffect, useRef, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { Go, Nav } from "./SiteChrome.web";
@@ -26,6 +26,8 @@ type Art = {
 };
 
 const ART: Art[] = [
+  { key: "flash", cls: "a-flash", x: -78, y: 16, r: -22, near: 16, k: 60, c: 10, body: (
+    <span className="pr"><img src="/site/home/flash.jpg" alt="" width={720} height={478} /></span>) },
   { key: "polaroid", cls: "a-pola", x: 74, y: -46, r: 26, near: 22, k: 85, c: 11, body: (
     <span className="pr pola"><i className="tp" /><img src="/site/home/polaroid.jpg" alt="" width={480} height={480} /><em className="hand">the encore</em></span>) },
   { key: "flyer", cls: "a-flyer", x: 82, y: 34, r: 18, near: 12, k: 55, c: 10, body: (
@@ -42,7 +44,7 @@ export const HERO_CSS = `
 html.site body:has(.rs.home) { overflow-x: clip !important; }
 .hs { position: relative; height: 250vh; height: 250lvh; background: var(--wall); color: var(--paper); }
 .hs .stage { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; background: var(--wall); }
-.hs .safe { position: absolute; inset: 0 0 auto; height: 100vh; height: 100svh; pointer-events: none; }
+.hs .safe { position: absolute; inset: 0 0 auto; height: 100vh; height: 100svh; pointer-events: none; --h: min(17.6vw, 11.6svh); }
 .hs .safe > * { pointer-events: auto; }
 .hs .topbar { position: absolute; z-index: 30; top: 0; left: 0; right: 0; }
 .hs .nav { padding: 16px 0; }
@@ -55,7 +57,7 @@ html.site body:has(.rs.home) { overflow-x: clip !important; }
 @keyframes hs-gate { 0% { transform: translate(0,0); } 17% { transform: translate(-41px,23px); } 34% { transform: translate(33px,-57px); } 51% { transform: translate(-19px,-31px); } 68% { transform: translate(57px,47px); } 85% { transform: translate(-63px,11px); } }
 
 /* the headline: each word climbs out of its own slot */
-.rs .hs h1 { position: absolute; z-index: 12; top: 78px; left: 20px; right: 12px; pointer-events: none; font-size: min(17.6vw, 11.6svh); line-height: .97; letter-spacing: -.055em; text-wrap: nowrap; }
+.rs .hs h1 { position: absolute; z-index: 12; top: 78px; left: 20px; right: 12px; pointer-events: none; font-size: var(--h); line-height: .97; letter-spacing: -.055em; text-wrap: nowrap; }
 .hs h1 .ln { display: block; will-change: transform; }
 .hs h1 .l2 { padding-left: .06em; }
 .hs h1 .l3 { padding-left: .04em; }
@@ -75,7 +77,7 @@ html.site body:has(.rs.home) { overflow-x: clip !important; }
 @keyframes hs-in { from { opacity: 0; } to { opacity: 1; } }
 
 /* the middle print. it is laid out at its full size and starts small, so it is sharp when it fills the screen */
-.hs .centre { --s0:.235; --x0:27; --cy:74; --r0:6; --w:max(100vw, 80lvh); position: absolute; z-index: 5; left: 50%; top: 50%; width: var(--w); height: calc(var(--w) * 1.25);
+.hs .centre { --s0:.225; --x0:27; --cy:77; --r0:6; --w:max(100vw, 80lvh); position: absolute; z-index: 5; left: 50%; top: 50%; width: var(--w); height: calc(var(--w) * 1.25);
   margin: calc(var(--w) * -.625) 0 0 calc(var(--w) * -.5); will-change: transform;
   transform: translate3d(calc(var(--x0) * 1vw), calc(var(--cy) * 1svh - 50lvh), 0) rotate(calc(var(--r0) * 1deg)) scale(var(--s0)); }
 .hs .centre .paper { position: absolute; inset: -3.5% -3.5% -13%; background: #fffdf6; box-shadow: 0 30px 70px rgba(35,8,18,.45); }
@@ -103,11 +105,14 @@ html.site body:has(.rs.home) { overflow-x: clip !important; }
 .hs .tag i { width: 8px; height: 8px; border-radius: 4px; background: #722C47; animation: hs-blink 1.6s steps(1) infinite; }
 .hs .tag.w { background: #D89D3F; color: #3A2A1C; }
 @keyframes hs-blink { 60% { opacity: .15; } }
-.a-pola { display: none; z-index: 6; right: -10%; top: 8.5%; width: 32%; --r:8deg; --d:.46s; }
-.a-flyer { display: none; z-index: 4; right: -13%; top: 72%; width: 36%; --r:-9deg; --d:.22s; }
+/* phones: everything hangs down the right side, measured from the headline's own size (--h), so none of it touches the words */
+.a-pola { z-index: 6; right: -4%; top: 72px; width: 27%; --r:7deg; --d:.46s; }
+.hs .pola em { font-size: 14px; }
+.a-flyer { z-index: 4; right: -2%; top: calc(80px + var(--h) * 1.95); width: 25.5%; --r:-6deg; --d:.22s; }
+.a-flash { z-index: 7; left: 45%; top: calc(82px + var(--h) * 3.95); width: 30%; --r:-6deg; --d:.34s; }
 .a-tick { z-index: 9; left: 2%; top: 67%; display: none; --r:-6deg; --d:.6s; }
-.a-tag1 { z-index: 14; right: 5%; top: 88%; --r:4deg; --d:.75s; }
-.a-tag2 { display: none; z-index: 14; left: 47%; top: 74%; --r:-3deg; --d:.85s; }
+.a-tag1 { z-index: 14; right: 5%; top: 90%; --r:4deg; --d:.75s; }
+.a-tag2 { z-index: 14; right: 3%; top: calc(66px + var(--h) * 3.95); --r:-3deg; --d:.85s; }
 
 /* what the print says once it has become the room */
 .hs .scene { position: absolute; z-index: 14; left: 20px; right: 20px; bottom: calc(100lvh - 100svh + 92px); pointer-events: none; }
@@ -126,18 +131,22 @@ html.site body:has(.rs.home) { overflow-x: clip !important; }
   .hs .centre { --s0:.25; --x0:13; --cy:57; --r0:5; --w:max(100vw, 80lvh); }
   .hs .foot0 { left: 40px; right: auto; bottom: 40px; }
   .hs .foot0 p { font-size: 23px; }
-  .a-pola, .a-flyer, .a-tag2 { display: block; }
+  .a-flash { left: 38%; top: 66%; width: 20%; }
+  .a-tick { display: block; left: 23.5%; top: 84%; scale: 1.35; }
   .a-pola { right: 5%; top: 13%; width: 17%; }
   .hs .pola em { font-size: 25px; }
   .a-flyer { right: 9%; top: 56%; width: 16%; }
   .a-tag1 { right: 25%; top: 36%; scale: 1.2; }
-  .a-tag2 { left: 50%; top: 88%; scale: 1.2; }
+  .a-tag2 { right: auto; left: 52%; top: 88%; scale: 1.2; }
   .hs .scene { left: 40px; bottom: 80px; }
   .rs .hs .scene h2 { font-size: min(11vw, 168px); }
 }
 /* a short screen (a small phone inside Instagram): fewer things, closer together */
 @media (max-width: 799px) and (max-height: 620px) {
   .rs .hs h1 { top: 70px; }
+  .a-flash { left: 49%; top: calc(70px + var(--h) * 3.95); width: 24%; }
+  .a-tag2 { top: calc(58px + var(--h) * 3.95); }
+  .hs .foot0 p { font-size: 15.5px; }
   .hs h1 .near { font-size: 27px; } .hs h1 .want { font-size: 18.5px; }
 }
 /* asked for less motion: the wall stays a wall, and the first scene is a still under it */

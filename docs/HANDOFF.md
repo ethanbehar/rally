@@ -1660,5 +1660,5 @@ Ethan: task and plan are the standard; make event match.
 The "need a DJ or photographer?" line on the event tab only shows once "more options" is open. (Ethan re-sent the event spec; its seven points were already in from the entry above. Confirmed each in the code.)
 
 ### Dec 24: calmer hero (website chat)
-- Ethan found the opening overwhelming because things overlapped. On phones it is now the headline, his two small lines, one print and one tag; nothing sits on the words. Keep it that way.
+- Ethan found the opening overwhelming because things overlapped. He did not want anything taken away: all the prints, the flyer and both tags stay, hung around the words (down the right side on phones, sized from `--h`). Photos may touch each other, never the words.
 - Place things in the hero by `svh` (what you can see), never `lvh`: iPhone Safari's bars make lvh about 150px taller, which had pushed the print into the text. Desktop browsers and the test browsers have svh = lvh, so test by swapping `lvh` for a bigger px value.
