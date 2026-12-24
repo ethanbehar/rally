@@ -1630,3 +1630,15 @@ From Ethan's second spec ("one final simplification pass … calmer").
 - **event:** starts and ends are two slim rows with the label on the left; repeats is a compact row. Perks now sit fully above the bar on a phone-sized screen.
 - **Invite blink:** press and hold on a saved event card redraws the card as a lifted copy, and the invite button faded in again (`Appear`) each time. A card that is drawn already saved now shows it at once.
 - Checked: tsc, tests, build, smoke, crawl; fixture screenshots of the four tabs; opened the task's location and category rows in a headless browser. The task's price row wasn't seen (the test account can't pay), and none of it on a phone.
+
+## Dec 24, 3am — event tab brought down to the task tab's restraint
+
+Ethan: task and plan are the standard; make event match.
+
+- One toggle: a "more options" row (chevron down) that reads "fewer options" (chevron up) when open. The dark "fewer" chip and the "fewer options" link are both gone.
+- Perks at the door is the only chip row. Tickets, sign-ups, spot limit, highlights and a video are `ValueRow`s under "more options" (none / off / add on the right); tapping one opens its section as before. Anything already turned on still shows when the options are closed.
+- The sign-up form link and the co-host search are the soft beige box (the form link was a white bordered box, the search an open row with an underline).
+- Comments is a small switch on its own line instead of a full-width on / off bar.
+- The DJ / photographer line has its own row height and space above it.
+- Plan's chips were already the same height and padding as the task's (34 high, 11 at the sides); the repeats row is the same `ValueRow` as the task's duration, category, location and pay. No change needed for either.
+- Checked: tsc, tests, build, smoke, crawl; fixture screenshots collapsed and open. Not on a phone.
