@@ -1,3 +1,4 @@
+import { useUnlocks } from "@/hooks/unlocks";
 import { Tag } from "@/components/Tag";
 import { keyboardNow } from "@/lib/keyboardNow";
 import { pol, polished, cardFill } from "@/lib/frost";
@@ -113,6 +114,7 @@ export default function Campus() {
   const school = useSchool();
   const local = useQuery({ queryKey: ["localPlaces"], queryFn: api.localPlaces });
   const acts = useQuery({ queryKey: ["activities"], queryFn: api.activities });
+  const campusOn = useUnlocks().on("campus");   // traditions come with "the whole campus"
   const [townView, setTownView] = useState<"all" | "places" | "things" | "traditions">("all");   // "all": a shelf of each part on one page
   useEffect(() => { if (params.town) setTownView(params.town); }, [params.town, params.t]);
   const [pageX, setPageX] = useState<Animated.Value | null>(null);   // how far a category page is dragged aside
@@ -650,7 +652,7 @@ export default function Campus() {
               onBack={() => { setSeg("home"); setQ(""); setMenu(false); setHotStart(0); }}
               onPick={(k) => { setHotStart(0); goCat(k, false); }}
               // around town's three pages sit on the banner like a website's nav
-              tabs={listSeg === "places" || listSeg === "activities" ? { options: TOWN_TABS,
+              tabs={listSeg === "places" || listSeg === "activities" ? { options: (campusOn ? TOWN_TABS : TOWN_TABS.filter((t) => t[0] !== "traditions")) as typeof TOWN_TABS,
                 value: townView === "traditions" ? "traditions" : listSeg === "activities" || townView === "things" ? "things" : townView === "all" ? "all" : "places",
                 onChange: (v) => { if (v === "deals") { router.push("/deals" as never); return; } setTownView(v as typeof townView); if (listSeg === "activities") setSeg("places"); } } : undefined}
               tools={listSeg === "orgs" && !q.trim() ? orgTools : undefined} toolsH={listSeg === "orgs" && !q.trim() ? 92 : 0} />
@@ -672,7 +674,7 @@ export default function Campus() {
             </Row>
           </View>
           {townView === "all" && listSeg !== "activities" ? <TownOverview places={local.data ?? []} things={acts.data ?? []} deals={deals.data ?? []} onSee={(t) => (t === "deals" ? router.push("/deals" as never) : setTownView(t))} />
-          : townView === "traditions" ? <TraditionsList /> : listSeg === "activities" || townView === "things"
+          : townView === "traditions" && campusOn ? <TraditionsList /> : listSeg === "activities" || townView === "things"
             ? <ThingsCatalog />
             : <LocalExplore top={12} header={hot.length ? <View style={{ paddingHorizontal: 12 }}>{trendRow}</View> : null} />}
         </View>

@@ -1697,3 +1697,11 @@ The "need a DJ or photographer?" line on the event tab only shows once "more opt
 - The error screen no longer prints the raw error. It's the duck with "oops." and "something went wrong. try again in a bit." and the go back button. The error is still logged.
 - `friendlyError` turns raw app or connection errors ("TypeError: Load failed") into the same plain line, so toasts don't show them either.
 - `docs/MILESTONES.md`: the three home header buttons arrive one at a time with the unlocks (plan only).
+
+## Dec 24 · feature unlocks built, composer dropdowns, small fixes
+
+- Unlocks: see "Built (Dec 24)" at the end of `docs/MILESTONES.md` for the whole map. Migration 337 (tested on Postgres: steps in order, `my_unlocks()` as a student, a task refused while locked and accepted once the step is reached). Fixtures: `rpc/my_unlocks` (everything on by default; `UNLOCKED=drop,people` to lock the rest, `UNLOCK_NEW=tasks` to make one fresh so the moment plays).
+- Composer dropdowns: one `Panel` (kit) for whatever a row opens, directly under that row, ending on the same hairline. Tickets, sign-ups, spot limit and highlights used to open elsewhere on the event form; they're under their rows now, and rows toggle open and shut. `SoftField` is the text box inside panels. A hairline sits under the author row on every tab (`HeadRow`). Event date and time are separate boxes again on a faint fill.
+- Home's for you / my orgs is the subtle pill again (Ethan tried the blue one and switched back).
+- Event and task feed cards: the pin sits 2.5px closer to its text so it matches the calendar's gap.
+- Composer top: content gap back to 10 and the author row tightened, since the title had drifted down.

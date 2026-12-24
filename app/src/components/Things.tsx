@@ -1,3 +1,4 @@
+import { useUnlocks } from "@/hooks/unlocks";
 import { Tag } from "@/components/Tag";
 import { pol, polished, polishedInk, cardFill } from "@/lib/frost";
 // Things to do around town, as one big catalog: "skiing", "thrifting", "stargazing", each with the places you can
@@ -71,6 +72,7 @@ function ThingCard({ t, w }: { t: api.Thing; w: number }) {
 
 export function ThingsCatalog() {
   const c = useColors();
+  const questsOn = useUnlocks().on("campus");   // quests and challenges come with "the whole campus"
   const { width } = useWindowDimensions();
   const things = useQuery({ queryKey: ["things"], queryFn: api.thingsCatalog });
   const chs = useQuery({ queryKey: ["challenges"], queryFn: api.challenges });
@@ -85,6 +87,7 @@ export function ThingsCatalog() {
   const rest = (chs.data ?? []).filter((x) => !(x.joined && !x.done_at));
   return (
     <View style={{ paddingHorizontal: 12, paddingTop: 12, paddingBottom: 120, gap: 12 }}>
+      {questsOn ? <>
       {/* a community crawl, when one's on: the big everyone-at-once challenge, above the everyday ones */}
       <QuestBanner />
       {/* challenges: the ones you're in first, then the rest to join */}
@@ -92,6 +95,7 @@ export function ThingsCatalog() {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -12 }} contentContainerStyle={{ paddingHorizontal: 12, gap: 8 }}>
         {[...mine, ...rest].slice(0, 10).map((ch) => <ChallengeCard key={ch.id} ch={ch} w={168} />)}
       </ScrollView>
+      </> : null}
 
       {/* the moment to post a photo: something you saved a few days ago. "did you go?" */}
       {(() => {

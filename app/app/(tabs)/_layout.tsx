@@ -1,3 +1,4 @@
+import { UnlockHost } from "@/components/Unlocks";
 import { Takeoff } from "@/components/Takeoff";
 import { GooseRide, seasonRide, type Ride } from "@/components/GooseRide";
 import { useHomeLook } from "@/components/HomeExtras";
@@ -281,6 +282,8 @@ function SchoolTabs() {
         </View>
       ) : null}
       <NotifyPromptHost />
+      {/* a feature just unlocked at your school: the full-screen moment, once */}
+      <UnlockHost />
       <TownPostHost />
       <CommentsHost />
       <TaskPreviewHost />

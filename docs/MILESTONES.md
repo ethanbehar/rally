@@ -98,3 +98,19 @@ Everything below "always on" is a proposal for what else to hold back until a ca
   - photo of the week: with "your people" at 30 members (it needs enough people to send photos and vote)
   - the third button (the box): with "tasks" at 100 members
 - Until a button arrives its place is empty, not greyed out.
+
+## Built (Dec 24)
+
+- Steps, in order: daily drop (15 active in a week), your people (30 members), tasks (100 members), the whole campus (250 members). The "40 active" second condition for tasks was dropped: one number per step.
+- Where it lives: `school_milestones` rows `people`, `tasks`, `campus` (migration 337), `my_unlocks()`, `app/src/hooks/unlocks.ts` (`useUnlocks().on(key)`, and the one list of what each step turns on), `app/src/components/Unlocks.tsx`.
+- Locked things are hidden, not greyed out. A link straight to a locked page shows a short "isn't on yet" page.
+- The sample campus has everything (hidden schools are immune). RPI and NYU are counted like any school.
+- The team can turn a step on early for a school: admin → milestones (unchanged).
+- The moment: full screen, one colour per step, shown once per person, only for something that turned on after they joined and within the last two weeks. `/unlocked?k=people|tasks|campus|drop` replays any of them.
+- The "next" line is on the you tab and opens the whole path. No head counts, nothing to invite with.
+- What each step hides until it's on:
+  - drop: the photo of the week button at the top of home (the daily drop itself was already gated)
+  - people: interest chats, the class chat and class board (incoming students keep theirs)
+  - tasks: the task tab in the composer, tasks in the feed, the task cards page, the move-out swap button; the server refuses a new task too
+  - campus: traditions, quests and challenges, the egg hunt, the semester recap, the people tile on campus
+- Not gated on the server apart from tasks: the rest is hidden in the app only.

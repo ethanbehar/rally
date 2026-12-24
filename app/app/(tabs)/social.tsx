@@ -1,3 +1,4 @@
+import { useUnlocks } from "@/hooks/unlocks";
 import { ChanIcon } from "@/components/ChanIcon";
 import { YourTasks, useTasksNeedYou } from "@/components/YourTasks";
 import { interestIcon } from "@/lib/interestIcons";
@@ -220,7 +221,8 @@ export default function Social() {
     if (t.about.status === "open") return idle > 7 * 86400e3;
     return t.about.claimer_id !== asker && idle > 86400e3;
   };
-  const all = (threads.data ?? []).filter((t) => t.kind !== "task" && !quietAsk(t));
+  const peopleOn = useUnlocks().on("people");   // interest chats and class boards come with "your people"
+  const all = (threads.data ?? []).filter((t) => t.kind !== "task" && !quietAsk(t)).filter((t) => peopleOn || t.category !== "interest");
   const hasHome = all.some((t) => t.home_id);
   const clsId = cls.data ?? null;
   const unreadIn = (orgId: string | null) => all.filter((t) => t.unread && !!t.last && t.id !== clsId && !isRequest(t) && (orgId ? t.org_id === orgId : !t.org_id && !t.home_id)).length;
@@ -618,7 +620,7 @@ export default function Social() {
               </>
             );
           })()}
-          {cls.data ? railItem("cls", space === "@class", all.filter((t) => t.id === cls.data && t.unread).length, () => setSpace("@class"), () => setSpaceHold("@class"),
+          {cls.data && peopleOn ? railItem("cls", space === "@class", all.filter((t) => t.id === cls.data && t.unread).length, () => setSpace("@class"), () => setSpaceHold("@class"),
             <SpaceAvatar bg={c.blue} label={me.data?.class_year ? "'" + String(me.data.class_year).slice(2) : "yr"} />, "Your class") : null}
           {inc.data && !inc.data.incoming && (inc.data.guide || !guideHidden) ? railItem("inc", space === "@inc", inc.data.channels.filter((x) => x.unread).length, () => (inc.data!.guide ? setSpace("@inc") : setGuideOpen(true)), inc.data.guide ? () => setSpaceHold("@inc") : undefined,
             <View style={{ width: 50, height: 50 }}>
@@ -632,7 +634,7 @@ export default function Social() {
               ) : null}
             </View>, `Class of ${incYY}, incoming students`) : null}
           {/* your interests: one tile, and inside it a chat for each (everyone at school into it) */}
-          {((me.data)?.interests ?? []).length ? railItem("int", space === "@int", all.filter((t) => t.category === "interest" && t.unread).length, () => setSpace("@int"), () => setSpaceHold("@int"),
+          {peopleOn && ((me.data)?.interests ?? []).length ? railItem("int", space === "@int", all.filter((t) => t.category === "interest" && t.unread).length, () => setSpace("@int"), () => setSpaceHold("@int"),
             <SpaceAvatar bg={c.butter} icon="star" />, "Your interests") : null}
           {railItem("home", space === "@home", all.filter((t) => t.home_id && t.unread).length, () => setSpace("@home"), () => setSpaceHold("@home"),
             <SpaceAvatar bg={hasHome ? c.blue : c.soft} icon="home" faded={!hasHome} />, "Where you live")}
@@ -791,7 +793,7 @@ export default function Social() {
                 <T size={13.5} color={c.muted2} center>start one, or jump into a space you're already in</T>
               </View>
               <Button label="message a friend" onPress={() => setPicker(true)} />
-              {cls.data ? <Button kind="soft" label={me.data?.class_year ? `class of '${String(me.data.class_year).slice(2)} chat` : "your class chat"} onPress={() => router.push("/class")} /> : null}
+              {cls.data && peopleOn ? <Button kind="soft" label={me.data?.class_year ? `class of '${String(me.data.class_year).slice(2)} chat` : "your class chat"} onPress={() => router.push("/class")} /> : null}
               {((orgs.data ?? []) as any[]).slice(0, 3).map((m) => (
                 <Pressable key={m.org.id} onPress={() => setSpace(m.org.id)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 52, paddingHorizontal: 10, borderRadius: rad.md, ...pol(c, pressed && !swiping ? c.press : c.soft)})}>
                   <Avatar name={m.org.name} path={m.org.logo_path} id={m.org.id} size={34} bg={m.org.color} />

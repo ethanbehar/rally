@@ -558,7 +558,7 @@ function OneEventCard({ item, onSave, onMenu, onShare, pod, compact }: { pod?: {
             <T size={21} weight="display" color={cream} asis lines={3} style={[{ lineHeight: 26 }, ON_PHOTO]}>{e.title}</T>
             <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 14, rowGap: 4 }}>
               <Row gap={6}><View style={{ marginTop: 1 }}><Icon name="cal" size={14} color={cream} /></View><T size={14} weight="semi" color={cream} style={ON_PHOTO}>{when(e.starts_at)}</T></Row>
-              {e.location_name ? <Row gap={6} style={{ flexShrink: 1, minWidth: 0 }}><View style={{ marginTop: 0.5 }}><Icon name="pin" size={14} color={cream} /></View><T size={14} weight="semi" color={cream} asis lines={1} style={[{ flexShrink: 1 }, ON_PHOTO]}>{e.location_name}{(e).meet_at ? ` · meet at ${(e).meet_at}` : ""}</T></Row> : null}
+              {e.location_name ? <Row gap={6} style={{ flexShrink: 1, minWidth: 0 }}><View style={{ marginTop: 0.5, marginRight: -2.5 }}><Icon name="pin" size={14} color={cream} /></View><T size={14} weight="semi" color={cream} asis lines={1} style={[{ flexShrink: 1 }, ON_PHOTO]}>{e.location_name}{(e).meet_at ? ` · meet at ${(e).meet_at}` : ""}</T></Row> : null}
             </View>
             <Row gap={6}>
               <Animated.View style={{ transform: [{ scale: pop }] }}>{/* saved fills the bookmark in; going (set from the event's own page) shows a check, and tapping it opens that page, where you can change it */}
@@ -673,7 +673,7 @@ export function TaskCard({ task, onMenu, onShare, bigOK = true }: { task: Task; 
         {/* what kind of task, when the poster said (errand, moving, ride, tutoring) */}
         {(task as { tag?: string | null }).tag && (task as { tag?: string | null }).tag !== "other" ? <T size={13} weight="black" color={c.muted2} asis>{(task as { tag?: string | null }).tag}</T> : null}
         <Row gap={6}><View style={{ marginTop: 1 }}><Icon name="cal" size={14} color={c.muted2} /></View><T size={14} weight="semi" asis>{big ? (soon <= 10 ? "now" : soon < 60 ? `in ${soon} min` : when(task.due_at!)) : task.due_at ? when(task.due_at) : roughWhen(task)}</T></Row>
-        {place ? <Row gap={6} style={{ flexShrink: 1, minWidth: 0 }}><View style={{ marginTop: 0.5 }}><Icon name="pin" size={14} color={c.muted2} /></View><T size={14} weight="semi" asis lines={1} style={{ flexShrink: 1 }}>{place}</T></Row> : null}
+        {place ? <Row gap={6} style={{ flexShrink: 1, minWidth: 0 }}><View style={{ marginTop: 0.5, marginRight: -2.5 }}><Icon name="pin" size={14} color={c.muted2} /></View><T size={14} weight="semi" asis lines={1} style={{ flexShrink: 1 }}>{place}</T></Row> : null}
       </View>
       {task.details && big ? <T size={14} color={c.ink} lines={3} asis style={{ lineHeight: 20, marginTop: -2 }}>{task.details.replace(/==|\*\*/g, "")}</T> : null}
       <Row gap={8}>

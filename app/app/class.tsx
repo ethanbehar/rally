@@ -1,3 +1,5 @@
+import { Locked } from "@/components/Unlocks";
+import { useUnlocks } from "@/hooks/unlocks";
 import { pol, cardFill } from "@/lib/frost";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
@@ -22,7 +24,7 @@ import { fonts, useColors, rad } from "@/lib/theme";
 const NOTE_COLORS = ["#F6E7C4", "#F3E3EA", "#DFE7EE", "#EFE3D2", "#FFFDF6"];
 const PIN_COLORS = ["#566A7C", "#C99A4A", "#845F4B", "#722C47"];
 
-export default function ClassSpace() {
+function ClassSpaceInner() {
   const insets = useSafeAreaInsets();
   const canMod = useCanModerate();   // a mod removes (marked) instead of reporting to themselves
   const c = useColors();
@@ -162,4 +164,13 @@ function IncomingClass({ data, loading, guide, onLeave }: { data: api.IncomingSp
       {guide ? <T size={13.5} weight="bold" color={c.muted2} center onPress={onLeave}>step out as a guide</T> : null}
     </Screen>
   );
+}
+
+/** Class boards come with "your people". Incoming students keep theirs: it's how they meet before they arrive. */
+export default function ClassSpace() {
+  const u = useUnlocks();
+  const p = useLocalSearchParams<{ incoming?: string }>();
+  const me = useMe();
+  if (!p.incoming && !me.data?.incoming && u.ready && !u.on("people")) return <Locked k="people" />;
+  return <ClassSpaceInner />;
 }

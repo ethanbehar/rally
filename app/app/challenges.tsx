@@ -1,4 +1,6 @@
 // Every challenge: the ones you're in, what's new to join, club challenges, crawls, and the ones you finished.
+import { Locked } from "@/components/Unlocks";
+import { useUnlocks } from "@/hooks/unlocks";
 import { GLASS, PhotoHero } from "@/components/PhotoHero";
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
@@ -9,7 +11,7 @@ import { Loading, Row, Screen, T, useCanModerate } from "@/components/ui";
 import * as api from "@/lib/api";
 import { rad, useColors } from "@/lib/theme";
 
-export default function Challenges() {
+function ChallengesInner() {
   const c = useColors();
   const { width } = useWindowDimensions();
   const canMod = useCanModerate();
@@ -45,4 +47,11 @@ export default function Challenges() {
       ) : null}
     </Screen>
   );
+}
+
+/** Not on at this school yet? Say so, instead of the page. */
+export default function Challenges() {
+  const u = useUnlocks();
+  if (true && u.ready && !u.on("campus")) return <Locked k="campus" />;
+  return <ChallengesInner />;
 }

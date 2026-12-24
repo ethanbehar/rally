@@ -97,12 +97,25 @@ export function WhenField({ value, onChange, event, rough, suggest, note }: { va
         <>
           {/* Dec 22, from Discord's event form: a small label over each box, the date and the time side by side,
               and the end on its own row. every box opens the same calendar and time popup */}
-          {/* Dec 24, later: starts and ends are two rows like repeats and the options under them (name left, value
-              right), not boxes. "now" is gone: an event starting this second is rare, and the picker has it */}
-          <View style={{ marginHorizontal: -16, marginTop: -12, marginBottom: -14 }}>
-            <ValueRow label="starts" value={at ? `${dayLabel(at)} · ${timeLabel(at)}` : "add"} muted={!at} onPress={() => { tick(); pickAt(); }} />
-            <ValueRow label="ends" value={value.end ? (at && !sameDay(at, value.end) ? `${dayLabel(value.end)} · ${timeLabel(value.end)}` : timeLabel(value.end)) : "add"} muted={!value.end} onPress={() => { tick(); pickAt(); }} />
-          </View>
+          {/* Dec 24, last pass (Ethan): the date and the time are separate boxes again, on a barely-there fill, with
+              the same hairline under each line as the rows below. "now" stays gone */}
+          {(() => {
+            const box = (text: string, set: boolean, label: string, flex: number) => (
+              <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => { tick(); pickAt(); }}
+                style={({ pressed }) => ({ flex, height: 36, borderRadius: rad.sm, backgroundColor: "rgba(128,100,70,0.07)", paddingHorizontal: 12, justifyContent: "center", opacity: pressed ? 0.7 : 1 })}>
+                <T size={15} weight={set ? "semi" : "body"} color={set ? c.ink : c.muted2} lines={1}>{text}</T>
+              </Pressable>
+            );
+            const end = value.end;
+            const line = { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 50, borderBottomWidth: 1, borderBottomColor: c.div } as const;
+            const lbl = (t: string) => <T size={15} weight="body" color={c.muted2} style={{ width: 52 }}>{t}</T>;
+            return (
+              <View style={{ marginTop: -12, marginBottom: -14 }}>
+                <View style={line}>{lbl("starts")}{box(at ? dayLabel(at) : "date", !!at, at ? "Change the date" : "Add a date", 1.4)}{box(at ? timeLabel(at) : "time", !!at, at ? "Change the time" : "Add a time", 1)}</View>
+                <View style={line}>{lbl("ends")}{box(end && at && !sameDay(at, end) ? dayLabel(end) : "same day", !!end, "Change when it ends", 1.4)}{box(end ? timeLabel(end) : "time", !!end, end ? "Change the end time" : "Add an end time", 1)}</View>
+              </View>
+            );
+          })()}
         </>
       ) : (
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>

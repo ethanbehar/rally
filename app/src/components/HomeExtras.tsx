@@ -1,5 +1,6 @@
 // Two cards that sit at the top of home when they have something to say: the welcome for someone's first days
 // (who's already here, one thing to do), and the drawing week while it's open.
+import { useUnlocks } from "@/hooks/unlocks";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { cardFill, pol, clip } from "@/lib/frost";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -284,6 +285,7 @@ export function useHomeCards(school?: string | null): React.ReactNode[] {
   const plans = usePlans();
   const asks = useAsksWaiting();
   const hunt = useHunt();
+  const unlocks = useUnlocks();
   const moments = useQuery({ queryKey: ["moments"], queryFn: api.momentsList, staleTime: 5 * 60_000 });
   const rk = recapKey();
   const wr = useQuery({ queryKey: ["wrapped"], queryFn: api.wrapped, staleTime: 30 * 60_000, enabled: recapSeason() });
@@ -299,12 +301,12 @@ export function useHomeCards(school?: string | null): React.ReactNode[] {
   // then plans waiting on your answer, then ones you're in that happen today
   const soon = Date.now() + 18 * 3_600_000;
   for (const p of plans.data ?? []) if (justAnswered.has(p.id) || p.me === "asked" || (!p.me && !p.mine) || !p.at || new Date(p.at).getTime() < soon) out.push(<PlanCard key={"plan" + p.id} p={p} />);
-  if (hunt.data && !hunt.data.done) out.push(<EggHuntCard key="hunt" />);
+  if (unlocks.on("campus") && hunt.data && !hunt.data.done) out.push(<EggHuntCard key="hunt" />);
   const w = look.data?.week, party = look.data?.party;
   if (party && flags.party !== party.key) out.push(<MilestoneCard key="party" strip school={school} onClose={() => setFlags({ ...flags, party: party.key })} />);
   // the welcome card is taller than the strip's cards, so it sits under the strip, not in it
   if (w && (w.open || (w.showing && w.n > 0))) out.push(<DrawWeekCard key="draw" strip />);
   if ((moments.data ?? []).some((x) => x.open)) out.push(<MomentCard key="moment" strip />);
-  if (recapSeason() && !flags.recap && recapEnough(wr.data)) out.push(<RecapCard key="recap" strip onClose={() => setFlags({ ...flags, recap: true })} />);
+  if (unlocks.on("campus") && recapSeason() && !flags.recap && recapEnough(wr.data)) out.push(<RecapCard key="recap" strip onClose={() => setFlags({ ...flags, recap: true })} />);
   return out;
 }

@@ -2,7 +2,7 @@ import { pol, picked, cardFill } from "@/lib/frost";
 import { PillSwitch } from "@/components/ui";
 // Small pieces shared by the three posting forms, drawn to the prototype's sizes (its z25 hairline, x8 rows, switches).
 import { createContext, useContext, useRef, type ReactNode } from "react";
-import { Animated, Easing, Pressable, TextInput, View, type ViewStyle } from "react-native";
+import { Animated, Easing, Platform, Pressable, TextInput, View, type TextInputProps, type ViewStyle } from "react-native";
 import { Icon, type IconName } from "@/components/Icon";
 import { T, Left } from "@/components/ui";
 import { fonts, useColors, rad, fx } from "@/lib/theme";
@@ -40,6 +40,19 @@ export function ValueRow({ label, value, onPress, open, muted }: { label: string
       </View>
     </Pressable>
   );
+}
+
+/** What a row opens: its fields sit right under it, inset like the row, and end on the same hairline, so an open row
+ *  and a shut one line up and nothing runs across a line. Every dropdown in the composer uses this. */
+export function Panel({ children }: { children: ReactNode }) {
+  const c = useColors();
+  return <View style={{ paddingHorizontal: 16 }}><View style={{ paddingVertical: 12, gap: 10, borderBottomWidth: 1, borderBottomColor: c.div }}>{children}</View></View>;
+}
+
+/** The text box used inside a panel: the composer's soft fill, a rectangle, no border. */
+export function SoftField(props: TextInputProps) {
+  const c = useColors();
+  return <TextInput maxFontSizeMultiplier={1.3} placeholderTextColor={c.ph} {...props} style={[{ height: 46, borderRadius: rad.md, backgroundColor: c.soft, paddingHorizontal: 12, fontSize: 16, fontFamily: fonts.body, color: c.ink }, Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : null, props.style]} />;
 }
 
 /** The one look for a small text action beside a row ("pay instead", "add a place"). */

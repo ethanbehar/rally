@@ -1,4 +1,4 @@
-import { ValueRow } from "@/components/compose/kit";
+import { Panel, SoftField, Stepper, ValueRow } from "@/components/compose/kit";
 import { showDone } from "@/components/DoneOverlay";
 // Plans with friends: "heading to commons at 6, want to come?" You pick who to ask (each gets a notification that
 // opens the plan), a few seats, and whoever's in shares a chat. A group chat can make what it agreed on a plan.
@@ -155,12 +155,7 @@ export function usePlanForm({ open, onDone, fromChat, start, tab }: { /** inside
       {tab ? (
         <View style={{ marginHorizontal: -4 }}>
           <ValueRow label="when" value={titleAt ? planWhen(titleAt.toISOString()) : ownAt ? planWhen(ownAt.toISOString()) : own === null && ti >= 0 && opts[ti] ? opts[ti].label : "add"} muted={!titleAt && !ownAt && !(own === null && ti >= 0)} open={!!extra.time} onPress={() => setExtra({ ...extra, time: !extra.time })} />
-          <ValueRow label="where" value={place.trim() || "add"} muted={!place.trim()} open={!!extra.place} onPress={() => setExtra({ ...extra, place: !extra.place })} />
-          <ValueRow label="spot limit" value={limit === null ? "none" : String(limit)} muted={limit === null} open={limit !== null} onPress={() => setLimit(limit === null ? 4 : null)} />
-          {stops.length < 5 ? <ValueRow label="another stop" value="add" muted onPress={() => setStops([...stops, { what: "", place: "", at: "" }])} /> : null}
-        </View>
-      ) : null}
-      {extra.place ? <Field value={place} onChangeText={setPlace} placeholder="where, or where to meet" maxLength={80} autoFocus /> : null}
+          {extra.time ? <Panel>
       {extra.time ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginHorizontal: -14 }} contentContainerStyle={{ gap: 6, paddingHorizontal: 14 }}>
           {opts.slice(0, 7).map((o, i) => <Pressable key={o.label + i} accessibilityState={{ selected: own === null && ti === i }} onPress={() => { setOwn(null); setTi(ti === i ? -1 : i); }} style={chip(own === null && ti === i)}><T size={13} weight="bold" color={own === null && ti === i ? c.bg : c.ink}>{o.label}</T></Pressable>)}
@@ -168,6 +163,27 @@ export function usePlanForm({ open, onDone, fromChat, start, tab }: { /** inside
         </ScrollView>
       ) : null}
       {own !== null ? (
+        <View style={{ gap: 4 }}>
+          <Field value={own} onChangeText={setOwn} placeholder="7:30 pm, tomorrow 6, sat 2" autoCapitalize="none" autoFocus />
+          <T size={12.5} weight="bold" color={ownAt ? c.muted2 : c.ph} asis>{ownAt ? planWhen(ownAt.toISOString()) + (ownAt.toDateString() !== new Date().toDateString() ? ` · ${ownAt.toLocaleDateString("en-US", { month: "short", day: "numeric" }).toLowerCase()}` : "") : own.trim() ? "can't read that yet" : "type a time"}</T>
+        </View>
+      ) : null}
+          </Panel> : null}
+          <ValueRow label="where" value={place.trim() || "add"} muted={!place.trim()} open={!!extra.place} onPress={() => setExtra({ ...extra, place: !extra.place })} />
+          {extra.place ? <Panel><SoftField accessibilityLabel="Where" value={place} onChangeText={setPlace} placeholder="where, or where to meet" maxLength={80} autoFocus /></Panel> : null}
+          <ValueRow label="spot limit" value={limit === null ? "none" : String(limit)} muted={limit === null} open={limit !== null} onPress={() => setLimit(limit === null ? 4 : null)} />
+          {limit !== null ? <Panel><View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}><T size={14} weight="bold">room for, counting you</T><Stepper label="spots" value={String(limit)} onMinus={() => setLimit(Math.max(2, limit - 1))} onPlus={() => setLimit(Math.min(50, limit + 1))} minusOff={limit <= 2} /></View></Panel> : null}
+          {stops.length < 5 ? <ValueRow label="another stop" value="add" muted onPress={() => setStops([...stops, { what: "", place: "", at: "" }])} /> : null}
+        </View>
+      ) : null}
+      {extra.place && !tab ? <Field value={place} onChangeText={setPlace} placeholder="where, or where to meet" maxLength={80} autoFocus /> : null}
+      {extra.time && !tab ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginHorizontal: -14 }} contentContainerStyle={{ gap: 6, paddingHorizontal: 14 }}>
+          {opts.slice(0, 7).map((o, i) => <Pressable key={o.label + i} accessibilityState={{ selected: own === null && ti === i }} onPress={() => { setOwn(null); setTi(ti === i ? -1 : i); }} style={chip(own === null && ti === i)}><T size={13} weight="bold" color={own === null && ti === i ? c.bg : c.ink}>{o.label}</T></Pressable>)}
+          <Pressable accessibilityState={{ selected: own !== null }} onPress={() => setOwn(own === null ? "" : null)} style={chip(own !== null)}><T size={13} weight="bold" color={own !== null ? c.bg : c.ink}>another time</T></Pressable>
+        </ScrollView>
+      ) : null}
+      {own !== null && !tab ? (
         <View style={{ gap: 4 }}>
           <Field value={own} onChangeText={setOwn} placeholder="7:30 pm, tomorrow 6, sat 2" autoCapitalize="none" autoFocus />
           <T size={12.5} weight="bold" color={ownAt ? c.muted2 : c.ph} asis>{ownAt ? planWhen(ownAt.toISOString()) + (ownAt.toDateString() !== new Date().toDateString() ? ` · ${ownAt.toLocaleDateString("en-US", { month: "short", day: "numeric" }).toLowerCase()}` : "") : own.trim() ? "can't read that yet" : "type a time"}</T>
@@ -234,7 +250,7 @@ export function usePlanForm({ open, onDone, fromChat, start, tab }: { /** inside
         {limit === null ? <Pressable onPress={() => setLimit(4)} style={chip(false)}><T size={13.5} weight="semi">spot limit</T></Pressable> : null}
         {fromChat || chat || tab ? null : <Pressable accessibilityRole="switch" accessibilityState={{ checked: everyone }} onPress={() => setEveryone(!everyone)} style={chip(everyone)}><T size={13} weight="bold" color={everyone ? c.bg : c.ink}>any friend can join</T></Pressable>}
       </View>}
-      {limit === null ? null : (
+      {limit === null || tab ? null : (
         <Row gap={10}>
           <View style={{ flex: 1 }}><T size={13} weight="bold" color={c.muted2}>room for, counting you</T></View>
           <Pressable accessibilityLabel="Fewer" hitSlop={6} onPress={() => setLimit(limit <= 2 ? null : limit - 1)} style={{ width: 34, height: 34, borderRadius: rad.sm, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><T size={18} weight="bold">−</T></Pressable>

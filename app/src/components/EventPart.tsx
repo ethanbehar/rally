@@ -4,7 +4,7 @@ import { Pressable, View } from "react-native";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
 import { rad, useColors } from "@/lib/theme";
-import { Stepper, Chip } from "./compose/kit";
+import { SoftField, Stepper, Chip } from "./compose/kit";
 import { Icon } from "./Icon";
 import { Avatar, Button, Card, Faces, Field, Row, Sheet, T, useToast } from "./ui";
 
@@ -16,12 +16,12 @@ export function PartFields({ label, setLabel, spots, setSpots, ask, setAsk }: { 
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {api.PART_KINDS.map((k) => <Chip key={k} label={k} on={label === k} onPress={() => setLabel(label === k ? "" : k)} />)}
       </View>
-      <Field value={label} onChangeText={(s) => setLabel(s.toLowerCase())} maxLength={24} placeholder="or type it · sign up to…" autoCapitalize="none" />
+      <SoftField accessibilityLabel="What people sign up to do" value={label} onChangeText={(s) => setLabel(s.toLowerCase())} maxLength={24} placeholder="or type your own" autoCapitalize="none" />
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
         <T size={14} weight="bold">spots</T>
         <Stepper label="spots to take part" value={spots ? String(spots) : "any"} onMinus={() => setSpots(spots && spots > 1 ? spots - 1 : null)} onPlus={() => setSpots(Math.min(500, (spots ?? 0) + 1))} minusOff={!spots} />
       </View>
-      <Field value={ask} onChangeText={setAsk} maxLength={80} placeholder="a question for them (optional)" />
+      <SoftField accessibilityLabel="A question for them" value={ask} onChangeText={setAsk} maxLength={80} placeholder="a question for them (optional)" />
     </View>
   );
 }

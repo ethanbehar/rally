@@ -108,8 +108,9 @@ export function HostMenu({ host = null, setHost, orgs = [], fixed, note }: { hos
 
 /** The first row of every tab: who it's from (left) and who sees it (right). One row, the same place, on all four. */
 export function HeadRow({ left, right }: { left: ReactNode; right?: ReactNode }) {
+  const c = useColors();
   return (
-    <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, marginBottom: -6 }}>
+    <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, marginHorizontal: 2, paddingBottom: 8, marginBottom: -6, borderBottomWidth: 1, borderBottomColor: c.div }}>
       <View style={{ flex: 1, minWidth: 0 }}>{left}</View>
       {right ? <View style={{ paddingTop: 4, flexShrink: 0, maxWidth: "52%" }}>{right}</View> : null}
     </View>

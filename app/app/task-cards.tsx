@@ -2,6 +2,8 @@
 // tap it and it flips over to the back, ruled like an index card, with the details, who posted it and "claim it".
 // Swipe sideways for the next one. It's the index-card way of looking at a to-do list: one thing at a time, instead of
 // a long list to scan. Opened from home's "in paid tasks near you" strip.
+import { Locked } from "@/components/Unlocks";
+import { useUnlocks } from "@/hooks/unlocks";
 import { Appear } from "@/components/ui";
 import { router } from "expo-router";
 import { useRef, useState } from "react";
@@ -77,7 +79,7 @@ function Card({ t, w, h }: { t: api.Task & { poster?: { id: string; full_name: s
   );
 }
 
-export default function TaskCards() {
+function TaskCardsInner() {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const { width: W, height: H } = useWindowDimensions();
@@ -126,4 +128,11 @@ export default function TaskCards() {
     </Animated.View>
     </Appear>
   );
+}
+
+/** Not on at this school yet? Say so, instead of the page. */
+export default function TaskCards() {
+  const u = useUnlocks();
+  if (true && u.ready && !u.on("tasks")) return <Locked k="tasks" />;
+  return <TaskCardsInner />;
 }

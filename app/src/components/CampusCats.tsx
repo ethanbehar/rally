@@ -1,3 +1,4 @@
+import { useUnlocks } from "@/hooks/unlocks";
 import type React from "react";
 // The campus categories as one loop: the same order in the title dropdown on every category page, and the same order
 // a sideways swipe walks through (finger left: the next one, wrapping from the last back to the first; finger right:
@@ -22,6 +23,7 @@ export type CampusCat = { key: string; title: string; sub: string; seg?: "events
 export function useCampusCats(placesTitle = "around town"): CampusCat[] {
   const pages = useQuery({ queryKey: ["pageCounts"], queryFn: api.pageCounts, staleTime: 10 * 60_000 });
   const p = pages.data;
+  const campusOn = useUnlocks().on("campus");   // finding people comes with "the whole campus"
   return [
     { key: "events", title: "events", sub: "what's on this week", seg: "events" },
     { key: "places", title: placesTitle, sub: "places, things to do and student deals", seg: "places" },   // deals live here now, as a tab
@@ -29,7 +31,7 @@ export function useCampusCats(placesTitle = "around town"): CampusCat[] {
     ...(p && !p.services ? [] : [{ key: "services", title: "help", sub: "tutoring, haircuts, tech, moving", path: "/services" }, { key: "talent", title: "talent", sub: "DJs, photographers, designers, artists", path: "/talent" }]),
     { key: "opportunities", title: "opportunities", sub: "campus jobs, research, internships", path: "/opportunities" },
     { key: "housing", title: "housing", sub: "places rated, landlords, sublets", path: "/housing" },   // always: rating places doesn't need a sublet
-    { key: "people", title: "people", sub: "find classmates", seg: "people" },
+    ...(campusOn ? [{ key: "people", title: "people", sub: "find classmates", seg: "people" as const }] : []),
   ];
 }
 

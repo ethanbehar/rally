@@ -1,3 +1,4 @@
+import { NextUnlockLine } from "@/components/Unlocks";
 import { shareUrl } from "@/lib/shareUrl";
 import { polished, pol } from "@/lib/frost";
 import { PersonRide } from "@/components/GooseRide";
@@ -230,6 +231,8 @@ export default function You() {
         </Row>
 
         <View style={[bigCard, { marginTop: 8 }]}><BucketCard userId={p.id} own /></View>
+        {/* what unlocks next at your school: one quiet line, and the whole path behind it */}
+        <NextUnlockLine />
         </View>
       </View>
     </ScrollView>

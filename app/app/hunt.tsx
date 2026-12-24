@@ -1,4 +1,6 @@
 // The egg hunt's own page: the big egg with the pieces you've found, the prize, and a scanner for the next sticker.
+import { Locked } from "@/components/Unlocks";
+import { useUnlocks } from "@/hooks/unlocks";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { View } from "react-native";
@@ -8,7 +10,7 @@ import { Button, Loading, Screen, Sheet, T } from "@/components/ui";
 import * as api from "@/lib/api";
 import { useColors, rad } from "@/lib/theme";
 
-export default function HuntPage() {
+function HuntPageInner() {
   const c = useColors();
   const qc = useQueryClient();
   const q = useHunt();
@@ -51,4 +53,11 @@ export default function HuntPage() {
       </Sheet>
     </Screen>
   );
+}
+
+/** Not on at this school yet? Say so, instead of the page. */
+export default function HuntPage() {
+  const u = useUnlocks();
+  if (true && u.ready && !u.on("campus")) return <Locked k="campus" />;
+  return <HuntPageInner />;
 }

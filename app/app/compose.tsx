@@ -1,5 +1,6 @@
 // The posting menu: a card that rises from the + button with four tabs (event, task, plan, post).
 // Built to the prototype's composer row for row; see src/components/compose for the pieces.
+import { useUnlocks } from "@/hooks/unlocks";
 import { picked as pk, matte } from "@/lib/frost";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
@@ -63,7 +64,9 @@ export default function Compose() {
   // a plan is a small private event (your friends or a chat, not campus), so it's a tab here too (home keeps its shortcut)
   // "list" puts something on the campus page: a service people book from you, or a place or deal that's missing
   // four tabs (Dec 10): event, task, plan, post. "list" became types inside post (a service, a place, a deal, a wish…)
-  const TABS: [Kind, string, "dollar" | "star" | "cal" | "pin" | "chat" | "people" | "map" | "rocket"][] = [["post", "post", "chat"], ["event", "event", "cal"], ["task", "task", "dollar"], ["plan", "plan", "rocket"]];
+  const tasksOn = useUnlocks().on("tasks");
+  type TABS_T = [Kind, string, "dollar" | "star" | "cal" | "pin" | "chat" | "people" | "map" | "rocket"][];
+  const TABS: [Kind, string, "dollar" | "star" | "cal" | "pin" | "chat" | "people" | "map" | "rocket"][] = [["post", "post", "chat"], ["event", "event", "cal"], ["task", "task", "dollar"], ["plan", "plan", "rocket"]].filter((t) => t[0] !== "task" || tasksOn) as TABS_T;
   const tabOf = (k: Kind): Kind => (k === "pin" || k === "list" ? "post" : k);
   const slide = useSlidePick(TABS.length, TABS.findIndex((t) => t[0] === tabOf(kind)), (i) => { const k = TABS[i]?.[0]; if (k) { setKind(k); setShowDrafts(false); } });
   const [rowW, setRowW] = useState(0);
@@ -79,7 +82,7 @@ export default function Compose() {
     <>
       <View style={{ flex: 1, marginHorizontal: -14 }} {...drag.body}>
         <ScrollView onScroll={drag.onScroll} scrollEventThrottle={16} scrollEnabled={!drag.locked} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 2, paddingBottom: 96, gap: 12 }}>
+          contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 2, paddingBottom: 96, gap: 10 }}>
           {showDrafts ? <DraftList drafts={drafts} kind={kind} onBack={() => setShowDrafts(false)} onPick={(d) => { setKind(d.kind); setRestore(d); setShowDrafts(false); const next = drafts.filter((x) => x.id !== d.id); setDrafts(next); saveDrafts(next); }} onDelete={(d) => { const next = drafts.filter((x) => x.id !== d.id); setDrafts(next); saveDrafts(next); }} /> : body}
         </ScrollView>
       </View>

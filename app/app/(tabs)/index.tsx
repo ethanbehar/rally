@@ -1,3 +1,4 @@
+import { useUnlocks } from "@/hooks/unlocks";
 import { LiftMenu } from "@/components/LiftMenu";
 import { Tag } from "@/components/Tag";
 import { signalsNow, trackItem } from "@/lib/signals";
@@ -216,7 +217,9 @@ export default function Home() {
   const picked = useRef(false);
   const setSort = (v: "you" | "clubs" | "tasks") => { picked.current = true; setSortRaw(v); };
   useEffect(() => { if (!picked.current && (school.data)?.focus === "clubs" && ((myOrgs.data ?? []) as unknown[]).length >= 2) setSortRaw("clubs"); }, [school.data, myOrgs.data]);   // everything picked for you, or only what your own clubs are putting on
-  const items = (feed.data ?? []).filter((i) => { const o = ownerOf(i); return !o || !muted[o.key] || (i.type === "task" && i.task.poster_id === me.data?.id); }).filter((i) => { const k = i.type + ("event" in i ? i.event.id : "task" in i ? i.task.id : "post" in i ? i.post.id : ""); return !hidden[k] || justHid[k]; }).filter((i) => !(i.type === "update" && hidden["event" + (i).update.event_id]));
+  const unlocks = useUnlocks();
+  const tasksOn = unlocks.on("tasks");
+  const items = (feed.data ?? []).filter((i) => tasksOn || i.type !== "task").filter((i) => { const o = ownerOf(i); return !o || !muted[o.key] || (i.type === "task" && i.task.poster_id === me.data?.id); }).filter((i) => { const k = i.type + ("event" in i ? i.event.id : "task" in i ? i.task.id : "post" in i ? i.post.id : ""); return !hidden[k] || justHid[k]; }).filter((i) => !(i.type === "update" && hidden["event" + (i).update.event_id]));
   // "still going?" for saved events starting within 12 hours
   const checkins = useMemo(() => items.filter((i): i is Extract<api.FeedItem, { type: "event" }> =>
     i.type === "event" && i.mine === "saved" && !answered[i.event.id] &&
@@ -625,12 +628,12 @@ export default function Home() {
           <View style={{ flexDirection: "row", alignItems: "center", gap: 2, paddingHorizontal: 4, height: 40, borderRadius: rad.md, backgroundColor: town ? "transparent" : c.soft }}>
           {/* heading somewhere? ask friends along. it lives here, by the swap, not as a row on the feed */}
           {town ? null : <Pressable accessibilityLabel="Make a plan" onPress={() => router.push("/compose?kind=plan" as never)} hitSlop={6} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, backgroundColor: pressed ? c.press : "transparent", alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] })}><Icon name="rocket" size={17} color={c.ink} /></Pressable>}
-          {town ? null : <View style={{ width: 1, height: 16, backgroundColor: c.line, opacity: 0.7 }} />}
+          {town || !unlocks.on("drop") ? null : <View style={{ width: 1, height: 16, backgroundColor: c.line, opacity: 0.7 }} />}
           {/* photo of the week: always one tap away up here, not only from its card in the feed (Dec 22) */}
-          {town ? null : <Pressable accessibilityLabel="Send in a photo of the week" onPress={() => setPhotoOpen(true)} hitSlop={6} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, backgroundColor: pressed ? c.press : "transparent", alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] })}><Icon name="polaroid" size={17} color={c.ink} /></Pressable>}
+          {town || !unlocks.on("drop") ? null : <Pressable accessibilityLabel="Send in a photo of the week" onPress={() => setPhotoOpen(true)} hitSlop={6} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, backgroundColor: pressed ? c.press : "transparent", alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] })}><Icon name="polaroid" size={17} color={c.ink} /></Pressable>}
           {/* the swap button only shows in season: six weeks before move-out and move-in until each ends */}
-          {town || !swapSoon() ? null : <View style={{ width: 1, height: 16, backgroundColor: c.line, opacity: 0.7 }} />}
-          {town || !swapSoon() ? null : ([
+          {town || !swapSoon() || !unlocks.on("tasks") ? null : <View style={{ width: 1, height: 16, backgroundColor: c.line, opacity: 0.7 }} />}
+          {town || !swapSoon() || !unlocks.on("tasks") ? null : ([
             { k: "swap" as const, label: "Move-out swap", icon: "box" as const, bg: "transparent", ink: HUES.pink.ink, grad: HUES.pink.grad as readonly string[] | null, ring: null as string | null, wave: false, go: () => router.push("/swap") },
           ]).map((b) => (
             <Pressable key={b.k} accessibilityLabel={b.label} onPress={() => { seen(b.k); b.go(); }} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, ...softGloss(c), overflow: "hidden", ...(b.ring ? { borderWidth: 3, borderColor: b.ring } : null), alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] })}>
@@ -651,7 +654,7 @@ export default function Home() {
         {/* for you / my orgs sits where the word "today" used to, right over the today card (Dec 22) */}
         <View style={{ flexDirection: "row", width: 164, paddingHorizontal: 6, marginTop: -2 }}>
           {/* a slider you can drag, but barely drawn: a faint pill behind the picked one (Dec 22) */}
-          <PillSwitch options={[["you", "for you"], ["clubs", "my orgs"]] as const} value={sort as "you" | "clubs"} onChange={(k) => { setSort(k); toTop(); }} tone={c.denim} height={30} round flat grow />
+          <PillSwitch subtle round grow size={14.5} height={29} options={[["you", "for you"], ["clubs", "my orgs"]] as const} value={sort as "you" | "clubs"} onChange={(k) => { setSort(k); toTop(); }} />
         </View>
         {/* everything waiting on you today, as one card you slide through, so the feed starts higher */}
         {/* admins only: many people are hitting errors right now */}

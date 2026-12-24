@@ -9,7 +9,7 @@ import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
-import { Choice, FormCard, Hair, Link, SecLabel, Slide, Label, ValueRow } from "@/components/compose/kit";
+import { Panel, Choice, FormCard, Hair, Link, SecLabel, Slide, Label, ValueRow } from "@/components/compose/kit";
 import { PayAmount } from "@/components/compose/TaskBits";
 import { WhenField, type When } from "@/components/compose/When";
 import { PlaceMap, type Spot } from "@/components/compose/PlaceMap";
@@ -165,16 +165,16 @@ export function TaskForm({ frame, report, restore }: FormProps) {
     <FormCard>
       {/* when is a row like the ones under it (it was four chips and a line of help); the picks open under it */}
       <ValueRow label="when" value={when.at ? new Date(when.at).toLocaleString("en", { weekday: "short", hour: "numeric", minute: "2-digit" }).toLowerCase() : when.hint === "tonight" ? "by tonight" : when.hint === "week" ? "this week" : (when.hint as string | undefined) ?? "asap"} open={whenOpen} onPress={() => setWhenOpen(!whenOpen)} />
-      {whenOpen ? <WhenField value={when} onChange={setWhen} rough /> : null}
+      {whenOpen ? <Panel><View style={{ marginHorizontal: -16, marginVertical: -12 }}><WhenField value={when} onChange={setWhen} rough /></View></Panel> : null}
       {/* how long comes before where (Dec 22) */}
       {/* optional details are one line each: the name, what it's set to, a chevron. tap to open */}
       <ValueRow label="duration" value={`about ${DUR_OPTS.find(([k]) => Number(k) === dur)?.[1] ?? `${dur} min`}`} open={durOpen} onPress={() => setDurOpen(!durOpen)} />
-      {durOpen ? <View style={{ paddingHorizontal: 16, paddingBottom: 14 }}><Slide height={36} options={DUR_OPTS} value={String(DUR_OPTS.some(([k]) => Number(k) === dur) ? dur : 60) as string} onChange={(k) => setDur(Number(k))} /></View> : null}
+      {durOpen ? <Panel><View><Slide height={36} options={DUR_OPTS} value={String(DUR_OPTS.some(([k]) => Number(k) === dur) ? dur : 60) as string} onChange={(k) => setDur(Number(k))} /></View></Panel> : null}
       <ValueRow label="category" value={tag ?? "none"} muted={!tag} open={tagOpen} onPress={() => setTagOpen(!tagOpen)} />
-      {tagOpen ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, paddingHorizontal: 16, paddingBottom: 10 }}>{api.TASK_TAGS.map((k) => <Choice key={k} label={k} on={tag === k} onPress={() => { setTag(tag === k ? null : k); setTagOpen(false); }} />)}</View> : null}
+      {tagOpen ? <Panel><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{api.TASK_TAGS.map((k) => <Choice key={k} label={k} on={tag === k} onPress={() => { setTag(tag === k ? null : k); setTagOpen(false); }} />)}</View></Panel> : null}
       {/* where: one line until you open it. the place box, and the drop-off, the map pin and "from anywhere", are inside */}
       <ValueRow label="location" value={remote ? "from anywhere" : where.place.trim() ? (drop?.trim() ? `${where.place.trim()} → ${drop.trim()}` : where.place.trim()) : "add"} muted={!remote && !where.place.trim()} open={locOpen} onPress={() => setLocOpen(!locOpen)} />
-      {locOpen ? (<>
+      {locOpen ? (<Panel><View style={{ marginHorizontal: -16 }}>
       {remote ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, paddingLeft: 16, paddingRight: 12 }}>
           <Icon name="globe" size={16} color={c.muted2} /><T size={15} weight="body" style={{ flex: 1 }}>from anywhere · no place needed</T>
@@ -202,7 +202,7 @@ export function TaskForm({ frame, report, restore }: FormProps) {
         {!remote && !pinMoved ? <Choice label="pin on the map" onPress={() => { setMapStart(pinAt ?? spotFor(where.place) ?? hereAt ?? CAMPUS_AT); setMapOpen(true); }} /> : null}
         {!remote ? <Choice label="from anywhere" onPress={() => { setRemote(true); setDrop(null); }} /> : null}
       </View>
-      </>) : null}
+      </View></Panel>) : null}
       {/* how you pay: the same kind of line */}
       {other ? null : <ValueRow label="pay" value={src === "balance" ? `rally balance · $${balance.toFixed(0)}` : quick ? api.cardName(quick) : saved.data ? "a different card" : "card or apple pay"} onPress={() => setPayOpen(true)} />}
     </FormCard>

@@ -494,3 +494,9 @@ export const startGroupChat = async (title: string, ids: string[]) => check(awai
 export const editMessage = (m: string, body: string) => rj<void>("edit_message", { m, body_: body });
 /** What a message said before each edit, oldest first. */
 export const messageEdits = async (m: string) => (check(await supabase.from("message_edits").select("body, edited_at").eq("message_id", m).order("edited_at")) ?? []) as { body: string | null; edited_at: string }[];
+
+// ---------- feature unlocks by campus size ----------
+export type UnlockKey = "drop" | "people" | "tasks" | "campus";
+export type UnlockStep = { key: UnlockKey; label: string; kind: "members" | "active" | "orgs"; goal: number; on: boolean; at: string | null };
+export type Unlocks = { school: string | null; school_id: string | null; immune: boolean; joined_at: string | null; steps: UnlockStep[] };
+export const myUnlocks = async () => (((await supabase.rpc("my_unlocks")).data ?? null) as Unlocks | null);

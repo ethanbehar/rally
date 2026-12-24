@@ -1,3 +1,5 @@
+import { Locked } from "@/components/Unlocks";
+import { useUnlocks } from "@/hooks/unlocks";
 import { pol } from "@/lib/frost";
 // Traditions: what this school does every year, explained, with a tick for the ones you've done.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -18,7 +20,7 @@ function TradScreen({ page, right, children }: { page?: boolean; right?: ReactNo
     : <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 130 }}>{right ? <View style={{ alignSelf: "flex-end" }}>{right}</View> : null}{children}</ScrollView>;
 }
 
-export default function TraditionsPage() {
+function TraditionsPageInner() {
   return <TraditionsList page />;
 }
 
@@ -69,4 +71,11 @@ export function TraditionsList({ page }: { page?: boolean }) {
       </Sheet>
     </TradScreen>
   );
+}
+
+/** Not on at this school yet? Say so, instead of the page. */
+export default function TraditionsPage() {
+  const u = useUnlocks();
+  if (true && u.ready && !u.on("campus")) return <Locked k="campus" />;
+  return <TraditionsPageInner />;
 }
