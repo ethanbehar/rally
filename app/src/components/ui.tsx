@@ -1,5 +1,6 @@
 // Building blocks shared by every screen. Copy is lowercase by default; pass `asis`
 // for names and titles that keep their capitals.
+import { useFriendPic } from "@/lib/friendPics";
 import { Image } from "expo-image";
 import { cardFill, polished, polishedTone, polishedInk, pol, matte } from "@/lib/frost";
 import { router, usePathname } from "expo-router";
@@ -774,7 +775,9 @@ export function SavedTick({ top = 16 }: { top?: number }) {
 export const Avatar = memo(AvatarImpl);
 function AvatarImpl({ name, path, size = 38, square = false, uri, bg, id }: { name: string; path?: string | null; size?: number; square?: boolean; uri?: string | null; bg?: string; /** the person's or org's id: picks their colour, so it never changes (not even if they rename) */ id?: string | null }) {
   const c = useColors();
-  const src = uri ?? publicUrl("avatars", path);
+  // a picture you picked for this friend (only you see it) wins over their own
+  const mine = useFriendPic(square ? null : id);
+  const src = uri ?? publicUrl("avatars", mine ?? path);
   const r = square ? Math.round(size * 0.28) : size / 2;
   if (src) return <Image source={{ uri: src }} style={{ width: size, height: size, borderRadius: r, backgroundColor: c.soft }} contentFit="cover" />;
   // no photo: a flat tile in one of the theme's soft colours (the same one each time for the same name), drawn like

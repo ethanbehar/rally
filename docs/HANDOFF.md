@@ -1711,3 +1711,10 @@ The "need a DJ or photographer?" line on the event tab only shows once "more opt
 - Admin → numbers → milestones: a "preview the unlock screens" card (opens `/unlocked?k=…`), and each step that turns something on lists what, in the unlock screen's own words.
 - Post tab: the pill at the top right is "+ interest" (a post always goes to campus; the only choice is adding an interest page). It shows the interest with a star once picked; listings still show where they go. The doubled line under the author row on that tab is gone, and its details box says "add details".
 - Posting tabs no longer fade when you switch: the pages were direct children of the menu's `data-fabin` wrapper, whose opening fade re-ran each time a page went from hidden to shown. They sit inside one plain wrapper now. Measured: full opacity 60ms after a switch.
+
+## Dec 26 · your own photo for a friend; share-overlay mockups (not built)
+
+- Ethan asked whether people should be able to set custom profile pictures for friends. Decision: yes, private, like the nickname. Migration 338 adds `person_notes.pic_path` (same owner-only row and policy as nicknames; tested: the owner sees it, the friend doesn't).
+- `src/lib/friendPics.ts` holds the map (loaded once by `FriendPicsLoader` in the tabs layout, cleared on sign-out). `Avatar` uses your picture for a person when you have one (round avatars with an `id` only, so org logos are untouched). Set or remove it from a friend's profile → the … menu. Files go to `avatars/<you>/friends/`.
+- Not checked: a real upload (fixtures can't store photos). Big header photos that aren't drawn with `Avatar` still show the person's own picture.
+- Share overlays (Strava-style): mockups only, as a Design canvas "rally share overlays". Nothing built. Ethan wants to see them before any build.

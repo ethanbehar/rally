@@ -28,7 +28,9 @@ import { ProgramLines } from "@/components/Programs";
 import * as api from "@/lib/api";
 import { Song } from "@/components/Song";
 import { ago } from "@/lib/format";
-import { supabase, friendlyError, publicUrl } from "@/lib/supabase";
+import { supabase, friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
+import { setFriendPicLocal, useFriendPic } from "@/lib/friendPics";
+import { pickPhoto } from "@/lib/pickPhoto";
 import { useColors, rad, fx } from "@/lib/theme";
 
 type Peek = {
@@ -57,6 +59,7 @@ export default function ProfileScreen() {
   const founding = useQuery({ queryKey: ["foundingLeft"], queryFn: api.foundingLeft, staleTime: 60_000 });
   const spotted = useQuery({ queryKey: ["spotted", id], queryFn: () => api.spottedCount(id as string), enabled: !!id, staleTime: 300_000 });
   const friends = useFriends();
+  const myPic = useFriendPic(id);
   const links = useFriendLinks();
   const qc = useQueryClient();
   // "remove" / "take it back" asks twice in place: the button changes, and goes back by itself if you leave it
@@ -91,6 +94,7 @@ export default function ProfileScreen() {
   if (!p.data || !me.data) return <SheetLoading {...known} lower={72} />;
   const u = p.data;
   const isMe = u.id === me.data.id;
+  const isFriend = !isMe && ((friends.data ?? []) as { id: string }[]).some((f) => f.id === u.id);
   const state = (links.data ?? {})[u.id] ?? ((friends.data ?? []).some((f) => f.id === u.id) ? "friends" : "none");
   const slim = { height: 36, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 } as const;
   const friendDo = async (fn: () => Promise<unknown>, ok: string) => {
@@ -334,6 +338,10 @@ export default function ProfileScreen() {
       <Sheet open={menu} onClose={() => setMenu(false)}>
         <ActionList items={[
           { label: note.data?.nickname || note.data?.note ? "edit nickname and note" : "add a nickname or note", icon: "edit" as const, onPress: () => { setMenu(false); setNick(note.data?.nickname ?? ""); setMemo(note.data?.note ?? ""); setNoteOpen(true); } },
+          // your own picture for a friend: like the nickname, only you ever see it
+          ...(isFriend ? [myPic
+            ? { label: "remove your photo for them", icon: "image" as const, onPress: async () => { setMenu(false); try { await api.saveFriendPic(u.id, null); setFriendPicLocal(u.id, null); toast("back to their own photo"); } catch (e) { toast(friendlyError(e)); } } }
+            : { label: "set your own photo for them", icon: "image" as const, onPress: async () => { setMenu(false); try { const uri = await pickPhoto([1, 1]); if (!uri) return; const path = await uploadImage("avatars", uri, "friends"); await api.saveFriendPic(u.id, path); setFriendPicLocal(u.id, path); toast("done · only you see it"); } catch (e) { toast(friendlyError(e)); } } }] : []),
           { label: "share profile", icon: "share" as const, onPress: () => { setMenu(false); shareUrl(`https://${process.env.EXPO_PUBLIC_DOMAIN}/u/${u.id}`).catch(() => {}); } },
           ...(founding.data ? [{ label: (u).founding ? "take back the founding badge" : `make a founding member · ${Math.max(0, founding.data.cap - founding.data.used)} of ${founding.data.cap} left`, icon: "star" as const, onPress: async () => { setMenu(false); try { await api.foundingSet(u.id, !(u).founding); founding.refetch(); p.refetch(); toast((u).founding ? "badge removed" : "founding member · they've been told"); } catch (e) { toast(friendlyError(e)); } } }] : []),
           { label: canMod ? "take their photo down · mods only" : "report", icon: (canMod ? "trash" : "flag") as "flag", onPress: () => { setMenu(false); setRep(true); } },

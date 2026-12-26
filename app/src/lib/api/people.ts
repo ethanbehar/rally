@@ -25,6 +25,7 @@ export async function signInPassword(email: string, password: string) {
   return check((await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password })) as any);
 }
 export async function signOut() {
+  import("@/lib/friendPics").then((m) => m.clearFriendPics()).catch(() => {});
   await supabase.auth.signOut();
 }
 /** Signs you out on every phone and computer, this one included: if you think someone else got into your account. */
@@ -62,6 +63,7 @@ export async function setName(name: string) {
 }
 export async function deleteAccount() {
   check(await supabase.rpc("delete_my_account"));
+  import("@/lib/friendPics").then((m) => m.clearFriendPics()).catch(() => {});
   await supabase.auth.signOut();
 }
 
@@ -329,6 +331,18 @@ export async function personNote(about: string) {
 export async function myNicknames() {
   const r = await supabase.from("person_notes").select("about_id, nickname").eq("owner_id", await uid()).not("nickname", "is", null);
   return Object.fromEntries(((r.data ?? []) as { about_id: string; nickname: string }[]).map((x) => [x.about_id, x.nickname])) as Record<string, string>;
+}
+/** Your own picture for each friend, by their id. Only you ever see these. */
+export async function myFriendPics() {
+  const r = await supabase.from("person_notes").select("about_id, pic_path").eq("owner_id", await uid()).not("pic_path", "is", null);
+  return Object.fromEntries(((r.data ?? []) as { about_id: string; pic_path: string }[]).map((x) => [x.about_id, x.pic_path])) as Record<string, string>;
+}
+/** Set (or with null, remove) your own picture for someone. The nickname and note on the same row are left alone. */
+export async function saveFriendPic(about: string, path: string | null) {
+  const me = await uid();
+  const has = await supabase.from("person_notes").select("about_id").eq("owner_id", me).eq("about_id", about).maybeSingle();
+  if (has.data) check(await supabase.from("person_notes").update({ pic_path: path, updated_at: new Date().toISOString() }).eq("owner_id", me).eq("about_id", about));
+  else if (path) check(await supabase.from("person_notes").insert({ owner_id: me, about_id: about, pic_path: path }));
 }
 export async function savePersonNote(about: string, nickname: string, note: string) {
   check(await supabase.from("person_notes").upsert({ owner_id: await uid(), about_id: about, nickname: nickname.trim() || null, note: note.trim() || null, updated_at: new Date().toISOString() }));

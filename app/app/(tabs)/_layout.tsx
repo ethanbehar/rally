@@ -1,3 +1,4 @@
+import { loadFriendPics } from "@/lib/friendPics";
 import { UnlockHost } from "@/components/Unlocks";
 import { Takeoff } from "@/components/Takeoff";
 import { GooseRide, seasonRide, type Ride } from "@/components/GooseRide";
@@ -282,6 +283,7 @@ function SchoolTabs() {
         </View>
       ) : null}
       <NotifyPromptHost />
+      <FriendPicsLoader />
       {/* a feature just unlocked at your school: the full-screen moment, once */}
       <UnlockHost />
       <TownPostHost />
@@ -315,4 +317,10 @@ function SchoolTabs() {
       </Animated.View>
     </View>
   );
+}
+
+/** Loads your own pictures for friends once the tabs are up (you're signed in by then). Draws nothing. */
+function FriendPicsLoader() {
+  useEffect(() => { loadFriendPics(); }, []);
+  return null;
 }
