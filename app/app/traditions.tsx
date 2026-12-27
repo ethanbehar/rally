@@ -1,3 +1,4 @@
+import { openOverlay, today } from "@/components/ShareOverlay";
 import { Locked } from "@/components/Unlocks";
 import { useUnlocks } from "@/hooks/unlocks";
 import { pol } from "@/lib/frost";
@@ -37,7 +38,11 @@ export function TraditionsList({ page }: { page?: boolean }) {
   const done = rows.filter((t) => t.done).length;
   const mark = async (t: api.Tradition) => {
     qc.setQueryData<api.Tradition[]>(["traditions"], (old) => (old ?? []).map((x) => (x.id === t.id ? { ...x, done: !x.done, people: x.people + (x.done ? -1 : 1) } : x)));
-    try { await api.traditionMark(t.id, !t.done); } catch (e) { toast(friendlyError(e)); q.refetch(); }
+    try {
+      await api.traditionMark(t.id, !t.done);
+      // just did one: offer the story overlay (not when un-marking)
+      if (!t.done) openOverlay({ kicker: "i did", title: t.title, context: `tradition ${done + 1} of ${rows.length}`, stats: [[`${done + 1} of ${rows.length}`, "traditions"], [today(), "today"]] });
+    } catch (e) { toast(friendlyError(e)); q.refetch(); }
   };
   const save = async () => { if (!f || f.title.trim().length < 2) { toast("give it a name"); return; } try { await api.traditionSave({ id: f.id, title: f.title.trim(), body: f.body.trim() || null, when_text: f.when_text.trim() || null }); setF(null); q.refetch(); toast("saved"); } catch (e) { toast(friendlyError(e)); } };
   return (

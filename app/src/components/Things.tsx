@@ -1,3 +1,4 @@
+import { openOverlay, today } from "@/components/ShareOverlay";
 import { useUnlocks } from "@/hooks/unlocks";
 import { Tag } from "@/components/Tag";
 import { pol, polished, polishedInk, cardFill } from "@/lib/frost";
@@ -191,7 +192,7 @@ export function useChallengeToday(skip?: boolean) {
       kicker={ch.streak > 1 ? `${ch.streak} days in a row` : "your challenge"} title={ch.title} sub={progressLine(ch)} onPress={() => router.push(`/challenge/${ch.id}` as never)}
       under={<View style={{ height: 5, borderRadius: 3, backgroundColor: c.soft, overflow: "hidden", marginTop: 4 }}><View style={{ width: `${Math.max(4, Math.min(1, ch.mine / ch.goal) * 100)}%`, height: "100%", backgroundColor: c.sageInk }} /></View>}
       actions={ch.kind === "days"
-        ? [{ label: "did it", icon: "check", main: true, onPress: async () => { try { const r = await api.challengeLog(ch.id); toast(r.done ? `you finished ${ch.title}` : `counted · ${r.progress} of ${ch.goal}. see you tomorrow`); qc.invalidateQueries({ queryKey: ["challenges"] }); } catch (e) { toast(friendlyError(e)); } } }]
+        ? [{ label: "did it", icon: "check", main: true, onPress: async () => { try { const r = await api.challengeLog(ch.id); if (r.done) openOverlay({ kicker: "i finished", title: ch.title, context: "challenge", stats: [[`${ch.goal} ${ch.unit}`, "done"], [today(), "today"]] }); toast(r.done ? `you finished ${ch.title}` : `counted · ${r.progress} of ${ch.goal}. see you tomorrow`); qc.invalidateQueries({ queryKey: ["challenges"] }); } catch (e) { toast(friendlyError(e)); } } }]
         : [{ label: `log ${ch.unit}`, icon: "plus", main: true, onPress: () => router.push(`/challenge/${ch.id}` as never) }]} />
   ));
 }

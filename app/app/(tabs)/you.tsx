@@ -1,3 +1,4 @@
+import { ShareMonthLine } from "@/components/ShareOverlay";
 import { NextUnlockLine } from "@/components/Unlocks";
 import { shareUrl } from "@/lib/shareUrl";
 import { polished, pol } from "@/lib/frost";
@@ -233,6 +234,8 @@ export default function You() {
         <View style={[bigCard, { marginTop: 8 }]}><BucketCard userId={p.id} own /></View>
         {/* what unlocks next at your school: one quiet line, and the whole path behind it */}
         <NextUnlockLine />
+        {/* your month as a sticker for your story, once there's something in it */}
+        <ShareMonthLine />
         </View>
       </View>
     </ScrollView>

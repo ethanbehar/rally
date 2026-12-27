@@ -1718,3 +1718,16 @@ The "need a DJ or photographer?" line on the event tab only shows once "more opt
 - `src/lib/friendPics.ts` holds the map (loaded once by `FriendPicsLoader` in the tabs layout, cleared on sign-out). `Avatar` uses your picture for a person when you have one (round avatars with an `id` only, so org logos are untouched). Set or remove it from a friend's profile → the … menu. Files go to `avatars/<you>/friends/`.
 - Not checked: a real upload (fixtures can't store photos). Big header photos that aren't drawn with `Avatar` still show the person's own picture.
 - Share overlays (Strava-style): mockups only, as a Design canvas "rally share overlays". Nothing built. Ethan wants to see them before any build.
+
+## Dec 26 · share overlays built (from the approved mockups)
+
+- What it is: your photo, one line about what you did, a tiny duck and "rally", saved at 1080 × 1920 for a story. Nothing is posted for you.
+- Where it's offered:
+  - a tradition, the moment you mark it done (`app/traditions.tsx`)
+  - a challenge, when a log finishes it (`app/challenge/[id].tsx`, `Things.tsx`)
+  - a thing to do, after "did it", with the photo you just added already in place (`app/thing/[id].tsx`)
+  - an event you hosted, once it's over and 3 or more came: "share how it went" on the event page
+  - your month: a quiet line on the you tab once you have 3 or more events and quests this month (migration 339, `my_month()`)
+- Screens: `app/overlay.tsx`. No photo yet = the offer ("put it on your story", pick a photo / not now). With a photo = preview, change photo, three looks (words low, big number, sticker), the small line is editable, save / share to story.
+- Code: `components/ShareOverlay.tsx` (`OverlayPreview`, `openOverlay`, `ShareMonthLine`), `lib/overlay.web.ts` (draws it on a canvas, mirrors the preview at 1080/390; shares with the phone's share sheet where the browser can share a file, saves otherwise), `lib/overlay.ts` (native fallback, does nothing yet), `lib/overlayTypes.ts`.
+- Checked in a headless browser with a real photo: the offer, picking and cropping a photo, all three looks saved as 1080 × 1920 JPEGs that match the preview. Not checked: the share sheet on a real iPhone, and an event cover drawn from storage (needs the storage server to allow it to be read into a canvas).

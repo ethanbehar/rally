@@ -1,5 +1,6 @@
 // One challenge: how far you are, the button for today (or your miles), your streak and log, and where everyone
 // stands. /challenge/new (?org=) makes one: campus mods for the school, officers for their club.
+import { openOverlay, today } from "@/components/ShareOverlay";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useLocalSearchParams } from "expo-router";
@@ -33,7 +34,7 @@ function ChallengeView({ id }: { id: string }) {
   if (!ch) return <Screen title="challenge"><Empty title="that challenge isn't here" /></Screen>;
   const refresh = () => { qc.invalidateQueries({ queryKey: ["challenge", id] }); qc.invalidateQueries({ queryKey: ["challenges"] }); };
   const run = async (f: () => Promise<unknown>, ok?: string) => { try { await f(); refresh(); if (ok) toast(ok); } catch (e) { toast(friendlyError(e)); } };
-  const logDay = (yesterday = false) => run(async () => { const r = await api.challengeLog(ch.id, 1, undefined, yesterday); toast(r.done ? `you finished ${ch.title}` : yesterday ? `added yesterday · ${r.progress} of ${ch.goal}` : `counted · ${r.progress} of ${ch.goal}${r.streak > 1 ? ` · ${r.streak} in a row` : ""}. see you tomorrow`); });
+  const logDay = (yesterday = false) => run(async () => { const r = await api.challengeLog(ch.id, 1, undefined, yesterday); if (r.done) openOverlay({ kicker: "i finished", title: ch.title, context: "challenge", stats: [[`${ch.goal} ${ch.unit}`, "done"], [today(), "today"]] }); toast(r.done ? `you finished ${ch.title}` : yesterday ? `added yesterday · ${r.progress} of ${ch.goal}` : `counted · ${r.progress} of ${ch.goal}${r.streak > 1 ? ` · ${r.streak} in a row` : ""}. see you tomorrow`); });
   const pct = Math.min(1, ch.mine / ch.goal);
   const over = !!ch.ends_at && new Date(ch.ends_at) < new Date();
   const daysLeft = ch.ends_at ? Math.ceil((new Date(ch.ends_at).getTime() - Date.now()) / 864e5) : null;
@@ -111,7 +112,7 @@ function ChallengeView({ id }: { id: string }) {
       {ch.joined && !ch.done_at ? <Pressable hitSlop={6} onPress={() => run(() => api.challengeJoin(ch.id, false), "you left it")}><T size={13} weight="bold" color={c.muted2}>leave this challenge</T></Pressable> : null}
       {ch.can_edit ? <Pressable accessibilityRole="button" hitSlop={6} onPress={() => Alert.alert("take this challenge down?", "it disappears for everyone in it", [{ text: "keep it", style: "cancel" }, { text: "take it down", style: "destructive", onPress: () => run(async () => { await api.challengeHide(ch.id); router.back(); }, "taken down") }])}><T size={13} weight="bold" color={c.roseInk}>take this challenge down</T></Pressable> : null}
       <Sheet open={miles} onClose={() => setMiles(false)} title={`log ${ch.unit}`} sub="what you did today · honor system">
-        <MilesForm unit={ch.unit} onSave={(n) => run(async () => { const r = await api.challengeLog(ch.id, n); setMiles(false); toast(r.done ? `you finished ${ch.title}` : `${Math.round(r.progress * 10) / 10} of ${ch.goal}`); })} />
+        <MilesForm unit={ch.unit} onSave={(n) => run(async () => { const r = await api.challengeLog(ch.id, n); setMiles(false); if (r.done) openOverlay({ kicker: "i finished", title: ch.title, context: "challenge", stats: [[`${ch.goal} ${ch.unit}`, "done"], [today(), "today"]] }); toast(r.done ? `you finished ${ch.title}` : `${Math.round(r.progress * 10) / 10} of ${ch.goal}`); })} />
       </Sheet>
     </Screen>
   );

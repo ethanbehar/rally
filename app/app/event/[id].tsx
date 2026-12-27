@@ -1,3 +1,4 @@
+import { openOverlay } from "@/components/ShareOverlay";
 import { EventPart } from "@/components/EventPart";
 import { tap } from "@/lib/haptics";
 import { useImageTint } from "@/lib/imageTint";
@@ -363,6 +364,8 @@ export default function EventScreen() {
       {series ? <T size={12.5} color={c.muted2}>save it and you can invite friends · if a friend saves it too, you'll see them</T> : null}
       {/* a second way to come: a set number of spots to pitch, perform or play, next to plain "i'm going" */}
       {oneDate ? null : <EventPart eventId={e.id} canEdit={canEdit} past={ended || started} onChange={() => people.refetch()} />}
+      {/* hosts, after it's over: the turnout as a story overlay */}
+      {canEdit && ended && going.length >= 3 ? <Button kind="soft" icon="share" label="share how it went" onPress={() => openOverlay({ kicker: "people came to", n: String(going.length), title: e.title, sub: `hosted by ${host}`.toLowerCase(), photo: publicUrl("media", e.cover_path) ?? null, look: "big", context: "your event" })} /> : null}
       <SpottedBy event={e} />
       <EventSchedule event={e} focus={dateParam} host={canEdit} />
       {/* hosts can fold their other events into this one, so a run of trips becomes one post with a schedule */}

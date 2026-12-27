@@ -514,3 +514,6 @@ export type UnlockKey = "drop" | "people" | "tasks" | "campus";
 export type UnlockStep = { key: UnlockKey; label: string; kind: "members" | "active" | "orgs"; goal: number; on: boolean; at: string | null };
 export type Unlocks = { school: string | null; school_id: string | null; immune: boolean; joined_at: string | null; steps: UnlockStep[] };
 export const myUnlocks = async () => (((await supabase.rpc("my_unlocks")).data ?? null) as Unlocks | null);
+
+/** What you did this calendar month, for the share sticker. Only your own numbers. */
+export const myMonth = async () => (((await supabase.rpc("my_month")).data ?? null) as { events: number; quests: number } | null);

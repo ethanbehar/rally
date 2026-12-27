@@ -1,3 +1,4 @@
+import { openOverlay, today } from "@/components/ShareOverlay";
 import { pol, cardFill } from "@/lib/frost";
 // One thing to do ("skiing"): what people posted doing it, the places around here where you can, who's done it,
 // and challenges that count it. "I did this" posts a photo (at a place, or anywhere for things that need none).
@@ -122,6 +123,8 @@ function DidIt({ t, onClose, onDone }: { t: api.ThingPage; onClose: () => void; 
       await api.thingDo(t.id, { place_id: place, image_path, caption: cap, lat: spot?.lat, lng: spot?.lng });
       toast(photo ? "posted · it counts toward your challenges" : "counted · add a photo next time and it shows here");
       onDone(); onClose();
+      const verb = ({ food: "i tried", night: "i went to", culture: "i saw" } as Record<string, string>)[t.category] ?? "i did";
+      openOverlay({ kicker: verb, title: t.name, photo, context: "thing to do", stats: [[today(), "today"]] });
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
   return (
