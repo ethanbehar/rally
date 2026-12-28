@@ -1,3 +1,4 @@
+import { Toggle } from "@/components/ui";
 import { Tag } from "@/components/Tag";
 import { FoundingAdmin } from "@/components/Founding";
 import { polished, pol } from "@/lib/frost";
@@ -47,6 +48,7 @@ export default function Admin() {
   const [allowAddr, setAllowAddr] = useState("");
   const [allowWhy, setAllowWhy] = useState("");
   const allowed = useQuery({ queryKey: ["allowedEmails"], queryFn: api.allowedEmails, enabled: allowOpen });
+  const signups = useQuery({ queryKey: ["signupsOpen"], queryFn: api.signupsOpen, enabled: allowOpen });
   const qc = useQueryClient();
   const admin = useIsAdmin();
   const role = useQuery({ queryKey: ["myRole"], queryFn: api.myRole });
@@ -190,7 +192,7 @@ export default function Admin() {
         })() : null}
         <View style={{ borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
           {([
-            ...(full ? [["addfriend", "let someone in", "a partner, advisor or reviewer without a school email", () => setAllowOpen(true)]] : []),
+            ...(full ? [["addfriend", "who can join", "open or close sign-ups, and let one person in by email", () => setAllowOpen(true)]] : []),
             ["camera", "school banner photo", "behind the home and campus headers when there's no photo of the week", async () => {
               try {
                 const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [16, 9], quality: 0.85 });
@@ -346,6 +348,14 @@ export default function Admin() {
         <Button label="save" onPress={async () => { try { await api.setPotwTheme(theme); setThemeOpen(false); qc.invalidateQueries({ queryKey: ["school"] }); toast(theme.trim() ? "theme set" : "back to anything on campus"); } catch (e) { toast(friendlyError(e)); } }} />
       </Sheet>
       <Sheet open={allowOpen} onClose={() => setAllowOpen(false)} title="let someone in" sub="for a partner, advisor or reviewer. they sign in with this exact address and join your school.">
+        {/* the launch switch: off = nobody new can make an account except the addresses listed here */}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.md, backgroundColor: c.soft }}>
+          <View style={{ flex: 1 }}>
+            <T size={14.5} weight="black">sign-ups are {signups.data ? "open" : "closed"}</T>
+            <T size={12.5} color={c.muted2}>{signups.data ? "anyone with a school email can join" : "only the addresses below can join. everyone else goes on the waitlist"}</T>
+          </View>
+          <Toggle accessibilityLabel="Sign-ups open" value={!!signups.data} onValueChange={async (v) => { try { await api.setSignupsOpen(v); signups.refetch(); toast(v ? "sign-ups are open" : "sign-ups are closed"); } catch (e) { toast(friendlyError(e)); } }} />
+        </View>
         <Field value={allowAddr} onChangeText={setAllowAddr} placeholder="their email address" autoCapitalize="none" keyboardType="email-address" />
         <Field value={allowWhy} onChangeText={setAllowWhy} placeholder="who is this? · optional" maxLength={60} />
         <Button label="let them in" disabled={!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(allowAddr.trim())} onPress={async () => { try { await api.allowEmail(allowAddr, allowWhy); setAllowAddr(""); setAllowWhy(""); allowed.refetch(); toast("done · they can sign in now"); } catch (e) { toast(friendlyError(e)); } }} />

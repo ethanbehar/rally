@@ -74,7 +74,7 @@ export function SitePage({ title, lead, children, says, tone, pins, desc, small 
   // on the website: a wall of coloured paper with the headline on it, then the page (see components/site)
   if (Platform.OS === "web") return (
     <>
-    <PageHead title={title.charAt(0).toUpperCase() + title.slice(1)} desc={desc ?? lead ?? undefined} path={path} />
+    <PageHead title={/^rally\b/.test(title) ? title : title.charAt(0).toUpperCase() + title.slice(1)} desc={desc ?? lead ?? undefined} path={path} />
     <SiteShell tone={tone} pins={pins} head={<header className={`pagehead${pins ? " tall" : ""}${small ? " small" : ""}`}><h1><Rise>{says ?? title}</Rise></h1>{lead ? <p>{lead}</p> : null}</header>}>
       <div className="wrap page" data-selectable="1">{children}</div>
     </SiteShell>

@@ -1731,3 +1731,13 @@ The "need a DJ or photographer?" line on the event tab only shows once "more opt
 - Screens: `app/overlay.tsx`. No photo yet = the offer ("put it on your story", pick a photo / not now). With a photo = preview, change photo, three looks (words low, big number, sticker), the small line is editable, save / share to story.
 - Code: `components/ShareOverlay.tsx` (`OverlayPreview`, `openOverlay`, `ShareMonthLine`), `lib/overlay.web.ts` (draws it on a canvas, mirrors the preview at 1080/390; shares with the phone's share sheet where the browser can share a file, saves otherwise), `lib/overlay.ts` (native fallback, does nothing yet), `lib/overlayTypes.ts`.
 - Checked in a headless browser with a real photo: the offer, picking and cropping a photo, all three looks saved as 1080 × 1920 JPEGs that match the preview. Not checked: the share sheet on a real iPhone, and an event cover drawn from storage (needs the storage server to allow it to be read into a canvas).
+
+## Dec 28 · sign-ups closed until launch; a scan of the public site
+
+- Ethan: the website is going public but the app isn't open, so nobody may sign up except him, Cristina and the test account. Migration 340:
+  - `launch_gate` (one row, `signups_open`, default false), `signups_open()`, `admin_signups_set(open)` (admins).
+  - `handle_new_user` refuses a new account while closed unless the email is on the let-in list (`review_accounts`, which already holds the app-review test account). People with accounts sign in as before.
+  - `email_check` sends a new person at RPI or NYU to that school's waitlist while closed, so sign-in and /join need no change.
+  - Admin → "who can join" has the switch, above the existing let-someone-in list.
+  - Tested on Postgres: new RPI email → waitlist, and the account insert is refused; existing account → sign in; let-in email → account made; a student can't flip the switch; an admin can, and then sign-ups work.
+- Site scan (live, signed out, phone width, 19 pages): every page loads with a title, one h1 and a description; no broken images, no sideways scrolling, no dead internal links, no stray text. Found: a React hydration warning (#418) on every page (the page still renders; not fixed here, it's in the site's shared shell), and "Rally for clubs" as a browser title (fixed in `Site.tsx`: a title starting with rally stays lowercase).

@@ -96,6 +96,9 @@ export const adminSetMod = async (who: string, make: boolean) => check(await sup
 export const exportMyData = async () => check(await supabase.rpc("export_my_data")) as Record<string, unknown>;
 // ---------- admins: let one person in without a school email ----------
 export const allowEmail = async (address: string, why: string) => check(await supabase.rpc("allow_email", { address, why }));
+/** are new accounts being made right now? (closed until launch: only emails let in by hand can join) */
+export const signupsOpen = async () => !!(await supabase.rpc("signups_open")).data;
+export const setSignupsOpen = async (open: boolean) => check(await supabase.rpc("admin_signups_set", { open_: open })) as boolean;
 export const disallowEmail = async (address: string) => check(await supabase.rpc("disallow_email", { address }));
 export async function allowedEmails() { return ((await supabase.rpc("allowed_emails")).data ?? []) as { email: string; note: string | null }[]; }
 export const createOrgRoom = async (orgId: string, name: string, members: string[], ends: string | null) => check(await supabase.rpc("create_org_room", { o: orgId, room_name: name, members, ends })) as string;
