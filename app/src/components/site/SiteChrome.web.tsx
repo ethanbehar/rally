@@ -41,7 +41,7 @@ export function Nav() {
   );
 }
 
-const END: [string, string][] = [["/features", "what it does"], ["/clubs", "clubs"], ["/for-orgs", "for officers"], ["/for-businesses", "for businesses"], ["/schools", "schools"], ["/visit", "look around"], ["/about", "about"], ["/safety", "safety"], ["/support", "help"], ["/contact", "contact"], ["/privacy", "privacy"], ["/terms", "terms"]];
+const END: [string, string][] = [["/features", "what it does"], ["/clubs", "clubs"], ["/for-orgs", "for officers"], ["/schools", "schools"], ["/visit", "look around"], ["/about", "about"], ["/safety", "safety"], ["/support", "help"], ["/contact", "contact"], ["/privacy", "privacy"], ["/terms", "terms"]];
 export function Footer() {
   return (
     <footer className="end">

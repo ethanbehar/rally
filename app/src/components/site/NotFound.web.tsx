@@ -14,7 +14,7 @@ const START: Flyer[] = [
   { id: "c", img: "pitch", to: "/for-orgs", label: "rally for clubs", x: 72, y: 52, r: -4, tape: "butter" },
   { id: "d", img: "glow", to: "/visit", label: "look around a campus", x: 6, y: 56, r: 4, tape: "blue" },
 ];
-const FINDS: [string, string][] = [["/", "the front page"], ["/clubs/rpi", "every RPI club"], ["/visit/rpi", "what's on at RPI"], ["/features", "what rally does"], ["/for-businesses", "rally for local businesses"], ["/join", "bring rally to your school"]];
+const FINDS: [string, string][] = [["/", "the front page"], ["/clubs/rpi", "every RPI club"], ["/visit/rpi", "what's on at RPI"], ["/features", "what rally does"], ["/join", "bring rally to your school"]];
 const HONKS = ["quack", "QUACK", "quack?", "quack quack", "QUACK!!"];
 
 const CSS = `

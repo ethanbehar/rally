@@ -1748,3 +1748,7 @@ The "need a DJ or photographer?" line on the event tab only shows once "more opt
 - The confirmation (`app/join.tsx`, web branch): "you're on the list." · "rally isn't open at RPI yet. you're number 12 on the list. we'll email <their email> the day it opens." · "bring your people" with their share link. The "longest lists open first" line and the campus-rep ask are only for schools rally isn't at yet.
 - Where Ethan sees them: admin → waitlists. RPI and NYU show as their own lists ("a school on rally, waiting for sign-ups to open"); tap one for every email, with "copy all emails". Emailing them when it opens is the existing button on that list, not automatic.
 - Checked: migration on Postgres, tsc, tests, build, smoke, the page read back signed out with fixture data (`SOON=1`).
+
+## Dec 28 · the for-businesses page is unlinked
+
+- Ethan: keep `/for-businesses` but remove every link to it. Taken out of the site footer (`SiteChrome.web.tsx`), the not-found page's suggestions (`NotFound.web.tsx`) and the sitemap list (`scripts/site-data.mjs`). The page itself still loads at its address.

@@ -20,7 +20,7 @@ try {
 }
 
 const today = new Date().toISOString().slice(0, 10);
-const pages = ["/", "/features", "/for-orgs", "/for-businesses", "/visit", "/schools", "/clubs", "/join", "/safety", "/about", "/contact", "/support", "/privacy", "/terms"];
+const pages = ["/", "/features", "/for-orgs", "/visit", "/schools", "/clubs", "/join", "/safety", "/about", "/contact", "/support", "/privacy", "/terms"];
 for (const s of schools) {
   const k = s.short.toLowerCase().replace(/[^a-z0-9]+/g, "");   // no spaces in links (matches schoolKey)
   pages.push(`/clubs/${k}`, `/clubs/${k}/greek-life`);
