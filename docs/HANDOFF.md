@@ -1741,3 +1741,10 @@ The "need a DJ or photographer?" line on the event tab only shows once "more opt
   - Admin → "who can join" has the switch, above the existing let-someone-in list.
   - Tested on Postgres: new RPI email → waitlist, and the account insert is refused; existing account → sign in; let-in email → account made; a student can't flip the switch; an admin can, and then sign-ups work.
 - Site scan (live, signed out, phone width, 19 pages): every page loads with a title, one h1 and a description; no broken images, no sideways scrolling, no dead internal links, no stray text. Found: a React hydration warning (#418) on every page (the page still renders; not fixed here, it's in the site's shared shell), and "Rally for clubs" as a browser title (fixed in `Site.tsx`: a title starting with rally stays lowercase).
+
+## Dec 28 · closed sign-ups land on the waitlist in one step; confirmation reworded
+
+- Someone who types an RPI or NYU email while sign-ups are closed is put on that school's waitlist straight away (sign-in sends them to `/join?email=…`, which now joins for them; the join form was already one tap). Migration 341: `email_check` also returns the school's short name for this case.
+- The confirmation (`app/join.tsx`, web branch): "you're on the list." · "rally isn't open at RPI yet. you're number 12 on the list. we'll email <their email> the day it opens." · "bring your people" with their share link. The "longest lists open first" line and the campus-rep ask are only for schools rally isn't at yet.
+- Where Ethan sees them: admin → waitlists. RPI and NYU show as their own lists ("a school on rally, waiting for sign-ups to open"); tap one for every email, with "copy all emails". Emailing them when it opens is the existing button on that list, not automatic.
+- Checked: migration on Postgres, tsc, tests, build, smoke, the page read back signed out with fixture data (`SOON=1`).

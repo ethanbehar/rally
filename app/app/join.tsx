@@ -21,7 +21,7 @@ const JOIN_CSS = `
 .jcard b { font-family: RallyDisplay, sans-serif; font-weight: 900; font-size: 27px; letter-spacing: -.03em; line-height: 1; } .jcard small { color: #6b5d55; overflow-wrap: anywhere; }
 .rs .btn:disabled { opacity: .5; }
 `;
-type Status = { key: string; name: string | null; count: number; position?: number; open?: boolean; code?: string; brought?: number };
+type Status = { key: string; name: string | null; count: number; position?: number; open?: boolean; code?: string; brought?: number ; /** a school rally runs that isn't letting new people in yet (before launch) */ soon?: boolean; short?: string | null };
 
 /** A school that isn't on Rally yet: join its list, see how many are waiting, share it, offer to be the campus rep,
  *  and look around the app in the meantime. Reached from sign-in (your school email) or a shared link (?school=). */
@@ -57,11 +57,15 @@ export default function Join() {
           const r = (await supabase.rpc("email_check", { e })).data;
           if (r?.state === "open") { router.replace(`/sign-in?prefill=${encodeURIComponent(e)}`); return; }
           if (r?.state === "waitlist") {
-            setSt({ key: r.key, name: r.name, count: r.count });
+            setSt({ key: r.key, name: r.name, count: r.count, soon: !!r.closed, short: r.short });
             if (r.joined) {
               const m = (await supabase.rpc("waitlist_me", { e })).data;
-              if (m) { setSt({ key: m.key, name: m.name, count: m.count, position: m.position, code: m.code, brought: m.brought }); setRepDone(!!m.rep); }
+              if (m) { setSt({ key: m.key, name: m.name, count: m.count, position: m.position, code: m.code, brought: m.brought, soon: !!r.closed, short: r.short }); setRepDone(!!m.rep); }
               setJoined(true);
+            } else if (r.closed && p.email) {
+              // they just typed this email to sign up at a school that isn't open yet: they're on its list, no second step
+              const j = (await supabase.rpc("join_waitlist", { e, nm: null, r: refCode || null })).data;
+              if (j) { setSt({ key: j.key, name: j.name, count: j.count, position: j.position, code: j.code, brought: j.brought, soon: true, short: r.short }); setJoined(true); AsyncStorage.setItem(SAVED, JSON.stringify({ email: e })).catch(() => {}); }
             } else if (!r.name) setNeedName(true);
           }
         } else if (refCode) {
@@ -89,16 +93,17 @@ export default function Join() {
       const { data, error } = await supabase.rpc("join_waitlist", { e, nm: nm.trim() || null, r: refCode || null });
       if (error) throw error;
       const r = data;
-      setSt({ key: r.key, name: r.name, count: r.count, position: r.position, code: r.code, brought: r.brought }); setJoined(true); setNeedName(false);
+      setSt({ key: r.key, name: r.name, count: r.count, position: r.position, code: r.code, brought: r.brought, soon: !!chk.closed, short: chk.short }); setJoined(true); setNeedName(false);
       AsyncStorage.setItem(SAVED, JSON.stringify({ email: e })).catch(() => {});
     } catch (er) { toast(friendlyError(er)); } finally { setBusy(false); }
   };
 
-  const short = (st?.name ?? "your school").replace(/^(the )?university of /i, "").replace(/ university$/i, "");
+  const short = st?.short ?? (st?.name ?? "your school").replace(/^(the )?university of /i, "").replace(/ university$/i, "");
   // your own link: whoever joins through it counts as someone you brought
   const link = st?.code ? `https://rallyu.app/join?r=${st.code}` : st ? `https://rallyu.app/join?school=${encodeURIComponent(st.key)}` : "https://rallyu.app";
   const share = async () => {
-    const msg = `${st?.count ?? ""} of us at ${short} are waiting for rally, the campus app for events, clubs and friends. join the list so it opens here: ${link}`;
+    const msg = st?.soon ? `rally is about to open at ${short}: the campus app for events, clubs and friends. get on the list for the first day: ${link}`
+      : `${st?.count ?? ""} of us at ${short} are waiting for rally, the campus app for events, clubs and friends. join the list so it opens here: ${link}`;
     try {
       if (Platform.OS === "web" && typeof navigator !== "undefined" && navigator.share) await navigator.share({ text: msg });
       else if (Platform.OS === "web") { await navigator.clipboard.writeText(msg); toast("copied · paste it in your group chats"); }
@@ -117,8 +122,10 @@ export default function Join() {
   // on the website it's a page like the others: the wall, and a card on it with the one thing to do
   if (Platform.OS === "web") {
     const many = (n: number) => `${n} ${n === 1 ? "student" : "students"}`;
-    const says = loading ? "come on in." : joined && st ? "you're on the list." : st?.open ? `it's open at ${short}.` : refCode && st ? "a friend sent you." : st?.name ? "not there yet." : "come on in.";
-    const lead = joined && st ? `${many(st.count)} at ${short} ${st.count === 1 ? "is" : "are"} waiting${st.position ? `. you're number ${st.position}` : ""}. we'll email you the day it opens.`
+    const says = loading ? "come on in." : joined && st ? "you're on the list." : st?.soon ? `almost open at ${short}.` : st?.open ? `it's open at ${short}.` : refCode && st ? "a friend sent you." : st?.name ? "not there yet." : "come on in.";
+    const lead = joined && st?.soon ? `rally isn't open at ${short} yet${st.position ? `. you're number ${st.position} on the list` : ""}. we'll email ${email || "you"} the day it opens.`
+      : !joined && st?.soon ? `rally isn't letting new people in at ${short} yet. leave your email and we'll tell you the day it opens.`
+      : joined && st ? `${many(st.count)} at ${short} ${st.count === 1 ? "is" : "are"} waiting${st.position ? `. you're number ${st.position}` : ""}. we'll email you the day it opens.`
       : st?.open ? "sign in with your school email." : st?.name ? (st.count > 0 ? `${many(st.count)} at ${short} ${st.count === 1 ? "is" : "are"} waiting. add yourself and we'll tell you when it opens.` : `be the first name on the list at ${short}.`)
       : "your school email is the key. open at your school? you're in. not yet? we save your spot.";
     return (
@@ -128,8 +135,8 @@ export default function Join() {
           <header className="pagehead jn"><h1 key={says}><Rise>{says}</Rise></h1><p>{lead}</p>
             <div className="jcard" aria-busy={loading}>
               {joined && st ? (<>
-                <b>bring it here faster</b>
-                <span>the longest lists open first. one group chat goes a long way.</span>
+                <b>{st.soon ? "bring your people" : "bring it here faster"}</b>
+                <span>{st.soon ? "it's better on day one with your friends and your clubs already on the list." : "the longest lists open first. one group chat goes a long way."}</span>
                 <button type="button" className="btn" onClick={share}>share your link</button>
                 <small data-selectable="1">{link.replace("https://", "")}{st.brought ? ` · ${st.brought} joined through you` : ""}</small>
               </>) : st?.open ? <button type="button" className="btn" onClick={signIn}>sign in</button> : (
@@ -143,7 +150,7 @@ export default function Join() {
           </header>}>
           <style dangerouslySetInnerHTML={{ __html: JOIN_CSS }} />
           <div className="wrap page">
-            {joined && st ? (
+            {joined && st && !st.soon ? (
               <section className="bl">
                 <h2>{repDone ? "thanks. we'll be in touch." : `help open ${short}`}</h2>
                 <div>

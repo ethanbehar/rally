@@ -222,10 +222,10 @@ export default function Admin() {
           <>
             <Button kind="soft" icon="plus" label="open a school" onPress={() => { setEduQ(""); setEduOpen(true); }} />
             <T size={13} color={c.muted2}>students who signed up with a school email from a school rally isn't at yet. open a school when its list is long enough and it has a campus rep, or open any school with the button above.</T>
-            {!(wl.data ?? []).length ? <Empty quiet title="no waitlists yet" sub="they fill in as students from other schools try to sign up" /> : (wl.data ?? []).map((w) => (
+            {!(wl.data ?? []).length ? <Empty quiet title="no waitlists yet" sub="they fill in as students try to sign up: other schools, and yours while sign-ups are closed" /> : (wl.data ?? []).map((w) => (
               <Card key={w.key} onPress={() => setWlPick(w)}>
                 <Row>
-                  <View style={{ flex: 1 }}><T size={16} weight="bold" asis lines={1}>{w.name}</T><T size={12} color={c.muted2} asis>{w.key}{w.open ? " · open" : ""}</T></View>
+                  <View style={{ flex: 1 }}><T size={16} weight="bold" asis lines={1}>{w.name}</T><T size={12} color={c.muted2} asis>{w.key}{w.open ? " · a school on rally, waiting for sign-ups to open" : ""}</T></View>
                   <View style={{ alignItems: "flex-end" }}><T size={24} weight="display">{w.count}</T><T size={11.5} color={c.muted2}>waiting</T></View>
                 </Row>
                 <Row gap={14}>
