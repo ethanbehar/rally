@@ -322,6 +322,13 @@ const i=eq(qs,'id');if(i){const e=events.find(e=>e.id===i);return single?e||null
   case 'rpc/ws_search': return [{kind:'member',id:id(21),title:'Maya Rao',sub:'treasurer'},{kind:'task',id:id(502),title:'order pizza',sub:'done'},{kind:'expense',id:id(1204),title:'kickoff pizza',sub:'$312.00'}];
   case 'rpc/event_part': return global.NO_PART ? null : {label:'pitch',spots:8,ask:'what are you pitching?',taken:3,mine:false,host:!!global.PART_HOST,closed:false,people:[{id:id(21),name:'Maya Lin',avatar_path:null,note:null},{id:id(22),name:'Jordan Park',avatar_path:null,note:null},{id:id(23),name:'Sam Roy',avatar_path:null,note:null}]};
   case 'rpc/my_unlocks': { const on=(process.env.UNLOCKED||'drop,people,tasks,campus').split(','); const st=(key,label,kind,goal)=>({key,label,kind,goal,on:on.includes(key),at:on.includes(key)?iso(process.env.UNLOCK_NEW===key?-3600e3:-40*D):null}); return {school:'RPI',school_id:S,immune:false,joined_at:iso(-30*D),steps:[st('drop','daily drop','active',15),st('people','your people','members',30),st('tasks','tasks','members',100),st('campus','the whole campus','members',250)]}; }
+  case 'rpc/creator_gigs': { const d=(n)=>new Date(Date.now()+n*864e5).toISOString().slice(0,10); const g=(o)=>({id:id(900+o.n),status:'requested',day:null,event_type:null,location:null,hours:null,budget:null,note:null,price:null,paid:false,creator_note:null,manual:false,thread_id:null,created_at:iso(-3600e3),name:'someone',avatar_path:null,user_id:null,contact:null,...o}); return [
+    g({n:1,name:'Maya, Delta Phi',contact:'maya@example.com',day:d(12),event_type:'spring formal',location:'the armory',hours:'8pm to midnight',budget:'$300',note:'we loved your set at winter carnival'}),
+    g({n:2,name:'Jordan Park',user_id:id(22),thread_id:id(950),day:d(20),event_type:'birthday',location:'15th st',budget:'$150'}),
+    g({n:3,status:'booked',name:'Entrepreneurship Society',user_id:id(21),thread_id:id(951),day:d(5),event_type:'pitch night afterparty',location:'the union',hours:'9 to 11',price:'$200'}),
+    g({n:4,status:'booked',manual:true,name:'house party on 4th',day:d(9),price:'$120'}),
+    g({n:5,status:'done',name:'ski club banquet',manual:true,day:d(-6),price:'$250',paid:true}),
+    g({n:6,status:'done',name:'Sam Roy',user_id:id(23),thread_id:id(952),day:d(-2),event_type:'formal',price:'$280'})]; }
   case 'rpc/my_month': return {events:5,quests:2};
   case 'rpc/school_pulse': return {members:84,people:6,orgs:2,events:5,posts:11,faces:[{id:id(21),name:'Maya',avatar_path:null},{id:id(22),name:'Jordan',avatar_path:null}]};
   // ---- private claim links ----

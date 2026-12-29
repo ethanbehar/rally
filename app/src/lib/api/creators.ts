@@ -33,3 +33,15 @@ export const leaveCreatorReview = async (request: string, stars: number, body?: 
 
 /** what a date shows as when the creator hasn't touched it: weekends open, weekdays hidden */
 export const dayDefault = (iso: string, weekdaysOpen: boolean): DayState => { const d = new Date(iso + "T12:00:00").getDay(); return d === 0 || d === 6 || weekdaysOpen ? "open" : "off"; };
+
+// ----- a request from someone with no account, and the creator's own tracker -----
+export const requestBookingGuest = async (v: { handle: string; name: string; contact: string; day?: string | null; event_type?: string; location?: string; hours?: string; budget?: string; note?: string }) =>
+  check(await supabase.rpc("request_booking_guest", { handle_: v.handle, name_: v.name, contact_: v.contact, day: v.day ?? null, event_type: v.event_type || null, location: v.location || null, hours: v.hours || null, budget: v.budget || null, note: v.note || null })) as boolean;
+export type GigStatus = "requested" | "booked" | "done" | "passed";
+export type Gig = { id: string; status: GigStatus; day: string | null; event_type: string | null; location: string | null; hours: string | null; budget: string | null; note: string | null;
+  /** what was agreed, in the creator's words */ price: string | null; paid: boolean; /** private */ creator_note: string | null; /** added by the creator, not requested */ manual: boolean;
+  thread_id: string | null; created_at: string; name: string; avatar_path: string | null; user_id: string | null; /** how to reach someone with no account */ contact: string | null };
+export const creatorGigs = async () => (check(await supabase.rpc("creator_gigs")) ?? []) as Gig[];
+export const gigSave = async (id: string, patch: Partial<Pick<Gig, "status" | "price" | "paid" | "creator_note" | "day" | "event_type" | "location" | "hours">> & { name?: string }) => check(await supabase.rpc("gig_save", { id_: id, patch }));
+export const gigAdd = async (patch: { name?: string; contact?: string; day?: string | null; event_type?: string; location?: string; hours?: string; price?: string; creator_note?: string }) => check(await supabase.rpc("gig_add", { patch })) as string;
+export const gigRemove = async (id: string) => check(await supabase.rpc("gig_remove", { id_: id }));

@@ -31,6 +31,8 @@ export default function CreatorPage() {
   useEffect(() => { supabase.auth.getSession().then(({ data }) => setSignedIn(!!data.session)); }, []);
   const [ask, setAsk] = useState<{ day: string | null; event_type: string; location: string; hours: string; budget: string; note: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [guest, setGuest] = useState({ name: "", contact: "" });
+  const [sent, setSent] = useState(false);
   const [tapping, setTapping] = useState<string | null>(null);
 
   if (q.isLoading) return <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top + 40 }}><Loading /></View>;
@@ -43,13 +45,19 @@ export default function CreatorPage() {
   );
   const photos = p.media.filter((m) => m.kind === "photo"), others = p.media.filter((m) => m.kind !== "photo");
   const open = (day: string | null) => {
-    if (signedIn === false) { rememberNext(`/c/${p.handle}`); router.push("/join" as never); return; }
+    setSent(false);
     setAsk({ day, event_type: "", location: "", hours: "", budget: "", note: "" });
   };
   const send = async () => {
     if (!ask) return;
     setBusy(true);
-    try { const t = await api.requestBooking({ creator: p.id, ...ask }); setAsk(null); router.push(`/chat/${t}` as never); } catch (e) { toast(friendlyError(e)); }
+    try {
+      if (signedIn === false) {
+        // no rally account (a client who found the page from instagram): the request goes to their tracker, with how to reply
+        await api.requestBookingGuest({ handle: p.handle, name: guest.name, contact: guest.contact, ...ask });
+        setSent(true);
+      } else { const t = await api.requestBooking({ creator: p.id, ...ask }); setAsk(null); router.push(`/chat/${t}` as never); }
+    } catch (e) { toast(friendlyError(e)); }
     setBusy(false);
   };
   const onDay = async (day: string, st: api.DayState) => {
@@ -143,13 +151,30 @@ export default function CreatorPage() {
       </ScrollView>
       {!p.mine ? (
         <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingBottom: insets.bottom + 14, paddingTop: 10, alignItems: "center" }} pointerEvents="box-none">
-          <View style={{ width: "100%", maxWidth: 608 }}><Button label={signedIn === false ? "sign in to request a date" : "request to book"} onPress={() => open(null)} /></View>
+          <View style={{ width: "100%", maxWidth: 608 }}><Button label="request to book" onPress={() => open(null)} /></View>
         </View>
       ) : null}
 
-      <Sheet open={!!ask} onClose={() => setAsk(null)} title={ask?.day ? nice(ask.day) : `book ${p.full_name.split(" ")[0]}`} footer={<Button label="send" icon="send" loading={busy} onPress={send} />}>
-        {ask ? (
+      <Sheet open={!!ask} onClose={() => setAsk(null)} title={ask?.day ? nice(ask.day) : `book ${p.full_name.split(" ")[0]}`} footer={sent ? <Button label="done" onPress={() => setAsk(null)} /> : <Button label="send" icon="send" loading={busy} disabled={signedIn === false && (guest.name.trim().length < 2 || guest.contact.trim().length < 5)} onPress={send} />}>
+        {ask && sent ? (
+          <View style={{ gap: 8, paddingVertical: 8 }}>
+            <T size={20} weight="display">sent.</T>
+            <T size={15} color={c.muted2} asis>{p.full_name.split(" ")[0]} has your request{ask.day ? ` for ${nice(ask.day)}` : ""} and will reply at {guest.contact.trim()}.</T>
+          </View>
+        ) : ask ? (
           <View style={{ gap: 12 }}>
+            {signedIn === false ? (
+              <Row gap={10} style={{ flexWrap: "wrap" }}>
+                <View style={{ flex: 1, minWidth: 140, gap: 5 }}>
+                  <T size={12} weight="black" color={c.muted2}>your name</T>
+                  <TextInput accessibilityLabel="Your name" value={guest.name} onChangeText={(t) => setGuest({ ...guest, name: t })} placeholder="maya, delta phi" placeholderTextColor={c.ph} maxLength={80} style={box} />
+                </View>
+                <View style={{ flex: 1, minWidth: 140, gap: 5 }}>
+                  <T size={12} weight="black" color={c.muted2}>where to reply</T>
+                  <TextInput accessibilityLabel="Where to reply" value={guest.contact} onChangeText={(t) => setGuest({ ...guest, contact: t })} placeholder="email or @insta" placeholderTextColor={c.ph} maxLength={120} autoCapitalize="none" style={box} />
+                </View>
+              </Row>
+            ) : null}
             <Row gap={10} style={{ flexWrap: "wrap" }}>{field("event", "event_type", "spring formal")}{field("where", "location", "the armory")}</Row>
             <Row gap={10} style={{ flexWrap: "wrap" }}>{field("hours", "hours", "8pm to midnight")}{field("budget", "budget", "$250")}</Row>
             <View style={{ gap: 5 }}>

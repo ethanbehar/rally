@@ -63,6 +63,8 @@ export default function CreatorSettings() {
   );
   return (
     <Screen title="i take bookings" right={<T size={14} weight="bold" color={c.roseInk} onPress={() => router.push(`/c/${v.handle}` as never)}>see my page</T>}>
+      {/* the tracker: every request and gig in one place */}
+      <Button kind="soft" icon="list" label="my gigs" onPress={() => router.push("/gigs" as never)} />
       <Row gap={10}>
         <T size={16} weight="bold" style={{ flex: 1 }}>taking bookings</T>
         <Toggle value={v.active} onValueChange={(on) => save({ active: on }, true)} accessibilityLabel="Taking bookings" />

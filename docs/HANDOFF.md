@@ -1752,3 +1752,15 @@ The "need a DJ or photographer?" line on the event tab only shows once "more opt
 ## Dec 28 · the for-businesses page is unlinked
 
 - Ethan: keep `/for-businesses` but remove every link to it. Taken out of the site footer (`SiteChrome.web.tsx`), the not-found page's suggestions (`NotFound.web.tsx`) and the sitemap list (`scripts/site-data.mjs`). The page itself still loads at its address.
+
+## Dec 29 · creators: a request form anyone can send, and a gig tracker
+
+- From a customer-discovery interview with a DJ: she moves people out of DMs into a form, and built her own small tracker for gigs.
+- Already there before today: the booking page (`/c/<handle>`), availability calendar, the structured request (date, event, where, hours, budget, message) into a chat, mark booked, reviews.
+- New (migration 342, tested on Postgres):
+  - `request_booking_guest`: someone with no rally account sends the same request from the public page with their name and where to reply. Limits: 20 guest requests per creator a day, one per contact a day. The creator is notified with a link to `/gigs`.
+  - `creator_requests` gains `guest_name`, `guest_contact`, `price`, `paid_at`, `creator_note`, `manual`, `done_at`; statuses are requested, booked, done, passed.
+  - `creator_gigs()`, `gig_save`, `gig_add` (a gig booked somewhere else), `gig_remove` (only ones the creator added). Booking or finishing a gig holds its day on the public calendar; passing on a booked one frees it.
+- `app/gigs.tsx`: the tracker. New, coming up, done (paid or not), passed; money coming up and not yet paid at the top; each gig opens to the details, the chat or the guest's contact, price agreed, private notes, and a calendar file. Linked from "i take bookings" (`app/creator.tsx`) as "my gigs".
+- `app/c/[handle].tsx`: signed-out visitors get the form with "your name" and "where to reply" (it used to send them to sign in), then a "sent." confirmation.
+- Checked: tsc, tests, build, smoke, crawl, screenshots of the tracker, an open gig and the signed-out form with fixture data. Not checked: a real guest request on the live site.
