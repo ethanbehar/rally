@@ -13,10 +13,11 @@ import type { OrgHours } from "./orgs";
 
 
 // ---------- auth ----------
-export async function sendCode(email: string) {
+export async function sendCode(email: string, claim?: string | null) {
   // anyone can ask; the database only creates accounts for school emails and the review list,
   // and existing accounts (alumni on a personal email) just sign in
-  check(await supabase.auth.signInWithOtp({ email: email.trim().toLowerCase(), options: { shouldCreateUser: true } }));
+  // a claim code goes with the sign-up: while sign-ups are closed it's the pass that lets a club officer in
+  check(await supabase.auth.signInWithOtp({ email: email.trim().toLowerCase(), options: { shouldCreateUser: true, ...(claim ? { data: { claim } } : null) } }));
 }
 export async function verifyCode(email: string, token: string) {
   return check(await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token, type: "email" }));
@@ -517,3 +518,8 @@ export const myUnlocks = async () => (((await supabase.rpc("my_unlocks")).data ?
 
 /** What you did this calendar month, for the share sticker. Only your own numbers. */
 export const myMonth = async () => (((await supabase.rpc("my_month")).data ?? null) as { events: number; quests: number } | null);
+
+/** Before launch, a club officer who joined through a claim link can only work on their club. `limited` turns false on
+ *  its own the moment sign-ups open. */
+export type Access = { limited: boolean; orgs: { id: string; name: string }[] };
+export const myAccess = async () => (((await supabase.rpc("my_access")).data ?? null) as Access | null);

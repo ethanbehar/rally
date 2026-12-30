@@ -1,3 +1,4 @@
+import { limitedMayOpen, useAccess } from "@/hooks/access";
 import { queryClient } from "@/lib/queryClient";
 import { takeNext } from "@/lib/nextPage";
 import { thinBars } from "@/lib/thinBars";
@@ -54,6 +55,7 @@ function Gate() {
   const { session, ready } = useSession();
   const me = useMe();
   const seg = useSegments();
+  const access = useAccess(!!me.data?.onboarded);
   const c = useColors();
   // the last screen you saw comes back the moment the page is up, so reopening rally doesn't sit on loading cards
   // (any earlier and it disagrees with the prebuilt page, which makes the whole thing redraw)
@@ -123,8 +125,14 @@ function Gate() {
     // scanned a golden egg before signing in: it counts now
     if (me.data?.onboarded && top !== "egg") AsyncStorage.getItem("rally.egg").then((code) => { if (code) { AsyncStorage.removeItem("rally.egg").catch(() => {}); router.push(`/egg/${code}` as never); } }).catch(() => {});
     if (me.data && !me.data.onboarded && (seg as string[])[1] !== "onboarding") router.replace("/onboarding");
+    // before launch, a club officer who came in on a claim link has their club and nothing else: every other page is
+    // the "opens in january" screen. (public pages returned above, so their claim link still opens.)
+    else if (me.data?.onboarded && access.limited) {
+      const url = Platform.OS === "web" && typeof location !== "undefined" ? location.pathname + location.search : (seg as string[]).join("/");
+      if (!limitedMayOpen(top, (seg as string[])[1], url, access.orgs.map((o) => o.id))) router.replace("/early" as never);
+    }
     else if (me.data?.onboarded && inAuth) router.replace("/");
-  }, [ready, session, me.data, seg]);
+  }, [ready, session, me.data, seg, access.limited, access.orgs.length]);
   // a claim link or a creator's page that sent someone to sign up: open it again now that they have an account
   useEffect(() => { if (session && me.data?.onboarded) takeNext().then((to) => { if (to) router.replace(to as never); }); }, [!!session, me.data?.onboarded]);   // eslint-disable-line react-hooks/exhaustive-deps
 

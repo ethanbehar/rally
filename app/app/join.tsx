@@ -1,3 +1,4 @@
+import { pendingClaim } from "@/lib/nextPage";
 import { PageHead } from "@/components/site/PageHead";
 import { Rise } from "@/components/site/motion";
 import { Go, SiteShell } from "@/components/site/SiteChrome";
@@ -54,7 +55,7 @@ export default function Join() {
         const e = (p.email ?? saved?.email ?? "").trim().toLowerCase();
         if (e) {
           setEmail(e);
-          const r = (await supabase.rpc("email_check", { e })).data;
+          const r = (await supabase.rpc("email_check", { e, claim: await pendingClaim() })).data;
           if (r?.state === "open") { router.replace(`/sign-in?prefill=${encodeURIComponent(e)}`); return; }
           if (r?.state === "waitlist") {
             setSt({ key: r.key, name: r.name, count: r.count, soon: !!r.closed, short: r.short });
@@ -86,7 +87,7 @@ export default function Join() {
     if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(e)) { toast("enter your school email"); return; }
     setBusy(true);
     try {
-      const chk = (await supabase.rpc("email_check", { e })).data;
+      const chk = (await supabase.rpc("email_check", { e, claim: await pendingClaim() })).data;
       if (chk?.state === "open") { router.replace(`/sign-in?prefill=${encodeURIComponent(e)}`); return; }
       if (chk?.state !== "waitlist") { toast("use your school email so we count you for your school"); return; }
       if (!chk.name && nm.trim().length < 2) { setSt({ key: chk.key, name: null, count: chk.count }); setNeedName(true); return; }

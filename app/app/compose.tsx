@@ -1,5 +1,6 @@
 // The posting menu: a card that rises from the + button with four tabs (event, task, plan, post).
 // Built to the prototype's composer row for row; see src/components/compose for the pieces.
+import { useAccess } from "@/hooks/access";
 import { useUnlocks } from "@/hooks/unlocks";
 import { picked as pk, matte } from "@/lib/frost";
 import { useQueryClient } from "@tanstack/react-query";
@@ -65,8 +66,10 @@ export default function Compose() {
   // "list" puts something on the campus page: a service people book from you, or a place or deal that's missing
   // four tabs (Dec 10): event, task, plan, post. "list" became types inside post (a service, a place, a deal, a wish…)
   const tasksOn = useUnlocks().on("tasks");
+  const limited = useAccess().limited;   // an early club officer: only an event for their club
+  useEffect(() => { if (limited && kind !== "event") setKind("event"); }, [limited, kind]);
   type TABS_T = [Kind, string, "dollar" | "star" | "cal" | "pin" | "chat" | "people" | "map" | "rocket"][];
-  const TABS: [Kind, string, "dollar" | "star" | "cal" | "pin" | "chat" | "people" | "map" | "rocket"][] = [["post", "post", "chat"], ["event", "event", "cal"], ["task", "task", "dollar"], ["plan", "plan", "rocket"]].filter((t) => t[0] !== "task" || tasksOn) as TABS_T;
+  const TABS: [Kind, string, "dollar" | "star" | "cal" | "pin" | "chat" | "people" | "map" | "rocket"][] = [["post", "post", "chat"], ["event", "event", "cal"], ["task", "task", "dollar"], ["plan", "plan", "rocket"]].filter((t) => t[0] !== "task" || tasksOn).filter((t) => !limited || t[0] === "event") as TABS_T;
   const tabOf = (k: Kind): Kind => (k === "pin" || k === "list" ? "post" : k);
   const slide = useSlidePick(TABS.length, TABS.findIndex((t) => t[0] === tabOf(kind)), (i) => { const k = TABS[i]?.[0]; if (k) { setKind(k); setShowDrafts(false); } });
   const [rowW, setRowW] = useState(0);

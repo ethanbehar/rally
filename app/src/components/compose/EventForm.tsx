@@ -1,4 +1,5 @@
 // Part of the posting sheet (app/compose.tsx). Split out of one 1,500-line file on Dec 20.
+import { useAccess } from "@/hooks/access";
 import { PartFields } from "@/components/EventPart";
 import { polished, pol, polishedInk, picked as pk } from "@/lib/frost";
 import { SuggestSheet } from "@/components/SuggestSheet";
@@ -144,6 +145,7 @@ export function EventForm({ frame, report, restore }: FormProps) {
   const firstOrg = officerOrgs[0]?.id as string | undefined;
   useEffect(() => { if (firstOrg && !picked.current) { picked.current = true; setHost(firstOrg); } }, [firstOrg]);
   const left = useQuery({ queryKey: ["personalEventsLeft"], queryFn: async () => ((await supabase.rpc("personal_events_left")).data ?? 2) as number });
+  const limited = useAccess().limited;   // an early club officer hosts as their club, never as themselves
   const ep = useLocalSearchParams<{ org?: string; rush?: string; tip?: string }>();   // "+ add a rush event" from the rush dashboard
   const [host, setHost] = useState<string | null>(ep.org ?? null);
   // opened from an org's board: that org hosts
@@ -304,7 +306,7 @@ export function EventForm({ frame, report, restore }: FormProps) {
       {/* an event is from a club by default when you run one; as yourself it's for small things, with a weekly limit on campus-wide ones */}
       {/* the same first row as every tab: who it's from, and who sees it (this pill replaced the three-stop line further down) */}
       <HeadRow left={
-          <HostMenu host={host} setHost={(id) => { picked.current = true; setHost(id); setTix(false); }} orgs={officerOrgs}
+          <HostMenu host={host} setHost={(id) => { picked.current = true; setHost(id); setTix(false); }} orgs={officerOrgs} fixed={limited && officerOrgs.length < 2 ? true : undefined}
             note={host ? undefined : sees === "campus" ? (left.data === 0 ? "you've used your 2 campus-wide posts this week · make it invite only" : `as yourself · ${left.data ?? 2} of 2 campus-wide posts left this week`) : "as yourself · only the people you invite see it"} />
       } right={<Audience label={sees === "invite" ? "invite only" : sees === "org" ? "members" : "campus"} value={sees}
         onChange={(k) => { if (k === "org" && !host) { toast("post as an org to limit it to members"); return; } setSees(k); }}

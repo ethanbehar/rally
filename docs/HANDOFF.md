@@ -1764,3 +1764,17 @@ The "need a DJ or photographer?" line on the event tab only shows once "more opt
 - `app/gigs.tsx`: the tracker. New, coming up, done (paid or not), passed; money coming up and not yet paid at the top; each gig opens to the details, the chat or the guest's contact, price agreed, private notes, and a calendar file. Linked from "i take bookings" (`app/creator.tsx`) as "my gigs".
 - `app/c/[handle].tsx`: signed-out visitors get the form with "your name" and "where to reply" (it used to send them to sign in), then a "sent." confirmation.
 - Checked: tsc, tests, build, smoke, crawl, screenshots of the tracker, an open gig and the signed-out form with fixture data. Not checked: a real guest request on the live site.
+
+## Dec 29 · club officers with a claim link can join before launch
+
+- Problem: sign-ups are closed, so an officer who opened a claim link went to the waitlist and couldn't claim.
+- Migration 343 (tested on Postgres end to end):
+  - `claim_pass(code, email)`: an unused, unexpired, unrevoked link to an unclaimed club is a pass for one new account with an email at that club's school. An earlier attempt on the same link that never signed in (a typo) doesn't use it up.
+  - `handle_new_user` reads the claim code from the sign-up's metadata; while closed, a pass is the only way in besides the let-in list. The link records who used its pass (`signup_user`, `signup_email`, `signup_at`). The profile gets `early = true`.
+  - `email_check(e, claim)` returns open for a pass, so sign-in and /join don't send the officer to the waitlist.
+  - `is_limited()` = early and sign-ups still closed. `my_access()` gives the app `{limited, orgs}`. `early_guard` on posts, tasks and events refuses a limited account's posts and tasks, and any event that isn't for a club they run.
+  - Launch needs nothing: once `admin_signups_set(true)`, `is_limited()` is false for everyone.
+- App: the claim code rides along from the remembered claim page (`pendingClaim()` in `lib/nextPage.ts`) into `email_check` and `sendCode` (`options.data.claim`). `hooks/access.ts` + the gate in `app/_layout.tsx` send a limited account to `app/early.tsx` ("opens in january": open your club, add an event, sign out) from anything except its own club's pages (`/org/...` with its id), the composer (event tab only, hosted by the club) and event pages.
+- Tested: the whole sequence on Postgres (no link → waitlist and refused; wrong school refused; typo then the real officer; a second person refused; claim; post refused; someone-else event refused; club event made; page edited; link spent; limits lift when sign-ups open). In a phone-sized browser from signed out with sample data: open link → join → sign-in (the sign-up request carries the claim code) → back on the link → claim → club page; home, campus, another club and "new club" all land on "opens in january"; the composer shows only the event tab.
+- Not tested: a real email code on the live site, and the club's settings screens with sample data (the fixtures don't have that club; the edit itself was proven in the database). Reading other pages' data directly from the database is not blocked for a limited account, only the app's screens and the three kinds of posting.
+- `supabase/tests/00_supabase_shim.sql`: the stand-in `auth.users` has `last_sign_in_at` and `raw_user_meta_data` like the real one.

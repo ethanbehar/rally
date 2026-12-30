@@ -1,3 +1,4 @@
+import { pendingClaim } from "@/lib/nextPage";
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
@@ -89,8 +90,9 @@ export default function SignIn() {
     if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email.trim())) { toast("that doesn't look like an email"); return; }
     setBusy(true);
     // a school that isn't on rally yet goes to its waitlist instead of an error
-    try { const chk = (await supabase.rpc("email_check", { e: email.trim().toLowerCase() })).data as { state?: string } | null; if (chk?.state === "waitlist") { setBusy(false); router.push(`/join?email=${encodeURIComponent(email.trim().toLowerCase())}`); return; } } catch { /* fall through to the normal sign-in */ }
-    try { await api.sendCode(email); setSent(true); setSentAt(Date.now()); setNow(Date.now()); setCode(""); AsyncStorage.setItem(PENDING, JSON.stringify({ email: email.trim().toLowerCase(), at: Date.now() })).catch(() => {}); }
+    const claim = await pendingClaim();   // holding a claim link: it lets a club officer in before launch
+    try { const chk = (await supabase.rpc("email_check", { e: email.trim().toLowerCase(), claim })).data as { state?: string } | null; if (chk?.state === "waitlist") { setBusy(false); router.push(`/join?email=${encodeURIComponent(email.trim().toLowerCase())}`); return; } } catch { /* fall through to the normal sign-in */ }
+    try { await api.sendCode(email, claim); setSent(true); setSentAt(Date.now()); setNow(Date.now()); setCode(""); AsyncStorage.setItem(PENDING, JSON.stringify({ email: email.trim().toLowerCase(), at: Date.now() })).catch(() => {}); }
     catch (e) { toast(friendlyError(e)); }
     finally { setBusy(false); }
   };
@@ -102,7 +104,7 @@ export default function SignIn() {
     setSentAt(Date.now()); setNow(Date.now()); setCode(""); setJustSent(true);
     setTimeout(() => setJustSent(false), 2500);
     AsyncStorage.setItem(PENDING, JSON.stringify({ email: e, at: Date.now() })).catch(() => {});
-    api.sendCode(e).catch((err) => { setJustSent(false); setSentAt(was); toast(friendlyError(err)); });
+    pendingClaim().then((claim) => api.sendCode(e, claim)).catch((err) => { setJustSent(false); setSentAt(was); toast(friendlyError(err)); });
   };
   const verify = async (v: string) => {
     setCode(v);
