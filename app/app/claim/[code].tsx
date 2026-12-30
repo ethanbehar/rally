@@ -1,5 +1,6 @@
 // A private claim link: rallyu.app/claim/<code>. The rally team built this club's page and sent the link to its
 // officer. They see the page, one button, and after signing in with their school email it's theirs. Works once.
+import { ClubsHere } from "@/components/ClubsHere";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
@@ -58,6 +59,8 @@ export default function Claim() {
         <Button label={`claim ${o.name}`} loading={busy} onPress={go} />
         <T size={12.5} color={c.muted2} asis>{signedIn ? (p.same_school ? "you'll be its owner, with full edit access." : `you'll need to be signed in with your ${o.school} email.`) : `sign up or log in with your ${o.school} email first. you'll land back here.`}</T>
       </View>
+      {/* they aren't the first: the clubs at this school that already have an owner */}
+      <ClubsHere schoolId={o.school_id} school={o.school} skip={o.id} />
       {/* the page as it stands */}
       <View style={{ borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, padding: 16, gap: 12 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>

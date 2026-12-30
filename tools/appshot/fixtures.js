@@ -334,6 +334,7 @@ const i=eq(qs,'id');if(i){const e=events.find(e=>e.id===i);return single?e||null
   case 'rpc/my_month': return {events:5,quests:2};
   case 'rpc/school_pulse': return {members:84,people:6,orgs:2,events:5,posts:11,faces:[{id:id(21),name:'Maya',avatar_path:null},{id:id(22),name:'Jordan',avatar_path:null}]};
   // ---- private claim links ----
+  case 'rpc/claimed_clubs': return {count:7,clubs:[['Climbing Club','#F3E6D0'],['Outing Club','#DCE5D2'],['Ski Club','#E3E9EF'],['Entrepreneurship Society','#F3E3EA'],['Chess Club','#F6E7CC'],['Players','#E8DFD2'],['Rocket Society','#E3E9EF']].map(([name,color],i)=>({id:id(700+i),name,logo_path:null,color}))};
   case 'rpc/claim_club': global.CLAIMED=true; return id(311);
   case 'rpc/claim_preview': return global.CLAIM_STATE==='used'?{state:'used',name:'Mushroom Club',org_id:id(311),mine:false}:global.CLAIM_STATE==='expired'?{state:'expired',name:'Mushroom Club'}:{state:'ok',expires_at:iso(13*D),same_school:true,signed_in:true,
     org:{id:id(311),name:'Mushroom Club',slug:'mushroom-club',tagline:'fungi people',about:'we forage around Troy, cook what we find and learn what not to eat. no experience needed.',logo_path:null,color:'#DCE5D2',initials:'MC',category:'interest',school:'RPI',school_id:id(2)},

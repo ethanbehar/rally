@@ -1,3 +1,4 @@
+import { GetAppBanner } from "@/components/GetAppBanner";
 import { limitedMayOpen, useAccess } from "@/hooks/access";
 import { queryClient } from "@/lib/queryClient";
 import { takeNext } from "@/lib/nextPage";
@@ -146,6 +147,9 @@ function Gate() {
   return (
     <>
       <StatusBar style={dark ? "light" : "dark"} />
+      {/* "get the app", on phones in a browser. it draws nothing until a store link is set (lib/appLinks.ts).
+          not over the composer or a sign-in step, and lifted above the tab bar on the tabs */}
+      {["compose", "(auth)", "onboarding", "overlay", "unlocked"].includes(seg[0] as string) ? null : <GetAppBanner raised={(seg[0] as string) === "(tabs)" && !!session} />}
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }}>
         <Stack.Screen name="compose" options={sheetOpts} />
         {/* previews rise over the page you were on */}

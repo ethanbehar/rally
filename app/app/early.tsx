@@ -1,3 +1,5 @@
+import { useMe } from "@/hooks/data";
+import { ClubsHere } from "@/components/ClubsHere";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { Pressable, View } from "react-native";
@@ -14,6 +16,7 @@ export default function Early() {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const a = useAccess();
+  const me = useMe();
   const org = a.orgs[0];
   return (
     <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top + 40, paddingBottom: insets.bottom + 24, paddingHorizontal: 24, gap: 12 }}>
@@ -28,6 +31,7 @@ export default function Early() {
           <Button kind="soft" icon="cal" label="add an event" onPress={() => router.push(`/compose?kind=event&org=${org!.id}` as never)} />
         </View>
       ) : null}
+      <View style={{ marginTop: 18 }}><ClubsHere schoolId={me.data?.school_id} skip={org?.id} words="also" /></View>
       <View style={{ flex: 1 }} />
       <Pressable accessibilityRole="button" onPress={() => api.signOut().catch(() => {})} style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}><T size={14} weight="bold" color={c.muted2}>sign out</T></Pressable>
     </View>
