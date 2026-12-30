@@ -1785,3 +1785,16 @@ The "need a DJ or photographer?" line on the event tab only shows once "more opt
 - It draws nothing until a store link exists: `lib/appLinks.ts` (`ios`, `android`), or `EXPO_PUBLIC_IOS_APP_URL` / `EXPO_PUBLIC_ANDROID_APP_URL` at build time. Put the links there and deploy; that is the whole switch.
 - Checked by building once with made-up links and an iPhone user agent: shows on a public event page and on home, stays closed after ×. With no links (what's deployed) it does not show.
 - Clubs already here: migration 344 `claimed_clubs(school, skip)` counts clubs with a real owner at a school (not unclaimed pages rally made, not demo ones). `components/ClubsHere.tsx` shows "7 clubs at RPI are already on rally" with their logos on the claim page, and "7 other clubs are also on rally" on the early screen; tapping goes to the public clubs directory. Hidden under three clubs.
+
+## Dec 30 · the rest of NYU's clubs (migrations 345, 346)
+
+Ethan sent NYU's full Engage directory (957 organizations). 256 were already loaded by migration 327; migration 345 adds
+505 more as unclaimed pages, the same shape as before: category, one fresh line about the club, a link back to its
+Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over the 60-character limit were shortened.
+
+- Left out (196): residence halls, offices, departments, centers, degree programs, advising, class-year boards, council
+  sub-committees, the dental school's academic societies, test entries, blank entries, and one duplicate.
+- The directory's contact emails (about 520) were not loaded anywhere. They stay in Ethan's file; if he wants them next
+  to each club in the club builder, that needs a private table and his say-so.
+- Migration 346: `admin_clubs` stopped at 400 rows in no order; it now returns up to 1500 in name order.
+- No app code changed, so no build or crawl this time. Not checked: how the club builder scrolls with 762 rows on a phone.
