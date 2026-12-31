@@ -519,7 +519,7 @@ export const myUnlocks = async () => (((await supabase.rpc("my_unlocks")).data ?
 /** What you did this calendar month, for the share sticker. Only your own numbers. */
 export const myMonth = async () => (((await supabase.rpc("my_month")).data ?? null) as { events: number; quests: number } | null);
 
-/** Before launch, a club officer who joined through a claim link can only work on their club. `limited` turns false on
+/** Before launch, someone who joined through a claim link can only work on their club, or their creator page. `limited` turns false on
  *  its own the moment sign-ups open. */
-export type Access = { limited: boolean; orgs: { id: string; name: string }[] };
+export type Access = { limited: boolean; orgs: { id: string; name: string }[]; creator?: { handle: string; name: string } | null };
 export const myAccess = async () => (((await supabase.rpc("my_access")).data ?? null) as Access | null);

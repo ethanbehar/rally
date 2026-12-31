@@ -3,17 +3,20 @@
 import { supabase } from "../supabase";
 import { check } from "./core";
 
-export type CreatorKind = "dj" | "photographer" | "videographer" | "designer" | "artist" | "tutor" | "other";
-export const CREATOR_KINDS: [CreatorKind, string][] = [["dj", "DJ"], ["photographer", "photographer"], ["videographer", "videographer"], ["designer", "designer"], ["artist", "artist"], ["tutor", "tutor"], ["other", "other"]];
+export type CreatorKind = "dj" | "band" | "photographer" | "videographer" | "designer" | "artist" | "tutor" | "other";
+export const CREATOR_KINDS: [CreatorKind, string][] = [["dj", "DJ"], ["band", "band"], ["photographer", "photographer"], ["videographer", "videographer"], ["designer", "designer"], ["artist", "artist"], ["tutor", "tutor"], ["other", "other"]];
 /** the kinds shown on the talent page (tutors sit with everyday help) */
 export const TALENT_KINDS = CREATOR_KINDS.filter((k) => k[0] !== "tutor");
 export const creatorKindLabel = (k: string) => CREATOR_KINDS.find((x) => x[0] === k)?.[1] ?? k;
 export type CreatorMedia = { kind: "photo" | "video" | "audio"; path: string; label?: string };
 export type DayState = "open" | "booked" | "off";
-export type CreatorRow = { user_id: string; active: boolean; kind: CreatorKind; handle: string; bio: string | null; price: string | null; area: string | null; media: CreatorMedia[]; weekdays_open: boolean };
+export type CreatorRow = { user_id: string; active: boolean; kind: CreatorKind; handle: string; bio: string | null; price: string | null; area: string | null; media: CreatorMedia[]; weekdays_open: boolean;
+  /** a stage or band name and photo; null means their own */ name?: string | null; photo_path?: string | null };
+/** an event they host as their creator self */
+export type CreatorShow = { id: string; title: string; starts_at: string; location_name: string | null; cover_path: string | null };
 export type CreatorPage = {
   id: string; full_name: string; avatar_path: string | null; school: string | null; kind: CreatorKind; handle: string; bio: string | null; price: string | null; area: string | null;
-  media: CreatorMedia[]; weekdays_open: boolean; mine: boolean; active: boolean; days: Record<string, DayState>; stars: number | null;
+  media: CreatorMedia[]; weekdays_open: boolean; mine: boolean; active: boolean; days: Record<string, DayState>; stars: number | null; shows?: CreatorShow[];
   reviews: { stars: number; body: string | null; by: string; at: string }[];
   /** the fixed-price things they offer with time slots */ services: { id: string; title: string; price_cents: number; duration_min: number; photo: string | null }[];
 };

@@ -78,16 +78,16 @@ export function Tick({ on, plus }: { on: boolean; plus?: boolean }) {
 export const HL_IDEAS = ["beginners welcome", "bring a friend", "live music", "prizes", "no experience needed", "outdoors", "snacks", "free merch", "free coffee", "21+", "bring your id", "dress up"];
 /** "posting as" you or one of the clubs you run, as a card that opens into a list. */
 /** With `fixed` it only says who (a task or a pin is always from you); there is nothing to open. `note` sits under the name. */
-export function HostMenu({ host = null, setHost, orgs = [], fixed, note }: { host?: string | null; setHost?: (id: string | null) => void; orgs?: { id: string; name: string; logo_path: string | null; color: string }[]; fixed?: boolean; note?: string }) {
+export function HostMenu({ host = null, setHost, orgs = [], fixed, note, noMe }: { host?: string | null; setHost?: (id: string | null) => void; orgs?: { id: string; name: string; logo_path: string | null; color: string; /** a person, not a club: a round picture */ round?: boolean }[]; fixed?: boolean; note?: string; /** leave yourself off the list (before launch) */ noMe?: boolean }) {
   const c = useColors();
   const me = useMe();
   const [open, setOpen] = useState(false);
-  const opts = [{ id: null as string | null, name: me.data?.full_name ?? "you", logo_path: me.data?.avatar_path ?? null, color: c.soft }, ...orgs];
+  const opts = [{ id: null as string | null, name: me.data?.full_name ?? "you", logo_path: me.data?.avatar_path ?? null, color: c.soft, round: true }, ...orgs].slice(noMe && orgs.length ? 1 : 0);
   const cur = opts.find((o) => o.id === host) ?? opts[0];
   return (
     <View>
       <Pressable accessibilityRole="button" accessibilityLabel={`Posting as ${cur.name}`} disabled={fixed || opts.length < 2} accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 40, paddingLeft: 10, paddingRight: 8 }}>
-        <Avatar name={cur.name} path={cur.logo_path} id={cur.id} size={26} square={!!cur.id} bg={cur.id ? cur.color : undefined} />
+        <Avatar name={cur.name} path={cur.logo_path} id={cur.id} size={26} square={!cur.round} bg={cur.round ? undefined : cur.color} />
         <View style={{ flexShrink: 1, minWidth: 0 }}><T size={14.5} weight="semi" asis lines={1}>{cur.name}</T>{note ? <T size={11.5} color={c.muted2} lines={2}>{note}</T> : null}</View>
         {fixed || opts.length < 2 ? null : <View style={{ transform: [{ rotate: open ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={10} color={c.muted} stroke={2.6} /></View>}
       </Pressable>
@@ -95,7 +95,7 @@ export function HostMenu({ host = null, setHost, orgs = [], fixed, note }: { hos
         <Appear from={-6} style={{ borderRadius: rad.md, ...cardFill(c), marginTop: 2 }}>
           {opts.map((o) => (
             <Pressable key={o.id ?? "me"} accessibilityState={{ selected: o.id === host }} onPress={() => { setHost?.(o.id); setOpen(false); }} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingLeft: 8, paddingRight: 12 }}>
-              <Avatar name={o.name} path={o.logo_path} id={o.id} size={30} square={!!o.id} bg={o.id ? o.color : undefined} />
+              <Avatar name={o.name} path={o.logo_path} id={o.id} size={30} square={!o.round} bg={o.round ? undefined : o.color} />
               <T size={14} weight="body" asis lines={1} style={{ flex: 1 }}>{o.name}</T>
               {o.id === host ? <Icon name="check" size={15} color={c.ink} stroke={2.6} /> : null}
             </Pressable>

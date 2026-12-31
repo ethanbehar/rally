@@ -4,6 +4,7 @@
 // things (a like, a save, "i'm in") keep their toast.
 import { useEffect, useRef, useState } from "react";
 import { Animated, Pressable, View } from "react-native";
+import { ToastLayer } from "@/components/ToastLayer";
 import { Icon } from "@/components/Icon";
 import { T } from "@/components/ui";
 import { cardFill, polishedInk, polished } from "@/lib/frost";
@@ -31,8 +32,9 @@ export function DoneOverlay() {
     subs.add(f); return () => { subs.delete(f); };
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   if (!d) return null;
+  // above side pages and popups too, the same layer a toast uses
   return (
-    <Pressable accessibilityRole="alert" accessibilityLabel={d.title} onPress={hide} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center", zIndex: 9999 }}>
+    <ToastLayer><Pressable accessibilityRole="alert" accessibilityLabel={d.title} onPress={hide} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center", zIndex: 9999 }}>
       <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.scrimSoft, opacity: a.interpolate({ inputRange: [0, 1], outputRange: [0, 0.6] }) }} />
       <Animated.View style={{ width: 260, padding: 20, gap: 8, alignItems: "center", borderRadius: rad.xl, ...cardFill(c), opacity: a, transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.86, 1] }) }] }}>
         <Animated.View style={{ width: 54, height: 54, borderRadius: 27, ...polishedInk(c), alignItems: "center", justifyContent: "center", transform: [{ scale: a.interpolate({ inputRange: [0, 0.6, 1], outputRange: [0.4, 1.12, 1] }) }] }}>
@@ -46,6 +48,6 @@ export function DoneOverlay() {
           </Pressable>
         ) : <View />}
       </Animated.View>
-    </Pressable>
+    </Pressable></ToastLayer>
   );
 }

@@ -185,7 +185,7 @@ export default function EventScreen() {
       over={
         <>
           <Row gap={8} style={{ position: "absolute", top: 24, left: 14, right: 12 }}>
-            <Pressable onPress={() => (e.org ? router.push(`/org/${e.org.id}`) : e.host && router.push(`/u/${e.host.id}`))} style={{ flex: 1 }}>
+            <Pressable onPress={() => (e.org ? router.push(`/org/${e.org.id}`) : e.host && router.push(api.hostPath(e.host) as never))} style={{ flex: 1 }}>
               <Row gap={9}><Avatar name={host} path={e.org?.logo_path ?? e.host?.avatar_path} square={!!e.org} size={32} /><T size={15} weight="bold" color={fx.creamWarm} asis style={{ flexShrink: 1 }} lines={1}>{host}</T><Icon name="chevron" size={12} color={fx.creamWarm} /></Row>
             </Pressable>
             {/* sending lives at the bottom of the card; report and the rarer things sit behind the dots */}
@@ -319,7 +319,7 @@ export default function EventScreen() {
           ) : (
             <View style={{ gap: 2 }}><T size={15} weight="black">this one's over</T><T size={13} color={c.muted2} asis>{host} puts on more · follow along so you catch the next one</T></View>
           )}
-          <Pressable onPress={() => (e.org ? router.push(`/org/${e.org.id}`) : e.host && router.push(`/u/${e.host.id}`))} style={({ pressed }) => ({ height: 40, borderRadius: rad.sm, ...polished(c), alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6, backgroundColor: pressed ? c.press : "transparent" })}>
+          <Pressable onPress={() => (e.org ? router.push(`/org/${e.org.id}`) : e.host && router.push(api.hostPath(e.host) as never))} style={({ pressed }) => ({ height: 40, borderRadius: rad.sm, ...polished(c), alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6, backgroundColor: pressed ? c.press : "transparent" })}>
             <T size={13.5} weight="bold" asis>what's next from {host}</T><Icon name="chevron" size={11} color={c.ink} stroke={2.6} />
           </Pressable>
         </View>

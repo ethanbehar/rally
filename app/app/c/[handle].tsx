@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { Linking, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CreatorCalendar } from "@/components/CreatorCalendar";
+import { ShowRows } from "@/components/ShowRows";
 import { Icon } from "@/components/Icon";
 import { openPhoto } from "@/components/PhotoViewer";
 import { Avatar, Button, Loading, Row, Sheet, T, useToast } from "@/components/ui";
@@ -114,6 +115,16 @@ export default function CreatorPage() {
                 <Icon name="open" size={15} color={c.muted2} />
               </Pressable>
             ))}
+          </View>
+        ) : null}
+        {/* where to see them next: the events they host as this page */}
+        {(p.shows ?? []).length || p.mine ? (
+          <View style={{ paddingHorizontal: 16, gap: 8 }}>
+            <Row gap={8}>
+              <T size={13} weight="black" color={c.muted2} style={{ flex: 1 }}>{p.kind === "band" || p.kind === "dj" ? "shows" : "events"}</T>
+              {p.mine ? <T size={14} weight="bold" color={c.roseInk} onPress={() => router.push("/compose?kind=event&creator=1" as never)}>post one</T> : null}
+            </Row>
+            <ShowRows shows={p.shows ?? []} empty="nothing coming up" />
           </View>
         ) : null}
         <View style={{ marginHorizontal: 16, padding: 14, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>

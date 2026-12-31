@@ -24,7 +24,8 @@ function walk(v: unknown, mine: string): void {
   if (Array.isArray(v)) { for (const x of v) walk(x, mine); return; }
   if (!v || typeof v !== "object") return;
   const o = v as Record<string, unknown>;
-  if (typeof o.full_name === "string") {
+  // a stage or band name is meant to be seen whole ("The Quad Cats", not "The C")
+  if (typeof o.full_name === "string" && o.stage !== true) {
     const id = (typeof o.id === "string" && o.id) || (typeof o.user_id === "string" && o.user_id) || "";
     if (!(id && (id === mine || friends.has(id)))) o.full_name = shortName(o.full_name);
   }

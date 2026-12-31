@@ -226,7 +226,7 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
   const tabX = useRef<number[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const hostName = e.org?.name ?? e.host?.full_name ?? "rally";
-  const goHost = () => (e.org ? peekOrg(e.org) : e.host && router.push(`/u/${e.host.id}`));
+  const goHost = () => (e.org ? peekOrg(e.org) : e.host && router.push(api.hostPath(e.host) as never));
   const open = () => router.push(`/event/${e.id}`);
   const flyer = publicUrl("media", e.cover_path);
   // first a list of every date (quick to scan), then a slide per date, then the organiser's flyer if they added one
@@ -423,7 +423,7 @@ export function DateCard({ event: e, date: d }: { event: EventRow; date: api.Eve
   const [busy, setBusy] = useState(false);
   const dates = api.sortedDates(e), idx = dates.findIndex((x) => x.id === d.id);
   const hostName = e.org?.name ?? e.host?.full_name ?? "rally";
-  const goHost = () => (e.org ? peekOrg(e.org) : e.host && router.push(`/u/${e.host.id}`));
+  const goHost = () => (e.org ? peekOrg(e.org) : e.host && router.push(api.hostPath(e.host) as never));
   const open = () => router.push(`/event/${e.id}?date=${d.id}` as never);
   const st = api.dateSignup(d), me = mine.data?.[d.id], line = spotsLine(d, counts.data?.[d.id]);
   const sign = async () => {
@@ -514,7 +514,7 @@ function OneEventCard({ item, onSave, onMenu, onShare, pod, compact }: { pod?: {
   // a video counts as the picture: the card is drawn the same, with the video moving behind the words
   const uri = publicUrl("media", e.cover_path) ?? ((e).video_path ? publicUrl("media", (e).video_path) : null);
   const cream = fx.creamWarm;
-  const goHost = () => (e.org ? peekOrg(e.org) : e.host && router.push(`/u/${e.host.id}`));
+  const goHost = () => (e.org ? peekOrg(e.org) : e.host && router.push(api.hostPath(e.host) as never));
   const pop = useRef(new Animated.Value(1)).current;
   const [signOpen, setSignOpen] = useState(false);
   const save = () => {

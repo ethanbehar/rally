@@ -302,6 +302,19 @@
       ]
     },
     {
+      "source": "/claim/:code",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        }
+      ]
+    },
+    {
       "source": "/egg/:code",
       "headers": [
         {

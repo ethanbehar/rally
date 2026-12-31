@@ -41,8 +41,18 @@ export type EventRow = {
   perks?: { food?: boolean; drinks?: boolean; swag?: boolean; raffle?: boolean; food_note?: string; swag_first?: number; prizes?: { n: string; c: number }[]; volunteer?: string };
   share_code?: string; comments_on?: boolean; ticket_link?: string | null; signup_form?: string | null; cohost_org_ids?: string[]; ticket_cents?: number; visibility?: "campus" | "org" | "invite"; publish_at?: string | null;
   org?: Pick<Org, "id" | "name" | "initials" | "logo_path" | "color" | "kind"> | null;
-  host?: Pick<Profile, "id" | "full_name" | "avatar_path"> | null;
+  /** the person hosting. on a creator's show it's their stage name and photo, and `creator` is their page's handle */
+  host?: (Pick<Profile, "id" | "full_name" | "avatar_path"> & { creator?: string | null }) | null;
+  as_creator?: boolean; creator_card?: { name: string; /** a stage or band name, not the person's own */ stage?: boolean; handle: string; kind: string; photo: string | null; active: boolean } | null;
 };
+/** A show hosted by a creator carries their stage name, photo and page: put those where the host's own would be, so
+ *  every card and page that names the host says "DJ Maya" and opens her page. */
+export function asHost<E extends { host?: EventRow["host"]; creator_card?: EventRow["creator_card"] }>(e: E): E {
+  const k = e?.creator_card;
+  return k && e.host ? { ...e, host: { ...e.host, full_name: k.stage ? k.name : e.host.full_name, avatar_path: k.photo, creator: k.active ? k.handle : null } } : e;
+}
+/** where tapping an event's host goes */
+export const hostPath = (h: NonNullable<EventRow["host"]>) => (h.creator ? `/c/${h.creator}` : `/u/${h.id}`);
 export type Task = {
   id: string; poster_id: string; title: string; details: string | null; kind: TaskKind; pay_cents: number;
   location_name: string | null; from_name: string | null; to_name: string | null; lat: number | null; lng: number | null;

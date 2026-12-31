@@ -108,7 +108,7 @@ function Gate() {
   useEffect(() => {
     if (!ready) return;
     const top = seg[0] as string | undefined;
-    if (top && PUBLIC.has(top)) return;
+    if (top && PUBLIC.has(top) && !(top === "c" && session && access.limited)) return;   // before launch your creator page is yours, and the others wait
     const inAuth = top === "(auth)";
     if (!session) {
       // a shared link to an event, club or vote opens its public page instead of the sign-in wall
@@ -126,14 +126,14 @@ function Gate() {
     // scanned a golden egg before signing in: it counts now
     if (me.data?.onboarded && top !== "egg") AsyncStorage.getItem("rally.egg").then((code) => { if (code) { AsyncStorage.removeItem("rally.egg").catch(() => {}); router.push(`/egg/${code}` as never); } }).catch(() => {});
     if (me.data && !me.data.onboarded && (seg as string[])[1] !== "onboarding") router.replace("/onboarding");
-    // before launch, a club officer who came in on a claim link has their club and nothing else: every other page is
+    // before launch, someone who came in on a claim link has their club or creator page and nothing else: every other page is
     // the "opens in january" screen. (public pages returned above, so their claim link still opens.)
     else if (me.data?.onboarded && access.limited) {
       const url = Platform.OS === "web" && typeof location !== "undefined" ? location.pathname + location.search : (seg as string[]).join("/");
-      if (!limitedMayOpen(top, (seg as string[])[1], url, access.orgs.map((o) => o.id))) router.replace("/early" as never);
+      if (!limitedMayOpen(top, (seg as string[])[1], url, access.orgs.map((o) => o.id), access.creator?.handle)) router.replace("/early" as never);
     }
     else if (me.data?.onboarded && inAuth) router.replace("/");
-  }, [ready, session, me.data, seg, access.limited, access.orgs.length]);
+  }, [ready, session, me.data, seg, access.limited, access.orgs.length, access.creator?.handle]);
   // a claim link or a creator's page that sent someone to sign up: open it again now that they have an account
   useEffect(() => { if (session && me.data?.onboarded) takeNext().then((to) => { if (to) router.replace(to as never); }); }, [!!session, me.data?.onboarded]);   // eslint-disable-line react-hooks/exhaustive-deps
 

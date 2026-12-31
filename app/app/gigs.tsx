@@ -1,9 +1,10 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Clipboard from "expo-clipboard";
 import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Platform, Pressable, TextInput, View } from "react-native";
 import { Icon } from "@/components/Icon";
+import { SaveField } from "@/components/SaveField";
 import { Avatar, Button, Empty, Loading, Row, Screen, Sheet, T, useToast } from "@/components/ui";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
@@ -48,10 +49,8 @@ export default function Gigs() {
   const [add, setAdd] = useState<{ name: string; day: string; event_type: string; location: string; hours: string; price: string } | null>(null);
   const [showPassed, setShowPassed] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [price, setPrice] = useState(""); const [note, setNote] = useState("");
   const gigs = q.data ?? [];
   const g = gigs.find((x) => x.id === openId) ?? null;
-  useEffect(() => { if (g) { setPrice(g.price ?? ""); setNote(g.creator_note ?? ""); } }, [g?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
   const today = iso(new Date());
   const fresh = gigs.filter((x) => x.status === "requested");
   const coming = gigs.filter((x) => x.status === "booked" && (!x.day || x.day >= today));
@@ -116,21 +115,23 @@ export default function Gigs() {
               : g.contact ? <Button kind="soft" icon="copy" label={g.contact} asis onPress={async () => { try { await Clipboard.setStringAsync(g.contact!); toast("copied · they have no rally account, so reply there"); } catch { toast(g.contact!); } }} /> : null}
             <View style={{ gap: 5 }}>
               <T size={12} weight="black" color={c.muted2}>price agreed</T>
-              <TextInput accessibilityLabel="Price agreed" value={price} onChangeText={setPrice} onEndEditing={() => { if (price.trim() !== (g.price ?? "")) save(g.id, { price: price.trim() }); }} placeholder={g.budget ?? "$250"} placeholderTextColor={c.ph} maxLength={40} style={box} />
+              <SaveField key={"p" + g.id} accessibilityLabel="Price agreed" value={g.price ?? ""} onSave={(t) => save(g.id, { price: t })} placeholder={g.budget ?? "$250"} placeholderTextColor={c.ph} maxLength={40} style={box} />
             </View>
             <View style={{ gap: 5 }}>
               <T size={12} weight="black" color={c.muted2}>your notes · only you see these</T>
-              <TextInput accessibilityLabel="Your notes" value={note} onChangeText={setNote} onEndEditing={() => { if (note.trim() !== (g.creator_note ?? "")) save(g.id, { creator_note: note.trim() }); }} multiline maxLength={1000} placeholder="set list, load-in, who to ask for" placeholderTextColor={c.ph} style={{ ...box, height: 84, paddingTop: 12, textAlignVertical: "top" }} />
+              <SaveField key={"n" + g.id} accessibilityLabel="Your notes" value={g.creator_note ?? ""} onSave={(t) => save(g.id, { creator_note: t })} multiline maxLength={1000} placeholder="set list, load-in, who to ask for" placeholderTextColor={c.ph} style={{ ...box, height: 84, paddingTop: 12, textAlignVertical: "top" }} />
             </View>
             <Row gap={8} style={{ flexWrap: "wrap" }}>
-              {g.status === "requested" ? <Button label="book it" style={{ flex: 1 }} loading={busy} onPress={() => save(g.id, { status: "booked", price: price.trim() || undefined }, "booked · the day is marked on your page")} /> : null}
+              {g.status === "requested" ? <Button label="book it" style={{ flex: 1 }} loading={busy} onPress={() => save(g.id, { status: "booked" }, "booked · the day is marked on your page")} /> : null}
               {g.status === "booked" ? <Button label="it's done" style={{ flex: 1 }} loading={busy} onPress={() => save(g.id, { status: "done" }, "done")} /> : null}
               {g.status === "done" || g.status === "booked" ? <Button kind="soft" label={g.paid ? "paid · undo" : "got paid"} style={{ flex: 1 }} loading={busy} onPress={() => save(g.id, { paid: !g.paid }, g.paid ? "marked not paid" : "paid")} /> : null}
               {g.status === "requested" || g.status === "booked" ? <Button kind="outline" label="pass" loading={busy} onPress={() => save(g.id, { status: "passed" }, "passed", true)} /> : null}
               {g.status === "passed" ? <Button kind="soft" label="bring it back" style={{ flex: 1 }} loading={busy} onPress={() => save(g.id, { status: "requested" })} /> : null}
             </Row>
-            <Row gap={8}>
+            <Row gap={8} style={{ flexWrap: "wrap" }}>
               {g.day && Platform.OS === "web" ? <Button small kind="soft" icon="cal" label="add to my calendar" onPress={() => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([calendarFile(g)], { type: "text/calendar" })); a.download = "gig.ics"; document.body.appendChild(a); a.click(); a.remove(); }} /> : null}
+              {/* only if it's open to people: the show gets the event and place, never the client's name or the price */}
+              {g.day && g.day >= today && g.status === "booked" ? <Button small kind="soft" icon="megaphone" label="post it as an event" onPress={() => { setOpenId(null); router.push({ pathname: "/compose", params: { kind: "event", creator: "1", title: g.event_type ?? "", day: g.day!, at: g.hours ?? "", place: g.location ?? "" } } as never); }} /> : null}
               {g.manual ? <Button small kind="soft" label="remove" onPress={async () => { try { await api.gigRemove(g.id); setOpenId(null); refresh(); } catch (e) { toast(friendlyError(e)); } }} /> : null}
             </Row>
           </View>

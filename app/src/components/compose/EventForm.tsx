@@ -31,6 +31,16 @@ import { Audience, FlyerMaker, HL_IDEAS, HeadRow, HostMenu, NO_RING, PERKS, Tick
 import type { FormProps, SeriesDate } from "./shared";
 
 
+/** A gig's day and its hours as typed ("8pm to midnight", "9 to 11") → when it starts. No am or pm means the evening. */
+function gigTime(day: string, hours?: string): Date | null {
+  const m = (hours ?? "").match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i);
+  let h = m ? Number(m[1]) : 20;
+  if (m && h <= 12) h = (h % 12) + (m[3]?.toLowerCase() === "am" ? 0 : 12);
+  const d = new Date(`${day}T00:00:00`); if (isNaN(d.getTime()) || h > 23) return null;
+  d.setHours(h, m?.[2] ? Number(m[2]) : 0, 0, 0);
+  return d;
+}
+
 /** The dates of a series post, right under "when": the first date is the event itself (its time is set above), then
  *  every other date with its own name. Each row opens for its options: a note, a seat limit, when sign-ups open and
  *  when it gets announced. Ski club opens sign-ups before each trip and announces each one; this is where. (Dec 11) */
@@ -140,18 +150,22 @@ export function EventForm({ frame, report, restore }: FormProps) {
   const me = useMe();
   useRallyAccount(myOrgs.data as any[] | undefined);
   const officerOrgs = ((myOrgs.data ?? []) as any[]).filter((m) => m.role !== "member").map((m) => m.org as api.Org);
+  const ep = useLocalSearchParams<{ org?: string; rush?: string; tip?: string; /** "post a show" from a creator's page */ creator?: string; /** a gig from the tracker, ready to post */ day?: string; at?: string; place?: string }>();
   // from your club by default when you run one (you can still switch to yourself)
   const picked = useRef(false);
   const firstOrg = officerOrgs[0]?.id as string | undefined;
-  useEffect(() => { if (firstOrg && !picked.current) { picked.current = true; setHost(firstOrg); } }, [firstOrg]);
+  useEffect(() => { if (firstOrg && !picked.current && ep.creator !== "1") { picked.current = true; setHost(firstOrg); } }, [firstOrg]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // a creator can host as their creator self: a gig or a show, under their stage name, that also sits on their page
+  const creator = useQuery({ queryKey: ["creatorMine"], queryFn: api.creatorMine, staleTime: 60_000 }).data ?? null;
   const left = useQuery({ queryKey: ["personalEventsLeft"], queryFn: async () => ((await supabase.rpc("personal_events_left")).data ?? 2) as number });
-  const limited = useAccess().limited;   // an early club officer hosts as their club, never as themselves
-  const ep = useLocalSearchParams<{ org?: string; rush?: string; tip?: string }>();   // "+ add a rush event" from the rush dashboard
+  const limited = useAccess().limited;   // before launch: as your club or your creator page, never as yourself   // "+ add a rush event" from the rush dashboard
   const [host, setHost] = useState<string | null>(ep.org ?? null);
   // opened from an org's board: that org hosts
   const orgParam = useLocalSearchParams<{ org?: string }>().org;
-  useEffect(() => { if (officerOrgs[0] && host === null && !restore) setHost(officerOrgs.find((o) => o.id === orgParam)?.id ?? officerOrgs[0].id); }, [officerOrgs.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (officerOrgs[0] && host === null && !restore && ep.creator !== "1") setHost(officerOrgs.find((o) => o.id === orgParam)?.id ?? officerOrgs[0].id); }, [officerOrgs.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const hostOrg = officerOrgs.find((o) => o.id === host) ?? null;
+  const [wantShow, setWantShow] = useState(ep.creator === "1");
+  const asCreator = !!creator && !host && (wantShow || (limited && !officerOrgs.length));
   const [title, setTitle] = useState(restore?.kind === "event" ? restore.title : "");
   const [body, setBody] = useState(restore?.kind === "event" ? restore.body : "");
   const [hl, setHl] = useState<string[]>([]);
@@ -161,7 +175,7 @@ export function EventForm({ frame, report, restore }: FormProps) {
   const [pinOpen, setPinOpen] = useState(false);
   const [pinSpot, setPinSpot] = useState<{ lat: number; lng: number } | null>(null);   // an exact spot picked on the map
   const [meet, setMeet] = useState<string | null>(null);   // where people gather first, when that isn't where it happens
-  const [when, setWhen] = useState<When>({ at: null, end: null });
+  const [when, setWhen] = useState<When>(() => { const at = ep.day ? gigTime(ep.day, ep.at) : null; return { at, end: null }; });
   // "same time as last time": the org's last event's weekday and time, on its next one
   const lastEv = useQuery({ queryKey: ["orgLastEvent", host], queryFn: () => api.orgLastEvent(host!), enabled: !!host });
   const sameAsLast = useMemo(() => {
@@ -181,7 +195,7 @@ export function EventForm({ frame, report, restore }: FormProps) {
     if (b.members >= 5 && b.members_busy / b.members >= 0.25) return `${b.members_busy} of ${b.members} members have class then`;
     return null;
   })();
-  const [where, setWhere] = useState<WhereVal>({ place: "", dir: "" });
+  const [where, setWhere] = useState<WhereVal>({ place: ep.place ?? "", dir: "" });
   const online = /^(online|zoom|virtual|remote)\b/i.test(where.place.trim());
   const [link, setLink] = useState("");
   const [virt, setVirt] = useState<string | null>(null);
@@ -259,9 +273,9 @@ export function EventForm({ frame, report, restore }: FormProps) {
         title: title.trim(), description: body.trim() || null, starts_at: start.toISOString(), ends_at: when.end ? when.end.toISOString() : null,
         location_name: online ? "online" : where.place.trim() || null, meet_at: !online && meet?.trim() ? meet.trim() : null, is_online: online, link: online ? link.trim() || null : null, directions: where.dir.trim() || null,
         virtual_link: virt?.trim() || null, rain_location: rain?.trim() || null, ...((online ? null : pinSpot) ?? spotFor(where.place) ?? {}),
-        cover_path, ...(video_path ? { video_path } : {}), org_id: host, highlights: hl,
+        cover_path, ...(video_path ? { video_path } : {}), org_id: host, ...(asCreator ? { as_creator: true } : {}), highlights: hl,
         signup_required: su, signup_mode: suMode, capacity: su ? suCap : spots, signups_close_at: su && closeOn ? closeAt.toISOString() : null,
-        ticket_cents: tix && moneyReady ? tixPrice * 100 : 0, ...(tix && moneyReady && pairPrice ? { pair_cents: pairPrice * 100 } : null), pay_methods: tix && moneyReady && tixWays ? tixWays : null, ticket_link: tixLink.trim() || null, guests_max: guests, signup_form: form.trim() || null,
+        ticket_cents: tix && moneyReady ? tixPrice * 100 : 0, ...(tix && moneyReady && pairPrice ? { pair_cents: pairPrice * 100 } : null), pay_methods: tix && moneyReady && tixWays ? tixWays : null, ticket_link: tixLink.trim() ? (/^https?:\/\//i.test(tixLink.trim()) ? tixLink.trim() : `https://${tixLink.trim()}`) : null, guests_max: guests, signup_form: form.trim() || null,
         free_note: [perks.food || perks.drinks ? food.trim() || [perks.food ? "free food" : "", perks.drinks ? "free drinks" : ""].filter(Boolean).join(" & ") : "", perks.swag ? `free swag for the first ${swagN}` : ""].filter(Boolean).join(" · ") || null,
         perks: { ...perks, food_note: food.trim() || undefined, swag_first: perks.swag ? swagN : undefined, prizes: perks.raffle ? prizes.filter((p) => p.n.trim()) : undefined },
         ...(coverIsFlyer ? { flyer_code: flyCode } : {}), cohost_org_ids: co, comments_on: comments === "on", ...(rush && hostOrg?.kind === "greek" ? { rush: true } : {}), visibility: sees === "org" && !host ? "campus" : sees, publish_at: later ? later.toISOString() : null,
@@ -276,9 +290,9 @@ export function EventForm({ frame, report, restore }: FormProps) {
         if (invMembers && host) { const o = await api.org(host); ids = [...ids, ...((o).members ?? []).map((m: any) => m.user.id)]; }
         if (ids.length) await api.inviteToEvent(id, [...new Set(ids)]);
       }
-      qc.invalidateQueries({ queryKey: ["feed"] });
+      qc.invalidateQueries({ queryKey: ["feed"] }); qc.invalidateQueries({ queryKey: ["creator"] });
       report({ title: "", body: "" });
-      showDone(later ? { title: "scheduled", sub: `it goes up ${dayLabel(later)} at ${timeLabel(later)} · it's in your calendar`, action: { label: "see it", onPress: () => router.push(`/event/${id}`) } } : { title: "your event is up", sub: "it's on home and in your calendar", action: { label: "see it", onPress: () => router.push(`/event/${id}`) } });
+      showDone(later ? { title: "scheduled", sub: `it goes up ${dayLabel(later)} at ${timeLabel(later)} · it's in your calendar`, action: { label: "see it", onPress: () => router.push(`/event/${id}`) } } : { title: "your event is up", sub: asCreator ? (limited ? "it's on your page" : "it's on home and on your page") : "it's on home and in your calendar", action: { label: "see it", onPress: () => router.push(`/event/${id}`) } });
       // written up from a tip: say who spotted it
       if (ep.tip) api.tipClose(String(ep.tip), id).catch(() => {});
       afterPost();
@@ -306,8 +320,9 @@ export function EventForm({ frame, report, restore }: FormProps) {
       {/* an event is from a club by default when you run one; as yourself it's for small things, with a weekly limit on campus-wide ones */}
       {/* the same first row as every tab: who it's from, and who sees it (this pill replaced the three-stop line further down) */}
       <HeadRow left={
-          <HostMenu host={host} setHost={(id) => { picked.current = true; setHost(id); setTix(false); }} orgs={officerOrgs} fixed={limited && officerOrgs.length < 2 ? true : undefined}
-            note={host ? undefined : sees === "campus" ? (left.data === 0 ? "you've used your 2 campus-wide posts this week · make it invite only" : `as yourself · ${left.data ?? 2} of 2 campus-wide posts left this week`) : "as yourself · only the people you invite see it"} />
+          <HostMenu host={asCreator ? "creator" : host} setHost={(id) => { picked.current = true; setWantShow(id === "creator"); setHost(id === "creator" ? null : id); setTix(false); }} noMe={limited}
+            orgs={creator ? [{ id: "creator", name: creator.name || me.data?.full_name || "you", logo_path: creator.photo_path ?? me.data?.avatar_path ?? null, color: "", round: true }, ...officerOrgs] : officerOrgs}
+            note={host ? undefined : asCreator ? "on your page too" : sees === "campus" ? (left.data === 0 ? "you've used your 2 campus-wide posts this week · make it invite only" : `as yourself · ${left.data ?? 2} of 2 campus-wide posts left this week`) : "as yourself · only the people you invite see it"} />
       } right={<Audience label={sees === "invite" ? "invite only" : sees === "org" ? "members" : "campus"} value={sees}
         onChange={(k) => { if (k === "org" && !host) { toast("post as an org to limit it to members"); return; } setSees(k); }}
         options={[{ key: "campus", label: "campus", sub: "everyone at your school" }, { key: "org", label: "members", sub: host ? `only ${hostOrg?.name ?? "your org"}'s members` : "post as an org to use this" }, { key: "invite", label: "invite only", sub: "just the people you invite" }] as const} />} />
@@ -459,6 +474,9 @@ export function EventForm({ frame, report, restore }: FormProps) {
           </>
         ) : null}
             </View></Panel> : null}
+            {/* a creator sells tickets wherever they already do: a link, no money through rally */}
+            {asCreator ? <ValueRow label="tickets" value={tixLink.trim() ? "link added" : "none"} muted={!tixLink.trim()} open={!!adds.tix} onPress={() => setAdds({ ...adds, tix: !adds.tix })} /> : null}
+            {asCreator && adds.tix ? <Panel><IconInput icon="send" label="Ticket link" value={tixLink} onChangeText={setTixLink} placeholder="paste where tickets are sold" maxLength={190} /></Panel> : null}
             <ValueRow label="sign-ups" value={su ? `${suCap} spots` : "off"} muted={!su} open={su} onPress={() => setSu(!su)} />
             {su ? <Panel><View style={{ marginHorizontal: -16 }}>
         {su ? (

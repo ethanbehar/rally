@@ -1798,3 +1798,25 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
   to each club in the club builder, that needs a private table and his say-so.
 - Migration 346: `admin_clubs` stopped at 400 rows in no order; it now returns up to 1500 in name order.
 - No app code changed, so no build or crawl this time. Not checked: how the club builder scrolls with 762 rows on a phone.
+
+## Dec 31 · creator pages with a private claim link, "band", and shows (migration 347)
+
+- **creator pages (mods only, admins):** admin → "creator pages" (`app/creator-builder.tsx`). Make a DJ's / band's / anyone's page,
+  then a one-time link (14 days, a new one ends the old one, revoke, delete, "wrong person" takes it back).
+  Pages wait in `creator_drafts`, links in `creator_claim_links`. Same address as clubs: `/claim/<code>`.
+- **Unlike a club's page, a waiting creator page is private.** Only its claim link shows it, because it's about a person.
+- The link is a sign-up pass while sign-ups are closed (`claim_pass` covers both kinds). One account per link, that
+  school's email only. The account is limited until sign-ups open: `/creator`, `/gigs`, its own `/c/<handle>`, and the
+  event tab. `my_access` returns `creator`; `early_guard` allows only their own shows; `/early` now moves people into the
+  app by itself once sign-ups open (it never did; that was true for club officers too).
+- **"band"** is a creator kind. Creators have a stage or band `name` and `photo_path`. Names carry `stage: true` so
+  `lib/names.ts` doesn't shorten them ("The Quad Cats" was turning into "The C").
+- **Shows:** `events.as_creator`; a trigger writes `creator_card` (can't be faked) and refreshes it when the page changes.
+  `asHost()` in `api/core.ts` puts the stage name where the host's would be. 10 campus-wide shows a week, separate from the
+  two personal posts. Shown on their page (`ShowRows`). "post it as an event" on a booked gig fills in the event, day, time
+  and place, never the client or price. Tickets are a link.
+- **Fixed on the way:** (1) `admin_claim_link` couldn't find `gen_random_bytes` with the live layout (it's in `extensions`), so
+  making any club claim link failed; (2) creator settings and gig price/notes never saved on the web (`onEndEditing` is
+  native only → `SaveField`); (3) the composer opened underneath side pages (gigs, services, deals); (4) icons within 32pt of
+  the screen edge ignored a tap on the icon itself (`EDGE` in `+html.tsx`); (5) the "it's up" card was hidden behind side pages.
+- Test: `supabase/tests/53_creator_claims.sql`. Phone walk with sample data: `NOAUTH=1 EARLY_CREATOR=1`.

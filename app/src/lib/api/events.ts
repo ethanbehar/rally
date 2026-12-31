@@ -1,14 +1,14 @@
 // Part of the data layer (see ../api.ts, which re-exports everything here). Split out of one 2,600-line file on Dec 20.
 import { track } from "../track";
 import { supabase } from "../supabase";
-import { card, check, orgCard, uid } from "./core";
+import { asHost, card, check, orgCard, uid } from "./core";
 import type { EventRow, Profile } from "./core";
 import type { PayStatus } from "./orgs";
 
 
 // ---------- events ----------
 export async function event(id: string) {
-  return check(await supabase.from("events").select(`*, org:orgs(${orgCard}), host:profiles!events_host_user_id_fkey(${card}), dates:event_dates(*)`).eq("id", id).single()) as EventRow;
+  return asHost(check(await supabase.from("events").select(`*, org:orgs(${orgCard}), host:profiles!events_host_user_id_fkey(${card}), dates:event_dates(*)`).eq("id", id).single()) as EventRow);
 }
 export async function eventPeople(id: string) {
   return (check(await supabase.from("event_rsvps").select(`status, checked_in_at, user:profiles(${card})`).eq("event_id", id).neq("status", "not_going")) as any[]).filter((r) => r.user);

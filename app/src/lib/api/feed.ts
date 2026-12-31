@@ -5,7 +5,7 @@ import { supabase } from "../supabase";
 import type { PinKind } from "../pins";
 import { freeFor, myInterests } from "./admin";
 import type { Listing } from "./campus";
-import { card, check, dateShown, orgCard, uid } from "./core";
+import { asHost, card, check, dateShown, orgCard, uid } from "./core";
 import type { EventDate, EventRow, Pin, Profile, Task } from "./core";
 import { classBlocks } from "./money";
 import type { ClassBlock } from "./money";
@@ -85,6 +85,7 @@ export async function feed(): Promise<FeedItem[]> {
   // who saved or is going to the events above. only those events, and your own answers fetched on their own: asking
   // for every RSVP at the school hit the 1000-row cap, so a fresh save could be missing and the card flipped back to
   // unsaved (Dec 11)
+  const shows = ((ev.data ?? []) as EventRow[]).map(asHost);   // a creator's show goes by their stage name
   const evIds = ((ev.data ?? []) as { id: string }[]).map((e) => e.id);
   const [othersR, mineR] = evIds.length ? await Promise.all([
     supabase.from("event_rsvps").select("event_id, user_id, status").in("event_id", evIds).neq("status", "not_going").limit(5000),
@@ -188,7 +189,7 @@ export async function feed(): Promise<FeedItem[]> {
     return base && base > l ? base : l;
   };
   const fresh: FeedItem[] = [], resting: FeedItem[] = [];
-  for (const e of (ev.data ?? []) as EventRow[]) {
+  for (const e of shows) {
     if (eventOver(e)) continue;   // it ended (or started over two hours ago with no end time): it's not "today" any more
     const b = byEvent.get(e.id) ?? { saved: [], savedIds: [], total: 0, mine: null };
     const at = eventAt(e, !!b.mine);
@@ -196,7 +197,7 @@ export async function feed(): Promise<FeedItem[]> {
   }
   // a series isn't penalised for being one post: as each of its dates gets close (5 days out), that date goes out as
   // its own post too, once it's announced (Dec 11)
-  for (const e of (ev.data ?? []) as EventRow[]) {
+  for (const e of shows) {
     if ((e.dates?.length ?? 0) < 2) continue;
     for (const d of e.dates!) {
       const st = new Date(d.starts_at).getTime(), until = st - now;

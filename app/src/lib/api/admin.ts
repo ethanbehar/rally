@@ -2,7 +2,7 @@
 import { bugContext, track } from "../track";
 import { supabase } from "../supabase";
 import type { ReportReason } from "./campus";
-import { card, check, orgCard, uid } from "./core";
+import { asHost, card, check, orgCard, uid } from "./core";
 import type { EventDate, EventRow, Org } from "./core";
 import { rj } from "./feed";
 import type { ClassBlock } from "./money";
@@ -220,7 +220,7 @@ export async function threadEvents(threadId: string): Promise<EventRow[]> {
   const ids = Array.from(new Set(((r.data ?? []) as { body: string | null }[]).flatMap((m) => Array.from((m.body ?? "").matchAll(/\/event\/([0-9a-f-]{36})/gi)).map((x) => x[1]))));
   if (!ids.length) return [];
   const e = await supabase.from("events").select(`*, org:orgs(${orgCard}), host:profiles!events_host_user_id_fkey(${card}), dates:event_dates(*)`).in("id", ids.slice(0, 40)).neq("status", "cancelled").order("starts_at");
-  return (e.data ?? []) as EventRow[];
+  return ((e.data ?? []) as EventRow[]).map(asHost);
 }
 
 /** Sign up for one date of a several-date event (or step out). Returns "going", "waitlist" or "out". */

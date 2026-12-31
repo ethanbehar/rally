@@ -6,7 +6,7 @@ import { picked as pk, matte } from "@/lib/frost";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Animated, Platform, Pressable, ScrollView, View, useWindowDimensions, Easing } from "react-native";
+import { Animated, Modal, Platform, Pressable, ScrollView, View, useWindowDimensions, Easing } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useDragDown, useSlidePick } from "@/components/gestures";
 import { Icon } from "@/components/Icon";
@@ -114,8 +114,11 @@ export default function Compose() {
       </View>
     </>
   );
+  // opened from a side page (my gigs, services, deals): on the web those pages sit in a layer above everything, so the
+  // menu used to open underneath and it looked like nothing happened. there it goes in a layer of its own, on top (Dec 31)
+  const [over] = useState(() => Platform.OS === "web" && typeof document !== "undefined" && !!document.querySelector('[aria-modal="true"]'));
   const props: FormProps = { frame, report: (t) => { text.current = t; }, restore, setKind: (k) => { setKind(k); setShowDrafts(false); } };
-  return (
+  const sheet = (
     <View style={{ flex: 1 }}>
       <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(40,20,10,0.2)", opacity: scrim }}>
         <Pressable accessibilityLabel="Close" style={{ flex: 1 }} onPress={() => toast("tap × to close · it saves as a draft")} />
@@ -179,4 +182,5 @@ export default function Compose() {
       </Animated.View>
     </View>
   );
+  return over ? <Modal visible transparent animationType="none" onRequestClose={leave}>{sheet}</Modal> : sheet;
 }
