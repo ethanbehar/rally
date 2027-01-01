@@ -3,11 +3,11 @@ import { Platform } from "react-native";
 
 // The two people, one card each. The picture is a strip of poses side by side (440x550 each) in public/site/about/, and
 // it clicks through them like a flipbook. To change one: replace the strip and set `poses` to how many are in it.
-// 0 = no picture yet, just the name and link (Cristina is sending hers).
+// 0 = no picture, just the name and link.
 const US = [
   { key: "ethan", name: "ethan", at: "RPI", poses: 6, ig: "ethan.behar",
     says: "hey, i'm ethan. i go to RPI. i ran the ski club for two years and we had to post every event in like 4 places, and people still found out the day after. so i started making this." },
-  { key: "cristina", name: "cristina", at: "NYU", poses: 0, ig: "cristina_gandolfo", says: "" },
+  { key: "cristina", name: "cristina", at: "NYU", poses: 3, ig: "cristina_gandolfo", says: "" },
 ];
 const CSS = `
 .rs:has(.duo) .pagehead { padding-bottom: 210px; }

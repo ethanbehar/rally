@@ -1842,6 +1842,6 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
 - Site wording: no "the Union's list" (not every school has one). Listed clubs sit under "more clubs"; people who run one email us.
 
 ### Jan 1: about page (website chat)
-- `/about` is two cards, Ethan and Cristina, each a strip of poses that flips like a flipbook (`public/site/about/`). Cristina's has no
-  picture or words until she sends them: add `cristina.jpg` (440x550 frames side by side), set `poses`, fill `says`. Don't write her blurb for her.
+- `/about` is two cards, Ethan and Cristina, each a strip of poses that flips like a flipbook (`public/site/about/`). Cristina's is
+  a group photo for now (Ethan checked with the people in it), in three framings; swap in her own poses (440x550 frames side by side) and fill `says` when she sends them. Don't write her blurb for her.
 - Leave out Ethan's Union and RPI marketing jobs. The company block stays (Apple checks it).
