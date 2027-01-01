@@ -212,14 +212,14 @@ export async function deleteOrgNote(id: string) { check(await supabase.from("org
  *  (a question and its answer; a meeting, when, where; a label and a value). */
 /** One block of an org's page. Officers stack them (on one page or across a few sub-pages); the app and the website
  *  draw the same blocks. `look` is how the block sits on the page; items carry each kind's rows (see orgBlocks.ts). */
-export type BlockKind = "text" | "note" | "faq" | "list" | "meetings" | "contact" | "spaces" | "photos" | "stats" | "team" | "quotes" | "timeline" | "buttons" | "events" | "video" | "sponsors" | "join" | "pages" | "trips" | "plans" | "hours" | "socials" | "countdown" | "past" | "apply" | "goal" | "subteams" | "official"
+export type BlockKind = "text" | "note" | "faq" | "list" | "meetings" | "contact" | "spaces" | "photos" | "stats" | "team" | "quotes" | "timeline" | "buttons" | "events" | "video" | "sponsors" | "join" | "pages" | "trips" | "plans" | "hours" | "socials" | "countdown" | "past" | "apply" | "goal" | "subteams" | "official" | "ticker" | "stickers" | "now"
   /* only on booking pages */ | "listen" | "played" | "goodfor" | "shows" | "dates" | "prices" | "reviews";
 export type BlockItem = { a: string; b?: string; c?: string; img?: string; url?: string; /** a person on rally (the team block): tapping them opens their profile */ uid?: string };
 export type PageSection = { id: string; kind: BlockKind; title: string; body?: string; by?: string; items?: BlockItem[];
   /** which sub-page it's on (a tab id); none = the first */ tab?: string;
   look?: "plain" | "card" | "tint" | "color" | "photo"; /** the background picture for look "photo" */ img?: string;
-  /** photos: a swipeable carousel or a grid */ layout?: "carousel" | "two" | "grid"; /** photos: each on its own white card with its caption under it, or taped up like prints */ frame?: "card" | "print"; /** video: a YouTube / Vimeo / TikTok link */ url?: string };
-export type OrgPage = { /** the built-in parts officers took off the page */ hide?: ("calendar" | "board")[]; greek?: GreekFacts; instagram?: string; cta_label?: string; cta_url?: string; video_url?: string; video_path?: string; banner_path?: string; links?: { label: string; url: string }[]; gallery?: string[]; sections?: PageSection[]; accent?: string;
+  /** photos: a swipeable carousel or a grid */ layout?: "carousel" | "two" | "grid" | "mess" | "strip" | "full" | "tall" | /** text: as big as a poster */ "big"; /** photos: each on its own white card with its caption under it, or taped up like prints */ frame?: "card" | "print"; /** video: a YouTube / Vimeo / TikTok link */ url?: string };
+export type OrgPage = { /** its whole look in one pick (lib/vibes.ts), which colours, and the roll of the dice that sets every tilt */ vibe?: string; tone?: number; seed?: number; /** the built-in parts officers took off the page */ hide?: ("calendar" | "board")[]; greek?: GreekFacts; instagram?: string; cta_label?: string; cta_url?: string; video_url?: string; video_path?: string; banner_path?: string; links?: { label: string; url: string }[]; gallery?: string[]; sections?: PageSection[]; accent?: string;
   /** sub-pages, in order (the first is the page people land on). `inner` pages aren't in the top bar: each is one
    *  card of a "pages" block (an activity, a project, a team) and opens from it */ tabs?: { id: string; title: string; inner?: boolean }[];
   /** more banner pictures: the top of the page slowly cycles through them */ banners?: string[];

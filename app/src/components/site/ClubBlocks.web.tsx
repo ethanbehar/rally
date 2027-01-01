@@ -8,6 +8,9 @@ import { logOrgClick } from "@/lib/api";
 import { lineFor, openNow } from "@/components/OrgHours";
 import { ownClip, accentOf, countdownTo, daysUntil, socialOf, blocksOn, hasContent, linkFor, navTabs, pageOfItem, parentOf, tabsOf, videoEmbed } from "@/lib/orgBlocks";
 import { publicUrl } from "@/lib/supabase";
+import { OrgPageBlocks } from "@/components/OrgBlocks";
+import { RightNow, Ticker } from "@/components/Vibe";
+import { vibeOf } from "@/lib/vibes";
 
 const media = (p?: string | null) => (!p ? "" : p.startsWith("avatar:") ? publicUrl("avatars", p.slice(7))! : publicUrl("media", p)!);
 const safeHref = (v?: string | null) => { const u = linkFor(v); return u && /^(https?:|mailto:)/i.test(u) ? u : null; };
@@ -135,7 +138,7 @@ function Carousel({ b }: { b: PageSection }) {
   const pics = (b.items ?? []).filter((i) => i.img);
   const [el, setEl] = useState<HTMLDivElement | null>(null);
   const step = (d: number) => el?.scrollBy({ left: d * el.clientWidth, behavior: "smooth" });
-  if (b.layout === "grid" || b.layout === "two" || b.frame) return <div className={`grid3${b.layout === "two" ? " two" : b.layout === "grid" ? "" : " one"}${b.frame ? ` ${b.frame}` : ""}`}>{pics.map((i, n) => ownClip(i.img) ? <video key={n} src={`${media(i.img)}#t=0.1`} controls playsInline preload="metadata" style={{ width: "100%", aspectRatio: "1", objectFit: "cover", background: "#1E140F" }} /> : <a key={n} href={media(i.img)} target="_blank" rel="noopener noreferrer"><img src={media(i.img)} alt={i.a || ""} loading="lazy" /></a>)}</div>;
+  if (b.layout === "mess" || b.layout === "tall" || b.layout === "grid" || b.layout === "two" || b.frame) return <div className={`grid3${b.layout === "two" || b.layout === "mess" || b.layout === "tall" ? " two" : b.layout === "grid" ? "" : " one"}${b.frame ? ` ${b.frame}` : ""}`}>{pics.map((i, n) => ownClip(i.img) ? <video key={n} src={`${media(i.img)}#t=0.1`} controls playsInline preload="metadata" style={{ width: "100%", aspectRatio: "1", objectFit: "cover", background: "#1E140F" }} /> : <a key={n} href={media(i.img)} target="_blank" rel="noopener noreferrer"><img src={media(i.img)} alt={i.a || ""} loading="lazy" /></a>)}</div>;
   return (
     <>
       <div className="carousel" ref={setEl}>{pics.map((i, n) => <figure key={n}>{ownClip(i.img) ? <video src={`${media(i.img)}#t=0.1`} controls playsInline preload="metadata" style={{ width: "100%", height: "100%", objectFit: "contain", background: "#1E140F" }} /> : <img src={media(i.img)} alt={i.a || ""} loading="lazy" />}{i.a ? <figcaption>{i.a}</figcaption> : null}</figure>)}</div>
@@ -176,6 +179,9 @@ function Block({ b, name, eventsCount, joinHref, hours, orgId, events }: { b: Pa
     switch (b.kind) {
       case "note": return <><p className="note">{b.body}</p>{b.by ? <p className="sub" style={{ marginTop: 10 }}>{b.by}</p> : null}</>;
       case "join": return <>{items.map((i, n) => <div key={n} className="row"><span className="num">{n + 1}</span><div><b>{i.a}</b>{i.b ? <div className="sub">{i.b}</div> : null}</div></div>)}<a className="bt main" href={joinHref}>join {name} on rally</a></>;
+      case "ticker": return <div style={{ overflow: "hidden", borderRadius: 12, padding: "0 22px" }}><Ticker items={items.map((i) => i.a)} seed={b.id} /></div>;
+      case "stickers": return <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>{items.map((i, n) => <b key={n} style={{ padding: "8px 14px", borderRadius: 10, background: "var(--acc)", color: "#fffdf6" }}>{i.a}</b>)}</div>;
+      case "now": return <RightNow items={items} />;
       case "faq": return <>{items.map((i, n) => <details key={n}><summary>{i.a}</summary>{i.b ? <p>{i.b}</p> : null}</details>)}</>;
       case "list": return <div className="cards">{items.map((i, n) => <div key={n}>{i.img ? <img src={media(i.img)} alt="" loading="lazy" /> : null}<div className="t"><b>{i.a}</b>{i.b ? <div className="sub">{i.b}</div> : null}</div></div>)}</div>;
       case "meetings": case "spaces": return <Rows rows={items.map((i) => ({ ic: b.kind === "meetings" ? "◷" : "⌖", title: i.a, sub: [i.b, i.c].filter(Boolean).join(" · ") || undefined }))} />;
@@ -259,7 +265,12 @@ export function WebCal({ events, joinHref }: { events: WebEv[]; joinHref: string
 }
 
 /** The blocks (and the sub-page tabs) for a club's public page. */
-export function ClubBlocks({ page, name, eventsCount, joinHref, hours = [], orgId, events = [] }: { page: OrgPage; name: string; eventsCount: number; joinHref: string; hours?: OrgHours[]; orgId?: string; events?: WebEv[] }) {
+export function ClubBlocks(props: Parameters<typeof PlainBlocks>[0]) {
+  // a page with its own look is drawn by the same code as in the app, so it's the same page everywhere
+  if (vibeOf(props.page)) return <div style={{ borderRadius: 18, overflow: "hidden", padding: "0 16px" }}><OrgPageBlocks org={{ id: props.orgId ?? "", name: props.name }} page={props.page} events={(props.events ?? []).filter((e) => new Date(e.starts_at).getTime() > Date.now() - 108e5)} editable={false} onSave={async () => {}} onJoin={() => { location.href = props.joinHref; }} /></div>;
+  return <PlainBlocks {...props} />;
+}
+function PlainBlocks({ page, name, eventsCount, joinHref, hours = [], orgId, events = [] }: { page: OrgPage; name: string; eventsCount: number; joinHref: string; hours?: OrgHours[]; orgId?: string; events?: WebEv[] }) {
   const tabs = navTabs(page), all = tabsOf(page);
   const fromHash = () => { const h = typeof location !== "undefined" ? decodeURIComponent(location.hash.slice(1)) : ""; return all.find((t) => t.id === h || t.title === h)?.id ?? tabs[0].id; };
   const [tab, setTab] = useState(tabs[0].id);

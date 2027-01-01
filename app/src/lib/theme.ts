@@ -77,6 +77,8 @@ export function useIsDark(): boolean { return useSyncExternalStore(sub, resolved
 export const PaintCtx = createContext<Colors | null>(null);
 export type Lettering = { display: string; size: number; line: number; track: number; upper?: boolean; body?: string; bold?: string };
 export const LetterCtx = createContext<Lettering | null>(null);
+/** The app's own colours even inside a page with its own look: for the editor's controls. */
+export function useAppColors(): Colors { return useSyncExternalStore(sub, resolved, () => "light") === "dark" ? dark : light; }
 export function useColors(): Colors {
   const own = useContext(PaintCtx);
   const app = useSyncExternalStore(sub, resolved, () => "light") === "dark" ? dark : light;

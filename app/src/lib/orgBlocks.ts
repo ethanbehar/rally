@@ -53,6 +53,9 @@ export const BLOCKS: Record<BlockKind, BlockMeta> = {
   team:     { group: "people", add: "the team", hint: "officers and leads, with a photo and a line", title: "meet the team", icon: "people", fields: ["their name", "their role", "a line about them (optional)"], itemImg: "face", max: 24 },
   quotes:   { group: "people", add: "what members say", hint: "a line or two from people in the club", title: "what members say", icon: "heart", fields: ["what they said", "who (e.g. maya, sophomore)"], max: 8 },
   // pictures & video
+  ticker:   { group: "pictures", add: "moving words", hint: "a line that runs across the page: new singles, tryouts friday", title: "", icon: "megaphone", fields: ["a few words (e.g. tryouts this friday)"], max: 6 },
+  stickers: { group: "pictures", add: "stickers", hint: "little stamps stuck on your page: est. 1998, we have snacks", title: "", icon: "star", fields: ["a word or two (e.g. est. 1998)"], max: 5 },
+  now:      { once: true, group: "about", add: "right now", hint: "currently: looking for a drummer", title: "", icon: "clock", fields: ["currently…", "what (e.g. looking for a drummer)"], max: 4 },
   past:     { once: true, group: "pictures", add: "past events", hint: "what you've done, with everyone's photos · fills itself", title: "what we've done", icon: "folder", auto: true },
   photos:   { group: "pictures", add: "photos & videos", hint: "pick as many as you like at once · large, or small in threes", title: "photos", icon: "camera", itemImg: "photo", fields: ["a caption (optional)"], max: 30 },
   video:    { group: "pictures", add: "video link", hint: "YouTube, Vimeo, TikTok or an Instagram reel · plays right here", title: "watch", icon: "open" },
@@ -71,7 +74,7 @@ export const BLOCKS: Record<BlockKind, BlockMeta> = {
   spaces:   { group: "when", legacy: true, add: "our spaces", hint: "", title: "where to find us", icon: "pin", fields: ["the place", "where it is, and when it's open"] },
 };
 /** the blocks a booking page can use, and the words that change when it's a person and not a club */
-export const BOOK_BLOCKS: BlockKind[] = ["listen", "photos", "video", "text", "buttons", "socials", "faq", "stats", "played", "goodfor", "timeline", "sponsors", "shows", "dates", "prices", "quotes", "reviews"];
+export const BOOK_BLOCKS: BlockKind[] = ["listen", "photos", "video", "ticker", "stickers", "now", "text", "buttons", "socials", "faq", "stats", "played", "goodfor", "timeline", "sponsors", "shows", "dates", "prices", "quotes", "reviews"];
 const BOOK_WORDS: Partial<Record<BlockKind, Partial<BlockMeta>>> = {
   text: { hint: "what you do and how you do it", title: "" }, buttons: { hint: "photos for a flyer, your site, a playlist · the first stands out", fields: ["what it says (e.g. photos for your flyer)", "the link"] },
   faq: { hint: "what do you need from us? do you travel?" }, stats: { hint: "2,500 people · 40 shows · 3 years", fields: ["the number (e.g. 2,500)", "what it counts (e.g. people)"] },
@@ -131,7 +134,7 @@ export const daysUntil = (d: Date) => Math.ceil((+d - Date.now()) / 864e5);
 export const newId = () => Math.random().toString(36).slice(2, 10);
 export const newBlock = (kind: BlockKind, tab?: string, title?: string): PageSection => ({
   id: newId(), kind, tab, title: title ?? BLOCKS[kind].title, body: "", look: kind === "quotes" ? "color" : kind === "note" || kind === "plans" ? "card" : "plain",
-  layout: kind === "photos" ? "carousel" : undefined, items: BLOCKS[kind].fields || BLOCKS[kind].itemImg ? [] : undefined,
+  layout: kind === "photos" ? "mess" : undefined, items: BLOCKS[kind].fields || BLOCKS[kind].itemImg ? [] : undefined,
 });
 export const cleanBlock = (s: PageSection): PageSection => ({
   ...s, title: s.title.trim(), body: s.body?.trim() || undefined, by: s.by?.trim() || undefined, url: s.url?.trim() || undefined,

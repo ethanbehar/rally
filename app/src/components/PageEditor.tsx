@@ -6,6 +6,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { OrgPageBlocks } from "@/components/OrgBlocks";
+import { Plain, VibePage } from "@/components/Vibe";
+import { paintOf, vibeOf } from "@/lib/vibes";
 import { Field, Row, Screen, T, useToast } from "@/components/ui";
 import type { OrgPage } from "@/lib/api";
 import { pickPhoto } from "@/lib/pickPhoto";
@@ -65,7 +67,9 @@ export function PageEditor({ title, right, above, org, page, onSave, events = []
   const line = useRef<Promise<unknown>>(Promise.resolve()), latest = useRef(page), waiting = useRef(0);
   useEffect(() => { if (!waiting.current) latest.current = page; }, [page]);
   const inLine = <X,>(fn: () => Promise<X>): Promise<X> => { waiting.current++; const p = line.current.then(fn, fn); line.current = p.catch(() => {}); return p.finally(() => { waiting.current--; }); };
-  const savePage = (p: OrgPage) => { latest.current = p; return inLine(() => onSave(p)); };
+  const [shown, setShown] = useState(page);   // its look changes the moment you pick it, not when the save comes back
+  useEffect(() => { if (!waiting.current) setShown(page); }, [page]);
+  const savePage = (p: OrgPage) => { latest.current = p; setShown(p); return inLine(() => onSave(p)); };
   const run = async (key: string, fn: () => Promise<unknown>) => { setBusy(key); try { await fn(); } catch (e) { toast(friendlyError(e)); } finally { setBusy(""); } };
   const quiet = (fn: () => Promise<unknown>) => { inLine(fn).catch((e) => toast(friendlyError(e))); };
   const picture = (key: string, aspect: [number, number], bucket: "avatars" | "media", folder: string, use: (path: string) => Promise<unknown>) => run(key, async () => { const uri = await pickPhoto(aspect); if (uri) await use(await uploadImage(bucket, uri, folder)); });
@@ -81,7 +85,7 @@ export function PageEditor({ title, right, above, org, page, onSave, events = []
       {key === "banner" ? <Icon name="camera" size={14} color={fx.creamWarm} /> : null}<T size={13.5} weight="bold" color={fx.creamWarm}>{busy === key ? "saving…" : label}</T>
     </Pressable>
   );
-  const n = at("name"), l = at("line");
+  const n = at("name"), l = at("line"), v = vibeOf(shown), ink = paintOf(shown) ?? c, body = v?.letters.body ?? fonts.body;
   const topEdit = (
     <View style={{ height: wide ? 300 : 240, borderRadius: rad.lg, overflow: "hidden", justifyContent: "flex-end" }}>
       <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>{banner}</View>
@@ -97,7 +101,7 @@ export function PageEditor({ title, right, above, org, page, onSave, events = []
             <View style={{ position: "absolute", right: -5, bottom: -5, width: 24, height: 24, borderRadius: 12, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><Icon name={busy === "logo" ? "clock" : "camera"} size={12} color={c.bg} /></View>
           </Pressable>
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-            {n ? typed(n, 24, fonts.display) : <T size={26} weight="display" asis lines={2} color={fx.creamWarm} style={{ lineHeight: 30 }}>{name}</T>}
+            {n ? typed(n, v ? Math.round(22 * v.letters.size) : 24, v?.font ?? fonts.display) : <T size={26} weight="display" asis lines={2} color={fx.creamWarm} style={{ lineHeight: 30 }}>{name}</T>}
             {sub ? <T size={14} weight="bold" asis lines={1} color={fx.creamWarm}>{sub}</T> : null}
           </View>
         </Row>
@@ -107,7 +111,7 @@ export function PageEditor({ title, right, above, org, page, onSave, events = []
   );
   const aboutEdit = (
     <Words value={about} save={(t) => quiet(() => onAbout(t))}>
-      {(v, set, done) => <TextInput {...({ dataSet: { grow: "1" } } as object)} value={v} onChangeText={set} onBlur={done} multiline accessibilityLabel="About" placeholder={aboutPh} placeholderTextColor={c.ph} maxLength={aboutMax} maxFontSizeMultiplier={1.3} style={{ borderRadius: rad.lg, padding: 16, backgroundColor: c.card, color: c.ink, fontSize: 16, lineHeight: 23, fontFamily: fonts.body, minHeight: 78, textAlignVertical: "top" }} />}
+      {(v, set, done) => <TextInput {...({ dataSet: { grow: "1" } } as object)} value={v} onChangeText={set} onBlur={done} multiline accessibilityLabel="About" placeholder={aboutPh} placeholderTextColor={ink.ph} maxLength={aboutMax} maxFontSizeMultiplier={1.3} style={{ borderRadius: rad.lg, padding: 16, backgroundColor: ink.card, color: ink.ink, fontSize: 16, lineHeight: 23, fontFamily: body, minHeight: 78, textAlignVertical: "top" }} />}
     </Words>
   );
   const rest = fields.filter((f) => !f.on);
@@ -126,7 +130,7 @@ export function PageEditor({ title, right, above, org, page, onSave, events = []
   const blocks = (
     <OrgPageBlocks org={org} page={page} events={events} editable startEditing onSave={(p) => savePage({ ...p, banner_path: latest.current.banner_path })}
       builder={wide ? { left, right: side, basics: <View style={{ gap: 14 }}><T size={19} weight="display">this page</T>{basics}</View> } : undefined}
-      fixed={(editing) => editing ? <View style={{ gap: 14 }}>{topEdit}{aboutEdit}{wide ? null : basics}</View> : <View style={{ gap: 14 }}>{top}{about.trim() ? <View style={{ borderRadius: rad.lg, padding: 16, backgroundColor: c.card }}><T size={15.5} asis style={{ lineHeight: 23 }}>{about}</T></View> : null}</View>} />
+      fixed={(editing) => editing ? <View style={{ gap: 14 }}>{topEdit}{aboutEdit}{wide ? null : <Plain><View style={v ? { backgroundColor: c.bg, borderRadius: rad.lg, padding: 12 } : undefined}>{basics}</View></Plain>}</View> : <View style={{ gap: 14 }}>{top}{about.trim() ? <View style={{ borderRadius: rad.lg, padding: 16, backgroundColor: ink.card }}><T size={15.5} asis style={{ lineHeight: 23 }}>{about}</T></View> : null}</View>} />
   );
   if (!wide) return <Screen title={title} right={right}>{blocks}</Screen>;
   // a computer: blocks to add on the left, the page in the middle, what you picked on the right
@@ -136,7 +140,7 @@ export function PageEditor({ title, right, above, org, page, onSave, events = []
       <View style={{ flex: 1, flexDirection: "row", borderTopWidth: 1, borderTopColor: c.div }}>
         <ScrollView style={[col, { width: 268, borderRightWidth: 1, borderRightColor: c.div }]} contentContainerStyle={{ padding: 16, paddingBottom: 60 }} showsVerticalScrollIndicator={false}>{slot(setLeft)}</ScrollView>
         <ScrollView style={{ flex: 1, backgroundColor: c.soft }} contentContainerStyle={{ padding: 24, paddingBottom: 120, alignItems: "center" }} keyboardShouldPersistTaps="handled">
-          <View style={{ width: "100%", maxWidth: 720, backgroundColor: c.bg, borderRadius: rad.lg, padding: 24, minHeight: 600 }}>{blocks}</View>
+          <VibePage page={shown} id={org.id} style={{ width: "100%", maxWidth: 720, ...(v ? null : { backgroundColor: c.bg }), borderRadius: rad.lg, padding: 24, minHeight: 600 }}>{blocks}</VibePage>
         </ScrollView>
         <ScrollView style={[col, { width: 336, borderLeftWidth: 1, borderLeftColor: c.div }]} contentContainerStyle={{ padding: 18, paddingBottom: 80 }} keyboardShouldPersistTaps="handled">{slot(setSide)}</ScrollView>
       </View>

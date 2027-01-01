@@ -1907,3 +1907,12 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
 ## Campus on a computer (Jan 1)
 - Up to 1240 wide: the photo is a picture with the title and search on it, the quest sits beside it at the same height, then six tiles three across (`Tiles`, `Pair`, `THIRD` in campus.tsx). Category pages keep the 760 column. The org folder shows eight.
 - The strip's names are always drawn full width behind its edge, so they don't read "ho…" while it opens.
+
+## Pages have vibes (Jan 1)
+- **One pick sets the whole look** (`lib/vibes.ts`): scrapbook, film, zine, darkroom, gallery, or rally's own (the default, nothing stored). A vibe is paper, lettering, how photos are framed, how words sit, and motion. Each has 4 or 5 colour pairs (`page.tone`) and **shuffle** (`page.seed`) re-rolls every tilt and overlap. No fonts, hex codes or margins to set, on purpose.
+- `components/Vibe.tsx`: `VibePage` repaints everything inside it by providing colours (`PaintCtx`, read by `useColors`) and lettering (`LetterCtx`, read by `T`). `Plain` puts the app's look back for editor controls; `useAppColors` does the same for a single colour. Fonts only load when a page that uses them opens. Textures, hovers and reveals are css (`VIBE_CSS`) and respect reduced motion.
+- **Photo layouts**: messy, edge to edge, film strip, uncropped, one at a time, two or three across. Uploaded clips play silently on repeat while they're on screen.
+- **New blocks**: moving words, stickers, right now; text can be huge. Migration 354 allows them for clubs and booking pages.
+- An empty page offers three starts: just photos and links, a poster, the whole story.
+- Blocks drag by the two-line grip (arrows still there for keyboards). 
+- The public website draws a page with a vibe using the app's own blocks (`ClubBlocks` → `OrgPageBlocks`), so it's identical.

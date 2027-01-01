@@ -31,6 +31,8 @@ import * as api from "@/lib/api";
 import { when } from "@/lib/format";
 import { friendlyError } from "@/lib/supabase";
 import { useColors, rad, fx } from "@/lib/theme";
+import { VibePage } from "@/components/Vibe";
+import { hotOf, paintOf } from "@/lib/vibes";
 
 const HEAD = 300;   // the banner the name sits on
 
@@ -105,7 +107,7 @@ export default function OrgScreen() {
   const total = Math.max(Number((o as any).member_count ?? 0), members.length);
   const pg = liftLegacy(o.page);
   const navs = navTabs(pg);
-  const accent = accentOf(pg.accent);
+  const accent = hotOf(pg) ?? accentOf(pg.accent);
   const officer = !!mine && mine.role !== "member";
   const hidden = (k: "calendar" | "board") => (pg.hide ?? []).includes(k);
   const toggleHide = async (k: "calendar" | "board") => {
@@ -154,7 +156,7 @@ export default function OrgScreen() {
         </Row>
     }>
       {/* like an event card: the org's name in cream right on its banner (or its colour), shaded from below */}
-      <View style={{ height: HEAD, justifyContent: "flex-end", paddingHorizontal: 16, paddingBottom: 18, gap: 8 }}>
+      <VibePage flat page={pg} id={o.id} style={{ height: HEAD, justifyContent: "flex-end", paddingHorizontal: 16, paddingBottom: 18, gap: 8 }}>
         <Row gap={12}>
           <View style={{ borderRadius: Math.round(56 * 0.28) + 2, borderWidth: 2, borderColor: "rgba(255,253,246,0.85)" }}><Avatar name={o.name} path={o.logo_path} id={o.id} size={56} square bg={o.color} /></View>
           <View style={{ flex: 1, minWidth: 0 }}>
@@ -172,8 +174,8 @@ export default function OrgScreen() {
           <T size={13} weight="bold" asis color="rgba(255,253,246,0.9)">{total} member{total === 1 ? "" : "s"}{friendMembers.length ? ` · ${friendMembers[0].user.full_name.split(" ")[0]}${friendMembers.length > 1 ? ` +${friendMembers.length - 1}` : ""}` : ""}</T>
           <Icon name="chevron" size={10} color="rgba(255,253,246,0.7)" />
         </Pressable>
-      </View>
-      <View style={{ backgroundColor: c.bg, paddingBottom: 56, flexGrow: 1 }}>
+      </VibePage>
+      <VibePage page={pg} id={o.id} style={{ ...(pg.vibe ? null : { backgroundColor: c.bg }), paddingBottom: 56, flexGrow: 1 }}>
       <View style={{ paddingHorizontal: 16, paddingTop: 16, gap: 14 }}>
       {mine ? null : cy ? (
         <Button label={applied ? (applied.status === "accepted" ? "you're in" : "your application") : cy.state === "open" ? "apply" : "applications closed"} kind={applied ? "soft" : "ink"} disabled={!applied && cy.state !== "open"} onPress={() => router.push(`/apply/${cy.id}` as never)} />
@@ -186,10 +188,10 @@ export default function OrgScreen() {
           // just the link: it pastes cleanly into a browser, a bio or a chat (the preview card shows the name)
           shareUrl(await api.clubShareUrl(o, (me.data)?.ref_code));
         }} />
-        {mine ? <Pressable accessibilityLabel="More" onPress={() => setMoreOpen(true)} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: rad.sm, ...pol(c, pressed ? fx.inkDeep : c.ink), alignItems: "center", justifyContent: "center" })}><Icon name="more" size={18} color={c.bg} /></Pressable> : null}
+        {mine ? <Pressable accessibilityLabel="More" onPress={() => setMoreOpen(true)} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: rad.sm, ...pol(c, paintOf(pg)?.ink ?? (pressed ? fx.inkDeep : c.ink)), alignItems: "center", justifyContent: "center" })}><Icon name="more" size={18} color={paintOf(pg)?.bg ?? c.bg} /></Pressable> : null}
       </Row>
       {mine ? null : <T size={12.5} color={c.muted2} style={{ marginTop: -6 }}>join to be a member. follow just puts their events and news in your feed.</T>}
-      {o.about ? <View style={{ gap: 4 }}><T size={13} weight="black" color={c.muted2}>about</T><T size={15} asis>{o.about}</T></View> : null}
+      {o.about ? <View style={{ gap: 4 }}><T size={13} weight="black" color={paintOf(pg)?.muted2 ?? c.muted2}>about</T><T size={15} asis>{o.about}</T></View> : null}
       {/* the club's own page: blocks (and sub-pages) its officers build right here */}
       <View onLayout={(e) => setBlocksAt(e.nativeEvent.layout.y)}>
       <OrgPageBlocks officers={(members as any[]).filter((m) => m.user && (m.role !== "member" || m.title)).sort((a, b) => (a.role === "owner" ? 0 : a.role === "officer" ? 1 : 2) - (b.role === "owner" ? 0 : b.role === "officer" ? 1 : 2)).map((m) => ({ id: m.user.id, full_name: m.user.full_name, avatar_path: m.user.avatar_path, title: m.title ?? (m.role === "owner" ? "president" : m.role === "officer" ? "officer" : null) }))} onTabsAt={setTabsAt} tab={pageTab} onTab={setPageTab} org={o} page={pg} events={events} editable={!!mine && mine.role !== "member"} onEdit={() => router.push(`/club-edit?id=${o.id}` as never)} onJoin={mine ? undefined : cy ? () => router.push(`/apply/${cy.id}` as never) : join}
@@ -285,7 +287,7 @@ export default function OrgScreen() {
         <Button label="post" disabled={!bBody.trim()} onPress={async () => { try { await api.postToOrg(o.id, bTitle, bBody); setBTitle(""); setBBody(""); setBoardOpen(false); board.refetch(); toast("posted to the board"); } catch (e) { toast(friendlyError(e)); } }} />
       </Sheet>
       </View>
-      </View>
+      </VibePage>
       <ReportSheet target={rep ? { type: "org", id: o.id, name: o.name } : null} onClose={() => setRep(false)} />
       {/* everything a member can do here that isn't the main thing, behind the three dots */}
       <OrgNotifySheet orgId={o.id} mode={((mine as any)?.notify_mode ?? "now") as api.NotifyMode} renew={!!(o as any).renew_yearly} open={notifyOpen} onClose={() => setNotifyOpen(false)} />

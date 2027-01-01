@@ -5,6 +5,8 @@ import { Image, ImageBackground } from "expo-image";
 import { router } from "expo-router";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Clip } from "./Clip";
+import { LoopClip, PhotoSpread, Plain, RightNow, Sticker, Stickers, Ticker, useFace, useVibe, VibePage } from "./Vibe";
+import { hotOf, lean, paintOf, SHAPES, shapeOf, toneOf, VIBE_KEYS, VIBES, vibeOf, type VibeKey } from "@/lib/vibes";
 import { Linking, Platform, Pressable, ScrollView, View } from "react-native";
 import { MonthCal } from "@/components/MonthCal";
 import { Icon, type IconName } from "./Icon";
@@ -23,7 +25,7 @@ import { BOOK_BLOCKS, metaOf, ownClip, trackPlayer, accentOf, playerFor, suggest
 import { frost, polished, pol } from "@/lib/frost";
 import { pickPhoto } from "@/lib/pickPhoto";
 import { friendlyError, publicUrl, uploadImage, uploadVideo } from "@/lib/supabase";
-import { fx, rad, useColors } from "@/lib/theme";
+import { fx, rad, useAppColors, useColors } from "@/lib/theme";
 
 /** On a booking page: what fills the blocks that fill themselves (dates, prices, shows, reviews), and ideas for "good for". */
 export const BookCtx = createContext<{ slots: Partial<Record<BlockKind, ReactNode>>; ideas?: string[] } | null>(null);
@@ -44,15 +46,7 @@ const go = (v?: string | null) => { const u = linkFor(v); if (u) Linking.openURL
 /** one picture or clip filling its space; a clip shows its first frame with a play mark */
 function Pic({ path, style }: { path: string; style?: object }) {
   const uri = media(path)!;
-  if (!ownClip(path)) return <Image source={{ uri }} style={[{ flex: 1 }, style]} contentFit="cover" />;
-  return (
-    <View style={[{ flex: 1, backgroundColor: "#1E140F" }, style]}>
-      {Platform.OS === "web" ? <video src={`${uri}#t=0.1`} muted playsInline preload="metadata" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : null}
-      <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center" }}>
-        <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: "rgba(24,16,12,0.55)", alignItems: "center", justifyContent: "center" }}><View style={{ marginLeft: 4, width: 0, height: 0, borderTopWidth: 9, borderBottomWidth: 9, borderLeftWidth: 15, borderTopColor: "transparent", borderBottomColor: "transparent", borderLeftColor: CREAM }} /></View>
-      </View>
-    </View>
-  );
+  return ownClip(path) ? <View style={[{ flex: 1 }, style]}><LoopClip uri={uri} /></View> : <Image source={{ uri }} style={[{ flex: 1 }, style]} contentFit="cover" />;
 }
 const CREAM = fx.creamWarm, CREAM2 = "rgba(255,253,246,0.82)";
 
@@ -94,7 +88,7 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
   /** the people who run the club, for the team block (it starts with them) */ officers?: Officer[];
   /** where the page's own tabs sit (from the top of this block), so the pinned bar only shows them once they've scrolled away */ onTabsAt?: (y: number | null) => void;
 }) {
-  const c = useColors();
+  const c = useAppColors();
   const toast = useToast();
   const [draft, setDraft] = useState<OrgPage>(page);
   // the newest version, even between two changes made in the same breath; a reload never lands on top of one still saving
@@ -114,7 +108,8 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
   const [adding, setAdding] = useState<number | null>(null);   // insert position among this page's blocks
   const [tabsOpen, setTabsOpen] = useState(false);
   const [lookOpen, setLookOpen] = useState(false);
-  const accent = accentOf(draft.accent);
+  const vibe = vibeOf(draft), paint = paintOf(draft);
+  const accent = hotOf(draft) ?? accentOf(draft.accent);
 
   const save = async (next: OrgPage) => {
     const was = newest.current; newest.current = next; setDraft(next); saving.current++;
@@ -172,6 +167,29 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
     // a card in "sections" makes a page of its own when it saves, so those wait until you're done
     pending.current = { b, t: b.kind === "pages" ? null : setTimeout(() => flushRef.current(), 900) };
   };
+  // drag a block by its grip: a line shows where it will land
+  const [drag, setDrag] = useState<{ id: string; to: number } | null>(null);
+  const grab = (b: PageSection) => (e: { preventDefault?: () => void; stopPropagation?: () => void }) => {
+    if (typeof document === "undefined") return;
+    e.preventDefault?.(); e.stopPropagation?.(); flushRef.current();
+    let to = here.findIndex((x) => x.id === b.id); const from = to;
+    const move = (ev: PointerEvent) => {
+      const all = Array.from(document.querySelectorAll<HTMLElement>("[data-bid]")).filter((x) => here.some((y) => y.id === x.dataset.bid));
+      to = all.filter((x) => { const r = x.getBoundingClientRect(); return ev.clientY > r.top + r.height / 2; }).length;
+      setDrag({ id: b.id, to });
+      // near an edge the page scrolls along
+      const edge = ev.clientY < 110 ? -14 : ev.clientY > window.innerHeight - 90 ? 14 : 0;
+      if (edge) { let s = all[0]?.parentElement ?? null; while (s && !(s.scrollHeight > s.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(s).overflowY))) s = s.parentElement; s?.scrollBy(0, edge); }
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); setDrag(null);
+      const at = to > from ? to - 1 : to; if (at === from) return;
+      const d = newest.current, on = blocksOn(d, tab), me = on.find((x) => x.id === b.id); if (!me) return;
+      const order = on.filter((x) => x.id !== b.id); order.splice(at, 0, me);
+      let n = 0; void save({ ...d, sections: (d.sections ?? []).map((x) => (on.some((y) => y.id === x.id) ? order[n++] : x)) });
+    };
+    window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
+  };
   const pickBlock = (b: PageSection) => { flush(); setEdit({ ...b, items: b.items ? [...b.items] : b.items }); };
   const closeBlock = () => { flush(); setEdit(null); };
   const start = (kind: BlockKind, at: number) => {
@@ -197,6 +215,7 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
   };
   const live: PageSection[] = !editing || !edit ? shown : shown.some((x) => x.id === edit.id) ? shown.map((x) => (x.id === edit.id ? edit : x))
     : (() => { const l = [...shown]; l.splice(Math.min((edit as Placed)._at ?? l.length, l.length), 0, edit); return l; })();
+  const [side, setSide] = useState<"add" | "style">("add");   // what the left column shows on a computer
   const form = edit ? <BlockForm key={edit.id} officers={officers} block={edit} tabs={inner ? [...tabs, inner] : tabs} accent={accent} onChange={change} onDone={closeBlock} /> : null;
   // adding: one big button at the end of the page, and a small + between blocks to put one in a particular spot
   const plus = (at: number) => editing && !builder && all.length < MAX_BLOCKS && at < shown.length ? (
@@ -216,17 +235,17 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
   ) : null;
 
   return (
-    <View style={{ gap: editing ? 14 : 24, marginHorizontal: -16, paddingHorizontal: 16, paddingVertical: bg === "plain" ? 0 : 16, overflow: "hidden" }}>
+    <VibePage page={draft} id={org.id} style={{ gap: vibe ? (editing && !builder ? 14 : vibe.gap) : editing ? 14 : 24, marginHorizontal: -16, paddingHorizontal: 16, paddingVertical: vibe ? 18 : bg === "plain" ? 0 : 16, overflow: "hidden" }}>
       {/* the page's background: a soft wash of the club's colour, or a photo seen faintly through the cream */}
-      {bg === "wash" ? <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: accent, opacity: 0.1 }} /> : null}
-      {bg === "photo" && draft.bg?.path ? (
+      {!vibe && bg === "wash" ? <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: accent, opacity: 0.1 }} /> : null}
+      {!vibe && bg === "photo" && draft.bg?.path ? (
         <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>
           <Image source={{ uri: media(draft.bg.path)! }} style={{ flex: 1, opacity: 0.22 }} contentFit="cover" blurRadius={2} />
         </View>
       ) : null}
 
       {editable && !builder ? (
-        <Row gap={8}>
+        <Plain><Row gap={8}>
           <Pressable accessibilityRole="button" accessibilityState={{ selected: editing }} onPress={() => (onEdit ? onEdit() : setEditing(!editing))} style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, ...pol(c, editing ? c.ink : pressed ? c.press : c.soft)})}>
             <Icon name={fixed && editing ? "eye" : editing ? "check" : "edit"} size={16} color={editing ? c.bg : c.ink} /><T size={15} weight="bold" color={editing ? c.bg : c.ink}>{fixed ? (editing ? "see it as a visitor" : "keep editing") : editing ? "done editing" : "edit page"}</T>
           </Pressable>
@@ -234,7 +253,7 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
             <Pressable accessibilityRole="button" onPress={() => setTabsOpen(true)} style={({ pressed }) => ({ height: 46, paddingHorizontal: 15, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 7, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}><Icon name="layers" size={16} color={c.ink} /><T size={14.5} weight="bold">pages</T></Pressable>
             <Pressable accessibilityRole="button" onPress={() => setLookOpen(true)} style={({ pressed }) => ({ height: 46, paddingHorizontal: 15, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 7, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: accent }} /><T size={14.5} weight="bold">look</T></Pressable>
           </> : null}
-        </Row>
+        </Row></Plain>
       ) : null}
 
       {/* what every page has, edited in place: no frame round it, and nothing to move */}
@@ -253,7 +272,7 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
 
       {/* editing the landing page: a slim note that there's a suggested order (what visitors look for first). "see it"
           shows the whole order with what moves; X hides it for good */}
-      {editing && !book && !inner && tab === tabs[0].id && !draft.order_tip_off && (undoOrder || here.some((b, i) => suggestedOrder(here)[i]?.id !== b.id)) ? (
+      {editing && !vibe && !book && !inner && tab === tabs[0].id && !draft.order_tip_off && (undoOrder || here.some((b, i) => suggestedOrder(here)[i]?.id !== b.id)) ? (
         <View style={{ borderRadius: rad.lg, padding: 12, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: c.butter }}>
           <View style={{ width: 34, height: 34, borderRadius: rad.sm, backgroundColor: c.butterInk, alignItems: "center", justifyContent: "center" }}><Icon name="star" size={16} color={c.butter} /></View>
           <View style={{ flex: 1 }}>
@@ -283,6 +302,7 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
         );
         const tools = (
           <Row gap={1}>
+            {Platform.OS === "web" && live.length > 1 && here.some((x) => x.id === b.id) ? <View accessibilityLabel={`Drag ${name}`} onPointerDown={grab(b) as never} style={{ width: 30, height: 28, alignItems: "center", justifyContent: "center", gap: 3, cursor: "grab", touchAction: "none" } as object}>{[0, 1].map((r) => <View key={r} style={{ width: 14, height: 2, borderRadius: 1, backgroundColor: c.muted2 }} />)}</View> : null}
             {small("Move up", "arrow", () => move(b, -1), i === 0 || !here.some((x) => x.id === b.id), "-90deg")}
             {small("Move down", "arrow", () => move(b, 1), i === live.length - 1 || !here.some((x) => x.id === b.id), "90deg")}
             {small("Remove", "trash", () => remove(b))}
@@ -290,25 +310,26 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
         );
         const view = <BlockView b={b} officers={officers} accent={accent} events={events} orgName={org.name} orgId={org.id} canEdit={editable} onJoin={onJoin} empty={editing && !hasContent(b)} onOpenPage={setTab} />;
         return (
-          <View key={b.id} style={{ gap: editing && !builder ? 8 : 14 }}>
+          <View key={b.id} {...({ dataSet: editing ? { bid: b.id } : {} } as object)} style={{ gap: editing && !builder ? 8 : 14, zIndex: b.kind === "stickers" ? 4 : 0, opacity: drag?.id === b.id ? 0.4 : 1 }}>
+            {drag && (drag.to === i || (drag.to === live.length && i === live.length - 1)) ? <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, height: 4, borderRadius: 2, zIndex: 9, backgroundColor: c.roseInk, ...(drag.to === i ? { top: -12 } : { bottom: -12 }) }} /> : null}
             {!editing ? view : builder ? (
               // a computer: the page looks the way visitors see it. point at a block to outline it, click to change it
               <View {...({ dataSet: { blk: on ? "on" : "1" } } as object)} style={{ marginHorizontal: -8, padding: 8, borderRadius: rad.lg }}>
                 {view}
                 {auto && book ? null : <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${name}`} onPress={open} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 5 }} />}
-                <View {...({ dataSet: { blkbar: "1" } } as object)} style={{ position: "absolute", zIndex: 6, top: -26, right: 8, flexDirection: "row", alignItems: "center", gap: 4, paddingLeft: 10, paddingRight: 3, height: 32, borderRadius: rad.sm, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge }}>
+                <Plain><View {...({ dataSet: { blkbar: "1" } } as object)} style={{ position: "absolute", zIndex: 6, top: -26, right: 8, flexDirection: "row", alignItems: "center", gap: 4, paddingLeft: 10, paddingRight: 3, height: 32, borderRadius: rad.sm, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge }}>
                   <T size={12.5} weight="bold" color={c.muted2} lines={1} style={{ maxWidth: 200 }} onPress={open}>{name}</T>{tools}
-                </View>
+                </View></Plain>
               </View>
             ) : on ? (
               // a phone: the block opens up right where it is
-              <View {...({ dataSet: { blk: "on" } } as object)} style={{ borderRadius: rad.lg, backgroundColor: c.bg, padding: 12, gap: 12 }}>
+              <Plain><View {...({ dataSet: { blk: "on" } } as object)} style={{ borderRadius: rad.lg, backgroundColor: c.bg, padding: 12, gap: 12 }}>
                 <Row><T size={15} weight="black" style={{ flex: 1 }}>{metaOf(b.kind, book).add}</T>{tools}</Row>
                 {form}
-              </View>
+              </View></Plain>
             ) : (
               <View style={{ gap: 4 }}>
-                <Row gap={6} style={{ height: 28 }}><T size={12.5} weight="bold" color={c.muted2} lines={1} style={{ flex: 1 }}>{name}</T>{tools}</Row>
+                <Plain><Row gap={6} style={{ height: 28, ...(vibe ? { backgroundColor: c.bg, borderRadius: rad.sm, paddingLeft: 8 } : null) }}><T size={12.5} weight="bold" color={c.muted2} lines={1} style={{ flex: 1 }}>{name}</T>{tools}</Row></Plain>
                 <View>{view}{auto && book ? null : <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${name}`} onPress={open} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 5 }} />}</View>
               </View>
             )}
@@ -316,36 +337,95 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
           </View>
         );
       })}
-      {editing && !live.length ? <T size={13} color={c.muted2} center>this page is empty · add a block to start</T> : null}
-      {builder ? null : addEnd}
+      {editing && !live.length && !inner && tab === tabs[0].id ? <Plain><Starters book={!!book} onPick={(more) => { void save({ ...newest.current, ...more(tabs.length > 1 ? tab : undefined) }); }} /></Plain> : editing && !live.length ? <T size={13} color={paint?.ink ?? c.muted2} center>this page is empty · add a block to start</T> : null}
+      {builder ? null : <Plain>{addEnd}</Plain>}
       {/* a computer's two sides: blocks to add on the left, whatever is picked on the right */}
       {builder?.left ? createPortal(
-        <View style={{ gap: 14 }}>
+        <Plain><View style={{ gap: 14 }}>
           <Row gap={6}>
-            {([["eye", editing ? "preview" : "edit", () => { closeBlock(); setEditing(!editing); }], ["layers", "pages", () => setTabsOpen(true)], ["palette", "look", () => setLookOpen(true)]] as [IconName, string, () => void][]).map(([icon, label, go], n) => (
+            {([["eye", editing ? "preview" : "edit", () => { closeBlock(); setEditing(!editing); }], ["layers", "pages", () => setTabsOpen(true)], ["palette", side === "style" ? "blocks" : "style", () => setSide(side === "style" ? "add" : "style")]] as [IconName, string, () => void][]).map(([icon, label, go], n) => (
               <Pressable key={label} accessibilityRole="button" onPress={go} style={(st) => ({ flex: 1, height: 58, borderRadius: rad.md, alignItems: "center", justifyContent: "center", gap: 4, backgroundColor: !n && !editing ? c.ink : st.pressed || (st as { hovered?: boolean }).hovered ? c.press : c.soft })}>
                 <Icon name={!n && !editing ? "edit" : icon} size={17} color={!n && !editing ? c.bg : c.ink} /><T size={13} weight="bold" color={!n && !editing ? c.bg : c.ink}>{label}</T>
               </Pressable>
             ))}
           </Row>
-          {editing ? <AddTiles here={live.map((x) => x.kind)} cols={2} onPick={(k) => start(k, edit ? here.findIndex((x) => x.id === edit.id) + 1 || here.length : here.length)} /> : null}
-        </View>, builder.left) : null}
-      {builder?.right && editing ? createPortal(edit ? (
+          {editing && side === "style" ? <StylePicker page={draft} onSave={save} /> : editing ? <AddTiles here={live.map((x) => x.kind)} cols={2} onPick={(k) => start(k, edit ? here.findIndex((x) => x.id === edit.id) + 1 || here.length : here.length)} /> : null}
+        </View></Plain>, builder.left) : null}
+      {builder?.right && editing ? createPortal(<Plain>{edit ? (
         <View style={{ gap: 14 }}>
           <Row><T size={19} weight="display" style={{ flex: 1 }}>{metaOf(edit.kind, book).add}</T><Pressable accessibilityLabel="Done" hitSlop={8} onPress={closeBlock}><Icon name="close" size={16} color={c.muted2} /></Pressable></Row>
           {form}
         </View>
-      ) : <>{builder.basics}</>, builder.right) : null}
+      ) : <>{builder.basics}</>}</Plain>, builder.right) : null}
 
+      <Plain>
       <AddSheet open={adding !== null} here={here.map((x) => x.kind)} onClose={() => setAdding(null)} onPick={(kind) => { const at = adding; setAdding(null); start(kind, at ?? here.length); }} />
       <TabsSheet open={tabsOpen} onClose={() => setTabsOpen(false)} page={draft} onSave={save} />
       <LookSheet open={lookOpen} onClose={() => setLookOpen(false)} page={draft} onSave={save} />
-    </View>
+      </Plain>
+    </VibePage>
   );
 }
 
 /** One block, as everyone sees it. */
 const BARE = new Set(["photos", "video", "team", "pages", "past", "sponsors", "buttons", "socials", "contact", "meetings", "spaces", "events", "subteams", "list", "trips", "plans", "official", "listen", "played", "goodfor", "shows", "dates", "prices"]);
+
+const LAYOUTS: [NonNullable<PageSection["layout"]>, string, [number, number, number, number, number?][]][] = [
+  ["mess", "messy", [[6, 8, 50, 70, -7], [46, 24, 46, 62, 8], [22, 48, 40, 50, 3]]], ["full", "edge to edge", [[0, 0, 100, 58], [0, 60, 100, 40]]], ["strip", "film strip", [[-8, 18, 34, 64], [29, 18, 42, 64], [74, 18, 34, 64]]],
+  ["tall", "uncropped", [[4, 0, 44, 46], [4, 50, 44, 50], [52, 0, 44, 66], [52, 70, 44, 30]]], ["carousel", "one at a time", [[4, 8, 78, 84], [86, 8, 30, 84]]], ["two", "two across", [[6, 14, 42, 72], [52, 14, 42, 72]]], ["grid", "three across", [[4, 24, 29, 52], [36, 24, 29, 52], [68, 24, 29, 52]]],
+];
+
+/** The vibes, each drawn as a tiny page of itself, then its colours, then shuffle. */
+function StylePicker({ page, onSave }: { page: OrgPage; onSave: (p: OrgPage) => void }) {
+  const c = useColors();
+  useFace(...VIBE_KEYS.map((k) => VIBES[k].font));
+  const v = vibeOf(page);
+  const tile = (key: VibeKey | null) => {
+    const on = key ? page.vibe === key : !v, x = key ? VIBES[key] : null, t = x ? toneOf(x, on ? page.tone : 0) : null;
+    const bg = t?.[0] ?? c.bg, ink = t?.[1] ?? c.ink, hot = t?.[2] ?? c.roseInk, card = t?.[3] ?? c.card, tape = x?.photo === "tape", inkd = x?.photo === "ink";
+    return (
+      <Pressable key={key ?? "rally"} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={x?.name ?? "rally"} onPress={() => onSave({ ...page, vibe: key ?? undefined, tone: key && page.vibe !== key ? 0 : page.tone })}
+        style={{ width: "47.5%", borderRadius: rad.md, borderWidth: 2, borderColor: on ? c.ink : c.div, overflow: "hidden" }}>
+        <View style={{ height: 104, backgroundColor: bg, overflow: "hidden", padding: 10 }}>
+          <T size={22} asis lines={1} color={ink} style={{ fontFamily: x?.font ?? undefined, fontSize: x ? Math.round(12.5 * x.letters.size) : 18, lineHeight: x ? Math.round(12.5 * x.letters.size * 1.25) : 22, ...(x ? { textTransform: x.letters.upper ? "uppercase" : "none" } : { fontFamily: "Outfit_700Bold" }) }}>{x?.name ?? "rally"}</T>
+          {[[10, 52, 52, 44, -6], [58, 60, 46, 50, 5]].map(([l, top, w, h, r], n) => <View key={n} style={{ position: "absolute", left: l, top, width: w, height: h, backgroundColor: n ? hot : x ? ink : c.tan, opacity: n ? 1 : 0.75, borderRadius: x ? 1 : 8, ...(tape ? { borderWidth: 4, borderColor: card } : inkd ? { borderWidth: 3, borderColor: ink } : x?.photo === "strip" ? { borderWidth: 4, borderColor: "#171512" } : null), transform: [{ rotate: `${x?.tilt ? r : 0}deg` }] }} />)}
+        </View>
+      </Pressable>
+    );
+  };
+  return (
+    <View style={{ gap: 12 }}>
+      <View accessibilityRole="radiogroup" style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{[null, ...VIBE_KEYS].map(tile)}</View>
+      {v ? (
+        <Row gap={8} style={{ flexWrap: "wrap" }}>
+          {v.tones.map((t, n) => { const on = (page.tone ?? 0) % v.tones.length === n; return <Pressable key={n} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`Colours ${n + 1}`} onPress={() => onSave({ ...page, tone: n })} style={{ width: 38, height: 38, borderRadius: 19, borderWidth: 2.5, borderColor: on ? c.ink : c.div, overflow: "hidden", backgroundColor: t[0] }}><View style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: "50%", backgroundColor: t[2] }} /></Pressable>; })}
+        </Row>
+      ) : null}
+      {v ? <Button small kind="soft" label="shuffle" onPress={() => onSave({ ...page, seed: ((page.seed ?? 0) + 1) % 1000 })} /> : null}
+    </View>
+  );
+}
+
+/** An empty page: three ways to start, each a real page with blocks to fill. */
+function Starters({ book, onPick }: { book: boolean; onPick: (more: (tab?: string) => Partial<OrgPage>) => void }) {
+  const c = useColors();
+  const mk = (tab: string | undefined, list: [BlockKind, Partial<PageSection>?][]) => list.map(([k, more]) => ({ ...newBlock(k, tab), ...more }));
+  const all: [string, string, (tab?: string) => Partial<OrgPage>][] = [
+    ["just photos and links", "scrapbook", (t) => ({ vibe: "scrapbook", sections: mk(t, [["photos", { title: "", layout: "mess" }], ["buttons"]]) })],
+    ["a poster", "zine", (t) => ({ vibe: "zine", sections: mk(t, [["ticker"], ["text", { title: "", layout: "big" }], ["photos", { title: "", layout: "full" }], ["buttons"]]) })],
+    ["the whole story", "gallery", (t) => ({ vibe: "gallery", sections: mk(t, book ? [["photos", { title: "", layout: "tall" }], ["now"], ["text"], ["stats"], ["dates"], ["prices"], ["quotes"], ["socials"]] : [["photos", { title: "", layout: "tall" }], ["now"], ["text"], ["events"], ["join"], ["team"], ["faq"], ["socials"]]) })],
+  ];
+  return (
+    <View style={{ gap: 8 }}>
+      <T size={17} weight="display" center>start with</T>
+      {all.map(([label, vibe, more]) => { const t = toneOf(VIBES[vibe as VibeKey]); return (
+        <Pressable key={label} accessibilityRole="button" onPress={() => onPick(more)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
+          <View style={{ width: 44, height: 44, borderRadius: rad.sm, backgroundColor: t[0], alignItems: "center", justifyContent: "center" }}><View style={{ width: 20, height: 24, backgroundColor: t[2], transform: [{ rotate: "-6deg" }] }} /></View>
+          <T size={15.5} weight="bold" style={{ flex: 1 }}>{label}</T><Icon name="chevron" size={12} color={c.muted2} />
+        </Pressable>); })}
+    </View>
+  );
+}
 
 /** The suggested order, all of it: each block where it would go, with how far it moves (up in pink, down in grey),
  *  or the order you have now, to compare. Use it, or close. */
@@ -386,6 +466,7 @@ function OrderSheet({ open, now, onClose, onUse }: { open: boolean; now: PageSec
 
 function BlockView({ b, accent, events, orgName, orgId, canEdit, onJoin, empty, onOpenPage, officers = [] }: { officers?: Officer[]; b: PageSection; accent: string; events: Ev[]; orgName: string; orgId: string; canEdit: boolean; onJoin?: () => void; empty?: boolean; onOpenPage?: (id: string) => void }) {
   const c = useColors();
+  const me = useVibe();
   const look = b.look ?? "plain";
   const onColor = look === "color" || (look === "photo" && !!b.img);
   const ink = onColor ? CREAM : c.ink, sub = onColor ? CREAM2 : c.muted2;
@@ -398,10 +479,24 @@ function BlockView({ b, accent, events, orgName, orgId, canEdit, onJoin, empty, 
     <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ gap: 10 }}>
       {b.title ? <T size={19} weight="display" asis color={ink}>{b.title}</T> : null}
       {empty && !(b.kind === "team" && officers.length) ? <T size={13} color={sub}>{BLOCKS[b.kind].hint}</T> : null}
-      {b.body?.trim() && b.kind !== "note" && !(b.kind === "text" && b.by) ? <T size={15} asis color={ink} style={{ lineHeight: 22 }}>{b.body}</T> : null}
+      {b.body?.trim() && b.kind !== "note" && !(b.kind === "text" && b.by) ? (b.layout === "big" ? <T size={me ? 30 : 34} weight="display" asis color={ink} style={me ? undefined : { lineHeight: 39 }}>{b.body}</T> : <T size={15} asis color={ink} style={{ lineHeight: 22 }}>{b.body}</T>) : null}
       {b.kind === "hours" ? <OrgHoursSection orgId={orgId} canEdit={canEdit} label="" onColor={onColor} /> : b.kind === "past" ? <PastEvents orgId={orgId} ink={ink} sub={sub} /> : b.kind === "apply" ? <ApplyBlock orgId={orgId} canEdit={canEdit} ink={ink} sub={sub} accent={accent} onColor={onColor} onJoin={onJoin} /> : <Kind b={b} items={items} ink={ink} sub={sub} accent={accent} onColor={onColor} events={events} orgName={orgName} orgId={orgId} onJoin={onJoin} w={w} onOpenPage={onOpenPage} />}
     </View>
   );
+  if (b.kind === "ticker" || b.kind === "stickers") return inner;
+  if (me && (look === "plain" || look === "card")) {
+    // the vibe decides how a block sits. pictures and lists already stand on their own
+    const words = !BARE.has(b.kind) || look === "card", how = look === "card" && (me.v.words === "bare" || me.v.words === "line") ? "box" : me.v.words;
+    const d = { dataSet: { in: "1", ...(how === "paper" || how === "box" ? { snap: "1" } : {}) } } as object;
+    if (!words) return <View {...({ dataSet: { in: "1" } } as object)}>{inner}</View>;
+    if (how === "paper") return (
+      <View {...d} style={{ backgroundColor: c.card, borderRadius: 3, padding: 18, paddingTop: 20, transform: [{ rotate: `${lean(b.id + me.seed, 1, 0.9)}deg` }], shadowColor: "#2b1c10", shadowOpacity: 0.14, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } }}>
+        <View pointerEvents="none" style={{ position: "absolute", top: -9, left: "42%", width: 64, height: 20, backgroundColor: me.hot, opacity: 0.3, transform: [{ rotate: `${lean(b.id + me.seed, 2, 5)}deg` }] }} />{inner}
+      </View>);
+    if (how === "box") return <View {...d} style={{ backgroundColor: c.card, padding: 16, ...(me.v.photo === "ink" ? { borderWidth: 3, borderColor: c.ink, shadowColor: c.ink, shadowOpacity: 1, shadowRadius: 0, shadowOffset: { width: 5, height: 5 } } : null) }}>{inner}</View>;
+    if (how === "line") return <View {...d} style={{ borderTopWidth: me.v.photo === "strip" ? 2 : 1, borderTopColor: c.ink, paddingTop: 14 }}>{inner}</View>;
+    return <View {...d}>{inner}</View>;
+  }
   // plain blocks that are mostly words (text, questions, steps, facts, quotes…) sit on their own card so each reads as
   // its own section; blocks that are already cards or pictures (links, events, photos, the team) stand on their own
   if (look === "plain" && !BARE.has(b.kind)) return <View style={{ borderRadius: rad.lg, padding: 16, backgroundColor: c.card }}>{inner}</View>;
@@ -424,6 +519,7 @@ type ListRow = { icon?: IconName; thumb?: React.ReactNode; lead?: boolean; over?
 function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJoin, w, onOpenPage }: { b: PageSection; items: BlockItem[]; ink: string; sub: string; accent: string; onColor: boolean; events: Ev[]; orgName: string; orgId: string; onJoin?: () => void; w: number; onOpenPage?: (id: string) => void }) {
   // a tap on one of the page's links: officers see which ones get tapped (org tools › page)
   const book = useContext(BookCtx);
+  const me = useVibe();
   const tap = (label: string, link?: string | null) => { if (!book) logOrgClick(orgId, label); go(link); };
   const c = useColors();
   const [open, setOpen] = useState<Record<number, boolean>>({});
@@ -471,6 +567,9 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
         })}
       </View>
     );
+    case "ticker": return <Ticker items={items.map((i) => i.a)} seed={b.id} />;
+    case "stickers": return <Stickers items={items} seed={`${b.id}${me?.seed ?? ""}`} />;
+    case "now": return <RightNow items={items} />;
     case "played": return rows(items.map((i) => ({ icon: "pin", title: i.a, sub: i.b })));
     case "goodfor": return (
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
@@ -579,6 +678,8 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
     );
     case "photos": {
       const pics = items.filter((i) => i.img);
+      // a page with a vibe, or one of the looser layouts: drawn by Vibe.tsx
+      if (pics.length && (me || ["mess", "strip", "full", "tall"].includes(b.layout ?? "")) && !b.frame) return <PhotoSpread b={b} pics={pics} w={w} open={(n) => openPhoto(pics.map((x) => media(x.img)!), n)} />;
       const uris = pics.map((x) => media(x.img)!), cols = b.layout === "grid" ? 3 : b.layout === "two" ? 2 : 1, gap = b.frame ? 10 : cols === 3 ? 4 : 6;
       // medium and small sit in rows; so does large once it has a frame (a card with its caption under it)
       if (cols > 1 || b.frame) {
@@ -610,7 +711,7 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
       );
     }
     case "video": {
-      if (ownClip(b.url)) return <Clip uri={media(b.url)!} />;
+      if (ownClip(b.url)) return me ? <PhotoSpread b={{ ...b, layout: "full" }} pics={[{ a: "", img: b.url! }]} w={w} open={() => openPhoto([media(b.url)!], 0)} /> : <Clip uri={media(b.url)!} />;
       const thumb = youtubeThumb(b.url);
       // wide videos (youtube, vimeo, loom) play right where they are; tall ones (tiktok, reels) still open full screen
       const wide = !!b.url && /youtu|vimeo|loom/.test(b.url) && !/shorts\//.test(b.url);
@@ -855,23 +956,22 @@ function BlockForm({ block, tabs, accent, onChange, onDone, officers = [] }: { o
       <Field label="heading" value={b.title} onChangeText={(v) => setB({ ...b, title: v.slice(0, 60) })} placeholder={m.title || "no heading"} />
       {b.kind === "photos" ? (
         <View style={{ gap: 6 }}>
-          <T size={12.5} weight="black" color={c.muted2}>size</T>
-          {/* each choice is a small drawing of itself: one big picture, or three in a row */}
-          <Row gap={8}>
-            {([["carousel", "large", 1], ["two", "medium", 2], ["grid", "small", 3]] as const).map(([k, label, n]) => {
+          <T size={12.5} weight="black" color={c.muted2}>layout</T>
+          {/* each choice is a small drawing of itself */}
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+            {LAYOUTS.map(([k, label, boxes]) => {
               const on = (b.layout ?? "carousel") === k;
               return (
-                <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={label} onPress={() => setB({ ...b, layout: k })} style={{ flex: 1, padding: 10, gap: 8, borderRadius: rad.md, borderWidth: 1.5, borderColor: on ? c.ink : c.div, backgroundColor: c.card }}>
-                  <View style={{ flexDirection: "row", gap: 4, height: 44, alignItems: "center" }}>{Array.from({ length: n }, (_, i) => <View key={i} style={{ flex: 1, height: n === 1 ? 44 : n === 2 ? 36 : 26, borderRadius: 6, backgroundColor: on ? c.tan : c.soft }} />)}</View>
-                  <T size={13} weight="bold" center>{label}</T>
+                <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={label} onPress={() => setB({ ...b, layout: k, frame: undefined })} style={{ width: "31%", padding: 8, gap: 6, borderRadius: rad.md, borderWidth: 1.5, borderColor: on ? c.ink : c.div, backgroundColor: c.card }}>
+                  <View style={{ height: 42, overflow: "hidden" }}>{boxes.map(([l, t, w, h, r], n) => <View key={n} style={{ position: "absolute", left: `${l}%`, top: `${t}%`, width: `${w}%`, height: `${h}%`, borderRadius: 3, borderWidth: 1, borderColor: c.card, backgroundColor: on ? c.tanInk : c.grey1, transform: r ? [{ rotate: `${r}deg` }] : undefined }} />)}</View>
+                  <T size={12.5} weight="bold" center>{label}</T>
                 </Pressable>
               );
             })}
-          </Row>
-          <T size={12.5} weight="black" color={c.muted2} style={{ marginTop: 6 }}>style</T>
-          <Segmented options={[["none", "just the picture"], ["card", "on cards"], ["print", "like prints"]]} value={b.frame ?? "none"} onChange={(v) => setB({ ...b, frame: v === "none" ? undefined : (v as "card" | "print") })} />
+          </View>
         </View>
       ) : null}
+      {b.kind === "text" && !b.by ? <Segmented options={[["normal", "normal words"], ["big", "huge words"]]} value={b.layout === "big" ? "big" : "normal"} onChange={(v) => setB({ ...b, layout: v === "big" ? "big" : undefined })} /> : null}
       {tabs.length > 1 ? (
         <View style={{ gap: 6 }}>
           <T size={12.5} weight="black" color={c.muted2}>on the page</T>
@@ -924,6 +1024,7 @@ function BlockForm({ block, tabs, accent, onChange, onDone, officers = [] }: { o
               {m.fields ? <Field value={it.a} onChangeText={(v) => setItem(i, { a: v.slice(0, 200) })} placeholder={m.fields[0]} multiline={b.kind === "quotes"} /> : null}
               {m.fields?.[1] ? <Field value={it.b ?? ""} onChangeText={(v) => setItem(i, { b: v.slice(0, 500) })} placeholder={m.fields[1]} multiline={b.kind === "faq" || b.kind === "list" || b.kind === "timeline"} autoCapitalize={b.kind === "listen" || b.kind === "contact" || b.kind === "buttons" || b.kind === "sponsors" ? "none" : undefined} /> : null}
               {m.fields?.[2] ? <Field value={it.c ?? ""} onChangeText={(v) => setItem(i, { c: v.slice(0, 200) })} placeholder={m.fields[2]} /> : null}
+              {b.kind === "stickers" ? <Row gap={4}>{SHAPES.map((k) => { const on = shapeOf(it.url, i) === k; return <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={k} onPress={() => setItem(i, { url: `shape:${k}` })} style={{ flex: 1, height: 42, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.card : "transparent" }}><Sticker text="" shape={k} fill={on ? accent : c.grey1} ink={c.card} size={28} /></Pressable>; })}</Row> : null}
               {m.itemUrl ? <Field value={it.url ?? ""} onChangeText={(v) => setItem(i, { url: v.slice(0, 300) })} placeholder={m.itemUrl} autoCapitalize="none" autoCorrect={false} /> : null}
               {b.kind === "trips" || b.kind === "team" ? <Field value={it.url ?? ""} onChangeText={(v) => setItem(i, { url: v.slice(0, 300) })} placeholder={b.kind === "trips" ? "sign-up link (optional)" : "email or link (optional)"} autoCapitalize="none" autoCorrect={false} /> : null}
             </View>
@@ -987,11 +1088,14 @@ function LookSheet({ open, onClose, page, onSave }: { open: boolean; onClose: ()
   const setBanners = (l: string[]) => onSave({ ...page, banner_path: l[0] ?? (null), banners: l.slice(1) });
   const bg = page.bg?.kind ?? "plain";
   return (
-    <Sheet open={open} onClose={onClose} title="the look" sub="changes save as you make them">
+    <Sheet open={open} onClose={onClose} title="style">
+      <StylePicker page={page} onSave={onSave} />
+      {vibeOf(page) ? null : <>
       <T size={12.5} weight="black" color={c.muted2}>your colour</T>
       <Row gap={8} style={{ flexWrap: "wrap" }}>
         {ACCENTS.map((hex) => <Pressable key={hex} accessibilityLabel={`Colour ${hex}`} accessibilityState={{ selected: (page.accent ?? ACCENTS[0]) === hex }} onPress={() => onSave({ ...page, accent: hex })} style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: hex, borderWidth: 3, borderColor: (page.accent ?? ACCENTS[0]) === hex ? c.ink : "transparent" }} />)}
       </Row>
+      </>}
       <T size={12.5} weight="black" color={c.muted2}>banner pictures</T>
       <T size={12} color={c.muted2}>add a few and the top of your page slowly cycles through them</T>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
@@ -1003,12 +1107,14 @@ function LookSheet({ open, onClose, page, onSave }: { open: boolean; onClose: ()
         ))}
         {banners.length < 6 ? <Pressable accessibilityLabel="Add a banner picture" disabled={busy} onPress={async () => { const p = await up([16, 9]); if (p) setBanners([...banners, p]); }} style={{ width: 120, height: 68, borderRadius: rad.sm, ...polished(c), alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={16} color={c.muted2} /></Pressable> : null}
       </ScrollView>
+      {vibeOf(page) ? null : <>
       <T size={12.5} weight="black" color={c.muted2}>behind your blocks</T>
       <Segmented options={[["plain", "plain"], ["wash", "your colour, softly"], ["photo", "a photo"]]} value={bg} onChange={async (v) => {
         if (v === "photo") { const p = page.bg?.path ?? (await up([3, 4])); if (p) onSave({ ...page, bg: { kind: "photo", path: p } }); }
         else onSave({ ...page, bg: { kind: v } });
       }} />
       {bg === "photo" ? <T size={12.5} weight="bold" color={c.muted2} onPress={async () => { const p = await up([3, 4]); if (p) onSave({ ...page, bg: { kind: "photo", path: p } }); }}>change the photo</T> : null}
+      </>}
       <Button label="done" onPress={onClose} />
     </Sheet>
   );

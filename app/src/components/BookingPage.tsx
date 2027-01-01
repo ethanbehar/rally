@@ -11,6 +11,8 @@ import { creatorKindLabel, type CreatorKind, type CreatorMedia } from "@/lib/api
 import { DOES, isHelp, plays } from "@/lib/bookKinds";
 import { BLOCKS, metaOf, ownClip } from "@/lib/orgBlocks";
 import { publicUrl } from "@/lib/supabase";
+import { VibePage } from "@/components/Vibe";
+import { paintOf } from "@/lib/vibes";
 import { useColors } from "@/lib/theme";
 import type { ReactNode } from "react";
 
@@ -65,10 +67,10 @@ export function BookingPage({ b, slots = {} }: { b: Booking; slots?: BookSlots }
   const c = useColors();
   const page = quiet(bookPage(b), slots);
   return (
-    <View style={{ gap: 18, paddingHorizontal: 16 }}>
+    <VibePage page={page} id={b.id} style={{ gap: 18, paddingHorizontal: 16, ...(page.vibe ? { paddingTop: 16 } : null) }}>
       <BookingTop b={b} page={page} />
-      {b.bio ? <View style={{ gap: 4 }}><T size={13} weight="black" color={c.muted2}>about</T><T size={15.5} asis style={{ lineHeight: 23 }}>{b.bio}</T></View> : null}
+      {b.bio ? <View style={{ gap: 4 }}><T size={13} weight="black" color={paintOf(page)?.muted2 ?? c.muted2}>about</T><T size={15.5} asis style={{ lineHeight: 23 }}>{b.bio}</T></View> : null}
       <BookCtx.Provider value={bookCtx(b.kind, slots)}><OrgPageBlocks org={b} page={page} events={[]} editable={false} onSave={async () => {}} /></BookCtx.Provider>
-    </View>
+    </VibePage>
   );
 }

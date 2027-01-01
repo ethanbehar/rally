@@ -16,7 +16,7 @@ export type Vibe = {
 export const VIBES: Record<VibeKey, Vibe> = {
   scrapbook: { name: "scrapbook", font: "Caveat_700Bold", letters: { display: "Caveat_700Bold", size: 1.5, line: 1.02, track: 0 }, photo: "tape", words: "paper", tilt: 2.6, gap: 26,
     tones: [["#EDE3D0", "#3B2C23", "#B8453A", "#FFFDF7", "#FFFDF7"], ["#F4DDE1", "#4A2630", "#B03A5B", "#FFFBFB", "#FFFBFB"], ["#DCE6EE", "#26384A", "#2F5F8F", "#FBFDFF", "#FBFDFF"], ["#E0E7D3", "#2F3B25", "#57752F", "#FDFEF8", "#FDFEF8"], ["#CDB594", "#33241A", "#7A2E22", "#FFF9EC", "#FFF9EC"]] },
-  film: { name: "disposable", font: "SpaceMono_700Bold", letters: { display: "SpaceMono_700Bold", size: 0.92, line: 1.25, track: -0.04, body: "SpaceMono_400Regular", bold: "SpaceMono_700Bold" }, photo: "strip", words: "line", tilt: 0, gap: 30,
+  film: { name: "film", font: "SpaceMono_700Bold", letters: { display: "SpaceMono_700Bold", size: 0.92, line: 1.25, track: -0.04, body: "SpaceMono_400Regular", bold: "SpaceMono_700Bold" }, photo: "strip", words: "line", tilt: 0, gap: 30,
     tones: [["#EFEBE1", "#26221C", "#D4581C", "#FBF8F0", "#FFF8EE"], ["#E3E6DD", "#20281F", "#3E7A3B", "#F6F8F1", "#F6F8F1"], ["#F1DFC2", "#3A2712", "#B5301F", "#FCF3E1", "#FCF3E1"], ["#1B1916", "#EFE7D8", "#F08A2C", "#292621", "#1B1916"]], dark: [3] },
   zine: { name: "zine", font: "Anton_400Regular", letters: { display: "Anton_400Regular", size: 1.9, line: 1.08, track: -0.005, upper: true }, photo: "ink", words: "box", tilt: 1.2, gap: 30,
     tones: [["#F2DE4B", "#141210", "#141210", "#FFFEF6", "#F2DE4B"], ["#F59AC0", "#1A0E14", "#1A0E14", "#FFF5FA", "#F59AC0"], ["#ECE8DF", "#141210", "#D9301F", "#FFFFFF", "#FFFFFF"], ["#A9D65B", "#12180A", "#12180A", "#FBFFF2", "#A9D65B"], ["#2F49D1", "#FFFDF2", "#FFFDF2", "#2238B0", "#2F49D1"]], dark: [4] },
@@ -60,9 +60,9 @@ export const grain = (o: number) => `url("data:image/svg+xml,%3Csvg xmlns='http:
 /** Paper, corners and motion, which only the web can do. Nothing here is needed to read the page. */
 export const VIBE_CSS = `
 [data-vibe]{position:relative}
-[data-vibe=scrapbook]{background-image:${grain(0.35)}}
-[data-vibe=film]{background-image:${grain(0.6)}}
-[data-vibe=darkroom]{background-image:${grain(0.28)}}
+[data-vibe=scrapbook]{background-image:${grain(0.17)}}
+[data-vibe=film]{background-image:${grain(0.34)}}
+[data-vibe=darkroom]{background-image:${grain(0.16)}}
 [data-vibe=zine]{background-image:radial-gradient(rgba(0,0,0,.13) 1px,transparent 1.2px);background-size:7px 7px}
 [data-vibe=zine] *,[data-vibe=film] [data-sq] *{border-radius:0!important}
 [data-vibe=gallery] *{border-radius:1px!important}
