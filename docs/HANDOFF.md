@@ -1820,3 +1820,12 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
   native only → `SaveField`); (3) the composer opened underneath side pages (gigs, services, deals); (4) icons within 32pt of
   the screen edge ignored a tap on the icon itself (`EDGE` in `+html.tsx`); (5) the "it's up" card was hidden behind side pages.
 - Test: `supabase/tests/53_creator_claims.sql`. Phone walk with sample data: `NOAUTH=1 EARLY_CREATOR=1`.
+
+## Dec 31 · the website for every school, and matching colours (migration 348)
+
+- Links that went straight to RPI (join page, 404, the old footer) now go to your own school once your email says which it
+  is, and to the picker (`/visit`, `/clubs`) until then. Don't link the site to one campus by name.
+- `/visit/<school>`: the real club count and category mix from `public_club_mix` (it said 60 for everyone, the cap on the
+  list). A club's tile takes the colour of its category chip (`Avatar tile=`). Sample flyers that name RPI places show only for RPI.
+- `lib/siteScroll.ts` `paintBar()`: the strip behind the phone browser's bars (`--bar` on html, and theme-color) follows the
+  full-width band at the top of the screen. It was always kraft tan. Not checked on a real iPhone.

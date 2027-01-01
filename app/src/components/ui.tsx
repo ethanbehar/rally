@@ -773,7 +773,7 @@ export function SavedTick({ top = 16 }: { top?: number }) {
 // memoised: a picture only redraws when what it shows changes, so typing in a chat (which redraws the messages)
 // doesn't make every photo on screen blink
 export const Avatar = memo(AvatarImpl);
-function AvatarImpl({ name, path, size = 38, square = false, uri, bg, id }: { name: string; path?: string | null; size?: number; square?: boolean; uri?: string | null; bg?: string; /** the person's or org's id: picks their colour, so it never changes (not even if they rename) */ id?: string | null }) {
+function AvatarImpl({ name, path, size = 38, square = false, uri, bg, id, tile: own }: { name: string; path?: string | null; size?: number; square?: boolean; uri?: string | null; bg?: string; /** a colour picked by the page (a club by its kind), instead of by name */ tile?: string; /** the person's or org's id: picks their colour, so it never changes (not even if they rename) */ id?: string | null }) {
   const c = useColors();
   // a picture you picked for this friend (only you see it) wins over their own
   const mine = useFriendPic(square ? null : id);
@@ -785,7 +785,7 @@ function AvatarImpl({ name, path, size = 38, square = false, uri, bg, id }: { na
   // longer used for this, but stays so callers needn't change
   void bg; void id;
   // a blank name gets the plain soft tile; a name gets pink, sand, dusty blue or beak tint, with that colour's own ink
-  const tile = colorKey(name) === "?" ? c.soft : pastelFor(colorKey(name), c);
+  const tile = own ?? (colorKey(name) === "?" ? c.soft : pastelFor(colorKey(name), c));
   return (
     <View style={{ width: size, height: size, borderRadius: r, backgroundColor: tile, borderWidth: size >= 24 ? 1 : 0.5, borderColor: "rgba(78,68,64,0.08)", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
       <Text maxFontSizeMultiplier={1} style={{ fontFamily: fonts.displayBold, fontSize: Math.round(size * 0.34), lineHeight: Math.round(size * 0.34 * 1.4), color: inkOn(tile, c), textAlign: "center", width: size, overflow: "visible" }}>{initialsOf(name)}</Text>

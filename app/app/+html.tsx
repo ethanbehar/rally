@@ -16,7 +16,7 @@ const CSS = [
   // browser tucks its address bar and toolbar away as you read, and the strips behind those bars take the page's
   // colour instead of the app's cream. (the app keeps its one fixed screen.)
   // a page you've left stays in the document with display:none on it: leave that alone, or it shows above the new one
-  "html.site,html.site body{overflow:visible!important;overflow-x:hidden!important;height:auto!important;touch-action:auto!important;overscroll-behavior:auto!important;background:#E6D2BB!important}",
+  "html.site,html.site body{overflow:visible!important;overflow-x:hidden!important;height:auto!important;touch-action:auto!important;overscroll-behavior:auto!important;background:var(--bar,#E6D2BB)!important}",
   "html.site #root,html.site #root div:has(.rs,[data-site]):not([style*=\"display: none\"]){position:static!important;display:block!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;transform:none!important;flex:none!important}",
   "html.site .rs{height:auto!important;min-height:100vh;min-height:100dvh;overflow:visible!important}",
   // only the thing actually under the finger dims: a card must not dim when a button inside it is pressed

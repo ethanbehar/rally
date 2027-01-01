@@ -1,3 +1,4 @@
+import { schoolKey } from "@/lib/schoolKey";
 import { pendingClaim } from "@/lib/nextPage";
 import { PageHead } from "@/components/site/PageHead";
 import { Rise } from "@/components/site/motion";
@@ -99,6 +100,10 @@ export default function Join() {
     } catch (er) { toast(friendlyError(er)); } finally { setBusy(false); }
   };
 
+  // looking around goes to your own school once your email says which it is, and to the list of schools until then:
+  // never to one campus by name, since people arrive here from all of them (Dec 31)
+  const mine = st?.short && (st.soon || st.open) ? st.short : null;
+  const look = mine ? `/visit/${schoolKey(mine)}` : "/visit";
   const short = st?.short ?? (st?.name ?? "your school").replace(/^(the )?university of /i, "").replace(/ university$/i, "");
   // your own link: whoever joins through it counts as someone you brought
   const link = st?.code ? `https://rallyu.app/join?r=${st.code}` : st ? `https://rallyu.app/join?school=${encodeURIComponent(st.key)}` : "https://rallyu.app";
@@ -166,7 +171,7 @@ export default function Join() {
               </section>
             ) : null}
             <ul className="rows0">
-              {([["/visit/rpi", "look around first", "what's on at RPI, where it started"], ["/clubs", "see the clubs", "every one at your school"], ["/sign-in", "sign in", "already at a school on rally"]] as const).map(([to, t, b]) => (
+              {([[look, "look around first", mine ? `what's on at ${mine}` : "pick a school, no account needed"], [mine ? `/clubs/${schoolKey(mine)}` : "/clubs", "see the clubs", mine ? `every one at ${mine}` : "every one, by school"], ["/sign-in", "sign in", "already at a school on rally"]] as [string, string, string][]).map(([to, t, b]) => (
                 <li key={to}><Go to={to}><b>{t}</b><span>{b}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 5l7 7-7 7" /></svg></Go></li>
               ))}
             </ul>
@@ -219,7 +224,7 @@ export default function Join() {
 
         {/* a look inside while you wait */}
         <View style={{ gap: 10, marginTop: 6 }}>
-          <View><T size={20} weight="display">look around while you wait</T><T size={13.5} color={c.muted2} asis>this is rally at RPI, where it started</T></View>
+          <View><T size={20} weight="display">look around while you wait</T><T size={13.5} color={c.muted2} asis>a look inside the app</T></View>
           <ScrollView ref={tourRef} horizontal pagingEnabled showsHorizontalScrollIndicator={false} snapToInterval={W * 0.62 + 12} decelerationRate="fast"
             onScroll={(e) => setTour(Math.round(e.nativeEvent.contentOffset.x / (W * 0.62 + 12)))} scrollEventThrottle={32} contentContainerStyle={{ gap: 12, paddingRight: 20 }}>
             {TOUR.map(([img, title, sub]) => (
@@ -233,7 +238,7 @@ export default function Join() {
             ))}
           </ScrollView>
           <Row gap={6} style={{ justifyContent: "center" }}>{TOUR.map((t, i) => <View key={t[0]} style={{ width: i === tour ? 16 : 6, height: 6, borderRadius: 3, backgroundColor: i === tour ? c.ink : c.line }} />)}</Row>
-          <Button kind="soft" label="see what's on at RPI this week" onPress={() => router.push("/visit/rpi")} />
+          <Button kind="soft" label={mine ? `see what's on at ${mine}` : "pick a school to look at"} onPress={() => router.push(look as never)} />
         </View>
         <T size={13} weight="bold" color={c.muted2} center onPress={() => router.push("/sign-in")}>already at a school on rally? sign in</T>
       </View>

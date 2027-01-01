@@ -15,6 +15,15 @@ import { Avatar, Button, Loading, Logo, Row, T } from "@/components/ui";
 import { supabase } from "@/lib/supabase";
 import { useColors, rad, fx } from "@/lib/theme";
 
+type Mix = { total: number; kinds: { name: string; n: number }[] };
+/** how many clubs and what kinds; counted from the list itself if the count isn't there */
+const mixOf = (m: unknown, list: unknown): Mix => {
+  if (m) return m as Mix;
+  const l = (list ?? []) as { category?: string | null }[], by: Record<string, number> = {};
+  for (const o of l) if (o.category) by[o.category] = (by[o.category] ?? 0) + 1;
+  return { total: l.length, kinds: Object.entries(by).map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n) };
+};
+
 /** What's on at a school, for people without an account: prospective students, families, visitors.
  *  Shows only campus events and listed orgs. No people, no chats. */
 export default function Visit() {
@@ -23,13 +32,14 @@ export default function Visit() {
   const q = useQuery({
     queryKey: ["visit", school],
     queryFn: async () => {
-      const [s, ev, og] = await Promise.all([
+      const [s, ev, og, mx] = await Promise.all([
         supabase.rpc("public_school", { short: school }),
         supabase.rpc("public_event_count", { short: school }),
         supabase.rpc("public_orgs", { short: school }),
+        supabase.rpc("public_club_mix", { short: school }),
       ]);
       const [qa, inc] = await Promise.all([supabase.rpc("public_answers", { short: school }), supabase.rpc("incoming_public", { short: school })]);
-      return { school: ((s.data ?? []) as any[])[0] ?? null, week: (ev.data ?? 0) as number, orgs: (og.data ?? []) as any[], answers: (qa.data ?? []) as any[], inc: (inc.data ?? null) };
+      return { school: ((s.data ?? []) as any[])[0] ?? null, week: (ev.data ?? 0) as number, orgs: (og.data ?? []) as any[], mix: mixOf(mx.data, og.data), answers: (qa.data ?? []) as any[], inc: (inc.data ?? null) };
     },
   });
   // schools you've looked at, kept on this device, so you can flip between them and see them side by side
@@ -42,11 +52,10 @@ export default function Visit() {
   }, [school]);
   const others = seen.slice(1, 3);
   const cmp = useQueries({ queries: [schoolKey(String(school)), ...others].map((k) => ({ queryKey: ["visitFacts", k], queryFn: async () => {
-    const [sc, ev, og, qa, inc] = await Promise.all([supabase.rpc("public_school", { short: k }), supabase.rpc("public_event_count", { short: k }), supabase.rpc("public_orgs", { short: k }), supabase.rpc("public_answers", { short: k }), supabase.rpc("incoming_public", { short: k })]);
-    const orgs = (og.data ?? []) as any[];
-    const kinds = Object.entries(orgs.reduce((a: Record<string, number>, o: any) => { a[o.category] = (a[o.category] ?? 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => k);
+    const [sc, ev, og, qa, inc] = await Promise.all([supabase.rpc("public_school", { short: k }), supabase.rpc("public_event_count", { short: k }), supabase.rpc("public_club_mix", { short: k }), supabase.rpc("public_answers", { short: k }), supabase.rpc("incoming_public", { short: k })]);
+    const mix = mixOf(og.data, null), kinds = mix.kinds.slice(0, 3).map((x) => x.name);
     const week = (ev.data ?? 0) as number;
-    return { key: k, name: (((sc.data ?? []) as any[])[0]?.short_name ?? k.toUpperCase()) as string, city: (((sc.data ?? []) as any[])[0]?.city ?? null) as string | null, week, orgs: orgs.length, kinds, answers: ((qa.data ?? []) as any[]).length, guides: (inc.data)?.guides ?? 0 };
+    return { key: k, name: (((sc.data ?? []) as any[])[0]?.short_name ?? k.toUpperCase()) as string, city: (((sc.data ?? []) as any[])[0]?.city ?? null) as string | null, week, orgs: mix.total, kinds, answers: ((qa.data ?? []) as any[]).length, guides: (inc.data)?.guides ?? 0 };
   }, staleTime: 300_000 })) });
   useSiteScroll();
   if (q.isLoading) return <View style={{ flex: 1, backgroundColor: c.bg }}><Loading /></View>;
@@ -60,7 +69,10 @@ export default function Visit() {
     );
   }
   const me = schoolKey(String(school));
-  const kinds = Object.entries(d.orgs.reduce((a: Record<string, number>, o: any) => { if (o.category) a[o.category] = (a[o.category] ?? 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const clubs = d.mix.total;
+  // one colour per kind of club, the same on its chip and on the tiles below; kinds without a chip stay plain
+  const kinds = d.mix.kinds.slice(0, 5).map((x, i) => ({ ...x, tint: [c.pink, c.blue, c.butter, c.tan, c.sage][i] }));
+  const tintOf = (k?: string | null) => kinds.find((x) => x.name === k)?.tint ?? c.soft;
   const KRAFT = "#E6D2BB", INK = fx.ink;
   const wide = { width: "100%", maxWidth: 760, alignSelf: "center" } as const;
   const stat = (n: string, label: string) => (
@@ -82,7 +94,8 @@ export default function Visit() {
             <T size={15} color={c.muted2} asis>trips, free food, shows and game nights. the real list is in the app, for students at {d.school.short_name}. it looks like this:</T>
           </View>
           <View style={{ flexDirection: "row", justifyContent: "center", paddingVertical: 10, paddingHorizontal: 8 }}>
-            {["ski", "trivia", "bagels"].map((f, i) => (
+            {/* the first three name places at RPI, so other schools get ones that could be anywhere */}
+            {(me === "rpi" ? ["ski", "trivia", "bagels"] : ["photo", "jam", "pottery"]).map((f, i) => (
               <View key={f} style={{ width: "36%", maxWidth: 230, aspectRatio: 0.78, marginLeft: i ? -18 : 0, marginTop: [10, 0, 16][i], borderRadius: rad.sm, overflow: "hidden", backgroundColor: fx.cream, transform: [{ rotate: `${[-5, 2, 6][i]}deg` }], zIndex: i === 1 ? 2 : 1, shadowColor: fx.shadow, shadowOpacity: 0.22, shadowRadius: 14, shadowOffset: { width: 0, height: 8 } }}>
                 <Image source={{ uri: `/site/flyer-${f}.jpg` }} style={{ flex: 1 }} contentFit="cover" />
               </View>
@@ -94,26 +107,26 @@ export default function Visit() {
         {/* clubs: what there is to join */}
         <View style={{ gap: 12 }}>
           <View style={{ gap: 4 }}>
-            <T size={web ? 36 : 26} weight="display">{d.orgs.length ? `${d.orgs.length} clubs to join` : "clubs"}</T>
+            <T size={web ? 36 : 26} weight="display">{clubs ? `${clubs} clubs to join` : "clubs"}</T>
             {kinds.length ? <T size={15} color={c.muted2}>students here are big on:</T> : null}
           </View>
           {kinds.length ? (
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-              {kinds.map(([k, n], i) => <View key={k} style={{ height: 32, paddingHorizontal: 12, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: [c.pink, c.blue, c.butter, c.tan, c.lav][i % 5] }}><T size={13.5} weight="bold" asis>{k}</T><T size={12.5} weight="bold" color={c.muted2}>{n}</T></View>)}
+              {kinds.map(({ name: k, n, tint }) => <View key={k} style={{ height: 32, paddingHorizontal: 12, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: tint }}><T size={13.5} weight="bold" asis>{k}</T><T size={12.5} weight="bold" color={c.muted2}>{n}</T></View>)}
             </View>
           ) : null}
           {!d.orgs.length ? <T size={15} color={c.muted2}>clubs show up here as they join</T> : (
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
               {[...d.orgs].sort((x: any, y: any) => (y.members ?? 0) - (x.members ?? 0)).slice(0, 12).map((o: any) => (
                 <View key={o.id} style={{ width: "47%", flexGrow: 1, gap: 8, padding: 12, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
-                  <Avatar name={o.name} path={o.logo_path} id={o.id} size={44} square bg={o.color} />
+                  <Avatar name={o.name} path={o.logo_path} id={o.id} size={44} square tile={tintOf(o.category)} />
                   <View><T size={15} weight="black" asis lines={1}>{o.name}</T><T size={12.5} color={c.muted2} asis lines={2}>{o.tagline ?? o.category}</T></View>
                   {o.members ? <T size={12} weight="bold" color={c.roseInk}>{o.members} {o.members === 1 ? "member" : "members"}</T> : null}
                 </View>
               ))}
             </View>
           )}
-          {d.orgs.length > 12 ? <T size={14} weight="bold" color={c.muted2} center>and {d.orgs.length - 12} more in the app</T> : null}
+          {clubs > 12 ? <T size={14} weight="bold" color={c.muted2} center>and {clubs - 12} more in the app</T> : null}
         </View>
 
         {/* got in: the class chat, with current students in it */}
@@ -186,7 +199,7 @@ export default function Visit() {
     <>
       {meta}
       <SiteShell tone="ox" head={<header className="pagehead small"><h1><Rise>{`a week at ${d.school.short_name}.`}</Rise></h1>
-        <p>{d.school.name}{d.school.city ? `, ${d.school.city}` : ""}. {d.week ? `${d.week} ${d.week === 1 ? "thing" : "things"} on this week, ` : ""}{d.orgs.length} {d.orgs.length === 1 ? "club" : "clubs"} on rally{d.inc?.guides ? `, and ${d.inc.guides} ${d.inc.guides === 1 ? "student" : "students"} answering questions` : ""}.</p></header>}>
+        <p>{d.school.name}{d.school.city ? `, ${d.school.city}` : ""}. {d.week ? `${d.week} ${d.week === 1 ? "thing" : "things"} on this week, ` : ""}{clubs} {clubs === 1 ? "club" : "clubs"} on rally{d.inc?.guides ? `, and ${d.inc.guides} ${d.inc.guides === 1 ? "student" : "students"} answering questions` : ""}.</p></header>}>
         <View style={{ backgroundColor: c.bg }}>{body}</View>
       </SiteShell>
     </>
@@ -208,7 +221,7 @@ export default function Visit() {
           </View>
           <View style={{ flexDirection: "row", gap: 8 }}>
             {stat(String(d.week || 0), d.week === 1 ? "thing on this week" : "things on this week")}
-            {stat(String(d.orgs.length), d.orgs.length === 1 ? "club on rally" : "clubs on rally")}
+            {stat(String(clubs), clubs === 1 ? "club on rally" : "clubs on rally")}
             {d.inc?.guides ? stat(String(d.inc.guides), "students answering questions") : null}
           </View>
         </View>
