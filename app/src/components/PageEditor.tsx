@@ -6,12 +6,15 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { OrgPageBlocks } from "@/components/OrgBlocks";
-import { nameSize, VibePage } from "@/components/Vibe";
+import { VibePage } from "@/components/Vibe";
+import { alignOf, Cover, CoverName } from "@/components/Cover";
 import { paintOf, vibeOf } from "@/lib/vibes";
 import { Field, Row, Screen, T, useToast } from "@/components/ui";
 import type { OrgPage } from "@/lib/api";
 import { pickPhoto } from "@/lib/pickPhoto";
-import { friendlyError, uploadImage } from "@/lib/supabase";
+import { pickMedia } from "@/lib/pickMedia";
+import { ownClip } from "@/lib/orgBlocks";
+import { friendlyError, uploadImage, uploadVideo } from "@/lib/supabase";
 import { fonts, fx, rad, useColors } from "@/lib/theme";
 import { useWide } from "@/lib/wide";
 
@@ -25,7 +28,7 @@ export function PageTop({ banner, avatar, name, sub, line, height = 230, mark }:
         <Row gap={12}>
           {avatar}
           <View style={{ flex: 1, minWidth: 0 }}>
-            <T size={nameSize(name)} weight="display" asis lines={3} color={fx.creamWarm} style={{ lineHeight: 30 }}>{name}</T>
+            <T size={26} weight="display" asis lines={2} color={fx.creamWarm} style={{ lineHeight: 30 }}>{name}</T>
             {sub ? <T size={14.5} weight="bold" asis lines={2} color={fx.creamWarm}>{sub}</T> : null}
           </View>
         </Row>
@@ -76,9 +79,9 @@ export function PageEditor({ title, right, above, org, page, onSave, events = []
   const at = (on: "name" | "line") => fields.find((f) => f.on === on);
   const onPhoto = { color: fx.creamWarm, paddingHorizontal: 8, paddingVertical: 5, marginHorizontal: -8, borderRadius: rad.sm, backgroundColor: "rgba(255,250,240,0.16)" } as const;
   const v0 = vibeOf(shown);
-  const typed = (f: TopField, size: number, font: string) => (
+  const typed = (f: TopField, size: number, font: string, more?: object) => (
     <Words key={f.key} value={values[f.key] ?? ""} min={f.on === "name" ? 2 : 0} save={(t) => quiet(() => onTop({ [f.key]: t }))}>
-      {(v, set, done) => <TextInput {...({ dataSet: { grow: "1" } } as object)} multiline scrollEnabled={false} value={v} onChangeText={(t) => set(t.replace(/\n/g, " "))} onBlur={done} accessibilityLabel={f.label} placeholder={f.label} placeholderTextColor="rgba(255,250,240,0.7)" maxLength={f.max} maxFontSizeMultiplier={1.2} style={[onPhoto, { fontSize: size, lineHeight: Math.round(size * 1.15), fontFamily: font, width: "100%", textTransform: f.on === "name" && v0?.letters.upper ? "uppercase" : "none" }]} />}
+      {(v, set, done) => <TextInput {...({ dataSet: { grow: "1" } } as object)} multiline scrollEnabled={false} value={v} onChangeText={(t) => set(t.replace(/\n/g, " "))} onBlur={done} accessibilityLabel={f.label} placeholder={f.label} placeholderTextColor="rgba(255,250,240,0.7)" maxLength={f.max} maxFontSizeMultiplier={1.2} style={[onPhoto, { fontSize: size, lineHeight: Math.round(size * 1.15), fontFamily: font, width: "100%", textTransform: f.on === "name" && v0?.letters.upper ? "uppercase" : "none" }, more]} />}
     </Words>
   );
   const overPhoto = (label: string, key: string, go: () => void) => (
@@ -87,7 +90,20 @@ export function PageEditor({ title, right, above, org, page, onSave, events = []
     </Pressable>
   );
   const n = at("name"), l = at("line"), v = vibeOf(shown), ink = paintOf(shown) ?? c, body = v?.letters.body ?? fonts.body;
-  const topEdit = (
+  const firstPic = (shown.sections ?? []).find((b) => b.kind === "photos")?.items?.find((i) => i.img && !ownClip(i.img))?.img;
+  const clip = () => run("clip", async () => { const [a] = (await pickMedia(1)).filter((x) => x.video); if (!a) { toast("pick a video"); return; } await savePage({ ...latest.current, cover_clip: await uploadVideo(a.uri, "org-page", a.mime) }); });
+  const tools = <Row gap={6} style={{ position: "absolute", top: v?.frame ? 24 : 12, right: v?.frame ? 24 : 12, left: 12, justifyContent: "flex-end", flexWrap: "wrap" }}>
+    {overPhoto(shown.banner_path ? "change photo" : "add a photo", "banner", () => picture("banner", wide ? [16, 9] : [4, 5], "media", "org-banner", (path) => savePage({ ...latest.current, banner_path: path })))}
+    {v ? overPhoto(shown.cover_clip ? "take the video off" : "add a video", "clip", () => { if (shown.cover_clip) void run("clip", () => savePage({ ...latest.current, cover_clip: undefined })); else void clip(); }) : null}
+  </Row>;
+  const topEdit = v ? (
+    <View style={{ marginHorizontal: wide ? -24 : -16, marginTop: wide ? -24 : -18 }}>
+      <Cover page={shown} name={n ? values[n.key] || name : name} line={l ? values[l.key] : null} photo={firstPic} height={wide ? 580 : 620} edit={{
+        name: (px, look, color) => { const al = alignOf(look); return n ? typed(n, px, look.font, { color, textAlign: al, lineHeight: Math.round(px * look.letters.line), letterSpacing: (look.spot === "sleeve" ? 0.42 : look.letters.track) * px }) : <CoverName page={shown} name={name} px={px} align={al} />; },
+        line: (color, al) => (l ? typed(l, 16, fonts.bodyBold, { color, textAlign: al }) : null) }} />
+      {tools}
+    </View>
+  ) : (
     <View style={{ height: wide ? 300 : 240, borderRadius: rad.lg, overflow: "hidden", justifyContent: "flex-end" }}>
       <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>{banner}</View>
       <LinearGradient pointerEvents="none" colors={["rgba(30,20,15,0.12)", "rgba(30,20,15,0.08)", "rgba(30,20,15,0.78)"]} locations={[0, 0.4, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
@@ -102,7 +118,7 @@ export function PageEditor({ title, right, above, org, page, onSave, events = []
             <View style={{ position: "absolute", right: -5, bottom: -5, width: 24, height: 24, borderRadius: 12, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><Icon name={busy === "logo" ? "clock" : "camera"} size={12} color={c.bg} /></View>
           </Pressable>
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-            {n ? typed(n, Math.round(nameSize(name, 23) * (v?.letters.size ?? 1)), v?.font ?? fonts.display) : <T size={26} weight="display" asis lines={2} color={fx.creamWarm} style={{ lineHeight: 30 }}>{name}</T>}
+            {n ? typed(n, 24, fonts.display) : <T size={26} weight="display" asis lines={2} color={fx.creamWarm} style={{ lineHeight: 30 }}>{name}</T>}
             {sub ? <T size={14} weight="bold" asis lines={1} color={fx.creamWarm}>{sub}</T> : null}
           </View>
         </Row>
@@ -120,6 +136,7 @@ export function PageEditor({ title, right, above, org, page, onSave, events = []
     <View style={{ gap: 14 }}>
       {above}
       {extra}
+      {v ? <Pressable accessibilityRole="button" accessibilityLabel="Change the picture" onPress={() => picture("logo", [1, 1], "avatars", "orgs", (path) => inLine(() => onLogo(path)))} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>{avatar}<T size={15} weight="bold" color={c.roseInk}>{busy === "logo" ? "saving…" : "change the small picture"}</T></Pressable> : null}
       {rest.length ? <View style={{ gap: 12 }}>{rest.map((f) => (
         <Words key={f.key} value={values[f.key] ?? ""} wait={!f.plain} save={(t) => quiet(() => onTop({ [f.key]: t }))}>
           {(v, set, done) => <Field label={f.label} value={v} onChangeText={set} onBlur={done} placeholder={f.ph} maxLength={f.max} autoCapitalize={f.plain ? "none" : undefined} autoCorrect={!f.plain} />}

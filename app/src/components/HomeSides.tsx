@@ -3,54 +3,53 @@
 // on the right. They hold still while the feed goes by.
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { useState, type ReactNode } from "react";
-import { Pressable, View } from "react-native";
+import { useEffect, useState, type ReactNode } from "react";
+import { Image } from "expo-image";
+import { Animated, Pressable, View } from "react-native";
 import { openPerson } from "@/components/PersonCard";
 import { Avatar, Button, Row, T, useToast } from "@/components/ui";
-import { useMyOrgs, useNotifications, useSuggestions, useThreads } from "@/hooks/data";
+import { useMyWeek, useNotifications, useSuggestions } from "@/hooks/data";
 import * as api from "@/lib/api";
-import { useBoardNew } from "@/lib/boardSeen";
-import { ago } from "@/lib/format";
-import { openSpace } from "@/lib/openSpace";
-import { friendlyError } from "@/lib/supabase";
+import { ago, when } from "@/lib/format";
+import { friendlyError, publicUrl } from "@/lib/supabase";
 import { rad, useColors } from "@/lib/theme";
-import { lean, rnd } from "@/lib/vibes";
+import { bellDrawer } from "@/lib/wide";
+import { mix } from "@/lib/vibes";
 
 export const FEED_W = 640;
 /** how wide the notes can be in this much room; 0 = no room for them */
 export const sideRoom = (area: number) => { const w = Math.floor((area - FEED_W) / 2) - 52; return w < 200 ? 0 : Math.min(w, 290); };
 
-const PINS = ["#C2737B", "#566A7C", "#D89D3F", "#7C9A6B"];
-/** A note held up by a pin, a hair crooked. */
-function Pinned({ id, children }: { id: string; children: ReactNode }) {
-  const c = useColors();
-  return (
-    <View {...({ dataSet: { pin: "1" } } as object)} style={{ transform: [{ rotate: `${lean(id, 1, 1.6)}deg` }], backgroundColor: c.card, borderRadius: 5, paddingTop: 16, paddingBottom: 10, shadowColor: "#3a2616", shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 5 } }}>
-      {children}
-      <View pointerEvents="none" style={{ position: "absolute", top: -8, left: `${Math.round(42 + rnd(id, 8) * 16)}%`, width: 17, height: 17, borderRadius: 9, backgroundColor: PINS[Math.floor(rnd(id, 5) * PINS.length)], shadowColor: "#2b1c10", shadowOpacity: 0.35, shadowRadius: 3, shadowOffset: { width: 1, height: 3 } }}><View style={{ position: "absolute", left: 4, top: 3, width: 5, height: 5, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.6)" }} /></View>
-    </View>
-  );
+/** The background's soft tints, in order. The page starts on the app's cream; once you've scrolled past the notes it drifts
+ *  to the next one every few screens, slowly enough that you notice it has changed rather than see it change. */
+const TINTS = ["#D9808A", "#6F93B4", "#8BA36B", "#DDA544", "#9A7FB8"];
+export function HomeTint({ y, after }: { y: Animated.Value; /** how far down the notes and the top of the page go */ after: { current: number } }) {
+  const c = useColors(), [n, setN] = useState(0);
+  useEffect(() => { const id = y.addListener(({ value }) => { const past = value - after.current; setN(past < 0 ? 0 : 1 + Math.floor(past / 1700)); }); return () => y.removeListener(id); }, [y, after]);
+  return <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: n ? mix(c.bg, TINTS[(n - 1) % TINTS.length], 0.17) : c.bg, transitionProperty: "background-color", transitionDuration: "1100ms" } as object} />;
 }
-export function HomeSides({ room }: { room: number }) {
+/** They're part of the page: they scroll away with the top of the feed. */
+export function HomeSides({ room, events }: { room: number; events: Soon[] }) {
   const side = (at: "left" | "right", kids: ReactNode) => (
-    <View pointerEvents="box-none" style={{ position: "absolute", top: 34, [at]: "50%", width: room, zIndex: 4, gap: 30, transform: [{ translateX: at === "left" ? -(FEED_W / 2 + 26 + room) : FEED_W / 2 + 26 + room }] }}>{kids}</View>
+    <View pointerEvents="box-none" style={{ position: "absolute", top: 20, [at]: -(30 + room), width: room, zIndex: 4, gap: 26 }}>{kids}</View>
   );
-  return <>{side("left", <OrgsNote />)}{side("right", <><NewNote /><PeopleNote /></>)}</>;
+  return <>{side("left", <SoonNote events={events} />)}{side("right", <><NewNote /><PeopleNote /></>)}</>;
 }
 
+/** Just words on the page: no card, no pin. */
 function Box({ title, all, children }: { title: string; all?: () => void; children: ReactNode }) {
   const c = useColors();
   return (
-    <Pinned id={title}>
-      <Row gap={8} style={{ paddingHorizontal: 16, minHeight: 32 }}><T size={18} weight="display" style={{ flex: 1 }}>{title}</T>{all ? <T size={13} weight="bold" color={c.muted2} onPress={all}>see all</T> : null}</Row>
+    <View>
+      <Row gap={8} style={{ paddingHorizontal: 10, minHeight: 34 }}><T size={14} weight="black" color={c.muted2} style={{ flex: 1 }}>{title}</T>{all ? <T size={13} weight="bold" color={c.muted2} onPress={all}>see all</T> : null}</Row>
       {children}
-    </Pinned>
+    </View>
   );
 }
 function Line({ pic, title, sub, right, onPress }: { pic: ReactNode; title: string; sub?: string | null; right?: ReactNode; onPress: () => void }) {
   const c = useColors();
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, marginHorizontal: 6, paddingHorizontal: 8, paddingVertical: 6, borderRadius: rad.md, backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
+    <Pressable accessibilityRole="button" onPress={onPress} style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingHorizontal: 10, paddingVertical: 6, borderRadius: rad.md, backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
       {pic}
       <View style={{ flex: 1, minWidth: 0 }}><T size={14} weight="bold" asis lines={2} style={{ lineHeight: 18 }}>{title}</T>{sub ? <T size={12.5} color={c.muted2} asis lines={1}>{sub}</T> : null}</View>
       {right}
@@ -58,25 +57,21 @@ function Line({ pic, title, sub, right, onPress }: { pic: ReactNode; title: stri
   );
 }
 
-function OrgsNote() {
-  const c = useColors();
-  const orgs = useMyOrgs();
-  const threads = useThreads();
-  const boardNew = useBoardNew();
-  const mine = ((orgs.data ?? []) as any[]).filter((m) => m?.org).map((m) => ({ org: m.org, board: boardNew(m.org.id), chats: (threads.data ?? []).filter((t) => t.org_id === m.org.id && t.unread).length }))
-    .sort((a, b) => Number(!!b.board) - Number(!!a.board) || b.chats - a.chats);
+export type Soon = { id: string; title: string; at: string; cover: string | null; where?: string | null };
+/** What's next: the things you're in first, then what's on. */
+function SoonNote({ events }: { events: Soon[] }) {
+  const c = useColors(), week = useMyWeek();
+  const mine: Soon[] = ((week.data ?? []) as api.WeekItem[]).filter((i) => i.kind === "event" || i.kind === "hosting").map((i) => ({ id: i.id, title: i.title, at: i.at, cover: i.cover, where: i.where }));
+  const list = [...mine, ...events.filter((e) => !mine.some((m) => m.id === e.id))].filter((e) => new Date(e.at).getTime() > Date.now() - 36e5).slice(0, 4).sort((a, b) => a.at.localeCompare(b.at));
+  if (!list.length) return null;
   return (
-    <>
-      <Box title="your orgs" all={mine.length > 6 ? () => router.navigate("/social") : undefined}>
-        {mine.slice(0, 6).map(({ org: o, board, chats }) => (
-          <Line key={o.id} pic={<Avatar name={o.name} path={o.logo_path} id={o.id} size={34} square bg={o.color} />} title={o.name}
-            sub={board ? `${board} new on the board` : chats ? `${chats} unread ${chats === 1 ? "channel" : "channels"}` : null}
-            right={board ? <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: c.rose }} /> : null}
-            onPress={() => { if (board) router.push(`/board/${o.id}` as never); else { openSpace(o.id); router.navigate("/social"); } }} />
-        ))}
-        {orgs.isSuccess && !mine.length ? <View style={{ padding: 14, paddingTop: 4, gap: 10 }}><T size={13.5} color={c.muted2}>no orgs yet. the duck joined nine.</T><Button small kind="soft" label="find one" onPress={() => router.navigate("/campus")} /></View> : null}
-      </Box>
-    </>
+    <Box title="coming up" all={() => router.push("/calendar" as never)}>
+      {list.map((e) => { const d = new Date(e.at); return (
+        <Line key={e.id} title={e.title} sub={when(e.at)} onPress={() => router.push(`/event/${e.id}` as never)}
+          pic={e.cover ? <Image source={{ uri: publicUrl("media", e.cover)! }} style={{ width: 44, height: 44, borderRadius: rad.sm, backgroundColor: c.soft }} contentFit="cover" />
+            : <View style={{ width: 44, height: 44, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><T size={17} weight="display">{d.getDate()}</T></View>} />
+      ); })}
+    </Box>
   );
 }
 
@@ -88,10 +83,10 @@ function NewNote() {
   const nReq = ((reqs.data ?? []) as any[]).length;
   return (
     <>
-      <Box title={fresh.length ? "new for you" : "lately"} all={() => router.push("/notifications")}>
-        {nReq ? <Line pic={<View style={{ width: 9, height: 9, borderRadius: 5, marginHorizontal: 4, backgroundColor: c.alert }} />} title={`${nReq} friend ${nReq === 1 ? "request" : "requests"}`} onPress={() => router.push("/notifications")} /> : null}
+      <Box title={fresh.length ? "new for you" : "lately"} all={() => bellDrawer.set(true)}>
+        {nReq ? <Line pic={<View style={{ width: 9, height: 9, borderRadius: 5, marginHorizontal: 4, backgroundColor: c.alert }} />} title={`${nReq} friend ${nReq === 1 ? "request" : "requests"}`} onPress={() => bellDrawer.set(true)} /> : null}
         {(fresh.length ? fresh : list).slice(0, nReq ? 2 : 3).map((n) => (
-          <Line key={n.id} pic={<View style={{ width: 9, height: 9, borderRadius: 5, marginHorizontal: 4, backgroundColor: n.read_at ? c.grey1 : c.rose }} />} title={n.title} sub={ago(n.created_at)} onPress={() => router.push((n.link || "/notifications") as never)} />
+          <Line key={n.id} pic={<View style={{ width: 9, height: 9, borderRadius: 5, marginHorizontal: 4, backgroundColor: n.read_at ? c.grey1 : c.rose }} />} title={n.title} sub={ago(n.created_at)} onPress={() => (n.link ? router.push(n.link as never) : bellDrawer.set(true))} />
         ))}
         {notes.isSuccess && !list.length && !nReq ? <T size={13.5} color={c.muted2} style={{ paddingHorizontal: 14, paddingBottom: 8 }}>nothing yet. enjoy the quiet.</T> : null}
       </Box>

@@ -1,0 +1,147 @@
+// The top of a page with a look: the photo (or a clip) filling the screen, the name set big on it, the places it links
+// to as small marks, and one button. The same cover in the app, on the website and in the editor, where the name and
+// the line are typed right on it.
+import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
+import { useState, type ReactNode } from "react";
+import { Linking, Pressable, View } from "react-native";
+import Svg, { Path } from "react-native-svg";
+import { Icon } from "@/components/Icon";
+import { LoopClip, useFace } from "@/components/Vibe";
+import { T } from "@/components/ui";
+import type { OrgPage, PageSection } from "@/lib/api";
+import { BRAND } from "@/lib/brandIcons";
+import { linkFor, socialOf } from "@/lib/orgBlocks";
+import { publicUrl } from "@/lib/supabase";
+import { LetterCtx } from "@/lib/theme";
+import { useWide } from "@/lib/wide";
+import { fitName, toneOf, vibeOf, type Tone, type Vibe } from "@/lib/vibes";
+
+const ALL = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
+/** where the page's links go, as marks: each place once, in the order they're on the page */
+export const marksOf = (page: OrgPage) => {
+  const out: [string, string][] = [];
+  for (const b of page.sections ?? []) if (b.kind === "socials" || b.kind === "buttons" || b.kind === "listen") for (const i of b.items ?? []) {
+    const v: string = (b.kind === "socials" ? i.a : i.b) ?? "", to = linkFor(v); if (!to) continue;
+    const net = /music\.apple\.com/.test(v) ? "applemusic" : /soundcloud\.com/.test(v) ? "soundcloud" : /bandcamp\.com/.test(v) ? "bandcamp" : socialOf(v);
+    if ((BRAND[net] || net === "email") && !out.some((x) => x[0] === net)) out.push([net, to]);
+  }
+  return out.slice(0, 7);
+};
+
+/** what's left for the page once the cover has shown it: its links as marks and its first button aren't said twice */
+export const underCover = (sections: PageSection[], button: boolean): PageSection[] => {
+  const marks = marksOf({ sections } as OrgPage).map((m) => m[1]);
+  const cta = button ? sections.find((b) => b.kind === "buttons")?.items?.find((i) => i.a.trim() && linkFor(i.b)) : undefined;
+  return sections.flatMap((b) => {
+    if (b.kind === "socials" && b.items?.length && b.items.every((i) => marks.includes(linkFor(i.a) ?? ""))) return [];
+    if (b.kind !== "buttons" || !cta || !b.items?.includes(cta)) return [b];
+    const items = b.items.filter((i) => i !== cta); return items.length ? [{ ...b, items }] : [];
+  });
+};
+
+/** The photo itself with the look's wash over it, filling whatever it's put in. */
+export function CoverPhoto({ page, photo, children }: { page: OrgPage; /** instead of the page's own (a booking page's first photo) */ photo?: string | null; children?: ReactNode }) {
+  const v = vibeOf(page) as Vibe;
+  const t: Tone = toneOf(v, page.tone), src: string | null | undefined = page.banner_path ?? photo;
+  const shade: [string, string, string] = v.spot === "sleeve" || t.mix === "multiply" ? ["rgba(10,8,6,0)", "rgba(10,8,6,0)", "rgba(10,8,6,0)"] : v.spot === "top" || v.spot === "side" ? ["rgba(10,8,6,0.42)", "rgba(10,8,6,0.04)", "rgba(10,8,6,0.4)"] : v.spot === "middle" ? ["rgba(10,8,6,0.22)", "rgba(10,8,6,0.16)", "rgba(10,8,6,0.3)"] : ["rgba(10,8,6,0.34)", "rgba(10,8,6,0.04)", "rgba(10,8,6,0.72)"];
+  return (
+    <View style={[ALL, { backgroundColor: t.paper, padding: v.frame ? 14 : 0 }]}>
+      <View style={{ flex: 1, overflow: "hidden", backgroundColor: src || page.cover_clip ? t.paper : t.hot, isolation: "isolate" } as object}>
+        {/* no photo yet: the look's own colours, so it's still a cover */}
+        {src || page.cover_clip ? null : <LinearGradient colors={[t.hot, t.wash?.[0] ?? t.ink, t.paper]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={ALL} />}
+        <View style={[ALL, t.mix ? ({ filter: "grayscale(1) contrast(1.12)" } as object) : null]}>
+          {src ? <Image source={{ uri: publicUrl("media", src)! }} style={ALL} contentFit="cover" contentPosition="top" transition={200} /> : null}
+          {page.cover_clip ? <View style={ALL}><LoopClip uri={publicUrl("media", page.cover_clip)!} /></View> : null}
+        </View>
+        {t.wash && (src || page.cover_clip) ? <View style={[ALL, { backgroundColor: t.wash[0], opacity: t.wash[1] }, t.mix ? ({ mixBlendMode: t.mix } as object) : null]} /> : null}
+        <LinearGradient pointerEvents="none" colors={shade} locations={[0, 0.42, 1]} style={ALL} />
+        {children}
+      </View>
+    </View>
+  );
+}
+
+/** The name, set the way the look sets it. Hand-cut looks stretch each letter a little differently. */
+export function CoverName({ page, name, px, align }: { page: OrgPage; name: string; px: number; align: "left" | "center" | "right" }) {
+  const v: Vibe = vibeOf(page)!, t = toneOf(v, page.tone);
+  useFace(v.font);
+  const at = align === "center" ? "center" : align === "right" ? "flex-end" : "flex-start";
+  if (v.warp) return (
+    <View accessible accessibilityLabel={name} style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: at, columnGap: px * 0.3, paddingVertical: px * 0.16 }}>
+      {name.toUpperCase().split(/\s+/).map((w, k) => { const n = w.length; return (
+        <View key={k} style={{ flexDirection: "row" }}>{[...w].map((ch, i) => { const x = n > 1 ? (i / (n - 1)) * 2 - 1 : 0, tall = 1.02 + 0.42 * x * x + 0.1 * Math.sin((i + k) * 2.4); return (
+          <LetterCtx.Provider key={i} value={{ ...v.letters, size: 1 }}><View style={{ transform: [{ translateY: -px * 0.1 * x * x + (i % 2 ? px * 0.03 : 0) }, { scaleY: tall }, { rotate: `${Math.round(x * 5 + Math.sin(i * 3.1) * 2)}deg` }], marginHorizontal: -px * 0.015 }}><T size={px} weight="display" asis color={t.name}>{ch}</T></View></LetterCtx.Provider>); })}</View>); })}
+    </View>);
+  return <LetterCtx.Provider value={{ ...v.letters, size: 1, ...(v.spot === "sleeve" ? { track: 0.42, upper: true } : null) }}><T size={px} weight="display" asis center={align === "center"} color={t.name} style={align === "right" ? { textAlign: "right" } : undefined}>{name}</T></LetterCtx.Provider>;
+}
+export const alignOf = (v: Vibe) => (v.spot === "corner" ? "right" : v.spot === "left" ? "left" : "center") as "left" | "center" | "right";
+
+type Nav = { id: string; title: string; on: boolean; go: () => void }[];
+type Words = {
+  page: OrgPage; name: string; line?: string | null; photo?: string | null; /** the one thing to press */ button?: { label: string; onPress: () => void } | null;
+  /** small things that belong under the line (who keeps it up) */ meta?: ReactNode; /** the page's other pages */ nav?: Nav;
+  /** in the editor: boxes drawn in place of the words, in the same lettering and size */ edit?: { name: (px: number, v: Vibe, color: string) => ReactNode; line: (color: string, align: "left" | "center" | "right") => ReactNode };
+};
+function Marks({ page, color, size = 21 }: { page: OrgPage; color: string; size?: number }) {
+  const marks = marksOf(page);
+  return marks.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4, marginHorizontal: -9 }}>{marks.map(([net, to]) => (
+    <Pressable key={net} accessibilityRole="link" accessibilityLabel={net} onPress={() => { Linking.openURL(to).catch(() => {}); }} style={({ pressed }) => ({ width: size + 19, height: 40, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}>{BRAND[net] ? <Svg width={size} height={size} viewBox="0 0 24 24"><Path d={BRAND[net]} fill={color} /></Svg> : <Icon name="mail" size={size + 1} color={color} />}</Pressable>))}</View> : null;
+}
+
+/** The whole cover at a height: photo and words. `aside` is when it runs down the side of a computer. */
+export function Cover({ page, name, line, photo, button, meta, nav, edit, height, aside }: Words & { height: number; aside?: boolean }) {
+  const v: Vibe = vibeOf(page)!, t = toneOf(v, page.tone);
+  const [w, setW] = useState(0);
+  const side = v.frame ? 30 : 20, align = alignOf(v), at = align === "center" ? "center" : align === "right" ? "flex-end" : "flex-start";
+  const room = Math.max(0, w - side * 2), px = room ? fitName(name || "name", v, room, v.spot === "sleeve" ? 34 : height * 0.24) : 0, sleeve = v.spot === "sleeve";
+  const big = edit ? edit.name(px, v, t.name) : px ? <CoverName page={page} name={name} px={px} align={align} /> : null;
+  const small = (color: string, al = align) => (edit ? edit.line(color, al) : line ? <T size={16} weight="semi" asis center={al === "center"} color={color} style={{ maxWidth: 520, lineHeight: 22, ...(sleeve ? null : lift), ...(al === "right" ? { textAlign: "right" } : null) }}>{line}</T> : null);
+  // small words on a photo are near-white with a soft shadow whatever colour the name is, so they read over anything
+  const say = sleeve || t.mix === "multiply" || v.spot === "side" ? t.name : "#FFFDF6", lift = (sleeve || t.name < "#5" ? {} : { textShadowColor: "rgba(10,8,6,0.55)", textShadowRadius: 10, textShadowOffset: { width: 0, height: 1 } }) as object;
+  const on = t.onHot, press = (ink: string, fill: string | null, words: string) => button ? <Pressable accessibilityRole="button" onPress={button.onPress} style={({ pressed }) => ({ minHeight: 46, paddingHorizontal: sleeve && w < 620 ? 14 : 24, justifyContent: "center", borderWidth: 1.5, borderColor: fill ?? ink, backgroundColor: fill ?? (pressed ? "rgba(255,255,255,0.16)" : "transparent"), opacity: pressed ? 0.85 : 1 })}><T size={15.5} weight="bold" asis color={words}>{button.label}</T></Pressable> : null;
+  const solid = v.button === "solid", pill = press(t.name, solid ? (v.frame ? t.ink : t.hot) : null, solid ? (v.frame ? t.paper : on) : t.name);
+  // the other pages: a line of words, or (down the side) tags stuck on the photo
+  const pages = nav && nav.length > 1 ? v.spot === "side" ? (
+    <View style={{ gap: 8, alignItems: "flex-start" }}>{nav.map((n) => <Pressable key={n.id} accessibilityRole="link" onPress={n.go} style={({ pressed }) => ({ paddingHorizontal: 11, minHeight: 34, justifyContent: "center", backgroundColor: n.on ? t.hot : "#0E0E0E", opacity: pressed ? 0.8 : 1 })}><T size={16} weight="black" color={n.on ? t.onHot : t.hot} style={{ fontStyle: "italic", textTransform: "uppercase" }}>{n.title}</T></Pressable>)}</View>
+  ) : <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 20, rowGap: 2, justifyContent: at }}>{nav.map((n) => <Pressable key={n.id} accessibilityRole="link" onPress={n.go} style={{ minHeight: 34, justifyContent: "center", borderBottomWidth: n.on ? 1.5 : 0, borderBottomColor: say }}><T size={14} weight="bold" color={say} style={lift}>{n.title}</T></Pressable>)}</View> : null;
+  if (sleeve) {
+    const sq = Math.min(room * (w > 620 ? 0.5 : 0.84), height - 210), roomy = w > 620;
+    return (
+      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ minHeight: height, backgroundColor: t.paper, paddingHorizontal: side, paddingTop: 70, paddingBottom: 34, gap: 26, alignItems: "center" }}>
+        <View style={{ width: "100%", gap: 10, alignItems: "center" }}>{big}{pages}</View>
+        {w ? <View style={{ width: roomy ? Math.min(room, sq * 1.75) : room, paddingBottom: roomy ? 0 : 74 }}>
+          <View style={{ width: sq, height: sq, shadowColor: "#000", shadowOpacity: 0.42, shadowRadius: 34, shadowOffset: { width: 0, height: 22 } }}><CoverPhoto page={page} photo={photo} /></View>
+          <View style={{ position: "absolute", right: 0, bottom: roomy ? sq * 0.16 : 0, width: roomy ? "56%" : "78%", backgroundColor: t.hot, padding: roomy ? 34 : 22, gap: 14, alignItems: "flex-start" }}>{small(on, "left")}{press(on, null, on)}<Marks page={page} color={on} /></View>
+        </View> : null}
+        {meta}
+      </View>);
+  }
+  const top = v.spot === "top" || v.spot === "left" || v.spot === "side";
+  return (
+    <View style={{ height }}>
+      <CoverPhoto page={page} photo={photo} />
+      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ flex: 1, paddingHorizontal: side, paddingTop: 66, paddingBottom: v.frame ? 38 : 26, justifyContent: top ? "space-between" : v.spot === "middle" ? "center" : "flex-end", gap: 16 }}>
+        {v.spot === "side" ? <><View style={{ gap: 10, alignItems: "center" }}>{big}{small(t.name, "center")}</View><View style={{ gap: 16, alignItems: "flex-start" }}>{pages}{pill}{aside ? null : <Marks page={page} color={t.hot} />}{meta}</View></>
+          : top ? <><View style={{ gap: v.spot === "left" ? 4 : 10, alignItems: at }}>{big}{small(say)}{pages}</View><View style={{ gap: 12, alignItems: at }}>{meta}{pill}<Marks page={page} color={t.name} /></View></>
+            : <>{v.spot === "low" ? <View style={{ alignItems: at }}><Marks page={page} color={t.name} /></View> : null}<View style={{ gap: 8, alignItems: at }}>{big}{small(say)}</View><View style={{ gap: 14, alignItems: at }}>{pages}{pill}{v.spot === "low" ? null : <Marks page={page} color={t.name} />}{meta}</View></>}
+      </View>
+    </View>
+  );
+}
+
+/** A page with a look, whole: the cover, then everything else. On a computer the "side" looks keep the cover down the left
+ *  while the rest scrolls beside it. `tall` is how much of the window there is to fill. */
+export function CoverPage({ tall, children, ...cover }: Words & { tall: number; children: ReactNode }) {
+  const wide = useWide(), v: Vibe = vibeOf(cover.page)!, t = toneOf(v, cover.page.tone);
+  const body = { width: "100%", maxWidth: 860, alignSelf: "center", paddingHorizontal: 16, paddingTop: 24, paddingBottom: 56, gap: 20 } as const;
+  if (wide && v.spot === "side") return (
+    <View style={{ flexDirection: "row", alignItems: "flex-start", backgroundColor: t.paper }}>
+      <View style={{ position: "sticky", top: 0, width: "36%", maxWidth: 460, height: tall } as object}><Cover {...cover} height={tall} aside /></View>
+      <View style={{ flex: 1, minWidth: 0, minHeight: tall }}>
+        <View style={{ alignItems: "flex-end", paddingLeft: 34, paddingRight: 72, paddingTop: 18 }}><Marks page={cover.page} color={t.hot} size={25} /></View>
+        <View style={[body, { paddingHorizontal: 34 }]}>{children}</View>
+      </View>
+    </View>);
+  return <View><Cover {...cover} height={Math.round(Math.max(440, Math.min(tall * (wide ? 0.84 : 0.8), 900)))} /><View style={body}>{children}</View></View>;
+}

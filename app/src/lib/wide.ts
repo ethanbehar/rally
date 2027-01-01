@@ -5,7 +5,7 @@ import { Animated, Dimensions, Easing, Platform, useWindowDimensions, type ViewS
 
 export const WIDE_FROM = 900;
 /** the icons down the left of the tabs */
-export const RAIL_W = 76;
+export const RAIL_W = 60;
 /** pages and tabs */
 export const COL = 760;
 /** pages with two things side by side (admin, the club page editor) */
@@ -19,7 +19,11 @@ export const POP_PAGE = 640;
 export const railUp = { on: false, subs: new Set<() => void>(), set(v: boolean) { this.on = v; this.subs.forEach((f) => f()); } };
 export const useRailUp = () => useSyncExternalStore((f) => { railUp.subs.add(f); return () => { railUp.subs.delete(f); }; }, () => railUp.on, () => false);
 
-/** the space on that strip under the pages, where social puts your orgs: one strip instead of two side by side */
+/** on a computer notifications open beside the strip, over the page you're on, and close again */
+export const bellDrawer = { on: false, subs: new Set<() => void>(), set(v: boolean) { if (this.on === v) return; this.on = v; this.subs.forEach((f) => f()); } };
+export const useBellDrawer = () => useSyncExternalStore((f) => { bellDrawer.subs.add(f); return () => { bellDrawer.subs.delete(f); }; }, () => bellDrawer.on, () => false);
+
+/** the space on that strip under the pages, where social puts your orgs */
 export const railSlot = { el: null as HTMLElement | null, subs: new Set<() => void>(), set(v: HTMLElement | null) { if (this.el === v) return; this.el = v; this.subs.forEach((f) => f()); } };
 export const useRailSlot = () => useSyncExternalStore((f) => { railSlot.subs.add(f); return () => { railSlot.subs.delete(f); }; }, () => railSlot.el, () => null);
 

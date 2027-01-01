@@ -1,5 +1,5 @@
 import { RAIL_W, useWide } from "@/lib/wide";
-import { FEED_W, HomeSides, sideRoom } from "@/components/HomeSides";
+import { FEED_W, HomeSides, HomeTint, sideRoom } from "@/components/HomeSides";
 import { useUnlocks } from "@/hooks/unlocks";
 import { LiftMenu } from "@/components/LiftMenu";
 import { Tag } from "@/components/Tag";
@@ -261,7 +261,9 @@ export default function Home() {
   const wide = useWide();
   const { width: fullW } = useWindowDimensions();
   const area = fullW - RAIL_W;
-  const room = wide ? sideRoom(area) : 0;   // on a computer: the feed in the middle, a few notes pinned either side
+  const headEnd = useRef(900);
+  const under = wide ? "transparent" : c.bg;   // on a computer the background shows through between cards, so its colour can change
+  const room = wide ? sideRoom(area) : 0;   // on a computer: the feed in the middle, a few notes either side of its top
   const winW = wide ? FEED_W : Dimensions.get("window").width;
   const BAN = wide ? 236 : 290;
   const hasGoal = !!useLiveGoal();
@@ -616,10 +618,11 @@ export default function Home() {
     </Animated.View>
   );
   const header = (
-    <View>
+    <View onLayout={(e) => { headEnd.current = e.nativeEvent.layout.height; }} style={{ zIndex: 2 }}>
+      {room && !town ? <HomeSides room={room} events={items.flatMap((i) => (i.type === "event" ? [{ id: i.event.id, title: i.event.title, at: i.event.starts_at, cover: i.event.cover_path, where: i.event.location_name }] : []))} /> : null}
       {/* a window onto the photo of the week behind, with whose it is */}
       {wide ? <View style={{ height: BAN, marginTop: 16, borderRadius: rad.lg, overflow: "hidden" }}>{heroArt}</View> : <View style={{ height: BAN - 104 + insets.top }} />}
-      <HeroSheet glass style={{ paddingHorizontal: 8 }}>
+      <HeroSheet glass style={{ paddingHorizontal: 8, ...(wide ? { shadowOpacity: 0, backgroundColor: c.bg } : null) }}>
         {/* a plain little handle, like every sheet in the app (the frosted capsule read as too polished, the tape as
             too much: Dec 20) */}
         {wide ? null : <View pointerEvents="none" style={{ alignItems: "center", marginTop: -4, marginBottom: 2 }}><View style={{ width: 38, height: 5, borderRadius: 3, backgroundColor: c.grey1 }} /></View>}
@@ -782,6 +785,7 @@ export default function Home() {
           </HideSwap>; };
   return (
     <TabIn style={{ backgroundColor: c.bg }} next={() => router.navigate("/social")} nextTab prev={null}>
+      {wide ? <HomeTint y={scrollY} after={headEnd} /> : null}
       <View style={{ flex: 1 }} {...pull.touch}>
       {fixedHero}
       {pull.note}
@@ -800,7 +804,7 @@ export default function Home() {
         viewabilityConfig={viewCfg} onViewableItemsChanged={onViewable}
         keyExtractor={(i) => i.type + ":" + ("date" in i ? i.date.id : "event" in i ? i.event.id : "task" in i ? i.task.id : "post" in i ? i.post.id : "update" in i ? i.update.id : "s" in i ? i.s.id : "")}
         ListFooterComponent={
-          <View style={{ backgroundColor: c.bg, paddingHorizontal: 14, paddingBottom: 130, gap: 12 }}>
+          <View style={{ backgroundColor: under, paddingHorizontal: 14, paddingBottom: 130, gap: 12 }}>
             {/* after the last card (or instead of one, on a quiet day): pass along what you've heard */}
             {/* stays put while the feed refreshes (it used to vanish for a moment and come back with a new quote, Dec 11) */}
             {!town && shown.length ? (
@@ -826,15 +830,14 @@ export default function Home() {
           // cream background (that cut showed as square corners under every card, Dec 11)
           FULL_WIDTH_FEED
             // the edge-to-edge trial (src/lib/look.ts): no side gap, square corners, a thin line between posts
-            ? <EdgeRow index={index} bg={c.bg} line={c.div}><Appear delay={Math.min(index, 5) * 70}>{renderFeedCard(item, index)}</Appear></EdgeRow>
-            : <View style={{ backgroundColor: c.bg, paddingHorizontal: 14, paddingBottom: 10, position: "relative", zIndex: 1000 - index }}><Appear delay={Math.min(index, 5) * 70}>{renderFeedCard(item, index)}</Appear></View>
+            ? <EdgeRow index={index} bg={under} line={c.div}><Appear delay={Math.min(index, 5) * 70}>{renderFeedCard(item, index)}</Appear></EdgeRow>
+            : <View style={{ backgroundColor: under, paddingHorizontal: 14, paddingBottom: 10, position: "relative", zIndex: 1000 - index }}><Appear delay={Math.min(index, 5) * 70}>{renderFeedCard(item, index)}</Appear></View>
         )}
       />
       </Animated.View>
       {wide ? null : titleBar}
-      {/* a computer: the bell is on the strip with the pages, and the notes either side hold still while the feed goes by */}
+      {/* a computer: the bell is on the strip with the pages */}
       {wide && school.data && school.data.home === false ? <View style={{ position: "absolute", top: 18, right: 22, zIndex: 6 }}><AdminTag /></View> : null}
-      {room && !town ? <HomeSides room={room} /> : null}
       <PhotoWeekSheet open={photoOpen} onClose={() => setPhotoOpen(false)} theme={drop.data?.theme ?? (drop.data)?.potw?.status?.theme} onSent={() => { drop.refetch(); qc.invalidateQueries({ queryKey: ["potwStatus"] }); }} />
       {fresh ? (
         <Pop style={{ position: "absolute", top: insets.top + 50, left: 0, right: 0, alignItems: "center", zIndex: 7 }}>

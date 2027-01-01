@@ -3,7 +3,7 @@
 // Hold an org: it lifts. Let go and a small menu opens beside it; drag instead and it moves to a new place in the list.
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router } from "expo-router";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, Easing, Modal, Platform, Pressable, Share, View, useWindowDimensions } from "react-native";
 import { Icon, type IconName } from "@/components/Icon";
 import { Avatar, T } from "@/components/ui";
@@ -11,6 +11,15 @@ import * as api from "@/lib/api";
 import { tap, thump } from "@/lib/haptics";
 import { useColors, rad, fx } from "@/lib/theme";
 
+/** On a computer your orgs sit under the pages on the strip: small, in a row each, with the name there to read when the
+ *  strip is open. Bigger tiles there competed with the pages. */
+export const SlimRail = createContext(false);
+const SMALL = 30;
+function Tile({ children, name, mark }: { children: ReactNode; name: string; mark?: ReactNode }) {
+  if (!useContext(SlimRail)) return <>{children}{mark}</>;
+  return <><View style={{ width: SMALL, height: SMALL, flexShrink: 0 }}><View style={{ width: 50, height: 50, transform: [{ scale: SMALL / 50 }], transformOrigin: "0 0" } as object}>{children}</View>{mark}</View><View style={{ width: 150, flexShrink: 0, paddingLeft: 14 }}><T size={14.5} weight="semi" asis lines={1}>{name}</T></View></>;
+}
+const slimRow = { width: "100%", height: 38, flexDirection: "row", alignItems: "center", paddingLeft: 7, borderRadius: rad.sm } as const;
 const STEP = 58;
 // no grey tap square, text selection or picture callout while holding an icon on a phone
 const NO_TAP = (Platform.OS === "web" ? { WebkitTapHighlightColor: "transparent", WebkitTouchCallout: "none", userSelect: "none", outlineStyle: "none" } : {}) as object;   // one item (50) and the gap (8)
@@ -46,6 +55,7 @@ function LiveMark({ now }: { now: boolean }) {
 
 /** One plain item (messages, class, home). */
 export function RailItem({ on, n, onPress, onHold, label, children, round }: { on: boolean; n: number; onPress: () => void; onHold?: () => void; label: string; children: ReactNode; round?: boolean }) {
+  const slim = useContext(SlimRail), c = useColors();
   const s = useRef(new Animated.Value(1)).current;
   const to = (v: number, b = 0) => Animated.spring(s, { toValue: v, useNativeDriver: native, speed: 40, bounciness: b }).start();
   // a tap can arrive as the touch ending or as the press after it; either opens it, once
@@ -59,11 +69,10 @@ export function RailItem({ on, n, onPress, onHold, label, children, round }: { o
       onTouchMove={(e) => { const q = pt(e); if (Math.abs(q.x - t.current.x) > 10 || Math.abs(q.y - t.current.y) > 10) t.current.far = true; }}
       onTouchEnd={() => { to(1, 14); if (!t.current.far && !t.current.held && Date.now() - t.current.at < 310) fire(); }}
       onTouchCancel={() => to(1)} onPressIn={() => to(0.86)} onPressOut={() => to(1, 14)} onPress={() => { if (t.current.held) return; fire(); }}
-      onLongPress={onHold ? () => { t.current.held = true; thump(); onHold(); } : undefined} delayLongPress={200} style={[{ width: 64, height: 50, alignItems: "center", justifyContent: "center" }, NO_TAP]}>
-      <Pill on={on} dot={!!n} />
-      <Animated.View style={{ width: 50, height: 50, transform: [{ scale: s }] }}>
-        <View style={{ width: 50, height: 50, borderRadius: round ? 25 : 14, ...RAIL_SHADOW }}>{children}</View>
-        <Count n={n} />
+      onLongPress={onHold ? () => { t.current.held = true; thump(); onHold(); } : undefined} delayLongPress={200} style={(st) => [slim ? { ...slimRow, backgroundColor: on || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" } : { width: 64, height: 50, alignItems: "center", justifyContent: "center" }, NO_TAP]}>
+      {slim ? null : <Pill on={on} dot={!!n} />}
+      <Animated.View style={slim ? { flexDirection: "row", alignItems: "center" } : { width: 50, height: 50, transform: [{ scale: s }] }}>
+        <Tile name={label} mark={<Count n={n} />}><View style={{ width: 50, height: 50, borderRadius: round ? 25 : 14, ...RAIL_SHADOW }}>{children}</View></Tile>
       </Animated.View>
     </Pressable>
   );
@@ -148,7 +157,7 @@ function OrgItem({ org, sub, on, n, dot, live, shift, lifted, dragY, epoch, onOp
   org: O; /** a committee sitting under its parent: joined to the tile above by a short line */ sub?: boolean; on: boolean; n: number; dot: boolean; live: "now" | "soon" | null; shift: number; lifted: boolean; dragY: Animated.Value; epoch: number;
   onOpen: () => void; onHold: () => void; onDrag: (dy: number) => void; onDrop: (moved: boolean) => void; onMenu: (r: { x: number; y: number; h: number }) => void; onMenuClose: () => void;
 }) {
-  const c = useColors();
+  const c = useColors(), slim = useContext(SlimRail);
   const box = useRef<import("react").ComponentRef<typeof View>>(null);
   const s = useRef(new Animated.Value(1)).current;
   const sh = useRef(new Animated.Value(0)).current;
@@ -204,22 +213,23 @@ function OrgItem({ org, sub, on, n, dot, live, shift, lifted, dragY, epoch, onOp
         }
       }}
       onTouchCancel={() => { const { held } = g.current; reset(); if (held) onDrop(false); else s.setValue(1); }}>
-      {sub && !lifted ? <View pointerEvents="none" style={{ position: "absolute", top: -9, alignSelf: "center", left: "50%", marginLeft: -1, width: 2, height: 10, borderRadius: 1, backgroundColor: "rgba(78,68,64,0.22)" }} /> : null}
+      {sub && !lifted && !slim ? <View pointerEvents="none" style={{ position: "absolute", top: -9, alignSelf: "center", left: "50%", marginLeft: -1, width: 2, height: 10, borderRadius: 1, backgroundColor: "rgba(78,68,64,0.22)" }} /> : null}
       <Pressable ref={box} accessibilityLabel={org.name} accessibilityHint="hold for options, or hold and drag to move" accessibilityState={{ selected: on }}
         onPress={() => { if (g.current.used) return; fire(); }}
         // a mouse (no touch): holding the button opens the menu
         onLongPress={() => { if (!g.current.touch) where(); }}
         onHoverIn={() => { g.current.touch = false; }}
-        style={[{ width: 64, height: 50, alignItems: "center", justifyContent: "center" }, NO_TAP]}>
-        {lifted ? null : <Pill on={on} dot={dot || !!n} />}
-        <Animated.View style={{ width: 50, height: 50, transform: [{ scale: s }] }}>
+        style={(st) => [slim ? { ...slimRow, backgroundColor: on || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" } : { width: 64, height: 50, alignItems: "center", justifyContent: "center" }, NO_TAP]}>
+        {lifted || slim ? null : <Pill on={on} dot={dot || !!n} />}
+        <Animated.View style={slim ? { flexDirection: "row", alignItems: "center" } : { width: 50, height: 50, transform: [{ scale: s }] }}>
+          <Tile name={org.name} mark={<Count n={n} dot={dot} />}>
           {/* a rounded square, the way orgs look everywhere else in rally (people are the round ones) */}
           <View style={{ width: 50, height: 50, borderRadius: rad.md, backgroundColor: c.warm, ...RAIL_SHADOW }}>
             <View style={{ width: 50, height: 50, borderRadius: rad.md, overflow: "hidden" }}><Avatar name={org.name} path={org.logo_path} id={org.id} size={50} bg={org.color} square /></View>
           </View>
-          <Count n={n} dot={dot} />
           {/* an event on now, or starting within the hour: a little calendar at the top corner */}
           {live ? <LiveMark now={live === "now"} /> : null}
+          </Tile>
         </Animated.View>
       </Pressable>
     </Animated.View>

@@ -1924,10 +1924,16 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
 - **Styles can't break**: `nameSize` brings long names down to fit, stickers never sit on words, captions are never covered, moving words fade at the edges.
 
 ## Computer, second pass (Jan 1, afternoon)
-- **One strip.** Pages, notifications, then your orgs, with settings at the bottom. Social draws your orgs into the strip (`railSlot`, a portal), so social is list + chat + people. The strip never opens over the page; pointing at something shows its name in a small label. The gear on "you" and the bell on home are phone-only now.
+- **The page strip** is slim (60): home, social, campus, notifications, you, then your orgs under a line (small tiles), settings at the bottom. Staying on it about 0.4s opens it over the page with every name; passing over it doesn't. Notifications open as a drawer beside it (`BellDrawer`, `bellDrawer` in `lib/wide.ts`) and close with the x, Esc or a click outside; `/notifications` is still the phone's page. The gear on "you" and the bell on home are phone-only.
 - **Home**: the feed is the phone's feed. Only the notes either side are pinned (`HomeSides`).
 - **Social's right side** (from 1240 wide): search at the top, then the org's people, the group's people, or the one person's card. People are sorted friends by closeness, then your year or major, then by name, **never by who's online** (rally doesn't show that), with one line each: role, where they are if they share it, or year and major.
 - **`openPerson(id)`** (`PersonCard.tsx`): a card where you clicked on a computer, the profile page on a phone.
 - Switching communities closes the open chat, org and folder, and folders with no chats here are hidden.
 - `PickBox`: type what you do / what kind of club, pick from what drops down. Officers have "officer workspace" on the club's page.
 - The loading screen's winter scene fills any width (`WINTER_WIDE`).
+
+## Jan 1 (evening): page looks, search, home on a computer
+- **Looks are built like band websites** (`lib/vibes.ts`, `components/Cover.tsx`): one photo or clip fills the screen, the name big on it, links as brand marks (`lib/brandIcons.ts`), one button. Nine: backstage, poster, roadtrip, album, velvet, haze, frame, typed, quiet. The older five names map on through `WAS`. On a computer backstage keeps its photo down the left while the page scrolls. The website's club page (`site/Clubs.web.tsx`) draws the same `CoverPage`. What the cover shows (links, first button, sub-pages) isn't repeated below (`underCover`).
+- **Search** (`SearchPanel`) is a small box where the bar is, as tall as what's in it, not a full page.
+- **Home's sides** are plain words (coming up / lately / people you may know), inside the list header so they scroll away. Past the header the background takes a soft tint that changes every 1,700px (`HomeTint`).
+- The settings icon is nearly a circle with soft waves.

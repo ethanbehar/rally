@@ -1,17 +1,18 @@
-// Tapping a search bar opens this: a full page with your recent searches and some suggestions while it's empty,
-// and grouped results as you type. Each page (campus, social) brings its own suggestions and results.
+// Tapping a search bar opens this: a small box where the bar is (at the top on a phone, clear of the keyboard), only as
+// tall as what's in it. Your recent searches while it's empty, grouped results as you type; the page stays behind it. Each page (campus, social) brings its own suggestions and results.
 import { router } from "expo-router";
 import { polished } from "@/lib/frost";
 import { DuckSays } from "./DuckSays";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Image } from "expo-image";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Animated, Dimensions, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
+import { Animated, Dimensions, Easing, Modal, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, type IconName } from "@/components/Icon";
 import { Avatar, Row, T } from "@/components/ui";
+import { WIDE_FROM } from "@/lib/wide";
 import { tap } from "@/lib/haptics";
-import { fonts, useColors, rad } from "@/lib/theme";
+import { fonts, fx, useColors, rad } from "@/lib/theme";
 
 export type SearchItem = {
   key: string;
@@ -51,12 +52,12 @@ export function SearchPanel({ open, onClose, placeholder, store, suggest, result
   useEffect(() => {
     if (open) {
       setShown(true); setQ(initial); up.setValue(0);
-      Animated.timing(up, { toValue: 1, duration: from ? 340 : 260, easing: Easing.bezier(0.2, 0.8, 0.2, 1), useNativeDriver: false }).start();
+      Animated.timing(up, { toValue: 1, duration: 200, easing: Easing.bezier(0.2, 0.8, 0.2, 1), useNativeDriver: false }).start();
       // the keyboard comes up with the panel
       const t = setTimeout(() => input.current?.focus(), Platform.OS === "web" ? 30 : 120);
       return () => clearTimeout(t);
     }
-    Animated.timing(up, { toValue: 0, duration: from ? 240 : 180, easing: from ? Easing.bezier(0.4, 0, 0.6, 1) : Easing.in(Easing.quad), useNativeDriver: false }).start(({ finished }) => { if (finished) setShown(false); });
+    Animated.timing(up, { toValue: 0, duration: 120, easing: Easing.in(Easing.quad), useNativeDriver: false }).start(({ finished }) => { if (finished) setShown(false); });
   }, [open]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const keep = (list: string[]) => { setRecent(list); AsyncStorage.setItem(store, JSON.stringify(list)).catch(() => {}); };
@@ -80,7 +81,7 @@ export function SearchPanel({ open, onClose, placeholder, store, suggest, result
     </Pressable>
   );
   const head = (title: string, extra?: ReactNode) => (
-    <Row style={{ paddingHorizontal: 10, marginTop: 14, marginBottom: 4, justifyContent: "space-between" }}>
+    <Row style={{ paddingHorizontal: 10, marginTop: 12, marginBottom: 4, justifyContent: "space-between" }}>
       <T size={13} weight="black" color={c.muted2}>{title}</T>
       {extra}
     </Row>
@@ -111,39 +112,26 @@ export function SearchPanel({ open, onClose, placeholder, store, suggest, result
   );
 
   if (!shown) return null;
-  const W = Dimensions.get("window").width;
-  const top = Math.max(insets.top, 10) + 6;   // where the field ends up
-  const f = from && from.w > 60 ? from : null;
-  // the field travels from the tapped bar to the top, taking the bar's width and height with it
-  const fieldMove = f ? {
-    transform: [{ translateY: up.interpolate({ inputRange: [0, 1], outputRange: [f.y - top, 0] }) }],
-    marginLeft: up.interpolate({ inputRange: [0, 1], outputRange: [f.x - 12, 0] }),
-    marginRight: up.interpolate({ inputRange: [0, 1], outputRange: [W - f.x - f.w - 12 - 44, 0] }),
-    height: up.interpolate({ inputRange: [0, 1], outputRange: [f.h, 46] }),
-  } : { height: 46 };
-  const rest = f ? up.interpolate({ inputRange: [0, 0.35, 1], outputRange: [0, 0, 1] }) : 1;   // what's under the field arrives a beat after it sets off
+  const { width: W, height: H } = Dimensions.get("window"), wide = Platform.OS === "web" && W >= WIDE_FROM;
+  const f = from && from.w > 60 ? from : null, top0 = Math.max(insets.top, 10) + 6;
+  const w = wide ? Math.min(Math.max(f?.w ?? 0, 460), 620) : W - 20;
+  const at = wide ? { left: Math.max(12, Math.min(f?.x ?? (W - w) / 2, W - w - 12)), top: Math.min(f?.y ?? 70, Math.max(20, H - 460)) } : { left: 10, top: top0 };
+  const most = wide ? Math.min(460, H - at.top - 76) : Math.round(H * 0.5);
   return (
     <Modal visible transparent animationType="none" onRequestClose={onClose}>
       <View style={{ flex: 1 }} onTouchStart={(e) => e.stopPropagation()} onTouchMove={(e) => e.stopPropagation()} onTouchEnd={(e) => e.stopPropagation()}>
-        <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.bg, opacity: f ? up.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 0.96, 1] }) : up }} />
-        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, paddingTop: Math.max(insets.top, 10) }}>
-          <Animated.View style={{ flex: 1, opacity: f ? 1 : up, transform: [{ translateY: f ? 0 : up.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }] }}>
-            <Row gap={10} style={{ paddingHorizontal: 12, paddingTop: 6, paddingBottom: 8, zIndex: 2 }}>
-              <Animated.View style={[{ flex: 1, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 13, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge }, fieldMove]}>
-                <Icon name="search" size={17} color={c.muted2} />
-                <TextInput maxFontSizeMultiplier={1.3} ref={input} value={q} onChangeText={setQ} placeholder={placeholder} placeholderTextColor={c.ph} autoCapitalize="none" autoCorrect={false} returnKeyType="search" onSubmitEditing={() => remember()} style={{ flex: 1, minWidth: 0, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
-                {q ? <Pressable accessibilityLabel="Clear" onPress={() => { setQ(""); input.current?.focus(); }} hitSlop={8} style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: c.muted2, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={11} color={c.card} stroke={3} /></Pressable> : null}
-              </Animated.View>
-              {/* a round x beside the field closes it */}
-              <Animated.View style={{ opacity: rest }}>
-                <Pressable accessibilityLabel="Cancel" onPress={onClose} hitSlop={8} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", ...(pressed ? { backgroundColor: c.press } : polished(c)) })}><Icon name="close" size={13} color={c.ink} stroke={2.6} /></Pressable>
-              </Animated.View>
-            </Row>
-            <Animated.View style={{ flex: 1, opacity: rest, transform: [{ translateY: f ? up.interpolate({ inputRange: [0, 1], outputRange: [28, 0] }) : 0 }] }}>
-            <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 6, paddingBottom: 40 + insets.bottom }}>
+        <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: wide ? "transparent" : "rgba(40,28,20,0.3)", opacity: up }}><Pressable accessibilityLabel="Close search" onPress={onClose} style={{ flex: 1 }} /></Animated.View>
+        <Animated.View style={{ position: "absolute", ...at, width: w, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge, overflow: "hidden", shadowColor: fx.shadow, shadowOpacity: 0.2, shadowRadius: 26, shadowOffset: { width: 0, height: 12 }, opacity: up.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }), transform: [{ translateY: up.interpolate({ inputRange: [0, 1], outputRange: [wide || !f ? -6 : f.y - at.top, 0] }) }] }}>
+          <View style={{ height: 50, flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 14, paddingRight: 8 }}>
+            <Icon name="search" size={17} color={c.muted2} />
+            <TextInput maxFontSizeMultiplier={1.3} ref={input} value={q} onChangeText={setQ} placeholder={placeholder} placeholderTextColor={c.ph} autoCapitalize="none" autoCorrect={false} returnKeyType="search" onSubmitEditing={() => remember()} onKeyPress={(e) => { if (e.nativeEvent.key === "Escape") onClose(); }} style={{ flex: 1, minWidth: 0, height: 48, fontSize: 16, color: c.ink, fontFamily: fonts.body, outlineStyle: "none" } as object} />
+            {/* clears what's typed; with nothing typed, closes */}
+            <Pressable accessibilityLabel={q ? "Clear" : "Cancel"} onPress={() => { if (q) { setQ(""); input.current?.focus(); } else onClose(); }} style={({ pressed }) => ({ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="close" size={14} color={c.ink} stroke={2.4} /></Pressable>
+          </View>
+            <ScrollView style={{ maxHeight: most, flexGrow: 0, borderTopWidth: 1, borderTopColor: c.div }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 6, paddingBottom: 10 }}>
               {term ? (
                 found.length ? found.map(section) : (
-                  <View style={{ alignItems: "center", paddingTop: 60, gap: 6, paddingHorizontal: 30 }}>
+                  <View style={{ alignItems: "center", paddingTop: 18, paddingBottom: 8, gap: 4, paddingHorizontal: 24 }}>
                     <DuckSays pose="shrug" spot="noResults" />
                     <T size={15} weight="bold" center asis style={{ marginTop: 8 }}>nothing matches “{term}”</T>
                     <T size={13} color={c.muted2} center>try a shorter word, or a name</T>
@@ -168,13 +156,12 @@ export function SearchPanel({ open, onClose, placeholder, store, suggest, result
                       </View>
                     </View>
                   ) : null}
-                  {suggest.filter((s) => s.items.length).map(section)}
+                  {/* a couple of ideas, not a page of them */}
+                  {suggest.filter((s) => s.items.length).slice(0, 2).map((s) => section(s.faces || s.chips ? s : { ...s, items: s.items.slice(0, 3) }))}
                 </>
               )}
             </ScrollView>
-            </Animated.View>
-          </Animated.View>
-        </KeyboardAvoidingView>
+        </Animated.View>
       </View>
     </Modal>
   );

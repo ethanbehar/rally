@@ -1,4 +1,4 @@
-import { liftLegacy } from "@/lib/orgBlocks";
+import { liftLegacy, linkFor, ownClip } from "@/lib/orgBlocks";
 import { glassBtn, pol, polished } from "@/lib/frost";
 import { shareUrl } from "@/lib/shareUrl";
 import { OrgNotifySheet, OrgRoles, RenewBanner } from "@/components/OrgExtras";
@@ -15,7 +15,7 @@ import { trackItem } from "@/lib/signals";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useContext, useEffect, useRef, useState } from "react";
 import { track } from "@/lib/track";
-import { Alert, Animated, Pressable, ScrollView, View } from "react-native";
+import { Alert, Animated, Pressable, ScrollView, View, Linking, useWindowDimensions } from "react-native";
 import { OrgBanner } from "@/components/OrgBanner";
 import { AskClub } from "@/components/AskClub";
 import { Icon } from "@/components/Icon";
@@ -31,15 +31,20 @@ import * as api from "@/lib/api";
 import { when } from "@/lib/format";
 import { friendlyError } from "@/lib/supabase";
 import { useColors, rad, fx } from "@/lib/theme";
-import { nameSize, VibePage } from "@/components/Vibe";
-import { hotOf, paintOf } from "@/lib/vibes";
+import { VibePage } from "@/components/Vibe";
+import { CoverPage } from "@/components/Cover";
+import { useWide } from "@/lib/wide";
+import { hotOf, paintOf, vibeOf } from "@/lib/vibes";
 
-const HEAD = 300;   // the banner the name sits on
+const HEAD_PLAIN = 300;   // the banner the name sits on
 
+/** What's under the top: plain pages get the usual margins, a page with a look gets its cover first. */
+const Body = ({ cover, tall, children }: { cover: Omit<Parameters<typeof CoverPage>[0], "tall" | "children"> | null; tall: number; children: React.ReactNode }) => (cover ? <CoverPage {...cover} tall={tall}>{children}</CoverPage> : <View style={{ paddingHorizontal: 16, paddingTop: 16, gap: 14 }}>{children}</View>);
 export default function OrgScreen() {
   const [blocksAt, setBlocksAt] = useState<number | null>(null);
   const [tabsAt, setTabsAt] = useState<number | null>(null);
   const c = useColors();
+  const { height: winH } = useWindowDimensions(), roomy = useWide();
   const toast = useToast();
   const firstDuck = useFirstDuck();
   const qc = useQueryClient();
@@ -108,6 +113,9 @@ export default function OrgScreen() {
   const pg = liftLegacy(o.page);
   const navs = navTabs(pg);
   const accent = hotOf(pg) ?? accentOf(pg.accent);
+  // a page with a look opens on its photo, filling most of the screen; a plain one on a banner
+  const look = vibeOf(pg), HEAD = HEAD_PLAIN, tall = winH - (roomy ? 88 : 60);
+  const cta = (pg.sections ?? []).find((b) => b.kind === "buttons")?.items?.find((i) => i.a.trim() && linkFor(i.b)), firstPic = (pg.sections ?? []).find((b) => b.kind === "photos")?.items?.find((i) => i.img && !ownClip(i.img))?.img;
   const officer = !!mine && mine.role !== "member";
   const hidden = (k: "calendar" | "board") => (pg.hide ?? []).includes(k);
   const toggleHide = async (k: "calendar" | "board") => {
@@ -130,7 +138,7 @@ export default function OrgScreen() {
   };
 
   return (
-    <SheetScreen lower={72} peek={!!peekParam} pad={false} pinAt={HEAD} pinned={
+    <SheetScreen big={!!look} lower={72} peek={!!peekParam} pad={false} pinAt={HEAD} pinned={look ? undefined : 
       // once the banner has scrolled away: the club's logo and name, and its pages, in one bar at the top
       <View style={{ gap: 2 }}>
         <Row gap={10}>
@@ -144,39 +152,43 @@ export default function OrgScreen() {
       </View>
     } under={
       // the banner is pinned behind the page: pulled down it stretches, with no gap above it
-      <View style={{ height: HEAD + 60, overflow: "hidden" }}>
+      look ? undefined : <View style={{ height: HEAD + 60, overflow: "hidden" }}>
         <BannerCycle paths={[pg.banner_path, ...(pg.banners ?? [])].filter(Boolean) as string[]} fallback={<OrgBanner org={o} banner={null} />} />
         {/* the same shading as an event card, so the name reads in cream over any picture or colour */}
         <LinearGradient colors={["rgba(30,20,15,0.34)", "rgba(30,20,15,0)", "rgba(30,20,15,0.12)", "rgba(30,20,15,0.72)"]} locations={[0, 0.25, 0.48, 0.8]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
       </View>
     } over={
         <Row style={{ position: "absolute", top: 18, left: 14, right: 14, justifyContent: "space-between" }}>
-          <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/campus"))} style={{ width: 40, height: 40, borderRadius: 20, ...glassBtn, alignItems: "center", justifyContent: "center" }}><Icon name="back" size={19} color={fx.creamWarm} /></Pressable>
-          <Pressable accessibilityLabel="Report" onPress={() => setRep(true)} style={{ width: 40, height: 40, borderRadius: 20, ...glassBtn, alignItems: "center", justifyContent: "center" }}><Icon name="flag" size={17} color={fx.creamWarm} /></Pressable>
+          <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/campus"))} style={{ width: 40, height: 40, borderRadius: 20, ...glassBtn, ...(look?.spot === "sleeve" ? { backgroundColor: "rgba(20,14,10,0.5)" } : null), alignItems: "center", justifyContent: "center" }}><Icon name="back" size={19} color={fx.creamWarm} /></Pressable>
+          <Pressable accessibilityLabel="Report" onPress={() => setRep(true)} style={{ width: 40, height: 40, borderRadius: 20, ...glassBtn, ...(look?.spot === "sleeve" ? { backgroundColor: "rgba(20,14,10,0.5)" } : null), alignItems: "center", justifyContent: "center" }}><Icon name="flag" size={17} color={fx.creamWarm} /></Pressable>
         </Row>
     }>
       {/* like an event card: the org's name in cream right on its banner (or its colour), shaded from below */}
-      <VibePage flat page={pg} id={o.id} style={{ height: HEAD, justifyContent: "flex-end", paddingHorizontal: 16, paddingBottom: 18, gap: 8 }}>
+      {look ? null : (
+      <View style={{ height: HEAD, justifyContent: "flex-end", paddingHorizontal: 16, paddingBottom: 18, gap: 8 }}>
         <Row gap={12}>
           <View style={{ borderRadius: Math.round(56 * 0.28) + 2, borderWidth: 2, borderColor: "rgba(255,253,246,0.85)" }}><Avatar name={o.name} path={o.logo_path} id={o.id} size={56} square bg={o.color} /></View>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Row gap={6}><T size={pg.vibe ? nameSize(o.name) : 26} weight="display" asis lines={pg.vibe ? 3 : 2} color={fx.creamWarm} style={{ flexShrink: 1, lineHeight: 30 }}>{o.name}</T>{o.kind === "official" ? <OfficialTag /> : null}</Row>
+            <Row gap={6}><T size={26} weight="display" asis lines={2} color={fx.creamWarm} style={{ flexShrink: 1, lineHeight: 30 }}>{o.name}</T>{o.kind === "official" ? <OfficialTag /> : null}</Row>
             <T size={13.5} weight="bold" color="rgba(255,253,246,0.85)">{o.category}{o.status === "pending" ? " · waiting on review" : ""}</T>
           </View>
         </Row>
         {o.tagline ? <T size={15} weight="semi" asis color={fx.creamWarm}>{o.tagline}</T> : null}
         {/* nobody from the club has claimed this page yet: the rally team keeps it up so it never looks abandoned */}
         {(o as { unclaimed?: boolean }).unclaimed ? <T size={12.5} asis color={fx.creamWarm} onPress={() => setMineOpen(true)} style={{ opacity: 0.9 }}>managed by rally · <T size={12.5} weight="bold" color={fx.creamWarm} style={{ textDecorationLine: "underline" }}>i run this club</T></T> : null}
-        <AskClub club={mineOpen ? { id: o.id, name: o.name } : null} onClose={() => setMineOpen(false)} />
+        <AskClub club={!look && mineOpen ? { id: o.id, name: o.name } : null} onClose={() => setMineOpen(false)} />
         {/* who's in, small, on the banner: the count and any friends' faces */}
         <Pressable accessibilityRole="button" accessibilityLabel={`${total} members`} onPress={() => setPeopleOpen(true)} hitSlop={6} style={{ flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start" }}>
           {friendMembers.length ? <Faces names={friendMembers.map((m) => m.user.full_name)} paths={friendMembers.map((m) => m.user.avatar_path)} size={20} /> : <Icon name="people" size={14} color="rgba(255,253,246,0.85)" />}
           <T size={13} weight="bold" asis color="rgba(255,253,246,0.9)">{total} member{total === 1 ? "" : "s"}{friendMembers.length ? ` · ${friendMembers[0].user.full_name.split(" ")[0]}${friendMembers.length > 1 ? ` +${friendMembers.length - 1}` : ""}` : ""}</T>
           <Icon name="chevron" size={10} color="rgba(255,253,246,0.7)" />
         </Pressable>
-      </VibePage>
-      <VibePage page={pg} id={o.id} style={{ ...(pg.vibe ? null : { backgroundColor: c.bg }), paddingBottom: 56, flexGrow: 1 }}>
-      <View style={{ paddingHorizontal: 16, paddingTop: 16, gap: 14 }}>
+      </View>
+      )}
+      <VibePage page={pg} id={o.id} style={{ ...(pg.vibe ? null : { backgroundColor: c.bg, paddingBottom: 56 }), flexGrow: 1 }}>
+      <Body cover={look ? { page: pg, name: o.name, line: o.tagline, photo: firstPic, nav: navs.map((n) => ({ id: n.id, title: n.title, on: n.id === (pageTab ?? navs[0].id), go: () => setPageTab(n.id) })),
+        button: cta ? { label: cta.a, onPress: () => { api.logOrgClick(o.id, cta.a); Linking.openURL(linkFor(cta.b)!).catch(() => {}); } } : null,
+        meta: (o as { unclaimed?: boolean }).unclaimed ? <T size={12.5} asis color={look.spot === "sleeve" ? undefined : "rgba(255,253,246,0.85)"} onPress={() => setMineOpen(true)}>managed by rally · i run this club</T> : null } : null} tall={tall}>
       {mine ? null : cy ? (
         <Button label={applied ? (applied.status === "accepted" ? "you're in" : "your application") : cy.state === "open" ? "apply" : "applications closed"} kind={applied ? "soft" : "ink"} disabled={!applied && cy.state !== "open"} onPress={() => router.push(`/apply/${cy.id}` as never)} />
       ) : <Button label={status.data === "invited" ? "accept invite" : status.data === "requested" ? "request sent" : o.join_policy === "request" ? "ask to join" : o.join_policy === "invite" ? "invite only" : "join"} kind="ink" loading={busy} disabled={status.data === "requested" || (o.join_policy === "invite" && status.data !== "invited")} onPress={join} />}
@@ -288,7 +300,7 @@ export default function OrgScreen() {
         <Field value={bBody} onChangeText={setBBody} placeholder="what do you want people to know?" maxLength={2000} multiline />
         <Button label="post" disabled={!bBody.trim()} onPress={async () => { try { await api.postToOrg(o.id, bTitle, bBody); setBTitle(""); setBBody(""); setBoardOpen(false); board.refetch(); toast("posted to the board"); } catch (e) { toast(friendlyError(e)); } }} />
       </Sheet>
-      </View>
+      </Body>
       </VibePage>
       <ReportSheet target={rep ? { type: "org", id: o.id, name: o.name } : null} onClose={() => setRep(false)} />
       {/* everything a member can do here that isn't the main thing, behind the three dots */}
@@ -329,6 +341,7 @@ export default function OrgScreen() {
           <Button label="leave" style={{ flex: 1 }} loading={busy} onPress={async () => { setLeaveAsk(false); await join(); }} />
         </Row>
       </Sheet>
+      {look ? <AskClub club={mineOpen ? { id: o.id, name: o.name } : null} onClose={() => setMineOpen(false)} /> : null}
       <OrgWelcome orgId={o.id} member={!!mine && (mine).status !== "requested" && (mine).status !== "invited"} />
     </SheetScreen>
   );

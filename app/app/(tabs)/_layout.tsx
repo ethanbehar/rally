@@ -1,5 +1,6 @@
+import { YouPanel } from "@/components/YouPanel";
 import { useBellCount } from "@/components/YouPanel";
-import { column, RAIL_W, railUp, useWide, railSlot } from "@/lib/wide";
+import { column, RAIL_W, railUp, useWide, railSlot, bellDrawer, useBellDrawer } from "@/lib/wide";
 import { createPortal } from "react-dom";
 import { loadFriendPics } from "@/lib/friendPics";
 import { UnlockHost } from "@/components/Unlocks";
@@ -15,10 +16,10 @@ import { TownPostHost } from "@/components/Local";
 import { openCheckIn, openTownPost, useScope } from "@/lib/scope";
 import { InvitePrompt } from "@/components/InvitePrompt";
 import { Tabs, router, usePathname } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import * as api from "@/lib/api";
-import { Animated, Dimensions, Easing, Platform, Pressable, View, useWindowDimensions } from "react-native";
+import { Animated, Dimensions, Easing, Platform, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, type IconName } from "@/components/Icon";
 import { LiveTaskBar } from "@/components/LiveTaskBar";
@@ -125,63 +126,91 @@ export function Bar({ index, go, unread, me, bottom, onTab, tabs: TABS = TAB_LIS
  *  bottom is for thumbs: on a wide window it stretched from edge to edge. Icons only, until you hover: then it opens out with their names. */
 const RAIL = RAIL_W;
 const SLOT = (e: HTMLElement | null) => railSlot.set(e);
+/** Notifications, slid out from the strip: the page stays where it was behind it. */
+function BellDrawer() {
+  const c = useColors(), on = useBellDrawer(), path = usePathname();
+  const x = useRef(new Animated.Value(0)).current;
+  const [up, setUp] = useState(false);
+  useEffect(() => { bellDrawer.set(false); }, [path]);
+  useEffect(() => {
+    if (on) setUp(true);
+    Animated.timing(x, { toValue: on ? 1 : 0, duration: on ? 190 : 130, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(({ finished }) => { if (finished && !on) setUp(false); });
+    if (!on) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") bellDrawer.set(false); };
+    window.addEventListener("keydown", esc); return () => window.removeEventListener("keydown", esc);
+  }, [on, x]);
+  if (!up) return null;
+  return createPortal(
+    <View pointerEvents="box-none" style={{ position: "fixed", top: 0, bottom: 0, left: RAIL, right: 0, zIndex: 4, overflow: "hidden" } as object}>
+      <Pressable accessibilityLabel="Close notifications" onPress={() => bellDrawer.set(false)} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+      <Animated.View accessibilityLabel="notifications" style={{ position: "absolute", top: 0, bottom: 0, left: 0, width: 400, backgroundColor: c.bg, borderRightWidth: 1, borderRightColor: c.div, shadowColor: fx.shadow, shadowOpacity: 0.16, shadowRadius: 26, shadowOffset: { width: 10, height: 0 }, transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [-420, 0] }) }] }}>
+        <View style={{ flexDirection: "row", alignItems: "center", paddingLeft: 18, paddingRight: 12, paddingTop: 18, paddingBottom: 8 }}>
+          <T size={24} weight="display" style={{ flex: 1 }}>notifications</T>
+          <Pressable accessibilityLabel="Close" onPress={() => bellDrawer.set(false)} style={(st) => ({ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: (st as { hovered?: boolean }).hovered || st.pressed ? c.soft : "transparent" })}><Icon name="close" size={16} color={c.ink} /></Pressable>
+        </View>
+        <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40, gap: 14 }}><YouPanel go={(to) => { bellDrawer.set(false); router.push(to as never); }} /></ScrollView>
+      </Animated.View>
+    </View>, document.body);
+}
+
 export function Rail({ index, go, unread, me, onTab }: { index: number; go: (name: string) => void; unread: number; me?: { full_name: string; avatar_path: string | null } | null; onTab?: (name: string) => void }) {
   useEffect(() => { railUp.set(true); return () => railUp.set(false); }, []);
-  // pointing at something names it in a small label beside it. the strip itself never opens over the page: it kept
-  // opening by accident on the way to something else
-  const [tip, setTip] = useState<{ text: string; y: number } | null>(null);
-  const tipT = useRef<ReturnType<typeof setTimeout> | undefined>(undefined), tipOn = useRef<Element | null>(null);
-  const point = (e: unknown) => {
-    const t = (e as { target?: Element }).target, el = t?.closest?.("[aria-label]") ?? null; if (el === tipOn.current) return;
-    tipOn.current = el; clearTimeout(tipT.current); if (!el) { setTip(null); return; }
-    const b = el.getBoundingClientRect(), text = el.getAttribute("aria-label") ?? "";
-    tipT.current = setTimeout(() => setTip({ text, y: b.top + b.height / 2 }), 160);
-  };
-  const unpoint = () => { tipOn.current = null; clearTimeout(tipT.current); setTip(null); };
+  // it opens over the page with every name when you stay on it a moment; passing over it on the way somewhere doesn't
+  // open it, and picking something closes it
+  const [open, setOpen] = useState(false);
+  const wait = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const enter = () => { clearTimeout(wait.current); wait.current = setTimeout(() => setOpen(true), 380); };
+  const leave = () => { clearTimeout(wait.current); setOpen(false); };
   const c = useColors();
   const town = useScope() === "town";
   const [picked, setPicked] = useState<number | null>(null);
   useEffect(() => { onTabPicked(setPicked); return () => onTabPicked(null); }, []);
   useEffect(() => { setPicked(null); tabNow.index = index; onTab?.(TABS[index]?.name ?? "index"); }, [index]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const shown = picked ?? index, path = usePathname(), bell = useBellCount();
-  const side = (label: string, icon: IconName, to: string, n = 0, dot = false) => { const on = path === to; return (
-    <Pressable accessibilityRole="link" accessibilityLabel={n ? `${label}, ${n} waiting on you` : label} onPress={() => { if (!on) router.push(to as never); }}
-      style={(st) => ({ height: 48, borderRadius: rad.lg, overflow: "hidden", flexDirection: "row", alignItems: "center", backgroundColor: on || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
-      <View style={{ width: 51, height: 48, alignItems: "center", justifyContent: "center" }}>
-        <Icon name={icon} size={25} color={on ? c.tanInk : c.muted} />
-        {n ? <Badge n={n} style={{ position: "absolute", top: 5, right: 5 }} /> : dot ? <View style={{ position: "absolute", top: 11, right: 11, width: 10, height: 10, borderRadius: 5, backgroundColor: c.rose, borderWidth: 2, borderColor: c.bg }} /> : null}
+  const shown = picked ?? index, path = usePathname(), bell = useBellCount(), notes = useBellDrawer();
+  const side = (label: string, icon: IconName, to: string, n = 0, dot = false) => { const isBell = to === "/notifications", on = path === to || (isBell && notes); return (
+    <Pressable accessibilityRole="link" accessibilityLabel={n ? `${label}, ${n} waiting on you` : label} onPress={() => { if (isBell && path !== to) bellDrawer.set(!notes); else if (!on) router.push(to as never); }}
+      style={(st) => ({ height: 44, borderRadius: rad.md, overflow: "hidden", flexDirection: "row", alignItems: "center", backgroundColor: on || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
+      <View style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
+        <Icon name={icon} size={22} color={on ? c.tanInk : c.muted} />
+        {n ? <Badge n={n} style={{ position: "absolute", top: 1, right: 0 }} /> : dot ? <View style={{ position: "absolute", top: 8, right: 8, width: 10, height: 10, borderRadius: 5, backgroundColor: c.rose, borderWidth: 2, borderColor: c.bg }} /> : null}
       </View>
+      <View style={{ width: 140, flexShrink: 0, paddingLeft: 8 }}><T size={15} weight="bold" color={on ? c.tanInk : c.ink}>{label}</T></View>
     </Pressable>); };
   return (
     // the strip keeps its place; hovering opens it over the page with each name beside its icon
     <View style={{ width: RAIL }}>{createPortal(
-    <View style={{ position: "fixed", top: 0, left: 0, bottom: 0, width: RAIL, zIndex: tip ? 10001 : 5 } as object}>
-      {tip ? <View pointerEvents="none" style={{ position: "absolute", left: RAIL - 2, top: tip.y - 17, height: 34, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: c.ink, justifyContent: "center", width: "max-content", shadowColor: fx.shadow, shadowOpacity: 0.16, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } } as object}><T size={14} weight="bold" asis lines={1} color={c.bg}>{tip.text}</T></View> : null}
-      <View accessibilityRole="tablist" {...({ onPointerOver: point, onPointerLeave: unpoint, onPointerDown: unpoint } as object)}
-        style={{ flex: 1, paddingHorizontal: 12, paddingTop: 82, paddingBottom: 10, gap: 4, overflow: "hidden", backgroundColor: c.bg, borderRightWidth: 1, borderRightColor: c.div }}>
+    <View style={{ position: "fixed", top: 0, left: 0, bottom: 0, width: RAIL, zIndex: open ? 10001 : 5 } as object}>
+      <View accessibilityRole="tablist" onPointerEnter={enter} onPointerLeave={leave} onPointerUp={leave}
+        style={[{ position: "absolute", top: 0, bottom: 0, left: 0, width: open ? 226 : RAIL, paddingHorizontal: 8, paddingTop: 76, paddingBottom: 10, gap: 4, overflow: "hidden", backgroundColor: c.bg, borderRightWidth: 1, borderRightColor: c.div }, open ? { shadowColor: fx.shadow, shadowOpacity: 0.14, shadowRadius: 20, shadowOffset: { width: 8, height: 0 } } : null,
+          { transitionProperty: "width", transitionDuration: "170ms", transitionTimingFunction: "cubic-bezier(.2,.8,.2,1)" } as object]}>
         {/* the logo lives here on a computer, not on each page's banner */}
-        <Pressable accessibilityRole="button" accessibilityLabel="rally, home" onPress={() => go("index")} style={{ position: "absolute", top: 14, left: 12, right: 12, overflow: "hidden", flexDirection: "row", alignItems: "center", height: 52 }}>
-          <View style={{ width: 51, alignItems: "center" }}><Logo height={40} /></View>
+        <Pressable accessibilityRole="button" accessibilityLabel="rally, home" onPress={() => go("index")} style={{ position: "absolute", top: 14, left: 8, right: 8, overflow: "hidden", flexDirection: "row", alignItems: "center", height: 52 }}>
+          <View style={{ width: 44, alignItems: "center" }}><Logo height={35} /></View>
+          <View style={{ width: 140, flexShrink: 0, paddingLeft: 8 }}><T size={23} weight="display">rally</T></View>
         </Pressable>
         {TABS.map((t, i) => {
-          const on = shown === i && path !== "/notifications" && path !== "/settings", label = t.name === "campus" && town ? "local" : t.label;
+          const on = shown === i && !notes && path !== "/notifications" && path !== "/settings", label = t.name === "campus" && town ? "local" : t.label;
           return (
-            <Pressable key={t.name} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }} onPress={() => go(t.name)}
-              style={(st) => ({ height: 48, borderRadius: rad.lg, overflow: "hidden", flexDirection: "row", alignItems: "center", backgroundColor: on || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
-              <View style={{ width: 51, height: 48, alignItems: "center", justifyContent: "center" }}>
-                {t.name === "you" && me ? <View style={{ borderRadius: rad.md, borderWidth: 1, borderColor: "rgba(78,68,64,0.15)" }}><Avatar name={me.full_name} path={me.avatar_path} size={28} /></View> : <Icon name={t.icon} size={25} color={on ? c.tanInk : c.muted} />}
-                {t.name === "social" ? <Badge n={unread} style={{ position: "absolute", top: 5, right: 5 }} /> : null}
+            <Fragment key={t.name}>
+            {/* notifications sit with the pages, just before you; settings at the very bottom */}
+            {t.name === "you" ? side("notifications", "bell", "/notifications", bell.need, !bell.need && bell.dot) : null}
+            <Pressable accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }} onPress={() => go(t.name)}
+              style={(st) => ({ height: 44, borderRadius: rad.md, overflow: "hidden", flexDirection: "row", alignItems: "center", backgroundColor: on || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
+              <View style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
+                {t.name === "you" && me ? <View style={{ borderRadius: rad.md, borderWidth: 1, borderColor: "rgba(78,68,64,0.15)" }}><Avatar name={me.full_name} path={me.avatar_path} size={26} /></View> : <Icon name={t.icon} size={22} color={on ? c.tanInk : c.muted} />}
+                {t.name === "social" ? <Badge n={unread} style={{ position: "absolute", top: 1, right: 0 }} /> : null}
               </View>
+              <View style={{ width: 140, flexShrink: 0, paddingLeft: 8 }}><T size={15} weight="bold" color={on ? c.tanInk : c.ink}>{label}</T></View>
             </Pressable>
+            </Fragment>
           );
         })}
-        {/* notifications sit with the pages, where you'd look; settings at the very bottom */}
-        {side("notifications", "bell", "/notifications", bell.need, !bell.need && bell.dot)}
-        <View style={{ height: 1, marginHorizontal: 9, marginVertical: 2, backgroundColor: c.div }} />
-        <View ref={SLOT as never} style={{ flex: 1, minHeight: 0, width: 51 }} />
+        {/* your orgs, smaller and under a line of their own, drawn by social (they're its rail on a phone) */}
+        <View style={{ height: 1, marginHorizontal: 8, marginTop: 8, marginBottom: 4, backgroundColor: c.div }} />
+        <View ref={SLOT as never} style={{ flex: 1, minHeight: 0 }} />
         {side("settings", "gear", "/settings")}
       </View>
-    </View>, document.body)}</View>
+    </View>, document.body)}<BellDrawer /></View>
   );
 }
 
@@ -231,8 +260,8 @@ function PostButton({ bottom, barBottom, tab }: { bottom: number; barBottom: num
       <Takeoff />
       {tab === "social" ? null : (
         <View style={{ position: "absolute", right: 28, bottom: 28 }}>
-          <Bounce label="Post something" scale={0.96} onPress={() => (town ? openTownPost() : pick("/compose"))} style={{ height: 58, paddingLeft: 20, paddingRight: 26, borderRadius: 29, backgroundColor: town ? "#DD9645" : c.rose, flexDirection: "row", alignItems: "center", gap: 10, ...shadow.fab }}>
-            <Icon name="plus" size={22} color={fx.cream} stroke={2.8} /><T size={17} weight="black" color={fx.cream}>post something</T>
+          <Bounce label="Post something" scale={0.96} onPress={() => (town ? openTownPost() : pick("/compose"))} style={{ height: 50, paddingLeft: 17, paddingRight: 22, borderRadius: 25, backgroundColor: town ? "#DD9645" : c.rose, flexDirection: "row", alignItems: "center", gap: 10, ...shadow.fab }}>
+            <Icon name="plus" size={19} color={fx.cream} stroke={2.8} /><T size={16} weight="black" color={fx.cream}>post something</T>
           </Bounce>
           {flying || ride === "none" ? null : <View pointerEvents="none" style={{ position: "absolute", left: 16, top: -23, transform: [{ rotate: "8deg" }, { scaleX: -1 }] }}><GooseRide ride={ride} height={36} play={false} /></View>}
         </View>

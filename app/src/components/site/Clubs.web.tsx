@@ -1,6 +1,12 @@
+import { useWindowDimensions, View } from "react-native";
+import { CoverPage } from "@/components/Cover";
+import { OrgPageBlocks } from "@/components/OrgBlocks";
+import { Plain, VibePage } from "@/components/Vibe";
+import { Button, T } from "@/components/ui";
+import { vibeOf } from "@/lib/vibes";
 import { router } from "expo-router";
 import { schoolKey } from "@/lib/schoolKey";
-import { accentOf } from "@/lib/orgBlocks";
+import { accentOf, navTabs, linkFor, ownClip } from "@/lib/orgBlocks";
 // The public club directory for a school, and each club's own page, on the website. Every page is prebuilt from the
 // data fetched at build time (so search engines see the names), then refreshed live in the browser.
 import { fold, found } from "@/lib/fold";
@@ -301,6 +307,7 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
   const [c, setC] = useState<Club | null>(null);
   const [gone, setGone] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [pageTab, setPageTab] = useState<string | undefined>(undefined), winH = useWindowDimensions().height;
   useEffect(() => { supabase.rpc("public_club", { short: school, club: slug }).then(({ data }) => { if (data) setC(data as Club); else setGone(true); }, () => {}); }, [school, slug]);
   // came in on the club's short link and already signed in: straight into the club in the app
   useEffect(() => { if (!c?.id || typeof location === "undefined" || !/[?&]via=short/.test(location.search)) return;
@@ -330,6 +337,10 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
     try { if (navigator.share) { await navigator.share({ url: shortUrl }); return; } await navigator.clipboard.writeText(shortUrl); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* closed */ }
   };
   if (gone && !b) return <SiteShell head={<header className="pagehead small"><h1>club not found</h1><p>it may have moved. see <Go to={`/clubs/${k}`}>every club at {short}</Go>.</p></header>}><div /></SiteShell>;
+  // a page with a look of its own is the whole page here too: its cover, then what it says
+  const pg = c?.page as OrgPage | undefined, look = vibeOf(pg);
+  const navs = pg ? navTabs(pg) : [], join = sharer ? `/join?r=${sharer}` : "/join";
+  const cta = (pg?.sections ?? []).find((x) => x.kind === "buttons")?.items?.find((i) => i.a.trim() && linkFor(i.b)), firstPic = (pg?.sections ?? []).find((x) => x.kind === "photos")?.items?.find((i) => i.img && !ownClip(i.img))?.img;
   return (
     <>
       <Head>
@@ -345,6 +356,21 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
       </Head>
       <SiteShell bare tone="kraft" head={<p style={{ padding: "0 0 22px", fontFamily: "Figtree_700Bold, Figtree, sans-serif" }}><Go to={`/clubs/${k}`}>{short} clubs</Go></p>}>
         <style dangerouslySetInnerHTML={{ __html: CSS }} />
+        {look && c && pg ? (
+          <VibePage page={pg} id={c.id}>
+            <CoverPage page={pg} name={name} line={tagline} photo={firstPic} tall={winH} nav={navs.map((n) => ({ id: n.id, title: n.title, on: n.id === (pageTab ?? navs[0].id), go: () => setPageTab(n.id) }))}
+              button={cta ? { label: cta.a, onPress: () => { logOrgClick(c.id, cta.a, "web"); window.open(linkFor(cta.b)!, "_blank", "noopener"); } } : { label: "join on rally", onPress: () => { location.href = join; } }}>
+              {sharedBy ? <p className="sharedby">{sharedBy.avatar_path ? <img src={publicUrl("avatars", sharedBy.avatar_path)!} alt="" /> : null}<span><b>{sharedBy.first}</b> shared this with you</span></p> : null}
+              <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
+                <Button small kind="ink" label="join on rally" onPress={() => { location.href = join; }} />
+                <Button small kind="ink" icon="share" label={copied ? "link copied" : "share"} onPress={share} />
+              </View>
+              {about ? <T size={18} asis style={{ lineHeight: 27 }}>{about}</T> : null}
+              <OrgPageBlocks org={{ id: c.id, name }} page={pg} tab={pageTab ?? navs[0].id} onTab={setPageTab} events={((c.events ?? []) as WebEv[]).filter((e) => new Date(e.starts_at).getTime() > Date.now() - 108e5) as never} editable={false} onSave={async () => {}} onJoin={() => { location.href = join; }} />
+              {c.unclaimed ? <Plain><View style={{ backgroundColor: "#FFFDF6", padding: 16, alignSelf: "flex-start", maxWidth: 420, width: "100%" }}><p style={{ fontSize: 13, margin: "0 0 8px", color: fx.inkSoft }}>managed by rally</p><ClubForm club={c} school={c.school} label="i run this club" /></View></Plain> : null}
+            </CoverPage>
+          </VibePage>
+        ) : (
         <div className="wrap" style={{ paddingTop: 34, paddingBottom: 90 }}>
           <div className="club-hero" style={{ background: heroWash(name) }}>
             {c?.page?.banner_path ? <HeroBanners paths={[c.page.banner_path, ...(((c.page as OrgPage).banners) ?? [])]} /> : null}
@@ -385,7 +411,7 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
               {c?.source_url ? <a href={c.source_url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 13, color: fx.inkFaint }}>also in the school's club directory</a> : null}
             </aside>
           </div>
-        </div>
+        </div>)}
       </SiteShell>
     </>
   );

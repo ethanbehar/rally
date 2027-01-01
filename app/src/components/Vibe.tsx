@@ -10,14 +10,20 @@ import type { BlockItem, OrgPage, PageSection } from "@/lib/api";
 import { ownClip } from "@/lib/orgBlocks";
 import { publicUrl } from "@/lib/supabase";
 import { LetterCtx, PaintCtx, rad, useColors } from "@/lib/theme";
-import { hotOf, lean, onHotOf, paintOf, rnd, shapeOf, VIBE_CSS, vibeOf, type Shape, type Vibe } from "@/lib/vibes";
+import { hotOf, lean, onHotOf, paintOf, rnd, shapeOf, VIBE_CSS, vibeKey, vibeOf, type Shape, type Vibe } from "@/lib/vibes";
 
 // the lettering only comes down when a page that uses it is opened
+const face = (n: string, from: () => Promise<unknown>) => async () => Font.loadAsync({ [n]: ((await from()) as Record<string, number>)[n] });
 const FACES: Record<string, () => Promise<unknown>> = {
-  Anton_400Regular: async () => Font.loadAsync({ Anton_400Regular: (await import("@expo-google-fonts/anton")).Anton_400Regular }),
-  SpaceMono_700Bold: async () => { const m = await import("@expo-google-fonts/space-mono"); await Font.loadAsync({ SpaceMono_400Regular: m.SpaceMono_400Regular, SpaceMono_700Bold: m.SpaceMono_700Bold }); },
-  InstrumentSerif_400Regular: async () => Font.loadAsync({ InstrumentSerif_400Regular: (await import("@expo-google-fonts/instrument-serif")).InstrumentSerif_400Regular }),
-  InstrumentSerif_400Regular_Italic: async () => Font.loadAsync({ InstrumentSerif_400Regular_Italic: (await import("@expo-google-fonts/instrument-serif")).InstrumentSerif_400Regular_Italic }),
+  Anton_400Regular: face("Anton_400Regular", () => import("@expo-google-fonts/anton")),
+  PoiretOne_400Regular: face("PoiretOne_400Regular", () => import("@expo-google-fonts/poiret-one")),
+  BebasNeue_400Regular: face("BebasNeue_400Regular", () => import("@expo-google-fonts/bebas-neue")),
+  Italiana_400Regular: face("Italiana_400Regular", () => import("@expo-google-fonts/italiana")),
+  JosefinSans_300Light: face("JosefinSans_300Light", () => import("@expo-google-fonts/josefin-sans")),
+  BowlbyOne_400Regular: face("BowlbyOne_400Regular", () => import("@expo-google-fonts/bowlby-one")),
+  PlayfairDisplay_700Bold: face("PlayfairDisplay_700Bold", () => import("@expo-google-fonts/playfair-display")),
+  CourierPrime_700Bold: async () => { const m = await import("@expo-google-fonts/courier-prime"); await Font.loadAsync({ CourierPrime_400Regular: m.CourierPrime_400Regular, CourierPrime_700Bold: m.CourierPrime_700Bold }); },
+  Yellowtail_400Regular: face("Yellowtail_400Regular", () => import("@expo-google-fonts/yellowtail")),
 };
 export function useFace(...names: string[]) {
   const key = names.join();
@@ -36,7 +42,7 @@ export function VibePage({ page, id, children, style, flat }: { page: OrgPage; i
   const c = paintOf(page)!, paper = !flat && up?.page.vibe !== page.vibe;
   return (
     <PaintCtx.Provider value={c}><LetterCtx.Provider value={v.letters}><VibeCtx.Provider value={{ v, page, seed: `${id}${page.seed ?? 0}`, hot: hotOf(page)!, on: onHotOf(page)! }}>
-      {paper ? <View {...({ dataSet: { vibe: page.vibe } } as object)} style={[{ backgroundColor: c.bg }, style]}>{Platform.OS === "web" ? <style dangerouslySetInnerHTML={{ __html: VIBE_CSS }} /> : null}{children}</View> : style ? <View style={style}>{children}</View> : children}
+      {paper ? <View {...({ dataSet: { vibe: vibeKey(page) } } as object)} style={[{ backgroundColor: c.bg }, style]}>{Platform.OS === "web" ? <style dangerouslySetInnerHTML={{ __html: VIBE_CSS }} /> : null}{children}</View> : style ? <View style={style}>{children}</View> : children}
     </VibeCtx.Provider></LetterCtx.Provider></PaintCtx.Provider>
   );
 }
@@ -165,6 +171,3 @@ export function RightNow({ items }: { items: BlockItem[] }) {
       <T size={14} asis color={c.muted2}>{i.a}</T><T size={i.b && i.b.length < 26 ? 19 : 16} weight="display" asis style={{ flex: 1 }}>{i.b}</T>
     </Row>))}</View>;
 }
-
-/** A name that always fits: longer names come down in size, whatever the lettering. */
-export const nameSize = (name: string, most = 26) => { const long = Math.max(...name.split(/\s+/).map((w) => w.length)), n = name.length; return Math.max(14, Math.round(most * Math.min(1, 24 / Math.max(24, n), 11 / Math.max(11, long)))); };

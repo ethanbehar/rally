@@ -32,7 +32,7 @@ import { StepBar } from "@/components/StepBar";
 import { OrgPane } from "@/components/OrgPane";
 import { SpacePane, isSpaceKey } from "@/components/SpacePane";
 import { SearchPanel, type SearchSection } from "@/components/SearchPanel";
-import { RailItem, RailOrgs, useOrgOrder } from "@/components/Rail";
+import { RailItem, RailOrgs, useOrgOrder, SlimRail } from "@/components/Rail";
 import { ChannelSheet, type ChannelLite } from "@/components/ChannelSheet";
 import { CategorySheet } from "@/components/CategorySheet";
 import { HoldSheet } from "@/components/HoldSheet";
@@ -466,7 +466,7 @@ export default function Social() {
   // picked from another page, it brings you here
   const toSocial = (e: { nativeEvent: { button?: number } }) => { if (e.nativeEvent.button) return; setTimeout(() => { if (router.canDismiss?.()) router.dismissAll(); router.navigate("/social"); }, 0); };
   const orgRail = (
-    <ScrollView scrollEnabled={!railLock} style={[wide ? { flex: 1, width: 64, marginLeft: -6 } : { width: 64, flexGrow: 0 }, fadeEdge("y", 16)]} alwaysBounceVertical bounces overScrollMode="always" contentContainerStyle={[{ alignItems: "center", gap: 8, paddingTop: wide ? 4 : 12, paddingBottom: wide ? 12 : 96 }, BOUNCE]} showsVerticalScrollIndicator={false}>
+    <ScrollView scrollEnabled={!railLock} style={[wide ? { flex: 1 } : { width: 64, flexGrow: 0 }, fadeEdge("y", 16)]} alwaysBounceVertical bounces overScrollMode="always" contentContainerStyle={[{ alignItems: wide ? "stretch" : "center", gap: wide ? 1 : 8, paddingTop: wide ? 4 : 12, paddingBottom: wide ? 16 : 96 }, BOUNCE]} showsVerticalScrollIndicator={false}>
       {wide ? null : railItem("msgs", space === null, unreadIn(null), () => { setSpace(null); setQ(""); }, <View style={{ width: 50, height: 50, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={21} color={c.ink} /></View>, "Messages")}
       {/* a faint line under messages: your chats above, everything you're part of below */}
       {wide ? null : <View style={{ width: 34, height: 1, backgroundColor: "rgba(78,68,64,0.12)", marginVertical: 3 }} />}
@@ -699,8 +699,8 @@ export default function Social() {
         <View pointerEvents="none" style={{ position: "absolute", top: 7, left: 64, right: 0, alignItems: "center", zIndex: 30, elevation: 30, opacity: wide ? 0 : 1 }}>
           <View style={{ width: 36, height: 4, borderRadius: 2, backgroundColor: space ? "rgba(255,253,246,0.62)" : "rgba(60,40,30,0.22)" }} />
         </View>
-        {/* on a computer your orgs sit on the same strip as the pages, so there are two columns here and not three */}
-        {wide ? (slot ? createPortal(<View onPointerUp={toSocial} style={{ flex: 1, minHeight: 0 }}>{orgRail}</View>, slot) : null) : orgRail}
+        {/* on a computer your orgs are on the strip with the pages, so there are two columns here and not three */}
+        {wide ? (slot ? createPortal(<SlimRail.Provider value><View onPointerUp={toSocial} style={{ flex: 1, minHeight: 0 }}>{orgRail}</View></SlimRail.Provider>, slot) : null) : orgRail}
         {/* the title stays put while the chats scroll under it */}
         {/* safari forgets a rounded corner on anything that scrolls inside it; the mask makes it keep clipping to the curve */}
         <View style={[{ flex: 1, marginTop: 6, backgroundColor: c.bg, borderTopLeftRadius: rad.lg, overflow: "hidden" }, Platform.OS === "web" ? ({ WebkitMaskImage: "-webkit-radial-gradient(white, black)", isolation: "isolate" } as object) : null]}>
