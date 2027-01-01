@@ -4,7 +4,8 @@
 import { useQueryClient } from "@tanstack/react-query";
 import * as Clipboard from "expo-clipboard";
 import { useEffect, useState } from "react";
-import { Linking, TextInput, View } from "react-native";
+import { Linking, Platform, TextInput, View } from "react-native";
+import { QR } from "@/components/QR";
 import { Button, Loading, T, useToast } from "@/components/ui";
 import { supabase } from "@/lib/supabase";
 import { fonts, useColors, rad } from "@/lib/theme";
@@ -20,6 +21,12 @@ export function TwoStep({ role }: { role: "admin" | "mod" }) {
   const [ready, setReady] = useState(false);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
+  // a computer has no authenticator app to open (the link went to a blank page, Jan 1): it shows a code to scan instead.
+  // a phone can't scan its own screen, so there it's the button, with the code behind a tap
+  const [phone] = useState(() => Platform.OS !== "web" || (typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches));
+  const [showQR, setShowQR] = useState(!phone);
+  // in this tab, never a new one: if nothing opens, you're still here
+  const open = () => { if (Platform.OS === "web") { location.href = setup!.uri; return; } Linking.openURL(setup!.uri).catch(() => toast("no authenticator app opened · copy the key instead")); };
 
   useEffect(() => {
     (async () => {
@@ -64,10 +71,19 @@ export function TwoStep({ role }: { role: "admin" | "mod" }) {
         <T size={13.5} color={c.muted2}>{setup ? `${what} tools need a code from an authenticator app.` : "the 6-digit code from your authenticator app."}</T>
       </View>
       {setup ? (
-        <View style={{ flexDirection: "row", gap: 8 }}>
-          <Button small label="add to my authenticator" style={{ flex: 1.3 }} onPress={() => Linking.openURL(setup.uri).catch(() => toast("no authenticator app opened · copy the key instead"))} />
-          <Button small kind="soft" label="copy the key" style={{ flex: 1 }} onPress={async () => { await Clipboard.setStringAsync(setup.secret); toast("key copied · paste it into your app"); }} />
-        </View>
+        <>
+          {showQR ? (
+            <View style={{ alignItems: "center", gap: 10, paddingVertical: 4 }}>
+              <View accessibilityLabel="QR code for your authenticator app" style={{ padding: 14, borderRadius: rad.lg, backgroundColor: "#fff", borderWidth: 1, borderColor: c.div }}><QR value={setup.uri} size={190} /></View>
+              <T size={13.5} color={c.muted2} center>scan it with your authenticator app, then type the code it shows</T>
+            </View>
+          ) : null}
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            {phone ? <Button small label="add to my authenticator" style={{ flex: 1.3 }} onPress={open} /> : null}
+            <Button small kind="soft" label="copy the key" style={{ flex: 1 }} onPress={async () => { await Clipboard.setStringAsync(setup.secret); toast("key copied · paste it into your app"); }} />
+          </View>
+          {!showQR ? <T size={13} weight="bold" color={c.muted2} onPress={() => setShowQR(true)}>app on another phone? show a qr code</T> : null}
+        </>
       ) : null}
       <View style={{ height: 56, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, justifyContent: "center", paddingHorizontal: 16 }}>
         <TextInput maxFontSizeMultiplier={1.3} value={code} onChangeText={(t) => setCode(t.replace(/\D/g, "").slice(0, 6))} placeholder="6-digit code" placeholderTextColor={c.ph} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={6} onSubmitEditing={verify}

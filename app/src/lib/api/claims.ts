@@ -20,6 +20,18 @@ export type ClaimPreview =
 const rpc = async <T,>(fn: string, args: Record<string, unknown> = {}) => check(await supabase.rpc(fn, args)) as T;
 export const claimPreview = (code: string) => rpc<ClaimPreview>("claim_preview", { code });
 export const claimClub = (code: string) => rpc<string>("claim_club", { code });
+/** "i run this club": asks the rally team for the link. signed in, the name and email come from the account */
+export const clubAsk = (club: { id?: string | null; name?: string; school?: string }, v: { name?: string; role: string; email?: string; proof: string }) =>
+  rpc<boolean>("club_ask", { org: club.id ?? null, club: club.name ?? null, short: club.school ?? null, name_: v.name ?? null, role_: v.role, email_: v.email ?? null, proof_: v.proof });
+export type ClubAsk = { id: string; org_id: string | null; club: string; /** false: a club we don't have yet; saying yes makes its page */ listed: boolean; logo_path: string | null; school: string; name: string; role: string; email: string; at: string; proof: string };
+export const adminClubAsks = () => rpc<ClubAsk[]>("admin_club_asks", {});
+export const adminClubAskNo = (ask: string) => rpc<void>("admin_club_ask_no", { ask });
+/** makes the link and emails it to them. `sent` false: the email couldn't go, send the link by hand */
+export async function adminClubAskYes(ask: string) {
+  const { data, error } = await supabase.functions.invoke("claim-mail", { body: { ask } });
+  if (error) throw new Error("couldn't send it. try again");
+  return data as { code: string; email: string; name: string; club: string; sent: boolean };
+}
 export const claimCreator = (code: string) => rpc<string>("claim_creator", { code });
 export const adminCreators = (school: string, q: string, state: ClaimState | null) => rpc<AdminCreator[]>("admin_creators", { school, q, state });
 export const adminCreatorSave = (d: string | null, school: string, patch: Record<string, unknown>) => rpc<string>("admin_creator_save", { d, school, patch });

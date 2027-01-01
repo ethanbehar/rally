@@ -15,7 +15,7 @@ import { Tabs, router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import * as api from "@/lib/api";
-import { Animated, Dimensions, Easing, Platform, Pressable, View } from "react-native";
+import { Animated, Dimensions, Easing, Platform, Pressable, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, type IconName } from "@/components/Icon";
 import { LiveTaskBar } from "@/components/LiveTaskBar";
@@ -115,6 +115,32 @@ export function Bar({ index, go, unread, me, bottom, onTab, tabs: TABS = TAB_LIS
         );
       })}
     </Animated.View>
+  );
+}
+
+/** On a computer the pages are picked from a strip down the left, and the page starts beside it (Jan 1). A bar along the
+ *  bottom is for thumbs: on a wide window it stretched from edge to edge. Icons only; the name shows on hover. */
+const RAIL = 76, RAIL_FROM = 900;
+function Rail({ index, go, unread, me, onTab }: { index: number; go: (name: string) => void; unread: number; me?: { full_name: string; avatar_path: string | null } | null; onTab?: (name: string) => void }) {
+  const c = useColors();
+  const town = useScope() === "town";
+  const [picked, setPicked] = useState<number | null>(null);
+  useEffect(() => { onTabPicked(setPicked); return () => onTabPicked(null); }, []);
+  useEffect(() => { setPicked(null); tabNow.index = index; onTab?.(TABS[index]?.name ?? "index"); }, [index]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const shown = picked ?? index;
+  return (
+    <View accessibilityRole="tablist" style={{ width: RAIL, alignItems: "center", justifyContent: "center", gap: 10, backgroundColor: c.bg, borderRightWidth: 1, borderRightColor: c.div, zIndex: 5 }}>
+      {TABS.map((t, i) => {
+        const on = shown === i, label = t.name === "campus" && town ? "local" : t.label;
+        return (
+          <Pressable key={t.name} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }} ref={(el) => { (el as unknown as HTMLElement | null)?.setAttribute?.("title", label); }} onPress={() => go(t.name)}
+            style={(st) => ({ width: 52, height: 52, borderRadius: rad.lg, alignItems: "center", justifyContent: "center", backgroundColor: on || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
+            {t.name === "you" && me ? <View style={{ borderRadius: rad.md, borderWidth: 1, borderColor: "rgba(78,68,64,0.15)" }}><Avatar name={me.full_name} path={me.avatar_path} size={28} /></View> : <Icon name={t.icon} size={25} color={on ? c.tanInk : c.muted} />}
+            {t.name === "social" ? <Badge n={unread} style={{ position: "absolute", top: 5, right: 5 }} /> : null}
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }
 
@@ -248,6 +274,7 @@ function SchoolTabs() {
   const friendsQ = useFriends();
   useWarmProfiles((friendsQ.data ?? []).slice(0, 60).map((f) => f.id));
   const insets = useSafeAreaInsets();
+  const wide = useWindowDimensions().width >= RAIL_FROM && Platform.OS === "web";
   const me = useMe();
   useCampus();   // points "near campus" and the maps at this school as soon as it is known
   const threads = useThreads();
@@ -293,6 +320,7 @@ function SchoolTabs() {
         {...({ detachInactiveScreens: false } as object)}
         screenOptions={{
           headerShown: false,
+          tabBarPosition: wide ? "left" : "bottom",
           // every tab is drawn up front on the page colour, so the first visit doesn't flash white
           lazy: false,
           sceneStyle: { backgroundColor: c.bg },
@@ -302,7 +330,7 @@ function SchoolTabs() {
           // a tapped tab arrives with a short soft shift
           sceneStyleInterpolator: ({ current }) => softScene(current.progress),
         }}
-        tabBar={({ state, navigateToTab }) => { const goTab = (n: string) => { const r = state.routes.find((x) => x.name === n); if (r) navigateToTab(r.key); }; return ( <Bar onTab={setTabName} index={state.index} go={(n) => { const to = state.routes.findIndex((r) => r.name === n); if (to === state.index) { tabReset(); return; } if (to < 0) { goTab(n); return; } pagerGo(to, Dimensions.get("window").width, () => goTab(n)); }} unread={unread} me={me.data} bottom={Math.max(insets.bottom - 16, 12)} />); }}
+        tabBar={({ state, navigateToTab }) => { const goTab = (n: string) => { const r = state.routes.find((x) => x.name === n); if (r) navigateToTab(r.key); }; const go = (n: string) => { const to = state.routes.findIndex((r) => r.name === n); if (to === state.index) { tabReset(); return; } if (to < 0) { goTab(n); return; } pagerGo(to, Dimensions.get("window").width - (wide ? RAIL : 0), () => goTab(n)); }; return wide ? <Rail onTab={setTabName} index={state.index} go={go} unread={unread} me={me.data} /> : <Bar onTab={setTabName} index={state.index} go={go} unread={unread} me={me.data} bottom={Math.max(insets.bottom - 16, 12)} />; }}
       >
         {/* while you swipe, each page sits at its place in the row (see pagerPos) and the whole row follows your finger */}
         {TABS.map((t, i) => <Tabs.Screen key={t.name} name={t.name} options={{ sceneStyleInterpolator: ({ current }) => pagedScene(current.progress, i) }} />)}

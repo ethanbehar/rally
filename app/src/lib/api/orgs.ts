@@ -39,10 +39,10 @@ export const duesRemind = async (d: string) => (check(await supabase.rpc("dues_r
 export const leaveOrg = async (id: string) => check(await supabase.rpc("leave_org", { o: id }));
 export type ListingMatch = { id: string; name: string; tagline: string | null; category: string; score: number };
 export const listingMatches = async (q: string) => (check(await supabase.rpc("listing_matches", { q })) ?? []) as ListingMatch[];
-export async function createOrg(a: { name: string; tagline?: string; category?: string; kind?: Org["kind"]; join?: Org["join_policy"]; listed?: boolean; logo?: string | null; title?: string; claim?: string | null }) {
+export async function createOrg(a: { name: string; tagline?: string; category?: string; kind?: Org["kind"]; join?: Org["join_policy"]; listed?: boolean; logo?: string | null; title?: string; /** what shows it's theirs, for whoever reviews it */ proof: string }) {
   return check(await supabase.rpc("create_org", {
     org_name: a.name, org_tagline: a.tagline ?? null, org_category: a.category ?? "interest", org_kind: a.kind ?? "club",
-    org_join: a.join ?? "open", org_listed: a.listed ?? true, org_logo: a.logo ?? null, my_title: a.title ?? "president", claim_id: a.claim ?? null,
+    org_join: a.join ?? "open", org_listed: a.listed ?? true, org_logo: a.logo ?? null, my_title: a.title ?? "president", my_proof: a.proof,
   })) as string;
 }
 // ---------- student groups and committees ----------

@@ -1,3 +1,4 @@
+import { ProofLine } from "@/components/ProofLine";
 import { Toggle } from "@/components/ui";
 import { Tag } from "@/components/Tag";
 import { FoundingAdmin } from "@/components/Founding";
@@ -94,6 +95,7 @@ export default function Admin() {
   const queue = useModQueue();
   const school = useSchool();
   const orgs = useModOrgs();
+  const proofs = useQuery({ queryKey: ["orgProofs"], queryFn: api.modOrgProofs, enabled: !!orgs.data?.length });
   if (admin.isLoading || role.isLoading) return <Screen title="admin"><Loading /></Screen>;
   if (!role.data) return <Screen title="admin"><Empty quiet title="admins and moderators only" /></Screen>;
   // on the team, but this session hasn't done the second step yet
@@ -323,6 +325,7 @@ export default function Admin() {
               <View style={{ flex: 1 }}><T size={15} weight="black" asis>{o.name}</T><T size={12.5} color={c.muted2}>{o.kind} · {o.category}</T></View>
             </Row>
             {o.tagline ? <T size={14} asis>{o.tagline}</T> : null}
+            {proofs.data?.[o.id] ? <ProofLine who={[proofs.data[o.id].name, proofs.data[o.id].role].filter(Boolean).join(" · ")} proof={proofs.data[o.id].proof} /> : null}
             <Row>
               <Button small kind="outline" label="view" style={{ flex: 1 }} onPress={() => router.push(`/org/${o.id}`)} />
               <Button small kind="outline" label="decline" style={{ flex: 1 }} onPress={() => run(() => api.modReviewOrg(o.id, false), "declined")} />

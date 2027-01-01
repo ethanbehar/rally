@@ -5,6 +5,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Pressable, View } from "react-native";
+import { AskClub } from "@/components/AskClub";
 import { Icon } from "@/components/Icon";
 import { Avatar, Button, Field, Row, Screen, Segmented, T, useToast } from "@/components/ui";
 import { useMe } from "@/hooks/data";
@@ -38,12 +39,14 @@ export default function NewOrg() {
   const [join, setJoin] = useState<"open" | "request" | "invite">("open");
   const [logo, setLogo] = useState<string | null>(null);
   const [title, setTitle] = useState("president");
+  const [proof, setProof] = useState("");
   const [busy, setBusy] = useState(false);
   const official = cat === "gov";
   // we may already list this club under a slightly different name: offer to take that page over
   const [typed, setTyped] = useState(name);
   useEffect(() => { const t = setTimeout(() => setTyped(name.trim()), 350); return () => clearTimeout(t); }, [name]);
   const matches = useQuery({ queryKey: ["listingMatches", typed], queryFn: () => api.listingMatches(typed), enabled: mode === "club" && typed.length >= 3 });
+  const [ask, setAsk] = useState<{ id: string; name: string } | null>(null);
   const [notMine, setNotMine] = useState<string[]>([]);
   const offer = (matches.data ?? []).filter((m) => !notMine.includes(m.id));
   const existing = useQuery({ queryKey: ["existingMatches", typed], queryFn: () => api.existingMatches(typed), enabled: typed.length >= 3 });
@@ -62,7 +65,7 @@ export default function NewOrg() {
     setBusy(true);
     try {
       const path = logo ? await uploadImage("avatars", logo, "orgs") : null;
-      const id = await api.createOrg({ name, tagline: tag, category: cat, kind: official ? "official" : cat === "greek" ? "greek" : "club", join, logo: path, title, claim: null });
+      const id = await api.createOrg({ name, tagline: tag, category: cat, kind: official ? "official" : cat === "greek" ? "greek" : "club", join, logo: path, title, proof });
       toast("your org is up · it's in review, but members can join");
       qc.invalidateQueries({ queryKey: ["myOrgs"] }); qc.invalidateQueries({ queryKey: ["threads"] }); qc.invalidateQueries({ queryKey: ["orgs"] });
       router.replace(`/org/setup/${id}` as never);
@@ -98,8 +101,10 @@ export default function NewOrg() {
         // a page for this club may already be up. it can't be taken over from here: the rally team sends its officer a private link
         <View style={{ gap: 6, padding: 12, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.line, borderStyle: "dashed" }}>
           <T size={14} weight="bold">already listed?</T>
-          {offer.slice(0, 3).map((m) => <T key={m.id} size={14} asis lines={1} onPress={() => router.push(`/org/${m.id}` as never)}>{m.name}</T>)}
-          <T size={12.5} color={c.muted2}>if one of these is yours, don't start a second page. email hello@rallyu.app from your school address and we'll send you a link to take it over.</T>
+          {offer.slice(0, 3).map((m) => (
+            <Row key={m.id} gap={8}><View style={{ flex: 1 }}><T size={14.5} weight="bold" asis lines={1} onPress={() => router.push(`/org/${m.id}` as never)}>{m.name}</T></View><Button small kind="soft" label="i run this" onPress={() => setAsk({ id: m.id, name: m.name })} /></Row>
+          ))}
+          <T size={12.5} color={c.muted2}>if one of these is yours, ask for it instead of starting a second page.</T>
           <T size={12.5} weight="bold" color={c.muted2} onPress={() => setNotMine((x) => [...x, ...offer.map((m) => m.id)])}>not mine</T>
         </View>
       ) : null}
@@ -130,8 +135,10 @@ export default function NewOrg() {
       <T size={13} weight="bold" color={c.muted2}>who can join</T>
       <Segmented options={[["open", "anyone"], ["request", "request"], ["invite", "invite only"]]} value={join} onChange={setJoin} />
       <Field label="your role" value={title} onChangeText={(v) => setTitle(v.toLowerCase())} autoCapitalize="none" placeholder="e.g. president" />
+      <Field label="something that shows it's yours" value={proof} onChangeText={setProof} placeholder="the club's instagram, an officer list, a link" maxLength={500} multiline />
       {!me.data?.verified ? <T size={12.5} color={c.muted2}>running an org needs the verified check · it takes about 30 seconds</T> : null}
-      <Button label={me.data?.verified ? "create" : "get verified to create"} onPress={create} loading={busy} disabled={name.trim().length < 2} />
+      <Button label={me.data?.verified ? "create" : "get verified to create"} onPress={create} loading={busy} disabled={name.trim().length < 2 || (!!me.data?.verified && proof.trim().length < 4)} />
+      <AskClub club={ask} onClose={() => setAsk(null)} />
     </Screen>
   );
 }

@@ -3,10 +3,11 @@ import { schoolKey } from "@/lib/schoolKey";
 import { accentOf } from "@/lib/orgBlocks";
 // The public club directory for a school, and each club's own page, on the website. Every page is prebuilt from the
 // data fetched at build time (so search engines see the names), then refreshed live in the browser.
-import { found } from "@/lib/fold";
+import { fold, found } from "@/lib/fold";
 import Head from "expo-router/head";
 import { useEffect, useMemo, useState } from "react";
-import { publicUrl, supabase } from "@/lib/supabase";
+import { clubAsk } from "@/lib/api/claims";
+import { friendlyError, publicUrl, supabase } from "@/lib/supabase";
 import SITE from "@/generated/site.json";
 import { Go, SiteShell } from "./SiteChrome.web";
 import { Flyer, Rise } from "./motion.web";
@@ -218,8 +219,8 @@ export function ClubDirectory({ school }: { school: string }) {
             </div>
           ) : null}
           {!clubs.length ? (
-            <div className="unclaimed"><p style={{ fontSize: 18 }}>no clubs here yet. officers: start your club's page in the rally app with your school email, and it shows up here for everyone.</p><p style={{ marginTop: 14 }}><Go to="/sign-in" className="btn small">start your club's page</Go></p></div>
-          ) : !shown.length ? <p style={{ fontSize: 18, color: fx.inkSoft }}>no club matches "{q}". try a shorter word.</p> : (
+            <div className="unclaimed"><p style={{ fontSize: 18, marginBottom: 14 }}>no clubs here yet. run one? yours can be the first.</p><ClubForm school={short} label="add your club" /></div>
+          ) : !shown.length ? <p style={{ fontSize: 18, color: fx.inkSoft }}>no club matches "{q}". if it's yours, add it below.</p> : (
             <>
               {onRally.length ? (
                 <section className="catsec onrally" aria-label="On rally">
@@ -236,7 +237,13 @@ export function ClubDirectory({ school }: { school: string }) {
               ))}
             </>
           )}
-          <p style={{ marginTop: 48, color: fx.inkSoft }}>run one of these? <a href="mailto:hello@rallyu.app?subject=Our club on rally">email us</a> from your school address and we'll send you a link to take over its page. it's by email so nobody can take a club that isn't theirs. missing one? <a href="mailto:hello@rallyu.app?subject=A club you're missing">tell us</a> and we'll add it.</p>
+          {clubs.length ? (
+            <section style={{ marginTop: 56 }}>
+              <h2 className="cath" style={{ marginBottom: 6 }}>run a club?</h2>
+              <p style={{ marginBottom: 16, color: fx.inkSoft }}>add it, or ask for its page if it's already here.</p>
+              <ClubForm key={shown.length ? "" : "none"} clubs={clubs} school={short} label="add your club" start={shown.length ? "" : q.trim()} />
+            </section>
+          ) : null}
         </div>
       </SiteShell>
     </>
@@ -251,6 +258,41 @@ const embed = (u?: string) => { if (!u) return null; const y = /(?:youtube\.com\
 /** No banner: the same gradient the app and its event cards use (the default picture's colour into its ink). */
 const heroWash = (name: string) => { const bg = pastelFor(colorKey(name), lightPalette), ink = inkOn(bg, lightPalette); return `linear-gradient(135deg, ${bg} 5%, color-mix(in srgb, ${bg} 30%, ${ink}) 95%)`; };
 const safe = (u?: string) => (u && /^https?:\/\//i.test(u) ? u : null);
+
+/** Adding your club, or asking for one that's listed. It goes to the rally team with proof, and they email the private link:
+ *  nothing is handed over by pressing a button. With `club` it's about that one; without, you type it, and one we already
+ *  have is offered as you go. */
+function ClubForm({ club, clubs = [], school, label, start = "" }: { club?: { id: string; name: string }; clubs?: DirClub[]; school: string; label: string; start?: string }) {
+  const [open, setOpen] = useState(false);
+  const [v, setV] = useState({ club: start, name: "", role: "", email: "", proof: "" });
+  const [st, setSt] = useState<"" | "busy" | "sent">("");
+  const [err, setErr] = useState("");
+  if (st === "sent") return <p role="status" style={{ fontSize: 16 }}>got it. we'll check, then email your link to {v.email.trim().toLowerCase()}.</p>;
+  if (!open) return <button type="button" className={club ? "morebtn" : "btn"} onClick={() => { setV({ ...v, club: start }); setOpen(true); }}>{label}</button>;
+  const style = { display: "block", width: "100%", boxSizing: "border-box", marginTop: 4, padding: "11px 12px", fontSize: 16, fontFamily: "inherit", fontWeight: 400, borderRadius: 12, border: "1.5px solid rgba(78,68,64,0.25)", background: "#fffdf6", color: fx.ink } as const;
+  const lab = { display: "block", fontSize: 13, fontFamily: "Figtree_700Bold, Figtree, sans-serif" } as const;
+  const box = (k: "club" | "name" | "role" | "email", text: string, ph: string, type = "text", auto = "off") => (
+    <label style={lab}>{text}<input required type={type} value={v[k]} placeholder={ph} autoComplete={auto} maxLength={k === "email" ? 120 : 60} autoCapitalize={k === "name" || k === "club" ? "words" : "none"} onChange={(e) => setV({ ...v, [k]: e.target.value })} style={style} /></label>
+  );
+  const same = clubs.find((c) => fold(c.name) === fold(v.club));
+  const near = !club && !same && v.club.trim().length >= 2 ? clubs.filter((c) => !c.group && found(c.name, v.club)).slice(0, 4) : [];
+  return (
+    <form style={{ display: "grid", gap: 12, maxWidth: 440 }} onSubmit={async (e) => {
+      e.preventDefault(); setErr(""); setSt("busy");
+      try { await clubAsk(club ? { id: club.id } : { name: v.club, school }, v); setSt("sent"); } catch (x) { setErr(friendlyError(x)); setSt(""); }
+    }}>
+      {club ? null : box("club", "your club", "Chess Club")}
+      {near.length ? <div><p style={{ fontSize: 13, color: fx.inkSoft }}>is it one of these?</p>{near.map((c) => <button key={c.slug} type="button" className="morebtn" style={{ display: "block", textAlign: "left", marginTop: 0 }} onClick={() => setV({ ...v, club: c.name })}>{c.name}</button>)}</div> : null}
+      {box("name", "your name", "Sam Lee", "text", "name")}
+      {box("role", "what you do in it", "president")}
+      {box("email", `your ${school} email`, "you@school.edu", "email", "email")}
+      <label style={lab}>something that shows it's yours<textarea required minLength={4} maxLength={500} rows={2} value={v.proof} placeholder="the club's instagram, an officer list, a link" onChange={(e) => setV({ ...v, proof: e.target.value })} style={{ ...style, resize: "vertical" }} /></label>
+      {err ? <p role="alert" style={{ fontSize: 14, color: "#8a3b44" }}>{err}</p> : null}
+      <button type="submit" className="btn" disabled={st === "busy"} style={{ justifySelf: "start" }}>{st === "busy" ? "sending" : club ? "ask for the page" : "add my club"}</button>
+      <p style={{ fontSize: 13, color: fx.inkFaint }}>we check it's you, then email you a link to run the page.</p>
+    </form>
+  );
+}
 
 /** One club's page: what its officers designed in the app, what's coming up, and a link to share. */
 export function ClubPage({ school, slug }: { school: string; slug: string }) {
@@ -339,7 +381,8 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
               {c?.members ? <p style={{ fontSize: 15, color: fx.inkSoft }}>{c.members} {c.members === 1 ? "member" : "members"} on rally</p> : null}
               {c?.page?.instagram && /^[A-Za-z0-9._]{1,30}$/.test(c.page.instagram) ? <a className="lnk" href={`https://instagram.com/${c.page.instagram}`} target="_blank" rel="noopener noreferrer" onClick={() => logOrgClick(c.id, "instagram", "web")}>instagram · @{c.page.instagram}</a> : null}
               {c?.unclaimed || (!c && b?.unclaimed) ? <p style={{ fontSize: 13, color: fx.inkFaint }}>managed by rally</p> : null}
-              {c?.source_url ? <a href={c.source_url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 13, color: fx.inkFaint }}>also listed in the Union's directory</a> : null}
+              {c?.unclaimed ? <ClubForm club={c} school={c.school} label="i run this club" /> : null}
+              {c?.source_url ? <a href={c.source_url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 13, color: fx.inkFaint }}>also in the school's club directory</a> : null}
             </aside>
           </div>
         </div>

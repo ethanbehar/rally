@@ -900,10 +900,9 @@ begin
   perform set_config('request.jwt.claim.sub', u::text, false);
   insert into public.orgs (school_id, name, slug, initials, category, kind, join_policy, listed, status, unclaimed)
   values (s, 'Underwater Basket Society', 'underwater-basket-society', 'UB', 'interest', 'club', 'open', true, 'active', true) returning id into o;
-  got := public.create_org('underwater basket society', 'we weave');
-  assert got = o, 'claimed the listing instead of duplicating';
-  assert not (select unclaimed from public.orgs where id = o), 'no longer unclaimed';
-  assert (select count(*) from public.orgs where lower(name) = 'underwater basket society') = 1, 'one club';
+  -- a listed club isn't taken over by typing its name: it's asked for (migration 350)
+  begin perform public.create_org('underwater basket society', 'we weave', my_proof => 'link'); assert false, 'should be refused'; exception when raise_exception then assert sqlerrm like '%already listed%', sqlerrm; end;
+  assert (select unclaimed from public.orgs where id = o), 'still unclaimed';
   delete from public.orgs where id = o;
 end $$;
 
@@ -977,9 +976,8 @@ begin
   insert into public.orgs (school_id, name, slug, initials, category, kind, join_policy, listed, status, unclaimed)
   values (s, 'Origami Folding Society of RPI', 'origami-folding-society-of-rpi', 'OF', 'interest', 'club', 'open', true, 'active', true) returning id into o;
   assert exists (select 1 from public.listing_matches('origami folding') where id = o), 'found as a match';
-  got := public.create_org('Origami Folders', 'we fold', claim_id => o);
-  assert got = o, 'took over the picked listing';
-  assert (select name from public.orgs where id = o) = 'Origami Folders', 'uses their name';
+  got := public.create_org('Paper Planes', 'we fold', my_proof => 'link');
+  assert got <> o and (select unclaimed from public.orgs where id = o), 'a new club is its own page';
   delete from public.orgs where id = o;
 end $$;
 

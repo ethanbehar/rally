@@ -5,8 +5,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Clipboard from "expo-clipboard";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Platform, Pressable, ScrollView, View } from "react-native";
+import { Linking, Platform, Pressable, ScrollView, View } from "react-native";
 import { Icon } from "@/components/Icon";
+import { ProofLine } from "@/components/ProofLine";
 import { Avatar, Button, Empty, Field, Loading, Row, Screen, Sheet, T, useToast } from "@/components/ui";
 import { useIsAdmin } from "@/hooks/data";
 import * as claims from "@/lib/api/claims";
@@ -54,7 +55,17 @@ export default function ClubBuilder() {
   // keep the open sheet in step with the list after a change
   useEffect(() => { if (one && q.data) { const n = q.data.find((x) => x.id === one.id); if (n && n !== one) setOne(n); } }, [q.data]);   // eslint-disable-line react-hooks/exhaustive-deps
   const run = async (key: string, fn: () => Promise<unknown>, said?: string) => { setBusy(key); try { await fn(); if (said) toast(said); again(); } catch (err) { toast(friendlyError(err)); } finally { setBusy(""); } };
-  const copy = async (code: string) => { await Clipboard.setStringAsync(claims.claimUrl(code)); toast("link copied"); };
+  // a phone can refuse to copy once it has waited on the network: the link is still made, and its copy button is right there
+  const copy = async (code: string) => { try { await Clipboard.setStringAsync(claims.claimUrl(code)); toast("link copied"); } catch { toast("link made · press copy"); } };
+  const asks = useQuery({ queryKey: ["clubAsks"], queryFn: claims.adminClubAsks, enabled: !!admin.data });
+  const yes = (a: claims.ClubAsk) => run("yes" + a.id, async () => {
+    const r = await claims.adminClubAskYes(a.id);
+    await qc.invalidateQueries({ queryKey: ["clubAsks"] });
+    if (r.sent) { toast(`link emailed to ${r.email}`); return; }
+    const text = `hi ${r.name.split(" ")[0]}, here's your link to take over ${r.club}'s page on rally: ${claims.claimUrl(r.code)}\n\nsign in with this email. it works once and lasts 14 days.`;
+    toast("link made · send it from your email");
+    void Linking.openURL(`mailto:${r.email}?subject=${encodeURIComponent(`${r.club} on rally`)}&body=${encodeURIComponent(text)}`);
+  });
   const sure = (msg: string) => (Platform.OS === "web" ? window.confirm(msg) : true);
 
   if (admin.isLoading) return <Screen title="club pages"><Loading /></Screen>;
@@ -62,6 +73,30 @@ export default function ClubBuilder() {
   const list = q.data ?? [];
   return (
     <Screen title="club pages" right={<Pressable accessibilityLabel="New club page" hitSlop={8} onPress={() => { setF({ name: "", tagline: "", about: "", category: "interest", logo: null }); setMake(true); }}><Icon name="plus" size={22} color={c.ink} stroke={2.4} /></Pressable>}>
+      {/* people who run a club and asked for its page, listed or not, from every school: check them, then send the link */}
+      {(asks.data ?? []).length ? (
+        <View style={{ gap: 8 }}>
+          <T size={13} weight="black" color={c.muted2}>asking for their club · {asks.data!.length}</T>
+          {asks.data!.map((a) => (
+            <View key={a.id} style={{ gap: 10, padding: 12, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
+              <Row gap={12}>
+                <Avatar name={a.club} path={a.logo_path} size={38} square />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <T size={15} weight="bold" asis lines={1}>{a.club}</T>
+                  <T size={13} asis lines={1}>{a.name} · {a.role}</T>
+                  <T size={12.5} color={c.muted2} asis lines={1}>{a.school} · {a.email} · {short(a.at)}</T>
+                  {!a.listed ? <T size={12.5} color={c.roseInk}>not listed yet · saying yes makes its page</T> : null}
+                </View>
+              </Row>
+              <ProofLine proof={a.proof} />
+              <Row gap={8} style={{ flexWrap: "wrap" }}>
+                <Button small label="send the link" loading={busy === "yes" + a.id} onPress={() => yes(a)} />
+                <Button small kind="soft" label="no" loading={busy === "no" + a.id} onPress={() => { if (sure(`turn down ${a.name}? the request is deleted.`)) run("no" + a.id, async () => { await claims.adminClubAskNo(a.id); await qc.invalidateQueries({ queryKey: ["clubAsks"] }); }); }} />
+              </Row>
+            </View>
+          ))}
+        </View>
+      ) : null}
       <Chips options={(schools.data ?? []).map((s) => [s.id, s.short_name] as const)} value={school} onChange={setSchool} />
       <Field value={find} onChangeText={setFind} placeholder="find a club" returnKeyType="search" />
       <Chips options={[["all", "all"], ["unclaimed", "unclaimed"], ["sent", "link sent"], ["claimed", "claimed"]] as const} value={state} onChange={setState} />

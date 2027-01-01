@@ -150,7 +150,7 @@ select pg_temp.expect_error($q$select public.create_org('Climbing Club')$q$, 've
 reset role;
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');   -- Ava is verified now
 select pg_temp.expect_error($q$select public.create_org('Office of Housing', null, 'gov', 'official')$q$, 'need a logo');
-select public.create_org('Climbing Club', 'we climb', 'sports', 'club', 'open', true) is not null as org_ok;
+select public.create_org('Climbing Club', 'we climb', 'sports', 'club', 'open', true, my_proof => 'instagram.com/climb') is not null as org_ok;
 reset role;
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
 do $$ begin

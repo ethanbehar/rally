@@ -57,6 +57,7 @@ export const modRemove = async (kind: "post" | "comment" | "message" | "drawing"
   check(await supabase.rpc("mod_remove", { kind, target: id }));
 export const modResolve = async (reportId: string, action: "dismiss" | "hide" | "suspend", note?: string) => check(await supabase.rpc("mod_resolve", { report_id: reportId, action, note: note ?? null }));
 export const modPendingOrgs = async () => check(await supabase.rpc("mod_pending_orgs")) as Org[];
+export const modOrgProofs = async () => ((await supabase.rpc("mod_org_proofs")).data ?? {}) as Record<string, { proof: string; name: string | null; role: string | null }>;
 export const modReviewOrg = async (orgId: string, approve: boolean) => check(await supabase.rpc("mod_review_org", { o: orgId, approve }));
 
 // ---------- news access for orgs ----------

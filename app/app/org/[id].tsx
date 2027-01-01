@@ -19,6 +19,7 @@ import { track } from "@/lib/track";
 import { Alert, Animated, Linking, Pressable, ScrollView, View } from "react-native";
 import { Image } from "expo-image";
 import { OrgBanner } from "@/components/OrgBanner";
+import { AskClub } from "@/components/AskClub";
 import { Icon } from "@/components/Icon";
 import { ReportSheet } from "@/components/ReportSheet";
 import { FollowButton } from "@/components/Engage";
@@ -64,7 +65,7 @@ export default function OrgScreen() {
   const [notifyOpen, setNotifyOpen] = useState(false);
   const [ownerPick, setOwnerPick] = useState(false);
   const teamRole = useQuery({ queryKey: ["myRole"], queryFn: api.myRole, staleTime: 600_000 });
-  const [peopleOpen, setPeopleOpen] = useState(false);
+  const [peopleOpen, setPeopleOpen] = useState(false); const [mineOpen, setMineOpen] = useState(false);
   const [pageTab, setPageTab] = useState<string | undefined>(undefined);
   const cycle = useQuery({ queryKey: ["orgCycle", id], queryFn: () => api.orgCycle(id), enabled: !!id });
   const q = useOrg(id);
@@ -166,7 +167,8 @@ export default function OrgScreen() {
         </Row>
         {o.tagline ? <T size={15} weight="semi" asis color={fx.creamWarm}>{o.tagline}</T> : null}
         {/* nobody from the club has claimed this page yet: the rally team keeps it up so it never looks abandoned */}
-        {(o as { unclaimed?: boolean }).unclaimed ? <T size={12} asis color={fx.creamWarm} style={{ opacity: 0.85 }}>managed by rally</T> : null}
+        {(o as { unclaimed?: boolean }).unclaimed ? <T size={12.5} asis color={fx.creamWarm} onPress={() => setMineOpen(true)} style={{ opacity: 0.9 }}>managed by rally · <T size={12.5} weight="bold" color={fx.creamWarm} style={{ textDecorationLine: "underline" }}>i run this club</T></T> : null}
+        <AskClub club={mineOpen ? { id: o.id, name: o.name } : null} onClose={() => setMineOpen(false)} />
         {/* who's in, small, on the banner: the count and any friends' faces */}
         <Pressable accessibilityRole="button" accessibilityLabel={`${total} members`} onPress={() => setPeopleOpen(true)} hitSlop={6} style={{ flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start" }}>
           {friendMembers.length ? <Faces names={friendMembers.map((m) => m.user.full_name)} paths={friendMembers.map((m) => m.user.avatar_path)} size={20} /> : <Icon name="people" size={14} color="rgba(255,253,246,0.85)" />}

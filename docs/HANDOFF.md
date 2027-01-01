@@ -1845,3 +1845,16 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
 - `/about` is two cards, Ethan and Cristina, each a strip of poses that flips like a flipbook (`public/site/about/`). Cristina's is
   a group photo for now (Ethan checked with the people in it), in three framings; swap in her own poses (440x550 frames side by side) and fill `says` when she sends them. Don't write her blurb for her.
 - Leave out Ethan's Union and RPI marketing jobs. The company block stays (Apple checks it).
+
+## Jan 1 · add your club with proof, better club search, and a left page picker on desktop (migration 350)
+
+- **Anyone can add a club, listed or not.** One form (`ClubForm` in `site/Clubs.web.tsx`, `AskClub` in the app): club, name, role,
+  school email, proof. It lands at the top of admin → club pages. "send the link" makes the page if there isn't one, makes the
+  one-time link and emails it (`claim-mail` function, Resend; without a key it opens an email to send by hand). "no" deletes it.
+  Nothing is handed over by pressing a button.
+- **Starting an org inside the app** still puts it up right away, in review, and now needs proof, shown in the review queue
+  (`org_proofs`). Typing the name of a club we list no longer takes that page over; it says to ask for it.
+- **Club search** knows initials and loose words: "asa", "ski club", plurals. `lib/fold.ts` `found()` in the app and site, `club_hit`
+  in the database for admin.
+- **Desktop:** from 900px wide the tabs are a strip down the left (`Rail` in `(tabs)/_layout.tsx`); phones keep the bottom bar.
+- Tests: `54_club_asks.sql`; `10_flows` and `20_more` updated for the new create_org.
