@@ -19,6 +19,7 @@ if(opts.dark)await ctx.addInitScript(()=>{try{localStorage.setItem('rally.theme'
  await p.route(/supabase\.co/,async r=>{const q=r.request();const u=new URL(q.url());const pth=u.pathname;
   const CORS={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*','access-control-expose-headers':'content-range'};
   if(q.method()==='OPTIONS')return r.fulfill({status:204,headers:CORS});
+  if(pth.startsWith('/storage/')&&q.method()==='POST')return r.fulfill({json:{Key:pth,Id:'x',path:pth},headers:CORS});
   if(pth.startsWith('/storage/'))return r.fulfill({body:ph,contentType:'image/jpeg',headers:CORS});
   if(pth.startsWith('/realtime/'))return r.abort();
   if(pth.startsWith('/auth/v1/user'))return r.fulfill({json:session.user,headers:CORS});

@@ -2,25 +2,24 @@
 // profile, a calendar kept with one tap a date, and "request to book", which opens a normal chat with a card on top.
 import { supabase } from "../supabase";
 import { check } from "./core";
+import type { OrgPage } from "./orgs";
 
-export type CreatorKind = "dj" | "band" | "photographer" | "videographer" | "designer" | "artist" | "tutor" | "other";
-export const CREATOR_KINDS: [CreatorKind, string][] = [["dj", "DJ"], ["band", "band"], ["photographer", "photographer"], ["videographer", "videographer"], ["designer", "designer"], ["artist", "artist"], ["tutor", "tutor"], ["other", "other"]];
-/** the kinds shown on the talent page (tutors sit with everyday help) */
-export const TALENT_KINDS = CREATOR_KINDS.filter((k) => k[0] !== "tutor");
+export type CreatorKind = "dj" | "band" | "photographer" | "videographer" | "designer" | "artist" | "tutor" | "hair" | "tech" | "moving" | "fitness" | "food" | "other";
+export const CREATOR_KINDS: [CreatorKind, string][] = [["dj", "DJ"], ["band", "band"], ["photographer", "photographer"], ["videographer", "videographer"], ["designer", "designer"], ["artist", "artist"], ["tutor", "tutor"], ["hair", "hair"], ["tech", "tech help"], ["moving", "moving"], ["fitness", "fitness"], ["food", "food"], ["other", "other"]];
 export const creatorKindLabel = (k: string) => CREATOR_KINDS.find((x) => x[0] === k)?.[1] ?? k;
 export type CreatorMedia = { kind: "photo" | "video" | "audio"; path: string; label?: string };
 export type DayState = "open" | "booked" | "off";
 export type CreatorRow = { user_id: string; active: boolean; kind: CreatorKind; handle: string; bio: string | null; price: string | null; area: string | null; media: CreatorMedia[]; weekdays_open: boolean;
-  /** a stage or band name and photo; null means their own */ name?: string | null; photo_path?: string | null };
+  /** a stage or band name and photo; null means their own */ name?: string | null; photo_path?: string | null; /** one line that says they're good */ proof?: string | null; /** their blocks, the same shape as a club's page */ page?: OrgPage };
 /** an event they host as their creator self */
 export type CreatorShow = { id: string; title: string; starts_at: string; location_name: string | null; cover_path: string | null };
 export type CreatorPage = {
   id: string; full_name: string; avatar_path: string | null; school: string | null; kind: CreatorKind; handle: string; bio: string | null; price: string | null; area: string | null;
-  media: CreatorMedia[]; weekdays_open: boolean; mine: boolean; active: boolean; days: Record<string, DayState>; stars: number | null; shows?: CreatorShow[];
+  media: CreatorMedia[]; weekdays_open: boolean; mine: boolean; active: boolean; days: Record<string, DayState>; stars: number | null; shows?: CreatorShow[]; proof?: string | null; page?: OrgPage;
   reviews: { stars: number; body: string | null; by: string; at: string }[];
   /** the fixed-price things they offer with time slots */ services: { id: string; title: string; price_cents: number; duration_min: number; photo: string | null }[];
 };
-export type CreatorCard = { id: string; handle: string; full_name: string; avatar_path: string | null; kind: CreatorKind; price: string | null; area: string | null; cover: string | null; /** up to three pieces of their work */ work?: string[]; stars: number | null };
+export type CreatorCard = { id: string; handle: string; full_name: string; avatar_path: string | null; kind: CreatorKind; price: string | null; area: string | null; cover: string | null; /** up to three pieces of their work */ work?: string[]; /** their best number */ proof?: string | null; stars: number | null };
 
 export const creatorMine = async () => check(await supabase.rpc("creator_mine")) as CreatorRow | null;
 export const creatorSave = async (patch: Record<string, unknown>) => check(await supabase.rpc("creator_save", { patch })) as CreatorRow;

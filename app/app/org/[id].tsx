@@ -1,3 +1,4 @@
+import { liftLegacy } from "@/lib/orgBlocks";
 import { glassBtn, pol, polished } from "@/lib/frost";
 import { shareUrl } from "@/lib/shareUrl";
 import { OrgNotifySheet, OrgRoles, RenewBanner } from "@/components/OrgExtras";
@@ -8,16 +9,13 @@ import { OrgWelcome } from "@/components/OrgWelcome";
 import { LinearGradient } from "expo-linear-gradient";
 import { OrgHoursSection } from "@/components/OrgHours";
 import { BannerCycle, OrgPageBlocks, PageTabs } from "@/components/OrgBlocks";
-import { openPhoto, openVideo } from "@/components/PhotoViewer";
 import { openSpace } from "@/lib/openSpace";
-import { IgChip } from "@/components/Instagram";
 import { router, useLocalSearchParams } from "expo-router";
 import { trackItem } from "@/lib/signals";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useContext, useEffect, useRef, useState } from "react";
 import { track } from "@/lib/track";
-import { Alert, Animated, Linking, Pressable, ScrollView, View } from "react-native";
-import { Image } from "expo-image";
+import { Alert, Animated, Pressable, ScrollView, View } from "react-native";
 import { OrgBanner } from "@/components/OrgBanner";
 import { AskClub } from "@/components/AskClub";
 import { Icon } from "@/components/Icon";
@@ -31,8 +29,7 @@ import { ActionList, Avatar, Button, Card, Empty, Faces, Field, Sheet, Row, T, u
 import { useFriends, useIsAdmin, useMe, useOrg, useKnown } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { when } from "@/lib/format";
-import { friendlyError, publicUrl } from "@/lib/supabase";
-import { Clip } from "@/components/Clip";
+import { friendlyError } from "@/lib/supabase";
 import { useColors, rad, fx } from "@/lib/theme";
 
 const HEAD = 300;   // the banner the name sits on
@@ -46,9 +43,9 @@ export default function OrgScreen() {
   const qc = useQueryClient();
   const [bidBusy, setBidBusy] = useState(false);
   const { id: orgId, edit: editParam } = useLocalSearchParams<{ id: string; edit?: string }>();
+  useEffect(() => { if (editParam === "1" && orgId) router.push(`/club-edit?id=${orgId}` as never); }, [editParam, orgId]);   // old "edit" links
   useEffect(() => { trackItem(`org:${orgId}`); }, [orgId]);   // what you open shapes your order and what trends
   const board = useQuery({ queryKey: ["orgPosts", orgId], queryFn: () => api.orgPosts(orgId), enabled: !!orgId });
-  const admin = useIsAdmin();
   const [boardOpen, setBoardOpen] = useState(false);
   const [orgMuted, setOrgMuted] = useState(false);
   useEffect(() => { if (orgId) api.orgChannels(orgId).then(async (chs) => { if (chs[0]) setOrgMuted(await api.chatMuted(chs[0].id)); }).catch(() => {}); }, [orgId]);
@@ -104,10 +101,9 @@ export default function OrgScreen() {
   const mine = members.find((m) => m.user?.id === me.data?.id);
   const fids = new Set((friends.data ?? []).map((f) => f.id));
   const friendMembers = members.filter((m) => fids.has(m.user?.id));
-  const officers = members.filter((m) => m.role !== "member");
   // everyone in it, including people you can't see on the list (they keep their orgs to friends)
   const total = Math.max(Number((o as any).member_count ?? 0), members.length);
-  const pg = (((o).page ?? {}) as api.OrgPage);
+  const pg = liftLegacy(o.page);
   const navs = navTabs(pg);
   const accent = accentOf(pg.accent);
   const officer = !!mine && mine.role !== "member";
@@ -196,7 +192,7 @@ export default function OrgScreen() {
       {o.about ? <View style={{ gap: 4 }}><T size={13} weight="black" color={c.muted2}>about</T><T size={15} asis>{o.about}</T></View> : null}
       {/* the club's own page: blocks (and sub-pages) its officers build right here */}
       <View onLayout={(e) => setBlocksAt(e.nativeEvent.layout.y)}>
-      <OrgPageBlocks officers={(members as any[]).filter((m) => m.user && (m.role !== "member" || m.title)).sort((a, b) => (a.role === "owner" ? 0 : a.role === "officer" ? 1 : 2) - (b.role === "owner" ? 0 : b.role === "officer" ? 1 : 2)).map((m) => ({ id: m.user.id, full_name: m.user.full_name, avatar_path: m.user.avatar_path, title: m.title ?? (m.role === "owner" ? "president" : m.role === "officer" ? "officer" : null) }))} onTabsAt={setTabsAt} tab={pageTab} onTab={setPageTab} org={o} page={pg} events={events} editable={!!mine && mine.role !== "member"} startEditing={editParam === "1"} onJoin={mine ? undefined : cy ? () => router.push(`/apply/${cy.id}` as never) : join}
+      <OrgPageBlocks officers={(members as any[]).filter((m) => m.user && (m.role !== "member" || m.title)).sort((a, b) => (a.role === "owner" ? 0 : a.role === "officer" ? 1 : 2) - (b.role === "owner" ? 0 : b.role === "officer" ? 1 : 2)).map((m) => ({ id: m.user.id, full_name: m.user.full_name, avatar_path: m.user.avatar_path, title: m.title ?? (m.role === "owner" ? "president" : m.role === "officer" ? "officer" : null) }))} onTabsAt={setTabsAt} tab={pageTab} onTab={setPageTab} org={o} page={pg} events={events} editable={!!mine && mine.role !== "member"} onEdit={() => router.push(`/club-edit?id=${o.id}` as never)} onJoin={mine ? undefined : cy ? () => router.push(`/apply/${cy.id}` as never) : join}
         onSave={async (next) => { await api.updateOrgPage(o.id, o.tagline ?? "", o.about ?? "", next); qc.invalidateQueries({ queryKey: ["org", o.id] }); }} />
       </View>
       {/* below the club's own page, on its first tab only: the live stuff (what's next, who runs it, the board) */}
@@ -266,11 +262,6 @@ export default function OrgScreen() {
         </Card>
       ) : null}
       <OrgChart orgId={o.id} members={members} meId={me.data?.id} noLeaders={(pg.sections ?? []).some((x) => x.kind === "team")} />
-      {pg.cta_label && pg.cta_url ? <Button label={pg.cta_label} onPress={() => Linking.openURL(pg.cta_url!).catch(() => {})} /> : null}
-      {pg.video_path ? <Clip uri={publicUrl("media", pg.video_path)!} /> : null}
-      {pg.video_url ? <Pressable accessibilityLabel="About-us video" onPress={() => openVideo(pg.video_url)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}><View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.pink, alignItems: "center", justifyContent: "center" }}><View style={{ marginLeft: 3 }}><Icon name="chevron" size={16} color={c.ink} stroke={3} /></View></View><View style={{ flex: 1 }}><T size={15} weight="black">watch our video</T><T size={12.5} color={c.muted2}>a quick look at what we do</T></View></Pressable> : null}
-      {pg.instagram ? <View style={{ flexDirection: "row" }}><IgChip handle={pg.instagram} height={36} /></View> : null}
-      {pg.gallery?.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>{pg.gallery.map((g, gi) => <Pressable key={g} accessibilityLabel={`Photo ${gi + 1}`} onPress={() => openPhoto(pg.gallery!.map((x) => publicUrl("media", x)!), gi)}><Image source={{ uri: publicUrl("media", g)! }} style={{ width: 150, height: 150, borderRadius: rad.lg, ...pol(c, c.soft)}} contentFit="cover" /></Pressable>)}</ScrollView> : null}
       {/* the board is optional: officers can take it off; visitors don't see an empty one */}
       {hidden("board") ? (officer ? <HiddenRow what="board" onShow={() => toggleHide("board")} /> : null) : !(board.data ?? []).length && !officer ? null : <>
       <Row style={{ marginTop: 10 }}><T size={19} weight="display" style={{ flex: 1 }}>board</T>{officer ? <HideLink onPress={() => toggleHide("board")} /> : null}{mine && mine.role !== "member" ? <Pressable accessibilityLabel="New board post" hitSlop={8} onPress={() => setBoardOpen(true)}><T size={13} weight="bold" color={c.roseInk}>new post</T></Pressable> : null}</Row>

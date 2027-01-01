@@ -3,8 +3,9 @@
 // and set the look (colour, background, the banner pictures). Every change saves as it's made.
 import { Image, ImageBackground } from "expo-image";
 import { router } from "expo-router";
-import { useEffect, useRef, useState } from "react";
-import { Linking, Pressable, ScrollView, View } from "react-native";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { Clip } from "./Clip";
+import { Linking, Platform, Pressable, ScrollView, View } from "react-native";
 import { MonthCal } from "@/components/MonthCal";
 import { Icon, type IconName } from "./Icon";
 import { GradTile, type Hue } from "./GradTile";
@@ -12,15 +13,21 @@ import { openPhoto, openVideo } from "./PhotoViewer";
 import { Player } from "./Player";
 import { Avatar, Button, Field, Row, Segmented, Sheet, T, useToast } from "./ui";
 import { OrgHoursSection } from "./OrgHours";
-import type { BlockItem, OrgPage, PageSection } from "@/lib/api";
+import type { BlockItem, BlockKind, OrgPage, PageSection } from "@/lib/api";
 import { logOrgClick, orgAlbums, orgCycle } from "@/lib/api";
 import { RoundSteps, dueLine } from "./Rounds";
 import { useQuery } from "@tanstack/react-query";
-import { accentOf, playerFor, suggestedOrder, countdownTo, daysUntil, socialOf, ACCENTS, BLOCKS, GROUPS, LOOKS, MAX_BLOCKS, MAX_INNER, MAX_TABS, blocksOn, cleanBlock, hasContent, linkFor, navTabs, newBlock, newId, pageOfItem, parentOf, tabsOf, youtubeThumb } from "@/lib/orgBlocks";
+import { pickMedia } from "@/lib/pickMedia";
+import { BOOK_BLOCKS, metaOf, ownClip, trackPlayer, accentOf, playerFor, suggestedOrder, countdownTo, daysUntil, socialOf, ACCENTS, BLOCKS, GROUPS, LOOKS, MAX_BLOCKS, MAX_INNER, MAX_TABS, blocksOn, cleanBlock, hasContent, linkFor, navTabs, newBlock, newId, pageOfItem, parentOf, tabsOf, youtubeThumb } from "@/lib/orgBlocks";
 import { frost, polished, pol } from "@/lib/frost";
 import { pickPhoto } from "@/lib/pickPhoto";
-import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
+import { friendlyError, publicUrl, uploadImage, uploadVideo } from "@/lib/supabase";
 import { fx, rad, useColors } from "@/lib/theme";
+
+/** On a booking page: what fills the blocks that fill themselves (dates, prices, shows, reviews), and ideas for "good for". */
+export const BookCtx = createContext<{ slots: Partial<Record<BlockKind, ReactNode>>; ideas?: string[] } | null>(null);
+/** A part every page has: it looks like a block while you edit, but it can't be moved or taken off. */
+export type Fixed = { key: string; icon: IconName; label: string; view: ReactNode; onEdit: () => void };
 
 type Ev = { id: string; title: string; starts_at: string; location_name?: string | null; cover_path?: string | null };
 const media = (p?: string | null) => (p ? publicUrl("media", p) : null);
@@ -28,6 +35,19 @@ const media = (p?: string | null) => (p ? publicUrl("media", p) : null);
 const pic = (p?: string | null) => (!p ? null : p.startsWith("avatar:") ? publicUrl("avatars", p.slice(7)) : media(p));
 export type Officer = { id: string; full_name: string; avatar_path: string | null; title: string | null };
 const go = (v?: string | null) => { const u = linkFor(v); if (u) Linking.openURL(u).catch(() => {}); };
+/** one picture or clip filling its space; a clip shows its first frame with a play mark */
+function Pic({ path, style }: { path: string; style?: object }) {
+  const uri = media(path)!;
+  if (!ownClip(path)) return <Image source={{ uri }} style={[{ flex: 1 }, style]} contentFit="cover" />;
+  return (
+    <View style={[{ flex: 1, backgroundColor: "#1E140F" }, style]}>
+      {Platform.OS === "web" ? <video src={`${uri}#t=0.1`} muted playsInline preload="metadata" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : null}
+      <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center" }}>
+        <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: "rgba(24,16,12,0.55)", alignItems: "center", justifyContent: "center" }}><View style={{ marginLeft: 4, width: 0, height: 0, borderTopWidth: 9, borderBottomWidth: 9, borderLeftWidth: 15, borderTopColor: "transparent", borderBottomColor: "transparent", borderLeftColor: CREAM }} /></View>
+      </View>
+    </View>
+  );
+}
 const CREAM = fx.creamWarm, CREAM2 = "rgba(255,253,246,0.82)";
 
 /** The banner at the top of an org: one picture, or a few that slowly cross-fade. */
@@ -60,7 +80,8 @@ export function PageTabs({ tabs, tab, onTab, accent, inset = 16 }: { tabs: { id:
   );
 }
 
-export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, startEditing, tab: tabIn, onTab, onTabsAt, officers = [] }: {
+export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, startEditing, tab: tabIn, onTab, onTabsAt, officers = [], fixed, onEdit }: {
+  /** the parts that are always there, drawn first */ fixed?: Fixed[]; /** "edit page" opens the full-screen editor instead of editing in place */ onEdit?: () => void;
   org: { id: string; name: string }; page: OrgPage; events: Ev[]; editable: boolean;
   onSave: (next: OrgPage) => Promise<void>; onJoin?: () => void; startEditing?: boolean;
   /** the open sub-page, when the screen keeps it (so the pinned bar can switch it too) */ tab?: string; onTab?: (id: string) => void;
@@ -80,6 +101,7 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
   useEffect(() => { if (!allTabs.some((t) => t.id === tab)) setTab(tabs[0].id); }, [allTabs.map((t) => t.id).join()]);   // eslint-disable-line react-hooks/exhaustive-deps
   const inner = allTabs.find((t) => t.id === tab && t.inner) ?? null;
   const [editing, setEditing] = useState(!!startEditing && editable);
+  const book = !!useContext(BookCtx);
   const [edit, setEdit] = useState<PageSection | null>(null);
   const [adding, setAdding] = useState<number | null>(null);   // insert position among this page's blocks
   const [tabsOpen, setTabsOpen] = useState(false);
@@ -140,7 +162,7 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
     <Pressable accessibilityRole="button" accessibilityLabel="Add a block" onPress={() => setAdding(shown.length)}
       style={({ pressed }) => ({ minHeight: 64, borderRadius: rad.lg, ...polished(c), flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, backgroundColor: pressed ? c.press : c.card })}>
       <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={15} color={c.bg} stroke={2.6} /></View>
-      <View><T size={15.5} weight="bold">add a block</T><T size={12} color={c.muted2}>links, photos, the team, trips, hours…</T></View>
+      <View><T size={15.5} weight="bold">add a block</T><T size={12} color={c.muted2}>{book ? "music, photos, where you've been, prices…" : "links, photos, the team, trips, hours…"}</T></View>
     </Pressable>
   ) : null;
 
@@ -156,8 +178,8 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
 
       {editable ? (
         <Row gap={8}>
-          <Pressable accessibilityRole="button" accessibilityState={{ selected: editing }} onPress={() => setEditing(!editing)} style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, ...pol(c, editing ? c.ink : pressed ? c.press : c.soft)})}>
-            <Icon name={editing ? "check" : "edit"} size={16} color={editing ? c.bg : c.ink} /><T size={15} weight="bold" color={editing ? c.bg : c.ink}>{editing ? "done editing" : "edit page"}</T>
+          <Pressable accessibilityRole="button" accessibilityState={{ selected: editing }} onPress={() => (onEdit ? onEdit() : setEditing(!editing))} style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, ...pol(c, editing ? c.ink : pressed ? c.press : c.soft)})}>
+            <Icon name={fixed && editing ? "eye" : editing ? "check" : "edit"} size={16} color={editing ? c.bg : c.ink} /><T size={15} weight="bold" color={editing ? c.bg : c.ink}>{fixed ? (editing ? "see it as a visitor" : "keep editing") : editing ? "done editing" : "edit page"}</T>
           </Pressable>
           {editing ? <>
             <Pressable accessibilityRole="button" onPress={() => setTabsOpen(true)} style={({ pressed }) => ({ height: 46, paddingHorizontal: 15, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 7, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}><Icon name="layers" size={16} color={c.ink} /><T size={14.5} weight="bold">pages</T></Pressable>
@@ -166,6 +188,22 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
         </Row>
       ) : null}
 
+      {/* what every page has: framed like the rest while you edit, without the arrows */}
+      {!inner && tab === tabs[0].id ? (fixed ?? []).map((f) => (
+        <View key={f.key} style={editing ? { borderRadius: rad.lg, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.edge, padding: 10, gap: 10 } : undefined}>
+          {editing ? (
+            <Row gap={6}>
+              <Icon name={f.icon} size={15} color={c.muted2} />
+              <T size={14} weight="bold" color={c.muted2} lines={1} style={{ flex: 1 }}>{f.label}</T>
+              <Icon name="lock" size={13} color={c.muted} />
+              <Pressable accessibilityLabel={`Edit ${f.label}`} onPress={f.onEdit} style={({ pressed }) => ({ height: 40, paddingHorizontal: 15, marginLeft: 6, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: pressed ? fx.inkDeep : c.ink })}>
+                <Icon name="edit" size={15} color={c.bg} /><T size={14.5} weight="bold" color={c.bg}>edit</T>
+              </Pressable>
+            </Row>
+          ) : null}
+          {f.view}
+        </View>
+      )) : null}
       {/* inside a section's own page (an activity, a project): the way back, and its name */}
       {inner ? (
         <View style={{ gap: 6 }}>
@@ -180,7 +218,7 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
 
       {/* editing the landing page: a slim note that there's a suggested order (what visitors look for first). "see it"
           shows the whole order with what moves; X hides it for good */}
-      {editing && !inner && tab === tabs[0].id && !draft.order_tip_off && (undoOrder || here.some((b, i) => suggestedOrder(here)[i]?.id !== b.id)) ? (
+      {editing && !book && !inner && tab === tabs[0].id && !draft.order_tip_off && (undoOrder || here.some((b, i) => suggestedOrder(here)[i]?.id !== b.id)) ? (
         <View style={{ borderRadius: rad.lg, padding: 12, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: c.butter }}>
           <View style={{ width: 34, height: 34, borderRadius: rad.sm, backgroundColor: c.butterInk, alignItems: "center", justifyContent: "center" }}><Icon name="star" size={16} color={c.butter} /></View>
           <View style={{ flex: 1 }}>
@@ -207,7 +245,7 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
             {editing ? (
               <Row gap={6}>
                 <Icon name={BLOCKS[b.kind].icon} size={15} color={c.muted2} />
-                <T size={14} weight="bold" color={c.muted2} lines={1} style={{ flex: 1 }}>{BLOCKS[b.kind].add}{b.title ? ` · ${b.title}` : ""}</T>
+                <T size={14} weight="bold" color={c.muted2} lines={1} style={{ flex: 1 }}>{metaOf(b.kind, book).add}{b.title ? ` · ${b.title}` : ""}</T>
                 {[["up", -90, i === 0, () => move(b, -1)], ["down", 90, i === shown.length - 1, () => move(b, 1)]].map(([k, rot, off, fn]: any) => (
                   <Pressable key={k} accessibilityLabel={k === "up" ? "Move up" : "Move down"} disabled={off} onPress={fn} hitSlop={4}
                     style={({ pressed }) => ({ width: 42, height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...(pressed ? { backgroundColor: c.press } : polished(c)), opacity: off ? 0.35 : 1 })}>
@@ -239,7 +277,7 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
 }
 
 /** One block, as everyone sees it. */
-const BARE = new Set(["photos", "video", "team", "pages", "past", "sponsors", "buttons", "socials", "contact", "meetings", "spaces", "events", "subteams", "list", "trips", "plans", "official"]);
+const BARE = new Set(["photos", "video", "team", "pages", "past", "sponsors", "buttons", "socials", "contact", "meetings", "spaces", "events", "subteams", "list", "trips", "plans", "official", "listen", "played", "goodfor", "shows", "dates", "prices"]);
 
 /** The suggested order, all of it: each block where it would go, with how far it moves (up in pink, down in grey),
  *  or the order you have now, to compare. Use it, or close. */
@@ -317,7 +355,8 @@ type ListRow = { icon?: IconName; thumb?: React.ReactNode; lead?: boolean; over?
 
 function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJoin, w, onOpenPage }: { b: PageSection; items: BlockItem[]; ink: string; sub: string; accent: string; onColor: boolean; events: Ev[]; orgName: string; orgId: string; onJoin?: () => void; w: number; onOpenPage?: (id: string) => void }) {
   // a tap on one of the page's links: officers see which ones get tapped (org tools › page)
-  const tap = (label: string, link?: string | null) => { logOrgClick(orgId, label); go(link); };
+  const book = useContext(BookCtx);
+  const tap = (label: string, link?: string | null) => { if (!book) logOrgClick(orgId, label); go(link); };
   const c = useColors();
   const [open, setOpen] = useState<Record<number, boolean>>({});
   const [at, setAt] = useState(0);
@@ -349,6 +388,27 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
     </View>
   );
   switch (b.kind) {
+    // ----- booking pages -----
+    case "dates": case "prices": case "shows": case "reviews": return <>{book?.slots[b.kind] ?? null}</>;
+    case "listen": return (
+      <View style={{ gap: 12 }}>
+        {items.map((i, n) => {
+          const pl = trackPlayer(i.b);
+          return pl ? (
+            <View key={n} style={{ gap: 6 }}>
+              <T size={14.5} weight="bold" asis lines={1} color={ink}>{i.a}</T>
+              <View style={{ height: pl.height, borderRadius: rad.md, overflow: "hidden" }}><Player src={pl.src} width={w || 300} height={pl.height} /></View>
+            </View>
+          ) : <View key={n}>{rows([{ icon: "music", title: i.a, onPress: () => tap(i.a, i.b), trail: "external" }])}</View>;
+        })}
+      </View>
+    );
+    case "played": return rows(items.map((i) => ({ icon: "pin", title: i.a, sub: i.b })));
+    case "goodfor": return (
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+        {items.map((i, n) => <View key={n} style={{ height: 36, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center", backgroundColor: onColor ? tile : c.card }}><T size={14.5} weight="bold" asis color={ink}>{i.a}</T></View>)}
+      </View>
+    );
     case "text": if (!b.by) return null;   // text with a "from" is a note in someone's own words
     // fallthrough
     case "note": return (
@@ -453,7 +513,7 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
       const pics = items.filter((i) => i.img);
       if (b.layout === "grid") return (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4, borderRadius: rad.md, overflow: "hidden" }}>
-          {pics.map((i, n) => <Pressable key={n} accessibilityLabel={i.a || `Photo ${n + 1}`} onPress={() => openPhoto(pics.map((x) => media(x.img)!), n)} style={{ width: w ? (w - 8) / 3 : 100, height: w ? (w - 8) / 3 : 100 }}><Image source={{ uri: media(i.img)! }} style={{ flex: 1 }} contentFit="cover" /></Pressable>)}
+          {pics.map((i, n) => <Pressable key={n} accessibilityLabel={i.a || `Photo ${n + 1}`} onPress={() => openPhoto(pics.map((x) => media(x.img)!), n)} style={{ width: w ? (w - 8) / 3 : 100, height: w ? (w - 8) / 3 : 100 }}><Pic path={i.img!} /></Pressable>)}
         </View>
       );
       return (
@@ -461,7 +521,7 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
           <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onScroll={(e) => w && setAt(Math.round(e.nativeEvent.contentOffset.x / w))} scrollEventThrottle={32} style={{ borderRadius: rad.lg }}>
             {pics.map((i, n) => (
               <Pressable key={n} accessibilityLabel={i.a || `Photo ${n + 1}`} onPress={() => openPhoto(pics.map((x) => media(x.img)!), n)} style={{ width: w || 300, height: Math.round((w || 300) * 0.72) }}>
-                <Image source={{ uri: media(i.img)! }} style={{ flex: 1 }} contentFit="cover" />
+                <Pic path={i.img!} />
                 {i.a ? <View style={[{ position: "absolute", left: 10, right: 10, bottom: 10, borderRadius: rad.md, paddingVertical: 8, paddingHorizontal: 12 }, frost(c.card)]}><T size={13.5} weight="bold" asis lines={2}>{i.a}</T></View> : null}
               </Pressable>
             ))}
@@ -471,6 +531,7 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
       );
     }
     case "video": {
+      if (ownClip(b.url)) return <Clip uri={media(b.url)!} />;
       const thumb = youtubeThumb(b.url);
       // wide videos (youtube, vimeo, loom) play right where they are; tall ones (tiktok, reels) still open full screen
       const wide = !!b.url && /youtu|vimeo|loom/.test(b.url) && !/shorts\//.test(b.url);
@@ -644,11 +705,13 @@ const GROUP_HUE: Record<string, Hue> = { top: "pink", about: "butter", when: "bl
 /** Choosing a block: the six most used up top, then every block in its group, as tiles you can scan at a glance. */
 function AddSheet({ open, onClose, onPick, here }: { open: boolean; onClose: () => void; onPick: (k: keyof typeof BLOCKS) => void; /** kinds already on this page */ here: string[] }) {
   const c = useColors();
+  const book = !!useContext(BookCtx);
+  const POP = book ? (["listen", "photos", "video", "played", "prices", "buttons"] as (keyof typeof BLOCKS)[]) : POPULAR;
   const tile = (k: keyof typeof BLOCKS) => { const taken = !!BLOCKS[k].once && here.includes(k); return (
-    <Pressable key={k} accessibilityLabel={`${BLOCKS[k].add}: ${BLOCKS[k].hint}`} accessibilityState={{ disabled: taken }} disabled={taken} onPress={() => onPick(k)}
+    <Pressable key={k} accessibilityLabel={`${metaOf(k, book).add}: ${metaOf(k, book).hint}`} accessibilityState={{ disabled: taken }} disabled={taken} onPress={() => onPick(k)}
       style={({ pressed }) => ({ width: "31.6%", paddingVertical: 12, paddingHorizontal: 6, borderRadius: rad.md, alignItems: "center", gap: 7, opacity: taken ? 0.45 : 1, backgroundColor: pressed ? c.press : c.card, transform: [{ scale: pressed ? 0.985 : 1 }] })}>
       <GradTile hue={GROUP_HUE[BLOCKS[k].group]} size={44} radius={rad.md} icon={BLOCKS[k].icon} iconSize={19} />
-      <T size={13} weight="bold" center lines={2} style={{ lineHeight: 16 }}>{BLOCKS[k].add}</T>
+      <T size={13} weight="bold" center lines={2} style={{ lineHeight: 16 }}>{metaOf(k, book).add}</T>
       {taken ? <T size={11} color={c.muted2}>on this page</T> : null}
     </Pressable>
   ); };
@@ -656,13 +719,13 @@ function AddSheet({ open, onClose, onPick, here }: { open: boolean; onClose: () 
     <Sheet open={open} onClose={onClose} title="add a block" sub="tap one to fill it in. you can move it anywhere after.">
       <View style={{ gap: 8 }}>
         <T size={12.5} weight="black" color={c.muted2}>most used</T>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{POPULAR.map(tile)}</View>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{POP.map(tile)}</View>
       </View>
       {GROUPS.map(([g, label]) => {
-        const ks = (Object.keys(BLOCKS) as (keyof typeof BLOCKS)[]).filter((k) => BLOCKS[k].group === g && !BLOCKS[k].legacy && !POPULAR.includes(k));
+        const ks = (Object.keys(BLOCKS) as (keyof typeof BLOCKS)[]).filter((k) => BLOCKS[k].group === g && !BLOCKS[k].legacy && !POP.includes(k) && (book ? BOOK_BLOCKS.includes(k) : !BLOCKS[k].book));
         return ks.length ? (
           <View key={g} style={{ gap: 8 }}>
-            <T size={12.5} weight="black" color={c.muted2}>{label}</T>
+            <T size={12.5} weight="black" color={c.muted2}>{book && g === "about" ? "about you" : book && g === "when" ? "dates and prices" : label}</T>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{ks.map(tile)}</View>
           </View>
         ) : null;
@@ -672,20 +735,37 @@ function AddSheet({ open, onClose, onPick, here }: { open: boolean; onClose: () 
 }
 
 function BlockSheet({ block, tabs, accent, onClose, onSave, onRemove, officers = [] }: { officers?: Officer[]; block: PageSection | null; tabs: { id: string; title: string }[]; accent: string; onClose: () => void; onSave: (b: PageSection) => void; onRemove: (b: PageSection) => void }) {
+  const book = useContext(BookCtx);
   const c = useColors();
   const toast = useToast();
   const [b, setB] = useState<PageSection | null>(block);
   const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState("");   // "2 of 5" while uploading
   const keep = useRef(block?.id);
   useEffect(() => { setB(block); keep.current = block?.id; }, [block]);
   if (!block || !b) return <Sheet open={false} onClose={onClose} title=""><View /></Sheet>;
-  const m = BLOCKS[b.kind];
+  const m = metaOf(b.kind, !!book);
   const items = b.items ?? [];
   const setItem = (i: number, patch: Partial<BlockItem>) => setB({ ...b, items: items.map((x, n) => (n === i ? { ...x, ...patch } : x)) });
   const upload = async (aspect: [number, number]) => {
     const uri = await pickPhoto(aspect); if (!uri) return null;
     setBusy(true);
     try { return await uploadImage("media", uri, "org-page"); } catch (e) { toast(friendlyError(e)); return null; } finally { setBusy(false); }
+  };
+  // as many as you like in one go, photos and clips together. one that fails is skipped, the rest still go in
+  const pickMany = async () => {
+    const list = await pickMedia((m.max ?? 30) - items.length), missed: string[] = [];
+    if (!list.length) return;
+    setBusy(true);
+    for (let k = 0; k < list.length; k++) {
+      const a = list[k]; setSent(`${k + 1} of ${list.length}`);
+      try {
+        const path = a.video ? await uploadVideo(a.uri, "org-page", a.mime) : await uploadImage("media", a.uri, "org-page");
+        setB((x) => (x ? { ...x, items: [...(x.items ?? []), { a: "", img: path }] } : x));
+      } catch (e) { missed.push(friendlyError(e)); }
+    }
+    setBusy(false); setSent("");
+    if (missed.length) toast(`${missed.length} didn't upload · ${missed[0]}`);
   };
   const aspect: [number, number] = m.itemImg === "face" ? [1, 1] : m.itemImg === "logo" ? [3, 2] : [4, 3];
   const isNew = !!(block as any)._at || (block as any)._at === 0;
@@ -708,8 +788,26 @@ function BlockSheet({ block, tabs, accent, onClose, onSave, onRemove, officers =
       ) : null}
       {m.body ? <Field label={b.kind === "text" || b.kind === "note" ? "text" : "a line above (optional)"} value={b.body ?? ""} onChangeText={(v) => setB({ ...b, body: v.slice(0, 2000) })} multiline placeholder={m.body} /> : null}
       {b.kind === "note" || b.kind === "text" ? <Field label={b.kind === "text" ? "from (optional · makes it a note from them)" : "from"} value={b.by ?? ""} onChangeText={(v) => setB({ ...b, by: v.slice(0, 60) })} placeholder="your name and role" autoCapitalize="words" /> : null}
-      {b.kind === "video" ? <Field label="the link" value={b.url ?? ""} onChangeText={(v) => setB({ ...b, url: v.slice(0, 300) })} placeholder="https://youtube.com/…" autoCapitalize="none" autoCorrect={false} /> : null}
-      {m.auto ? <T size={13} color={c.muted2}>this fills itself with your upcoming events. nothing to type.</T> : null}
+      {b.kind === "video" ? <Field label="the link" value={ownClip(b.url) ? "" : b.url ?? ""} onChangeText={(v) => setB({ ...b, url: v.slice(0, 300) })} placeholder="https://youtube.com/…" autoCapitalize="none" autoCorrect={false} /> : null}
+      {b.kind === "video" ? (
+        <Row gap={8}>
+          <Button small kind="soft" icon="camera" label={ownClip(b.url) ? "change the clip" : "or upload a clip"} loading={busy} onPress={async () => {
+            const [clip] = await pickMedia(1, "video");
+            if (!clip) return;
+            setBusy(true);
+            try { setB({ ...b, url: await uploadVideo(clip.uri, "org-video", clip.mime) }); toast("clip added · save to keep it"); } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
+          }} />
+        </Row>
+      ) : null}
+      {b.kind === "goodfor" && book?.ideas?.length ? (
+        <Row gap={6} style={{ flexWrap: "wrap" }}>
+          {book.ideas.map((d) => {
+            const on = items.some((i) => i.a === d);
+            return <Pressable key={d} accessibilityState={{ selected: on }} onPress={() => setB({ ...b, items: on ? items.filter((i) => i.a !== d) : [...items.filter((i) => i.a.trim()), { a: d }] })} style={{ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", backgroundColor: on ? c.ink : c.soft }}><T size={14} weight="bold" color={on ? c.bg : c.ink}>{d}</T></Pressable>;
+          })}
+        </Row>
+      ) : null}
+      {m.auto ? <T size={13} color={c.muted2}>{m.hint}</T> : null}
       {b.kind === "pages" ? <T size={12.5} color={c.muted2}>each one gets its own page: tap it on your page to fill it in (photos, who leads it, when it meets, trips…). removing one removes its page.</T> : null}
       {b.kind === "team" ? (() => {
         // starts with the officers (their profile photos, their titles); add anyone else by hand, a committee, a lead
@@ -727,12 +825,12 @@ function BlockSheet({ block, tabs, accent, onClose, onSave, onRemove, officers =
           <Row gap={8} style={{ alignItems: "flex-start" }}>
             {m.itemImg ? (
               <Pressable accessibilityLabel={it.img ? "Change the picture" : "Add a picture"} onPress={async () => { const p = await upload(aspect); if (p) setItem(i, { img: p }); }} style={{ width: 56, height: 56, borderRadius: m.itemImg === "face" ? 28 : rad.sm, overflow: "hidden", backgroundColor: c.card, alignItems: "center", justifyContent: "center" }}>
-                {it.img ? <Image source={{ uri: pic(it.img)! }} style={{ width: 56, height: 56 }} contentFit={m.itemImg === "logo" ? "contain" : "cover"} /> : <Icon name="camera" size={17} color={c.muted2} />}
+                {it.img && ownClip(it.img) ? <Pic path={it.img} style={{ width: 56, height: 56 }} /> : it.img ? <Image source={{ uri: pic(it.img)! }} style={{ width: 56, height: 56 }} contentFit={m.itemImg === "logo" ? "contain" : "cover"} /> : <Icon name="camera" size={17} color={c.muted2} />}
               </Pressable>
             ) : null}
             <View style={{ flex: 1, gap: 6 }}>
               {m.fields ? <Field value={it.a} onChangeText={(v) => setItem(i, { a: v.slice(0, 200) })} placeholder={m.fields[0]} multiline={b.kind === "quotes"} /> : null}
-              {m.fields?.[1] ? <Field value={it.b ?? ""} onChangeText={(v) => setItem(i, { b: v.slice(0, 500) })} placeholder={m.fields[1]} multiline={b.kind === "faq" || b.kind === "list" || b.kind === "timeline"} autoCapitalize={b.kind === "contact" || b.kind === "buttons" || b.kind === "sponsors" ? "none" : undefined} /> : null}
+              {m.fields?.[1] ? <Field value={it.b ?? ""} onChangeText={(v) => setItem(i, { b: v.slice(0, 500) })} placeholder={m.fields[1]} multiline={b.kind === "faq" || b.kind === "list" || b.kind === "timeline"} autoCapitalize={b.kind === "listen" || b.kind === "contact" || b.kind === "buttons" || b.kind === "sponsors" ? "none" : undefined} /> : null}
               {m.fields?.[2] ? <Field value={it.c ?? ""} onChangeText={(v) => setItem(i, { c: v.slice(0, 200) })} placeholder={m.fields[2]} /> : null}
               {m.itemUrl ? <Field value={it.url ?? ""} onChangeText={(v) => setItem(i, { url: v.slice(0, 300) })} placeholder={m.itemUrl} autoCapitalize="none" autoCorrect={false} /> : null}
               {b.kind === "trips" || b.kind === "team" ? <Field value={it.url ?? ""} onChangeText={(v) => setItem(i, { url: v.slice(0, 300) })} placeholder={b.kind === "trips" ? "sign-up link (optional)" : "email or link (optional)"} autoCapitalize="none" autoCorrect={false} /> : null}
@@ -742,8 +840,8 @@ function BlockSheet({ block, tabs, accent, onClose, onSave, onRemove, officers =
         </View>
       )) : null}
       {(m.fields || m.itemImg) && items.length < (m.max ?? 20) ? (
-        <Button small kind="soft" icon="plus" label={b.kind === "photos" ? "add a photo" : "add another"} loading={busy}
-          onPress={async () => { if (b.kind === "photos") { const p = await upload([4, 3]); if (p) setB({ ...b, items: [...items, { a: "", img: p }] }); } else setB({ ...b, items: [...items, { a: "" }] }); }} />
+        <Button small={b.kind !== "photos"} kind="soft" icon={b.kind === "photos" ? "image" : "plus"} label={b.kind === "photos" ? (busy ? `uploading ${sent}…` : items.length ? "add more photos or videos" : "choose photos and videos") : "add another"} loading={busy && b.kind !== "photos"} disabled={busy}
+          onPress={async () => { if (b.kind === "photos") await pickMany(); else setB({ ...b, items: [...items, { a: "" }] }); }} />
       ) : null}
       <Row gap={8}>
         {!isNew ? <Button kind="outline" label="remove block" style={{ flex: 1 }} onPress={() => onRemove(b)} /> : null}
@@ -777,7 +875,7 @@ function TabsSheet({ open, onClose, page, onSave }: { open: boolean; onClose: ()
       ))}
       {list.length < MAX_TABS ? <Button small kind="soft" icon="plus" label="add a page" onPress={() => setList([...list, { id: newId(), title: "" }])} /> : null}
       {/* most clubs are best as one page people scroll; a page of its own is for something big */}
-      <T size={13} color={c.muted2} style={{ lineHeight: 18 }}>most clubs only need one page: people scroll, and few tap into a page called "join" or "the team". give something its own page when it's big on its own: a trip season, demo day, a project.</T>
+      <T size={13} color={c.muted2} style={{ lineHeight: 18 }}>most pages are best as one: people scroll, and few tap into a page called "join" or "the team". give something its own page when it's big on its own: a trip season, demo day, a project.</T>
       {list.length > 1 ? <T size={12} color={c.muted2}>removing a page moves its blocks to the first page</T> : null}
       <Button label="save pages" onPress={done} />
     </Sheet>

@@ -17,6 +17,7 @@ export type BlockMeta = {
   max?: number;
   /** still drawn, not offered in "add a block" */ legacy?: boolean;
   /** one per page: a second would just repeat it */ once?: boolean;
+  /** only on a booking page (a DJ, a tutor…), never offered to a club */ book?: boolean;
   /** rows can also have a link (what the box says) */ itemUrl?: string;
 };
 export type Group = "top" | "about" | "when" | "people" | "pictures";
@@ -53,14 +54,31 @@ export const BLOCKS: Record<BlockKind, BlockMeta> = {
   quotes:   { group: "people", add: "what members say", hint: "a line or two from people in the club", title: "what members say", icon: "heart", fields: ["what they said", "who (e.g. maya, sophomore)"], max: 8 },
   // pictures & video
   past:     { once: true, group: "pictures", add: "past events", hint: "what you've done, with everyone's photos · fills itself", title: "what we've done", icon: "folder", auto: true },
-  photos:   { group: "pictures", add: "photos", hint: "a swipeable carousel or a grid", title: "photos", icon: "camera", itemImg: "photo", fields: ["a caption (optional)"], max: 20 },
-  video:    { group: "pictures", add: "video", hint: "YouTube, Vimeo, TikTok or an Instagram reel · plays right here", title: "watch", icon: "open" },
+  photos:   { group: "pictures", add: "photos & videos", hint: "pick as many as you like at once · a carousel or a grid", title: "photos", icon: "camera", itemImg: "photo", fields: ["a caption (optional)"], max: 30 },
+  video:    { group: "pictures", add: "video link", hint: "YouTube, Vimeo, TikTok or an Instagram reel · plays right here", title: "watch", icon: "open" },
+  // booking pages: what someone deciding whether to book you looks for
+  listen:   { book: true, group: "top", add: "music", hint: "soundcloud, spotify, mixcloud or youtube · plays right here", title: "listen", icon: "music", fields: ["what it is (e.g. spring formal set)", "the link"], max: 6 },
+  played:   { book: true, once: true, group: "about", add: "where you've been", hint: "venues, clubs and events you've done", title: "where i've played", icon: "pin", fields: ["the place or club (e.g. river street pub)", "what it was (optional)"], max: 20 },
+  goodfor:  { book: true, once: true, group: "about", add: "good for", hint: "formals, bar nights, headshots", title: "good for", icon: "check", fields: ["one thing (e.g. formals)"], max: 12 },
+  shows:    { book: true, once: true, group: "when", add: "shows", hint: "fills itself from the events you post", title: "see me next", icon: "cal", auto: true },
+  dates:    { book: true, once: true, group: "when", add: "your dates", hint: "the calendar people pick a date from · tap a day to change it", title: "my dates", icon: "cal", auto: true },
+  prices:   { book: true, once: true, group: "when", add: "things to book", hint: "a set price and a time, like a haircut or an hour of calc", title: "book a time", icon: "dollar", auto: true },
+  reviews:  { book: true, once: true, group: "people", add: "reviews", hint: "fills itself from people who booked you", title: "reviews", icon: "star", auto: true },
   // no longer offered (older pages keep them)
   note:     { group: "top", legacy: true, add: "a note from an officer", hint: "", title: "a note from the president", icon: "chat", body: "what do you want people to know?" },
   list:     { group: "about", legacy: true, add: "parts of the club", hint: "", title: "what's in the club", icon: "layers", fields: ["its name", "a line or two about it"], itemImg: "photo" },
   contact:  { group: "top", legacy: true, add: "how to reach us", hint: "", title: "get in touch", icon: "mail", fields: ["what it is (e.g. email)", "the address or link"] },
   spaces:   { group: "when", legacy: true, add: "our spaces", hint: "", title: "where to find us", icon: "pin", fields: ["the place", "where it is, and when it's open"] },
 };
+/** the blocks a booking page can use, and the words that change when it's a person and not a club */
+export const BOOK_BLOCKS: BlockKind[] = ["listen", "photos", "video", "text", "buttons", "socials", "faq", "stats", "played", "goodfor", "timeline", "sponsors", "shows", "dates", "prices", "quotes", "reviews"];
+const BOOK_WORDS: Partial<Record<BlockKind, Partial<BlockMeta>>> = {
+  text: { hint: "what you do and how you do it", title: "" }, buttons: { hint: "photos for a flyer, your site, a playlist · the first stands out", fields: ["what it says (e.g. photos for your flyer)", "the link"] },
+  faq: { hint: "what do you need from us? do you travel?" }, stats: { hint: "2,500 people · 40 shows · 3 years", fields: ["the number (e.g. 2,500)", "what it counts (e.g. people)"] },
+  timeline: { add: "how it works", hint: "what happens after someone books you", title: "how it works" }, sponsors: { add: "worked with", hint: "logos of clubs and places you've worked with", title: "worked with" },
+  quotes: { add: "kind words", hint: "a line from someone you've worked with", title: "kind words" },
+};
+export const metaOf = (k: BlockKind, book?: boolean): BlockMeta => (book && BOOK_WORDS[k] ? { ...BLOCKS[k], ...BOOK_WORDS[k] } : BLOCKS[k]);
 export const LOOKS: [NonNullable<PageSection["look"]>, string][] = [["plain", "plain"], ["card", "card"], ["tint", "soft band"], ["color", "colour band"], ["photo", "photo band"]];
 /** A club's page colour: the app's own deep inks (brown, rose, berry, dusty blue, honey, clay), so nothing clashes. */
 export const ACCENTS = ["#4E3A2E", "#722C47", "#722C47", "#566A7C", "#7E5210", "#80522F"];
@@ -87,8 +105,10 @@ export const blocksOn = (p: OrgPage | null | undefined, tab: string) => {
 };
 /** Does a block have anything to show? (empty ones stay hidden from everyone but officers) */
 export const hasContent = (s: PageSection) =>
-  BLOCKS[s.kind]?.auto || (s.kind === "video" ? !!videoEmbed(s.url) : !!(s.body ?? "").trim() || (s.items ?? []).some((i) => i.a.trim() || i.img));
+  BLOCKS[s.kind]?.auto || (s.kind === "video" ? !!s.url && (ownClip(s.url) || !!videoEmbed(s.url)) : !!(s.body ?? "").trim() || (s.items ?? []).some((i) => i.a.trim() || i.img));
 
+/** a clip uploaded to rally, kept as its path instead of a web address */
+export const ownClip = (u?: string | null) => !!u && /^[\w-]+\/[\w./-]+\.(mp4|mov|webm|m4v)$/i.test(u);
 /** Which network a link is, for the social row. */
 export const socialOf = (v: string) => {
   const s = v.trim().toLowerCase();
@@ -133,6 +153,36 @@ export const playerFor = (u?: string | null) => {
   const ig = /instagram\.com\/(?:p|reel|reels|tv)\/([\w-]+)/.exec(u); if (ig) return `https://www.instagram.com/p/${ig[1]}/embed`;
   const l = /loom\.com\/share\/(\w+)/.exec(u); if (l) return `https://www.loom.com/embed/${l[1]}?autoplay=1`;
   return null;
+};
+/** The player for a track or set (SoundCloud, Spotify, Mixcloud, YouTube), or null: then it's just a link. */
+export const trackPlayer = (url?: string | null): { src: string; height: number } | null => {
+  const u = (url ?? "").trim();
+  if (/^https:\/\/(www\.|m\.|on\.)?soundcloud\.com\//i.test(u)) return { src: `https://w.soundcloud.com/player/?url=${encodeURIComponent(u)}&color=%234e3a2e&show_comments=false&show_teaser=false`, height: 120 };
+  const sp = u.match(/^https:\/\/open\.spotify\.com\/(?:intl-[a-z]+\/)?(track|album|playlist|artist|episode)\/([A-Za-z0-9]+)/i);
+  if (sp) return { src: `https://open.spotify.com/embed/${sp[1]}/${sp[2]}`, height: sp[1] === "track" ? 80 : 152 };
+  const mx = u.match(/^https:\/\/(?:www\.)?mixcloud\.com(\/[^?#]+)/i);
+  if (mx) return { src: `https://player-widget.mixcloud.com/widget/iframe/?hide_cover=1&feed=${encodeURIComponent(mx[1])}`, height: 120 };
+  const yt = /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/)|youtu\.be\/)([\w-]{11})/i.exec(u);
+  return yt ? { src: `https://www.youtube-nocookie.com/embed/${yt[1]}`, height: 210 } : null;
+};
+/** A club's page used to keep its main button, video, instagram and gallery in fields of their own, fixed in place.
+ *  They're blocks like everything else now: this turns the old fields into blocks, and the next save keeps them so. */
+export const liftLegacy = (p?: OrgPage | null): OrgPage => {
+  if (!p) return {};
+  const { cta_label, cta_url, video_url, video_path, instagram, gallery, ...rest } = p;
+  if (!cta_label && !cta_url && !video_url && !video_path && !instagram && !gallery?.length) return p;
+  const s = [...(p.sections ?? [])];
+  const blank = (id: string, kind: BlockKind, more: Partial<PageSection>): PageSection => ({ id, kind, title: "", look: "plain", ...more });
+  if (cta_label && cta_url) s.unshift(blank("old-cta", "buttons", { items: [{ a: cta_label, b: cta_url }] }));
+  if (video_path) s.push(blank("old-clip", "video", { url: video_path }));
+  if (video_url) s.push(blank("old-video", "video", { url: video_url }));
+  if (gallery?.length) s.push(blank("old-gallery", "photos", { layout: "grid", items: gallery.map((g) => ({ a: "", img: g })) }));
+  if (instagram) {
+    const at = s.findIndex((x) => x.kind === "socials"), item = { a: `@${instagram.replace(/^@/, "")}` };
+    if (at < 0) s.push(blank("old-ig", "socials", { items: [item] }));
+    else if (!(s[at].items ?? []).some((i) => socialOf(i.a) === "instagram")) s[at] = { ...s[at], items: [item, ...(s[at].items ?? [])] };
+  }
+  return { ...rest, sections: s };
 };
 /** For the website's inline player (no autoplay); anything else just opens. */
 export const videoEmbed = (u?: string | null) => { const p = playerFor(u); return p ? p.replace(/[?&]autoplay=1/, "").replace("?&", "?") : linkFor(u); };

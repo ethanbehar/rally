@@ -8,7 +8,7 @@ import { SuggestSheet } from "@/components/SuggestSheet";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Modal, Platform, Pressable, Share, View, useWindowDimensions } from "react-native";
+import { Animated, Easing, Modal, Pressable, View, useWindowDimensions } from "react-native";
 import { BringRallySheet } from "@/components/BringRally";
 import { Icon, type IconName } from "@/components/Icon";
 import { Avatar, Button, Field, Loading, Logo, Row, Screen, Segmented, Sheet, T, useToast, Toggle as Switch } from "@/components/ui";
@@ -70,7 +70,7 @@ export default function Settings() {
   const needsCode = raw === "admin_2fa" || raw === "mod_2fa";
   const role = { data: raw === "admin_2fa" ? "admin" : raw === "mod_2fa" ? "mod" : raw };
   const blocks = useQuery({ queryKey: ["blocks"], queryFn: api.myBlocks });
-  const [open, setOpen] = useState<"" | "notif" | "privacy" | "look" | "where" | "hidden" | "delete" | "data">("");
+  const [open, setOpen] = useState<"" | "notif" | "privacy" | "look" | "hidden" | "delete" | "out">("");
   const [bring, setBring] = useState(false);
   const [suggest, setSuggest] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -97,15 +97,6 @@ export default function Settings() {
   const close = () => setOpen("");
   const nHidden = Object.keys(hidden).length, nMuted = Object.keys(muted).length, nBlocked = (blocks.data ?? []).length;
   const whereSub = p.location_mode === "off" ? "hidden from everyone" : p.location_mode === "groups" ? "only the groups you picked" : "your friends";
-  const download = async () => {
-    setBusy(true);
-    try {
-      const body = JSON.stringify(await api.exportMyData(), null, 2);
-      if (Platform.OS === "web") { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([body], { type: "application/json" })); a.download = "my-rally-data.json"; a.click(); toast("downloaded · my-rally-data.json"); }
-      else await Share.share({ message: body }).catch(() => {});
-      close();
-    } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
-  };
   const toggle = (label: string, sub: string | null, value: boolean, onChange: (v: boolean) => void) => (
     <Row key={label} style={{ minHeight: 50 }}>
       <View style={{ flex: 1 }}><T size={15} weight="bold">{label}</T>{sub ? <T size={12.5} color={c.muted2}>{sub}</T> : null}</View>
@@ -134,38 +125,35 @@ export default function Settings() {
 
       <Group rows={[
         { icon: "bell", title: "notifications", sub: (p.muted_kinds ?? []).length ? `${(p.muted_kinds ?? []).length} switched off` : "everything on", onPress: () => setOpen("notif") },
-        { icon: "pin", title: "location & close friends", sub: "who sees where you are: " + whereSub, onPress: () => setOpen("where") },
-        { icon: "eye", title: "privacy", sub: "what people see · blocked · hidden", onPress: () => setOpen("privacy") },
+        { icon: "eye", title: "privacy and location", sub: `who sees where you are: ${whereSub}`, onPress: () => setOpen("privacy") },
         { icon: "smile", title: "appearance", sub: themePref === "system" ? "matches your phone" : themePref + " mode", onPress: () => setOpen("look") },
       ]} />
 
       <Group label="yours" rows={[
-        { icon: "cal", title: "i take bookings", sub: "a page for your work and dates · DJs, photographers, designers, tutors", onPress: () => router.push("/creator" as never) },
+        { icon: "cal", title: "i take bookings", sub: "a page for your work, dates and prices", onPress: () => router.push("/creator" as never) },
         { icon: "dollar", title: "your money", sub: "rally balance, cashing out, your bank and cards", onPress: () => router.push("/money") },
-        { icon: "clock", title: "history", sub: "events, tasks and posts from before", onPress: () => router.push("/history") },
-        { icon: "edit", title: "your mark on the wall", sub: "add it, change it, or see everyone's", onPress: () => router.push("/wall" as never) },
-        { icon: "download", title: "download your data", sub: "a copy of everything rally holds about you", onPress: () => setOpen("data") },
+        { icon: "clock", title: "history", sub: "what you've done, and your data", onPress: () => router.push("/history") },
       ]} />
 
       <Group label="rally" rows={[
         { icon: "send", title: "invite friends", sub: "at your school, or bring rally to theirs", onPress: () => setBring(true) },
         { icon: "flag", title: "report a bug or suggest something", sub: "for the app. wishes for campus go on the campus wishlist", onPress: () => setSuggest(true) },
-        { icon: "chat", title: "help & support", onPress: () => outside("/support"), out: true },
-        { icon: "list", title: "privacy policy", onPress: () => outside("/privacy"), out: true },
-        { icon: "list", title: "terms", onPress: () => outside("/terms"), out: true },
       ]} />
+      <Row gap={8} style={{ marginTop: -4 }}>
+        {([["support", "/support"], ["privacy", "/privacy"], ["terms", "/terms"]] as const).map(([label, to]) => (
+          <Pressable key={label} accessibilityRole="link" onPress={() => outside(to)} style={({ pressed }) => ({ flex: 1, height: 48, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : c.card })}><T size={15} weight="bold">{label}</T></Pressable>
+        ))}
+      </Row>
 
       <Group rows={[
-        { title: "sign out", plain: true, onPress: () => { toast(lineFor("leaving")); setTimeout(() => { void api.signOut(); }, 900); } },
-        // if someone else might be in your account: ends every session everywhere; you sign back in with a new code
-        { title: "sign out everywhere", sub: "on every phone and computer · if you think someone else got in", plain: true, onPress: () => { toast("signing out everywhere · sign back in with a new code"); setTimeout(() => { void api.signOutEverywhere(); }, 900); } },
+        { title: "sign out", plain: true, onPress: () => setOpen("out") },
         { title: "delete account", plain: true, danger: true, onPress: () => { setTyped(""); setOpen("delete"); } },
       ]} />
 
       {/* the bottom of the page. the duck is worth a tap */}
       <Pressable accessibilityLabel="The duck" onPress={fly} style={{ alignSelf: "center", alignItems: "center", gap: 4, paddingVertical: 10 }}>
         <Logo height={30} />
-        <T size={11.5} color={c.muted}>rally · made by students in troy and new york</T>
+        <T size={11.5} color={c.muted}>made by students, for students, and one duck</T>
       </Pressable>
       {flying ? (
         <Modal transparent visible animationType="none">
@@ -197,16 +185,11 @@ export default function Settings() {
         <T size={12.5} color={c.muted2}>night mode is easier on your eyes after dark. "match my phone" switches with your phone's own setting.</T>
       </Sheet>
 
-      <Sheet open={open === "where"} onClose={close} title="location & close friends" sub="rally shows friends where you are on campus, like find my. you choose who.">
+
+      <Sheet open={open === "privacy"} onClose={close} title="privacy and location" max="88%">
+        <T size={13} weight="black" color={c.muted2}>who sees where you are</T>
         <Segmented options={[["friends", "friends"], ["groups", "groups only"], ["off", "hidden"]]} value={p.location_mode} onChange={(v) => save(async () => { await api.updateMe({ location_mode: v }); if (v === "off") await stopSharing(); }, v === "off" ? "you're hidden" : "saved")} />
         <T size={12.5} color={c.muted2}>{p.location_mode === "off" ? "nobody sees where you are. you won't see friends on the map either." : p.location_mode === "groups" ? "only people in the groups you choose see you." : "everyone you've added as a friend sees you. never strangers, orgs or the school."}</T>
-        <Group rows={[
-          { icon: "people", title: "close friends and groups", sub: "who's in each, and which ones see you", onPress: () => { close(); router.push("/location-groups"); } },
-          { icon: "addfriend", title: "friends and requests", onPress: () => { close(); router.push("/friends"); } },
-        ]} />
-      </Sheet>
-
-      <Sheet open={open === "privacy"} onClose={close} title="privacy" max="88%">
         <View style={{ padding: 12, borderRadius: rad.md, backgroundColor: c.soft, gap: 4 }}>
           <T size={13} weight="bold">always visible to students at your school</T>
           <T size={12.5} color={c.muted2} asis>your photo, class year and the verified check. your name shows as {shortName(p.full_name)} to people who aren't your friends, and in full to friends.</T>
@@ -222,7 +205,8 @@ export default function Settings() {
         <Group rows={[
           { icon: "close", title: "blocked people", sub: nBlocked ? `${nBlocked} blocked` : "nobody", onPress: () => setOpen("hidden") },
           { icon: "eyeoff", title: "hidden and muted", sub: nHidden || nMuted ? [nMuted ? `${nMuted} muted` : "", nHidden ? `${nHidden} hidden posts` : ""].filter(Boolean).join(" · ") : "nothing", onPress: () => setOpen("hidden") },
-          { icon: "pin", title: "who sees where you are", sub: whereSub, onPress: () => setOpen("where") },
+          { icon: "people", title: "close friends and groups", sub: "who's in each, and which ones see you", onPress: () => { close(); router.push("/location-groups"); } },
+          { icon: "addfriend", title: "friends and requests", onPress: () => { close(); router.push("/friends"); } },
         ]} />
       </Sheet>
 
@@ -259,9 +243,9 @@ export default function Settings() {
         <T size={12} color={c.muted2}>account and safety notices always come through</T>
       </Sheet>
 
-      <Sheet open={open === "data"} onClose={close} title="download your data" sub="one file with everything rally holds that you made or that is about you">
-        <T size={13.5} color={c.muted2}>your profile, friends, orgs, events, posts, comments, tasks, money history, your list, plans, asks, campus life (spots, shoutouts, borrow posts, album photos, drawings), the messages you sent and your notifications. it's a .json file: any text editor opens it.</T>
-        <Button label="download" icon="download" loading={busy} onPress={download} />
+      <Sheet open={open === "out"} onClose={close} title="sign out">
+        <Button label="sign out here" onPress={() => { close(); toast(lineFor("leaving")); setTimeout(() => { void api.signOut(); }, 900); }} />
+        <Button kind="soft" label="sign out on every phone and computer" onPress={() => { close(); toast("signing out everywhere · sign back in with a new code"); setTimeout(() => { void api.signOutEverywhere(); }, 900); }} />
       </Sheet>
 
       <Sheet open={open === "delete"} onClose={close} title="delete your account" sub="this removes your profile, posts, chats and friends for good. it can't be undone.">

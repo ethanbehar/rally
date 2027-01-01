@@ -1,3 +1,4 @@
+import { BookingPage } from "@/components/BookingPage";
 // A private claim link: rallyu.app/claim/<code>. The rally team built this club's page (or this creator's) and sent the
 // link to them. They see the page, one button, and after signing in with their school email it's theirs. Works once.
 import { ClubsHere } from "@/components/ClubsHere";
@@ -10,7 +11,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "@/components/Icon";
 import { Avatar, Button, Loading, T, useToast } from "@/components/ui";
 import * as claims from "@/lib/api/claims";
-import { creatorKindLabel } from "@/lib/api/creators";
 import { when } from "@/lib/format";
 import { rememberNext } from "@/lib/nextPage";
 import { friendlyError, publicUrl, supabase } from "@/lib/supabase";
@@ -53,35 +53,19 @@ export default function Claim() {
     catch (e) { toast(friendlyError(e)); q.refetch(); } finally { setBusy(false); }
   };
   if (p.type === "creator") {
-    const k = p.creator, photos = k.media.filter((m) => m.kind === "photo"), links = k.media.filter((m) => m.kind !== "photo");
+    const k = p.creator;
     return wrap(
       <>
         <View style={{ gap: 12, padding: 16, borderRadius: rad.lg, backgroundColor: c.soft }}>
           <T size={17} weight="black" asis style={{ lineHeight: 23 }}>this page was made for {k.name}. only you can see it until you claim it.</T>
           {p.has_page ? <Button label="open your page" kind="soft" onPress={() => router.replace("/creator" as never)} />
             : <Button label={`claim ${k.name}`} loading={busy} onPress={() => claim(k.name, async () => { await claims.claimCreator(String(code)); return "/creator"; })} />}
-          <T size={12.5} color={c.muted2} asis>{p.has_page ? "you already have a creator page." : signedIn ? (p.same_school ? "everything on it is yours to change." : `you'll need to be signed in with your ${k.school} email.`) : `sign up or log in with your ${k.school} email first. you'll land back here.`}</T>
+          <T size={12.5} color={c.muted2} asis>{p.has_page ? "you already have a booking page." : signedIn ? (p.same_school ? "everything on it is yours to change." : `you'll need to be signed in with your ${k.school} email.`) : `sign up or log in with your ${k.school} email first. you'll land back here.`}</T>
         </View>
         {/* their page as it stands */}
-        <View style={{ borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, padding: 16, gap: 12 }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-            <Avatar name={k.name} path={k.photo_path} size={64} />
-            <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
-              <T size={20} weight="display" asis lines={2}>{k.name}</T>
-              <T size={14} weight="bold" color={c.roseInk} asis>{creatorKindLabel(k.kind)}</T>
-              {k.price || k.area ? <T size={13} color={c.muted2} asis lines={2}>{[k.price, k.area].filter(Boolean).join(" · ")}</T> : null}
-            </View>
-          </View>
-          {k.bio ? <T size={15} asis style={{ lineHeight: 22 }}>{k.bio}</T> : null}
-          {photos.length ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
-              {photos.map((m) => <Image key={m.path} source={{ uri: /^https?:/.test(m.path) ? m.path : publicUrl("media", m.path)! }} style={{ width: 150, height: 180, borderRadius: rad.md, backgroundColor: c.soft }} contentFit="cover" />)}
-            </ScrollView>
-          ) : null}
-          {links.map((m) => (
-            <View key={m.path} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><Icon name={m.kind === "audio" ? "music" : "film"} size={15} color={c.ink} /><T size={14} weight="bold" asis lines={1} style={{ flex: 1 }}>{m.label || (m.kind === "audio" ? "listen" : "watch")}</T></View>
-          ))}
-          <T size={13} color={c.muted2} asis>rallyu.app/@{k.handle}</T>
+        <View style={{ marginHorizontal: -16, gap: 12 }}>
+          <BookingPage b={{ ...k, id: k.handle }} />
+          <T size={13} color={c.muted2} asis style={{ paddingHorizontal: 16 }}>rallyu.app/@{k.handle}</T>
         </View>
         <T size={12.5} color={c.muted2} asis>this link works once and stops working on {new Date(p.expires_at).toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase()}. not you, or don't want a page? tell whoever sent it and it's deleted.</T>
       </>

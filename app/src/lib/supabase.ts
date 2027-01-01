@@ -98,7 +98,7 @@ export async function uploadVideo(localUri: string, folder = "video", mime?: str
   if (body.byteLength > 50 * 1024 * 1024) throw new Error("that video is too big · keep it under a minute");
   const type = mime && /^video\//.test(mime) ? mime : /\.mov(\?|$)/i.test(localUri) ? "video/quicktime" : "video/mp4";
   const ext = type === "video/quicktime" ? "mov" : type === "video/webm" ? "webm" : "mp4";
-  const path = `${u.user.id}/${folder}/${Date.now()}.${ext}`;
+  const path = `${u.user.id}/${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 6)}.${ext}`;
   const { error } = await supabase.storage.from("media").upload(path, body, { contentType: type, upsert: false });
   if (error) throw error;
   return path;

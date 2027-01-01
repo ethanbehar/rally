@@ -1,0 +1,22 @@
+// The rally team arranges a booking page for someone before sending them its claim link: the same full-screen editor
+// they'll have. Once it's claimed it's theirs.
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useLocalSearchParams } from "expo-router";
+import { BookingEditor } from "@/components/BookingEditor";
+import { useDraftSlots } from "@/components/BookingSlots";
+import { Empty, Loading, Screen } from "@/components/ui";
+import { useIsAdmin } from "@/hooks/data";
+import * as claims from "@/lib/api/claims";
+
+export default function BookingEdit() {
+  const { id, school } = useLocalSearchParams<{ id: string; school: string }>();
+  const qc = useQueryClient();
+  const admin = useIsAdmin();
+  const slots = useDraftSlots();
+  const q = useQuery({ queryKey: ["adminCreators", school, ""], queryFn: () => claims.adminCreators(school, "", null), enabled: !!school && !!admin.data });
+  const b = q.data?.find((x) => x.id === id);
+  if (admin.isLoading || q.isLoading) return <Screen title="edit page"><Loading /></Screen>;
+  if (!admin.data) return <Screen title="edit page"><Empty title="the rally team only" /></Screen>;
+  if (!b || b.state === "claimed") return <Screen title="edit page"><Empty title={b ? `${b.name} is theirs now` : "that page is gone"} /></Screen>;
+  return <BookingEditor title="edit page" b={b} handle={b.handle} namePh="dj maya" slots={slots} save={async (patch) => { await claims.adminCreatorSave(b.id, school, { name: b.name, ...patch }); await qc.invalidateQueries({ queryKey: ["adminCreators"] }); }} />;
+}

@@ -212,7 +212,8 @@ export async function deleteOrgNote(id: string) { check(await supabase.from("org
  *  (a question and its answer; a meeting, when, where; a label and a value). */
 /** One block of an org's page. Officers stack them (on one page or across a few sub-pages); the app and the website
  *  draw the same blocks. `look` is how the block sits on the page; items carry each kind's rows (see orgBlocks.ts). */
-export type BlockKind = "text" | "note" | "faq" | "list" | "meetings" | "contact" | "spaces" | "photos" | "stats" | "team" | "quotes" | "timeline" | "buttons" | "events" | "video" | "sponsors" | "join" | "pages" | "trips" | "plans" | "hours" | "socials" | "countdown" | "past" | "apply" | "goal" | "subteams" | "official";
+export type BlockKind = "text" | "note" | "faq" | "list" | "meetings" | "contact" | "spaces" | "photos" | "stats" | "team" | "quotes" | "timeline" | "buttons" | "events" | "video" | "sponsors" | "join" | "pages" | "trips" | "plans" | "hours" | "socials" | "countdown" | "past" | "apply" | "goal" | "subteams" | "official"
+  /* only on booking pages */ | "listen" | "played" | "goodfor" | "shows" | "dates" | "prices" | "reviews";
 export type BlockItem = { a: string; b?: string; c?: string; img?: string; url?: string; /** a person on rally (the team block): tapping them opens their profile */ uid?: string };
 export type PageSection = { id: string; kind: BlockKind; title: string; body?: string; by?: string; items?: BlockItem[];
   /** which sub-page it's on (a tab id); none = the first */ tab?: string;
@@ -250,6 +251,8 @@ export const revokeOrgInvite = async (c: string) => check(await supabase.rpc("re
 export const orgInviteInfo = async (c: string) => ((await supabase.rpc("org_invite_info", { c })).data ?? null) as { org: { id: string; name: string; logo_path: string | null; color: string | null; tagline: string | null }; school: string; members: number; ok: boolean; mine: boolean } | null;
 export const acceptOrgInvite = async (c: string) => check(await supabase.rpc("accept_org_invite", { c })) as string;
 export const orgInviteLink = (c: string) => `https://${process.env.EXPO_PUBLIC_DOMAIN ?? "rallyu.app"}/i/${c}`;
+/** the top of a club's page: its logo and kind (its name only while nobody has claimed it) */
+export const orgTopSave = async (o: string, patch: { name?: string; logo_path?: string; category?: string }) => check(await supabase.rpc("org_top_save", { o, patch }));
 export const updateOrgPage = async (orgId: string, tagline: string, about: string, page: OrgPage) => check(await supabase.rpc("update_org_page", { o: orgId, new_tagline: tagline, new_about: about, new_page: page }));
 export async function orgInbox(orgId: string) {
   const r = await supabase.from("org_inbox").select(`*, sender:profiles!org_inbox_from_user_fkey(${card})`).eq("org_id", orgId).order("created_at", { ascending: false }).limit(50);

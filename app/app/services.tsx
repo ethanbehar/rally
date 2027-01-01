@@ -1,3 +1,4 @@
+import { HELP, isHelp } from "@/lib/bookKinds";
 import { useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
@@ -37,13 +38,13 @@ export default function Services() {
   useEffect(() => { if (startCat && (api.SERVICE_CATEGORIES as readonly string[]).includes(startCat)) setCat(startCat as api.ServiceCategory); }, [startCat]);
   const people_ = useQuery({ queryKey: ["creators", null], queryFn: () => api.creatorsList(null), staleTime: 60_000 });
   // tutors take bookings by date too; they sit here with the everyday help. the makers (DJs, photographers…) are on /talent
-  const people = (people_.data ?? []).filter((p) => p.kind === "tutor" && (cat === "all" || cat === "tutoring"))
-    .filter((p) => finds(find, p.full_name, "tutor", "tutoring", p.area, p.price));
+  const people = (people_.data ?? []).filter((p) => isHelp(p.kind) && (cat === "all" || cat === HELP[p.kind]))
+    .filter((p) => finds(find, p.full_name, api.creatorKindLabel(p.kind), HELP[p.kind], p.proof, p.price));
 
   return (
     <Screen next={() => goCat(nextCat(cats, "services"), true)} onLeave={exitCats} hero={<CatBanner current="services" sub="tutoring, haircuts, tech, moving and more, from students" onBack={exitCats}
-        stats={[`${mine_.length + (people_.data ?? []).filter((p) => p.kind === "tutor").length} offered`, ...(new Set(mine_.map((x) => x.category)).size > 1 ? [`${new Set(mine_.map((x) => x.category)).size} kinds`] : [])]}
-        action={{ label: "offer one", onPress: () => router.push("/compose?kind=list&what=service" as never) }}
+        stats={[`${mine_.length + (people_.data ?? []).filter((p) => isHelp(p.kind)).length} offered`, ...(new Set(mine_.map((x) => x.category)).size > 1 ? [`${new Set(mine_.map((x) => x.category)).size} kinds`] : [])]}
+        action={{ label: "offer something", onPress: () => router.push("/creator" as never) }}
         tabs={{ options: [["all", "all"], ...api.SERVICE_CATEGORIES.filter((k) => k !== "photo" && k !== "music").map((k) => [k, k] as [string, string])], value: cat as string, onChange: (v) => setCat(v as api.ServiceCategory | "all") }} />}>
       <View style={[SEARCH_BOX, { backgroundColor: c.glassBar }]}>
         <Icon name="search" size={18} color={c.muted2} />
@@ -63,7 +64,7 @@ export default function Services() {
               <Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={44} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <T size={15.5} weight="bold" asis lines={1}>{p.full_name}</T>
-                <T size={13} color={c.muted2} asis lines={1}>tutor{p.stars ? ` · ★ ${p.stars}` : ""} · pick a date</T>
+                <T size={13} color={c.muted2} asis lines={1}>{api.creatorKindLabel(p.kind)}{p.stars ? ` · ★ ${p.stars}` : ""} · {p.proof || "pick a date"}</T>
               </View>
               {p.price ? <T size={13.5} weight="black" asis style={{ maxWidth: 120 }} lines={1}>{p.price.split(" /")[0]}</T> : null}
             </Pressable>

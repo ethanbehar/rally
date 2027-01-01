@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import type { OrgHours, OrgPage, PageSection } from "@/lib/api";
 import { logOrgClick } from "@/lib/api";
 import { lineFor, openNow } from "@/components/OrgHours";
-import { accentOf, countdownTo, daysUntil, socialOf, blocksOn, hasContent, linkFor, navTabs, pageOfItem, parentOf, tabsOf, videoEmbed } from "@/lib/orgBlocks";
+import { ownClip, accentOf, countdownTo, daysUntil, socialOf, blocksOn, hasContent, linkFor, navTabs, pageOfItem, parentOf, tabsOf, videoEmbed } from "@/lib/orgBlocks";
 import { publicUrl } from "@/lib/supabase";
 
 const media = (p?: string | null) => (!p ? "" : p.startsWith("avatar:") ? publicUrl("avatars", p.slice(7))! : publicUrl("media", p)!);
@@ -133,10 +133,10 @@ function Carousel({ b }: { b: PageSection }) {
   const pics = (b.items ?? []).filter((i) => i.img);
   const [el, setEl] = useState<HTMLDivElement | null>(null);
   const step = (d: number) => el?.scrollBy({ left: d * el.clientWidth, behavior: "smooth" });
-  if (b.layout === "grid") return <div className="grid3">{pics.map((i, n) => <a key={n} href={media(i.img)} target="_blank" rel="noopener noreferrer"><img src={media(i.img)} alt={i.a || ""} loading="lazy" /></a>)}</div>;
+  if (b.layout === "grid") return <div className="grid3">{pics.map((i, n) => ownClip(i.img) ? <video key={n} src={`${media(i.img)}#t=0.1`} controls playsInline preload="metadata" style={{ width: "100%", aspectRatio: "1", objectFit: "cover", background: "#1E140F" }} /> : <a key={n} href={media(i.img)} target="_blank" rel="noopener noreferrer"><img src={media(i.img)} alt={i.a || ""} loading="lazy" /></a>)}</div>;
   return (
     <>
-      <div className="carousel" ref={setEl}>{pics.map((i, n) => <figure key={n}><img src={media(i.img)} alt={i.a || ""} loading="lazy" />{i.a ? <figcaption>{i.a}</figcaption> : null}</figure>)}</div>
+      <div className="carousel" ref={setEl}>{pics.map((i, n) => <figure key={n}>{ownClip(i.img) ? <video src={`${media(i.img)}#t=0.1`} controls playsInline preload="metadata" style={{ width: "100%", height: "100%", objectFit: "contain", background: "#1E140F" }} /> : <img src={media(i.img)} alt={i.a || ""} loading="lazy" />}{i.a ? <figcaption>{i.a}</figcaption> : null}</figure>)}</div>
       {pics.length > 1 ? <div className="carnav"><button type="button" aria-label="Previous photo" onClick={() => step(-1)}>‹</button><button type="button" aria-label="Next photo" onClick={() => step(1)}>›</button></div> : null}
     </>
   );
@@ -184,7 +184,7 @@ function Block({ b, name, eventsCount, joinHref, hours, orgId, events }: { b: Pa
       case "quotes": return <div className="quotes">{items.map((i, n) => <div key={n}>“{i.a}”{i.b ? <small>{i.b}</small> : null}</div>)}</div>;
       case "sponsors": return <div className="logos">{items.map((i, n) => { const inner = i.img ? <img src={media(i.img)} alt={i.a} loading="lazy" /> : i.a; const h = safeHref(i.b); return h ? <a key={n} href={h} target="_blank" rel="noopener noreferrer" aria-label={i.a} onClick={tap(i.a)}>{inner}</a> : <span key={n}>{inner}</span>; })}</div>;
       case "photos": return <Carousel b={b} />;
-      case "video": { const v = videoEmbed(b.url); return v && /youtube-nocookie|player\.vimeo/.test(v) ? <iframe title={`${name} video`} src={v} style={{ width: "100%", aspectRatio: "16 / 9", border: 0, borderRadius: rad.lg }} allow="encrypted-media; picture-in-picture" allowFullScreen /> : v ? <a className="bt main" href={v} target="_blank" rel="noopener noreferrer">watch the video</a> : null; }
+      case "video": { if (ownClip(b.url)) return <video src={publicUrl("media", b.url!)!} controls playsInline preload="metadata" style={{ width: "100%", borderRadius: 14, background: "#1E140F" }} />; const v = videoEmbed(b.url); return v && /youtube-nocookie|player\.vimeo/.test(v) ? <iframe title={`${name} video`} src={v} style={{ width: "100%", aspectRatio: "16 / 9", border: 0, borderRadius: rad.lg }} allow="encrypted-media; picture-in-picture" allowFullScreen /> : v ? <a className="bt main" href={v} target="_blank" rel="noopener noreferrer">watch the video</a> : null; }
       case "buttons": return <Rows rows={items.map((i, n) => ({ ic: "→", lead: n === 0, title: i.a, href: safeHref(i.b), onClick: tap(i.a) }))} />;
       case "pages": return <div className="cards">{items.map((i, n) => { const id = pageOfItem(i); return <a key={n} href={id ? `#${id}` : undefined} className="pcard" style={{ textDecoration: "none" }}><div>{i.img ? <img src={media(i.img)} alt="" loading="lazy" /> : <span style={{ display: "block", height: 6, background: "var(--acc)" }} />}<div className="t"><b>{i.a} ›</b>{i.b ? <div className="sub">{i.b}</div> : null}</div></div></a>; })}</div>;
       case "trips": return <div className="trips">{items.map((i, n) => { const h = safeHref(i.url); return <div key={n}>{i.img ? <img src={media(i.img)} alt="" loading="lazy" /> : null}<div className="t">{i.b ? <span className="when">{i.b}</span> : null}<b>{i.a}</b>{i.c ? <div className="sub">{i.c}</div> : null}{h ? <a className="bt main" href={h} target="_blank" rel="noopener noreferrer" onClick={tap(`sign up · ${i.a}`)} style={{ height: 40, display: "inline-flex", padding: "0 18px" }}>sign up</a> : null}</div></div>; })}</div>;

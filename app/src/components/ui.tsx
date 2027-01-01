@@ -153,8 +153,11 @@ export function withSide<P extends object>(Page: (p: P) => ReactNode) {
   return function Side(p: P) { return <SideFrame><Page {...p} /></SideFrame>; };
 }
 
+/** A whole page shown inside another one (an admin tool under its tab): just its contents, no frame, no title. */
+export const Embedded = createContext(false);
 export function Screen({ width, children, title, titleNode, next, onLeave, hero, back = true, right, scroll = true, pad = true, shiftY, floating }: { /** how wide the page may get on a computer */ width?: number; children: ReactNode; /** drawn over the page and not scrolled with it (a box that floats at the bottom) */ floating?: ReactNode; title?: string; /** drawn in place of the title (a switcher) */ titleNode?: ReactNode; next?: () => void; onLeave?: () => void; /** a full-width banner at the very top (under the status bar) that scrolls away with the page, like a website */ hero?: ReactNode; back?: boolean; right?: ReactNode; scroll?: boolean; pad?: boolean; shiftY?: Animated.Value }) {
   const c = useColors();
+  if (useContext(Embedded)) return <View style={{ gap: 14 }}>{right ? <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>{right}</View> : null}{children}</View>;
   const body = <View style={{ padding: pad ? 16 : 0, gap: 14, paddingBottom: 56 }}>{children}</View>;
   return (
     <SideFrame canClose={back} next={next} onLeave={onLeave} width={width}>

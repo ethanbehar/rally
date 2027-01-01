@@ -1,3 +1,4 @@
+import { isHelp, MAKER_KINDS } from "@/lib/bookKinds";
 // "talent": the students who make things — DJs, photographers, videographers, designers, artists — shown by their
 // work. People browse this just to see what's being made on campus, so it's picture first: big cards of real work,
 // then a name, a kind and a way to book. Everyday help (tutoring, haircuts, moving) is a separate, compact list.
@@ -13,17 +14,17 @@ import { useServices } from "@/hooks/data";
 import { publicUrl } from "@/lib/supabase";
 import { price } from "./services";
 import { rad, useColors } from "@/lib/theme";
-import { mediaUrl } from "./c/[handle]";
+import { mediaUrl } from "@/components/BookingPage";
 
 const H = 250;
 export default function Talent() {
   const c = useColors();
   const { kind: start } = useLocalSearchParams<{ kind?: string }>();
-  const [kind, setKind] = useState<api.CreatorKind | null>(api.TALENT_KINDS.some((k) => k[0] === start) ? (start as api.CreatorKind) : null);
+  const [kind, setKind] = useState<api.CreatorKind | null>(MAKER_KINDS.some((k) => k[0] === start) ? (start as api.CreatorKind) : null);
   const q = useQuery({ queryKey: ["creators", null], queryFn: () => api.creatorsList(null), staleTime: 60_000 });
   const mine = useQuery({ queryKey: ["creatorMine"], queryFn: api.creatorMine, staleTime: 60_000 });
   const cats = useCampusCats();
-  const all = (q.data ?? []).filter((p) => p.kind !== "tutor");
+  const all = (q.data ?? []).filter((p) => !isHelp(p.kind));
   const list = all.filter((p) => !kind || p.kind === kind);
   // photo and music work offered by the hour, from people who haven't made a page yet: it belongs here, not in help
   const sv = useServices();
@@ -35,7 +36,7 @@ export default function Talent() {
     <Screen next={() => goCat(nextCat(cats, "talent"), true)} onLeave={exitCats} hero={<CatBanner current="talent" sub="students who DJ, shoot, design and make things" onBack={exitCats}
         stats={all.length ? [`${all.length} ${all.length === 1 ? "person" : "people"}`] : []}
         action={{ label: mine.data ? "my page" : "show my work", onPress: () => router.push("/creator" as never) }}
-        tabs={{ options: [["all", "everyone"], ...api.TALENT_KINDS.map(([k, l]) => [k, k === "dj" ? "DJs" : k === "other" ? "other" : l + "s"] as [string, string])], value: kind ?? "all", onChange: (v) => setKind(v === "all" ? null : (v as api.CreatorKind)) }} />}>
+        tabs={{ options: [["all", "everyone"], ...MAKER_KINDS.map(([k, l]) => [k, k === "dj" ? "DJs" : k === "other" ? "other" : l + "s"] as [string, string])], value: kind ?? "all", onChange: (v) => setKind(v === "all" ? null : (v as api.CreatorKind)) }} />}>
       {q.isLoading ? <Loading /> : !list.length && !slots.length ? (
         <Empty title="nobody yet" action="show my work" onAction={() => router.push("/creator" as never)} says={["i'd dj. nobody asked.", "empty. i only know one song."]} />
       ) : list.map((p) => {
@@ -58,6 +59,7 @@ export default function Talent() {
               <View style={{ flex: 1, minWidth: 0 }}>
                 <T size={16.5} weight="black" asis lines={1}>{p.full_name}</T>
                 <T size={13} asis lines={1} color={c.muted2}><T size={13} weight="bold" color={c.roseInk} asis>{api.creatorKindLabel(p.kind)}</T>{p.stars ? ` · ★ ${p.stars}` : ""}{p.price ? ` · ${p.price}` : ""}</T>
+                {p.proof ? <T size={13} weight="bold" asis lines={1}>{p.proof}</T> : null}
               </View>
               <Button small label="book" onPress={open} />
             </Row>

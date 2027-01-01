@@ -1,3 +1,4 @@
+import { isHelp } from "@/lib/bookKinds";
 import { useUnlocks } from "@/hooks/unlocks";
 import { Tag } from "@/components/Tag";
 import { keyboardNow } from "@/lib/keyboardNow";
@@ -121,7 +122,7 @@ export default function Campus() {
   const services = useServices();
   const talent_ = useQuery({ queryKey: ["creators", null], queryFn: () => api.creatorsList(null), staleTime: 60_000 });
   const helpSv = (services.data ?? []).filter((x) => x.category !== "photo" && x.category !== "music");
-  const talent = (talent_.data ?? []).filter((x) => x.kind !== "tutor");
+  const talent = (talent_.data ?? []).filter((x) => !isHelp(x.kind));
   const deals = useDeals();
   // which optional pages have anything in them here: empty ones stay out of the menu and search until they do
   const pages = useQuery({ queryKey: ["pageCounts"], queryFn: api.pageCounts, staleTime: 10 * 60_000 });

@@ -8,6 +8,7 @@ import { Animated, Linking, Modal, Platform, Pressable, ScrollView, Text, View, 
 import { useSwipeAway } from "@/hooks/useSwipeAway";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "@/components/Icon";
+import { Clip } from "@/components/Clip";
 import { Player } from "@/components/Player";
 import { playerFor, linkFor } from "@/lib/orgBlocks";
 
@@ -60,7 +61,7 @@ export function PhotoViewer() {
                 <ScrollView key={uri + i} maximumZoomScale={4} minimumZoomScale={1} centerContent bouncesZoom showsHorizontalScrollIndicator={false} showsVerticalScrollIndicator={false}
                   style={{ width: W, height: H }} contentContainerStyle={{ width: W, height: H, alignItems: "center", justifyContent: "center" }}>
                   <Pressable accessibilityLabel="Close" onPress={close} style={{ width: W, height: H }}>
-                    <Image source={{ uri }} style={{ width: W, height: H }} contentFit="contain" />
+                    {/\.(mp4|mov|webm|m4v)$/i.test(uri) ? <View style={{ width: W, height: H, justifyContent: "center" }}><Clip uri={uri} style={{ borderRadius: 0, aspectRatio: undefined, height: Math.round(H * 0.72) }} /></View> : <Image source={{ uri }} style={{ width: W, height: H }} contentFit="contain" />}
                   </Pressable>
                 </ScrollView>
               ))}

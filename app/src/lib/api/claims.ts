@@ -1,13 +1,14 @@
 // Private claim links: the rally team builds a club's page (or a creator's) and hands it to the real person with a one-time link.
 import { supabase } from "../supabase";
 import { check } from "./core";
+import type { OrgPage } from "./orgs";
 import type { CreatorKind, CreatorMedia } from "./creators";
 
 export type ClaimState = "unclaimed" | "sent" | "claimed";
 export type AdminClub = { id: string; name: string; slug: string; logo_path: string | null; color: string | null; initials: string; about: string | null; tagline: string | null; category: string; made_by_rally: boolean; events: number;
   state: ClaimState; link: { code: string; expires_at: string; created_at: string } | null; owner: { id: string; full_name: string; email: string | null; at: string | null; by_link: boolean | null } | null };
 /** a creator's page as the rally team made it, before they claim it */
-export type DraftCreator = { name: string; kind: CreatorKind; handle: string; bio: string | null; price: string | null; area: string | null; photo_path: string | null; media: CreatorMedia[] };
+export type DraftCreator = { name: string; kind: CreatorKind; handle: string; bio: string | null; price: string | null; area: string | null; photo_path: string | null; media: CreatorMedia[]; proof?: string | null; page?: OrgPage };
 export type AdminCreator = DraftCreator & { id: string; state: ClaimState; link: { code: string; expires_at: string; created_at: string } | null; owner: { id: string; full_name: string; email: string | null; at: string | null } | null };
 export type ClaimPreview =
   | { state: "used"; type: "creator"; name: string; mine: boolean; handle: string | null }
