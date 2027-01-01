@@ -48,17 +48,17 @@ function People({ groups }: { groups: [string, Person[]][] }) {
   const c = useColors();
   const [more, setMore] = useState(false);
   return (
-    <ScrollView showsVerticalScrollIndicator={false} style={{ width: 272, flexGrow: 0, flexShrink: 0, borderLeftWidth: 1, borderLeftColor: c.div }} contentContainerStyle={{ padding: 14, paddingTop: 20, gap: 2 }}>
+    <ScrollView showsVerticalScrollIndicator={false} style={{ width: 244, flexGrow: 0, flexShrink: 0, borderLeftWidth: 1, borderLeftColor: c.div }} contentContainerStyle={{ padding: 10, paddingTop: 14, gap: 0 }}>
       {groups.filter(([, p]) => p.length).map(([name, p], g) => (
-        <View key={name} style={{ marginTop: g ? 20 : 0 }}>
-          <T size={14.5} weight="black" color={c.muted2} style={{ paddingHorizontal: 8, paddingBottom: 8 }}>{name} · {p.length}</T>
+        <View key={name} style={{ marginTop: g ? 14 : 0 }}>
+          <T size={14.5} weight="black" color={c.muted2} style={{ paddingHorizontal: 8, paddingBottom: 4 }}>{name} · {p.length}</T>
           {(more ? p : p.slice(0, 60)).map((u) => (
             <Pressable key={u.id} accessibilityRole="button" accessibilityLabel={u.full_name} onPress={() => router.push(`/u/${u.id}` as never)}
-              style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 54, paddingHorizontal: 8, borderRadius: rad.md, backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
-              <Avatar name={u.full_name} path={u.avatar_path} id={u.id} size={40} />
+              style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, paddingHorizontal: 8, borderRadius: rad.md, backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
+              <Avatar name={u.full_name} path={u.avatar_path} id={u.id} size={34} />
               <View style={{ flex: 1, minWidth: 0 }}>
-                <T size={15.5} weight="bold" asis lines={1}>{u.full_name}</T>
-                {u.title ? <T size={13} color={c.muted2} asis lines={1}>{u.title}</T> : null}
+                <T size={14.5} weight="bold" asis lines={1}>{u.full_name}</T>
+                {u.title ? <T size={12.5} color={c.muted2} asis lines={1}>{u.title}</T> : null}
               </View>
             </Pressable>
           ))}

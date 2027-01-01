@@ -1,4 +1,4 @@
-import { useWide } from "@/lib/wide";
+import { column, useWide } from "@/lib/wide";
 import { isHelp } from "@/lib/bookKinds";
 import { useUnlocks } from "@/hooks/unlocks";
 import { Tag } from "@/components/Tag";
@@ -223,7 +223,7 @@ export default function Campus() {
   const cream = fx.cream;
   /** The strip across the top of every tile: name, how many, and a chevron. */
   // widgets, like a phone home screen: all the same size, two to a row, nearly square
-  const TILE = { height: Math.round(((Math.min(winW, 560) - 36) / 2) * 1.08), borderRadius: rad.lg, overflow: "hidden" } as const;
+  const TILE = { height: wideWin ? 272 : Math.round(((Math.min(winW, 560) - 36) / 2) * 1.08), borderRadius: rad.lg, overflow: "hidden" } as const;
   // a soft shadow under the strip's words so they read on any photo sliding under them
   const SH = { textShadowColor: "rgba(20,14,10,0.45)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } };
   /** A photo tile you can swipe through: the trending few, then an arrow to see them all. Tapping one opens the
@@ -300,6 +300,7 @@ export default function Campus() {
     { title: "tasks", items: rankBy(tasks.filter((x: any) => has(t, x.title)), (x: any) => sc.person(x.poster_id)).slice(0, 4).map((x: any) => ({ key: "t" + x.id, title: x.title, sub: x.location_name ?? null, icon: "check" as const, onPress: () => router.push(`/task/${x.id}`) })) },
     { title: "help", items: (services.data ?? []).filter((x) => has(t, x.title, x.category)).slice(0, 4).map((x) => ({ key: "s" + x.id, title: x.title, sub: x.provider?.full_name ?? x.category, icon: "star" as const, onPress: () => router.push(`/service/${x.id}`) })) },
   ];
+  const tile = wideWin ? THIRD : { flex: 1 };
   const titleBlock = (
     <Row gap={10}>
       {wideWin ? null : <Logo height={42} />}
@@ -417,12 +418,12 @@ export default function Campus() {
       {showHome && MAP_ON_CAMPUS ? (
         // the title rides on the strip of map, and fades as the card is pulled down
         <Animated.View pointerEvents="none" style={{ position: "absolute", top: Math.max(insets.top - 12, 6), left: 16, right: 16, zIndex: 6, opacity: drop.y.interpolate({ inputRange: [0, MAP_FULL * 0.35], outputRange: [1, 0], extrapolate: "clamp" }) }}>{titleBlock}</Animated.View>
-      ) : showHome ? <Animated.View pointerEvents="box-none" style={{ position: "absolute", top: Math.max(insets.top - 12, 6), left: 16, right: 16, zIndex: 6, opacity: navHide.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, -30] }) }] }}>{titleBlock}</Animated.View> : null}
+      ) : showHome && !wideWin ? <Animated.View pointerEvents="box-none" style={{ position: "absolute", top: Math.max(insets.top - 12, 6), left: 16, right: 16, zIndex: 6, opacity: navHide.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, -30] }) }] }}>{titleBlock}</Animated.View> : null}
       {/* campus home stays underneath a category page, so dragging the category away shows it */}
       <Animated.View pointerEvents={showHome ? "auto" : "none"} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: showHome ? 1 : pageX ? pageX.interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolate: "clamp" }) : 0 }}>
       {(
         <>
-        {MAP_ON_CAMPUS ? null : (
+        {MAP_ON_CAMPUS || wideWin ? null : (
         <BannerBack y={pageY} h={250 + insets.top} pin>
             <LinearGradient colors={heroGradient as unknown as [string, string, string]} start={{ x: 0, y: 0.2 }} end={{ x: 1, y: 0.8 }} style={FILL} />
             <Image source={publicUrl("media", banner) ? { uri: publicUrl("media", banner)! } : BANNERS.campus} style={FILL} contentFit="cover" />
@@ -431,18 +432,31 @@ export default function Campus() {
         )}
         <Animated.View {...(MAP_ON_CAMPUS ? drop.touch : {})} style={MAP_ON_CAMPUS ? { position: "absolute", left: 0, right: 0, top: CARD_TOP, bottom: 0, transform: [{ translateY: drop.y }], borderTopLeftRadius: rad.xl, borderTopRightRadius: rad.xl, backgroundColor: c.bg, overflow: "hidden", shadowColor: fx.shadow, shadowOpacity: 0.14, shadowRadius: 24, shadowOffset: { width: 0, height: -8 } } : { flex: 1 }}>
         {MAP_ON_CAMPUS ? <View pointerEvents="none" style={{ alignItems: "center", paddingTop: 8, paddingBottom: 2 }}><View style={{ width: 40, height: 5, borderRadius: 3, backgroundColor: "rgba(78,68,64,0.22)" }} /></View> : null}
-        <ScrollView ref={pageRef} showsVerticalScrollIndicator={false} onScroll={(e) => { onNavScroll(e); pageY.setValue(e.nativeEvent.contentOffset.y); if (MAP_ON_CAMPUS) drop.onScroll(e); }} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 130 }}>
-          <View style={MAP_ON_CAMPUS ? { paddingTop: 6, paddingHorizontal: 14 } : { paddingTop: Math.max(insets.top - 12, 6), paddingHorizontal: 16 }}>
+        <ScrollView ref={pageRef} showsVerticalScrollIndicator={false} onScroll={(e) => { onNavScroll(e); pageY.setValue(e.nativeEvent.contentOffset.y); if (MAP_ON_CAMPUS) drop.onScroll(e); }} scrollEventThrottle={16} contentContainerStyle={[{ paddingBottom: 130 }, wideWin ? { width: "100%", maxWidth: 1240, alignSelf: "center", paddingHorizontal: 18, paddingTop: 12 } : null]}>
+          {wideWin ? null : <View style={MAP_ON_CAMPUS ? { paddingTop: 6, paddingHorizontal: 14 } : { paddingTop: Math.max(insets.top - 12, 6), paddingHorizontal: 16 }}>
             {MAP_ON_CAMPUS ? null : <><View style={{ height: 42 }} /><View style={{ height: 31 }} /></>}
             {searchBar}
-          </View>
-          <View style={{ paddingHorizontal: 14, paddingTop: 14, gap: 12 }}>
+          </View>}
+          <View style={{ paddingHorizontal: 14, paddingTop: 14, gap: wideWin ? 18 : 12 }}>
+          {/* a computer: the photo is a picture with the title and the search on it, this month's quest beside it at the same
+              height, then everything else three across */}
+          {wideWin ? (
+            <Row gap={18} style={{ alignItems: "stretch", height: 216 }}>
+              <View style={{ flex: 2, borderRadius: rad.lg, overflow: "hidden", padding: 20, justifyContent: "space-between" }}>
+                <Image source={publicUrl("media", banner) ? { uri: publicUrl("media", banner)! } : BANNERS.campus} style={FILL} contentFit="cover" />
+                <LinearGradient colors={["rgba(30,20,15,0.55)", "rgba(30,20,15,0.12)", "rgba(30,20,15,0.3)"]} style={FILL} />
+                {titleBlock}{searchBar}
+              </View>
+              <View {...({ dataSet: { fold: "1" } } as object)} style={{ flex: 1 }}><QuestBanner style={{ height: 216 }} /></View>
+            </Row>
+          ) : null}
           <WentNudge style={{ marginBottom: 2 }} />
-          <QuestBanner />
+          {wideWin ? null : <QuestBanner />}
           {/* what people come here for first: what's on (to plan ahead; home has what's on now) and the clubs */}
-          <Appear delay={0}><Row gap={12} style={{ alignItems: "stretch", marginTop: -2 }}>
+          <Tiles wide={wideWin}>
+          <Pair wide={wideWin} delay={0}>
             {/* events: what's coming up, one card per event, its cover big */}
-            <View style={{ flex: 1 }}><Pager n={Math.min(6, upcoming.length)} height={TILE.height} bg={c.card} border={c.div} label="Events" onOpen={() => setSeg("events")}
+            <View style={tile}><Pager n={Math.min(6, upcoming.length)} height={TILE.height} bg={c.card} border={c.div} label="Events" onOpen={() => setSeg("events")}
               head={(i) => headN("events", upcoming.length, !!upcoming[i]?.cover_path, i)}
               page={(i) => { const e: any = upcoming[i]; const cov = publicUrl("media", e?.cover_path); return (
                 <View style={{ flex: 1 }}>
@@ -458,11 +472,11 @@ export default function Campus() {
                 </View>
               ); }} /></View>
             {/* the directory as a folder of every org's logo, like a folder on a phone's home screen; slide it for what's trending */}
-            <View style={{ flex: 1 }}><Pager n={hotFor("orgs").length + 1} height={TILE.height} bg={c.card} border={c.div} label="Orgs" onOpen={(i) => (i === 0 ? setSeg("orgs") : openAt("orgs", i - 1))}
+            <View style={tile}><Pager n={hotFor("orgs").length + 1} height={TILE.height} bg={c.card} border={c.div} label="Orgs" onOpen={(i) => (i === 0 ? setSeg("orgs") : openAt("orgs", i - 1))}
               head={(i) => headN("orgs", (orgs.data ?? []).length, i > 0, i, hotFor("orgs").length + 1, newer(orgs.data))}
               page={(j) => { if (j === 0) return <OrgFolder orgs={(orgs.data ?? []) as any[]} first={hotFor("orgs").map((h) => h.id)} />; const i = j - 1; const o: any = (orgs.data ?? []).find((x) => x.id === hotFor("orgs")[i]?.id); const ban = publicUrl("media", o?.page?.banner_path); return (
                 <>
-                  <View style={{ height: 88, backgroundColor: o?.color ?? c.soft }}>
+                  <View style={{ height: wideWin ? 128 : 88, backgroundColor: o?.color ?? c.soft }}>
                     <LinearGradient colors={WASH[(i + 1) % 4]} start={{ x: 0, y: 0 }} end={{ x: 0.7, y: 1 }} style={[FILL, { opacity: 0.85 }]} />
                     {ban ? <Image source={{ uri: ban }} style={FILL} contentFit="cover" transition={250} /> : null}
                     <LinearGradient colors={["rgba(20,14,10,0.45)", "rgba(20,14,10,0)"]} locations={[0, 0.5]} style={FILL} />
@@ -482,10 +496,10 @@ export default function Campus() {
                   ); })() : null}
                 </>
               ); }} /></View>
-          </Row></Appear>
+          </Pair>
           {/* rush season only: chapters are orgs the rest of the year (orgs › greek) */}
           {rush.length ? (
-            <Appear delay={240}><Pressable accessibilityRole="button" onPress={() => router.push("/greek" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: rad.lg, backgroundColor: c.lav, opacity: pressed ? 0.8 : 1 })}>
+            <Appear delay={240} style={wideWin ? { width: "100%", order: -1 } as object : undefined}><Pressable accessibilityRole="button" onPress={() => router.push("/greek" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: rad.lg, backgroundColor: c.lav, opacity: pressed ? 0.8 : 1 })}>
               <View style={{ flexDirection: "row" }}>{greeks.slice(0, 3).map((g, i) => <View key={g.id} style={{ marginLeft: i ? -10 : 0, borderRadius: Math.round(34 * 0.28) + 2, borderWidth: 2, borderColor: c.lav }}><Avatar name={g.name} path={g.logo_path} id={g.id} size={34} square bg={g.color} /></View>)}</View>
               <View style={{ flex: 1 }}>
                 <T size={16} weight="black">rush is on</T>
@@ -495,14 +509,14 @@ export default function Campus() {
             </Pressable></Appear>
           ) : null}
           {/* things to act on this week */}
-          <Appear delay={60}><Row gap={12} style={{ alignItems: "stretch", marginTop: -2 }}>
+          <Pair wide={wideWin} delay={60}>
             {/* around town is a polaroid: the photo taped in, a little sticker, the place and the thing to do there */}
-            <View style={{ flex: 1 }}><Pager n={hotFor("places").length + Math.min(3, (deals.data ?? []).length)} height={TILE.height} bg={c.card} border={c.div} label="Places" onOpen={(i) => (i >= hotFor("places").length ? router.push("/deals" as never) : setSeg("places"))}
+            <View style={tile}><Pager n={hotFor("places").length + Math.min(3, (deals.data ?? []).length)} height={TILE.height} bg={c.card} border={c.div} label="Places" onOpen={(i) => (i >= hotFor("places").length ? router.push("/deals" as never) : setSeg("places"))}
               head={(i) => headN("around " + (school.data?.city ?? "town").split(",")[0].toLowerCase(), local.data?.length ?? 0, false, i, hotFor("places").length, newer(deals.data))}
               // the town's places, then its student deals (deals are a page of around town now)
               page={(i) => { if (i >= hotFor("places").length) return dealPage(i - hotFor("places").length); const h = hotFor("places")[i]; const pl = (local.data ?? []).find((x) => x.id === h?.id); const act = pl?.acts?.[0]; return (
                 <View style={{ flex: 1, paddingTop: 36, paddingHorizontal: 9, paddingBottom: 10 }}>
-                  <View style={{ height: 84, backgroundColor: c.map, overflow: "visible" }}>
+                  <View style={{ height: wideWin ? 140 : 84, backgroundColor: c.map, overflow: "visible" }}>
                     {h?.photo ? <Image source={{ uri: h.photo }} style={FILL} contentFit="cover" transition={250} /> : <LinearGradient colors={WASH[i % 4]} style={FILL} />}
                     <View style={{ position: "absolute", top: -7, left: "38%", width: 44, height: 14, backgroundColor: "rgba(246,226,160,0.85)", transform: [{ rotate: "-3deg" }] }} />
                     <View style={{ position: "absolute", top: 7, right: 7, paddingHorizontal: 7, height: 20, borderRadius: 6, backgroundColor: "#E9B978", justifyContent: "center", transform: [{ rotate: "3deg" }] }}><T size={11} weight="black" color={cream}>{(school.data?.city ?? "town").split(",")[0].toLowerCase()}</T></View>
@@ -515,11 +529,11 @@ export default function Campus() {
                 </View>
               ); }} /></View>
             {/* tasks: the best-paying open ones, so they're findable even when home has scrolled past them */}
-            <View style={{ flex: 1 }}><Pager n={1} height={TILE.height} bg={c.card} border={c.div} label="Tasks" onOpen={() => setSeg("tasks")}
+            <View style={tile}><Pager n={1} height={TILE.height} bg={c.card} border={c.div} label="Tasks" onOpen={() => setSeg("tasks")}
               head={(i) => headN("tasks", tasks.length, false, i)}
               page={() => (
                 <View style={{ flex: 1, paddingTop: 42, paddingHorizontal: 11, paddingBottom: 11, gap: 9 }}>
-                  {[...tasks].sort((x: any, y: any) => y.pay_cents - x.pay_cents).slice(0, 3).map((t: any) => (
+                  {[...tasks].sort((x: any, y: any) => y.pay_cents - x.pay_cents).slice(0, wideWin ? 6 : 3).map((t: any) => (
                     <View key={t.id} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                       <View style={{ paddingHorizontal: 6, height: 20, borderRadius: 6, justifyContent: "center", backgroundColor: c.sage }}><T size={11} weight="black" color={c.sageInk}>{taskPay(t)}</T></View>
                       <T size={13} weight="black" asis lines={1} style={{ flex: 1 }}>{t.title}</T>
@@ -528,13 +542,13 @@ export default function Campus() {
                   {!tasks.length ? <T size={13} weight="bold" color={c.muted2}>get paid to help out, or post something you need done</T> : null}
                 </View>
               )} /></View>
-          </Row></Appear>
-          <Appear delay={120}><Row gap={12} style={{ alignItems: "stretch", marginTop: -2 }}>
-            <View style={{ flex: 1 }}><Pager n={(sublets.data ?? []).length} height={TILE.height} bg={c.card} border={c.div} label="Housing" onOpen={() => router.push("/housing" as never)}
+          </Pair>
+          <Pair wide={wideWin} delay={120}>
+            <View style={tile}><Pager n={(sublets.data ?? []).length} height={TILE.height} bg={c.card} border={c.div} label="Housing" onOpen={() => router.push("/housing" as never)}
               head={(i) => headN("housing", (sublets.data ?? []).length, !!(sublets.data ?? []).length || !!topPlace.data, i, undefined, newer(sublets.data))}
               page={(i) => { const sb = (sublets.data ?? [])[i]; return sb ? (
                 <>
-                  <View style={{ height: 92 }}>
+                  <View style={{ height: wideWin ? 156 : 92 }}>
                     {sb.photo_paths?.[0] ? <Image source={{ uri: publicUrl("media", sb.photo_paths[0])! }} style={FILL} contentFit="cover" transition={250} /> : <LinearGradient colors={WASH[2]} style={FILL} />}
                     <LinearGradient colors={["rgba(20,14,10,0.5)", "rgba(20,14,10,0)"]} locations={[0, 0.55]} style={FILL} />
                     {/* the price and the landlord's rating, pinned on the photo */}
@@ -553,7 +567,7 @@ export default function Campus() {
               ) : topPlace.data ? (
                 // no sublets right now: the best-rated place students live, with its score on its photo
                 <>
-                  <View style={{ height: 92 }}>
+                  <View style={{ height: wideWin ? 156 : 92 }}>
                     {publicUrl("media", topPlace.data.photo) ? <Image source={{ uri: publicUrl("media", topPlace.data.photo)! }} style={FILL} contentFit="cover" transition={250} /> : <LinearGradient colors={WASH[2]} style={FILL} />}
                     <LinearGradient colors={["rgba(20,14,10,0.5)", "rgba(20,14,10,0)"]} locations={[0, 0.55]} style={FILL} />
                     {topPlace.data.stats.overall != null ? <View style={{ position: "absolute", left: 7, bottom: 7, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, height: 24, borderRadius: rad.sm, backgroundColor: "rgba(255,253,246,0.95)" }}><Icon name="star" size={11} color={c.butterInk} /><T size={13} weight="black">{topPlace.data.stats.overall.toFixed(1)}</T></View> : null}
@@ -572,7 +586,7 @@ export default function Campus() {
                   <T size={12.5} color={c.muted2}>landlords scored, rent people paid, and sublets</T>
                 </View>
               ); }} /></View>
-            <View style={{ flex: 1 }}><Pager n={helpSv.length} height={TILE.height} bg={c.card} border={c.div} label="Help" onOpen={() => router.push("/services" as never)}
+            <View style={tile}><Pager n={helpSv.length} height={TILE.height} bg={c.card} border={c.div} label="Help" onOpen={() => router.push("/services" as never)}
               head={(i) => headN("help", helpSv.length, false, i, undefined, newer(helpSv as any))}
               page={(i) => { const sv = helpSv[i]; const rv = sv?.reviews ?? []; const avg = rv.length ? rv.reduce((t, x) => t + x.stars, 0) / rv.length : null;
                 const booked = (sv?.slots ?? []).filter((x) => x.booked_by).length; const open = (sv?.slots ?? []).filter((x) => !x.booked_by && new Date(x.starts_at).getTime() > Date.now()).sort((x, y) => x.starts_at.localeCompare(y.starts_at))[0]; return (
@@ -599,7 +613,8 @@ export default function Campus() {
                   ) : <T size={13} weight="bold" color={c.muted2}>tutoring, haircuts, tech help from students</T>}
                 </View>
               ); }} /></View>
-          </Row></Appear>
+          </Pair>
+          </Tiles>
           {/* talent: the students who make things, shown by their work, so it gets a wide tile of pictures */}
           {talent.length ? (
             <Appear delay={150}><Pressable accessibilityRole="button" accessibilityLabel="Talent" onPress={() => router.push("/talent" as never)}
@@ -640,7 +655,7 @@ export default function Campus() {
       {showHome ? null : (
       <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.bg, shadowColor: fx.shadow, shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 }, opacity: (pageX as (Animated.Value & { fade?: Animated.Value }) | null)?.fade ?? 1, transform: [{ translateX: pageX ?? 0 }] }}>
       {/* a plain page like deals: back, the title (tap to switch category), its action. the search bar only while searching */}
-      <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <View style={[{ flex: 1, backgroundColor: c.bg }, column(wideWin)]}>
       <View style={{ zIndex: 5 }}>
         {(() => {
           // the banner: the top thing in this category as its picture, and a few live numbers
@@ -754,19 +769,25 @@ export default function Campus() {
 /** The open arrow on a tile's top strip: a small round button, cream on a photo, soft on paper. */
 
 /** The org directory's tile: four logos in a frosted square, the way a folder of apps looks, trending ones first. */
+/** three across on a computer, in pairs on a phone */
+const THIRD = { width: "calc((100% - 36px) / 3)" } as object;
+const Tiles = ({ wide, children }: { wide: boolean; children: React.ReactNode }) => (wide ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 18 }}>{children}</View> : <>{children}</>);
+const Pair = ({ wide, delay, children }: { wide: boolean; delay: number; children: React.ReactNode }) => (wide ? <>{children}</> : <Appear delay={delay}><Row gap={12} style={{ alignItems: "stretch", marginTop: -2 }}>{children}</Row></Appear>);
+
 function OrgFolder({ orgs, first }: { orgs: any[]; first: string[] }) {
   const c = useColors();
   const [cell, setCell] = useState(0);
+  const wide = useWide();   // a wider tile: eight across two rows
   const listed = orgs.filter((o) => o.listed !== false);
   const pick = [...first.map((id) => listed.find((o) => o.id === id)).filter(Boolean), ...[...listed].sort((a, b) => Number(b.members?.[0]?.count ?? 0) - Number(a.members?.[0]?.count ?? 0))]
-    .filter((o, k, a) => a.findIndex((x) => x.id === o.id) === k).slice(0, 4);
+    .filter((o, k, a) => a.findIndex((x) => x.id === o.id) === k).slice(0, wide ? 8 : 4);
   return (
     <View style={{ flex: 1, paddingTop: 40, paddingHorizontal: 11, paddingBottom: 11 }}>
-      <View onLayout={(e) => setCell(Math.floor((Math.min(e.nativeEvent.layout.width, e.nativeEvent.layout.height) - 16) * 0.46))} style={{ flex: 1, borderRadius: rad.md + 4, padding: 8, backgroundColor: c.soft, flexDirection: "row", flexWrap: "wrap", alignContent: "space-between", justifyContent: "space-between" }}>
-        {Array.from({ length: 4 }, (_, k) => {
+      <View onLayout={(e) => setCell(wide ? Math.floor((Math.min(e.nativeEvent.layout.width / 2, e.nativeEvent.layout.height) - 20) * 0.45) : Math.floor((Math.min(e.nativeEvent.layout.width, e.nativeEvent.layout.height) - 16) * 0.46))} style={{ flex: 1, borderRadius: rad.md + 4, padding: 8, backgroundColor: c.soft, flexDirection: "row", flexWrap: "wrap", alignContent: "space-between", justifyContent: "space-between" }}>
+        {Array.from({ length: wide ? 8 : 4 }, (_, k) => {
           const o = pick[k];
           return (
-            <View key={k} style={{ width: "46%", aspectRatio: 1, alignItems: "center", justifyContent: "center", borderRadius: rad.md, backgroundColor: o ? "transparent" : "rgba(78,68,64,0.06)" }}>
+            <View key={k} style={{ width: wide ? "23%" : "46%", ...(wide ? { height: cell } : { aspectRatio: 1 }), alignItems: "center", justifyContent: "center", borderRadius: rad.md, backgroundColor: o ? "transparent" : "rgba(78,68,64,0.06)" }}>
               {o && cell ? <Avatar name={o.name} path={o.logo_path} id={o.id} size={cell} square bg={o.color} /> : null}
             </View>
           );

@@ -141,20 +141,21 @@ export function Rail({ index, go, unread, me, onTab }: { index: number; go: (nam
           wideOpen ? { shadowColor: fx.shadow, shadowOpacity: 0.12, shadowRadius: 18, shadowOffset: { width: 6, height: 0 } } : null,
           { transitionProperty: "width", transitionDuration: "180ms", transitionTimingFunction: "cubic-bezier(.2,.8,.2,1)" } as object]}>
         {/* the logo lives here on a computer, not on each page's banner */}
-        <Pressable accessibilityRole="button" accessibilityLabel="rally, home" onPress={() => go("index")} style={{ position: "absolute", top: 14, left: 12, right: 12, flexDirection: "row", alignItems: "center", height: 52 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="rally, home" onPress={() => go("index")} style={{ position: "absolute", top: 14, left: 12, right: 12, overflow: "hidden", flexDirection: "row", alignItems: "center", height: 52 }}>
           <View style={{ width: 51, alignItems: "center" }}><Logo height={40} /></View>
-          {wideOpen ? <T size={25} weight="display" lines={1} style={{ paddingLeft: 6 }}>rally</T> : null}
+          {/* the names are always there at full width, behind the strip's edge: drawn only once it opened, they were cut to "ho…" on the way */}
+          <View style={{ width: 110, flexShrink: 0, paddingLeft: 6 }}><T size={25} weight="display">rally</T></View>
         </Pressable>
         {TABS.map((t, i) => {
           const on = shown === i, label = t.name === "campus" && town ? "local" : t.label;
           return (
             <Pressable key={t.name} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }} onPress={() => go(t.name)}
-              style={(st) => ({ height: 52, borderRadius: rad.lg, flexDirection: "row", alignItems: "center", backgroundColor: on || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
+              style={(st) => ({ height: 52, borderRadius: rad.lg, overflow: "hidden", flexDirection: "row", alignItems: "center", backgroundColor: on || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
               <View style={{ width: 51, height: 52, alignItems: "center", justifyContent: "center" }}>
                 {t.name === "you" && me ? <View style={{ borderRadius: rad.md, borderWidth: 1, borderColor: "rgba(78,68,64,0.15)" }}><Avatar name={me.full_name} path={me.avatar_path} size={28} /></View> : <Icon name={t.icon} size={25} color={on ? c.tanInk : c.muted} />}
                 {t.name === "social" ? <Badge n={unread} style={{ position: "absolute", top: 5, right: 5 }} /> : null}
               </View>
-              {wideOpen ? <T size={15.5} weight="bold" lines={1} color={on ? c.tanInk : c.ink} style={{ flex: 1, paddingLeft: 6 }}>{label}</T> : null}
+              <View style={{ width: 110, flexShrink: 0, paddingLeft: 6 }}><T size={15.5} weight="bold" color={on ? c.tanInk : c.ink}>{label}</T></View>
             </Pressable>
           );
         })}
@@ -372,7 +373,7 @@ function SchoolTabs() {
         tabBar={({ state, navigateToTab }) => { const goTab = (n: string) => { const r = state.routes.find((x) => x.name === n); if (r) navigateToTab(r.key); }; const go = (n: string) => { if (wide && router.canDismiss?.()) router.dismissAll(); const to = state.routes.findIndex((r) => r.name === n); if (to === state.index) { tabReset(); return; } if (to < 0) { goTab(n); return; } if (wide) { goTab(n); return; } pagerGo(to, Dimensions.get("window").width, () => goTab(n)); }; return wide ? <Rail onTab={setTabName} index={state.index} go={go} unread={unread} me={me.data} /> : <Bar onTab={setTabName} index={state.index} go={go} unread={unread} me={me.data} bottom={Math.max(insets.bottom - 16, 12)} />; }}
       >
         {/* while you swipe, each page sits at its place in the row (see pagerPos) and the whole row follows your finger */}
-        {TABS.map((t, i) => <Tabs.Screen key={t.name} name={t.name} options={{ sceneStyleInterpolator: ({ current }) => pagedScene(current.progress, i, wide), /* social (a list with the chat beside it) and home (panels beside the feed) get the whole window */ ...(wide && (t.name === "social" || t.name === "index") ? { sceneStyle: { backgroundColor: c.bg } } : null) }} />)}
+        {TABS.map((t, i) => <Tabs.Screen key={t.name} name={t.name} options={{ sceneStyleInterpolator: ({ current }) => pagedScene(current.progress, i, wide), /* social (a list with the chat beside it) and home (panels beside the feed) get the whole window */ ...(wide && (t.name === "social" || t.name === "index" || t.name === "campus") ? { sceneStyle: { backgroundColor: c.bg } } : null) }} />)}
       </Tabs>
       {/* a friend's invite comes up as its own card wherever you are in the tabs, once */}
       {wide && (tabName === "social" || tabName === "index") ? null : <InvitePrompt />}

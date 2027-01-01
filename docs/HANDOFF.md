@@ -1903,3 +1903,7 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
 - `components/HomeSides.tsx`: `Board` deals cards into 2 or 3 columns, `Pinned` is the pin, the tilt and (on hover) the straightening. The photo of the week is a taped print, today is a note in the middle, then your orgs, what's new, people, and the feed. One page that scrolls: no side panels, no full-width banner, nothing moved from the scroll position (that was the glitch). Phones keep the single feed.
 - Switching pages on a computer is a 120ms fade with no travel. Up/down and sideways were both confusing next to a strip of icons.
 - A friend's invite doesn't drop over home on a computer: it's already in the today note.
+
+## Campus on a computer (Jan 1)
+- Up to 1240 wide: the photo is a picture with the title and search on it, the quest sits beside it at the same height, then six tiles three across (`Tiles`, `Pair`, `THIRD` in campus.tsx). Category pages keep the 760 column. The org folder shows eight.
+- The strip's names are always drawn full width behind its edge, so they don't read "ho…" while it opens.
