@@ -40,7 +40,7 @@ export default function NewOrg() {
   const [title, setTitle] = useState("president");
   const [busy, setBusy] = useState(false);
   const official = cat === "gov";
-  // the Union may already list this club under a slightly different name: offer to take that page over
+  // we may already list this club under a slightly different name: offer to take that page over
   const [typed, setTyped] = useState(name);
   useEffect(() => { const t = setTimeout(() => setTyped(name.trim()), 350); return () => clearTimeout(t); }, [name]);
   const matches = useQuery({ queryKey: ["listingMatches", typed], queryFn: () => api.listingMatches(typed), enabled: mode === "club" && typed.length >= 3 });
@@ -97,9 +97,9 @@ export default function NewOrg() {
       {offer.length ? (
         // a page for this club may already be up. it can't be taken over from here: the rally team sends its officer a private link
         <View style={{ gap: 6, padding: 12, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.line, borderStyle: "dashed" }}>
-          <T size={14} weight="bold">already on rally?</T>
+          <T size={14} weight="bold">already listed?</T>
           {offer.slice(0, 3).map((m) => <T key={m.id} size={14} asis lines={1} onPress={() => router.push(`/org/${m.id}` as never)}>{m.name}</T>)}
-          <T size={12.5} color={c.muted2}>if one of these is your club, don't start a second page. email hello@rallyu.app from your school address and we'll send you a private link to make it yours.</T>
+          <T size={12.5} color={c.muted2}>if one of these is yours, don't start a second page. email hello@rallyu.app from your school address and we'll send you a link to take it over.</T>
           <T size={12.5} weight="bold" color={c.muted2} onPress={() => setNotMine((x) => [...x, ...offer.map((m) => m.id)])}>not mine</T>
         </View>
       ) : null}

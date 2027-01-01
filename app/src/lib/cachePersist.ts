@@ -10,8 +10,11 @@ import { supabase } from "./supabase";
 // bump this only when a change to what's saved would break the screens reading it; a crash also clears it.
 const CACHE_VERSION = 3;
 const KEY = `rally.cache.v${CACHE_VERSION}`;
-/** Forget the saved copy (after a crash, or on sign out). */
+/** Forget the saved copy, after a crash and just before the page reloads. Nothing is saved again until then: leaving the
+ *  page used to write the copy that broke it straight back (Dec 31). */
+let stopped = false;
 export function clearCache() {
+  if (Platform.OS === "web") stopped = true;
   try { if (typeof localStorage !== "undefined") for (const k of Object.keys(localStorage)) if (k.startsWith("rally.cache.")) localStorage.removeItem(k); } catch { /* storage blocked */ }
   AsyncStorage.getAllKeys().then((ks) => AsyncStorage.multiRemove(ks.filter((k) => k.startsWith("rally.cache.")))).catch(() => {});
 }
@@ -52,7 +55,7 @@ export function restoreCache(qc: QueryClient) {
 export function persistCache(qc: QueryClient) {
   if (typeof window === "undefined") return;   // not while the static pages are being built
   let timer: ReturnType<typeof setTimeout> | null = null;
-  const save = () => { try { const out = pack(qc); if (out) AsyncStorage.setItem(KEY, out).catch(() => {}); } catch { /* nothing to save */ } };
+  const save = () => { if (stopped) return; try { const out = pack(qc); if (out) AsyncStorage.setItem(KEY, out).catch(() => {}); } catch { /* nothing to save */ } };
   qc.getQueryCache().subscribe(() => {
     if (!restored || timer) return;   // never overwrite the saved copy before it has been read back
     timer = setTimeout(() => { timer = null; save(); }, 2500);

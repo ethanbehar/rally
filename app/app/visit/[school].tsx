@@ -15,7 +15,7 @@ import { Avatar, Button, Loading, Logo, Row, T } from "@/components/ui";
 import { supabase } from "@/lib/supabase";
 import { useColors, rad, fx } from "@/lib/theme";
 
-type Mix = { total: number; kinds: { name: string; n: number }[] };
+type Mix = { total: number; /** run by their own officers; the rest are only listed */ joined?: number; kinds: { name: string; n: number }[] };
 /** how many clubs and what kinds; counted from the list itself if the count isn't there */
 const mixOf = (m: unknown, list: unknown): Mix => {
   if (m) return m as Mix;
@@ -30,7 +30,7 @@ export default function Visit() {
   const c = useColors();
   const { school } = useLocalSearchParams<{ school: string }>();
   const q = useQuery({
-    queryKey: ["visit", school],
+    queryKey: ["visitPage", school]   /* renamed when the shape changed: phones keep a saved copy under the old name */,
     queryFn: async () => {
       const [s, ev, og, mx] = await Promise.all([
         supabase.rpc("public_school", { short: school }),
@@ -51,11 +51,11 @@ export default function Visit() {
     }).catch(() => setSeen([schoolKey(String(school))]));
   }, [school]);
   const others = seen.slice(1, 3);
-  const cmp = useQueries({ queries: [schoolKey(String(school)), ...others].map((k) => ({ queryKey: ["visitFacts", k], queryFn: async () => {
+  const cmp = useQueries({ queries: [schoolKey(String(school)), ...others].map((k) => ({ queryKey: ["visitSide", k], queryFn: async () => {
     const [sc, ev, og, qa, inc] = await Promise.all([supabase.rpc("public_school", { short: k }), supabase.rpc("public_event_count", { short: k }), supabase.rpc("public_club_mix", { short: k }), supabase.rpc("public_answers", { short: k }), supabase.rpc("incoming_public", { short: k })]);
     const mix = mixOf(og.data, null), kinds = mix.kinds.slice(0, 3).map((x) => x.name);
     const week = (ev.data ?? 0) as number;
-    return { key: k, name: (((sc.data ?? []) as any[])[0]?.short_name ?? k.toUpperCase()) as string, city: (((sc.data ?? []) as any[])[0]?.city ?? null) as string | null, week, orgs: mix.total, kinds, answers: ((qa.data ?? []) as any[]).length, guides: (inc.data)?.guides ?? 0 };
+    return { key: k, name: (((sc.data ?? []) as any[])[0]?.short_name ?? k.toUpperCase()) as string, city: (((sc.data ?? []) as any[])[0]?.city ?? null) as string | null, week, clubs: mix.total, joined: mix.joined ?? 0, kinds, answers: ((qa.data ?? []) as any[]).length, guides: (inc.data)?.guides ?? 0 };
   }, staleTime: 300_000 })) });
   useSiteScroll();
   if (q.isLoading) return <View style={{ flex: 1, backgroundColor: c.bg }}><Loading /></View>;
@@ -69,7 +69,9 @@ export default function Visit() {
     );
   }
   const me = schoolKey(String(school));
-  const clubs = d.mix.total;
+  // listed isn't the same as on rally: every club is listed, and the ones whose officers joined are counted apart, once
+  // there are enough for the number to say something
+  const clubs = d.mix.total, joined = d.mix.joined ?? 0, tell = joined >= 5;
   // one colour per kind of club, the same on its chip and on the tiles below; kinds without a chip stay plain
   const kinds = d.mix.kinds.slice(0, 5).map((x, i) => ({ ...x, tint: [c.pink, c.blue, c.butter, c.tan, c.sage][i] }));
   const tintOf = (k?: string | null) => kinds.find((x) => x.name === k)?.tint ?? c.soft;
@@ -82,7 +84,7 @@ export default function Visit() {
     </View>
   );
   // a live look-around page: its content loads in the browser, so it stays out of search (the clubs pages are the indexed ones)
-  const meta = <PageHead title={`What's happening at ${String(school ?? "").toUpperCase()}`} desc="A look at events and clubs on rally." path={`/visit/${school}`} noindex />;
+  const meta = <PageHead title={`What's happening at ${String(school ?? "").toUpperCase()}`} desc="A look at events and clubs on campus." path={`/visit/${school}`} noindex />;
   const web = Platform.OS === "web";
   const body = (
     <>
@@ -117,11 +119,11 @@ export default function Visit() {
           ) : null}
           {!d.orgs.length ? <T size={15} color={c.muted2}>clubs show up here as they join</T> : (
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
-              {[...d.orgs].sort((x: any, y: any) => (y.members ?? 0) - (x.members ?? 0)).slice(0, 12).map((o: any) => (
+              {[...d.orgs].sort((x: any, y: any) => Number(!!y.joined) - Number(!!x.joined) || (y.members ?? 0) - (x.members ?? 0)).slice(0, 12).map((o: any) => (
                 <View key={o.id} style={{ width: "47%", flexGrow: 1, gap: 8, padding: 12, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
                   <Avatar name={o.name} path={o.logo_path} id={o.id} size={44} square tile={tintOf(o.category)} />
                   <View><T size={15} weight="black" asis lines={1}>{o.name}</T><T size={12.5} color={c.muted2} asis lines={2}>{o.tagline ?? o.category}</T></View>
-                  {o.members ? <T size={12} weight="bold" color={c.roseInk}>{o.members} {o.members === 1 ? "member" : "members"}</T> : null}
+                  {o.joined || o.members ? <T size={12} weight="bold" color={c.roseInk}>{[o.joined ? "on rally" : null, o.members > 1 ? `${o.members} members` : null].filter(Boolean).join(" · ")}</T> : null}
                 </View>
               ))}
             </View>
@@ -166,7 +168,7 @@ export default function Visit() {
               {cmp.map((x) => x.data!).map((d2) => (
                 <Pressable key={d2.key} onPress={() => d2.key !== me && router.replace(`/visit/${d2.key}`)} style={{ flex: 1, minWidth: 0, gap: 9, padding: 12, borderRadius: rad.lg, ...pol(c, d2.key === me ? c.soft : c.card), borderWidth: 1, borderColor: c.div }}>
                   <View><T size={16} weight="black" asis lines={1}>{d2.name}</T>{d2.city ? <T size={11.5} color={c.muted2} asis lines={1}>{d2.city}</T> : null}</View>
-                  {([["this week", `${d2.week} event${d2.week === 1 ? "" : "s"}`], ["clubs on rally", String(d2.orgs)], ["big on", d2.kinds.join(", ") || "–"]] as [string, string][]).map(([l, v]) => (
+                  {([["this week", `${d2.week} event${d2.week === 1 ? "" : "s"}`], ["clubs", d2.joined >= 5 ? `${d2.clubs} · ${d2.joined} on rally` : String(d2.clubs)], ["big on", d2.kinds.join(", ") || "–"]] as [string, string][]).map(([l, v]) => (
                     <View key={l}><T size={11} weight="bold" color={c.muted2}>{l}</T><T size={13.5} weight="bold" asis lines={2}>{v}</T></View>
                   ))}
                 </Pressable>
@@ -199,7 +201,7 @@ export default function Visit() {
     <>
       {meta}
       <SiteShell tone="ox" head={<header className="pagehead small"><h1><Rise>{`a week at ${d.school.short_name}.`}</Rise></h1>
-        <p>{d.school.name}{d.school.city ? `, ${d.school.city}` : ""}. {d.week ? `${d.week} ${d.week === 1 ? "thing" : "things"} on this week, ` : ""}{clubs} {clubs === 1 ? "club" : "clubs"} on rally{d.inc?.guides ? `, and ${d.inc.guides} ${d.inc.guides === 1 ? "student" : "students"} answering questions` : ""}.</p></header>}>
+        <p>{d.school.name}{d.school.city ? `, ${d.school.city}` : ""}. {d.week ? `${d.week} ${d.week === 1 ? "thing" : "things"} on this week, ` : ""}{clubs} {clubs === 1 ? "club" : "clubs"}{tell ? `, ${joined} of them on rally` : ""}{d.inc?.guides ? `, and ${d.inc.guides} ${d.inc.guides === 1 ? "student" : "students"} answering questions` : ""}.</p></header>}>
         <View style={{ backgroundColor: c.bg }}>{body}</View>
       </SiteShell>
     </>
@@ -221,7 +223,8 @@ export default function Visit() {
           </View>
           <View style={{ flexDirection: "row", gap: 8 }}>
             {stat(String(d.week || 0), d.week === 1 ? "thing on this week" : "things on this week")}
-            {stat(String(clubs), clubs === 1 ? "club on rally" : "clubs on rally")}
+            {stat(String(clubs), clubs === 1 ? "club" : "clubs")}
+            {tell ? stat(String(joined), "on rally") : null}
             {d.inc?.guides ? stat(String(d.inc.guides), "students answering questions") : null}
           </View>
         </View>

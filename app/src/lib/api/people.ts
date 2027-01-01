@@ -395,7 +395,6 @@ export async function findSongs(q: string): Promise<{ title: string; artist: str
     return ((j.results ?? []) as any[]).map((x) => ({ title: String(x.trackName ?? ""), artist: String(x.artistName ?? ""), art: String(x.artworkUrl100 ?? "").replace("100x100", "300x300"), url: String(x.trackViewUrl ?? "") })).filter((x) => x.title);
   } catch { return []; }
 }
-export const setOrgClaimCode = async (orgId: string, code: string) => check(await supabase.rpc("set_org_claim_code", { o: orgId, code }));
 export async function recapPhotos(eventId: string) {
   const rows = ((await supabase.from("posts").select(`id, title, image_paths, created_at, author:profiles!posts_author_id_fkey(${card})`).eq("event_id", eventId).eq("kind", "recap").is("deleted_at", null).order("created_at")).data ?? []) as any[];
   return rows.flatMap((p) => ((p.image_paths ?? []) as string[]).map((path) => ({ path, post_id: p.id as string, by: p.author?.full_name as string | undefined, by_id: p.author?.id as string | undefined, by_path: (p.author?.avatar_path ?? null) as string | null })));

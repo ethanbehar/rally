@@ -144,7 +144,7 @@ function Card({ c, k }: { c: DirClub; k: string }) {
     </Go>
   );
 }
-/** Clubs only on the Union's list: quieter, and folded after a few. */
+/** Clubs that are only listed: quieter, and folded after a few. */
 function Listed({ list, k, committeesOf, open }: { list: DirClub[]; k: string; committeesOf: Map<string, DirClub[]>; open: boolean }) {
   const [more, setMore] = useState(open);
   const shown = more ? list : list.slice(0, 4);
@@ -156,7 +156,7 @@ function Listed({ list, k, committeesOf, open }: { list: DirClub[]; k: string; c
   );
 }
 
-/** Every club at a school, by kind: the ones running on rally first, then the rest of the Union's list. */
+/** Every club at a school, by kind: the ones running on rally first, then the ones that are only listed. */
 export function ClubDirectory({ school }: { school: string }) {
   const built = builtSchool(school);
   const [liveData, setLiveData] = useState<{ school: { short: string; name: string; city: string | null }; clubs: DirClub[] } | null>(null);
@@ -168,8 +168,8 @@ export function ClubDirectory({ school }: { school: string }) {
   const cats = useMemo(() => [...new Set(clubs.filter((c) => !c.group).map((c) => c.category))].sort((a, b) => catLabel(a).localeCompare(catLabel(b))), [clubs]);
   const term = q.trim().toLowerCase();
   const shown = clubs.filter((c) => (!cat || (cat === "__groups" ? !!c.group : c.category === cat && !c.group)) && (!term || found(`${c.name} ${c.tagline ?? ""} ${catLabel(c.category)}`, term)));
-  // on rally = claimed by its officers or has students in it; the rest are only on the Union's list (some may be inactive)
-  const live = (c: DirClub) => !c.unclaimed || (c.members ?? 0) > 0;
+  // on rally = claimed by its officers; the rest are only listed (some may be inactive)
+  const live = (c: DirClub) => !c.unclaimed;   // "on rally" = its own officers have the page
   const committeesOf = new Map<string, DirClub[]>();
   for (const c of shown) if (c.parent) committeesOf.set(c.parent, [...(committeesOf.get(c.parent) ?? []), c]);
   const tops = shown.filter((c) => !c.parent || !shown.some((x) => x.name === c.parent));
@@ -201,7 +201,7 @@ export function ClubDirectory({ school }: { school: string }) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "ItemList", name: `${short} clubs and organizations`, numberOfItems: clubs.length,
           itemListElement: clubs.slice(0, 300).map((c, i) => ({ "@type": "ListItem", position: i + 1, url: `https://rallyu.app/clubs/${k}/${c.slug}`, name: c.name })) }) }} />
       </Head>
-      <SiteShell tone="denim" head={<header className="pagehead small"><h1><Rise>{`${short} clubs`}</Rise></h1><p>{clubs.length ? `every club at ${sch?.name ?? short}, by kind. ${liveCount ? `${liveCount} ${liveCount === 1 ? "is" : "are"} running on rally` : "clubs show up here as their officers set up their page"}, and the rest are from the Union's list.` : `the club directory for ${sch?.name ?? short}. clubs show up here as they join rally.`}</p></header>}>
+      <SiteShell tone="denim" head={<header className="pagehead small"><h1><Rise>{`${short} clubs`}</Rise></h1><p>{clubs.length ? `every club at ${sch?.name ?? short}, by kind. ${liveCount ? `${liveCount} ${liveCount === 1 ? "is" : "are"} on rally so far, and the rest are listed so you can find them` : "listed here so you can find them"}.` : `the club directory for ${sch?.name ?? short}. clubs show up here as they join rally.`}</p></header>}>
         <style dangerouslySetInnerHTML={{ __html: CSS }} />
         <div className="wrap" style={{ paddingTop: 56, paddingBottom: 100, maxWidth: 1180 }}>
           <div className="dirtools">
@@ -227,7 +227,7 @@ export function ClubDirectory({ school }: { school: string }) {
                   <div className="cards">{onRally.map((c) => <Card key={c.slug} c={c} k={k} />)}</div>
                 </section>
               ) : null}
-              {order.filter(([, sec]) => sec.listed.length).length ? <h2 className="cath" style={{ marginTop: 40 }}>from the union's list<span>not on rally yet · some may be inactive</span></h2> : null}
+              {order.filter(([, sec]) => sec.listed.length).length ? <h2 className="cath" style={{ marginTop: 40 }}>more clubs<span>listed so you can find them · not on rally yet, and some may be inactive</span></h2> : null}
               {order.filter(([, sec]) => sec.listed.length).map(([key, sec]) => (
                 <section key={key} className="catsec" aria-label={catLabel(key)}>
                   <h3 className="cath" style={{ fontSize: 26, marginBottom: 4 }}>{catLabel(key)}<span>{sec.listed.length}</span></h3>
@@ -236,7 +236,7 @@ export function ClubDirectory({ school }: { school: string }) {
               ))}
             </>
           )}
-          <p style={{ marginTop: 48, color: fx.inkSoft }}>missing a club, or is one of these yours? <a href="mailto:hello@rallyu.app?subject=Our club on rally">tell us</a> and we'll send your officer a private link to make the page theirs.</p>
+          <p style={{ marginTop: 48, color: fx.inkSoft }}>run one of these? <a href="mailto:hello@rallyu.app?subject=Our club on rally">email us</a> from your school address and we'll send you a link to take over its page. it's by email so nobody can take a club that isn't theirs. missing one? <a href="mailto:hello@rallyu.app?subject=A club you're missing">tell us</a> and we'll add it.</p>
         </div>
       </SiteShell>
     </>

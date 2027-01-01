@@ -1829,3 +1829,14 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
   list). A club's tile takes the colour of its category chip (`Avatar tile=`). Sample flyers that name RPI places show only for RPI.
 - `lib/siteScroll.ts` `paintBar()`: the strip behind the phone browser's bars (`--bar` on html, and theme-color) follows the
   full-width band at the top of the screen. It was always kraft tan. Not checked on a real iPhone.
+
+## Dec 31 · listed vs on rally, and crashes from old saved data (migration 349)
+
+- **"clubs" = everything listed. "on rally" = its own officers have the page** (`unclaimed` false, no sample clubs). The look-around
+  page, the comparison and the directory all use that. The "on rally" number shows on the look-around page from 5 up.
+- **When a query's result changes shape, rename its key** (or read the new field safely). Phones keep a saved copy of query
+  results across deploys (`lib/cachePersist.ts`). `/visit` gained `mix` today and crashed for anyone with yesterday's copy.
+- A crash on the web now forgets the saved copy and reloads the same page once by itself; "oops." shows only if it breaks
+  again within a minute. Before, leaving the page wrote the broken copy back, so the crash could follow you around.
+- The old "do you run this org? enter a code" box and `claim_org` / `set_org_claim_code` are closed. A private link is the only way in.
+- Site wording: no "the Union's list" (not every school has one). Listed clubs sit under "more clubs"; people who run one email us.

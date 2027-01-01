@@ -252,7 +252,6 @@ export async function orgInbox(orgId: string) {
 export async function writeToOrg(orgId: string, body: string) { check(await supabase.from("org_inbox").insert({ org_id: orgId, body: body.trim() })); }
 export const replyOrgInbox = async (id: string, answer: string) => check(await supabase.rpc("reply_org_inbox", { m: id, answer }));
 export const orgAnnounce = async (orgId: string, title: string, body: string) => check(await supabase.rpc("org_announce", { o: orgId, t: title, b: body })) as string;
-export const claimOrg = async (orgId: string, code: string) => check(await supabase.rpc("claim_org", { o: orgId, code }));
 // ---------- applications: clubs you apply to ----------
 export type CycleQuestion = { id: string; q: string; kind: "short" | "long" | "choice"; options?: string[]; required?: boolean };
 export type CycleRound = { id: string; title: string; kind: "review" | "interview" };

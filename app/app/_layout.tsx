@@ -23,7 +23,7 @@ import { PhotoViewer } from "@/components/PhotoViewer";
 import { RulesCheck } from "@/components/RulesCheck";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Platform, Pressable, Text, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { startAutoFade } from "@/lib/autoFade";
@@ -41,6 +41,8 @@ import { useColors, useIsDark, rad, fx } from "@/lib/theme";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 const qc = queryClient;
+// the page you're on, so a crash can bring you back to it: by the time the crash screen shows, the address is already "/"
+let lastUrl = typeof location !== "undefined" ? location.pathname + location.search : "/";
 persistCache(qc);
 
 // pages anyone can open on the website without an account
@@ -141,6 +143,7 @@ function Gate() {
   // the goose's lines, if an admin has written their own
   useEffect(() => { if (session) api.gooseQuotes().then(setQuotes).catch(() => {}); }, [!!session]);   // eslint-disable-line react-hooks/exhaustive-deps
   const path = usePathname();
+  useEffect(() => { if (Platform.OS === "web" && typeof location !== "undefined") lastUrl = location.pathname + location.search; }, [path]);
   useEffect(() => { if (session) trackScreen(path); }, [path, session]);
   const dark = useIsDark();
 
@@ -184,14 +187,20 @@ installWebHaptics();
 
 /** If a screen crashes, show a way out instead of a blank page, and tell us what broke. */
 export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Promise<void> }) {
+  const [back] = useState(() => lastUrl);
+  const [again] = useState(() => { try { return Platform.OS === "web" && typeof location !== "undefined" && sessionStorage.length >= 0 && Date.now() - Number(sessionStorage.getItem("rally.crash") ?? 0) > 60_000; } catch { return false; } });
   useEffect(() => {
     track("error", { message: String(error?.message ?? error).slice(0, 200), stack: String(error?.stack ?? "").slice(0, 600), fatal: true, boundary: true });
-    void flush();
-  }, [error]);
+    const sent = Promise.resolve(flush()).catch(() => {});
+    // most crashes right after an update come from a saved copy of a page in its old shape: forget it and open the same
+    // page fresh, once. if it breaks again within a minute it's something else, and the screen below shows
+    if (again) { try { sessionStorage.setItem("rally.crash", String(Date.now())); } catch { /* storage blocked */ } clearCache(); void Promise.race([sent, new Promise((r) => setTimeout(r, 600))]).then(() => location.replace(back)); }
+  }, [error]);   // eslint-disable-line react-hooks/exhaustive-deps
   // one way out, and it goes home. "try again" used to redraw the page that broke on top of nothing (the composer
   // over a blank screen), so it's gone: home is reloaded clean instead
   const home = () => { clearCache(); if (Platform.OS === "web" && typeof location !== "undefined") location.replace("/"); else { try { router.replace("/"); } catch { /* no router yet */ } void retry(); } };
   const btn = { height: 48, borderRadius: rad.md, alignItems: "center", justifyContent: "center", paddingHorizontal: 22 } as const;
+  if (again) return <View style={{ flex: 1, backgroundColor: fx.paper }} />;
   return (
     <View style={{ flex: 1, backgroundColor: fx.paper, alignItems: "center", justifyContent: "center", padding: 28, gap: 12 }}>
       {/* the one place the duck still gets a speech bubble: rare enough to land */}
