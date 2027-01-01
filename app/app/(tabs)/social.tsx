@@ -1,5 +1,5 @@
 import { createPortal } from "react-dom";
-import { useWide, useRailSlot } from "@/lib/wide";
+import { useWide, useRailSlot, useRailOpen } from "@/lib/wide";
 import { ChatBeside, SIDE_FROM } from "@/components/ChatBeside";
 import { useUnlocks } from "@/hooks/unlocks";
 import { ChanIcon } from "@/components/ChanIcon";
@@ -23,7 +23,7 @@ import { PeekCtx } from "@/lib/peek";
 import { taskPay } from "@/lib/taskFlow";
 import { useSwiping } from "@/components/gestures";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams, usePathname } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Animated, Easing, Platform, Pressable, ScrollView, Share, TextInput, View, useWindowDimensions, type GestureResponderEvent } from "react-native";
@@ -462,12 +462,33 @@ export default function Social() {
               </Pressable>
             ) : null;
   const fullW = useWindowDimensions().width;
-  const slot = useRailSlot();
+  const slot = useRailSlot(), pathNow = usePathname();
   // picked from another page, it brings you here
   const toSocial = (e: { nativeEvent: { button?: number } }) => { if (e.nativeEvent.button) return; setTimeout(() => { if (router.canDismiss?.()) router.dismissAll(); router.navigate("/social"); }, 0); };
+  const railIsOpen = useRailOpen(), few = wide && !railIsOpen, FEW = 4, lit = !wide || pathNow === "/social";   // nothing on the strip is lit while you're on another page
+  const spaceTiles = <>
+      {cls.data && peopleOn ? railItem("cls", lit && space === "@class", all.filter((t) => t.id === cls.data && t.unread).length, () => setSpace("@class"), () => setSpaceHold("@class"),
+        <SpaceAvatar bg={c.blue} label={me.data?.class_year ? "'" + String(me.data.class_year).slice(2) : "yr"} />, "Your class") : null}
+      {inc.data && !inc.data.incoming && (inc.data.guide || !guideHidden) ? railItem("inc", lit && space === "@inc", inc.data.channels.filter((x) => x.unread).length, () => (inc.data!.guide ? setSpace("@inc") : setGuideOpen(true)), inc.data.guide ? () => setSpaceHold("@inc") : undefined,
+        <View style={{ width: 50, height: 50 }}>
+          <SpaceAvatar bg={c.coral} label={incYY} />
+          {!inc.data.guide ? (
+            // the + drawn as two bars, so it sits dead centre in its circle
+            <View style={{ position: "absolute", right: -4, bottom: -4, width: 18, height: 18, borderRadius: 9, backgroundColor: c.blueInk, borderWidth: 2, borderColor: c.warm, alignItems: "center", justifyContent: "center" }}>
+              <View style={{ position: "absolute", width: 6, height: 1.8, borderRadius: 1, backgroundColor: fx.cream }} />
+              <View style={{ position: "absolute", width: 1.8, height: 6, borderRadius: 1, backgroundColor: fx.cream }} />
+            </View>
+          ) : null}
+        </View>, `Class of ${incYY}, incoming students`) : null}
+      {/* your interests: one tile, and inside it a chat for each (everyone at school into it) */}
+      {peopleOn && ((me.data)?.interests ?? []).length ? railItem("int", lit && space === "@int", all.filter((t) => t.category === "interest" && t.unread).length, () => setSpace("@int"), () => setSpaceHold("@int"),
+        <SpaceAvatar bg={c.butter} icon="star" />, "Your interests") : null}
+      {railItem("home", lit && space === "@home", all.filter((t) => t.home_id && t.unread).length, () => setSpace("@home"), () => setSpaceHold("@home"),
+        <SpaceAvatar bg={hasHome ? c.blue : c.soft} icon="home" faded={!hasHome} />, "Where you live")}
+  </>;
   const orgRail = (
     <ScrollView scrollEnabled={!railLock} style={[wide ? { flex: 1 } : { width: 64, flexGrow: 0 }, fadeEdge("y", 16)]} alwaysBounceVertical bounces overScrollMode="always" contentContainerStyle={[{ alignItems: wide ? "stretch" : "center", gap: wide ? 1 : 8, paddingTop: wide ? 4 : 12, paddingBottom: wide ? 16 : 96 }, BOUNCE]} showsVerticalScrollIndicator={false}>
-      {wide ? null : railItem("msgs", space === null, unreadIn(null), () => { setSpace(null); setQ(""); }, <View style={{ width: 50, height: 50, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={21} color={c.ink} /></View>, "Messages")}
+      {railItem("msgs", lit && space === null, unreadIn(null), () => { setSpace(null); setQ(""); }, <View style={{ width: 50, height: 50, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={21} color={c.ink} /></View>, "Messages")}
       {/* a faint line under messages: your chats above, everything you're part of below */}
       {wide ? null : <View style={{ width: 34, height: 1, backgroundColor: "rgba(78,68,64,0.12)", marginVertical: 3 }} />}
       {/* unread chats with people ride at the top of the strip, like Discord's DMs, then a thin line */}
@@ -488,24 +509,7 @@ export default function Social() {
           </>
         );
       })()}
-      {cls.data && peopleOn ? railItem("cls", space === "@class", all.filter((t) => t.id === cls.data && t.unread).length, () => setSpace("@class"), () => setSpaceHold("@class"),
-        <SpaceAvatar bg={c.blue} label={me.data?.class_year ? "'" + String(me.data.class_year).slice(2) : "yr"} />, "Your class") : null}
-      {inc.data && !inc.data.incoming && (inc.data.guide || !guideHidden) ? railItem("inc", space === "@inc", inc.data.channels.filter((x) => x.unread).length, () => (inc.data!.guide ? setSpace("@inc") : setGuideOpen(true)), inc.data.guide ? () => setSpaceHold("@inc") : undefined,
-        <View style={{ width: 50, height: 50 }}>
-          <SpaceAvatar bg={c.coral} label={incYY} />
-          {!inc.data.guide ? (
-            // the + drawn as two bars, so it sits dead centre in its circle
-            <View style={{ position: "absolute", right: -4, bottom: -4, width: 18, height: 18, borderRadius: 9, backgroundColor: c.blueInk, borderWidth: 2, borderColor: c.warm, alignItems: "center", justifyContent: "center" }}>
-              <View style={{ position: "absolute", width: 6, height: 1.8, borderRadius: 1, backgroundColor: fx.cream }} />
-              <View style={{ position: "absolute", width: 1.8, height: 6, borderRadius: 1, backgroundColor: fx.cream }} />
-            </View>
-          ) : null}
-        </View>, `Class of ${incYY}, incoming students`) : null}
-      {/* your interests: one tile, and inside it a chat for each (everyone at school into it) */}
-      {peopleOn && ((me.data)?.interests ?? []).length ? railItem("int", space === "@int", all.filter((t) => t.category === "interest" && t.unread).length, () => setSpace("@int"), () => setSpaceHold("@int"),
-        <SpaceAvatar bg={c.butter} icon="star" />, "Your interests") : null}
-      {railItem("home", space === "@home", all.filter((t) => t.home_id && t.unread).length, () => setSpace("@home"), () => setSpaceHold("@home"),
-        <SpaceAvatar bg={hasHome ? c.blue : c.soft} icon="home" faded={!hasHome} />, "Where you live")}
+      {wide ? null : spaceTiles}
       {(() => {
         const allO = orgList.map((m: any) => m.org);
         const stale = allO.filter((o: any) => isStale(o.id));
@@ -517,17 +521,17 @@ export default function Social() {
         const shown = flat.filter((o: any) => !(o.parent_id && flat.some((x: any) => x.id === o.parent_id))).flatMap((o: any) => [o, ...kids(o.id)]);
         return (
           <>
-      <RailOrgs orgs={shown} live={(id) => { const l = orgLive.data?.[id]; return l ? (l.now ? "now" : "soon") : null; }} active={space} unread={mentionsIn} dot={newIn} onOpen={(id) => setSpace(id)} onLock={setRailLock} onOrder={(ids) => setOrgOrder([...ids, ...orgList.map((m: any) => m.org.id).filter((x: string) => !ids.includes(x))])} refCode={(me.data)?.ref_code}
+      <RailOrgs orgs={few ? shown.filter((o: any, i: number) => i < FEW || (lit && o.id === space)) : shown} live={(id) => { const l = orgLive.data?.[id]; return l ? (l.now ? "now" : "soon") : null; }} active={lit ? space : null} unread={mentionsIn} dot={newIn} onOpen={(id) => setSpace(id)} onLock={setRailLock} onOrder={(ids) => setOrgOrder([...ids, ...orgList.map((m: any) => m.org.id).filter((x: string) => !ids.includes(x))])} refCode={(me.data)?.ref_code}
         onRead={async (id) => { try { await Promise.all(all.filter((t) => t.org_id === id && t.unread).map((t) => api.markRead(t.id))); } catch (e) { toast(friendlyError(e)); } threads.refetch(); }} />
       {/* clubs you've applied to sit under your clubs until you hear back: faded, with where you are on them */}
-      {(myApps.data ?? []).filter((x) => x.status === "active").map((x) => railItem("app" + x.id, false, 0, () => router.push(`/apply/${x.cycle_id}` as never), () => setAppHold({ cycle: x.cycle_id, org: x.org_id, name: x.org_name }),
+      {few ? null : (myApps.data ?? []).filter((x) => x.status === "active").map((x) => railItem("app" + x.id, false, 0, () => router.push(`/apply/${x.cycle_id}` as never), () => setAppHold({ cycle: x.cycle_id, org: x.org_id, name: x.org_name }),
         <View style={{ width: 50, height: 50 }}>
           <View style={{ opacity: 0.55 }}><Avatar name={x.org_name} path={x.logo_path} id={x.org_id} size={50} square bg={x.color} /></View>
           <View style={{ position: "absolute", right: -4, bottom: -4, width: 20, height: 20, borderRadius: 10, backgroundColor: x.round_kind === "interview" ? c.pinkLight : c.butter, borderWidth: 2, borderColor: c.warm, alignItems: "center", justifyContent: "center" }}>
             <Icon name={x.round_kind === "interview" ? "cal" : "clock"} size={10} color={x.round_kind === "interview" ? c.pinkLightInk : c.butterInk} stroke={2.6} />
           </View>
         </View>, `Applied to ${x.org_name} · ${x.round_title}`))}
-      {tuck ? (
+      {tuck && !few ? (
         <Pressable accessibilityLabel={moreOpen ? "Show fewer orgs" : `${stale.length} more orgs`} onPress={() => setMoreOpen(!moreOpen)} style={({ pressed }) => ({ alignItems: "center", gap: 1, paddingVertical: 4, opacity: pressed ? 0.8 : 1 })}>
           <View style={{ transform: [{ rotate: moreOpen ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={13} color={c.muted2} stroke={2.6} /></View>
           <T size={12} weight="bold" color={c.muted2}>{moreOpen ? "less" : `${stale.length} more`}</T>
@@ -536,9 +540,13 @@ export default function Social() {
           </>
         );
       })()}
-      <RailItem on={false} n={0} label="Add an org or chat" onPress={() => setTimeout(() => setRailAdd(true), 170)}>
+      {/* closed, the strip keeps to your messages and the first few orgs. the rest (your class, interests, where you live,
+          every other org) is there the moment it opens */}
+      {wide && !few ? spaceTiles : null}
+      {few ? <View style={{ height: 30, alignItems: "center", justifyContent: "center" }}><Icon name="more" size={20} color={c.muted2} />{orgList.slice(FEW).some((m: any) => newIn(m.org.id) || mentionsIn(m.org.id)) ? <View style={{ position: "absolute", right: 6, top: 7, width: 7, height: 7, borderRadius: 4, backgroundColor: c.rose }} /> : null}</View> : null}
+      {few ? null : <RailItem on={false} n={0} label="Add an org or chat" onPress={() => setTimeout(() => setRailAdd(true), 170)}>
         <View style={{ width: 50, height: 50, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.dimPink, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={20} color={c.ink} stroke={2} /></View>
-      </RailItem>
+      </RailItem>}
     </ScrollView>
   );
   return (

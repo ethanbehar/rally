@@ -314,9 +314,9 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
       {builder?.left ? createPortal(
         <Plain><View style={{ gap: 14 }}>
           <Row gap={6}>
-            {([["eye", editing ? "preview" : "edit", () => { closeBlock(); setEditing(!editing); }], ["layers", "pages", () => setTabsOpen(true)], ["palette", side === "style" ? "blocks" : "style", () => setSide(side === "style" ? "add" : "style")]] as [IconName, string, () => void][]).map(([icon, label, go], n) => (
-              <Pressable key={label} accessibilityRole="button" onPress={go} style={(st) => ({ flex: 1, height: 58, borderRadius: rad.md, alignItems: "center", justifyContent: "center", gap: 4, backgroundColor: !n && !editing ? c.ink : st.pressed || (st as { hovered?: boolean }).hovered ? c.press : c.soft })}>
-                <Icon name={!n && !editing ? "edit" : icon} size={17} color={!n && !editing ? c.bg : c.ink} /><T size={13} weight="bold" color={!n && !editing ? c.bg : c.ink}>{label}</T>
+            {([["layers", "pages", () => setTabsOpen(true)], ["palette", side === "style" ? "blocks" : "style", () => setSide(side === "style" ? "add" : "style")]] as [IconName, string, () => void][]).map(([icon, label, go]) => (
+              <Pressable key={label} accessibilityRole="button" onPress={go} style={(st) => ({ flex: 1, height: 58, borderRadius: rad.md, alignItems: "center", justifyContent: "center", gap: 4, backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? c.press : c.soft })}>
+                <Icon name={icon} size={17} color={c.ink} /><T size={13} weight="bold" color={c.ink}>{label}</T>
               </Pressable>
             ))}
           </Row>

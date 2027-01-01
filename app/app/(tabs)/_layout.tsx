@@ -1,6 +1,6 @@
 import { YouPanel } from "@/components/YouPanel";
 import { useBellCount } from "@/components/YouPanel";
-import { column, RAIL_W, railUp, useWide, railSlot, bellDrawer, useBellDrawer } from "@/lib/wide";
+import { column, RAIL_W, railUp, useWide, railSlot, bellDrawer, useBellDrawer, railOpen, useRailOpen } from "@/lib/wide";
 import { createPortal } from "react-dom";
 import { loadFriendPics } from "@/lib/friendPics";
 import { UnlockHost } from "@/components/Unlocks";
@@ -157,10 +157,15 @@ export function Rail({ index, go, unread, me, onTab }: { index: number; go: (nam
   useEffect(() => { railUp.set(true); return () => railUp.set(false); }, []);
   // it opens over the page with every name when you stay on it a moment; passing over it on the way somewhere doesn't
   // open it, and picking something closes it
-  const [open, setOpen] = useState(false);
-  const wait = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const enter = () => { clearTimeout(wait.current); wait.current = setTimeout(() => setOpen(true), 380); };
-  const leave = () => { clearTimeout(wait.current); setOpen(false); };
+  const open = useRailOpen(), strip = useRef<HTMLElement | null>(null);
+  // listened for on the strip itself: your orgs are drawn into it by social, so React would think a pointer over them had left
+  useEffect(() => {
+    const el = strip.current; if (!el) return;
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const enter = (e: PointerEvent) => { if (e.pointerType === "touch") return; clearTimeout(t); t = setTimeout(() => railOpen.set(true), 260); }, leave = () => { clearTimeout(t); railOpen.set(false); };
+    el.addEventListener("pointerenter", enter); el.addEventListener("pointerleave", leave); el.addEventListener("click", leave);
+    return () => { leave(); el.removeEventListener("pointerenter", enter); el.removeEventListener("pointerleave", leave); el.removeEventListener("click", leave); };
+  }, []);
   const c = useColors();
   const town = useScope() === "town";
   const [picked, setPicked] = useState<number | null>(null);
@@ -180,7 +185,7 @@ export function Rail({ index, go, unread, me, onTab }: { index: number; go: (nam
     // the strip keeps its place; hovering opens it over the page with each name beside its icon
     <View style={{ width: RAIL }}>{createPortal(
     <View style={{ position: "fixed", top: 0, left: 0, bottom: 0, width: RAIL, zIndex: open ? 10001 : 5 } as object}>
-      <View accessibilityRole="tablist" onPointerEnter={enter} onPointerLeave={leave} onPointerUp={leave}
+      <View ref={strip as never} accessibilityRole="tablist"
         style={[{ position: "absolute", top: 0, bottom: 0, left: 0, width: open ? 226 : RAIL, paddingHorizontal: 8, paddingTop: 76, paddingBottom: 10, gap: 4, overflow: "hidden", backgroundColor: c.bg, borderRightWidth: 1, borderRightColor: c.div }, open ? { shadowColor: fx.shadow, shadowOpacity: 0.14, shadowRadius: 20, shadowOffset: { width: 8, height: 0 } } : null,
           { transitionProperty: "width", transitionDuration: "170ms", transitionTimingFunction: "cubic-bezier(.2,.8,.2,1)" } as object]}>
         {/* the logo lives here on a computer, not on each page's banner */}

@@ -1,6 +1,6 @@
 // A computer's window. The app is drawn for a phone, so on a wide window every page keeps to a column you can read
 // across instead of running edge to edge (Jan 1). One number per kind of page, so moving between pages never jumps.
-import { useEffect, useSyncExternalStore } from "react";
+import { createContext, useContext, useEffect, useSyncExternalStore } from "react";
 import { Animated, Dimensions, Easing, Platform, useWindowDimensions, type ViewStyle } from "react-native";
 
 export const WIDE_FROM = 900;
@@ -25,9 +25,14 @@ export const useBellDrawer = () => useSyncExternalStore((f) => { bellDrawer.subs
 
 /** the space on that strip under the pages, where social puts your orgs */
 export const railSlot = { el: null as HTMLElement | null, subs: new Set<() => void>(), set(v: HTMLElement | null) { if (this.el === v) return; this.el = v; this.subs.forEach((f) => f()); } };
+/** the strip is open, with names: everything you're in is listed. closed, only the first few */
+export const railOpen = { on: false, subs: new Set<() => void>(), set(v: boolean) { if (this.on === v) return; this.on = v; this.subs.forEach((f) => f()); } };
+export const useRailOpen = () => useSyncExternalStore((f) => { railOpen.subs.add(f); return () => { railOpen.subs.delete(f); }; }, () => railOpen.on, () => false);
 export const useRailSlot = () => useSyncExternalStore((f) => { railSlot.subs.add(f); return () => { railSlot.subs.delete(f); }; }, () => railSlot.el, () => null);
 
-export const useWide = () => useWindowDimensions().width >= WIDE_FROM && Platform.OS === "web";
+/** a preview inside the page editor says which it's showing, whatever the window is */
+export const PreviewWide = createContext<boolean | null>(null);
+export const useWide = () => { const w = useWindowDimensions().width >= WIDE_FROM && Platform.OS === "web"; return useContext(PreviewWide) ?? w; };
 /** keeps a page to a centred column on a computer; nothing on a phone */
 export const column = (wide: boolean, max = COL): ViewStyle | null => (wide ? { width: "100%", maxWidth: max, alignSelf: "center" } : null);
 

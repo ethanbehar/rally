@@ -33,7 +33,7 @@ export function HomeSides({ room, events }: { room: number; events: Soon[] }) {
   const side = (at: "left" | "right", kids: ReactNode) => (
     <View pointerEvents="box-none" style={{ position: "absolute", top: 20, [at]: -(30 + room), width: room, zIndex: 4, gap: 26 }}>{kids}</View>
   );
-  return <>{side("left", <SoonNote events={events} />)}{side("right", <><NewNote /><PeopleNote /></>)}</>;
+  return <>{side("left", <><Month events={events} /><SoonNote events={events} /></>)}{side("right", <><NewNote /><PeopleNote /></>)}</>;
 }
 
 /** Just words on the page: no card, no pin. */
@@ -57,17 +57,37 @@ function Line({ pic, title, sub, right, onPress }: { pic: ReactNode; title: stri
   );
 }
 
-export type Soon = { id: string; title: string; at: string; cover: string | null; where?: string | null };
+/** This month at a glance: today filled in, a dot on the days you have something. */
+function Month({ events }: { events: Soon[] }) {
+  const c = useColors(), week = useMyWeek(), now = new Date(), y = now.getFullYear(), m = now.getMonth();
+  const key = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+  const mine = new Set(((week.data ?? []) as api.WeekItem[]).map((i) => key(new Date(i.at)))), others = new Set(events.map((e) => key(new Date(e.at))));
+  const first = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate(), cells = Array.from({ length: Math.ceil((first + days) / 7) * 7 }, (_, i) => (i < first || i >= first + days ? null : i - first + 1));
+  return (
+    <Box title={now.toLocaleDateString("en-US", { month: "long" }).toLowerCase()} all={() => router.push("/calendar" as never)}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", paddingHorizontal: 4 }}>
+        {["s", "m", "t", "w", "t", "f", "s"].map((d, i) => <View key={"h" + i} style={{ width: `${100 / 7}%`, height: 24, alignItems: "center" }}><T size={12} weight="bold" color={c.muted2}>{d}</T></View>)}
+        {cells.map((d, i) => { const k = d ? `${y}-${m}-${d}` : "", today = d === now.getDate(); return (
+          <Pressable key={i} disabled={!d} accessibilityLabel={d ? `${d}${mine.has(k) ? ", you have something" : ""}` : undefined} onPress={() => router.push("/calendar" as never)} style={{ width: `${100 / 7}%`, height: 36, alignItems: "center" }}>
+            {d ? <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: today ? c.ink : "transparent" }}><T size={13.5} weight={today || mine.has(k) ? "bold" : "regular"} color={today ? c.bg : d < now.getDate() ? c.muted2 : c.ink}>{d}</T></View> : null}
+            {d && (mine.has(k) || others.has(k)) ? <View style={{ width: 5, height: 5, borderRadius: 3, marginTop: 1, backgroundColor: mine.has(k) ? c.rose : c.grey1 }} /> : null}
+          </Pressable>); })}
+      </View>
+    </Box>
+  );
+}
+export type Soon = { id: string; title: string; at: string; cover: string | null; where?: string | null; /** where it opens, when it isn't an event */ to?: string };
 /** What's next: the things you're in first, then what's on. */
 function SoonNote({ events }: { events: Soon[] }) {
   const c = useColors(), week = useMyWeek();
-  const mine: Soon[] = ((week.data ?? []) as api.WeekItem[]).filter((i) => i.kind === "event" || i.kind === "hosting").map((i) => ({ id: i.id, title: i.title, at: i.at, cover: i.cover, where: i.where }));
-  const list = [...mine, ...events.filter((e) => !mine.some((m) => m.id === e.id))].filter((e) => new Date(e.at).getTime() > Date.now() - 36e5).slice(0, 4).sort((a, b) => a.at.localeCompare(b.at));
+  const mine: Soon[] = ((week.data ?? []) as api.WeekItem[]).map((i) => ({ id: i.id, title: i.title, at: i.at, cover: i.cover, where: i.where, to: i.kind === "event" || i.kind === "hosting" ? undefined : i.kind === "task" ? `/task/${i.id}` : i.kind === "plan" ? `/plan/${i.id}` : "/calendar" }));
+  const list = [...mine, ...events.filter((e) => !mine.some((m) => m.id === e.id))].filter((e) => new Date(e.at).getTime() > Date.now() - 36e5).filter((e, i, all) => all.findIndex((x) => x.title === e.title) === i).slice(0, 4)   // a weekly thing is one line, not four
+    .sort((a, b) => a.at.localeCompare(b.at));
   if (!list.length) return null;
   return (
     <Box title="coming up" all={() => router.push("/calendar" as never)}>
       {list.map((e) => { const d = new Date(e.at); return (
-        <Line key={e.id} title={e.title} sub={when(e.at)} onPress={() => router.push(`/event/${e.id}` as never)}
+        <Line key={e.id} title={e.title} sub={when(e.at)} onPress={() => router.push((e.to ?? `/event/${e.id}`) as never)}
           pic={e.cover ? <Image source={{ uri: publicUrl("media", e.cover)! }} style={{ width: 44, height: 44, borderRadius: rad.sm, backgroundColor: c.soft }} contentFit="cover" />
             : <View style={{ width: 44, height: 44, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><T size={17} weight="display">{d.getDate()}</T></View>} />
       ); })}
