@@ -1840,3 +1840,8 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
   again within a minute. Before, leaving the page wrote the broken copy back, so the crash could follow you around.
 - The old "do you run this org? enter a code" box and `claim_org` / `set_org_claim_code` are closed. A private link is the only way in.
 - Site wording: no "the Union's list" (not every school has one). Listed clubs sit under "more clubs"; people who run one email us.
+
+### Jan 1: about page (website chat)
+- `/about` is two cards, Ethan and Cristina, each a strip of poses that flips like a flipbook (`public/site/about/`). Cristina's has no
+  picture or words until she sends them: add `cristina.jpg` (440x550 frames side by side), set `poses`, fill `says`. Don't write her blurb for her.
+- Leave out Ethan's Union and RPI marketing jobs. The company block stays (Apple checks it).
