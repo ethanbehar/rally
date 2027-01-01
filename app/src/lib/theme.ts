@@ -1,5 +1,5 @@
 // Design tokens carried over from the prototype. Light and dark palettes share keys.
-import { useSyncExternalStore } from "react";
+import { createContext, useContext, useSyncExternalStore } from "react";
 import { Appearance } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
@@ -52,6 +52,7 @@ const dark: typeof light = {
   edge: "#4d4138", glassBar: "rgba(44,36,29,0.84)", glassBarPress: "rgba(44,36,29,0.96)", glassBtn: "rgba(44,36,29,0.8)",
 };
 const light = lightPalette;
+export const darkPalette = dark;
 export type Colors = typeof light;
 
 // Light by default, like the prototype. Dark or "match phone" only if the person picks it in settings.
@@ -72,8 +73,14 @@ export function useThemePref(): ThemePref {
 const resolved = (): "light" | "dark" => (!awake ? "light" : pref === "system" ? (Appearance.getColorScheme() === "dark" ? "dark" : "light") : pref);
 export const isDark = () => resolved() === "dark";
 export function useIsDark(): boolean { return useSyncExternalStore(sub, resolved, () => "light") === "dark"; }
+/** A club's or creator's page can have its own look (lib/vibes.ts): inside it, these are the colours and the lettering. */
+export const PaintCtx = createContext<Colors | null>(null);
+export type Lettering = { display: string; size: number; line: number; track: number; upper?: boolean; body?: string; bold?: string };
+export const LetterCtx = createContext<Lettering | null>(null);
 export function useColors(): Colors {
-  return useSyncExternalStore(sub, resolved, () => "light") === "dark" ? dark : light;
+  const own = useContext(PaintCtx);
+  const app = useSyncExternalStore(sub, resolved, () => "light") === "dark" ? dark : light;
+  return own ?? app;
 }
 
 export const fonts = {

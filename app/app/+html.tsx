@@ -32,6 +32,8 @@ const CSS = [
   "*:focus:not(:focus-visible){outline:none}",
   // messages under a mouse: the little buttons are always there and only fade in, so nothing is redrawn or moved
   "[data-msgbar]{opacity:0;pointer-events:none;transition:opacity 80ms}[data-msgrow]:hover [data-msgbar],[data-msgrow]:focus-within [data-msgbar]{opacity:1;pointer-events:auto}[data-msgrow=row]{border-radius:8px}[data-msgrow=row]:hover{background:rgba(120,95,75,.07)}",
+  // home on a computer: whatever you point at on the board straightens up
+  "[data-pin]{transition:transform 180ms cubic-bezier(.2,1.5,.4,1)}@media (hover:hover){[data-pin]:hover{transform:rotate(0deg)!important;z-index:3}}",
   // the page builder on a computer: point at a block to outline it; the picked one stays outlined
   "[data-blk]{scroll-margin:40px;outline:2px solid transparent;outline-offset:0;transition:outline-color 90ms}[data-blk]:hover{outline-color:rgba(114,44,71,.35)}[data-blk=on]{outline-color:#4E3A2E!important}[data-blkbar]{opacity:0;pointer-events:none}[data-blk]:hover>[data-blkbar],[data-blk=on]>[data-blkbar],[data-blk]:focus-within>[data-blkbar]{opacity:1;pointer-events:auto}textarea[data-grow]{field-sizing:content}",
   "@media (hover:none){*:focus,*:focus-visible{outline:none!important}}",

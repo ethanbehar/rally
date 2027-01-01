@@ -1,5 +1,6 @@
 import { RAIL_W, useWide } from "@/lib/wide";
-import { FEED_W, HomeSides, sideRoom } from "@/components/HomeSides";
+import { Board, boardOf, NewNote, OrgsNote, PeopleNote, Pinned } from "@/components/HomeSides";
+import { grain } from "@/lib/vibes";
 import { useUnlocks } from "@/hooks/unlocks";
 import { LiftMenu } from "@/components/LiftMenu";
 import { Tag } from "@/components/Tag";
@@ -42,6 +43,9 @@ import { GoalCard, PulseCard, WelcomeCard, useHomeCards, useHomeLook, useLiveGoa
 import { FULL_WIDTH_FEED } from "@/lib/look";
 
 // the edge-to-edge trial (src/lib/look.ts): a feed row with no side gap and a thin line under it. on the web it also
+/** the board home is pinned to on a computer */
+const boardPaper = (bg: string) => (bg === "#faf6ee" ? { backgroundColor: "#EBD9BB", backgroundImage: grain(0.38) } : { backgroundColor: bg, backgroundImage: grain(0.4) }) as object;
+const BoardTop = ({ children, style }: { children: import("react").ReactNode; glass?: boolean; style?: object }) => <View style={[{ gap: 8 }, style]}>{children}</View>;
 // squares off whatever wide rounded shell the card inside has (cards build their own corners in a dozen places, so
 // this measures instead of editing each one; that is what keeps the trial a one-line switch)
 function EdgeRow({ children, index, bg, line }: { children: React.ReactNode; index: number; bg: string; line: string }) {
@@ -260,9 +264,9 @@ export default function Home() {
   const sceneSwap = look.data?.art?.[gooseSceneKey()];
   const wide = useWide();
   const { width: fullW } = useWindowDimensions();
-  const area = fullW - RAIL_W, room = wide ? sideRoom(area) : 0;   // on a computer: the feed in the middle, panels either side
-  const winW = wide ? area : Dimensions.get("window").width;
-  const BAN = wide ? 340 : 290;   // the banner runs the width of the window there, so it gets a little taller
+  const area = fullW - RAIL_W;
+  const winW = wide ? boardOf(area).col - 20 : Dimensions.get("window").width;
+  const BAN = wide ? 236 : 290;
   const hasGoal = !!useLiveGoal();
   const funds = useQuery({ queryKey: ["funds", "live"], queryFn: api.fundsLive, staleTime: 5 * 60_000 });
   const hasFund = !!(funds.data ?? []).some((x) => x.boosted && x.org);
@@ -551,10 +555,8 @@ export default function Home() {
     </Pressable>
   );
   // the photo: fixed behind everything, it only grows a little while you pull
-  const fixedHero = (
-    <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, opacity: scrollY.interpolate({ inputRange: [0, 420, 520], outputRange: [1, 1, 0], extrapolate: "clamp" }),
-      // with room either side of the feed the picture would show there as you scroll, so it goes up with the page
-      ...(wide ? { transform: [{ translateY: scrollY.interpolate({ inputRange: [0, 600], outputRange: [0, -600], extrapolate: "clamp" }) }] } : null) }}>
+  const heroArt = (
+    <>
       {/* the photo grows from its top edge as far as you pull, so the sheet never slides off the bottom of it */}
       <Animated.View style={[{ transform: [{ scale: pull.y.interpolate({ inputRange: [0, 260], outputRange: [1, 1.9], extrapolate: "clamp" }) }] }, { transformOrigin: "top" } as object]}>
       <Hero height={BAN} photo={town ? (Platform.OS === "web" ? "/demo/street.jpg" : "https://rallyu.app/demo/street.jpg") : showField ? null : publicUrl("media", heroCover) ?? (sceneSwap ? publicUrl("media", sceneSwap) : null) ?? gooseScene()}
@@ -585,7 +587,12 @@ export default function Home() {
           <T size={11} weight="bold" color={fx.cream} asis lines={1} style={{ textShadowColor: "rgba(20,14,10,0.7)", textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } }}>{potw.data.org_name ?? (shortName(potw.data.author_name) || "a student")}</T>
         </View>
       ) : null}
-    </Animated.View>
+    </>
+  );
+  // a phone: fixed behind the page. a computer: a picture at the top of the feed, scrolling with it like any other part
+  // of the page (moving it by hand from the scroll position always ran a frame behind, which read as a glitch)
+  const fixedHero = wide ? null : (
+    <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, opacity: scrollY.interpolate({ inputRange: [0, 420, 520], outputRange: [1, 1, 0], extrapolate: "clamp" }) }}>{heroArt}</Animated.View>
   );
   // the title bar: fixed at the top, turns to frosted paper once the sheet slides under it, and tucks away with the tab bar
   const frost = scrollY.interpolate({ inputRange: [82, 126], outputRange: [0, 1], extrapolate: "clamp" });
@@ -594,15 +601,15 @@ export default function Home() {
   const titleBar = (
     <Animated.View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, right: 0, zIndex: 6, opacity: hideTitle.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: hideTitle.interpolate({ inputRange: [0, 1], outputRange: [0, -30] }) }] }}>
       {/* once the feed is under the header, a soft cream wash keeps the logo and bell readable over whatever card is passing */}
-      <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: Math.max(insets.top - 12, 6) + 86, opacity: wide ? 0 : frost }}>
+      <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: Math.max(insets.top - 12, 6) + 86, opacity: frost }}>
         <LinearGradient colors={[c.bg, c.bg, "rgba(250,246,238,0)"]} locations={[0, 0.55, 1]} style={{ flex: 1 }} />
       </Animated.View>
-      <View pointerEvents="box-none" style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingTop: Math.max(insets.top - 12, wide ? 16 : 6), paddingHorizontal: wide ? 26 : 16, paddingBottom: 14 }}>
-        {wide ? null : <Pressable accessibilityLabel="Back to top" onPress={() => { toTop(); pocket.tap(); }}><Logo height={42} /></Pressable>}
-        {wide ? <View style={{ flex: 1 }} /> : <Pressable accessibilityLabel="Back to top" onPress={toTop} style={{ flex: 1 }}>
+      <View pointerEvents="box-none" style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingTop: Math.max(insets.top - 12, 6), paddingHorizontal: 16, paddingBottom: 14 }}>
+        <Pressable accessibilityLabel="Back to top" onPress={() => { toTop(); pocket.tap(); }}><Logo height={42} /></Pressable>
+        <Pressable accessibilityLabel="Back to top" onPress={toTop} style={{ flex: 1 }}>
           <Animated.View style={{ opacity: frost.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}><T size={30} weight="display" color={fx.cream} style={{ textShadowColor: "rgba(60,40,30,0.3)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>rally</T></Animated.View>
           <Animated.View style={{ position: "absolute", opacity: frost }}><T size={30} weight="display" style={{ textShadowColor: "rgba(255,253,246,0.95)", textShadowRadius: 10, textShadowOffset: { width: 0, height: 0 } }}>rally</T></Animated.View>
-        </Pressable>}
+        </Pressable>
         {school.data && school.data.home === false ? <View style={{ marginLeft: -4 }}><AdminTag /></View> : null}
         <View>
           <Animated.View style={{ opacity: frost.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}>{bell(false)}</Animated.View>
@@ -611,15 +618,15 @@ export default function Home() {
       </View>
     </Animated.View>
   );
+  const Top = wide ? BoardTop : HeroSheet;
   const header = (
     <View>
       {/* a window onto the photo of the week behind, with whose it is */}
-      <View style={{ height: BAN - 104 + insets.top }}>
-      </View>
-      <HeroSheet glass style={{ paddingHorizontal: 8 }}>
+      {wide ? null : <View style={{ height: BAN - 104 + insets.top }} />}
+      <Top glass style={{ paddingHorizontal: 8 }}>
         {/* a plain little handle, like every sheet in the app (the frosted capsule read as too polished, the tape as
             too much: Dec 20) */}
-        <View pointerEvents="none" style={{ alignItems: "center", marginTop: -4, marginBottom: 2 }}><View style={{ width: 38, height: 5, borderRadius: 3, backgroundColor: c.grey1 }} /></View>
+        {wide ? null : <View pointerEvents="none" style={{ alignItems: "center", marginTop: -4, marginBottom: 2 }}><View style={{ width: 38, height: 5, borderRadius: 3, backgroundColor: c.grey1 }} /></View>}
         {me.data?.incoming ? (
           <Pressable onPress={() => router.push("/class")} style={({ pressed }) => ({ margin: 6, padding: 16, borderRadius: rad.xl, ...cardFill(c), opacity: pressed ? 0.8 : 1, gap: 6 })}>
             <T size={20} weight="display">welcome to the class of '{String(me.data.class_year ?? "").slice(2)}</T>
@@ -724,7 +731,7 @@ export default function Home() {
         </TodayStrip>
         <View style={{ marginTop: 4, marginHorizontal: 4 }}><WelcomeCard strip /></View>
         {town ? null : <View style={{ marginVertical: 8, marginHorizontal: 6 }}><PulseCard strip school={school.data?.short_name ?? school.data?.name} /></View>}
-      </HeroSheet>
+      </Top>
     </View>
   );
 
@@ -777,6 +784,20 @@ export default function Home() {
              // an update is about an event, so holding it gives that event's menu
              <UpdateCard update={item.update} onMenu={item.update.event ? () => { const ev = item.update.event; setMenu({ kind: "event", id: item.update.event_id, title: ev.title, link: `/event/${item.update.event_id}`, event: ev, owner: ev.org_id ? { key: "org:" + ev.org_id, name: ev.org?.name ?? "this org" } : undefined }); } : undefined} />}
           </HideSwap>; };
+  // how tall each kind of card tends to be, only to deal them out evenly
+  const TALL: Record<string, number> = { event: 330, task: 190, post: 210, date: 130, listing: 260, update: 190 };
+  const board = wide ? (
+    <Board area={area} items={[
+      { key: "today", h: 300, at: 1, node: <Pinned id="today" paper>{header}</Pinned> },
+      { key: "photo", h: BAN + 30, at: 0, node: <Pinned id="photo" tape><View style={{ height: BAN, overflow: "hidden", borderRadius: 2 }}>{heroArt}</View></Pinned> },
+      ...(town ? [{ key: "town", h: 900, at: 1, node: <TownFeed /> }] : [
+        { key: "new", h: 230, at: -1, node: <NewNote /> },
+        { key: "orgs", h: 300, at: 0, node: <OrgsNote /> },
+        ...(feed.isLoading ? [{ key: "wait", h: 400, at: 1, node: <Loading kind="posts" /> }] : []),
+        ...shown.map((item: any, n: number) => { const id = item.type + ":" + (item.date ?? item.event ?? item.task ?? item.post ?? item.update ?? item.s ?? item.listing ?? { id: n }).id; return { key: id, h: TALL[item.type] ?? 220, node: <Pinned id={id} onSeen={() => onViewable({ viewableItems: [{ item }] })}>{renderFeedCard(item, n)}</Pinned> }; }).flatMap((x, n) => (n === 1 ? [x, { key: "people", h: 220, at: -1, node: <PeopleNote /> }] : [x])),
+        ...(shown.length < 2 ? [{ key: "people", h: 220, at: -1, node: <PeopleNote /> }] : []),
+      ])]} />
+  ) : null;
   return (
     <TabIn style={{ backgroundColor: c.bg }} next={() => router.navigate("/social")} nextTab prev={null}>
       <View style={{ flex: 1 }} {...pull.touch}>
@@ -792,11 +813,11 @@ export default function Home() {
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: false, listener: (e: any) => { pull.onScroll(e); onNavScroll(e); depth.current = e.nativeEvent.contentOffset.y; if (depth.current < 200 && fresh) setFresh(false); } })}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}
-        contentContainerStyle={wide ? { width: "100%", maxWidth: FEED_W, alignSelf: "center" } : undefined}
-        data={town ? [] : shown}
+        contentContainerStyle={wide ? { minHeight: "100%", ...boardPaper(c.bg) } : undefined}
+        data={town || wide ? [] : shown}
         viewabilityConfig={viewCfg} onViewableItemsChanged={onViewable}
         keyExtractor={(i) => i.type + ":" + ("date" in i ? i.date.id : "event" in i ? i.event.id : "task" in i ? i.task.id : "post" in i ? i.post.id : "update" in i ? i.update.id : "s" in i ? i.s.id : "")}
-        ListFooterComponent={
+        ListFooterComponent={wide ? undefined :
           <View style={{ backgroundColor: c.bg, paddingHorizontal: 14, paddingBottom: 130, gap: 12 }}>
             {/* after the last card (or instead of one, on a quiet day): pass along what you've heard */}
             {/* stays put while the feed refreshes (it used to vanish for a moment and come back with a new quote, Dec 11) */}
@@ -814,9 +835,9 @@ export default function Home() {
             ) : null}
           </View>
         }
-        ListHeaderComponent={header}
+        ListHeaderComponent={board ?? header}
         // the empty page is solid all the way down: the banner photo behind the list must not show through
-        ListEmptyComponent={<View style={{ backgroundColor: c.bg, minHeight: town || feed.isLoading ? 900 : 0 }}>{town ? <TownFeed /> : feed.isLoading ? <View style={{ backgroundColor: c.bg }}><Loading kind="posts" /></View> : sort === "clubs" ? (clubIds.size ? <Empty duck="flat" says={LINES.emptyFeed} title="nothing new from your orgs" sub="when one you're in or get updates from posts an event or an update, it shows here" /> : <Empty title="you're not in any orgs yet" sub="join a few, or get updates from them, and what they put on shows up here" action="find orgs" icon="search" onAction={() => router.push(`/campus?seg=orgs&t=${Date.now()}` as never)} />) : <Empty duck="flat" says={LINES.emptyFeed} title="it's quiet so far" sub="post an event or a task to get things going" action="post something" icon="plus" onAction={() => router.push("/compose" as never)} />}</View>}
+        ListEmptyComponent={wide ? undefined : <View style={{ backgroundColor: c.bg, minHeight: town || feed.isLoading ? 900 : 0 }}>{town ? <TownFeed /> : feed.isLoading ? <View style={{ backgroundColor: c.bg }}><Loading kind="posts" /></View> : sort === "clubs" ? (clubIds.size ? <Empty duck="flat" says={LINES.emptyFeed} title="nothing new from your orgs" sub="when one you're in or get updates from posts an event or an update, it shows here" /> : <Empty title="you're not in any orgs yet" sub="join a few, or get updates from them, and what they put on shows up here" action="find orgs" icon="search" onAction={() => router.push(`/campus?seg=orgs&t=${Date.now()}` as never)} />) : <Empty duck="flat" says={LINES.emptyFeed} title="it's quiet so far" sub="post an event or a task to get things going" action="post something" icon="plus" onAction={() => router.push("/compose" as never)} />}</View>}
         refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => { setPulling(true); Promise.all([feed.refetch(), pins.refetch(), week.refetch()]).finally(() => setPulling(false)); }} tintColor={c.rose} />}
         renderItem={({ item, index }) => (
           // each row sits above the one after it, so a card's soft shadow isn't cut off square by the next row's
@@ -828,8 +849,9 @@ export default function Home() {
         )}
       />
       </Animated.View>
-      {titleBar}
-      {room && !town ? <HomeSides y={scrollY} room={room} top={BAN + insets.top + 16} /> : null}
+      {wide ? null : titleBar}
+      {/* a computer: the bell sits in the corner, and the two sides hold still while the feed goes by */}
+      {wide ? <Row gap={10} style={{ position: "absolute", top: 18, right: 26, zIndex: 6 }}>{school.data && school.data.home === false ? <AdminTag /> : null}{bell(true)}</Row> : null}
       <PhotoWeekSheet open={photoOpen} onClose={() => setPhotoOpen(false)} theme={drop.data?.theme ?? (drop.data)?.potw?.status?.theme} onSent={() => { drop.refetch(); qc.invalidateQueries({ queryKey: ["potwStatus"] }); }} />
       {fresh ? (
         <Pop style={{ position: "absolute", top: insets.top + 50, left: 0, right: 0, alignItems: "center", zIndex: 7 }}>

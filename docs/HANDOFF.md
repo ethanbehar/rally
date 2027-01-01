@@ -1898,3 +1898,8 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
 - **Sizing on a computer**: every title at the far left (`PhotoHero` too), big buttons stop at 360px inside pages (`InPage`), campus and you banners run the full width, and the people list beside a chat is a size up.
 - `Overlay` uses one layer on a computer with or without the strip. Swapping layers left a refreshed board stuck halfway in.
 - `slideIn(x)` in `lib/wide.ts` is how a page arrives.
+
+## Home on a computer is a bulletin board (Jan 1)
+- `components/HomeSides.tsx`: `Board` deals cards into 2 or 3 columns, `Pinned` is the pin, the tilt and (on hover) the straightening. The photo of the week is a taped print, today is a note in the middle, then your orgs, what's new, people, and the feed. One page that scrolls: no side panels, no full-width banner, nothing moved from the scroll position (that was the glitch). Phones keep the single feed.
+- Switching pages on a computer is a 120ms fade with no travel. Up/down and sideways were both confusing next to a strip of icons.
+- A friend's invite doesn't drop over home on a computer: it's already in the today note.

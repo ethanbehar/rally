@@ -268,7 +268,7 @@ import { useIsDark } from "@/lib/theme";
 import { pagerGo, statusTap, tabReset, onTabPicked } from "@/lib/nav";
 const softScene = (p0: Animated.AnimatedInterpolation<number> | Animated.Value) => { const progress = p0 as Animated.Value; return softSceneOf(progress); };
 // the pages are listed top to bottom on a computer, so they move up and down there; side to side on a phone
-const moved = (v: Animated.AnimatedAddition | Animated.AnimatedInterpolation<number>, down?: boolean) => [down ? { translateY: v } : { translateX: v }];
+const moved = (v: Animated.AnimatedAddition | Animated.AnimatedInterpolation<number>) => [{ translateX: v }];
 const softSceneOf = (progress: Animated.Value) => ({ sceneStyle: {
   opacity: progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [0, 1, 0] }),
   transform: [{ translateX: progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [-28, 0, 28] }) }],
@@ -281,10 +281,12 @@ const pagedSceneOf = (progress: Animated.Value, i: number, down?: boolean) => ({
   // repainting whole pages each frame (the slide between pages was choppy, Dec 22)
   ...(Platform.OS === "web" ? ({ willChange: "transform", backfaceVisibility: "hidden" } as object) : null),
   opacity: Animated.add(progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [0, 1, 0] }), pagerOn).interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolate: "clamp" }),
-  transform: moved(Animated.add(
+  // a computer: the pages don't travel at all. sliding a whole window either way was confusing (up and down didn't match
+  // anything you'd done, sideways didn't match the strip), so the one you picked just fades in
+  transform: down ? [] : moved(Animated.add(
     Animated.multiply(pagerOn, Animated.multiply(Animated.subtract(i, pagerPos), pagerW)),
     Animated.multiply(off, progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [-28, 0, 28] })),
-  ), down),
+  )),
 } });
 // On the website, "/" is also the front page. Signed out (and in the prebuilt page every visitor and search engine gets
 // first), it's the front page; signed in, the app takes over right after the first draw, under the logo cover.
@@ -363,17 +365,17 @@ function SchoolTabs() {
           sceneStyle: { backgroundColor: c.bg, ...column(wide) },
           // switching tabs slides the pages across, in the direction of the tab you picked
           // a short, soft shift toward the tab you picked, not a full-width swoosh
-          transitionSpec: { animation: "timing", config: { duration: 220, easing: Easing.out(Easing.cubic) } },
+          transitionSpec: { animation: "timing", config: { duration: wide ? 120 : 220, easing: Easing.out(Easing.cubic) } },
           // a tapped tab arrives with a short soft shift
           sceneStyleInterpolator: ({ current }) => softScene(current.progress),
         }}
-        tabBar={({ state, navigateToTab }) => { const goTab = (n: string) => { const r = state.routes.find((x) => x.name === n); if (r) navigateToTab(r.key); }; const go = (n: string) => { if (wide && router.canDismiss?.()) router.dismissAll(); const to = state.routes.findIndex((r) => r.name === n); if (to === state.index) { tabReset(); return; } if (to < 0) { goTab(n); return; } pagerGo(to, wide ? Dimensions.get("window").height : Dimensions.get("window").width, () => goTab(n)); }; return wide ? <Rail onTab={setTabName} index={state.index} go={go} unread={unread} me={me.data} /> : <Bar onTab={setTabName} index={state.index} go={go} unread={unread} me={me.data} bottom={Math.max(insets.bottom - 16, 12)} />; }}
+        tabBar={({ state, navigateToTab }) => { const goTab = (n: string) => { const r = state.routes.find((x) => x.name === n); if (r) navigateToTab(r.key); }; const go = (n: string) => { if (wide && router.canDismiss?.()) router.dismissAll(); const to = state.routes.findIndex((r) => r.name === n); if (to === state.index) { tabReset(); return; } if (to < 0) { goTab(n); return; } if (wide) { goTab(n); return; } pagerGo(to, Dimensions.get("window").width, () => goTab(n)); }; return wide ? <Rail onTab={setTabName} index={state.index} go={go} unread={unread} me={me.data} /> : <Bar onTab={setTabName} index={state.index} go={go} unread={unread} me={me.data} bottom={Math.max(insets.bottom - 16, 12)} />; }}
       >
         {/* while you swipe, each page sits at its place in the row (see pagerPos) and the whole row follows your finger */}
         {TABS.map((t, i) => <Tabs.Screen key={t.name} name={t.name} options={{ sceneStyleInterpolator: ({ current }) => pagedScene(current.progress, i, wide), /* social (a list with the chat beside it) and home (panels beside the feed) get the whole window */ ...(wide && (t.name === "social" || t.name === "index") ? { sceneStyle: { backgroundColor: c.bg } } : null) }} />)}
       </Tabs>
       {/* a friend's invite comes up as its own card wherever you are in the tabs, once */}
-      {wide && tabName === "social" ? null : <InvitePrompt />}
+      {wide && (tabName === "social" || tabName === "index") ? null : <InvitePrompt />}
       <Pressable accessibilityLabel="Scroll to top" onPress={statusTap} style={{ position: "absolute", top: 0, left: 0, right: 0, height: Math.max(insets.top, 24), zIndex: 40 }} />
       <Animated.View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, ...(wide ? { left: RAIL } : null), transform: [{ translateY: navGone.interpolate({ inputRange: [0, 1], outputRange: [0, 260] }) }] }}>
         {/* the task you're on sits on the left, level with the + on the right, and tucks down with it */}
