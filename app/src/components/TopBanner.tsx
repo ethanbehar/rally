@@ -6,6 +6,7 @@
 //   pull it down  → it grows to show `more` and the two answers
 //   flick it up   → gone (onClose)
 //   leave it      → it tucks itself away after `stay` ms (not while it's pulled open)
+import { isDark } from "@/lib/isDark";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, Easing, PanResponder, Platform, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -78,7 +79,7 @@ export function TopBanner({ id, left, title, sub, more, yes, no, onOpen, onClose
   return (
     <Animated.View pointerEvents="box-none" style={{ position: "absolute", top: insets.top + 6, left: 0, right: 0, alignItems: "center", zIndex: 50, transform: [{ translateY: Animated.add(y, drag) }] }}>
       <View {...pan.panHandlers} accessibilityRole="alert" style={[{ width: "100%", maxWidth: 460, paddingHorizontal: 10 }]}>
-        <View style={[{ borderRadius: rad.xl, borderWidth: 1, borderColor: c.bg !== "#faf6ee" ? "rgba(255,240,220,0.14)" : "rgba(255,255,255,0.8)", overflow: "hidden" }, frost(c.card, "E6"), shadow]}>
+        <View style={[{ borderRadius: rad.xl, borderWidth: 1, borderColor: isDark(c.bg) ? "rgba(255,240,220,0.14)" : "rgba(255,255,255,0.8)", overflow: "hidden" }, frost(c.card, "E6"), shadow]}>
           <Pressable accessibilityRole="button" accessibilityLabel={`${title}. ${sub ?? ""}`} onPress={() => (onOpen ? leave(onOpen) : expand())} style={{ flexDirection: "row", alignItems: "center", gap: 11, paddingVertical: 11, paddingLeft: 12, paddingRight: 10 }}>
             {left}
             <View style={{ flex: 1, minWidth: 0 }}>

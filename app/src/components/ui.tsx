@@ -146,7 +146,7 @@ function SideFrameReal({ children, canClose = true, next, onLeave, width }: { ch
     </SideCtx.Provider>
   );
 }
-function BackArrow() {
+export function BackArrow() {
   const ctx = useContext(SideCtx);
   return <IconButton name="back" onPress={() => (ctx ? ctx.close() : router.canGoBack() ? router.back() : router.replace("/"))} label="Back" />;
 }

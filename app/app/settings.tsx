@@ -199,30 +199,30 @@ export default function Settings() {
     </>
   );
   return (
-    <Screen title="settings" width={wide ? 0 : undefined} scroll={!wide}>
+    <Screen title={wide ? undefined : "settings"} width={wide ? 0 : undefined} scroll={!wide}>
       {wide ? (
-        <SideMenu on={open === "hidden" ? "privacy" : open} max={620} foot={<View style={{ paddingTop: 14, gap: 10 }}>
+        <SideMenu title="settings" on={open === "hidden" ? "privacy" : open} max={620} foot={<View style={{ paddingTop: 14, gap: 10 }}>
           <Row gap={14} style={{ paddingHorizontal: 10 }}>{([["support", "/support"], ["privacy", "/privacy"], ["terms", "/terms"]] as const).map(([label, to]) => <T key={label} size={13} weight="bold" color={c.muted2} onPress={() => outside(to)}>{label}</T>)}</Row>
           {duck}
         </View>}
           groups={[
             ...(role.data ? [{ items: [
               { key: "admin", label: role.data === "admin" ? "admin" : "campus mod", icon: "shield" as const, out: true, onPress: () => router.push("/admin") },
-              ...(role.data === "admin" && !needsCode ? [{ key: "mod", label: "see the campus mod view", icon: "eye" as const, out: true, onPress: () => router.push("/admin?as=mod" as never) }, { key: "wrapped", label: "your semester on rally", icon: "rocket" as const, out: true, onPress: () => router.push("/wrapped" as never) }] : []),
+              ...(role.data === "admin" && !needsCode ? [{ key: "mod", label: "mod view", icon: "eye" as const, out: true, onPress: () => router.push("/admin?as=mod" as never) }, { key: "wrapped", label: "your semester", icon: "rocket" as const, out: true, onPress: () => router.push("/wrapped" as never) }] : []),
             ] }] : []),
             { label: "settings", items: [
               { key: "notif", label: "notifications", icon: "bell", onPress: () => setOpen("notif") },
-              { key: "privacy", label: "privacy and location", icon: "eye", onPress: () => setOpen("privacy") },
+              { key: "privacy", label: "privacy", icon: "eye", onPress: () => setOpen("privacy") },
               { key: "look", label: "appearance", icon: "smile", onPress: () => setOpen("look") },
             ] },
             { label: "yours", items: [
-              { key: "book", label: "my creator page", icon: "cal", out: true, onPress: () => router.push("/creator" as never) },
-              { key: "money", label: "your money", icon: "dollar", out: true, onPress: () => router.push("/money") },
+              { key: "book", label: "creator page", icon: "cal", out: true, onPress: () => router.push("/creator" as never) },
+              { key: "money", label: "money", icon: "dollar", out: true, onPress: () => router.push("/money") },
               { key: "history", label: "history", icon: "clock", out: true, onPress: () => router.push("/history") },
             ] },
             { label: "rally", items: [
               { key: "invite", label: "invite friends", icon: "send", onPress: () => setBring(true) },
-              { key: "bug", label: "report a bug or suggest something", icon: "flag", onPress: () => setSuggest(true) },
+              { key: "bug", label: "send feedback", icon: "flag", onPress: () => setSuggest(true) },
             ] },
             { items: [
               { key: "out", label: "sign out", onPress: () => setOpen("out") },

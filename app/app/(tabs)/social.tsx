@@ -1,3 +1,4 @@
+import { MaybeShade, Shade, shaded } from "@/lib/shade";
 import { createPortal } from "react-dom";
 import { useWide, useRailSlot, useRailOpen } from "@/lib/wide";
 import { ChatBeside, SIDE_FROM } from "@/components/ChatBeside";
@@ -70,7 +71,7 @@ function TwoStage({ on, head, children }: { on: boolean; head: React.ReactNode; 
 }
 
 export default function Social() {
-  const c = useColors();
+  const base = useColors(), c = useWide() ? shaded(base, "panel") : base;   // the list is a step deeper than the chat beside it
   const toast = useToast();
   const me = useMe();
   const threads = useThreads();
@@ -587,6 +588,7 @@ export default function Social() {
     <SearchPanel open={finding} onClose={() => setFinding(false)} placeholder="search chats, friends, orgs" store="rally.socialSearches" suggest={suggest} results={results} from={from} />
     <View style={{ flex: 1, flexDirection: "row" }}>
     <View style={wide ? { width: 348, borderRightWidth: 1, borderRightColor: c.div, overflow: "hidden" } : { flex: 1 }}>
+    <MaybeShade on={wide}>
     <TabIn style={{ backgroundColor: c.bg }} swipeOff={mapOpen} prev={() => router.navigate("/")} prevTab next={() => { const d = here(); if (!d) return; remember(space ?? "dm", d); if (d === "board" && space) router.push(`/board/${space}?via=swipe` as never); else router.push(`/chat/${d}?via=swipe` as never); }}
       peek={(() => {
         // what the swipe opens follows the finger in: the chat itself, drawn for real, so letting go changes nothing
@@ -708,7 +710,7 @@ export default function Social() {
           <View style={{ width: 36, height: 4, borderRadius: 2, backgroundColor: space ? "rgba(255,253,246,0.62)" : "rgba(60,40,30,0.22)" }} />
         </View>
         {/* on a computer your orgs are on the strip with the pages, so there are two columns here and not three */}
-        {wide ? (slot ? createPortal(<SlimRail.Provider value><View onPointerUp={toSocial} style={{ flex: 1, minHeight: 0 }}>{orgRail}</View></SlimRail.Provider>, slot) : null) : orgRail}
+        {wide ? (slot ? createPortal(<Shade depth="strip"><SlimRail.Provider value><View onPointerUp={toSocial} style={{ flex: 1, minHeight: 0 }}>{orgRail}</View></SlimRail.Provider></Shade>, slot) : null) : orgRail}
         {/* the title stays put while the chats scroll under it */}
         {/* safari forgets a rounded corner on anything that scrolls inside it; the mask makes it keep clipping to the curve */}
         <View style={[{ flex: 1, marginTop: 6, backgroundColor: c.bg, borderTopLeftRadius: rad.lg, overflow: "hidden" }, Platform.OS === "web" ? ({ WebkitMaskImage: "-webkit-radial-gradient(white, black)", isolation: "isolate" } as object) : null]}>
@@ -1091,6 +1093,7 @@ export default function Social() {
         ) : null}
       </Sheet>
     </TabIn>
+    </MaybeShade>
     </View>
     {wide ? <ChatBeside onSearch={(from) => { setFrom(from); setFinding(true); }} person={space ? null : (() => { const t = all.find((x) => x.id === (beside?.space === "dm" ? beside.id : here())); return t?.kind === "dm" ? t.members.find((m) => m.user.id !== myId)?.user.id ?? null : null; })()} onNew={() => setPicker(true)} ready={threads.isFetched} space={space} id={beside?.space === (space ?? "dm") ? beside.id : here()} people={space && !isSpaceKey(space) ? undefined : all.find((t) => t.id === (beside?.space === (space ?? "dm") ? beside.id : here()) && t.kind === "group")?.members.map((m) => m.user)} /> : null}
     </View>

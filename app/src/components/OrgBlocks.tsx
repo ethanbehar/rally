@@ -1,6 +1,7 @@
 // An org's page in the app: its sub-pages and blocks (see lib/orgBlocks.ts for what each block is), and for officers
 // the editor, right on the page: tap "edit page", then edit, move or add blocks where they sit, manage the sub-pages,
 // and set the look (colour, background, the banner pictures). Every change saves as it's made.
+import { Shade } from "@/lib/shade";
 import { Image, ImageBackground } from "expo-image";
 import { router } from "expo-router";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
@@ -32,8 +33,8 @@ import { fx, LetterCtx, rad, useAppColors, useColors } from "@/lib/theme";
 export const BookCtx = createContext<{ slots: Partial<Record<BlockKind, ReactNode>>; ideas?: string[]; /** they show work rather than sell time */ showsOff?: boolean } | null>(null);
 /** What every page has (its top and its about), drawn above the blocks and edited right where it is. */
 export type Fixed = ReactNode;
-/** On a computer the editor is laid out like a website builder: these are the two columns either side of the page. */
-export type Builder = { left: HTMLElement | null; right: HTMLElement | null; /** what the right side shows with no block picked */ basics?: ReactNode };
+/** On a computer the editor is laid out like Canva: its tools are drawn into the column left of the page. */
+export type Builder = { left: HTMLElement | null; /** what "setup" opens */ basics?: ReactNode };
 
 /** a block that isn't saved yet, with where it goes */
 type Placed = PageSection & { _at?: number };
@@ -218,7 +219,7 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
   };
   const live: PageSection[] = !editing || !edit ? shown : shown.some((x) => x.id === edit.id) ? shown.map((x) => (x.id === edit.id ? edit : x))
     : (() => { const l = [...shown]; l.splice(Math.min((edit as Placed)._at ?? l.length, l.length), 0, edit); return l; })();
-  const [side, setSide] = useState<"add" | "style">("add");   // what the left column shows on a computer
+  const [side, setSide] = useState<Tool>("add");   // what the left column shows on a computer
   const form = edit ? <BlockForm key={edit.id} officers={officers} block={edit} tabs={inner ? [...tabs, inner] : tabs} accent={accent} onChange={change} onDone={closeBlock} /> : null;
   const [moreOpen, setMoreOpen] = useState(false), [basicsOpen, setBasicsOpen] = useState(false);
   const editRef = useRef(edit); editRef.current = edit;
@@ -312,22 +313,13 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
       {builder ? null : <Plain>{addEnd}</Plain>}
       {/* a computer's two sides: blocks to add on the left, whatever is picked on the right */}
       {builder?.left ? createPortal(
-        <Plain><View style={{ gap: 14 }}>
-          <Row gap={6}>
-            {([["layers", "pages", () => setTabsOpen(true)], ["palette", side === "style" ? "blocks" : "style", () => setSide(side === "style" ? "add" : "style")]] as [IconName, string, () => void][]).map(([icon, label, go]) => (
-              <Pressable key={label} accessibilityRole="button" onPress={go} style={(st) => ({ flex: 1, height: 58, borderRadius: rad.md, alignItems: "center", justifyContent: "center", gap: 4, backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? c.press : c.soft })}>
-                <Icon name={icon} size={17} color={c.ink} /><T size={13} weight="bold" color={c.ink}>{label}</T>
-              </Pressable>
-            ))}
-          </Row>
-          {editing && side === "style" ? <StylePicker page={draft} name={org.name} photo={coverPhoto} onSave={save} /> : editing ? <AddTiles here={live.map((x) => x.kind)} cols={2} onPick={(k) => start(k, edit ? here.findIndex((x) => x.id === edit.id) + 1 || here.length : here.length)} /> : null}
-        </View></Plain>, builder.left) : null}
-      {builder?.right && editing ? createPortal(<Plain>{edit ? (
-        <View style={{ gap: 14 }}>
-          <Row><T size={19} weight="display" style={{ flex: 1 }}>{metaOf(edit.kind, book).add}</T><Pressable accessibilityLabel="Done" hitSlop={8} onPress={closeBlock}><Icon name="close" size={16} color={c.muted2} /></Pressable></Row>
-          {form}
-        </View>
-      ) : <>{builder.basics}</>}</Plain>, builder.right) : null}
+        <Plain><Shade depth="panel"><Tools tool={edit ? null : side} onTool={(k) => { closeBlock(); setSide(k); }} title={edit ? metaOf(edit.kind, book).add : undefined} onBack={closeBlock}>
+          {edit ? form
+            : side === "style" ? <StylePicker page={draft} name={org.name} photo={coverPhoto} onSave={save} />
+            : side === "pages" ? <TabsSheet inline open onClose={() => toast("saved")} page={draft} onSave={save} />
+            : side === "setup" ? builder.basics
+            : <AddTiles here={live.map((x) => x.kind)} search onPick={(k) => start(k, here.length)} />}
+        </Tools></Shade></Plain>, builder.left) : null}
 
       <Plain>
       <AddSheet open={adding !== null} here={here.map((x) => x.kind)} onClose={() => setAdding(null)} onPick={(kind) => { const at = adding; setAdding(null); start(kind, at ?? here.length); }} />
@@ -893,32 +885,54 @@ const POPULAR: (keyof typeof BLOCKS)[] = ["buttons", "text", "photos", "events",
 const GROUP_HUE: Record<string, Hue> = { top: "pink", about: "butter", when: "blue", people: "tan", pictures: "pink" };
 
 /** Choosing a block: the six most used up top, then every block in its group, as tiles you can scan at a glance. */
-function AddTiles({ onPick, here, cols = 3 }: { onPick: (k: keyof typeof BLOCKS) => void; /** kinds already on this page */ here: string[]; cols?: 2 | 3 }) {
+function AddTiles({ onPick, here, search }: { onPick: (k: keyof typeof BLOCKS) => void; /** kinds already on this page */ here: string[]; /** a computer's panel: a search box, and every kind laid out under its heading */ search?: boolean }) {
   const c = useColors();
   const book = !!useContext(BookCtx);
   const POP = book ? (["listen", "photos", "video", "played", "prices", "buttons"] as (keyof typeof BLOCKS)[]) : POPULAR;
+  const [all, setAll] = useState(!!search), [q, setQ] = useState("");
+  // an icon and a name, no box round them: a wall of boxes was harder to read than what was in it
   const tile = (k: keyof typeof BLOCKS) => { const taken = !!BLOCKS[k].once && here.includes(k); return (
-    <Pressable key={k} accessibilityLabel={`${metaOf(k, book).add}: ${metaOf(k, book).hint}`} accessibilityState={{ disabled: taken }} disabled={taken} onPress={() => onPick(k)}
-      style={({ pressed }) => ({ width: cols === 2 ? "46.5%" : "31.6%", paddingVertical: cols === 2 ? 10 : 12, paddingHorizontal: 6, borderRadius: rad.md, alignItems: "center", gap: 7, opacity: taken ? 0.45 : 1, backgroundColor: pressed ? c.press : c.card, transform: [{ scale: pressed ? 0.985 : 1 }] })}>
-      <GradTile hue={GROUP_HUE[BLOCKS[k].group]} size={cols === 2 ? 36 : 44} radius={rad.md} icon={BLOCKS[k].icon} iconSize={19} />
-      <T size={13} weight="bold" center lines={2} style={{ lineHeight: 16 }}>{metaOf(k, book).add}</T>
-      {taken ? <T size={11} color={c.muted2}>on this page</T> : null}
+    <Pressable key={k} accessibilityLabel={`${metaOf(k, book).add}: ${metaOf(k, book).hint}${taken ? ", already on this page" : ""}`} accessibilityState={{ disabled: taken }} disabled={taken} onPress={() => onPick(k)}
+      style={(st) => ({ width: "33.33%", paddingVertical: 8, paddingHorizontal: 3, borderRadius: rad.md, alignItems: "center", gap: 6, backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? c.press : "transparent", transform: [{ scale: st.pressed ? 0.97 : 1 }] })}>
+      <View style={{ opacity: taken ? 0.4 : 1 }}><GradTile hue={GROUP_HUE[BLOCKS[k].group]} size={56} radius={rad.md} icon={BLOCKS[k].icon} iconSize={23} /></View>
+      {taken ? <View style={{ position: "absolute", top: 4, right: "18%", width: 18, height: 18, borderRadius: 9, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><Icon name="check" size={9} color={c.bg} stroke={3.2} /></View> : null}
+      <T size={12.5} weight="semi" center lines={2} color={taken ? c.muted2 : c.ink} style={{ lineHeight: 15.5 }}>{metaOf(k, book).add}</T>
     </Pressable>
   ); };
-  const [all, setAll] = useState(false);
+  const grid = (ks: (keyof typeof BLOCKS)[]) => <View style={{ flexDirection: "row", flexWrap: "wrap", marginHorizontal: -3, rowGap: 2 }}>{ks.map(tile)}</View>;
+  const head = (label: string) => <T size={14} weight="black">{label}</T>;
+  const fits = (k: keyof typeof BLOCKS) => !BLOCKS[k].legacy && (book ? BOOK_BLOCKS.includes(k) : !BLOCKS[k].book), term = q.trim().toLowerCase();
+  const hits = term ? (Object.keys(BLOCKS) as (keyof typeof BLOCKS)[]).filter((k) => fits(k) && `${metaOf(k, book).add} ${metaOf(k, book).hint} ${metaOf(k, book).title ?? ""}`.toLowerCase().includes(term)) : [];
   return (
-    <View style={{ gap: 14 }}>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{POP.map(tile)}</View>
-      {all ? null : <Button small kind="soft" label="everything else" onPress={() => setAll(true)} />}
-      {(all ? GROUPS : []).map(([g, label]) => {
-        const ks = (Object.keys(BLOCKS) as (keyof typeof BLOCKS)[]).filter((k) => BLOCKS[k].group === g && !BLOCKS[k].legacy && !POP.includes(k) && (book ? BOOK_BLOCKS.includes(k) : !BLOCKS[k].book));
-        return ks.length ? (
-          <View key={g} style={{ gap: 8 }}>
-            <T size={12.5} weight="black" color={c.muted2}>{book && g === "about" ? "about you" : book && g === "when" ? "dates and prices" : label}</T>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{ks.map(tile)}</View>
-          </View>
-        ) : null;
-      })}
+    <View style={{ gap: 16 }}>
+      {search ? <Field value={q} onChangeText={setQ} placeholder="search: music, dates, team" autoCapitalize="none" /> : null}
+      {term ? (hits.length ? grid(hits) : <T size={14} color={c.muted2}>nothing by that name. try "links" or "text"</T>) : <>
+        <View style={{ gap: 6 }}>{search ? head("most used") : null}{grid(POP)}</View>
+        {all ? null : <Button small kind="soft" label="everything else" onPress={() => setAll(true)} />}
+        {(all ? GROUPS : []).map(([g, label]) => {
+          const ks = (Object.keys(BLOCKS) as (keyof typeof BLOCKS)[]).filter((k) => BLOCKS[k].group === g && !POP.includes(k) && fits(k));
+          return ks.length ? <View key={g} style={{ gap: 6 }}>{head(book && g === "about" ? "about you" : book && g === "when" ? "dates and prices" : label)}{grid(ks)}</View> : null;
+        })}
+      </>}
+    </View>
+  );
+}
+type Tool = "add" | "style" | "pages" | "setup";
+/** The editor's tools on a computer: four down the left, and what the picked one opens beside them. */
+function Tools({ tool, onTool, title, onBack, children }: { /** null while a block is open */ tool: Tool | null; onTool: (k: Tool) => void; title?: string; onBack: () => void; children: ReactNode }) {
+  const c = useColors(), TOOLS: [Tool, IconName, string][] = [["add", "plus", "add"], ["style", "palette", "style"], ["pages", "layers", "pages"], ["setup", "tune", "setup"]];
+  return (
+    <View style={{ flex: 1, minHeight: 0, flexDirection: "row" }}>
+      <View style={{ width: 76, paddingTop: 12, paddingHorizontal: 8, gap: 6, borderRightWidth: 1, borderRightColor: c.div }}>
+        {TOOLS.map(([k, icon, label]) => { const on = tool === k; return (
+          <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onTool(k)} style={{ alignItems: "center", gap: 4, paddingVertical: 7 }}>
+            {(st) => <><View style={{ width: 42, height: 36, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.card : (st as { hovered?: boolean }).hovered ? c.soft : "transparent" }}><Icon name={icon} size={20} color={on ? c.ink : c.muted} /></View><T size={12.5} weight={on ? "black" : "semi"} color={on ? c.ink : c.muted2}>{label}</T></>}
+          </Pressable>); })}
+      </View>
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 70, gap: 14 }}>
+        {title ? <Pressable accessibilityRole="button" accessibilityLabel="Back to the tools" onPress={onBack} style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 32 }}><Icon name="back" size={16} color={c.muted2} /><T size={19} weight="display" style={{ flex: 1 }}>{title}</T><T size={14} weight="bold" color={c.roseInk}>done</T></Pressable> : null}
+        {children}
+      </ScrollView>
     </View>
   );
 }
@@ -1096,7 +1110,7 @@ function BlockForm({ block, tabs, accent, onChange, onDone, officers = [] }: { o
   );
 }
 
-function TabsSheet({ open, onClose, page, onSave }: { open: boolean; onClose: () => void; page: OrgPage; onSave: (p: OrgPage) => Promise<void> }) {
+function TabsSheet({ open, onClose, page, onSave, inline }: { /** in the editor's panel rather than a popup */ inline?: boolean; open: boolean; onClose: () => void; page: OrgPage; onSave: (p: OrgPage) => Promise<void> }) {
   const c = useColors();
   const [list, setList] = useState(navTabs(page));
   useEffect(() => { if (open) setList(navTabs(page)); }, [open]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -1109,8 +1123,8 @@ function TabsSheet({ open, onClose, page, onSave }: { open: boolean; onClose: ()
     await onSave({ ...page, tabs: tabs.length > 1 || innerTabs.length || tabs[0].title !== "home" ? [...tabs, ...innerTabs] : undefined, sections });
     onClose();
   };
-  return (
-    <Sheet open={open} onClose={onClose} title="pages" sub="split a big page into a few (about, join, the team, photos…). the first is where people land.">
+  const sub = "split a big page into a few (about, join, the team, photos…). the first is where people land.";
+  const body = <>
       {list.map((t, i) => (
         <Row key={t.id} gap={6}>
           <View style={{ flex: 1 }}><Field value={t.title} onChangeText={(v) => setList(list.map((x) => (x.id === t.id ? { ...x, title: v } : x)))} placeholder="page name" /></View>
@@ -1123,8 +1137,8 @@ function TabsSheet({ open, onClose, page, onSave }: { open: boolean; onClose: ()
       <T size={13} color={c.muted2} style={{ lineHeight: 18 }}>most pages are best as one: people scroll, and few tap into a page called "join" or "the team". give something its own page when it's big on its own: a trip season, demo day, a project.</T>
       {list.length > 1 ? <T size={12} color={c.muted2}>removing a page moves its blocks to the first page</T> : null}
       <Button label="save pages" onPress={done} />
-    </Sheet>
-  );
+    </>;
+  return inline ? <View style={{ gap: 12 }}><T size={14} color={c.muted2} style={{ lineHeight: 20 }}>{sub}</T>{body}</View> : <Sheet open={open} onClose={onClose} title="pages" sub={sub}>{body}</Sheet>;
 }
 
 function LookSheet({ open, onClose, page, name, photo, onSave }: { name: string; photo?: string | null; open: boolean; onClose: () => void; page: OrgPage; onSave: (p: OrgPage) => Promise<void> }) {

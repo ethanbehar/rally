@@ -1,5 +1,6 @@
 // Social on a computer: the chat (or an org's board) you picked, open beside the list, and on a big enough window who's
 // in it down the right side. The chat is the same page a phone opens, drawn without its back arrow.
+import { Shade, shaded } from "@/lib/shade";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
@@ -20,7 +21,7 @@ import { rad, useColors } from "@/lib/theme";
 type Person = { id: string; full_name: string; avatar_path: string | null; title?: string | null };
 
 export function ChatBeside({ space, id, people, person, onNew, ready, onSearch }: { onNew: () => void; /** your chats have loaded, so "none" really means none */ ready: boolean; space: string | null; id: string | null; people?: Person[]; /** who a chat with one person is with */ person?: string | null; onSearch: (from: { x: number; y: number; w: number; h: number }) => void }) {
-  const c = useColors();
+  const c = useColors(), side = shaded(c, "panel");
   const room = useWindowDimensions().width >= SIDE_FROM;
   const board = id === "board" && !!space, shown = board ? space! : id ?? "";
   // one steady object per chat: a new one every draw would run the page's effects every draw
@@ -38,14 +39,14 @@ export function ChatBeside({ space, id, people, person, onNew, ready, onSearch }
       </View>
       {/* the right side: search at the top, then who you're talking to */}
       {room ? (
-        <View style={{ width: 300, borderLeftWidth: 1, borderLeftColor: c.div }}>
+        <Shade depth="panel"><View style={{ width: 300, borderLeftWidth: 1, borderLeftColor: side.div, backgroundColor: side.bg }}>
           <View style={{ height: 68, paddingHorizontal: 14, justifyContent: "center" }}>
             <Pressable accessibilityRole="search" accessibilityLabel="Search chats, friends and orgs" onPress={(e) => { const b = (e.currentTarget as unknown as HTMLElement).getBoundingClientRect(); onSearch({ x: b.left, y: b.top, w: b.width, h: b.height }); }} style={(st) => ({ height: 42, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 9, paddingHorizontal: 13, ...polished(c), ...(st.pressed ? { backgroundColor: c.press } : null) })}>
               <Icon name="search" size={16} color={c.muted2} /><T size={15} color={c.ph}>search</T>
             </Pressable>
           </View>
           {space && !isSpaceKey(space) ? <OrgPeople id={space} /> : person ? <ScrollView showsVerticalScrollIndicator={false}><View style={{ marginHorizontal: 14, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}><PersonCard id={person} /></View></ScrollView> : people && people.length > 1 ? <People groups={[["in this chat", people]]} /> : null}
-        </View>
+        </View></Shade>
       ) : null}
     </>
   );

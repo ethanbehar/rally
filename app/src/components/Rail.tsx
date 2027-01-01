@@ -14,12 +14,12 @@ import { useColors, rad, fx } from "@/lib/theme";
 /** On a computer your orgs sit under the pages on the strip: small, in a row each, with the name there to read when the
  *  strip is open. Bigger tiles there competed with the pages. */
 export const SlimRail = createContext(false);
-const SMALL = 40;
+const SMALL = 44;
 function Tile({ children, name, mark }: { children: ReactNode; name: string; mark?: ReactNode }) {
   if (!useContext(SlimRail)) return <>{children}{mark}</>;
   return <><View style={{ width: SMALL, height: SMALL, flexShrink: 0 }}><View style={{ width: 50, height: 50, transform: [{ scale: SMALL / 50 }], transformOrigin: "0 0" } as object}>{children}</View>{mark}</View><View style={{ width: 150, flexShrink: 0, paddingLeft: 12 }}><T size={14.5} weight="semi" asis lines={1}>{name}</T></View></>;
 }
-const slimRow = { width: "100%", height: 48, flexShrink: 0, flexDirection: "row", alignItems: "center", paddingLeft: 2, borderRadius: rad.sm } as const;
+const slimRow = { width: "100%", height: 52, flexShrink: 0, flexDirection: "row", alignItems: "center", paddingLeft: 6, borderRadius: rad.sm } as const;
 const STEP = 58;
 // no grey tap square, text selection or picture callout while holding an icon on a phone
 const NO_TAP = (Platform.OS === "web" ? { WebkitTapHighlightColor: "transparent", WebkitTouchCallout: "none", userSelect: "none", outlineStyle: "none" } : {}) as object;   // one item (50) and the gap (8)

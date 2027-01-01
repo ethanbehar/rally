@@ -5,7 +5,7 @@ import { Animated, Dimensions, Easing, Platform, useWindowDimensions, type ViewS
 
 export const WIDE_FROM = 900;
 /** the icons down the left of the tabs */
-export const RAIL_W = 60;
+export const RAIL_W = 76;
 /** pages and tabs */
 export const COL = 760;
 /** pages with two things side by side (admin, the club page editor) */

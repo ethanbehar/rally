@@ -412,8 +412,9 @@ export default function Admin() {
       )}
   </>);
 
+  const schoolChip = school.data ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 10, borderRadius: rad.sm, ...polished(c), marginRight: 8 }}><Icon name="cap" size={13} color={c.muted2} /><T size={12.5} weight="bold" asis>{school.data.short_name}</T></View> : undefined;
   return (
-    <Screen width={wide ? 0 : undefined} scroll={!wide} title={!wide && hub && tab !== "home" ? hub.title : isMod ? "campus mod" : "admin"} right={school.data ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 10, borderRadius: rad.sm, ...polished(c), marginRight: 8 }}><Icon name="cap" size={13} color={c.muted2} /><T size={12.5} weight="bold" asis>{school.data.short_name}</T></View> : undefined}>
+    <Screen width={wide ? 0 : undefined} scroll={!wide} title={wide ? undefined : hub && tab !== "home" ? hub.title : isMod ? "campus mod" : "admin"} right={wide ? undefined : schoolChip}>
       {previewMod ? (
         <Pressable onPress={() => router.replace("/admin" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: rad.md, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
           <Icon name="eye" size={16} color={c.ink} />
@@ -427,7 +428,7 @@ export default function Admin() {
         <Button label="save" onPress={async () => { try { await api.setPotwTheme(theme); setThemeOpen(false); qc.invalidateQueries({ queryKey: ["school"] }); toast(theme.trim() ? "theme set" : "back to anything on campus"); } catch (e) { toast(friendlyError(e)); } }} />
       </Sheet>
       {wide ? (
-        <SideMenu on={panelsOf(shownTab)[0]} max={900} groups={hubs.map((h) => ({ label: h.title, items: h.tabs.map((t) => ({ key: panelsOf(t)[0], label: t[0] === "everything" ? "everything to do" : t[0], n: t[0] === "everything" ? waitingN : h.k === "todo" ? waits([t]) : waits([t]), onPress: () => router.setParams({ tab: panelsOf(t)[0] } as never) })) }))}>
+        <SideMenu title={isMod ? "campus mod" : "admin"} right={schoolChip} on={panelsOf(shownTab)[0]} max={900} groups={hubs.map((h) => ({ label: h.title, items: h.tabs.map((t) => ({ key: panelsOf(t)[0], label: t[0] === "everything" ? "everything to do" : t[0], n: t[0] === "everything" ? waitingN : h.k === "todo" ? waits([t]) : waits([t]), onPress: () => router.setParams({ tab: panelsOf(t)[0] } as never) })) }))}>
           <T size={24} weight="display" asis style={{ marginBottom: 2 }}>{shownTab[0] === "everything" ? "to do" : shownTab[0]}</T>
           {panelsOf(shownTab).map(panel)}
         </SideMenu>

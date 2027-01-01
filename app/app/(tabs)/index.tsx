@@ -588,10 +588,10 @@ export default function Home() {
       ) : null}
     </>
   );
-  // a phone: fixed behind the page. a computer: a picture at the top of the feed, scrolling with it like any other part
-  // of the page (moving it by hand from the scroll position always ran a frame behind, which read as a glitch)
-  const fixedHero = wide ? null : (
-    <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, opacity: scrollY.interpolate({ inputRange: [0, 420, 520], outputRange: [1, 1, 0], extrapolate: "clamp" }) }}>{heroArt}</Animated.View>
+  // fixed behind the page, which slides up over it. gone by the time the cards (see-through on a computer, so the
+  // background's colour shows between them) reach it
+  const fixedHero = (
+    <Animated.View pointerEvents="none" style={[{ position: "absolute", opacity: scrollY.interpolate({ inputRange: wide ? [0, BAN + 20, BAN + 60] : [0, 420, 520], outputRange: [1, 1, 0], extrapolate: "clamp" }) }, wide ? { top: 16, left: "50%", marginLeft: -FEED_W / 2, width: FEED_W, height: BAN, borderRadius: rad.lg, overflow: "hidden" } : { top: 0, left: 0, right: 0 }]}>{heroArt}</Animated.View>
   );
   // the title bar: fixed at the top, turns to frosted paper once the sheet slides under it, and tucks away with the tab bar
   const frost = scrollY.interpolate({ inputRange: [82, 126], outputRange: [0, 1], extrapolate: "clamp" });
@@ -621,7 +621,7 @@ export default function Home() {
     <View onLayout={(e) => { headEnd.current = e.nativeEvent.layout.height; }} style={{ zIndex: 2 }}>
       {room && !town ? <HomeSides room={room} events={items.flatMap((i) => (i.type === "event" ? [{ id: i.event.id, title: i.event.title, at: i.event.starts_at, cover: i.event.cover_path, where: i.event.location_name }] : []))} /> : null}
       {/* a window onto the photo of the week behind, with whose it is */}
-      {wide ? <View style={{ height: BAN, marginTop: 16, borderRadius: rad.lg, overflow: "hidden" }}>{heroArt}</View> : <View style={{ height: BAN - 104 + insets.top }} />}
+      <View style={{ height: wide ? BAN + 16 : BAN - 104 + insets.top }} />
       <HeroSheet glass style={{ paddingHorizontal: 8, ...(wide ? { shadowOpacity: 0, backgroundColor: c.bg } : null) }}>
         {/* a plain little handle, like every sheet in the app (the frosted capsule read as too polished, the tape as
             too much: Dec 20) */}

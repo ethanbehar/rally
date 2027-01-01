@@ -1944,3 +1944,10 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
 - **Org photos** (357; `app/org/photos/[id].tsx`): a "photos" row under the board. It shows every picture sent in channels all members can see, grouped by sender, with event albums on top. "add photos" sends them to the org's own photos channel (`threads.photos`, made on first use, muted for everyone, left out of the channel list).
 - **The map** is on from the start with events, places and tasks. Friends on it come with the "your people" unlock, or as soon as one of yours is sharing.
 - **Page editor on a computer**: edit / phone / computer above the page. Phone and computer show the page as visitors get it (`PreviewWide` in `lib/wide.ts` tells `useWide` which); the computer one is drawn at 1180 and shrunk to fit. Blocks and styles can still be changed while looking. Not offered on a phone, where the editor already is the phone's view.
+
+## Jan 1 (night): three depths, Canva-style editor
+- **Depths on a computer** (`lib/shade.tsx`): strip deepest, side panels (chat list, who's in the chat, settings, admin, editor tools) a step lighter, what you're reading lightest. Wrap in `<Shade depth>` and everything inside takes its colours from it. Dark is now judged by brightness (`lib/isDark.ts`), not by matching the cream exactly.
+- **Strip** is 76 wide again, pages start at 100 from the top.
+- **Side menus** (settings, admin) are 240 wide with 34px rows, one-line names, and the page's title at their top.
+- **Page editor on a computer**: add / style / pages / setup down the left, what they open beside them, a block's own form in the same place, no right column. Blocks are an icon and a name, with a search box.
+- **Home on a computer**: the banner holds still and the feed slides up over it, as on a phone.

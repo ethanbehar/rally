@@ -1,3 +1,4 @@
+import { isDark } from "@/lib/isDark";
 import { Platform } from "react-native";
 /** The new style's frosted card: cream, a touch see-through, blurring what's behind it (a map, a photo, the feed). */
 export const frost = (card: string, alpha = "ED") => Platform.OS === "web"
@@ -10,7 +11,7 @@ export const frost = (card: string, alpha = "ED") => Platform.OS === "web"
  *  soft two-layer shadow, a tight one for the edge and a wide faint one for depth, and an outline so light the shadow
  *  does most of the work. The shadow is a box shadow, which always takes the card's rounded shape. (A drop-shadow
  *  filter drew square corners on iPhones: Safari works it out from the photo's layer, not the card. Dec 11.) Dark mode keeps its card colour. */
-export const cardFill = (c: { card: string; bg: string }) => (c.bg !== "#faf6ee"
+export const cardFill = (c: { card: string; bg: string }) => (isDark(c.bg)
   ? { backgroundColor: c.card, borderWidth: 1, borderColor: "rgba(255,240,220,0.08)" }
   : { backgroundColor: c.card, borderWidth: 1, borderColor: "rgba(78,68,64,0.09)" }) as object;
 
@@ -27,14 +28,14 @@ export const cardFill = (c: { card: string; bg: string }) => (c.bg !== "#faf6ee"
  *
  *  The light button (was "polished", Dec 11), the light-mode twin of the glass buttons on an event card's photo: a pane of frosted
  *  white with a bright rim, a hairline edge and a small soft shadow, instead of a flat beige block. */
-export const polished = (c: { bg: string }) => (c.bg !== "#faf6ee"
+export const polished = (c: { bg: string }) => (isDark(c.bg)
   ? { backgroundColor: "rgba(255,240,220,0.08)", borderWidth: 1, borderColor: "rgba(255,240,220,0.12)" }
   : { backgroundColor: "#FFFDF6", borderWidth: 1, borderColor: "rgba(78,68,64,0.13)" }) as object;
 /** A tappable surface's fill: the polished pane where it used to be flat beige (c.soft), otherwise the colour given
  *  (picked = ink, pressed = press, and so on). The 1px clear border keeps picked and unpicked the same size. (Dec 11) */
 /** The polished dark button (Dec 11): the same ink colour with a faint bright rim, a soft highlight along the top
  *  edge and a small shadow, so it looks like a pressed pane rather than a flat brown block. */
-export const polishedInk = (c: { bg: string; ink: string }) => (c.bg !== "#faf6ee"
+export const polishedInk = (c: { bg: string; ink: string }) => (isDark(c.bg)
   ? { backgroundColor: c.ink, borderWidth: 1, borderColor: "rgba(255,255,255,0.12)" }
   : { backgroundColor: c.ink, borderWidth: 1, borderColor: "transparent" }) as object;
 export const pol = (c: { bg: string; soft: string; ink?: string }, bg: string) => bg === c.soft ? polished(c) : c.ink && bg === c.ink ? polishedInk(c as { bg: string; ink: string }) : { backgroundColor: bg, borderWidth: 1, borderColor: "transparent" };
@@ -57,13 +58,13 @@ export const picked = (c: { bg: string; ink: string }, on: boolean, tone?: strin
 
 /** The quiet version of the polished pane, for the small round buttons on the home header (plan, swap): solid cream,
  *  a hairline and a soft shadow, no bright rim or top highlight. (Dec 11: the full polish read too glossy there.) */
-export const softPane = (c: { bg: string; card: string }) => (c.bg !== "#faf6ee"
+export const softPane = (c: { bg: string; card: string }) => (isDark(c.bg)
   ? { backgroundColor: "rgba(255,240,220,0.08)", borderWidth: 1, borderColor: "rgba(255,240,220,0.12)" }
   : { backgroundColor: c.card, borderWidth: 1, borderColor: "rgba(78,68,64,0.13)" }) as object;
 
 /** A light touch of the polish for a coloured shape that keeps its own fill (the swap button's pink, the home switch's
  *  denim pill): a soft bright rim, a faint highlight along the top and a small shadow. Less than polishedTone. */
-export const softGloss = (c: { bg: string }) => (c.bg !== "#faf6ee"
+export const softGloss = (c: { bg: string }) => (isDark(c.bg)
   ? { borderWidth: 1, borderColor: "rgba(255,255,255,0.10)" }
   : { borderWidth: 1, borderColor: "transparent" }) as object;
 

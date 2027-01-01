@@ -1,6 +1,7 @@
 // The full-screen page editor: a club's page (its officers, or the rally team before anyone claims it) and a booking
 // page. You change things right where they are: the top and the about are typed on, a block opens in place on a phone, and
 // on a computer it's laid out like a website builder. Each change saves as it's made.
+import { Shade, shaded } from "@/lib/shade";
 import { LinearGradient } from "expo-linear-gradient";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
@@ -65,7 +66,7 @@ export function PageEditor({ title, right, above, org, page, onSave, events = []
   const wide = useWide();
   const [mode, setMode] = useState<"edit" | "phone" | "computer">("edit"), [area, setArea] = useState({ w: 0, h: 0 }), [seenTab, setSeenTab] = useState<string | null>(null);
   const [busy, setBusy] = useState("");
-  const [left, setLeft] = useState<HTMLElement | null>(null), [side, setSide] = useState<HTMLElement | null>(null);
+  const [left, setLeft] = useState<HTMLElement | null>(null);
   // one save at a time, in order, so two quick changes can't undo each other. the big photo is kept apart from the
   // blocks: whichever saves, the other's newest goes with it
   const line = useRef<Promise<unknown>>(Promise.resolve()), latest = useRef(page), waiting = useRef(0);
@@ -148,7 +149,7 @@ export function PageEditor({ title, right, above, org, page, onSave, events = []
   );
   const blocks = (
     <OrgPageBlocks org={org} page={page} events={events} editable startEditing onSave={(p) => savePage({ ...p, banner_path: latest.current.banner_path })}
-      builder={wide ? { left, right: side, basics: <View style={{ gap: 14 }}><T size={19} weight="display">this page</T>{basics}</View> } : undefined}
+      builder={wide ? { left, basics } : undefined}
       basics={basics}
       fixed={(editing) => editing ? <View style={{ gap: 14 }}>{topEdit}{aboutEdit}</View> : <View style={{ gap: 14 }}>{top}{about.trim() ? <View style={{ borderRadius: rad.lg, padding: 16, backgroundColor: ink.card }}><T size={15.5} asis style={{ lineHeight: 23 }}>{about}</T></View> : null}</View>} />
   );
@@ -172,12 +173,12 @@ export function PageEditor({ title, right, above, org, page, onSave, events = []
         </View>
       </View>);
   };
-  // a computer: blocks to add on the left, the page in the middle, what you picked on the right
-  const col = { flexGrow: 0, flexShrink: 0 } as const, slot = (set: (e: HTMLElement | null) => void) => <View ref={set as never} />;
+  // a computer, like Canva: tools down the left with what they open beside them, and the page with all the rest of the room
+  const col = { flexGrow: 0, flexShrink: 0 } as const;
   return (
     <Screen title={title} right={right} scroll={false} pad={false} width={0}>
       <View style={{ flex: 1, flexDirection: "row", borderTopWidth: 1, borderTopColor: c.div }}>
-        <ScrollView style={[col, { width: 268, borderRightWidth: 1, borderRightColor: c.div }]} contentContainerStyle={{ padding: 16, paddingBottom: 60 }} showsVerticalScrollIndicator={false}>{slot(setLeft)}</ScrollView>
+        <Shade depth="panel"><View ref={setLeft as never} style={[col, { width: 392, minHeight: 0, backgroundColor: shaded(c, "panel").bg }]} /></Shade>
         <View onLayout={(e) => setArea({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} style={{ flex: 1, minWidth: 0, backgroundColor: c.soft }}>
         <View style={{ alignItems: "center", paddingTop: 12 }}><View style={{ width: 300 }}><Segmented look="tabs" options={[["edit", "edit"], ["phone", "phone"], ["computer", "computer"]]} value={mode} onChange={setMode} /></View></View>
         {mode === "edit" ? null : <View style={{ flex: 1, alignItems: "center", paddingTop: 12 }}>{area.w ? seen(mode) : null}</View>}
@@ -186,7 +187,6 @@ export function PageEditor({ title, right, above, org, page, onSave, events = []
           <VibePage page={shown} id={org.id} style={{ width: "100%", maxWidth: 720, ...(v ? null : { backgroundColor: c.bg }), borderRadius: rad.lg, padding: 24, minHeight: 600 }}>{blocks}</VibePage>
         </ScrollView>
         </View>
-        <ScrollView style={[col, { width: 336, borderLeftWidth: 1, borderLeftColor: c.div }]} contentContainerStyle={{ padding: 18, paddingBottom: 80 }} keyboardShouldPersistTaps="handled">{slot(setSide)}</ScrollView>
       </View>
     </Screen>
   );
