@@ -1,3 +1,4 @@
+import { DockFrame } from "../chat/[id]";
 import { useGutter } from "@/lib/wide";
 import { Tag } from "@/components/Tag";
 import { pol, polished } from "@/lib/frost";
@@ -35,9 +36,10 @@ export default function Board() {
   const toast = useToast();
   const qc = useQueryClient();
   const insets = useSafeAreaInsets();
-  const gutter = useGutter();
+  const gutterW = useGutter();
   // drawn inside the social tab's swipe preview it takes its org from there and skips its own frame, like a chat does
   const peek = usePeek();
+  const docked = !!peek?.docked;   // beside the channel list on a computer
   const routeParams = useLocalSearchParams<{ id: string; post?: string; via?: string }>();
   const { id, post: focus, via } = (peek?.params ?? routeParams) as typeof routeParams;
   const me = useMe();
@@ -49,7 +51,7 @@ export default function Board() {
   const officer = !!mine && mine.role !== "member";
   const roleOf = (uid?: string) => { const m = members.find((x) => x.user?.id === uid); return m ? (m.title || (m.role === "member" ? "member" : m.role === "owner" ? "owner" : "officer")).toLowerCase() : null; };
   // the board counts as seen once you've opened it (the channel's "N new" goes away)
-  useEffect(() => { if (id && !peek) markBoardSeen(id); }, [id, peek]);
+  useEffect(() => { if (id && (!peek || docked)) markBoardSeen(id); }, [id, !!peek, docked]);
   const close = () => (router.canGoBack() ? router.back() : router.replace("/social"));
   // swipe left again: on to campus, the same as from a chat; right goes back to the org's channels
   const side = useSideSwipe(() => { router.dismissAll?.(); router.navigate("/campus"); }, close, false, undefined, true);
@@ -62,13 +64,13 @@ export default function Board() {
   const act = async (fn: () => Promise<unknown>) => { try { await fn(); refresh(); } catch (e) { toast(friendlyError(e)); } };
 
   const posts = q.data ?? [];
-  const Wrap = peek ? Bare : Overlay;
+  const Wrap = docked ? DockFrame : peek ? Bare : Overlay;
   return (
     <Wrap onClose={close}>
-      <Animated.View {...(peek ? {} : side.handlers)} style={{ flex: 1, paddingTop: insets.top, paddingHorizontal: gutter, backgroundColor: c.bg, shadowColor: fx.shadow, shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 }, transform: peek ? undefined : [{ translateX: side.x }] }}>
+      <Animated.View {...(peek ? {} : side.handlers)} style={{ flex: 1, paddingTop: insets.top, paddingHorizontal: peek ? 0 : gutterW, backgroundColor: c.bg, shadowColor: fx.shadow, shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 }, transform: peek ? undefined : [{ translateX: side.x }] }}>
         {/* the header, like a channel's: the org, "board", and posting for officers */}
         <Row gap={8} style={{ paddingLeft: 2, paddingRight: 12, height: 60, borderBottomWidth: 1, borderBottomColor: c.div }}>
-          <Pressable accessibilityLabel="Back" onPress={close} hitSlop={6} style={({ pressed }) => ({ height: 44, paddingHorizontal: 8, justifyContent: "center", borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent" })}><Icon name="back" size={21} color={c.ink} stroke={2.2} /></Pressable>
+          {docked ? <View style={{ width: 6 }} /> : <Pressable accessibilityLabel="Back" onPress={close} hitSlop={6} style={({ pressed }) => ({ height: 44, paddingHorizontal: 8, justifyContent: "center", borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent" })}><Icon name="back" size={21} color={c.ink} stroke={2.2} /></Pressable>}
           {o ? <Avatar name={o.name} path={o.logo_path} id={o.id} size={38} square bg={o.color} /> : null}
           {/* the name opens the board's menu, the same sheet as holding it in the channel list */}
           <Pressable onPress={() => o && setMenu(true)} style={({ pressed }) => ({ flex: 1, minWidth: 0, borderRadius: rad.sm, paddingHorizontal: 4, marginHorizontal: -4, backgroundColor: pressed ? c.press : "transparent" })}>

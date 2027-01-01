@@ -345,7 +345,7 @@ function SchoolTabs() {
         tabBar={({ state, navigateToTab }) => { const goTab = (n: string) => { const r = state.routes.find((x) => x.name === n); if (r) navigateToTab(r.key); }; const go = (n: string) => { const to = state.routes.findIndex((r) => r.name === n); if (to === state.index) { tabReset(); return; } if (to < 0) { goTab(n); return; } pagerGo(to, Dimensions.get("window").width - (wide ? RAIL : 0), () => goTab(n)); }; return wide ? <Rail onTab={setTabName} index={state.index} go={go} unread={unread} me={me.data} /> : <Bar onTab={setTabName} index={state.index} go={go} unread={unread} me={me.data} bottom={Math.max(insets.bottom - 16, 12)} />; }}
       >
         {/* while you swipe, each page sits at its place in the row (see pagerPos) and the whole row follows your finger */}
-        {TABS.map((t, i) => <Tabs.Screen key={t.name} name={t.name} options={{ sceneStyleInterpolator: ({ current }) => pagedScene(current.progress, i) }} />)}
+        {TABS.map((t, i) => <Tabs.Screen key={t.name} name={t.name} options={{ sceneStyleInterpolator: ({ current }) => pagedScene(current.progress, i), /* social is a list with the chat open beside it, so it gets the whole window */ ...(wide && t.name === "social" ? { sceneStyle: { backgroundColor: c.bg } } : null) }} />)}
       </Tabs>
       {/* a friend's invite comes up as its own card wherever you are in the tabs, once */}
       <InvitePrompt />

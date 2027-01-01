@@ -1,3 +1,4 @@
+import { useWide } from "@/lib/wide";
 import { nameAmong } from "@/lib/format";
 import { supabase } from "@/lib/supabase";
 import Svg, { Path } from "react-native-svg";
@@ -39,6 +40,10 @@ type Out = { id: string; body: string; reply: string | null; at: string; state: 
 
 // reactions are emoji, like Discord: the picker offers these six; older ones still show as their emoji
 const EMOJI: Record<api.Reaction, string> = { like: "👍", love: "❤️", laugh: "😂", fire: "🔥", party: "🎉", wow: "😮", sad: "😢", eyes: "👀", yes: "✅", no: "❌" };
+function BarButton({ label, onPress, children }: { label: string; onPress: () => void; children: React.ReactNode }) {
+  const c = useColors();
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={(st) => ({ width: 32, height: 30, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>{children}</Pressable>;
+}
 const REACTIONS: [api.Reaction, string][] = [["like", "Like"], ["love", "Love"], ["laugh", "Funny"], ["fire", "Fire"], ["party", "Party"], ["wow", "Wow"]];
 
 // bubble colours (Dec 22): yours is a fuller tan-brown, everyone else's a neutral warm grey, so the two sides read apart
@@ -514,6 +519,11 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
   const atList = atQ === undefined ? [] : others.filter((p) => p.full_name.toLowerCase().split(" ").some((w) => w.startsWith(atQ.toLowerCase())) || p.full_name.toLowerCase().startsWith(atQ.toLowerCase())).slice(0, 5);
   const tag = (p: Person) => { const l = labelOf(p); setDraft((d) => d.replace(/@([^\s@]*)$/, "@" + l + " ")); setTagged((t) => [...t.filter((x) => x.id !== p.id), { label: l, id: p.id }]); setTimeout(() => box.current?.focus(), 0); };
   const encode = (b: string) => tagged.reduce((acc, t) => acc.split("@" + t.label).join(`<@${t.id}>`), b);
+  // with a keyboard and mouse: enter sends (shift + enter for a new line), pointing at a message brings up a small bar
+  // of reactions and reply, and a right click opens everything else
+  const wide = useWide();
+  const [over, setOver] = useState<string | null>(null);
+  const enterSends = wide ? { onKeyPress: (e: { nativeEvent: { key: string; shiftKey?: boolean; isComposing?: boolean }; preventDefault?: () => void }) => { if (e.nativeEvent.key !== "Enter" || e.nativeEvent.shiftKey || e.nativeEvent.isComposing) return; e.preventDefault?.(); void send(); } } : null;
   const send = async () => {
     typing.ping(true);
     if (editing) {
@@ -682,7 +692,14 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
           const plainMsg = bub && m.kind === "text" && !!m.body && !duckSticker(m.body) && !gooseKind(m.body) && !stickerOf(m.body) && sharedText(m.body) === null;
           return (
             <Wrap {...(fresh ? { from: 8 } : {})}>
-            <View style={pend === "sending" ? { opacity: 0.45 } : undefined}>
+            <View style={pend === "sending" ? { opacity: 0.45 } : undefined} {...(wide && !pend ? ({ onPointerEnter: () => setOver(m.id), onPointerLeave: () => setOver((x) => (x === m.id ? null : x)), onContextMenu: (e: { preventDefault: () => void }) => { e.preventDefault(); setPicked(m); } } as object) : null)}>
+            {wide && over === m.id && !picked ? (
+              <View style={{ position: "absolute", zIndex: 20, top: -30, ...(bub && !mineMsg ? { left: 12 } : { right: 12 }), flexDirection: "row", padding: 3, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge, shadowColor: fx.shadow, shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } }}>
+                {REACTIONS.slice(0, 3).map(([r, label]) => <BarButton key={r} label={label} onPress={() => run(() => api.react(m.id, r))}><Text style={{ fontSize: 16 }}>{EMOJI[r]}</Text></BarButton>)}
+                <BarButton label="Reply" onPress={() => { setReplyTo(m); box.current?.focus(); }}><Icon name="reply" size={16} color={c.ink} /></BarButton>
+                <BarButton label="More" onPress={() => setPicked(m)}><Icon name="more" size={16} color={c.ink} /></BarButton>
+              </View>
+            ) : null}
             {/* in bubble chats the time sits centred above a run after a quiet half hour, not beside every name */}
             {bub && quiet >= TIME_GAP_MIN ? <T size={11.5} weight="semi" color={c.faint} center style={{ marginTop: 12 }}>{clock(new Date(m.created_at))}</T> : null}
             {m.reply_to ? (
@@ -711,7 +728,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
                   : m.kind === "share" && meta.type === "game" && (meta as any).game_id ? <GameCard id={(meta as any).game_id} v={Number((meta as any).v ?? 0)} myId={myId} />
                   : duckSticker(m.body) ? <Image source={duckSticker(m.body)![2]} accessibilityLabel={`Sticker: ${duckSticker(m.body)![1]}`} style={{ width: 140, height: 140, marginVertical: 2 }} contentFit="contain" />
                   : timerOf(m.body) ? <TimerNote body={m.body!} live={m.id === lastTimer} mine={m.sender_id === myId} onSend={(b) => { void api.sendMessage(threadId, b).catch((e) => toast(friendlyError(e))); }} />
-                  : gooseKind(m.body) ? <GooseNote kind={gooseKind(m.body)!} mine={m.sender_id === myId} />
+                  : gooseKind(m.body) ? <GooseNote kind={gooseKind(m.body)!} mine={bub && m.sender_id === myId} />
                   : stickerOf(m.body) ? <View style={{ alignSelf: "flex-start", paddingHorizontal: 18, height: 52, borderRadius: 26, justifyContent: "center", backgroundColor: c[(STICKERS.find((x) => x[0] === stickerOf(m.body))?.[1] ?? "pink") as "pink"] as string, transform: [{ rotate: "-3deg" }], marginVertical: 4 }}><T size={20} weight="display">{stickerOf(m.body)}</T></View>
                   : m.body && sharedText(m.body) !== null ? (sharedText(m.body) ? <ShareNote body={m.body}><View style={bubbleOf}><Linked text={sharedText(m.body)!} people={people} myId={myId} onPerson={setPerson} /></View></ShareNote> : null)
                   // a link turns into its card and the address itself isn't shown (Dec 21), the way iMessage does it;
@@ -812,7 +829,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
             <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width: boxW || undefined, opacity: 0 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
               <Text maxFontSizeMultiplier={1.3} onLayout={(e) => setBoxH(Math.min(MAX_BOX, Math.max(40, Math.ceil(e.nativeEvent.layout.height))))} style={{ paddingHorizontal: 6, paddingTop: 10, paddingBottom: 10, fontSize: 16, lineHeight: 20, fontFamily: fonts.body }}>{draft + "\u200b"}</Text>
             </View>
-            <TextInput maxFontSizeMultiplier={1.3} ref={box} value={draft} onChangeText={onType} maxLength={4000} placeholder={placeholder} placeholderTextColor={c.ph} multiline {...({ rows: 1 } as object)} style={[{ height: boxH, minHeight: 40, maxHeight: MAX_BOX, paddingHorizontal: 6, paddingTop: 10, paddingBottom: 10, fontSize: 16, lineHeight: 20, color: c.ink, fontFamily: fonts.body }, Platform.OS === "web" ? ({ outlineStyle: "none", resize: "none" } as object) : null]} />
+            <TextInput maxFontSizeMultiplier={1.3} ref={box} {...(enterSends as object)} value={draft} onChangeText={onType} maxLength={4000} placeholder={placeholder} placeholderTextColor={c.ph} multiline {...({ rows: 1 } as object)} style={[{ height: boxH, minHeight: 40, maxHeight: MAX_BOX, paddingHorizontal: 6, paddingTop: 10, paddingBottom: 10, fontSize: 16, lineHeight: 20, color: c.ink, fontFamily: fonts.body }, Platform.OS === "web" ? ({ outlineStyle: "none", resize: "none" } as object) : null]} />
           </View>
           {/* the arrow fills in, a warm brown, once there's something to send */}
           <Pressable accessibilityLabel="Send message" hitSlop={12} onPress={send} style={({ pressed }) => ({ width: 34, height: 34, marginRight: 3, marginBottom: 3, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: draft.trim() || linkCard || staged.length ? c.ink : "transparent", transform: [{ rotate: "-90deg" }, { scale: pressed && draft.trim() ? 0.9 : 1 }] })}>

@@ -3,7 +3,7 @@
 // params from here and draws itself without its own pop-over frame or slide-in.
 import { createContext, useContext } from "react";
 
-export const PeekCtx = createContext<{ params?: Record<string, string> } | null>(null);
+export const PeekCtx = createContext<{ params?: Record<string, string>; /** not a preview: the real page, living beside the list on a computer */ docked?: boolean } | null>(null);
 export const usePeek = () => useContext(PeekCtx);
 
 // a swipe just opened the page it was previewing: that page is already on screen, so it doesn't slide in again

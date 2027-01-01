@@ -34,6 +34,7 @@ export default function Chat() {
   const qc = useQueryClient();
   // drawn inside the social tab's swipe preview, it takes its chat from there and skips its own frame and slide-in
   const peek = usePeek();
+  const docked = !!peek?.docked, preview = !!peek && !docked;   // beside the list on a computer, or a swipe preview
   const routeParams = useLocalSearchParams<{ id: string; open?: string; post?: string; new?: string; via?: string; reply?: string }>();
   const { id, open, post: forumPost, new: forumNew, via, reply: replyStart } = (peek?.params ?? routeParams) as typeof routeParams;
   const th = useThread(id);
@@ -44,7 +45,7 @@ export default function Chat() {
   const all = useThreads();
   // with the keyboard up the page fits the part of the screen you can see (no sliding, no gap)
   const insets = useSafeAreaInsets();
-  const gutter = useGutter();
+  const gutterW = useGutter(), gutter = peek ? 0 : gutterW;
   // sideways moves between pages: on to campus, or back to the chat list. pulling the chat down is what goes to the next unread chat
   const side = useSideSwipe(() => { router.dismissAll?.(); router.navigate("/campus"); }, () => (router.canGoBack() ? router.back() : router.replace("/social")), false, { next: true }, true);
   const locs = useFriendLocations();
@@ -129,20 +130,20 @@ export default function Chat() {
   const inIt = new Set(people.map((p) => p.id));
   const canAdd = (friends.data ?? []).filter((f) => !inIt.has(f.id));
   const tile = { flex: 1, flexBasis: 0, minWidth: 0, height: 62, borderRadius: rad.md, backgroundColor: c.div, alignItems: "center", justifyContent: "center", gap: 5 } as const;
-  const Frame = peek ? PeekFrame : Overlay;
+  const Frame = docked ? DockFrame : peek ? PeekFrame : Overlay;
   const run = async (fn: () => Promise<unknown>, ok?: string) => {
     try { await fn(); qc.invalidateQueries({ queryKey: ["thread", id] }); qc.invalidateQueries({ queryKey: ["threads"] }); if (ok) toast(ok); } catch (e) { toast(friendlyError(e)); }
   };
   return (
     <Frame onClose={() => (router.canGoBack() ? router.back() : router.replace("/social"))}>
       {/* the chat is its own card: dragged right, the page it came from shows underneath */}
-      <Animated.View {...side.handlers} style={{ flex: 1, paddingTop: Math.max(insets.top - 5, 0), paddingHorizontal: gutter, backgroundColor: c.bg, shadowColor: fx.shadow, shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 }, transform: [{ translateX: side.x }] }}>
+      <Animated.View {...(docked ? {} : side.handlers)} style={{ flex: 1, paddingTop: Math.max(insets.top - 5, 0), paddingHorizontal: gutter, backgroundColor: c.bg, shadowColor: fx.shadow, shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 }, transform: [{ translateX: side.x }] }}>
       {/* the header: tap the name for what this chat or channel offers. a faint line underneath, like Discord */}
       <Row gap={6} style={{ paddingLeft: 2, paddingRight: 8, height: 46 }}>
-        <Pressable accessibilityLabel={unreadElse ? `Back, ${unreadElse} unread` : "Back"} hitSlop={6} onPress={() => (router.canGoBack() ? router.back() : router.replace("/social"))} style={({ pressed }) => ({ height: 44, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", gap: 2, borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent" })}>
+        {docked ? <View style={{ width: 8 }} /> : <Pressable accessibilityLabel={unreadElse ? `Back, ${unreadElse} unread` : "Back"} hitSlop={6} onPress={() => (router.canGoBack() ? router.back() : router.replace("/social"))} style={({ pressed }) => ({ height: 44, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", gap: 2, borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent" })}>
           <Icon name="back" size={21} color={c.ink} stroke={2.2} />
           {unreadElse ? <Tag bg={c.alert} fg={fx.cream} style={{ marginLeft: -2 }}>{unreadElse > 9 ? "9+" : unreadElse}</Tag> : null}
-        </Pressable>
+        </Pressable>}
         <Pressable accessibilityRole="button" accessibilityLabel={`${title}, details`} onPress={openInfo} style={({ pressed }) => ({ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 10, height: 48, paddingHorizontal: 4, borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent" })}>
           {t.kind === "org_channel" ? null : group && others.length > 1 ? <GroupAvatar people={others} size={36} /> : <Avatar name={title} path={dm?.avatar_path} size={36} />}
           <View style={{ flex: 1, minWidth: 0 }}>
@@ -163,7 +164,7 @@ export default function Chat() {
         <Pressable accessibilityLabel="Events in this chat" onPress={() => setEvents(true)} hitSlop={4} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="cal" size={20} color={c.ink} /></Pressable>
         <Pressable accessibilityLabel="Chat details" onPress={() => (isChannel ? setChan(true) : setMenu(true))} hitSlop={4} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="more" size={20} color={c.ink} /></Pressable>
       </Row>
-      {liveHere && !peek ? (
+      {liveHere && !preview ? (
         <Pressable accessibilityRole="link" accessibilityLabel={`${liveHere.now ? "Happening now" : "Starting soon"}: ${liveHere.event.title}`} onPress={() => router.push(`/event/${liveHere.event.id}` as never)}
           style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 40, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: c.div, backgroundColor: pressed ? c.press : c.bg })}>
           <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: liveHere.now ? c.rose : c.muted }} />
@@ -173,7 +174,7 @@ export default function Chat() {
           <Icon name="chevron" size={11} color={c.muted2} />
         </Pressable>
       ) : null}
-      {(t).forum ? <ForumView threadId={t.id} openPost={forumPost} startNew={forumNew === "1"} myId={me.data.id} canModerate={roles.has(me.data.id)} /> : <ChatView bubbles={t.kind === "dm" || (group && people.length <= 12)} canGame={!peek && !t.org_id && !homeId && !(t).class_year} planChat={(plansQ.data ?? []).some((p) => p.thread_id === t.id)} canAsk={!peek && (group || (t.kind === "org_channel" && roles.has(me.data.id)) || (t.kind === "group" && !(t).class_year && !homeId))} since={peek ? null : since} replyStart={replyStart ?? null} canRemove={iModerate} boardOf={t.org_id} roles={roles} pinsTick={pinsTick} threadId={t.id} people={people} ras={raSet} tags={guideTags} locked={locked}
+      {(t).forum ? <ForumView threadId={t.id} openPost={forumPost} startNew={forumNew === "1"} myId={me.data.id} canModerate={roles.has(me.data.id)} /> : <ChatView bubbles={t.kind === "dm" || (group && people.length <= 12)} canGame={!preview && !t.org_id && !homeId && !(t).class_year} planChat={(plansQ.data ?? []).some((p) => p.thread_id === t.id)} canAsk={!preview && (group || (t.kind === "org_channel" && roles.has(me.data.id)) || (t.kind === "group" && !(t).class_year && !homeId))} since={peek ? null : since} replyStart={replyStart ?? null} canRemove={iModerate} boardOf={t.org_id} roles={roles} pinsTick={pinsTick} threadId={t.id} people={people} ras={raSet} tags={guideTags} locked={locked}
         intro={
           // Discord-style: an empty chat says who it's with and that this is the start, instead of a blank page
           <View style={{ gap: 6, paddingBottom: 18 }}>
@@ -339,6 +340,8 @@ export default function Chat() {
 }
 
 // in a swipe preview: just the page, not touchable, no pop-over layer
+/** beside the list on a computer: fills its space and takes clicks */
+export function DockFrame({ children }: { children: React.ReactNode; onClose?: () => void }) { return <View style={{ flex: 1 }}>{children}</View>; }
 function PeekFrame({ children }: { children: React.ReactNode; onClose?: () => void }) {
   return <View pointerEvents="none" style={{ flex: 1 }}>{children}</View>;
 }

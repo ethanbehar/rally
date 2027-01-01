@@ -1,3 +1,5 @@
+import { useWide } from "@/lib/wide";
+import { ChatBeside } from "@/components/ChatBeside";
 import { useUnlocks } from "@/hooks/unlocks";
 import { ChanIcon } from "@/components/ChanIcon";
 import { YourTasks, useTasksNeedYou } from "@/components/YourTasks";
@@ -129,8 +131,11 @@ export default function Social() {
   const [lastIn, setLastIn] = useState<Record<string, string>>({});
   useEffect(() => { AsyncStorage.getItem("rally.lastIn").then((v) => v && setLastIn(JSON.parse(v))).catch(() => {}); }, []);
   const remember = (key: string, dest: string) => setLastIn((m) => { const n = { ...m, [key]: dest }; AsyncStorage.setItem("rally.lastIn", JSON.stringify(n)).catch(() => {}); return n; });
-  const openChat = (id: string) => { remember(space ?? "dm", id); router.push(`/chat/${id}`); };
-  const openBoard = (orgId: string) => { remember(orgId, "board"); router.push(`/board/${orgId}` as never); };
+  // on a computer a chat opens beside the list, the way Discord does it (Jan 1); on a phone it's its own page
+  const wide = useWide();
+  const [beside, setBeside] = useState<{ space: string; id: string } | null>(null);
+  const openChat = (id: string) => { remember(space ?? "dm", id); if (wide) setBeside({ space: space ?? "dm", id }); else router.push(`/chat/${id}`); };
+  const openBoard = (orgId: string) => { remember(orgId, "board"); if (wide) setBeside({ space: orgId, id: "board" }); else router.push(`/board/${orgId}` as never); };
   // 0 on messages (the full strip of map shows above the card), 1 inside an org (the card rides up over most of it)
   const TUCK = 60;
   const tuck = useRef(new Animated.Value(0)).current;
@@ -308,7 +313,7 @@ export default function Social() {
 
   const startWith = async (id: string) => {
     setPicker(false);
-    try { const t = await api.startDm(id); router.push(`/chat/${t}`); } catch (e) { toast(friendlyError(e)); }
+    try { const t = await api.startDm(id); openChat(t); } catch (e) { toast(friendlyError(e)); }
   };
 
   const spaceOrg = (orgs.data ?? []).map((m: any) => m.org).find((o: any) => o.id === space);
@@ -478,6 +483,8 @@ export default function Social() {
       onToggle={catFor && space ? () => toggleCat(space, catFor) : undefined}
       onClose={() => { setCatFor(null); setCatTop(false); }} />
     <SearchPanel open={finding} onClose={() => setFinding(false)} placeholder="search chats, friends, orgs" store="rally.socialSearches" suggest={suggest} results={results} from={from} />
+    <View style={{ flex: 1, flexDirection: "row" }}>
+    <View style={wide ? { width: 384, borderRightWidth: 1, borderRightColor: c.div, overflow: "hidden" } : { flex: 1 }}>
     <TabIn style={{ backgroundColor: c.bg }} swipeOff={mapOpen} prev={() => router.navigate("/")} prevTab next={() => { const d = here(); if (!d) return; remember(space ?? "dm", d); if (d === "board" && space) router.push(`/board/${space}?via=swipe` as never); else router.push(`/chat/${d}?via=swipe` as never); }}
       peek={(() => {
         // what the swipe opens follows the finger in: the chat itself, drawn for real, so letting go changes nothing
@@ -968,7 +975,7 @@ export default function Social() {
               <T size={12.5} color={c.muted2} asis lines={1}>{whereText(l)} · {ago(l.updated_at)} ago</T>
             </View>
             <Pressable accessibilityLabel={`Wave at ${l.user?.full_name}`} disabled={!!waved[l.user_id]} onPress={async () => { setWaved({ ...waved, [l.user_id]: true }); try { await api.sendMessage(await api.startDm(l.user_id), "waved at you"); toast("waved"); } catch (e) { toast(friendlyError(e)); } }} style={{ height: 34, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center", ...pol(c, waved[l.user_id] ? c.soft : c.pink)}}><T size={13} weight="bold" color={waved[l.user_id] ? c.muted2 : c.pinkInk}>{waved[l.user_id] ? "waved" : "wave"}</T></Pressable>
-            <Pressable accessibilityLabel={`Message ${l.user?.full_name}`} onPress={async () => { try { const t = await api.startDm(l.user_id); setOutOpen(false); router.push(`/chat/${t}`); } catch (e) { toast(friendlyError(e)); } }} style={{ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", ...pol(c, c.soft)}}><Icon name="dm" size={16} color={c.ink} /></Pressable>
+            <Pressable accessibilityLabel={`Message ${l.user?.full_name}`} onPress={async () => { try { const t = await api.startDm(l.user_id); setOutOpen(false); openChat(t); } catch (e) { toast(friendlyError(e)); } }} style={{ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", ...pol(c, c.soft)}}><Icon name="dm" size={16} color={c.ink} /></Pressable>
           </View>
         ))}
         <Pressable onPress={() => { setOutOpen(false); drop.lower(); }} style={{ height: 44, borderRadius: rad.md, ...pol(c, c.ink), alignItems: "center", justifyContent: "center" }}><T size={14.5} weight="bold" color={c.bg}>see them on the map</T></Pressable>
@@ -983,7 +990,7 @@ export default function Social() {
               <Row>
                 <Button small kind="outline" label="block" style={{ flex: 1 }} onPress={async () => { try { await api.blockUser(u.id); threads.refetch(); toast("blocked"); } catch (e) { toast(friendlyError(e)); } }} />
                 <Button small kind="outline" label="delete" style={{ flex: 1 }} onPress={async () => { try { await api.declineRequest(t.id); threads.refetch(); toast("request deleted · they aren't told"); } catch (e) { toast(friendlyError(e)); } }} />
-                <Button small label="accept" style={{ flex: 1 }} onPress={async () => { try { await api.acceptRequest(t.id); threads.refetch(); setReqOpen(false); router.push(`/chat/${t.id}`); } catch (e) { toast(friendlyError(e)); } }} />
+                <Button small label="accept" style={{ flex: 1 }} onPress={async () => { try { await api.acceptRequest(t.id); threads.refetch(); setReqOpen(false); openChat(t.id); } catch (e) { toast(friendlyError(e)); } }} />
               </Row>
             </View>
           );
@@ -996,7 +1003,7 @@ export default function Social() {
               const u = t.members.find((m) => m.user.id !== myId)?.user;
               if (!u) return null;
               return (
-                <Pressable key={t.id} onPress={() => { setReqOpen(false); router.push(`/chat/${t.id}`); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: rad.md, backgroundColor: pressed && !swiping ? c.press : c.card })}>
+                <Pressable key={t.id} onPress={() => { setReqOpen(false); openChat(t.id); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: rad.md, backgroundColor: pressed && !swiping ? c.press : c.card })}>
                   <Avatar name={u.full_name} path={u.avatar_path} id={u.id} size={34} />
                   <View style={{ flex: 1 }}><T size={14.5} weight="bold" asis lines={1}>{u.full_name}</T><T size={12.5} color={c.muted2} asis lines={1}>{t.last?.body ?? "sent"}</T></View>
                   <T size={12} weight="bold" color={c.muted2}>not answered</T>
@@ -1022,7 +1029,7 @@ export default function Social() {
             <T size={14}>· you're thanked and step out after the first week of their classes</T>
             <T size={14}>· mute it or leave anytime from the {incYY} icon</T>
           </View>
-          <Button kind="blue" label="join as a guide" onPress={async () => { try { const t = await api.joinAsGuide(); setGuideOpen(false); inc.refetch(); threads.refetch(); router.push(`/chat/${t}`); } catch (e) { toast(friendlyError(e)); } }} />
+          <Button kind="blue" label="join as a guide" onPress={async () => { try { const t = await api.joinAsGuide(); setGuideOpen(false); inc.refetch(); threads.refetch(); openChat(t); } catch (e) { toast(friendlyError(e)); } }} />
           <T size={14} weight="bold" color={c.muted2} center onPress={() => { setGuideOpen(false); setGuideHidden(true); AsyncStorage.setItem("rally.guide.hide", "1").catch(() => {}); }}>not now</T>
           <T size={12} color={c.muted2} center>not now hides the {incYY} icon. you can turn it back on anytime in settings.</T>
         </View>
@@ -1049,11 +1056,14 @@ export default function Social() {
                 <View style={{ width: 24, height: 24, borderRadius: 12, ...(on ? polishedInk(c) : polished(c)), alignItems: "center", justifyContent: "center" }}>{on ? <Icon name="check" size={12} color={c.bg} stroke={3} /> : null}</View>
               </Pressable>
             ); })}
-            <Button label="start the project" disabled={proj.name.trim().length < 2} onPress={async () => { try { const t = await api.createProject(proj.name.trim(), proj.people, proj.orgs); setProj(null); threads.refetch(); router.push(`/chat/${t}`); } catch (e) { toast(friendlyError(e)); } }} />
+            <Button label="start the project" disabled={proj.name.trim().length < 2} onPress={async () => { try { const t = await api.createProject(proj.name.trim(), proj.people, proj.orgs); setProj(null); threads.refetch(); openChat(t); } catch (e) { toast(friendlyError(e)); } }} />
           </>
         ) : null}
       </Sheet>
     </TabIn>
+    </View>
+    {wide ? <ChatBeside space={space} id={beside?.space === (space ?? "dm") ? beside.id : space ? here() : lastOpen} people={space && !isSpaceKey(space) ? undefined : all.find((t) => t.id === (beside?.space === "dm" ? beside.id : lastOpen) && t.kind === "group")?.members.map((m) => m.user)} /> : null}
+    </View>
     </>
   );
 }
