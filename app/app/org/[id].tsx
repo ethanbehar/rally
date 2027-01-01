@@ -8,7 +8,7 @@ import { EventCover } from "@/components/EventCover";
 import { OrgWelcome } from "@/components/OrgWelcome";
 import { LinearGradient } from "expo-linear-gradient";
 import { OrgHoursSection } from "@/components/OrgHours";
-import { BannerCycle, OrgPageBlocks, PageTabs } from "@/components/OrgBlocks";
+import { BannerCycle, OrgPageBlocks, PageTabs, TopFacts } from "@/components/OrgBlocks";
 import { openSpace } from "@/lib/openSpace";
 import { router, useLocalSearchParams } from "expo-router";
 import { trackItem } from "@/lib/signals";
@@ -31,7 +31,7 @@ import * as api from "@/lib/api";
 import { when } from "@/lib/format";
 import { friendlyError } from "@/lib/supabase";
 import { useColors, rad, fx } from "@/lib/theme";
-import { VibePage } from "@/components/Vibe";
+import { nameSize, VibePage } from "@/components/Vibe";
 import { hotOf, paintOf } from "@/lib/vibes";
 
 const HEAD = 300;   // the banner the name sits on
@@ -160,7 +160,7 @@ export default function OrgScreen() {
         <Row gap={12}>
           <View style={{ borderRadius: Math.round(56 * 0.28) + 2, borderWidth: 2, borderColor: "rgba(255,253,246,0.85)" }}><Avatar name={o.name} path={o.logo_path} id={o.id} size={56} square bg={o.color} /></View>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Row gap={6}><T size={26} weight="display" asis lines={2} color={fx.creamWarm} style={{ flexShrink: 1, lineHeight: 30 }}>{o.name}</T>{o.kind === "official" ? <OfficialTag /> : null}</Row>
+            <Row gap={6}><T size={pg.vibe ? nameSize(o.name) : 26} weight="display" asis lines={pg.vibe ? 3 : 2} color={fx.creamWarm} style={{ flexShrink: 1, lineHeight: 30 }}>{o.name}</T>{o.kind === "official" ? <OfficialTag /> : null}</Row>
             <T size={13.5} weight="bold" color="rgba(255,253,246,0.85)">{o.category}{o.status === "pending" ? " · waiting on review" : ""}</T>
           </View>
         </Row>
@@ -191,6 +191,7 @@ export default function OrgScreen() {
         {mine ? <Pressable accessibilityLabel="More" onPress={() => setMoreOpen(true)} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: rad.sm, ...pol(c, paintOf(pg)?.ink ?? (pressed ? fx.inkDeep : c.ink)), alignItems: "center", justifyContent: "center" })}><Icon name="more" size={18} color={paintOf(pg)?.bg ?? c.bg} /></Pressable> : null}
       </Row>
       {mine ? null : <T size={12.5} color={c.muted2} style={{ marginTop: -6 }}>join to be a member. follow just puts their events and news in your feed.</T>}
+      <TopFacts page={pg} events={(q.data?.events ?? []) as never} onLink={(l) => api.logOrgClick(o.id, l)} />
       {o.about ? <View style={{ gap: 4 }}><T size={13} weight="black" color={paintOf(pg)?.muted2 ?? c.muted2}>about</T><T size={15} asis>{o.about}</T></View> : null}
       {/* the club's own page: blocks (and sub-pages) its officers build right here */}
       <View onLayout={(e) => setBlocksAt(e.nativeEvent.layout.y)}>

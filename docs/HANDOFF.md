@@ -1916,3 +1916,9 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
 - An empty page offers three starts: just photos and links, a poster, the whole story.
 - Blocks drag by the two-line grip (arrows still there for keyboards). 
 - The public website draws a page with a vibe using the app's own blocks (`ClubBlocks` → `OrgPageBlocks`), so it's identical.
+
+## Making a page takes 30 seconds (Jan 1)
+- **The page is the editor.** No labels, boxes or arrows round blocks. Tap a part and its words become typeable where they are (`W` and `InlineCtx` in OrgBlocks: give any new block's words an `at`), tap a picture to swap it, and one `Strip` under it has the one or two things that block needs, plus drag, remove, done. Everything else is behind "more" (on the right on a computer).
+- **An empty page asks for three things**: photos, links, a style (`QuickStart`). Pasted links name themselves. Stickers, moving words and the rest sit behind add › everything else.
+- **Always near the top**: join / message / share, then the next event and the first link (`TopFacts`), whatever the style.
+- **Styles can't break**: `nameSize` brings long names down to fit, stickers never sit on words, captions are never covered, moving words fade at the edges.

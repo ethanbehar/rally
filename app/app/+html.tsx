@@ -35,7 +35,7 @@ const CSS = [
   // home on a computer: whatever you point at on the board straightens up
   "[data-fold]:empty{display:none}[data-pin]{transition:transform 180ms cubic-bezier(.2,1.5,.4,1)}@media (hover:hover){[data-pin]:hover{transform:rotate(0deg)!important;z-index:3}}",
   // the page builder on a computer: point at a block to outline it; the picked one stays outlined
-  "[data-blk]{scroll-margin:40px;outline:2px solid transparent;outline-offset:0;transition:outline-color 90ms}[data-blk]:hover{outline-color:rgba(114,44,71,.35)}[data-blk=on]{outline-color:#4E3A2E!important}[data-blkbar]{opacity:0;pointer-events:none}[data-blk]:hover>[data-blkbar],[data-blk=on]>[data-blkbar],[data-blk]:focus-within>[data-blkbar]{opacity:1;pointer-events:auto}textarea[data-grow]{field-sizing:content}",
+  "[data-blk]{scroll-margin:40px;outline:2px solid transparent;outline-offset:0;transition:outline-color 90ms}[data-blk]:hover{outline-color:rgba(114,44,71,.35)}[data-blk=on]{outline-color:#4E3A2E!important}[data-blkbar]{opacity:0;pointer-events:none}[data-blk]:hover>[data-blkbar],[data-blk=on]>[data-blkbar],[data-blk]:focus-within>[data-blkbar]{opacity:1;pointer-events:auto}textarea[data-grow]{field-sizing:content;resize:none}textarea[data-words]{display:block;border-radius:4px;resize:none;background:transparent;outline:1.5px dashed rgba(114,44,71,.35)!important;outline-offset:1px}textarea[data-words]:focus{outline:2px solid #722C47!important}",
   "@media (hover:none){*:focus,*:focus-visible{outline:none!important}}",
   "img{-webkit-user-drag:none;-webkit-touch-callout:none}",
   // holding a finger down should open our menus, not select text or pop the system callout

@@ -17,7 +17,7 @@ import { publicUrl } from "@/lib/supabase";
 import { LinearGradient } from "expo-linear-gradient";
 import { quoteFor } from "@/lib/quotes";
 import { useVisibleArea, revealFocused } from "@/lib/keyboard";
-import { ease, fonts, LetterCtx, heroGradient, pastelFor, inkOn, colorKey, shadow, useColors, rad, fx, snap, isDark } from "@/lib/theme";
+import { ease, fonts, LetterCtx, type Lettering, heroGradient, pastelFor, inkOn, colorKey, shadow, useColors, rad, fx, snap, isDark } from "@/lib/theme";
 import { Icon, type IconName } from "./Icon";
 import { useQuery } from "@tanstack/react-query";
 import * as api from "@/lib/api";
@@ -78,20 +78,17 @@ import { useDragPick, useSideSwipe, useDragDown, swallowRelease, useSlidePick } 
 
 // ---------- text ----------
 type TProps = { children?: ReactNode; size?: number; weight?: "regular" | "body" | "semi" | "bold" | "black" | "display"; color?: string; asis?: boolean; style?: StyleProp<TextStyle>; lines?: number; center?: boolean; onPress?: () => void };
-export function T({ children, size = 15, weight = "body", color, asis, style, lines, center, onPress }: TProps) {
-  const c = useColors();
-  const own = useContext(LetterCtx);
-  if (own && weight === "display") { const px = Math.round(size * own.size); return <Text maxFontSizeMultiplier={1.2} onPress={onPress} numberOfLines={lines} style={[{ fontFamily: own.display, color: color ?? c.ink, textAlign: center ? "center" : undefined }, style, { fontSize: px, lineHeight: Math.round(px * own.line), letterSpacing: own.track * px, textTransform: own.upper ? "uppercase" : asis ? "none" : "lowercase" }]}>{children}</Text>; }
-  const family = own?.body && weight !== "display" ? (weight === "black" || weight === "bold" || weight === "semi" ? own.bold! : own.body) : weight === "display" ? fonts.display : weight === "black" ? fonts.bodyBlack : weight === "bold" ? fonts.bodyBold : weight === "semi" ? fonts.bodySemi : weight === "regular" ? fonts.bodyRegular : fonts.body;
-  return (
-    <Text maxFontSizeMultiplier={1.3}
-      onPress={onPress}
-      numberOfLines={lines}
-      style={[{ fontFamily: family, fontSize: snap(size), color: color ?? c.ink, textTransform: asis ? "none" : "lowercase", textAlign: center ? "center" : undefined, lineHeight: Math.round(snap(size) * (weight === "display" ? 1.15 : 1.35)), letterSpacing: weight === "display" ? (size >= 22 ? -0.5 : -0.3) : 0 }, style]}
-    >
-      {children}
-    </Text>
-  );
+/** How a piece of text looks, so a box you type in on the page itself can look exactly like the words it replaces. */
+export function typeStyle(c: ReturnType<typeof useColors>, own: Lettering | null, { size = 15, weight = "body", color, asis, center }: TProps, style?: StyleProp<TextStyle>): StyleProp<TextStyle> {
+  const textAlign = center ? ("center" as const) : undefined;
+  if (own && weight === "display") { const px = Math.round(size * own.size); return [{ fontFamily: own.display, color: color ?? c.ink, textAlign }, style, { fontSize: px, lineHeight: Math.round(px * own.line), letterSpacing: own.track * px, textTransform: own.upper ? "uppercase" : asis ? "none" : "lowercase" }]; }
+  const heavy = weight === "black" || weight === "bold" || weight === "semi";
+  const family = own?.body && weight !== "display" ? (heavy ? own.bold! : own.body) : weight === "display" ? fonts.display : weight === "black" ? fonts.bodyBlack : weight === "bold" ? fonts.bodyBold : weight === "semi" ? fonts.bodySemi : weight === "regular" ? fonts.bodyRegular : fonts.body;
+  return [{ fontFamily: family, fontSize: snap(size), color: color ?? c.ink, textTransform: asis ? "none" : "lowercase", textAlign, lineHeight: Math.round(snap(size) * (weight === "display" ? 1.15 : 1.35)), letterSpacing: weight === "display" ? (size >= 22 ? -0.5 : -0.3) : 0 }, style];
+}
+export function T(p: TProps) {
+  const c = useColors(), own = useContext(LetterCtx);
+  return <Text maxFontSizeMultiplier={own && p.weight === "display" ? 1.2 : 1.3} onPress={p.onPress} numberOfLines={p.lines} style={typeStyle(c, own, p, p.style)}>{p.children}</Text>;
 }
 /** Inline name inside lowercase text. */
 export const Name = ({ children, bold = true }: { children: ReactNode; bold?: boolean }) => (

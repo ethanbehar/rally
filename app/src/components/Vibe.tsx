@@ -110,8 +110,8 @@ export function PhotoSpread({ b, pics, w, open }: { b: PageSection; pics: BlockI
   const rows: number[][] = []; for (let n = 0, k = 0; n < pics.length; k++) { const one = pics.length - n === 1 || (pics.length > 2 && rnd(seed, k + 300) > 0.68); rows.push(one ? [n] : [n, n + 1]); n += one ? 1 : 2; }
   return <View style={{ paddingVertical: 8 }}>{rows.map((r, k) => {
     const left = rnd(seed, k + 60) > 0.5, big = 0.56 + rnd(seed, k + 90) * 0.08;
-    if (r.length === 1) return <View key={k} style={{ alignItems: left ? "flex-start" : "flex-end", marginTop: k ? -14 : 0, zIndex: k % 2 }}><Framed i={pics[r[0]]} n={r[0]} w={Math.round(W * (pics.length === 1 ? 1 : 0.84))} h={Math.round(W * 0.62)} seed={seed} tilt={tilt} onPress={() => open(r[0])} /></View>;
-    return <View key={k} style={{ flexDirection: "row", marginTop: k ? -12 : 0, zIndex: k % 2 }}>{r.map((n, s) => { const isBig = left ? s === 0 : s === 1, cw = Math.round(W * (isBig ? big : 1.05 - big)); return <View key={n} style={{ marginLeft: s ? -Math.round(W * 0.05) : 0, marginTop: isBig ? 0 : Math.round(W * (0.06 + rnd(seed, n + 130) * 0.1)), zIndex: isBig ? 0 : 2 }}><Framed i={pics[n]} n={n} w={cw} h={Math.round(cw * (isBig ? 1.2 : 1.05))} seed={seed} tilt={tilt * 1.3} onPress={() => open(n)} /></View>; })}</View>;
+    if (r.length === 1) return <View key={k} style={{ alignItems: left ? "flex-start" : "flex-end", marginTop: !k ? 0 : rows[k - 1].some((n) => pics[n].a) ? 12 : -14, zIndex: k % 2 }}><Framed i={pics[r[0]]} n={r[0]} w={Math.round(W * (pics.length === 1 ? 1 : 0.84))} h={Math.round(W * 0.62)} seed={seed} tilt={tilt} onPress={() => open(r[0])} /></View>;
+    return <View key={k} style={{ flexDirection: "row", marginTop: !k ? 0 : rows[k - 1].some((n) => pics[n].a) ? 12 : -12, zIndex: k % 2 }}>{r.map((n, s) => { const isBig = left ? s === 0 : s === 1, cw = Math.round(W * (isBig ? big : 1.05 - big)); return <View key={n} style={{ marginLeft: s ? -Math.round(W * 0.05) : 0, marginTop: isBig ? 0 : Math.round(W * (0.06 + rnd(seed, n + 130) * 0.1)), zIndex: isBig ? 0 : 2 }}><Framed i={pics[n]} n={n} w={cw} h={Math.round(cw * (isBig ? 1.2 : 1.05))} seed={seed} tilt={tilt * 1.3} onPress={() => open(n)} /></View>; })}</View>;
   })}</View>;
 }
 
@@ -122,9 +122,10 @@ export function Ticker({ items, seed }: { items: string[]; seed: string }) {
   const once = Array.from({ length: Math.max(2, Math.ceil(70 / Math.max(1, line.join("").length))) }, () => line).flat();
   return (
     <View {...d({ blkclip: "1" })} accessible accessibilityLabel={line.join(", ")} style={{ marginHorizontal: -22, overflow: "hidden", backgroundColor: bg, paddingVertical: 9, transform: me?.v.tilt ? [{ rotate: `${lean(seed, 3, 1.4)}deg` }] : undefined }}>
-      <View {...({ dataSet: { run: "1" } } as object)} style={{ flexDirection: "row", alignSelf: "flex-start", ...({ "--run": `${Math.max(14, once.join("").length / 5)}s`, width: "max-content" } as object) }}>
+      {/* words fade in and out at the edges instead of being cut by them */}
+      <View style={{ maskImage: "linear-gradient(90deg,transparent 10px,#000 64px,#000 calc(100% - 64px),transparent calc(100% - 10px))" } as object}><View {...({ dataSet: { run: "1" } } as object)} style={{ flexDirection: "row", alignSelf: "flex-start", ...({ "--run": `${Math.max(14, once.join("").length / 5)}s`, width: "max-content" } as object) }}>
         {[...once, ...once].map((t, n) => <Row key={n} gap={0} style={{ flexShrink: 0 }}><T size={20} weight="display" asis lines={1} color={fg} style={{ paddingHorizontal: 14 }}>{t}</T><Svg width={13} height={13} viewBox="0 0 24 24"><Path d={BURST} fill={fg} /></Svg></Row>)}
-      </View>
+      </View></View>
     </View>
   );
 }
@@ -150,8 +151,8 @@ export function Sticker({ text, shape, fill, ink, size = 112, turn = 0 }: { text
 export function Stickers({ items, seed }: { items: BlockItem[]; seed: string }) {
   const me = useVibe(), c = useColors();
   const pairs: [string, string][] = me ? [[me.hot, me.on], [c.ink, c.bg], [c.card, c.ink]] : [[c.ink, c.bg], [c.butter, c.butterInk], [c.pink, c.pinkInk]];
-  return <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: rnd(seed, 1) > 0.5 ? "flex-end" : "center", marginVertical: me ? -20 : 0, zIndex: 4 }}>
-    {items.map((i, n) => { const [f, k] = pairs[(n + Math.floor(rnd(seed, 7) * 3)) % 3]; return <View key={n} style={{ marginLeft: n ? -10 : 0, marginTop: Math.round(rnd(seed, n + 11) * 22) }}><Sticker text={i.a} shape={shapeOf(i.url, n)} fill={f} ink={k} turn={lean(seed, n + 2, 13)} /></View>; })}
+  return <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: rnd(seed, 1) > 0.5 ? "flex-end" : "center", gap: 6 }}>
+    {items.map((i, n) => { const [f, k] = pairs[(n + Math.floor(rnd(seed, 7) * 3)) % 3]; return <View key={n} style={{ marginTop: Math.round(rnd(seed, n + 11) * 14) }}><Sticker text={i.a} shape={shapeOf(i.url, n)} fill={f} ink={k} turn={lean(seed, n + 2, 13)} /></View>; })}
   </View>;
 }
 
@@ -164,3 +165,6 @@ export function RightNow({ items }: { items: BlockItem[] }) {
       <T size={14} asis color={c.muted2}>{i.a}</T><T size={i.b && i.b.length < 26 ? 19 : 16} weight="display" asis style={{ flex: 1 }}>{i.b}</T>
     </Row>))}</View>;
 }
+
+/** A name that always fits: longer names come down in size, whatever the lettering. */
+export const nameSize = (name: string, most = 26) => { const long = Math.max(...name.split(/\s+/).map((w) => w.length)), n = name.length; return Math.max(14, Math.round(most * Math.min(1, 24 / Math.max(24, n), 11 / Math.max(11, long)))); };

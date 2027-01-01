@@ -60,6 +60,7 @@ export const grain = (o: number) => `url("data:image/svg+xml,%3Csvg xmlns='http:
 /** Paper, corners and motion, which only the web can do. Nothing here is needed to read the page. */
 export const VIBE_CSS = `
 [data-vibe]{position:relative}
+[data-vibe] *{overflow-wrap:break-word}
 [data-vibe=scrapbook]{background-image:${grain(0.17)}}
 [data-vibe=film]{background-image:${grain(0.34)}}
 [data-vibe=darkroom]{background-image:${grain(0.16)}}

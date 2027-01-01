@@ -7,13 +7,13 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { Clip } from "./Clip";
 import { LoopClip, PhotoSpread, Plain, RightNow, Sticker, Stickers, Ticker, useFace, useVibe, VibePage } from "./Vibe";
 import { hotOf, lean, paintOf, SHAPES, shapeOf, toneOf, VIBE_KEYS, VIBES, vibeOf, type VibeKey } from "@/lib/vibes";
-import { Linking, Platform, Pressable, ScrollView, View } from "react-native";
+import { Linking, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
 import { MonthCal } from "@/components/MonthCal";
 import { Icon, type IconName } from "./Icon";
 import { GradTile, type Hue } from "./GradTile";
 import { openPhoto, openVideo } from "./PhotoViewer";
 import { Player } from "./Player";
-import { Avatar, Button, Field, Row, Segmented, Sheet, T, useToast } from "./ui";
+import { Avatar, Button, Field, Row, Segmented, Sheet, T, typeStyle, useToast } from "./ui";
 import { OrgHoursSection } from "./OrgHours";
 import type { BlockItem, BlockKind, OrgPage, PageSection } from "@/lib/api";
 import { logOrgClick, orgAlbums, orgCycle } from "@/lib/api";
@@ -25,7 +25,7 @@ import { BOOK_BLOCKS, metaOf, ownClip, trackPlayer, accentOf, playerFor, suggest
 import { frost, polished, pol } from "@/lib/frost";
 import { pickPhoto } from "@/lib/pickPhoto";
 import { friendlyError, publicUrl, uploadImage, uploadVideo } from "@/lib/supabase";
-import { fx, rad, useAppColors, useColors } from "@/lib/theme";
+import { fx, LetterCtx, rad, useAppColors, useColors } from "@/lib/theme";
 
 /** On a booking page: what fills the blocks that fill themselves (dates, prices, shows, reviews), and ideas for "good for". */
 export const BookCtx = createContext<{ slots: Partial<Record<BlockKind, ReactNode>>; ideas?: string[] } | null>(null);
@@ -80,7 +80,8 @@ export function PageTabs({ tabs, tab, onTab, accent, inset = 16 }: { tabs: { id:
   );
 }
 
-export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, startEditing, tab: tabIn, onTab, onTabsAt, officers = [], fixed, onEdit, builder }: {
+export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, startEditing, tab: tabIn, onTab, onTabsAt, officers = [], fixed, onEdit, builder, basics }: {
+  /** settings that aren't on the page itself (a phone keeps them behind one button) */ basics?: ReactNode;
   /** the parts that are always there, drawn first */ fixed?: (editing: boolean) => Fixed; builder?: Builder; /** "edit page" opens the full-screen editor instead of editing in place */ onEdit?: () => void;
   org: { id: string; name: string }; page: OrgPage; events: Ev[]; editable: boolean;
   onSave: (next: OrgPage) => Promise<void>; onJoin?: () => void; startEditing?: boolean;
@@ -217,25 +218,18 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
     : (() => { const l = [...shown]; l.splice(Math.min((edit as Placed)._at ?? l.length, l.length), 0, edit); return l; })();
   const [side, setSide] = useState<"add" | "style">("add");   // what the left column shows on a computer
   const form = edit ? <BlockForm key={edit.id} officers={officers} block={edit} tabs={inner ? [...tabs, inner] : tabs} accent={accent} onChange={change} onDone={closeBlock} /> : null;
-  // adding: one big button at the end of the page, and a small + between blocks to put one in a particular spot
-  const plus = (at: number) => editing && !builder && all.length < MAX_BLOCKS && at < shown.length ? (
-    <View style={{ height: 26, justifyContent: "center", alignItems: "center", marginVertical: -4 }}>
-      <View style={{ position: "absolute", left: 30, right: 30, height: 1, backgroundColor: c.div }} />
-      <Pressable accessibilityLabel="Add a block here" hitSlop={8} onPress={() => setAdding(at)} style={({ pressed }) => ({ width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", ...(pressed ? { backgroundColor: c.press } : polished(c)), ...polished(c) })}>
-        <Icon name="plus" size={13} color={c.ink} stroke={2.6} />
-      </Pressable>
-    </View>
-  ) : null;
-  const addEnd = editing && all.length < MAX_BLOCKS ? (
-    <Pressable accessibilityRole="button" accessibilityLabel="Add a block" onPress={() => setAdding(shown.length)}
-      style={({ pressed }) => ({ minHeight: 64, borderRadius: rad.lg, ...polished(c), flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, backgroundColor: pressed ? c.press : c.card })}>
-      <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={15} color={c.bg} stroke={2.6} /></View>
-      <View><T size={15.5} weight="bold">add a block</T><T size={12} color={c.muted2}>{book ? "music, photos, where you've been, prices…" : "links, photos, the team, trips, hours…"}</T></View>
+  const [moreOpen, setMoreOpen] = useState(false), [basicsOpen, setBasicsOpen] = useState(false);
+  const editRef = useRef(edit); editRef.current = edit;
+  useEffect(() => setMoreOpen(false), [edit?.id]);
+  // one plus, at the end of the page
+  const addEnd = editing && (live.length || inner || tab !== tabs[0].id) && all.length < MAX_BLOCKS ? (
+    <Pressable accessibilityRole="button" accessibilityLabel="Add to the page" onPress={() => { closeBlock(); setAdding(shown.length); }} style={({ pressed }) => ({ alignSelf: "center", height: 48, paddingHorizontal: 20, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: pressed ? fx.inkDeep : c.ink, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+      <Icon name="plus" size={15} color={c.bg} stroke={2.6} /><T size={15.5} weight="bold" color={c.bg}>add</T>
     </Pressable>
   ) : null;
 
   return (
-    <VibePage page={draft} id={org.id} style={{ gap: vibe ? (editing && !builder ? 14 : vibe.gap) : editing ? 14 : 24, marginHorizontal: -16, paddingHorizontal: 16, paddingVertical: vibe ? 18 : bg === "plain" ? 0 : 16, overflow: "hidden" }}>
+    <VibePage page={draft} id={org.id} style={{ gap: vibe ? vibe.gap : editing ? 14 : 24, marginHorizontal: -16, paddingHorizontal: 16, paddingVertical: vibe ? 18 : bg === "plain" ? 0 : 16, overflow: "hidden" }}>
       {/* the page's background: a soft wash of the club's colour, or a photo seen faintly through the cream */}
       {!vibe && bg === "wash" ? <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: accent, opacity: 0.1 }} /> : null}
       {!vibe && bg === "photo" && draft.bg?.path ? (
@@ -247,12 +241,11 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
       {editable && !builder ? (
         <Plain><Row gap={8}>
           <Pressable accessibilityRole="button" accessibilityState={{ selected: editing }} onPress={() => (onEdit ? onEdit() : setEditing(!editing))} style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, ...pol(c, editing ? c.ink : pressed ? c.press : c.soft)})}>
-            <Icon name={fixed && editing ? "eye" : editing ? "check" : "edit"} size={16} color={editing ? c.bg : c.ink} /><T size={15} weight="bold" color={editing ? c.bg : c.ink}>{fixed ? (editing ? "see it as a visitor" : "keep editing") : editing ? "done editing" : "edit page"}</T>
+            <Icon name={fixed && editing ? "eye" : editing ? "check" : "edit"} size={16} color={editing ? c.bg : c.ink} /><T size={15} weight="bold" color={editing ? c.bg : c.ink}>{fixed ? (editing ? "preview" : "keep editing") : editing ? "done editing" : "edit page"}</T>
           </Pressable>
-          {editing ? <>
-            <Pressable accessibilityRole="button" onPress={() => setTabsOpen(true)} style={({ pressed }) => ({ height: 46, paddingHorizontal: 15, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 7, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}><Icon name="layers" size={16} color={c.ink} /><T size={14.5} weight="bold">pages</T></Pressable>
-            <Pressable accessibilityRole="button" onPress={() => setLookOpen(true)} style={({ pressed }) => ({ height: 46, paddingHorizontal: 15, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 7, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}><View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: accent }} /><T size={14.5} weight="bold">look</T></Pressable>
-          </> : null}
+          {editing ? [["palette", "style", () => setLookOpen(true)] as const, ...(fixed ? [["tune", "", () => setBasicsOpen(true)] as const] : [["layers", "pages", () => setTabsOpen(true)] as const])].map(([icon, label, go]) => (
+            <Pressable key={icon} accessibilityRole="button" accessibilityLabel={label || "Page settings"} onPress={go} style={({ pressed }) => ({ height: 44, paddingHorizontal: 14, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 7, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}><Icon name={icon} size={17} color={c.ink} />{label ? <T size={15} weight="bold">{label}</T> : null}</Pressable>
+          )) : null}
         </Row></Plain>
       ) : null}
 
@@ -290,54 +283,30 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
         setUndoOrder(all); setOrderOpen(false); save({ ...draft, sections: next });
       }} />
 
-      {plus(0)}
       {live.map((b, i) => {
         const on = edit?.id === b.id, auto = !!BLOCKS[b.kind].auto;
         const name = metaOf(b.kind, book).add + (b.title && b.title !== metaOf(b.kind, book).add ? ` · ${b.title}` : "");
         const open = () => { if (!on) pickBlock(b); };
-        const small = (label: string, icon: IconName, go: () => void, off?: boolean, turn?: string) => (
-          <Pressable key={label} accessibilityRole="button" accessibilityLabel={`${label} ${name}`} disabled={off} onPress={go} hitSlop={3} style={(st) => ({ width: 30, height: 28, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", opacity: off ? 0.3 : 1, backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? c.press : "transparent" })}>
-            <View style={turn ? { transform: [{ rotate: turn }] } : undefined}><Icon name={icon} size={15} color={c.ink} /></View>
-          </Pressable>
-        );
-        const tools = (
-          <Row gap={1}>
-            {Platform.OS === "web" && live.length > 1 && here.some((x) => x.id === b.id) ? <View accessibilityLabel={`Drag ${name}`} onPointerDown={grab(b) as never} style={{ width: 30, height: 28, alignItems: "center", justifyContent: "center", gap: 3, cursor: "grab", touchAction: "none" } as object}>{[0, 1].map((r) => <View key={r} style={{ width: 14, height: 2, borderRadius: 1, backgroundColor: c.muted2 }} />)}</View> : null}
-            {small("Move up", "arrow", () => move(b, -1), i === 0 || !here.some((x) => x.id === b.id), "-90deg")}
-            {small("Move down", "arrow", () => move(b, 1), i === live.length - 1 || !here.some((x) => x.id === b.id), "90deg")}
-            {small("Remove", "trash", () => remove(b))}
-          </Row>
-        );
+        const grip = Platform.OS === "web" && live.length > 1 && here.some((x) => x.id === b.id) ? <View accessibilityLabel={`Drag ${name}`} onPointerDown={grab(b) as never} style={{ width: 36, height: 38, alignItems: "center", justifyContent: "center", gap: 4, cursor: "grab", touchAction: "none" } as object}>{[0, 1].map((r) => <View key={r} style={{ width: 15, height: 2, borderRadius: 1, backgroundColor: c.ink }} />)}</View> : null;
         const view = <BlockView b={b} officers={officers} accent={accent} events={events} orgName={org.name} orgId={org.id} canEdit={editable} onJoin={onJoin} empty={editing && !hasContent(b)} onOpenPage={setTab} />;
+        const swap = async (n: number) => { const uri = await pickPhoto([4, 3]); if (!uri) return; try { const path = await uploadImage("media", uri, "org-page"); const cur = editRef.current; if (cur?.id === b.id) change({ ...cur, items: (cur.items ?? []).map((x, m) => (m === n ? { ...x, img: path } : x)) }); } catch (e) { toast(friendlyError(e)); } };
         return (
-          <View key={b.id} {...({ dataSet: editing ? { bid: b.id } : {} } as object)} style={{ gap: editing && !builder ? 8 : 14, zIndex: b.kind === "stickers" ? 4 : 0, opacity: drag?.id === b.id ? 0.4 : 1 }}>
+          <View key={b.id} {...({ dataSet: editing ? { bid: b.id } : {} } as object)} style={{ gap: 12, opacity: drag?.id === b.id ? 0.4 : 1, zIndex: on ? 5 : 0 }}>
             {drag && (drag.to === i || (drag.to === live.length && i === live.length - 1)) ? <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, height: 4, borderRadius: 2, zIndex: 9, backgroundColor: c.roseInk, ...(drag.to === i ? { top: -12 } : { bottom: -12 }) }} /> : null}
-            {!editing ? view : builder ? (
-              // a computer: the page looks the way visitors see it. point at a block to outline it, click to change it
-              <View {...({ dataSet: { blk: on ? "on" : "1" } } as object)} style={{ marginHorizontal: -8, padding: 8, borderRadius: rad.lg }}>
-                {view}
-                {auto && book ? null : <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${name}`} onPress={open} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 5 }} />}
-                <Plain><View {...({ dataSet: { blkbar: "1" } } as object)} style={{ position: "absolute", zIndex: 6, top: -26, right: 8, flexDirection: "row", alignItems: "center", gap: 4, paddingLeft: 10, paddingRight: 3, height: 32, borderRadius: rad.sm, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge }}>
-                  <T size={12.5} weight="bold" color={c.muted2} lines={1} style={{ maxWidth: 200 }} onPress={open}>{name}</T>{tools}
-                </View></Plain>
-              </View>
-            ) : on ? (
-              // a phone: the block opens up right where it is
-              <Plain><View {...({ dataSet: { blk: "on" } } as object)} style={{ borderRadius: rad.lg, backgroundColor: c.bg, padding: 12, gap: 12 }}>
-                <Row><T size={15} weight="black" style={{ flex: 1 }}>{metaOf(b.kind, book).add}</T>{tools}</Row>
-                {form}
-              </View></Plain>
-            ) : (
-              <View style={{ gap: 4 }}>
-                <Plain><Row gap={6} style={{ height: 28, ...(vibe ? { backgroundColor: c.bg, borderRadius: rad.sm, paddingLeft: 8 } : null) }}><T size={12.5} weight="bold" color={c.muted2} lines={1} style={{ flex: 1 }}>{name}</T>{tools}</Row></Plain>
-                <View>{view}{auto && book ? null : <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${name}`} onPress={open} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 5 }} />}</View>
+            {/* the page you're changing is the page people see: no labels or boxes round anything. tap a part and its
+                words become typeable right there, with one small strip under it */}
+            {!editing ? view : (
+              <View {...({ dataSet: { blk: on ? "on" : "1" } } as object)} style={{ marginHorizontal: -8, padding: 8, borderRadius: rad.md }}>
+                {on ? <InlineCtx.Provider value={{ b, set: change, swap: (n) => { void swap(n); } }}>{view}</InlineCtx.Provider> : view}
+                {on || (auto && book) ? null : <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${name}`} onPress={open} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 5 }} />}
+                {builder && !on ? <Plain><View {...({ dataSet: { blkbar: "1" } } as object)} style={{ position: "absolute", zIndex: 6, top: 4, right: 4, flexDirection: "row", borderRadius: rad.sm, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge }}>{grip}</View></Plain> : null}
               </View>
             )}
-            {plus(i + 1)}
+            {on && editing ? <Plain><Strip block={b} set={change} grip={grip} onRemove={() => remove(b)} onDone={closeBlock} more={moreOpen} onMore={builder ? undefined : () => setMoreOpen(!moreOpen)} />{!builder && moreOpen ? <View style={{ borderRadius: rad.md, backgroundColor: c.bg, padding: 14 }}>{form}</View> : null}</Plain> : null}
           </View>
         );
       })}
-      {editing && !live.length && !inner && tab === tabs[0].id ? <Plain><Starters book={!!book} onPick={(more) => { void save({ ...newest.current, ...more(tabs.length > 1 ? tab : undefined) }); }} /></Plain> : editing && !live.length ? <T size={13} color={paint?.ink ?? c.muted2} center>this page is empty · add a block to start</T> : null}
+      {editing && !live.length && !inner && tab === tabs[0].id ? <Plain><QuickStart book={!!book} page={draft} onStyle={save} onAdd={(list) => { const d = newest.current; void save({ ...d, sections: [...(d.sections ?? []), ...list.map((x) => ({ ...x, tab: tabs.length > 1 ? tab : undefined }))] }); }} /></Plain> : editing && !live.length ? <T size={13} color={paint?.ink ?? c.muted2} center>nothing on this page yet</T> : null}
       {builder ? null : <Plain>{addEnd}</Plain>}
       {/* a computer's two sides: blocks to add on the left, whatever is picked on the right */}
       {builder?.left ? createPortal(
@@ -360,11 +329,26 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
 
       <Plain>
       <AddSheet open={adding !== null} here={here.map((x) => x.kind)} onClose={() => setAdding(null)} onPick={(kind) => { const at = adding; setAdding(null); start(kind, at ?? here.length); }} />
+      <Sheet open={basicsOpen} onClose={() => setBasicsOpen(false)} title="this page"><View style={{ gap: 16 }}>{basics}<Button small kind="soft" icon="layers" label="extra pages" onPress={() => { setBasicsOpen(false); setTabsOpen(true); }} /></View></Sheet>
       <TabsSheet open={tabsOpen} onClose={() => setTabsOpen(false)} page={draft} onSave={save} />
       <LookSheet open={lookOpen} onClose={() => setLookOpen(false)} page={draft} onSave={save} />
       </Plain>
     </VibePage>
   );
+}
+
+/** The block being changed: its words turn into boxes you type in, looking exactly the same. */
+const InlineCtx = createContext<{ b: PageSection; set: (b: PageSection) => void; /** tap a picture to swap it */ swap?: (n: number) => void } | null>(null);
+type At = [number, "a" | "b" | "c" | "url"] | "title" | "body" | "by";
+/** Words on a block. `at` says which of its fields they are, so they can be typed over right there. */
+function W({ at, ph, children, ...p }: Parameters<typeof T>[0] & { at: At; ph?: string }) {
+  const ed = useContext(InlineCtx), c = useColors(), own = useContext(LetterCtx);
+  if (!ed) return <T {...p}>{children}</T>;
+  const value = typeof at === "string" ? (ed.b[at] ?? "") : (ed.b.items?.[at[0]]?.[at[1]] ?? "");
+  const set = (v: string) => ed.set(typeof at === "string" ? { ...ed.b, [at]: v } : { ...ed.b, items: (ed.b.items ?? []).map((x, n) => (n === at[0] ? { ...x, [at[1]]: v } : x)) });
+  const url = typeof at !== "string" && at[1] === "url";
+  return <TextInput {...({ dataSet: { grow: "1", words: "1" } } as object)} value={value} onChangeText={set} multiline scrollEnabled={false} placeholder={ph} placeholderTextColor={c.ph} accessibilityLabel={ph ?? "words"} autoCapitalize={url ? "none" : undefined} autoCorrect={!url}
+    maxLength={at === "title" ? 60 : at === "body" ? 3000 : 500} style={[typeStyle(c, own, { ...p, asis: true }, p.style), { minWidth: 40, minHeight: 24, padding: 0, width: "100%" }]} />;
 }
 
 /** One block, as everyone sees it. */
@@ -406,25 +390,45 @@ function StylePicker({ page, onSave }: { page: OrgPage; onSave: (p: OrgPage) => 
   );
 }
 
-/** An empty page: three ways to start, each a real page with blocks to fill. */
-function Starters({ book, onPick }: { book: boolean; onPick: (more: (tab?: string) => Partial<OrgPage>) => void }) {
+/** What a pasted link should say. */
+const linkName = (v: string) => { const net = socialOf(v); return net === "website" ? v.trim().replace(/^https?:\/\/(www\.)?/i, "").split("/")[0] : net === "groupme" ? "join the groupme" : net === "discord" ? "join the discord" : net; };
+/** An empty page: photos, a link, a look. That's a whole page; everything else is optional. */
+function QuickStart({ book, page, onAdd, onStyle }: { book: boolean; page: OrgPage; onAdd: (b: PageSection[]) => void; onStyle: (p: OrgPage) => void }) {
   const c = useColors();
-  const mk = (tab: string | undefined, list: [BlockKind, Partial<PageSection>?][]) => list.map(([k, more]) => ({ ...newBlock(k, tab), ...more }));
-  const all: [string, string, (tab?: string) => Partial<OrgPage>][] = [
-    ["just photos and links", "scrapbook", (t) => ({ vibe: "scrapbook", sections: mk(t, [["photos", { title: "", layout: "mess" }], ["buttons"]]) })],
-    ["a poster", "zine", (t) => ({ vibe: "zine", sections: mk(t, [["ticker"], ["text", { title: "", layout: "big" }], ["photos", { title: "", layout: "full" }], ["buttons"]]) })],
-    ["the whole story", "gallery", (t) => ({ vibe: "gallery", sections: mk(t, book ? [["photos", { title: "", layout: "tall" }], ["now"], ["text"], ["stats"], ["dates"], ["prices"], ["quotes"], ["socials"]] : [["photos", { title: "", layout: "tall" }], ["now"], ["text"], ["events"], ["join"], ["team"], ["faq"], ["socials"]]) })],
-  ];
+  const [links, setLinks] = useState<string[]>([""]);
+  const box = useRef<PageSection>({ ...newBlock("photos"), title: "", items: [] });
+  const [, redraw] = useState(0);
+  const { busy, sent, pickMany } = useUploads(box, (f) => { box.current = f(box.current); redraw((n) => n + 1); }, 30);
+  const pics = box.current.items ?? [], good = links.map((x) => x.trim()).filter((x) => linkFor(x));
+  const step = (title: string, body: ReactNode) => <View style={{ gap: 9 }}><T size={18} weight="display">{title}</T>{body}</View>;
   return (
-    <View style={{ gap: 8 }}>
-      <T size={17} weight="display" center>start with</T>
-      {all.map(([label, vibe, more]) => { const t = toneOf(VIBES[vibe as VibeKey]); return (
-        <Pressable key={label} accessibilityRole="button" onPress={() => onPick(more)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
-          <View style={{ width: 44, height: 44, borderRadius: rad.sm, backgroundColor: t[0], alignItems: "center", justifyContent: "center" }}><View style={{ width: 20, height: 24, backgroundColor: t[2], transform: [{ rotate: "-6deg" }] }} /></View>
-          <T size={15.5} weight="bold" style={{ flex: 1 }}>{label}</T><Icon name="chevron" size={12} color={c.muted2} />
-        </Pressable>); })}
+    <View style={{ gap: 22, padding: 16, borderRadius: rad.lg, backgroundColor: c.bg }}>
+      {step("a few photos", <>
+        {pics.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{pics.map((i, n) => <Pressable key={n} accessibilityLabel={`Take photo ${n + 1} off`} onPress={() => { box.current = { ...box.current, items: pics.filter((_, m) => m !== n) }; redraw((x) => x + 1); }} style={{ width: 64, height: 64, borderRadius: rad.sm, overflow: "hidden" }}><Pic path={i.img!} /></Pressable>)}</View> : null}
+        <Button kind="soft" icon="camera" label={busy ? `uploading ${sent}` : pics.length ? "add more" : "choose photos and videos"} disabled={busy} onPress={() => { void pickMany(); }} />
+      </>)}
+      {step("your links", links.map((v, n) => <Field key={n} value={v} onChangeText={(t) => setLinks((l) => { const x = l.map((y, m) => (m === n ? t : y)); return t.trim() && n === l.length - 1 && l.length < 6 ? [...x, ""] : x; })} placeholder={n ? "another (optional)" : "instagram, groupme, a sign-up form"} autoCapitalize="none" autoCorrect={false} />))}
+      {step("a style", <StylePicker page={page} onSave={onStyle} />)}
+      <Button label="make my page" disabled={busy || (!pics.length && !good.length)} onPress={() => onAdd([...(good.length ? [{ ...newBlock("buttons"), items: good.map((x) => ({ a: linkName(x), b: x })) }] : []), ...(pics.length ? [box.current] : []), ...(book ? [newBlock("dates")] : [])])} />
     </View>
   );
+}
+
+/** The next thing on and the link people came for, always near the top whatever the page looks like. */
+export function TopFacts({ page, events, onLink }: { page: OrgPage; events: Ev[]; onLink?: (label: string) => void }) {
+  const c = useColors();
+  const first = blocksOn(page, navTabs(page)[0].id).filter((b) => hasContent(b));
+  const next = [...events].filter((e) => new Date(e.starts_at).getTime() > Date.now() - 36e5).sort((a, b) => a.starts_at.localeCompare(b.starts_at))[0];
+  const link = first[0]?.kind === "buttons" ? null : first.find((b) => b.kind === "buttons")?.items?.find((i) => i.a.trim() && linkFor(i.b));
+  if (!next && !link) return null;
+  const cell = (icon: IconName, title: string, sub: string | null, go: () => void) => (
+    <Pressable key={title} accessibilityRole="link" onPress={go} style={(st) => ({ flex: 1, minWidth: 150, minHeight: 56, padding: 11, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: st.pressed ? c.press : c.card })}>
+      <Icon name={icon} size={17} color={c.ink} /><View style={{ flex: 1, minWidth: 0 }}><T size={14.5} weight="bold" asis lines={2}>{title}</T>{sub ? <T size={12.5} color={c.muted2} asis lines={1}>{sub}</T> : null}</View>
+    </Pressable>);
+  return <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+    {next ? cell("cal", next.title, new Date(next.starts_at).toLocaleString("en", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).toLowerCase().replace(":00", ""), () => router.push(`/event/${next.id}` as never)) : null}
+    {link ? cell("open", link.a, null, () => { onLink?.(link.a); go(link.b); }) : null}
+  </View>;
 }
 
 /** The suggested order, all of it: each block where it would go, with how far it moves (up in pink, down in grey),
@@ -472,14 +476,15 @@ function BlockView({ b, accent, events, orgName, orgId, canEdit, onJoin, empty, 
   const ink = onColor ? CREAM : c.ink, sub = onColor ? CREAM2 : c.muted2;
   const typed = (b.items ?? []).filter((i) => i.a.trim() || i.img);
   // a team block nobody has filled in yet shows the officers, with their profile photos
-  const items = b.kind === "team" && !typed.length ? officers.map(officerItem) : typed;
+  const ed = useContext(InlineCtx);
+  const items = ed ? (b.items ?? []) : b.kind === "team" && !typed.length ? officers.map(officerItem) : typed;
   const [w, setW] = useState(0);
   const pad = look === "plain" ? 0 : 16;
   const inner = (
     <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ gap: 10 }}>
-      {b.title ? <T size={19} weight="display" asis color={ink}>{b.title}</T> : null}
-      {empty && !(b.kind === "team" && officers.length) ? <T size={13} color={sub}>{BLOCKS[b.kind].hint}</T> : null}
-      {b.body?.trim() && b.kind !== "note" && !(b.kind === "text" && b.by) ? (b.layout === "big" ? <T size={me ? 30 : 34} weight="display" asis color={ink} style={me ? undefined : { lineHeight: 39 }}>{b.body}</T> : <T size={15} asis color={ink} style={{ lineHeight: 22 }}>{b.body}</T>) : null}
+      {b.title || (ed && !["ticker", "stickers", "photos", "buttons", "socials"].includes(b.kind)) ? <W at="title" ph="a heading" size={19} weight="display" asis color={ink}>{b.title}</W> : null}
+      {empty && !ed && !(b.kind === "team" && officers.length) ? <T size={13} color={sub}>{BLOCKS[b.kind].hint}</T> : null}
+      {(b.body?.trim() || (ed && BLOCKS[b.kind].body && ["text", "join"].includes(b.kind))) && b.kind !== "note" && !(b.kind === "text" && b.by) ? (b.layout === "big" ? <W at="body" ph="say it big" size={me ? 28 : 34} weight="display" asis color={ink} style={me ? undefined : { lineHeight: 39 }}>{b.body}</W> : <W at="body" ph="a few words" size={15} asis color={ink} style={{ lineHeight: 22 }}>{b.body}</W>) : null}
       {b.kind === "hours" ? <OrgHoursSection orgId={orgId} canEdit={canEdit} label="" onColor={onColor} /> : b.kind === "past" ? <PastEvents orgId={orgId} ink={ink} sub={sub} /> : b.kind === "apply" ? <ApplyBlock orgId={orgId} canEdit={canEdit} ink={ink} sub={sub} accent={accent} onColor={onColor} onJoin={onJoin} /> : <Kind b={b} items={items} ink={ink} sub={sub} accent={accent} onColor={onColor} events={events} orgName={orgName} orgId={orgId} onJoin={onJoin} w={w} onOpenPage={onOpenPage} />}
     </View>
   );
@@ -513,7 +518,9 @@ function BlockView({ b, accent, events, orgName, orgId, canEdit, onJoin, empty, 
   return inner;
 }
 
-type ListRow = { icon?: IconName; thumb?: React.ReactNode; lead?: boolean; over?: string; title: string; sub?: string; tag?: string; onPress?: () => void; trail?: "chevron" | "external" };
+/** A row you can tap, or (while you're typing in it) just a row: a switched-off button would switch off the boxes inside. */
+const Tap = ({ off, label, go, look, children }: { off: boolean; label: string; go?: () => void; look: (pressed: boolean) => object; children: ReactNode }) => (off ? <View style={look(false)}>{children}</View> : <Pressable accessibilityRole="link" accessibilityLabel={label} onPress={go} style={({ pressed }) => look(pressed)}>{children}</Pressable>);
+type ListRow = { icon?: IconName; thumb?: React.ReactNode; lead?: boolean; over?: string; title: string; sub?: string; tag?: string; onPress?: () => void; trail?: "chevron" | "external"; /** which fields its words are, while the block is being changed */ edit?: ["a" | "b" | "c", string][] };
 /** An event with no photo: its date, in the page colour. */
 
 function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJoin, w, onOpenPage }: { b: PageSection; items: BlockItem[]; ink: string; sub: string; accent: string; onColor: boolean; events: Ev[]; orgName: string; orgId: string; onJoin?: () => void; w: number; onOpenPage?: (id: string) => void }) {
@@ -525,6 +532,7 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
   const [open, setOpen] = useState<Record<number, boolean>>({});
   const [at, setAt] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const ed = useContext(InlineCtx);
   const tile = onColor ? "rgba(255,253,246,0.16)" : c.soft;
   const strong = onColor ? CREAM : accent;
   // one look for everything that's a list of things to tap or read (links, socials, contact, times and places,
@@ -532,8 +540,8 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
   const rows = (list: ListRow[]) => (
     <View style={{ borderRadius: rad.lg, backgroundColor: onColor ? tile : c.card, overflow: "hidden" }}>
       {list.map((r, n) => (
-        <Pressable key={n} disabled={!r.onPress} accessibilityRole={r.onPress ? "link" : undefined} accessibilityLabel={r.title} onPress={r.onPress}
-          style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60, paddingHorizontal: 12, paddingVertical: 10,
+        <Tap key={n} off={!r.onPress || !!ed} label={r.title} go={r.onPress}
+          look={(pressed) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60, paddingHorizontal: 12, paddingVertical: 10,
             backgroundColor: pressed && r.onPress ? (onColor ? "rgba(255,253,246,0.1)" : c.press) : "transparent",
             borderTopWidth: n ? 1 : 0, borderTopColor: onColor ? "rgba(255,253,246,0.18)" : c.div })}>
           {r.thumb ?? (r.icon ? (
@@ -541,16 +549,17 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
               <Icon name={r.icon} size={17} color={r.lead ? (onColor ? accent : CREAM) : strong} />
             </View>) : null)}
           <View style={{ flex: 1, gap: 2 }}>
-            {r.over ? <T size={12} weight="bold" asis color={sub}>{r.over}</T> : null}
-            <T size={15.5} weight="bold" asis lines={2} color={ink}>{r.title}</T>
-            {r.sub ? <T size={13} asis lines={3} color={sub} style={{ lineHeight: 18 }}>{r.sub}</T> : null}
-            {r.tag ? <T size={12.5} weight="bold" asis color={strong}>{r.tag}</T> : null}
+            {r.over && !(ed && r.edit) ? <T size={12} weight="bold" asis color={sub}>{r.over}</T> : null}
+            {ed && r.edit ? r.edit.map(([f, hint], m) => <W key={f} at={[n, f]} ph={hint} size={m ? 13 : 15.5} weight={m ? "body" : "bold"} asis color={m ? sub : ink}>{""}</W>) : <T size={15.5} weight="bold" asis lines={2} color={ink}>{r.title}</T>}
+            {r.sub && !(ed && r.edit) ? <T size={13} asis lines={3} color={sub} style={{ lineHeight: 18 }}>{r.sub}</T> : null}
+            {r.tag && !(ed && r.edit) ? <T size={12.5} weight="bold" asis color={strong}>{r.tag}</T> : null}
           </View>
-          {r.trail ? <Icon name={r.trail} size={r.trail === "external" ? 14 : 12} color={sub} /> : null}
-        </Pressable>
+          {ed && r.edit ? <Pressable accessibilityLabel="Remove this one" hitSlop={8} onPress={() => ed.set({ ...ed.b, items: (ed.b.items ?? []).filter((_, m) => m !== n) })} style={{ width: 30, height: 30, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={13} color={sub} /></Pressable> : r.trail ? <Icon name={r.trail} size={r.trail === "external" ? 14 : 12} color={sub} /> : null}
+        </Tap>
       ))}
     </View>
   );
+  const ph = (n: number) => (metaOf(b.kind, !!book).fields?.[n] ?? "").replace(/ \(optional\)/, "");
   switch (b.kind) {
     // ----- booking pages -----
     case "dates": case "prices": case "shows": case "reviews": return <>{book?.slots[b.kind] ?? null}</>;
@@ -560,20 +569,19 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
           const pl = trackPlayer(i.b);
           return pl ? (
             <View key={n} style={{ gap: 6 }}>
-              <T size={14.5} weight="bold" asis lines={1} color={ink}>{i.a}</T>
+              <W at={[n, "a"]} ph={ph(0)} size={14.5} weight="bold" asis lines={1} color={ink}>{i.a}</W>
               <View style={{ height: pl.height, borderRadius: rad.md, overflow: "hidden" }}><Player src={pl.src} width={w || 300} height={pl.height} /></View>
             </View>
           ) : <View key={n}>{rows([{ icon: "music", title: i.a, onPress: () => tap(i.a, i.b), trail: "external" }])}</View>;
         })}
       </View>
     );
-    case "ticker": return <Ticker items={items.map((i) => i.a)} seed={b.id} />;
-    case "stickers": return <Stickers items={items} seed={`${b.id}${me?.seed ?? ""}`} />;
-    case "now": return <RightNow items={items} />;
-    case "played": return rows(items.map((i) => ({ icon: "pin", title: i.a, sub: i.b })));
+    case "ticker": case "stickers": case "now": if (ed) return <View style={{ gap: 8 }}>{b.kind === "now" ? null : b.kind === "ticker" ? <Ticker items={items.map((i) => i.a)} seed={b.id} /> : <Stickers items={items.filter((i) => i.a.trim())} seed={`${b.id}${me?.seed ?? ""}`} />}{rows(items.map(() => ({ title: "", edit: b.kind === "now" ? [["a", "currently"], ["b", ph(1)]] : [["a", ph(0)]] })))}</View>;
+      return b.kind === "ticker" ? <Ticker items={items.map((i) => i.a)} seed={b.id} /> : b.kind === "stickers" ? <Stickers items={items} seed={`${b.id}${me?.seed ?? ""}`} /> : <RightNow items={items} />;
+    case "played": return rows(items.map((i) => ({ edit: [["a", ph(0)], ["b", ph(1)]], icon: "pin", title: i.a, sub: i.b })));
     case "goodfor": return (
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-        {items.map((i, n) => <View key={n} style={{ height: 36, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center", backgroundColor: onColor ? tile : c.card }}><T size={14.5} weight="bold" asis color={ink}>{i.a}</T></View>)}
+        {items.map((i, n) => <View key={n} style={{ height: 36, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center", backgroundColor: onColor ? tile : c.card }}><W at={[n, "a"]} ph={ph(0)} size={14.5} weight="bold" asis color={ink}>{i.a}</W></View>)}
       </View>
     );
     case "text": if (!b.by) return null;   // text with a "from" is a note in someone's own words
@@ -581,8 +589,8 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
     case "note": return (
       <View style={{ gap: 8 }}>
         <T size={34} weight="display" color={strong} style={{ lineHeight: 30, marginBottom: -10 }}>“</T>
-        <T size={16} asis color={ink} style={{ lineHeight: 23 }}>{b.body}</T>
-        {b.by ? <T size={13} weight="bold" color={sub} asis>{b.by}</T> : null}
+        <W at="body" size={16} asis color={ink} style={{ lineHeight: 23 }}>{b.body}</W>
+        {b.by ? <W at="by" size={13} weight="bold" color={sub} asis>{b.by}</W> : null}
       </View>
     );
     case "join": return (
@@ -590,7 +598,7 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
         {items.map((i, n) => (
           <Row key={n} gap={12} style={{ alignItems: "flex-start" }}>
             <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: strong, alignItems: "center", justifyContent: "center" }}><T size={13} weight="black" color={onColor ? accent : CREAM}>{n + 1}</T></View>
-            <View style={{ flex: 1, paddingTop: 3 }}><T size={15} weight="bold" asis color={ink}>{i.a}</T>{i.b ? <T size={13.5} asis color={sub}>{i.b}</T> : null}</View>
+            <View style={{ flex: 1, paddingTop: 3 }}><W at={[n, "a"]} ph={ph(0)} size={15} weight="bold" asis color={ink}>{i.a}</W>{i.b || ed ? <W at={[n, "b"]} ph={ph(1)} size={13.5} asis color={sub}>{i.b}</W> : null}</View>
           </Row>
         ))}
         {onJoin ? <Pressable accessibilityRole="button" onPress={onJoin} style={({ pressed }) => ({ height: 44, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: onColor ? CREAM : accent, opacity: pressed ? 0.8 : 1 })}><T size={15} weight="bold" color={onColor ? accent : CREAM}>join {orgName}</T></Pressable> : null}
@@ -598,8 +606,8 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
     );
     case "faq": return <View>{items.map((i, n) => (
       <Pressable key={n} accessibilityRole="button" accessibilityState={{ expanded: !!open[n] }} onPress={() => setOpen({ ...open, [n]: !open[n] })} style={{ paddingVertical: 11, borderTopWidth: n ? 1 : 0, borderTopColor: onColor ? "rgba(255,253,246,0.2)" : c.div, gap: 6 }}>
-        <Row gap={8}><T size={15} weight="bold" asis color={ink} style={{ flex: 1 }}>{i.a}</T><View style={{ transform: [{ rotate: open[n] ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={11} color={sub} /></View></Row>
-        {open[n] && i.b ? <T size={14.5} asis color={sub} style={{ lineHeight: 21 }}>{i.b}</T> : null}
+        <Row gap={8}><W at={[n, "a"]} ph={ph(0)} size={15} weight="bold" asis color={ink} style={{ flex: 1 }}>{i.a}</W><View style={{ transform: [{ rotate: open[n] ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={11} color={sub} /></View></Row>
+        {(open[n] || ed) && (i.b || ed) ? <W at={[n, "b"]} ph={ph(1)} size={14.5} asis color={sub} style={{ lineHeight: 21 }}>{i.b}</W> : null}
       </Pressable>
     ))}</View>;
     case "list": return (
@@ -607,20 +615,20 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
         {items.map((i, n) => (
           <View key={n} style={{ flexGrow: 1, flexBasis: i.b || i.img ? "100%" : "45%", borderRadius: rad.md, backgroundColor: onColor ? tile : c.card, overflow: "hidden" }}>
             {i.img ? <Image source={{ uri: media(i.img)! }} style={{ height: 130 }} contentFit="cover" /> : null}
-            <View style={{ padding: 12, gap: 3 }}><T size={15} weight="bold" asis color={ink}>{i.a}</T>{i.b ? <T size={13.5} asis color={sub} style={{ lineHeight: 19 }}>{i.b}</T> : null}</View>
+            <View style={{ padding: 12, gap: 3 }}><W at={[n, "a"]} ph={ph(0)} size={15} weight="bold" asis color={ink}>{i.a}</W>{i.b || ed ? <W at={[n, "b"]} ph={ph(1)} size={13.5} asis color={sub} style={{ lineHeight: 19 }}>{i.b}</W> : null}</View>
           </View>
         ))}
       </View>
     );
-    case "meetings": case "spaces": return rows(items.map((i) => ({ icon: b.kind === "meetings" ? "clock" : "pin", title: i.a, sub: [i.b, i.c].filter(Boolean).join(" · ") || undefined })));
-    case "contact": return rows(items.map((i) => ({ icon: /@/.test(i.b ?? i.a) && !/^https?:/.test(i.b ?? "") ? "mail" : "link", over: i.a, title: i.b || i.a, onPress: () => tap(i.a, i.b || i.a), trail: "external" })));
+    case "meetings": case "spaces": return rows(items.map((i) => ({ icon: b.kind === "meetings" ? "clock" : "pin", edit: [["a", ph(0)], ["b", ph(1)], ["c", ph(2)]], title: i.a, sub: [i.b, i.c].filter(Boolean).join(" · ") || undefined })));
+    case "contact": return rows(items.map((i) => ({ edit: [["a", ph(0)], ["b", ph(1)]], icon: /@/.test(i.b ?? i.a) && !/^https?:/.test(i.b ?? "") ? "mail" : "link", over: i.a, title: i.b || i.a, onPress: () => tap(i.a, i.b || i.a), trail: "external" })));
     // a few facts in a quiet line, not a dashboard: the number, what it counts, thin rules between
     case "stats": return (
       <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: 10 }}>
         {items.map((i, n) => (
           <View key={n} style={{ paddingRight: 14, marginRight: 14, borderRightWidth: n < items.length - 1 ? 1 : 0, borderRightColor: onColor ? "rgba(255,253,246,0.3)" : c.div }}>
-            <T size={20} weight="bold" asis color={ink} lines={1}>{i.a}</T>
-            <T size={12.5} asis color={sub}>{i.b}</T>
+            <W at={[n, "a"]} ph={ph(0)} size={20} weight="bold" asis color={ink} lines={1}>{i.a}</W>
+            <W at={[n, "b"]} ph={ph(1)} size={12.5} asis color={sub}>{i.b}</W>
           </View>
         ))}
       </View>
@@ -632,7 +640,7 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
             <View style={{ width: 12, height: 12, borderRadius: 6, marginTop: 5, backgroundColor: strong }} />
             {n < items.length - 1 ? <View style={{ flex: 1, width: 2, backgroundColor: onColor ? "rgba(255,253,246,0.35)" : c.div }} /> : null}
           </View>
-          <View style={{ flex: 1, paddingBottom: 16 }}><T size={13} weight="black" asis color={strong}>{i.a}</T><T size={15} asis color={ink} style={{ lineHeight: 21 }}>{i.b}</T></View>
+          <View style={{ flex: 1, paddingBottom: 16 }}><W at={[n, "a"]} ph={ph(0)} size={13} weight="black" asis color={strong}>{i.a}</W><W at={[n, "b"]} ph={ph(1)} size={15} asis color={ink} style={{ lineHeight: 21 }}>{i.b}</W></View>
         </Row>
       ))}</View>
     );
@@ -646,9 +654,9 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
               <View style={{ aspectRatio: 1, borderRadius: rad.lg, overflow: "hidden", ...pol(c, onColor ? tile : c.soft), alignItems: "center", justifyContent: "center" }}>
                 {src ? <Image source={{ uri: src }} style={{ width: "100%", height: "100%" }} contentFit="cover" /> : <Avatar name={i.a} size={72} />}
               </View>
-              <T size={15} weight="black" asis lines={1} color={ink} style={{ marginTop: 4 }}>{i.a}</T>
-              {i.b ? <T size={12.5} weight="bold" asis lines={1} color={strong}>{i.b}</T> : null}
-              {i.c ? <T size={12.5} asis lines={3} color={sub}>{i.c}</T> : null}
+              <W at={[n, "a"]} ph={ph(0)} size={15} weight="black" asis lines={1} color={ink} style={{ marginTop: 4 }}>{i.a}</W>
+              {i.b || ed ? <W at={[n, "b"]} ph={ph(1)} size={12.5} weight="bold" asis lines={1} color={strong}>{i.b}</W> : null}
+              {i.c || ed ? <W at={[n, "c"]} ph={ph(2)} size={12.5} asis lines={3} color={sub}>{i.c}</W> : null}
             </Pressable>
           );
         })}
@@ -659,8 +667,8 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
         <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onScroll={(e) => w && setAt(Math.round(e.nativeEvent.contentOffset.x / w))} scrollEventThrottle={32}>
           {items.map((i, n) => (
             <View key={n} style={{ width: w || 300, gap: 6, paddingRight: 4 }}>
-              <T size={18} weight="semi" asis color={ink} style={{ lineHeight: 25 }}>“{i.a}”</T>
-              {i.b ? <T size={13} weight="bold" asis color={sub}>{i.b}</T> : null}
+              {ed ? <W at={[n, "a"]} ph={ph(0)} size={18} weight="semi" asis color={ink} style={{ lineHeight: 25 }}>{i.a}</W> : <T size={18} weight="semi" asis color={ink} style={{ lineHeight: 25 }}>“{i.a}”</T>}
+              {i.b || ed ? <W at={[n, "b"]} ph={ph(1)} size={13} weight="bold" asis color={sub}>{i.b}</W> : null}
             </View>
           ))}
         </ScrollView>
@@ -671,7 +679,7 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {items.map((i, n) => (
           <Pressable key={n} accessibilityLabel={i.a} disabled={!i.b} onPress={() => tap(i.a, i.b)} style={{ width: "31%", flexGrow: 1, height: 70, borderRadius: rad.md, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", padding: 10 }}>
-            {i.img ? <Image source={{ uri: media(i.img)! }} style={{ width: "100%", height: "100%" }} contentFit="contain" /> : <T size={13} weight="bold" center asis color={fx.inkDeep}>{i.a}</T>}
+            {i.img ? <Image source={{ uri: media(i.img)! }} style={{ width: "100%", height: "100%" }} contentFit="contain" /> : <W at={[n, "a"]} ph={ph(0)} size={13} weight="bold" center asis color={fx.inkDeep}>{i.a}</W>}
           </Pressable>
         ))}
       </View>
@@ -679,7 +687,7 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
     case "photos": {
       const pics = items.filter((i) => i.img);
       // a page with a vibe, or one of the looser layouts: drawn by Vibe.tsx
-      if (pics.length && (me || ["mess", "strip", "full", "tall"].includes(b.layout ?? "")) && !b.frame) return <PhotoSpread b={b} pics={pics} w={w} open={(n) => openPhoto(pics.map((x) => media(x.img)!), n)} />;
+      if (pics.length && (me || ["mess", "strip", "full", "tall"].includes(b.layout ?? "")) && !b.frame) return <PhotoSpread b={b} pics={pics} w={w} open={(n) => (ed?.swap ? ed.swap((b.items ?? []).indexOf(pics[n])) : openPhoto(pics.map((x) => media(x.img)!), n))} />;
       const uris = pics.map((x) => media(x.img)!), cols = b.layout === "grid" ? 3 : b.layout === "two" ? 2 : 1, gap = b.frame ? 10 : cols === 3 ? 4 : 6;
       // medium and small sit in rows; so does large once it has a frame (a card with its caption under it)
       if (cols > 1 || b.frame) {
@@ -687,7 +695,7 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
         return (
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap }}>
             {pics.map((i, n) => (
-              <Pressable key={n} accessibilityLabel={i.a || `Photo ${n + 1}`} onPress={() => openPhoto(uris, n)}
+              <Pressable key={n} accessibilityLabel={i.a || `Photo ${n + 1}`} onPress={() => (ed?.swap ? ed.swap((b.items ?? []).indexOf(i)) : openPhoto(uris, n))}
                 style={{ width: cw, ...(b.frame ? { padding: cols === 3 ? 5 : 8, paddingBottom: print ? (cols === 3 ? 16 : 26) : cols === 3 ? 5 : 8, gap: 7, backgroundColor: "#FFFDF8", borderRadius: print ? 4 : rad.md, shadowColor: fx.shadow, shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, transform: print ? [{ rotate: `${[-1.6, 1.2, -0.7, 1.8][n % 4]}deg` }] : undefined } : null) }}>
                 <View style={{ height: cols === 1 ? Math.round(cw * 0.66) : cw - (b.frame ? (cols === 3 ? 10 : 16) : 0), borderRadius: print ? 2 : b.frame ? rad.sm : cols === 3 ? 6 : rad.md, overflow: "hidden" }}><Pic path={i.img!} /></View>
                 {b.frame && i.a ? <T size={cols === 3 ? 11.5 : 13.5} weight="bold" asis lines={2} color={fx.ink} style={{ paddingHorizontal: 3 }}>{i.a}</T> : null}
@@ -700,7 +708,7 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
         <View style={{ gap: 8 }}>
           <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onScroll={(e) => w && setAt(Math.round(e.nativeEvent.contentOffset.x / w))} scrollEventThrottle={32} style={{ borderRadius: rad.lg }}>
             {pics.map((i, n) => (
-              <Pressable key={n} accessibilityLabel={i.a || `Photo ${n + 1}`} onPress={() => openPhoto(pics.map((x) => media(x.img)!), n)} style={{ width: w || 300, height: Math.round((w || 300) * 0.72) }}>
+              <Pressable key={n} accessibilityLabel={i.a || `Photo ${n + 1}`} onPress={() => (ed?.swap ? ed.swap((b.items ?? []).indexOf(i)) : openPhoto(pics.map((x) => media(x.img)!), n))} style={{ width: w || 300, height: Math.round((w || 300) * 0.72) }}>
                 <Pic path={i.img!} />
                 {i.a ? <View style={[{ position: "absolute", left: 10, right: 10, bottom: 10, borderRadius: rad.md, paddingVertical: 8, paddingHorizontal: 12 }, frost(c.card)]}><T size={13.5} weight="bold" asis lines={2}>{i.a}</T></View> : null}
               </Pressable>
@@ -725,7 +733,7 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
       );
     }
     // links: the first one stands out (a filled square), the rest are plain rows
-    case "buttons": return rows(items.map((i, n) => ({ icon: "link", lead: n === 0, title: i.a, onPress: () => tap(i.a, i.b), trail: "external" })));
+    case "buttons": return rows(items.map((i, n) => ({ edit: [["a", "what it says"], ["b", "paste the link"]], icon: "link", lead: n === 0, title: i.a, onPress: () => tap(i.a, i.b), trail: "external" })));
     // the club's calendar: a month with a dot on each day something's on
     case "events": return <MonthCal events={events} onColor={!!onColor} />;
     // sections that each open their own page (activities, projects, teams): cards, two across
@@ -736,8 +744,8 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
             style={({ pressed }) => ({ width: items.length === 1 ? "100%" : "48.6%", flexGrow: 1, borderRadius: rad.md, overflow: "hidden", backgroundColor: onColor ? tile : c.card, transform: [{ scale: pressed ? 0.985 : 1 }] })}>
             {i.img ? <Image source={{ uri: media(i.img)! }} style={{ height: 110 }} contentFit="cover" /> : <View style={{ height: 6, backgroundColor: strong }} />}
             <View style={{ padding: 11, gap: 2 }}>
-              <Row gap={6}><T size={15} weight="bold" asis lines={2} color={ink} style={{ flex: 1 }}>{i.a}</T><Icon name="chevron" size={11} color={sub} /></Row>
-              {i.b ? <T size={12.5} asis lines={3} color={sub}>{i.b}</T> : null}
+              <Row gap={6}><W at={[n, "a"]} ph={ph(0)} size={15} weight="bold" asis lines={2} color={ink} style={{ flex: 1 }}>{i.a}</W><Icon name="chevron" size={11} color={sub} /></Row>
+              {i.b || ed ? <W at={[n, "b"]} ph={ph(1)} size={12.5} asis lines={3} color={sub}>{i.b}</W> : null}
             </View>
           </Pressable>
         ))}
@@ -747,9 +755,9 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
       <View key={n} style={{ borderRadius: rad.md, overflow: "hidden", backgroundColor: onColor ? tile : c.card, flexDirection: "row" }}>
         {i.img ? <Image source={{ uri: media(i.img)! }} style={{ width: 96 }} contentFit="cover" /> : null}
         <View style={{ flex: 1, padding: 12, gap: 4 }}>
-          {i.b ? <View style={{ alignSelf: "flex-start", paddingHorizontal: 8, height: 22, borderRadius: 11, justifyContent: "center", backgroundColor: strong }}><T size={11.5} weight="black" color={onColor ? accent : CREAM} asis>{i.b}</T></View> : null}
-          <T size={16} weight="bold" asis color={ink}>{i.a}</T>
-          {i.c ? <T size={13} asis color={sub}>{i.c}</T> : null}
+          {i.b || ed ? <View style={{ alignSelf: "flex-start", paddingHorizontal: 8, height: 22, borderRadius: 11, justifyContent: "center", backgroundColor: strong }}><W at={[n, "b"]} ph={ph(1)} size={11.5} weight="black" color={onColor ? accent : CREAM} asis>{i.b}</W></View> : null}
+          <W at={[n, "a"]} ph={ph(0)} size={16} weight="bold" asis color={ink}>{i.a}</W>
+          {i.c || ed ? <W at={[n, "c"]} ph={ph(2)} size={13} asis color={sub}>{i.c}</W> : null}
           {i.url ? <Pressable accessibilityRole="link" onPress={() => tap(`sign up · ${i.a}`, i.url)} style={({ pressed }) => ({ alignSelf: "flex-start", marginTop: 4, height: 32, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center", backgroundColor: onColor ? CREAM : accent, opacity: pressed ? 0.8 : 1 })}><T size={13} weight="bold" color={onColor ? accent : CREAM}>sign up</T></Pressable> : null}
         </View>
       </View>
@@ -758,19 +766,19 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {items.map((i, n) => (
           <View key={n} style={{ flexGrow: 1, flexBasis: items.length > 2 ? "30%" : "45%", padding: 14, gap: 4, borderRadius: rad.md, backgroundColor: onColor ? tile : n === 0 ? accent : c.soft }}>
-            <T size={13} weight="bold" asis color={n === 0 && !onColor ? CREAM2 : sub}>{i.a}</T>
-            <T size={26} weight="display" asis color={n === 0 && !onColor ? CREAM : ink}>{i.b}</T>
-            {i.c ? <T size={12.5} asis color={n === 0 && !onColor ? CREAM2 : sub}>{i.c}</T> : null}
+            <W at={[n, "a"]} ph={ph(0)} size={13} weight="bold" asis color={n === 0 && !onColor ? CREAM2 : sub}>{i.a}</W>
+            <W at={[n, "b"]} ph={ph(1)} size={26} weight="display" asis color={n === 0 && !onColor ? CREAM : ink}>{i.b}</W>
+            {i.c || ed ? <W at={[n, "c"]} ph={ph(2)} size={12.5} asis color={n === 0 && !onColor ? CREAM2 : sub}>{i.c}</W> : null}
           </View>
         ))}
       </View>
     );
     // the club's other places (instagram, discord, a website…): one row each, named by where it goes
-    case "socials": return rows(items.map((i) => { const net = socialOf(i.a); return { icon: net === "email" ? "mail" : net === "website" ? "globe" : "link", title: net, sub: i.a.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""), onPress: () => tap(net, i.a), trail: "external" }; }));
-    case "subteams": return rows(items.map((i) => ({ icon: "people", title: i.a, sub: i.b, tag: i.c, ...(pageOfItem(i) ? { onPress: () => onOpenPage?.(pageOfItem(i)!), trail: "chevron" as const } : {}) })));
+    case "socials": return rows(items.map((i) => { const net = socialOf(i.a); return { edit: [["a", "a link, @handle or email"]], icon: net === "email" ? "mail" : net === "website" ? "globe" : "link", title: net, sub: i.a.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""), onPress: () => tap(net, i.a), trail: "external" }; }));
+    case "subteams": return rows(items.map((i) => ({ edit: [["a", ph(0)], ["b", ph(1)], ["c", ph(2)]], icon: "people", title: i.a, sub: i.b, tag: i.c, ...(pageOfItem(i) ? { onPress: () => onOpenPage?.(pageOfItem(i)!), trail: "chevron" as const } : {}) })));
     case "official": return (
       <View style={{ gap: 10 }}>
-        {items.length ? rows(items.map((i) => { const link = /^https?:|@|^mailto:/.test(i.b ?? ""); return { icon: /advis|contact|email/i.test(i.a) ? "people" : /constitution|bylaw|minute|doc/i.test(i.a) ? "folder" : "shield", over: i.a, title: i.b || "", ...(link ? { onPress: () => tap(i.a, i.b), trail: "external" as const } : {}) }; })) : null}
+        {items.length ? rows(items.map((i) => { const link = /^https?:|@|^mailto:/.test(i.b ?? ""); return { edit: [["a", ph(0)], ["b", ph(1)]], icon: /advis|contact|email/i.test(i.a) ? "people" : /constitution|bylaw|minute|doc/i.test(i.a) ? "folder" : "shield", over: i.a, title: i.b || "", ...(link ? { onPress: () => tap(i.a, i.b), trail: "external" as const } : {}) }; })) : null}
       </View>
     );
     case "goal": return (
@@ -895,13 +903,12 @@ function AddTiles({ onPick, here, cols = 3 }: { onPick: (k: keyof typeof BLOCKS)
       {taken ? <T size={11} color={c.muted2}>on this page</T> : null}
     </Pressable>
   ); };
+  const [all, setAll] = useState(false);
   return (
     <View style={{ gap: 14 }}>
-      <View style={{ gap: 8 }}>
-        <T size={12.5} weight="black" color={c.muted2}>most used</T>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{POP.map(tile)}</View>
-      </View>
-      {GROUPS.map(([g, label]) => {
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{POP.map(tile)}</View>
+      {all ? null : <Button small kind="soft" label="everything else" onPress={() => setAll(true)} />}
+      {(all ? GROUPS : []).map(([g, label]) => {
         const ks = (Object.keys(BLOCKS) as (keyof typeof BLOCKS)[]).filter((k) => BLOCKS[k].group === g && !BLOCKS[k].legacy && !POP.includes(k) && (book ? BOOK_BLOCKS.includes(k) : !BLOCKS[k].book));
         return ks.length ? (
           <View key={g} style={{ gap: 8 }}>
@@ -914,22 +921,14 @@ function AddTiles({ onPick, here, cols = 3 }: { onPick: (k: keyof typeof BLOCKS)
   );
 }
 function AddSheet({ open, onClose, onPick, here }: { open: boolean; onClose: () => void; onPick: (k: keyof typeof BLOCKS) => void; here: string[] }) {
-  return <Sheet open={open} onClose={onClose} title="add a block"><AddTiles onPick={onPick} here={here} /></Sheet>;
+  return <Sheet open={open} onClose={onClose} title="add"><AddTiles onPick={onPick} here={here} /></Sheet>;
 }
 
-function BlockForm({ block, tabs, accent, onChange, onDone, officers = [] }: { officers?: Officer[]; block: PageSection; tabs: { id: string; title: string }[]; accent: string; onChange: (b: PageSection) => void; onDone: () => void }) {
-  const book = useContext(BookCtx);
-  const c = useColors();
+/** Putting pictures and clips on a block, from the page itself or from its settings. */
+function useUploads(now: { current: PageSection }, setB: (f: (x: PageSection) => PageSection) => void, max: number) {
   const toast = useToast();
-  // what's typed lives in the page (so it shows there as you go); this just hands each change up
-  const now = useRef(block); now.current = block;
-  const setB = (v: PageSection | null | ((x: PageSection) => PageSection | null)) => { const n = typeof v === "function" ? v(now.current) : v; if (n) { now.current = n; onChange(n); } };
-  const b = block;
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState("");   // "2 of 5" while uploading
-  const m = metaOf(b.kind, !!book);
-  const items = b.items ?? [];
-  const setItem = (i: number, patch: Partial<BlockItem>) => setB({ ...b, items: items.map((x, n) => (n === i ? { ...x, ...patch } : x)) });
   const upload = async (aspect: [number, number]) => {
     const uri = await pickPhoto(aspect); if (!uri) return null;
     setBusy(true);
@@ -937,7 +936,7 @@ function BlockForm({ block, tabs, accent, onChange, onDone, officers = [] }: { o
   };
   // as many as you like in one go, photos and clips together. one that fails is skipped, the rest still go in
   const pickMany = async () => {
-    const list = await pickMedia((m.max ?? 30) - items.length), missed: string[] = [];
+    const list = await pickMedia(max - (now.current.items ?? []).length), missed: string[] = [];
     if (!list.length) return;
     setBusy(true);
     for (let k = 0; k < list.length; k++) {
@@ -950,6 +949,53 @@ function BlockForm({ block, tabs, accent, onChange, onDone, officers = [] }: { o
     setBusy(false); setSent("");
     if (missed.length) toast(`${missed.length} didn't upload · ${missed[0]}`);
   };
+  return { busy, setBusy, sent, upload, pickMany };
+}
+
+/** Under the block you're changing: the one or two things it needs, and nothing else. */
+function Strip({ block, set, grip, onRemove, onDone, more, onMore }: { block: PageSection; set: (b: PageSection) => void; grip: ReactNode; onRemove: () => void; onDone: () => void; /** its other settings are open (a phone; on a computer they're always on the right) */ more?: boolean; onMore?: () => void }) {
+  const c = useColors(), book = !!useContext(BookCtx), m = metaOf(block.kind, book), items = block.items ?? [];
+  const now = useRef(block); now.current = block;
+  const { busy, sent, pickMany } = useUploads(now, (f) => { const n = f(now.current); now.current = n; set(n); }, m.max ?? 30);
+  const btn = (label: string, icon: IconName | null, go: () => void, on?: boolean) => (
+    <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={go} style={(st) => ({ height: 38, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: on ? c.soft : st.pressed || (st as { hovered?: boolean }).hovered ? c.press : "transparent" })}>
+      {icon ? <Icon name={icon} size={15} color={c.ink} /> : null}<T size={14} weight="bold">{label}</T>
+    </Pressable>
+  );
+  const only = (label: string, icon: IconName, go: () => void) => <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={go} style={({ pressed }) => ({ width: 36, height: 38, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name={icon} size={16} color={c.ink} /></Pressable>;
+  return (
+    <View style={{ borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge, padding: 4, shadowColor: fx.shadow, shadowOpacity: 0.12, shadowRadius: 14, shadowOffset: { width: 0, height: 5 } }}>
+      {block.kind === "photos" && items.length > 1 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 4, padding: 4 }}>
+          {LAYOUTS.map(([k, label, boxes]) => { const on = (block.layout ?? "carousel") === k; return (
+            <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={label} onPress={() => set({ ...block, layout: k, frame: undefined })} style={{ width: 52, height: 42, padding: 5, borderRadius: rad.sm, backgroundColor: on ? c.soft : "transparent" }}>
+              <View style={{ flex: 1, overflow: "hidden" }}>{boxes.map(([l, t, w, h, r], n) => <View key={n} style={{ position: "absolute", left: `${l}%`, top: `${t}%`, width: `${w}%`, height: `${h}%`, borderRadius: 2, borderWidth: 1, borderColor: c.card, backgroundColor: on ? c.tanInk : c.grey1, transform: r ? [{ rotate: `${r}deg` }] : undefined }} />)}</View>
+            </Pressable>); })}
+        </ScrollView>
+      ) : null}
+      <Row gap={0} style={{ flexWrap: "wrap" }}>
+        {block.kind === "photos" ? btn(busy ? `uploading ${sent}` : "add photos", "camera", () => { if (!busy) void pickMany(); }) : m.fields && items.length < (m.max ?? 20) ? btn("another", "plus", () => set({ ...block, items: [...items, { a: "" }] })) : null}
+        {block.kind === "text" && !block.by ? btn(block.layout === "big" ? "smaller" : "huge", null, () => set({ ...block, layout: block.layout === "big" ? undefined : "big" })) : null}
+        {onMore ? btn("more", null, onMore, more) : null}
+        <View style={{ flex: 1 }} />
+        {grip}{only("Remove this", "trash", onRemove)}{only("Done", "check", onDone)}
+      </Row>
+    </View>
+  );
+}
+
+function BlockForm({ block, tabs, accent, onChange, onDone, officers = [] }: { officers?: Officer[]; block: PageSection; tabs: { id: string; title: string }[]; accent: string; onChange: (b: PageSection) => void; onDone: () => void }) {
+  const book = useContext(BookCtx);
+  const c = useColors();
+  const toast = useToast();
+  // what's typed lives in the page (so it shows there as you go); this just hands each change up
+  const now = useRef(block); now.current = block;
+  const setB = (v: PageSection | null | ((x: PageSection) => PageSection | null)) => { const n = typeof v === "function" ? v(now.current) : v; if (n) { now.current = n; onChange(n); } };
+  const b = block;
+  const m = metaOf(b.kind, !!book);
+  const items = b.items ?? [];
+  const setItem = (i: number, patch: Partial<BlockItem>) => setB({ ...b, items: items.map((x, n) => (n === i ? { ...x, ...patch } : x)) });
+  const { busy, setBusy, sent, upload, pickMany } = useUploads(now, setB, m.max ?? 30);
   const aspect: [number, number] = m.itemImg === "face" ? [1, 1] : m.itemImg === "logo" ? [3, 2] : [4, 3];
   return (
     <View style={{ gap: 12 }}>
