@@ -185,6 +185,9 @@ export async function suggestions() {
 }
 
 /** The school the app is showing: your own, or the one an admin switched to (`home` says which). */
+/** the 3D campus for your school: null until it's on (the rally team sees it before) */
+export const campusSim = async () => ((await supabase.rpc("campus_sim")).data ?? null) as { url: string; on: boolean } | null;
+export const setCampusSim = async (s: string, yes: boolean) => { check(await supabase.rpc("set_campus_sim", { s, yes })); };
 export async function mySchool() {
   return check(await supabase.rpc("current_school")) as { id: string; name: string; short_name: string; city: string | null; banner_path?: string | null; home: boolean; color?: string | null; focus?: string | null; map_span?: number | null; lat?: number | null; lng?: number | null; potw_theme?: string | null };
 }

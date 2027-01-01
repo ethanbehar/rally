@@ -1,3 +1,4 @@
+import { SimButton, SimCard, SimLoop, useCampusSim } from "@/components/CampusSim";
 import { column, useWide } from "@/lib/wide";
 import { isHelp } from "@/lib/bookKinds";
 import { useUnlocks } from "@/hooks/unlocks";
@@ -301,6 +302,7 @@ export default function Campus() {
     { title: "help", items: (services.data ?? []).filter((x) => has(t, x.title, x.category)).slice(0, 4).map((x) => ({ key: "s" + x.id, title: x.title, sub: x.provider?.full_name ?? x.category, icon: "star" as const, onPress: () => router.push(`/service/${x.id}`) })) },
   ];
   const tile = wideWin ? THIRD : { flex: 1 };
+  const sim = useCampusSim();
   const titleBlock = (
     <Row gap={10}>
       {wideWin ? null : <Logo height={42} />}
@@ -426,7 +428,7 @@ export default function Campus() {
         {MAP_ON_CAMPUS || wideWin ? null : (
         <BannerBack y={pageY} h={250 + insets.top} pin>
             <LinearGradient colors={heroGradient as unknown as [string, string, string]} start={{ x: 0, y: 0.2 }} end={{ x: 1, y: 0.8 }} style={FILL} />
-            <Image source={publicUrl("media", banner) ? { uri: publicUrl("media", banner)! } : BANNERS.campus} style={FILL} contentFit="cover" />
+            {sim ? <SimLoop small /> : <Image source={publicUrl("media", banner) ? { uri: publicUrl("media", banner)! } : BANNERS.campus} style={FILL} contentFit="cover" />}
             <LinearGradient colors={["rgba(30,20,15,0.34)", "rgba(250,246,238,0)", c.bg]} locations={[0, 0.4, 0.8]} style={FILL} />
         </BannerBack>
         )}
@@ -443,15 +445,16 @@ export default function Campus() {
           {wideWin ? (
             <Row gap={18} style={{ alignItems: "stretch", height: 216 }}>
               <View style={{ flex: 2, borderRadius: rad.lg, overflow: "hidden", padding: 20, justifyContent: "space-between" }}>
-                <Image source={publicUrl("media", banner) ? { uri: publicUrl("media", banner)! } : BANNERS.campus} style={FILL} contentFit="cover" />
+                {sim ? <SimLoop /> : <Image source={publicUrl("media", banner) ? { uri: publicUrl("media", banner)! } : BANNERS.campus} style={FILL} contentFit="cover" />}
                 <LinearGradient colors={["rgba(30,20,15,0.55)", "rgba(30,20,15,0.12)", "rgba(30,20,15,0.3)"]} style={FILL} />
-                {titleBlock}{searchBar}
+                <Row style={{ justifyContent: "space-between", alignItems: "flex-start" }}>{titleBlock}<SimButton /></Row>{searchBar}
               </View>
               <View {...({ dataSet: { fold: "1" } } as object)} style={{ flex: 1 }}><QuestBanner style={{ height: 216 }} /></View>
             </Row>
           ) : null}
           <WentNudge style={{ marginBottom: 2 }} />
           {wideWin ? null : <QuestBanner />}
+          {wideWin ? null : <SimCard />}
           {/* what people come here for first: what's on (to plan ahead; home has what's on now) and the clubs */}
           <Tiles wide={wideWin}>
           <Pair wide={wideWin} delay={0}>

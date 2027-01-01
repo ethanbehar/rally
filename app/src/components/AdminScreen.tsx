@@ -29,7 +29,7 @@ import { ContentPanel } from "@/components/ContentPanel";
 import { TwoStep } from "@/components/TwoStep";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Linking, Pressable, ScrollView, View } from "react-native";
+import { Alert, Linking, Pressable, ScrollView, View } from "react-native";
 import { ActionList, Avatar, Button, Card, Embedded, Empty, Field, Loading, Row, Screen, Segmented, Sheet, T, useToast } from "@/components/ui";
 import { useIsAdmin, useModOrgs, useModQueue, useSchool } from "@/hooks/data";
 import * as api from "@/lib/api";
@@ -118,6 +118,7 @@ export default function Admin() {
   const orgs = useModOrgs();
   const asks = useQuery({ queryKey: ["clubAsks"], queryFn: adminClubAsks, enabled: full });
   const proofs = useQuery({ queryKey: ["orgProofs"], queryFn: api.modOrgProofs, enabled: !!orgs.data?.length });
+  const simQ = useQuery({ queryKey: ["campusSim"], queryFn: api.campusSim, staleTime: 600_000 });
   if (admin.isLoading || role.isLoading) return <Screen title="admin"><Loading /></Screen>;
   if (!role.data) return <Screen title="admin"><Empty quiet title="admins and moderators only" /></Screen>;
   // on the team, but this session hasn't done the second step yet
@@ -273,6 +274,7 @@ export default function Admin() {
             [d.banner, "banner photo", d.banner ? "set · tap to change" : "behind the home and campus headers · tap to add", pickBanner],
             [!!(schoolQ.data)?.focus, "what it leans toward", (schoolQ.data)?.focus ? `${(schoolQ.data).focus} first · tap to change` : "clubs or events: which side of home opens first · tap to set", full ? () => setFocusOpen(true) : null],
             [!!(school.data as { potw_theme?: string | null } | null)?.potw_theme, "photo of the week theme", (school.data as { potw_theme?: string | null } | null)?.potw_theme ? `now: ${(school.data as { potw_theme?: string }).potw_theme}` : "anything on campus · tap to set", () => setThemeOpen(true)],
+            ...(full && simQ.data ? [[simQ.data.on, "3D campus", simQ.data.on ? "everyone sees it on the campus page · tap to hide it" : "only the rally team sees it · turn it on once its maker says yes", () => Alert.alert(simQ.data!.on ? "hide the 3D campus?" : "show the 3D campus to everyone?", simQ.data!.on ? "only the rally team will see it" : "it's someone else's work, so check they're ok with it first", [{ text: "not now", style: "cancel" }, { text: simQ.data!.on ? "hide it" : "they said yes, show it", onPress: async () => { try { await api.setCampusSim((schoolQ.data as { id: string }).id, !simQ.data!.on); qc.invalidateQueries({ queryKey: ["campusSim"] }); } catch (e) { toast(friendlyError(e)); } } }])] as [boolean, string, string, () => void]] : []),
             [(schoolQ.data as any)?.map_span != null, "map view", (schoolQ.data as any)?.map_span != null ? `${(((schoolQ.data as any)?.areas ?? []) as unknown[]).length ? `${((schoolQ.data as any).areas as unknown[]).length + 1} areas` : "one campus"} · tap to change` : "how far in it opens, and any other campuses · tap to set", full ? () => setMapOpen(true) : null],
             [true, "how clubs get paid", ((payQ.data?.ways ?? []).map((w) => (w === "account" ? `${d.acct_label} (${d.sid_label})` : w === "link" ? "school site" : w)).join(", ") || "not set") + " · tap to change", !full ? null : () => { setPayForm({ on: d.pay_set, acct: d.acct_label ?? "", sid: d.sid_label ?? "", digits: payQ.data?.digits ? String(payQ.data.digits) : "", ways: (payQ.data?.ways ?? ALL_WAYS).filter((x) => x !== "account") }); setPaySetOpen(true); }],
             [d.mods > 0, "a moderator", d.mods ? `${d.mods} on campus` : full ? "pick a student from the team page" : "an admin adds them", full ? () => setTab("team") : null],
