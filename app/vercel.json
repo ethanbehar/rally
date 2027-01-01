@@ -205,6 +205,54 @@
       "destination": "/org/setup/[id]"
     },
     {
+      "source": "/sheet/:id",
+      "destination": "/sheet/[id]"
+    },
+    {
+      "source": "/challenge/:id",
+      "destination": "/challenge/[id]"
+    },
+    {
+      "source": "/provider/:id",
+      "destination": "/provider/[id]"
+    },
+    {
+      "source": "/fund/:id",
+      "destination": "/fund/[id]"
+    },
+    {
+      "source": "/org/workspace/:id",
+      "destination": "/org/workspace/[id]"
+    },
+    {
+      "source": "/org/photos/:id",
+      "destination": "/org/photos/[id]"
+    },
+    {
+      "source": "/album/:id",
+      "destination": "/album/[id]"
+    },
+    {
+      "source": "/housing/place/:id",
+      "destination": "/housing/place/[id]"
+    },
+    {
+      "source": "/housing/landlord/:id",
+      "destination": "/housing/landlord/[id]"
+    },
+    {
+      "source": "/f/:code",
+      "destination": "/f/[code]"
+    },
+    {
+      "source": "/wish/:id",
+      "destination": "/wish/[id]"
+    },
+    {
+      "source": "/thing/:id",
+      "destination": "/thing/[id]"
+    },
+    {
       "source": "/:school/:handle/e/:code",
       "destination": "/api/short?school=:school&handle=:handle&code=:code"
     },
