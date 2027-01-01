@@ -9,6 +9,7 @@ import { Platform, Pressable, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { Avatar, Button, Empty, Field, Loading, Row, Screen, Sheet, T, useToast } from "@/components/ui";
 import { Chips } from "@/components/Chips";
+import { PickBox } from "@/components/PickBox";
 import { nameLabel } from "@/lib/bookKinds";
 import { useIsAdmin } from "@/hooks/data";
 import * as claims from "@/lib/api/claims";
@@ -113,7 +114,7 @@ export default function CreatorBuilder() {
         {f ? (
           <View style={{ gap: 12 }}>
             <Field label={nameLabel(f.kind)} value={f.name} onChangeText={(v) => setF({ ...f, name: v })} placeholder="dj maya" maxLength={60} />
-            <Chips options={CREATOR_KINDS} value={f.kind} onChange={(k) => setF({ ...f, kind: k })} />
+            <PickBox options={CREATOR_KINDS} value={f.kind} onChange={(k) => setF({ ...f, kind: k })} />
           </View>
         ) : null}
       </Sheet>

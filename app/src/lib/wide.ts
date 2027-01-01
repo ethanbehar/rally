@@ -19,6 +19,10 @@ export const POP_PAGE = 640;
 export const railUp = { on: false, subs: new Set<() => void>(), set(v: boolean) { this.on = v; this.subs.forEach((f) => f()); } };
 export const useRailUp = () => useSyncExternalStore((f) => { railUp.subs.add(f); return () => { railUp.subs.delete(f); }; }, () => railUp.on, () => false);
 
+/** the space on that strip under the pages, where social puts your orgs: one strip instead of two side by side */
+export const railSlot = { el: null as HTMLElement | null, subs: new Set<() => void>(), set(v: HTMLElement | null) { if (this.el === v) return; this.el = v; this.subs.forEach((f) => f()); } };
+export const useRailSlot = () => useSyncExternalStore((f) => { railSlot.subs.add(f); return () => { railSlot.subs.delete(f); }; }, () => railSlot.el, () => null);
+
 export const useWide = () => useWindowDimensions().width >= WIDE_FROM && Platform.OS === "web";
 /** keeps a page to a centred column on a computer; nothing on a phone */
 export const column = (wide: boolean, max = COL): ViewStyle | null => (wide ? { width: "100%", maxWidth: max, alignSelf: "center" } : null);

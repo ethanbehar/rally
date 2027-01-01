@@ -7,35 +7,51 @@ import ChatPage from "../../app/chat/[id]";
 import BoardPage from "../../app/board/[id]";
 import { isSpaceKey } from "@/components/SpacePane";
 import { Avatar, Button, Logo, Row, T } from "@/components/ui";
-import { useOrg } from "@/hooks/data";
+import { useCloseness, useFriendLocations, useFriends, useMe, useOrg } from "@/hooks/data";
+import * as api from "@/lib/api";
+import { polished } from "@/lib/frost";
+import { useLive, whereText } from "@/lib/live";
+import { Icon } from "@/components/Icon";
+import { openPerson, PersonCard } from "@/components/PersonCard";
+import { useQuery } from "@tanstack/react-query";
 import { PeekCtx } from "@/lib/peek";
 import { rad, useColors } from "@/lib/theme";
 
 type Person = { id: string; full_name: string; avatar_path: string | null; title?: string | null };
 
-export function ChatBeside({ space, id, people, onNew, ready }: { onNew: () => void; /** your chats have loaded, so "none" really means none */ ready: boolean; space: string | null; id: string | null; people?: Person[] }) {
+export function ChatBeside({ space, id, people, person, onNew, ready, onSearch }: { onNew: () => void; /** your chats have loaded, so "none" really means none */ ready: boolean; space: string | null; id: string | null; people?: Person[]; /** who a chat with one person is with */ person?: string | null; onSearch: (from: { x: number; y: number; w: number; h: number }) => void }) {
   const c = useColors();
-  const room = useWindowDimensions().width >= 1240;
+  const room = useWindowDimensions().width >= SIDE_FROM;
   const board = id === "board" && !!space, shown = board ? space! : id ?? "";
   // one steady object per chat: a new one every draw would run the page's effects every draw
   const ctx = useMemo(() => ({ docked: true, params: { id: shown, via: "swipe" } }), [shown]);
-  if (!id) return !ready ? <View style={{ flex: 1 }} /> : (
-    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 6, padding: 30 }}>
-      <Logo height={92} />
-      <T size={23} weight="display" style={{ marginTop: 8 }}>no chats yet</T>
-      <T size={15} color={c.muted2} center>the duck would text you, but it has no thumbs.</T>
-      <Row gap={8} style={{ marginTop: 12 }}><Button icon="compose" label="start a chat" onPress={onNew} /><Button kind="soft" icon="addfriend" label="find friends" onPress={() => router.push("/friends")} /></Row>
-    </View>
-  );
   return (
     <>
       <View style={{ flex: 1, minWidth: 0, overflow: "hidden" }}>
-        <PeekCtx.Provider key={board ? `board:${space}` : id} value={ctx}>{board ? <BoardPage /> : <ChatPage />}</PeekCtx.Provider>
+        {id ? <PeekCtx.Provider key={board ? `board:${space}` : id} value={ctx}>{board ? <BoardPage /> : <ChatPage />}</PeekCtx.Provider> : ready ? (
+          <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 6, padding: 30 }}>
+            <Logo height={92} />
+            <T size={23} weight="display" style={{ marginTop: 8 }}>no chats yet</T>
+            <T size={15} color={c.muted2} center>the duck would text you, but it has no thumbs.</T>
+            <Row gap={8} style={{ marginTop: 12 }}><Button icon="compose" label="start a chat" onPress={onNew} /><Button kind="soft" icon="addfriend" label="find friends" onPress={() => router.push("/friends")} /></Row>
+          </View>) : null}
       </View>
-      {!room ? null : space && !isSpaceKey(space) ? <OrgPeople id={space} /> : people && people.length > 1 ? <People groups={[["in this chat", people]]} /> : null}
+      {/* the right side: search at the top, then who you're talking to */}
+      {room ? (
+        <View style={{ width: 300, borderLeftWidth: 1, borderLeftColor: c.div }}>
+          <View style={{ height: 68, paddingHorizontal: 14, justifyContent: "center" }}>
+            <Pressable accessibilityRole="search" accessibilityLabel="Search chats, friends and orgs" onPress={(e) => { const b = (e.currentTarget as unknown as HTMLElement).getBoundingClientRect(); onSearch({ x: b.left, y: b.top, w: b.width, h: b.height }); }} style={(st) => ({ height: 42, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 9, paddingHorizontal: 13, ...polished(c), ...(st.pressed ? { backgroundColor: c.press } : null) })}>
+              <Icon name="search" size={16} color={c.muted2} /><T size={15} color={c.ph}>search</T>
+            </Pressable>
+          </View>
+          {space && !isSpaceKey(space) ? <OrgPeople id={space} /> : person ? <ScrollView showsVerticalScrollIndicator={false}><View style={{ marginHorizontal: 14, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}><PersonCard id={person} /></View></ScrollView> : people && people.length > 1 ? <People groups={[["in this chat", people]]} /> : null}
+        </View>
+      ) : null}
     </>
   );
 }
+/** a window this wide has room for the right side (and with it, the search) */
+export const SIDE_FROM = 1240;
 
 function OrgPeople({ id }: { id: string }) {
   const q = useOrg(id);
@@ -44,24 +60,35 @@ function OrgPeople({ id }: { id: string }) {
   return <People groups={[["officers", all.filter((m) => m.role !== "member").map(row)], ["members", all.filter((m) => m.role === "member").map(row)]]} />;
 }
 
+/** People, the ones you'd look for first at the top: your friends by how close you are, then anyone in your year or major,
+ *  then everyone else by name. Never who's online: rally doesn't tell anyone that. Under each name, one thing that
+ *  helps you place them: what they do here, where they are (friends who share it), or their year and major. */
 function People({ groups }: { groups: [string, Person[]][] }) {
   const c = useColors();
   const [more, setMore] = useState(false);
+  const ids = groups.flatMap(([, p]) => p.map((u) => u.id)).slice(0, 80);
+  const cards = useQuery({ queryKey: ["peopleCards", ids.join()], queryFn: () => api.profilesMany(ids), enabled: !!ids.length, staleTime: 300_000 });
+  const by = new Map((cards.data ?? []).map((u) => [u.id as string, u as { class_year?: number | null; major?: string | null }]));
+  const me = useMe(), friends = useFriends(), close = useCloseness();
+  const out = useLive(useFriendLocations().data as never[] | undefined) as unknown as { user_id: string }[];
+  const pals = new Set(((friends.data ?? []) as { id: string }[]).map((f) => f.id)), mine = me.data as { id?: string; class_year?: number | null; major?: string | null } | undefined;
+  const near = (u: Person) => { const k = by.get(u.id); return u.id === mine?.id ? 3 : pals.has(u.id) ? 0 : k && ((k.major && k.major === mine?.major) || (k.class_year && k.class_year === mine?.class_year)) ? 1 : 2; };
+  const order = (p: Person[]) => { const rank = new Map(api.byCloseness(p, (u) => u.id, close).map((u, i) => [u.id, i])); return [...p].sort((a, b) => near(a) - near(b) || (near(a) === 0 ? rank.get(a.id)! - rank.get(b.id)! : a.full_name.localeCompare(b.full_name))); };
+  const line = (u: Person) => { const at = out.find((l) => l.user_id === u.id), k = by.get(u.id); return u.title ?? (at ? whereText(at as never) : [k?.class_year ? `'${String(k.class_year).slice(2)}` : null, k?.major].filter(Boolean).join(" · ") || null); };
   return (
-    <ScrollView showsVerticalScrollIndicator={false} style={{ width: 244, flexGrow: 0, flexShrink: 0, borderLeftWidth: 1, borderLeftColor: c.div }} contentContainerStyle={{ padding: 10, paddingTop: 14, gap: 0 }}>
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 10, paddingBottom: 24 }}>
       {groups.filter(([, p]) => p.length).map(([name, p], g) => (
-        <View key={name} style={{ marginTop: g ? 14 : 0 }}>
-          <T size={14.5} weight="black" color={c.muted2} style={{ paddingHorizontal: 8, paddingBottom: 4 }}>{name} · {p.length}</T>
-          {(more ? p : p.slice(0, 60)).map((u) => (
-            <Pressable key={u.id} accessibilityRole="button" accessibilityLabel={u.full_name} onPress={() => router.push(`/u/${u.id}` as never)}
-              style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, paddingHorizontal: 8, borderRadius: rad.md, backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
+        <View key={name} style={{ marginTop: g ? 14 : 2 }}>
+          <T size={14} weight="bold" color={c.muted2} style={{ paddingHorizontal: 8, paddingBottom: 4 }}>{name} · {p.length}</T>
+          {(more ? order(p) : order(p).slice(0, 60)).map((u) => { const sub = line(u); return (
+            <Pressable key={u.id} accessibilityRole="button" accessibilityLabel={u.full_name} onPress={() => openPerson(u.id)}
+              style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 46, paddingHorizontal: 8, borderRadius: rad.md, backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
               <Avatar name={u.full_name} path={u.avatar_path} id={u.id} size={34} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <T size={14.5} weight="bold" asis lines={1}>{u.full_name}</T>
-                {u.title ? <T size={12.5} color={c.muted2} asis lines={1}>{u.title}</T> : null}
+                {sub ? <T size={12.5} color={c.muted2} asis lines={1}>{sub}</T> : null}
               </View>
-            </Pressable>
-          ))}
+            </Pressable>); })}
           {!more && p.length > 60 ? <T size={13} weight="bold" color={c.muted2} onPress={() => setMore(true)} style={{ padding: 8 }}>show all</T> : null}
         </View>
       ))}

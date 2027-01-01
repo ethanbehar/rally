@@ -1,4 +1,5 @@
-import { column, RAIL_W, railUp, useWide } from "@/lib/wide";
+import { useBellCount } from "@/components/YouPanel";
+import { column, RAIL_W, railUp, useWide, railSlot } from "@/lib/wide";
 import { createPortal } from "react-dom";
 import { loadFriendPics } from "@/lib/friendPics";
 import { UnlockHost } from "@/components/Unlocks";
@@ -13,7 +14,7 @@ import { NotifyPromptHost } from "@/components/NotifyPrompt";
 import { TownPostHost } from "@/components/Local";
 import { openCheckIn, openTownPost, useScope } from "@/lib/scope";
 import { InvitePrompt } from "@/components/InvitePrompt";
-import { Tabs, router } from "expo-router";
+import { Tabs, router, usePathname } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import * as api from "@/lib/api";
@@ -123,42 +124,62 @@ export function Bar({ index, go, unread, me, bottom, onTab, tabs: TABS = TAB_LIS
 /** On a computer the pages are picked from a strip down the left, and the page starts beside it (Jan 1). A bar along the
  *  bottom is for thumbs: on a wide window it stretched from edge to edge. Icons only, until you hover: then it opens out with their names. */
 const RAIL = RAIL_W;
+const SLOT = (e: HTMLElement | null) => railSlot.set(e);
 export function Rail({ index, go, unread, me, onTab }: { index: number; go: (name: string) => void; unread: number; me?: { full_name: string; avatar_path: string | null } | null; onTab?: (name: string) => void }) {
   useEffect(() => { railUp.set(true); return () => railUp.set(false); }, []);
-  const [wideOpen, setWideOpen] = useState(false);
+  // pointing at something names it in a small label beside it. the strip itself never opens over the page: it kept
+  // opening by accident on the way to something else
+  const [tip, setTip] = useState<{ text: string; y: number } | null>(null);
+  const tipT = useRef<ReturnType<typeof setTimeout> | undefined>(undefined), tipOn = useRef<Element | null>(null);
+  const point = (e: unknown) => {
+    const t = (e as { target?: Element }).target, el = t?.closest?.("[aria-label]") ?? null; if (el === tipOn.current) return;
+    tipOn.current = el; clearTimeout(tipT.current); if (!el) { setTip(null); return; }
+    const b = el.getBoundingClientRect(), text = el.getAttribute("aria-label") ?? "";
+    tipT.current = setTimeout(() => setTip({ text, y: b.top + b.height / 2 }), 160);
+  };
+  const unpoint = () => { tipOn.current = null; clearTimeout(tipT.current); setTip(null); };
   const c = useColors();
   const town = useScope() === "town";
   const [picked, setPicked] = useState<number | null>(null);
   useEffect(() => { onTabPicked(setPicked); return () => onTabPicked(null); }, []);
   useEffect(() => { setPicked(null); tabNow.index = index; onTab?.(TABS[index]?.name ?? "index"); }, [index]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const shown = picked ?? index;
+  const shown = picked ?? index, path = usePathname(), bell = useBellCount();
+  const side = (label: string, icon: IconName, to: string, n = 0, dot = false) => { const on = path === to; return (
+    <Pressable accessibilityRole="link" accessibilityLabel={n ? `${label}, ${n} waiting on you` : label} onPress={() => { if (!on) router.push(to as never); }}
+      style={(st) => ({ height: 48, borderRadius: rad.lg, overflow: "hidden", flexDirection: "row", alignItems: "center", backgroundColor: on || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
+      <View style={{ width: 51, height: 48, alignItems: "center", justifyContent: "center" }}>
+        <Icon name={icon} size={25} color={on ? c.tanInk : c.muted} />
+        {n ? <Badge n={n} style={{ position: "absolute", top: 5, right: 5 }} /> : dot ? <View style={{ position: "absolute", top: 11, right: 11, width: 10, height: 10, borderRadius: 5, backgroundColor: c.rose, borderWidth: 2, borderColor: c.bg }} /> : null}
+      </View>
+    </Pressable>); };
   return (
     // the strip keeps its place; hovering opens it over the page with each name beside its icon
     <View style={{ width: RAIL }}>{createPortal(
-    <View style={{ position: "fixed", top: 0, left: 0, bottom: 0, width: RAIL, zIndex: wideOpen ? 10001 : 5 } as object}>
-      <View accessibilityRole="tablist" onPointerEnter={() => setWideOpen(true)} onPointerLeave={() => setWideOpen(false)}
-        style={[{ position: "absolute", top: 0, bottom: 0, left: 0, width: wideOpen ? 196 : RAIL, paddingHorizontal: 12, justifyContent: "center", gap: 10, overflow: "hidden", backgroundColor: c.bg, borderRightWidth: 1, borderRightColor: c.div },
-          wideOpen ? { shadowColor: fx.shadow, shadowOpacity: 0.12, shadowRadius: 18, shadowOffset: { width: 6, height: 0 } } : null,
-          { transitionProperty: "width", transitionDuration: "180ms", transitionTimingFunction: "cubic-bezier(.2,.8,.2,1)" } as object]}>
+    <View style={{ position: "fixed", top: 0, left: 0, bottom: 0, width: RAIL, zIndex: tip ? 10001 : 5 } as object}>
+      {tip ? <View pointerEvents="none" style={{ position: "absolute", left: RAIL - 2, top: tip.y - 17, height: 34, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: c.ink, justifyContent: "center", width: "max-content", shadowColor: fx.shadow, shadowOpacity: 0.16, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } } as object}><T size={14} weight="bold" asis lines={1} color={c.bg}>{tip.text}</T></View> : null}
+      <View accessibilityRole="tablist" {...({ onPointerOver: point, onPointerLeave: unpoint, onPointerDown: unpoint } as object)}
+        style={{ flex: 1, paddingHorizontal: 12, paddingTop: 82, paddingBottom: 10, gap: 4, overflow: "hidden", backgroundColor: c.bg, borderRightWidth: 1, borderRightColor: c.div }}>
         {/* the logo lives here on a computer, not on each page's banner */}
         <Pressable accessibilityRole="button" accessibilityLabel="rally, home" onPress={() => go("index")} style={{ position: "absolute", top: 14, left: 12, right: 12, overflow: "hidden", flexDirection: "row", alignItems: "center", height: 52 }}>
           <View style={{ width: 51, alignItems: "center" }}><Logo height={40} /></View>
-          {/* the names are always there at full width, behind the strip's edge: drawn only once it opened, they were cut to "ho…" on the way */}
-          <View style={{ width: 110, flexShrink: 0, paddingLeft: 6 }}><T size={25} weight="display">rally</T></View>
         </Pressable>
         {TABS.map((t, i) => {
-          const on = shown === i, label = t.name === "campus" && town ? "local" : t.label;
+          const on = shown === i && path !== "/notifications" && path !== "/settings", label = t.name === "campus" && town ? "local" : t.label;
           return (
             <Pressable key={t.name} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }} onPress={() => go(t.name)}
-              style={(st) => ({ height: 52, borderRadius: rad.lg, overflow: "hidden", flexDirection: "row", alignItems: "center", backgroundColor: on || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
-              <View style={{ width: 51, height: 52, alignItems: "center", justifyContent: "center" }}>
+              style={(st) => ({ height: 48, borderRadius: rad.lg, overflow: "hidden", flexDirection: "row", alignItems: "center", backgroundColor: on || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
+              <View style={{ width: 51, height: 48, alignItems: "center", justifyContent: "center" }}>
                 {t.name === "you" && me ? <View style={{ borderRadius: rad.md, borderWidth: 1, borderColor: "rgba(78,68,64,0.15)" }}><Avatar name={me.full_name} path={me.avatar_path} size={28} /></View> : <Icon name={t.icon} size={25} color={on ? c.tanInk : c.muted} />}
                 {t.name === "social" ? <Badge n={unread} style={{ position: "absolute", top: 5, right: 5 }} /> : null}
               </View>
-              <View style={{ width: 110, flexShrink: 0, paddingLeft: 6 }}><T size={15.5} weight="bold" color={on ? c.tanInk : c.ink}>{label}</T></View>
             </Pressable>
           );
         })}
+        {/* notifications sit with the pages, where you'd look; settings at the very bottom */}
+        {side("notifications", "bell", "/notifications", bell.need, !bell.need && bell.dot)}
+        <View style={{ height: 1, marginHorizontal: 9, marginVertical: 2, backgroundColor: c.div }} />
+        <View ref={SLOT as never} style={{ flex: 1, minHeight: 0, width: 51 }} />
+        {side("settings", "gear", "/settings")}
       </View>
     </View>, document.body)}</View>
   );

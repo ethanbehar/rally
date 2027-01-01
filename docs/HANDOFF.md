@@ -1922,3 +1922,12 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
 - **An empty page asks for three things**: photos, links, a style (`QuickStart`). Pasted links name themselves. Stickers, moving words and the rest sit behind add › everything else.
 - **Always near the top**: join / message / share, then the next event and the first link (`TopFacts`), whatever the style.
 - **Styles can't break**: `nameSize` brings long names down to fit, stickers never sit on words, captions are never covered, moving words fade at the edges.
+
+## Computer, second pass (Jan 1, afternoon)
+- **One strip.** Pages, notifications, then your orgs, with settings at the bottom. Social draws your orgs into the strip (`railSlot`, a portal), so social is list + chat + people. The strip never opens over the page; pointing at something shows its name in a small label. The gear on "you" and the bell on home are phone-only now.
+- **Home**: the feed is the phone's feed. Only the notes either side are pinned (`HomeSides`).
+- **Social's right side** (from 1240 wide): search at the top, then the org's people, the group's people, or the one person's card. People are sorted friends by closeness, then your year or major, then by name, **never by who's online** (rally doesn't show that), with one line each: role, where they are if they share it, or year and major.
+- **`openPerson(id)`** (`PersonCard.tsx`): a card where you clicked on a computer, the profile page on a phone.
+- Switching communities closes the open chat, org and folder, and folders with no chats here are hidden.
+- `PickBox`: type what you do / what kind of club, pick from what drops down. Officers have "officer workspace" on the club's page.
+- The loading screen's winter scene fills any width (`WINTER_WIDE`).

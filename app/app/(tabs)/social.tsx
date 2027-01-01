@@ -1,5 +1,6 @@
-import { useWide } from "@/lib/wide";
-import { ChatBeside } from "@/components/ChatBeside";
+import { createPortal } from "react-dom";
+import { useWide, useRailSlot } from "@/lib/wide";
+import { ChatBeside, SIDE_FROM } from "@/components/ChatBeside";
 import { useUnlocks } from "@/hooks/unlocks";
 import { ChanIcon } from "@/components/ChanIcon";
 import { YourTasks, useTasksNeedYou } from "@/components/YourTasks";
@@ -38,7 +39,7 @@ import { HoldSheet } from "@/components/HoldSheet";
 import { useBoardNew } from "@/lib/boardSeen";
 import { SpacesSheet } from "@/components/SpacesSheet";
 import { Avatar, BOUNCE, Button, Empty, GroupAvatar, Loading, Row, Sheet, SpaceAvatar, T, TabIn, useToast, Logo } from "@/components/ui";
-import { useNicknames, useNotifications, useActiveTasks, useFeed, useFriendLocations, usePins, useChatFolders, useClassSpace, useFriends, useMe, useMyOrgs, useOrgLive, useThreads, useCampus } from "@/hooks/data";
+import { useNicknames, useNotifications, useActiveTasks, useFeed, useFriendLocations, usePins, useChatFolders, useClassSpace, useFriends, useMe, useMyOrgs, useOrgLive, useThreads, useCampus, useSchool } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { useAsksWaiting } from "@/components/Asks";
 import { useGamesMyTurn } from "@/components/Games";
@@ -165,6 +166,9 @@ export default function Social() {
   const [waved, setWaved] = useState<Record<string, boolean>>({});
   const folders = useChatFolders();
   const [openFolder, setOpenFolder] = useState<string | null>(null);
+  // another community: nothing stays open from the one you left
+  const schoolNow = useSchool().data?.id ?? null, schoolWas = useRef(schoolNow);
+  useEffect(() => { if (!schoolNow || schoolWas.current === schoolNow) return; const first = !schoolWas.current; schoolWas.current = schoolNow; if (first) return; setSpace(null); setBeside(null); setOpenFolder(null); setQ(""); }, [schoolNow]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [menuFor, setMenuFor] = useState<api.ThreadRow | null>(null);
   const [folderFor, setFolderFor] = useState<api.ThreadRow | null>(null);
   const [menuMuted, setMenuMuted] = useState(false);
@@ -261,7 +265,8 @@ export default function Social() {
   const requests = all.filter(isRequest);
   const waiting = all.filter((t) => t.kind === "dm" && t.pending && !!t.last);   // ones i sent that they haven't accepted
   const folderOf = (t: api.ThreadRow) => (folders.data ?? {})[t.id] ?? null;
-  const folderNames = [...new Set(Object.values(folders.data ?? {}))].filter((f): f is string => typeof f === "string" && !!f.trim()).sort();   // a chat with no folder isn't a folder
+  // only folders that hold a chat you can see here: the others belong to another community
+  const folderNames = [...new Set((threads.data ?? []).map((t) => (folders.data ?? {})[t.id]))].filter((f): f is string => typeof f === "string" && !!f.trim()).sort();   // a chat with no folder isn't a folder
   // like iMessage, a conversation shows up once something has been said in it (channels always do)
   // interest groups are ordinary chats in your list now, with a small star by the name (Dec 21: they only lived
   // behind the rail's star, and once the chips went there was no obvious way to them). the star on the rail still
@@ -447,6 +452,95 @@ export default function Social() {
     { title: "people", items: (friends.data ?? []).filter((f) => has(q2, f.full_name)).slice(0, 6).map(friendRow) },
     { title: "orgs", items: myOrgList.filter((o: any) => has(q2, o.name, o.category)).slice(0, 6).map(orgItem) },
   ];
+  // the clubs you run: a few logos and a dropdown. in the search bar on a phone, beside the title on a computer
+  const runChip = run.length ? (
+              <Pressable accessibilityLabel="Orgs you run" onPress={() => setRunOpen(true)} hitSlop={6} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 3, height: 32, paddingHorizontal: 4, borderRadius: rad.sm, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
+                {run.slice(0, 3).map((m: any, i: number) => <View key={m.org.id} style={{ marginLeft: i ? -12 : 0, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.card, zIndex: 3 - i }}><Avatar name={m.org.name} path={m.org.logo_path} id={m.org.id} size={24} square bg={m.org.color} /></View>)}
+                {run.length > 3 ? <T size={11.5} weight="black" color={c.muted2} style={{ marginLeft: 2 }}>+{run.length - 3}</T> : null}
+                {needYou ? <View accessibilityLabel="a task needs you" style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.alert, marginLeft: 3 }} /> : null}
+                <View style={{ transform: [{ rotate: "90deg" }], marginLeft: 1 }}><Icon name="chevron" size={11} color={c.muted2} stroke={2.6} /></View>
+              </Pressable>
+            ) : null;
+  const fullW = useWindowDimensions().width;
+  const slot = useRailSlot();
+  // picked from another page, it brings you here
+  const toSocial = (e: { nativeEvent: { button?: number } }) => { if (e.nativeEvent.button) return; setTimeout(() => { if (router.canDismiss?.()) router.dismissAll(); router.navigate("/social"); }, 0); };
+  const orgRail = (
+    <ScrollView scrollEnabled={!railLock} style={[wide ? { flex: 1, width: 64, marginLeft: -6 } : { width: 64, flexGrow: 0 }, fadeEdge("y", 16)]} alwaysBounceVertical bounces overScrollMode="always" contentContainerStyle={[{ alignItems: "center", gap: 8, paddingTop: wide ? 4 : 12, paddingBottom: wide ? 12 : 96 }, BOUNCE]} showsVerticalScrollIndicator={false}>
+      {wide ? null : railItem("msgs", space === null, unreadIn(null), () => { setSpace(null); setQ(""); }, <View style={{ width: 50, height: 50, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={21} color={c.ink} /></View>, "Messages")}
+      {/* a faint line under messages: your chats above, everything you're part of below */}
+      {wide ? null : <View style={{ width: 34, height: 1, backgroundColor: "rgba(78,68,64,0.12)", marginVertical: 3 }} />}
+      {/* unread chats with people ride at the top of the strip, like Discord's DMs, then a thin line */}
+      {(() => {
+        const dms = all.filter((t) => t.unread && !!t.last && (t.kind === "dm" || t.kind === "group") && !t.org_id && !t.home_id && !isRequest(t) && t.id !== clsId).sort((a, b) => b.last_message_at.localeCompare(a.last_message_at)).slice(0, 5);
+        if (!dms.length || wide) return null;   // on a computer your chats are right there in the list
+        return (
+          <>
+            {dms.map((t) => {
+              const who = avatarOf(t);
+              return (
+                <RailItem key={"u" + t.id} round on={false} n={1} label={`Unread from ${titleOf(t)}`} onPress={() => openChat(t.id)}>
+                  {t.kind === "group" ? <GroupAvatar people={t.members.filter((m) => m.user.id !== myId).map((m) => m.user)} size={50} /> : <Avatar name={titleOf(t)} path={who?.avatar_path} size={50} />}
+                </RailItem>
+              );
+            })}
+            <View style={{ width: 34, height: 1, backgroundColor: "rgba(78,68,64,0.12)", marginVertical: 3 }} />
+          </>
+        );
+      })()}
+      {cls.data && peopleOn ? railItem("cls", space === "@class", all.filter((t) => t.id === cls.data && t.unread).length, () => setSpace("@class"), () => setSpaceHold("@class"),
+        <SpaceAvatar bg={c.blue} label={me.data?.class_year ? "'" + String(me.data.class_year).slice(2) : "yr"} />, "Your class") : null}
+      {inc.data && !inc.data.incoming && (inc.data.guide || !guideHidden) ? railItem("inc", space === "@inc", inc.data.channels.filter((x) => x.unread).length, () => (inc.data!.guide ? setSpace("@inc") : setGuideOpen(true)), inc.data.guide ? () => setSpaceHold("@inc") : undefined,
+        <View style={{ width: 50, height: 50 }}>
+          <SpaceAvatar bg={c.coral} label={incYY} />
+          {!inc.data.guide ? (
+            // the + drawn as two bars, so it sits dead centre in its circle
+            <View style={{ position: "absolute", right: -4, bottom: -4, width: 18, height: 18, borderRadius: 9, backgroundColor: c.blueInk, borderWidth: 2, borderColor: c.warm, alignItems: "center", justifyContent: "center" }}>
+              <View style={{ position: "absolute", width: 6, height: 1.8, borderRadius: 1, backgroundColor: fx.cream }} />
+              <View style={{ position: "absolute", width: 1.8, height: 6, borderRadius: 1, backgroundColor: fx.cream }} />
+            </View>
+          ) : null}
+        </View>, `Class of ${incYY}, incoming students`) : null}
+      {/* your interests: one tile, and inside it a chat for each (everyone at school into it) */}
+      {peopleOn && ((me.data)?.interests ?? []).length ? railItem("int", space === "@int", all.filter((t) => t.category === "interest" && t.unread).length, () => setSpace("@int"), () => setSpaceHold("@int"),
+        <SpaceAvatar bg={c.butter} icon="star" />, "Your interests") : null}
+      {railItem("home", space === "@home", all.filter((t) => t.home_id && t.unread).length, () => setSpace("@home"), () => setSpaceHold("@home"),
+        <SpaceAvatar bg={hasHome ? c.blue : c.soft} icon="home" faded={!hasHome} />, "Where you live")}
+      {(() => {
+        const allO = orgList.map((m: any) => m.org);
+        const stale = allO.filter((o: any) => isStale(o.id));
+        const tuck = stale.length && stale.length < allO.length;
+        const flat = tuck && !moreOpen ? allO.filter((o: any) => !isStale(o.id)) : allO;
+        // committees sit right under their parent org (UPAC, then Cinema, Comedy...), joined by a short line,
+        // so a family of orgs reads as one group in the strip. the parent keeps the place you gave it
+        const kids = (id: string) => flat.filter((o: any) => o.parent_id === id);
+        const shown = flat.filter((o: any) => !(o.parent_id && flat.some((x: any) => x.id === o.parent_id))).flatMap((o: any) => [o, ...kids(o.id)]);
+        return (
+          <>
+      <RailOrgs orgs={shown} live={(id) => { const l = orgLive.data?.[id]; return l ? (l.now ? "now" : "soon") : null; }} active={space} unread={mentionsIn} dot={newIn} onOpen={(id) => setSpace(id)} onLock={setRailLock} onOrder={(ids) => setOrgOrder([...ids, ...orgList.map((m: any) => m.org.id).filter((x: string) => !ids.includes(x))])} refCode={(me.data)?.ref_code}
+        onRead={async (id) => { try { await Promise.all(all.filter((t) => t.org_id === id && t.unread).map((t) => api.markRead(t.id))); } catch (e) { toast(friendlyError(e)); } threads.refetch(); }} />
+      {/* clubs you've applied to sit under your clubs until you hear back: faded, with where you are on them */}
+      {(myApps.data ?? []).filter((x) => x.status === "active").map((x) => railItem("app" + x.id, false, 0, () => router.push(`/apply/${x.cycle_id}` as never), () => setAppHold({ cycle: x.cycle_id, org: x.org_id, name: x.org_name }),
+        <View style={{ width: 50, height: 50 }}>
+          <View style={{ opacity: 0.55 }}><Avatar name={x.org_name} path={x.logo_path} id={x.org_id} size={50} square bg={x.color} /></View>
+          <View style={{ position: "absolute", right: -4, bottom: -4, width: 20, height: 20, borderRadius: 10, backgroundColor: x.round_kind === "interview" ? c.pinkLight : c.butter, borderWidth: 2, borderColor: c.warm, alignItems: "center", justifyContent: "center" }}>
+            <Icon name={x.round_kind === "interview" ? "cal" : "clock"} size={10} color={x.round_kind === "interview" ? c.pinkLightInk : c.butterInk} stroke={2.6} />
+          </View>
+        </View>, `Applied to ${x.org_name} · ${x.round_title}`))}
+      {tuck ? (
+        <Pressable accessibilityLabel={moreOpen ? "Show fewer orgs" : `${stale.length} more orgs`} onPress={() => setMoreOpen(!moreOpen)} style={({ pressed }) => ({ alignItems: "center", gap: 1, paddingVertical: 4, opacity: pressed ? 0.8 : 1 })}>
+          <View style={{ transform: [{ rotate: moreOpen ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={13} color={c.muted2} stroke={2.6} /></View>
+          <T size={12} weight="bold" color={c.muted2}>{moreOpen ? "less" : `${stale.length} more`}</T>
+        </Pressable>
+      ) : null}
+          </>
+        );
+      })()}
+      <RailItem on={false} n={0} label="Add an org or chat" onPress={() => setTimeout(() => setRailAdd(true), 170)}>
+        <View style={{ width: 50, height: 50, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.dimPink, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={20} color={c.ink} stroke={2} /></View>
+      </RailItem>
+    </ScrollView>
+  );
   return (
     <>
     <ChannelSheet channel={chanFor} onClose={() => setChanFor(null)} />
@@ -484,7 +578,7 @@ export default function Social() {
       onClose={() => { setCatFor(null); setCatTop(false); }} />
     <SearchPanel open={finding} onClose={() => setFinding(false)} placeholder="search chats, friends, orgs" store="rally.socialSearches" suggest={suggest} results={results} from={from} />
     <View style={{ flex: 1, flexDirection: "row" }}>
-    <View style={wide ? { width: 384, borderRightWidth: 1, borderRightColor: c.div, overflow: "hidden" } : { flex: 1 }}>
+    <View style={wide ? { width: 348, borderRightWidth: 1, borderRightColor: c.div, overflow: "hidden" } : { flex: 1 }}>
     <TabIn style={{ backgroundColor: c.bg }} swipeOff={mapOpen} prev={() => router.navigate("/")} prevTab next={() => { const d = here(); if (!d) return; remember(space ?? "dm", d); if (d === "board" && space) router.push(`/board/${space}?via=swipe` as never); else router.push(`/chat/${d}?via=swipe` as never); }}
       peek={(() => {
         // what the swipe opens follows the finger in: the chat itself, drawn for real, so letting go changes nothing
@@ -530,8 +624,9 @@ export default function Social() {
           same map all the way, so nothing reloads or jumps. */}
       {wide ? (
         // beside an open chat the strip of map was just a dark box: a title, and the map one click away
-        <Row gap={8} style={{ height: 62, paddingLeft: 18, paddingRight: 12 }}>
+        <Row gap={8} style={{ height: 68, paddingLeft: 18, paddingRight: 12 }}>
           <T size={26} weight="display" style={{ flex: 1 }}>social</T>
+          {runChip}
           <Pressable accessibilityRole="button" accessibilityLabel={out.length ? `Map, ${out.length} friends out now` : "Map"} onPress={() => router.push("/map")} style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 7, height: 36, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? c.press : c.soft })}><Icon name="map" size={16} color={c.ink} /><T size={13.5} weight="bold">{out.length ? `${out.length} out` : "map"}</T></Pressable>
         </Row>
       ) : MAP_ON_CAMPUS ? (
@@ -584,24 +679,17 @@ export default function Social() {
       </Animated.View>
       </>)}
       {/* search + the chats card move as one piece: pull them down to see the map, push them back up to return */}
-      <Animated.View {...(MAP_ON_CAMPUS || wide ? {} : drop.touch)} style={{ position: "absolute", left: 0, right: 0, top: wide ? 62 : MAP_ON_CAMPUS ? Math.max(insets.top - 12, 6) + 100 : tuck.interpolate({ inputRange: [0, 1], outputRange: [Math.max(insets.top - 12, 6) + 122, Math.max(insets.top - 12, 6) + 122 - TUCK] }), bottom: 0,
+      <Animated.View {...(MAP_ON_CAMPUS || wide ? {} : drop.touch)} style={{ position: "absolute", left: 0, right: 0, top: wide ? 68 : MAP_ON_CAMPUS ? Math.max(insets.top - 12, 6) + 100 : tuck.interpolate({ inputRange: [0, 1], outputRange: [Math.max(insets.top - 12, 6) + 122, Math.max(insets.top - 12, 6) + 122 - TUCK] }), bottom: 0,
         // pulled down for the map, the card still has to leave the screen completely, however high it started
         transform: [{ translateY: MAP_ON_CAMPUS || wide ? 0 : Animated.add(drop.y, Animated.multiply(tuck.interpolate({ inputRange: [0, 1], outputRange: [0, TUCK] }), drop.y.interpolate({ inputRange: [0, FULL], outputRange: [0, 1], extrapolate: "clamp" }))) }] }}>
         {/* inside an org the search line folds away and the card takes its place */}
-        <Animated.View pointerEvents={space && tucked ? "none" : "auto"} style={MAP_ON_CAMPUS ? undefined : { height: tuck.interpolate({ inputRange: [0, 1], outputRange: [54, 0] }), opacity: tuck.interpolate({ inputRange: [0, 0.5], outputRange: [1, 0], extrapolate: "clamp" }), overflow: "hidden" }}>
+        {/* with room on the right, the search is up there */}
+        <Animated.View pointerEvents={space && tucked ? "none" : "auto"} style={wide && fullW >= SIDE_FROM ? { display: "none" } : MAP_ON_CAMPUS ? undefined : { height: tuck.interpolate({ inputRange: [0, 1], outputRange: [54, 0] }), opacity: tuck.interpolate({ inputRange: [0, 0.5], outputRange: [1, 0], extrapolate: "clamp" }), overflow: "hidden" }}>
         <Row gap={8} style={{ paddingHorizontal: 12, marginBottom: 12 }}>
           <View ref={barRef} style={[glassBox, { flex: 1, height: 42, flexDirection: "row", alignItems: "center", gap: 9, paddingLeft: 12, paddingRight: run.length ? 6 : 12 }]}>
             <Icon name="search" size={15} color={c.muted2} stroke={2.2} />
             <Pressable accessibilityRole="search" accessibilityLabel="Search chats, friends and orgs" onPress={() => { const b = barRef.current; if (!b?.measureInWindow) { (keyboardNow(), setFinding(true)); return; } b.measureInWindow((x, y, w, h) => { setFrom({ x, y, w, h }); (keyboardNow(), setFinding(true)); }); }} style={{ flex: 1, minWidth: 0, height: 42, justifyContent: "center" }}><T size={16} color={c.ph} lines={1}>search</T></Pressable>
-            {/* the orgs you run live inside the search bar: a few logos tucked together and a dropdown for the rest */}
-            {run.length ? (
-              <Pressable accessibilityLabel="Orgs you run" onPress={() => setRunOpen(true)} hitSlop={6} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 3, height: 32, paddingHorizontal: 4, borderRadius: rad.sm, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
-                {run.slice(0, 3).map((m: any, i: number) => <View key={m.org.id} style={{ marginLeft: i ? -12 : 0, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.card, zIndex: 3 - i }}><Avatar name={m.org.name} path={m.org.logo_path} id={m.org.id} size={24} square bg={m.org.color} /></View>)}
-                {run.length > 3 ? <T size={11.5} weight="black" color={c.muted2} style={{ marginLeft: 2 }}>+{run.length - 3}</T> : null}
-                {needYou ? <View accessibilityLabel="a task needs you" style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.alert, marginLeft: 3 }} /> : null}
-                <View style={{ transform: [{ rotate: "90deg" }], marginLeft: 1 }}><Icon name="chevron" size={11} color={c.muted2} stroke={2.6} /></View>
-              </Pressable>
-            ) : null}
+            {wide ? null : runChip}
           </View>
           {space ? <Pressable accessibilityLabel="New message" onPress={() => setPicker(true)} style={({ pressed }) => [glassBox, { width: 42, height: 42, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] }]}><Icon name="compose" size={20} color={c.ink} /></Pressable> : null}
         </Row>
@@ -611,80 +699,8 @@ export default function Social() {
         <View pointerEvents="none" style={{ position: "absolute", top: 7, left: 64, right: 0, alignItems: "center", zIndex: 30, elevation: 30, opacity: wide ? 0 : 1 }}>
           <View style={{ width: 36, height: 4, borderRadius: 2, backgroundColor: space ? "rgba(255,253,246,0.62)" : "rgba(60,40,30,0.22)" }} />
         </View>
-        <ScrollView scrollEnabled={!railLock} style={[{ width: 64, flexGrow: 0 }, fadeEdge("y", 16)]} alwaysBounceVertical bounces overScrollMode="always" contentContainerStyle={[{ alignItems: "center", gap: 8, paddingTop: 12, paddingBottom: 96 }, BOUNCE]} showsVerticalScrollIndicator={false}>
-          {railItem("msgs", space === null, unreadIn(null), () => { setSpace(null); setQ(""); }, <View style={{ width: 50, height: 50, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={21} color={c.ink} /></View>, "Messages")}
-          {/* a faint line under messages: your chats above, everything you're part of below */}
-          <View style={{ width: 34, height: 1, backgroundColor: "rgba(78,68,64,0.12)", marginVertical: 3 }} />
-          {/* unread chats with people ride at the top of the strip, like Discord's DMs, then a thin line */}
-          {(() => {
-            const dms = all.filter((t) => t.unread && !!t.last && (t.kind === "dm" || t.kind === "group") && !t.org_id && !t.home_id && !isRequest(t) && t.id !== clsId).sort((a, b) => b.last_message_at.localeCompare(a.last_message_at)).slice(0, 5);
-            if (!dms.length) return null;
-            return (
-              <>
-                {dms.map((t) => {
-                  const who = avatarOf(t);
-                  return (
-                    <RailItem key={"u" + t.id} round on={false} n={1} label={`Unread from ${titleOf(t)}`} onPress={() => openChat(t.id)}>
-                      {t.kind === "group" ? <GroupAvatar people={t.members.filter((m) => m.user.id !== myId).map((m) => m.user)} size={50} /> : <Avatar name={titleOf(t)} path={who?.avatar_path} size={50} />}
-                    </RailItem>
-                  );
-                })}
-                <View style={{ width: 34, height: 1, backgroundColor: "rgba(78,68,64,0.12)", marginVertical: 3 }} />
-              </>
-            );
-          })()}
-          {cls.data && peopleOn ? railItem("cls", space === "@class", all.filter((t) => t.id === cls.data && t.unread).length, () => setSpace("@class"), () => setSpaceHold("@class"),
-            <SpaceAvatar bg={c.blue} label={me.data?.class_year ? "'" + String(me.data.class_year).slice(2) : "yr"} />, "Your class") : null}
-          {inc.data && !inc.data.incoming && (inc.data.guide || !guideHidden) ? railItem("inc", space === "@inc", inc.data.channels.filter((x) => x.unread).length, () => (inc.data!.guide ? setSpace("@inc") : setGuideOpen(true)), inc.data.guide ? () => setSpaceHold("@inc") : undefined,
-            <View style={{ width: 50, height: 50 }}>
-              <SpaceAvatar bg={c.coral} label={incYY} />
-              {!inc.data.guide ? (
-                // the + drawn as two bars, so it sits dead centre in its circle
-                <View style={{ position: "absolute", right: -4, bottom: -4, width: 18, height: 18, borderRadius: 9, backgroundColor: c.blueInk, borderWidth: 2, borderColor: c.warm, alignItems: "center", justifyContent: "center" }}>
-                  <View style={{ position: "absolute", width: 6, height: 1.8, borderRadius: 1, backgroundColor: fx.cream }} />
-                  <View style={{ position: "absolute", width: 1.8, height: 6, borderRadius: 1, backgroundColor: fx.cream }} />
-                </View>
-              ) : null}
-            </View>, `Class of ${incYY}, incoming students`) : null}
-          {/* your interests: one tile, and inside it a chat for each (everyone at school into it) */}
-          {peopleOn && ((me.data)?.interests ?? []).length ? railItem("int", space === "@int", all.filter((t) => t.category === "interest" && t.unread).length, () => setSpace("@int"), () => setSpaceHold("@int"),
-            <SpaceAvatar bg={c.butter} icon="star" />, "Your interests") : null}
-          {railItem("home", space === "@home", all.filter((t) => t.home_id && t.unread).length, () => setSpace("@home"), () => setSpaceHold("@home"),
-            <SpaceAvatar bg={hasHome ? c.blue : c.soft} icon="home" faded={!hasHome} />, "Where you live")}
-          {(() => {
-            const allO = orgList.map((m: any) => m.org);
-            const stale = allO.filter((o: any) => isStale(o.id));
-            const tuck = stale.length && stale.length < allO.length;
-            const flat = tuck && !moreOpen ? allO.filter((o: any) => !isStale(o.id)) : allO;
-            // committees sit right under their parent org (UPAC, then Cinema, Comedy...), joined by a short line,
-            // so a family of orgs reads as one group in the strip. the parent keeps the place you gave it
-            const kids = (id: string) => flat.filter((o: any) => o.parent_id === id);
-            const shown = flat.filter((o: any) => !(o.parent_id && flat.some((x: any) => x.id === o.parent_id))).flatMap((o: any) => [o, ...kids(o.id)]);
-            return (
-              <>
-          <RailOrgs orgs={shown} live={(id) => { const l = orgLive.data?.[id]; return l ? (l.now ? "now" : "soon") : null; }} active={space} unread={mentionsIn} dot={newIn} onOpen={(id) => setSpace(id)} onLock={setRailLock} onOrder={(ids) => setOrgOrder([...ids, ...orgList.map((m: any) => m.org.id).filter((x: string) => !ids.includes(x))])} refCode={(me.data)?.ref_code}
-            onRead={async (id) => { try { await Promise.all(all.filter((t) => t.org_id === id && t.unread).map((t) => api.markRead(t.id))); } catch (e) { toast(friendlyError(e)); } threads.refetch(); }} />
-          {/* clubs you've applied to sit under your clubs until you hear back: faded, with where you are on them */}
-          {(myApps.data ?? []).filter((x) => x.status === "active").map((x) => railItem("app" + x.id, false, 0, () => router.push(`/apply/${x.cycle_id}` as never), () => setAppHold({ cycle: x.cycle_id, org: x.org_id, name: x.org_name }),
-            <View style={{ width: 50, height: 50 }}>
-              <View style={{ opacity: 0.55 }}><Avatar name={x.org_name} path={x.logo_path} id={x.org_id} size={50} square bg={x.color} /></View>
-              <View style={{ position: "absolute", right: -4, bottom: -4, width: 20, height: 20, borderRadius: 10, backgroundColor: x.round_kind === "interview" ? c.pinkLight : c.butter, borderWidth: 2, borderColor: c.warm, alignItems: "center", justifyContent: "center" }}>
-                <Icon name={x.round_kind === "interview" ? "cal" : "clock"} size={10} color={x.round_kind === "interview" ? c.pinkLightInk : c.butterInk} stroke={2.6} />
-              </View>
-            </View>, `Applied to ${x.org_name} · ${x.round_title}`))}
-          {tuck ? (
-            <Pressable accessibilityLabel={moreOpen ? "Show fewer orgs" : `${stale.length} more orgs`} onPress={() => setMoreOpen(!moreOpen)} style={({ pressed }) => ({ alignItems: "center", gap: 1, paddingVertical: 4, opacity: pressed ? 0.8 : 1 })}>
-              <View style={{ transform: [{ rotate: moreOpen ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={13} color={c.muted2} stroke={2.6} /></View>
-              <T size={12} weight="bold" color={c.muted2}>{moreOpen ? "less" : `${stale.length} more`}</T>
-            </Pressable>
-          ) : null}
-              </>
-            );
-          })()}
-          <RailItem on={false} n={0} label="Add an org or chat" onPress={() => setTimeout(() => setRailAdd(true), 170)}>
-            <View style={{ width: 50, height: 50, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.dimPink, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={20} color={c.ink} stroke={2} /></View>
-          </RailItem>
-        </ScrollView>
+        {/* on a computer your orgs sit on the same strip as the pages, so there are two columns here and not three */}
+        {wide ? (slot ? createPortal(<View onPointerUp={toSocial} style={{ flex: 1, minHeight: 0 }}>{orgRail}</View>, slot) : null) : orgRail}
         {/* the title stays put while the chats scroll under it */}
         {/* safari forgets a rounded corner on anything that scrolls inside it; the mask makes it keep clipping to the curve */}
         <View style={[{ flex: 1, marginTop: 6, backgroundColor: c.bg, borderTopLeftRadius: rad.lg, overflow: "hidden" }, Platform.OS === "web" ? ({ WebkitMaskImage: "-webkit-radial-gradient(white, black)", isolation: "isolate" } as object) : null]}>
@@ -1068,7 +1084,7 @@ export default function Social() {
       </Sheet>
     </TabIn>
     </View>
-    {wide ? <ChatBeside onNew={() => setPicker(true)} ready={threads.isFetched} space={space} id={beside?.space === (space ?? "dm") ? beside.id : here()} people={space && !isSpaceKey(space) ? undefined : all.find((t) => t.id === (beside?.space === (space ?? "dm") ? beside.id : here()) && t.kind === "group")?.members.map((m) => m.user)} /> : null}
+    {wide ? <ChatBeside onSearch={(from) => { setFrom(from); setFinding(true); }} person={space ? null : (() => { const t = all.find((x) => x.id === (beside?.space === "dm" ? beside.id : here())); return t?.kind === "dm" ? t.members.find((m) => m.user.id !== myId)?.user.id ?? null : null; })()} onNew={() => setPicker(true)} ready={threads.isFetched} space={space} id={beside?.space === (space ?? "dm") ? beside.id : here()} people={space && !isSpaceKey(space) ? undefined : all.find((t) => t.id === (beside?.space === (space ?? "dm") ? beside.id : here()) && t.kind === "group")?.members.map((m) => m.user)} /> : null}
     </View>
     </>
   );

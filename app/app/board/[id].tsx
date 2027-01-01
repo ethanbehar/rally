@@ -69,7 +69,7 @@ export default function Board() {
     <Wrap onClose={close}>
       <Animated.View {...(peek ? {} : side.handlers)} style={{ flex: 1, paddingTop: insets.top, paddingHorizontal: peek ? 0 : gutterW, backgroundColor: c.bg, shadowColor: fx.shadow, shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 }, transform: peek ? undefined : [{ translateX: side.x }] }}>
         {/* the header, like a channel's: the org, "board", and posting for officers */}
-        <Row gap={8} style={{ paddingLeft: 2, paddingRight: 12, height: 60, borderBottomWidth: 1, borderBottomColor: c.div }}>
+        <Row gap={8} style={{ paddingLeft: 2, paddingRight: 12, height: docked ? 68 : 60, ...(docked ? { paddingTop: 6 } : null), borderBottomWidth: 1, borderBottomColor: c.div }}>
           {docked ? <View style={{ width: 6 }} /> : <Pressable accessibilityLabel="Back" onPress={close} hitSlop={6} style={({ pressed }) => ({ height: 44, paddingHorizontal: 8, justifyContent: "center", borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent" })}><Icon name="back" size={21} color={c.ink} stroke={2.2} /></Pressable>}
           {o ? <Avatar name={o.name} path={o.logo_path} id={o.id} size={38} square bg={o.color} /> : null}
           {/* the name opens the board's menu, the same sheet as holding it in the channel list */}

@@ -1,3 +1,4 @@
+import { PersonCardHost } from "@/components/PersonCard";
 import { Rail } from "./(tabs)/_layout";
 import { useWheelAnywhere, useWide } from "@/lib/wide";
 import { GetAppBanner } from "@/components/GetAppBanner";
@@ -189,6 +190,7 @@ function Gate() {
       {session ? <TapMap /> : null}
       <LoneRail show={!!session && !!me.data?.onboarded && INSIDE.has(String(seg[0] ?? ""))} />
       <PhotoViewer />
+      <PersonCardHost />
       <AlbumUploadBar />
       <RulesCheck />
       <Offline />

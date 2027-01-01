@@ -139,7 +139,7 @@ export default function Chat() {
       {/* the chat is its own card: dragged right, the page it came from shows underneath */}
       <Animated.View {...(docked ? {} : side.handlers)} style={{ flex: 1, paddingTop: Math.max(insets.top - 5, 0), paddingHorizontal: gutter, backgroundColor: c.bg, shadowColor: fx.shadow, shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 }, transform: [{ translateX: side.x }] }}>
       {/* the header: tap the name for what this chat or channel offers. a faint line underneath, like Discord */}
-      <Row gap={6} style={{ paddingLeft: 2, paddingRight: 8, height: 46 }}>
+      <Row gap={6} style={{ paddingLeft: 2, paddingRight: docked ? 14 : 8, height: docked ? 68 : 46, ...(docked ? { paddingTop: 6 } : null) }}>
         {docked ? <View style={{ width: 8 }} /> : <Pressable accessibilityLabel={unreadElse ? `Back, ${unreadElse} unread` : "Back"} hitSlop={6} onPress={() => (router.canGoBack() ? router.back() : router.replace("/social"))} style={({ pressed }) => ({ height: 44, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", gap: 2, borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent" })}>
           <Icon name="back" size={21} color={c.ink} stroke={2.2} />
           {unreadElse ? <Tag bg={c.alert} fg={fx.cream} style={{ marginLeft: -2 }}>{unreadElse > 9 ? "9+" : unreadElse}</Tag> : null}

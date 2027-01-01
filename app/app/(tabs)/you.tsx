@@ -1,3 +1,4 @@
+import { useWide } from "@/lib/wide";
 import { ShareMonthLine } from "@/components/ShareOverlay";
 import { NextUnlockLine } from "@/components/Unlocks";
 import { shareUrl } from "@/lib/shareUrl";
@@ -84,6 +85,7 @@ function WeekStrip({ labels, at, onAt }: { labels: string[]; at: number; onAt: (
 const fade = (hex: string, a: number) => { const h = hex.replace("#", ""); const n = parseInt(h.length === 3 ? h.split("").map((x) => x + x).join("") : h.slice(0, 6), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; };
 
 export default function You() {
+  const wide = useWide();   // settings is on the strip there
   const c = useColors();
   const toast = useToast();
   const [pass, setPass] = useState(false);
@@ -136,9 +138,9 @@ export default function You() {
         {/* who you are lives on the card just below; up here is only the page's name and its buttons */}
         <T size={26} weight="display" color={col} style={[{ flex: 1 }, glow]}>you</T>
         {/* the touch area runs past the circle to the screen's corner, so a thumb that lands a little off still opens it */}
-        <Pressable accessibilityLabel="Settings" onPress={() => router.push("/settings")} style={{ paddingLeft: 5, paddingRight: 16, paddingVertical: 14, marginLeft: -5, marginRight: -16, marginVertical: -14 }}>
+        {wide ? null : <Pressable accessibilityLabel="Settings" onPress={() => router.push("/settings")} style={{ paddingLeft: 5, paddingRight: 16, paddingVertical: 14, marginLeft: -5, marginRight: -16, marginVertical: -14 }}>
           {({ pressed }) => <View style={[round, { backgroundColor: c.ink, transform: [{ scale: pressed ? 0.985 : 1 }] }]}><Icon name="gear" size={18} color={c.bg} /></View>}
-        </Pressable>
+        </Pressable>}
       </View>
     );
   };

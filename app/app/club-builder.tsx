@@ -1,5 +1,6 @@
 import { useWide } from "@/lib/wide";
 import { Chips } from "@/components/Chips";
+import { PickBox } from "@/components/PickBox";
 import { ClubEventSheet } from "@/components/ClubEventSheet";
 import { CLUB_CATS } from "@/lib/clubCats";
 // club pages (the rally team only): build a club's page at any campus before anyone from the club has an account,
@@ -168,7 +169,7 @@ export default function ClubBuilder() {
           </Row>
           <Field label="one line" value={f.tagline} onChangeText={(v) => setF({ ...f, tagline: v })} placeholder="casual and tournament chess" maxLength={40} />
           <Field label="about" value={f.about} onChangeText={(v) => setF({ ...f, about: v })} placeholder="a couple of sentences" multiline style={{ minHeight: 80 }} maxLength={600} />
-          <Chips options={CLUB_CATS} value={f.category} onChange={(k) => setF({ ...f, category: k })} />
+          <PickBox options={CLUB_CATS} value={f.category} onChange={(k) => setF({ ...f, category: k })} />
         </View>
       </Sheet>
 

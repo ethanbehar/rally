@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
-import { Chips } from "@/components/Chips";
+import { PickBox } from "@/components/PickBox";
 import { ClubEventSheet } from "@/components/ClubEventSheet";
 import { OrgBanner } from "@/components/OrgBanner";
 import { PageEditor, PageTop } from "@/components/PageEditor";
@@ -51,7 +51,7 @@ export default function ClubEdit() {
         top={<PageTop banner={<OrgBanner org={o} banner={page.banner_path} />} avatar={face} name={o.name} sub={kind} line={o.tagline} />} banner={<OrgBanner org={o} banner={page.banner_path} />} sub={kind}
         fields={[...(team ? [{ key: "name", label: "name", ph: "chess club", max: 60, on: "name" as const }] : []), { key: "tagline", label: "one line", ph: "casual and tournament chess", max: 40, on: "line" }]}
         values={{ ...(team ? { name: o.name } : {}), tagline: o.tagline ?? "" }}
-        extra={<View style={{ gap: 6 }}><T size={13} weight="black" color={c.muted2}>kind of club</T><Chips options={CLUB_CATS} value={cat} onChange={(k) => { setCat(k); api.orgTopSave(o.id, { category: k }).then(again).catch((e) => { setCat(o.category); toast(friendlyError(e)); }); }} /></View>}
+        extra={<View style={{ gap: 6 }}><T size={13} weight="black" color={c.muted2}>kind of club</T><PickBox options={CLUB_CATS} value={cat} onChange={(k) => { setCat(k); api.orgTopSave(o.id, { category: k }).then(again).catch((e) => { setCat(o.category); toast(friendlyError(e)); }); }} /></View>}
         onTop={async (v) => { if ("tagline" in v) return save({ tagline: v.tagline }); await api.orgTopSave(o.id, v); await again(); }}
         onLogo={async (path) => { await api.orgTopSave(o.id, { logo_path: path }); await again(); }}
         about={o.about ?? ""} aboutPh="what you do, when you meet, who should join" aboutMax={2000} onAbout={(t) => save({ about: t })}

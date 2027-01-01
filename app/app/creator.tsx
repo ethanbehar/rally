@@ -6,7 +6,8 @@ import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { BookingEditor } from "@/components/BookingEditor";
 import { useBookingSlots } from "@/components/BookingSlots";
-import { HELP_KINDS, MAKER_KINDS } from "@/lib/bookKinds";
+import { PickBox } from "@/components/PickBox";
+import { CREATOR_KINDS } from "@/lib/api/creators";
 import { useMe } from "@/hooks/data";
 import { Button, Loading, Row, Screen, T, Toggle, useToast } from "@/components/ui";
 import * as api from "@/lib/api";
@@ -45,13 +46,10 @@ export default function CreatorSettings() {
   if (!v) return (
     <Screen title="i take bookings">
       <T size={15} color={c.muted2} style={{ lineHeight: 22 }}>a page with your dates, your work and a request button. people message you like a DM. no payments.</T>
-      <View style={{ gap: 6 }}>
-        {([["you make things", MAKER_KINDS], ["you help people", HELP_KINDS]] as const).map(([t, ks]) => (
-          <View key={t} style={{ gap: 6, marginTop: 6 }}>
-            <T size={13} weight="black" color={c.muted2}>{t}</T>
-            <Row gap={6} style={{ flexWrap: "wrap" }}>{ks.map(([k, label]) => <Button key={k} small kind="soft" asis label={label} loading={busy} onPress={() => start(k)} />)}</Row>
-          </View>
-        ))}
+      <View style={{ gap: 8, maxWidth: 420 }}>
+        <T size={18} weight="display">what do you do?</T>
+        <PickBox options={CREATOR_KINDS} value="" placeholder="dj, haircuts, tutoring…" onChange={start} />
+        {busy ? <T size={14} color={c.muted2}>making your page…</T> : null}
       </View>
     </Screen>
   );

@@ -190,6 +190,7 @@ export default function OrgScreen() {
         }} />
         {mine ? <Pressable accessibilityLabel="More" onPress={() => setMoreOpen(true)} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: rad.sm, ...pol(c, paintOf(pg)?.ink ?? (pressed ? fx.inkDeep : c.ink)), alignItems: "center", justifyContent: "center" })}><Icon name="more" size={18} color={paintOf(pg)?.bg ?? c.bg} /></Pressable> : null}
       </Row>
+      {mine && mine.role !== "member" ? <Button small kind="soft" icon="layers" label="officer workspace" onPress={() => router.push(`/org/workspace/${o.id}` as never)} /> : null}
       {mine ? null : <T size={12.5} color={c.muted2} style={{ marginTop: -6 }}>join to be a member. follow just puts their events and news in your feed.</T>}
       <TopFacts page={pg} events={(q.data?.events ?? []) as never} onLink={(l) => api.logOrgClick(o.id, l)} />
       {o.about ? <View style={{ gap: 4 }}><T size={13} weight="black" color={paintOf(pg)?.muted2 ?? c.muted2}>about</T><T size={15} asis>{o.about}</T></View> : null}

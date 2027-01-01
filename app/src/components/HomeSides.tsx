@@ -1,10 +1,11 @@
-// Home on a computer is a bulletin board: everything is pinned up in columns (the photo, today, your orgs, what's new,
-// people, then the feed), each a hair crooked, and straightens when you point at it. One page that scrolls, nothing
-// stuck to the sides. A phone keeps the single feed.
+// Home on a computer: the feed is the same feed as on a phone, in the middle. Either side of it, where a phone has
+// nothing, a few notes are pinned up like a bulletin board: your orgs on the left, what's new and people you may know
+// on the right. They hold still while the feed goes by.
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
+import { openPerson } from "@/components/PersonCard";
 import { Avatar, Button, Row, T, useToast } from "@/components/ui";
 import { useMyOrgs, useNotifications, useSuggestions, useThreads } from "@/hooks/data";
 import * as api from "@/lib/api";
@@ -15,45 +16,32 @@ import { friendlyError } from "@/lib/supabase";
 import { rad, useColors } from "@/lib/theme";
 import { lean, rnd } from "@/lib/vibes";
 
-/** how many columns fit, and how wide each is */
-export const boardOf = (area: number) => { const all = Math.min(1320, area - 128), n = all >= 1020 ? 3 : 2, gap = 30; return { n, gap, all, col: Math.floor((all - gap * (n - 1)) / n) }; };
+export const FEED_W = 640;
+/** how wide the notes can be in this much room; 0 = no room for them */
+export const sideRoom = (area: number) => { const w = Math.floor((area - FEED_W) / 2) - 52; return w < 200 ? 0 : Math.min(w, 290); };
 
 const PINS = ["#C2737B", "#566A7C", "#D89D3F", "#7C9A6B"];
-/** Something on the board, held up by a pin (or tape, for a picture). `paper` gives it its own sheet; feed cards have one. */
-export function Pinned({ id, paper, tape, children, onSeen }: { id: string; paper?: boolean; tape?: boolean; children: ReactNode; /** it's been on screen long enough to count as seen */ onSeen?: () => void }) {
+/** A note held up by a pin, a hair crooked. */
+function Pinned({ id, children }: { id: string; children: ReactNode }) {
   const c = useColors();
-  const el = useRef<any>(null), seen = useRef(onSeen); seen.current = onSeen;
-  const counts = !!onSeen;
-  useEffect(() => {
-    if (!counts || typeof IntersectionObserver === "undefined" || !el.current) return;
-    let t: ReturnType<typeof setTimeout> | undefined;
-    const o = new IntersectionObserver(([e]) => { clearTimeout(t); if (e.isIntersecting) t = setTimeout(() => { seen.current?.(); o.disconnect(); }, 700); }, { threshold: 0.5 });
-    o.observe(el.current as Element); return () => { clearTimeout(t); o.disconnect(); };
-  }, [counts]);
-  const pin = PINS[Math.floor(rnd(id, 5) * PINS.length)];
   return (
-    <View ref={el} {...({ dataSet: { pin: "1" } } as object)} style={{ transform: [{ rotate: `${lean(id, 1, paper ? 1.1 : 0.7)}deg` }] }}>
-      <View style={paper ? { backgroundColor: c.card, borderRadius: 5, paddingTop: 16, paddingBottom: 10, shadowColor: "#3a2616", shadowOpacity: 0.13, shadowRadius: 12, shadowOffset: { width: 0, height: 5 } } : tape ? { backgroundColor: "#FFFEFA", borderRadius: 3, padding: 10, paddingBottom: 12, shadowColor: "#3a2616", shadowOpacity: 0.16, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } } : undefined}>{children}</View>
-      {tape ? [["12%", -28], ["74%", 24]].map(([left, turn]) => <View key={left} pointerEvents="none" style={{ position: "absolute", top: -8, left: left as "12%", width: 74, height: 22, backgroundColor: "rgba(216,157,63,0.38)", transform: [{ rotate: `${Number(turn) / 4}deg` }] }} />)
-        : <View pointerEvents="none" style={{ position: "absolute", top: -8, left: `${Math.round(42 + rnd(id, 8) * 16)}%`, width: 17, height: 17, borderRadius: 9, backgroundColor: pin, shadowColor: "#2b1c10", shadowOpacity: 0.35, shadowRadius: 3, shadowOffset: { width: 1, height: 3 } }}><View style={{ position: "absolute", left: 4, top: 3, width: 5, height: 5, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.6)" }} /></View>}
+    <View {...({ dataSet: { pin: "1" } } as object)} style={{ transform: [{ rotate: `${lean(id, 1, 1.6)}deg` }], backgroundColor: c.card, borderRadius: 5, paddingTop: 16, paddingBottom: 10, shadowColor: "#3a2616", shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 5 } }}>
+      {children}
+      <View pointerEvents="none" style={{ position: "absolute", top: -8, left: `${Math.round(42 + rnd(id, 8) * 16)}%`, width: 17, height: 17, borderRadius: 9, backgroundColor: PINS[Math.floor(rnd(id, 5) * PINS.length)], shadowColor: "#2b1c10", shadowOpacity: 0.35, shadowRadius: 3, shadowOffset: { width: 1, height: 3 } }}><View style={{ position: "absolute", left: 4, top: 3, width: 5, height: 5, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.6)" }} /></View>
     </View>
   );
 }
-/** The board itself: things dealt into the column with the most room, so it fills evenly. */
-export function Board({ area, items }: { area: number; items: { key: string; h: number; /** which column it has to be in (-1: the last) */ at?: number; node: ReactNode }[] }) {
-  const { n, gap, all } = boardOf(area);
-  const cols = Array.from({ length: n }, () => ({ h: 0, kids: [] as ReactNode[] }));
-  for (const x of items) {
-    const k = x.at === undefined ? cols.reduce((b, v, i) => (v.h < cols[b].h - 40 ? i : b), 0) : x.at < 0 ? n - 1 : Math.min(x.at, n - 1);
-    cols[k].h += x.h + gap; cols[k].kids.push(<View key={x.key}>{x.node}</View>);
-  }
-  return <View style={{ width: all, alignSelf: "center", flexDirection: "row", gap, paddingTop: 34, paddingBottom: 150 }}>{cols.map((v, i) => <View key={i} style={{ flex: 1, minWidth: 0, gap: gap - 2, paddingTop: i % 2 ? 0 : 16 }}>{v.kids}</View>)}</View>;
+export function HomeSides({ room }: { room: number }) {
+  const side = (at: "left" | "right", kids: ReactNode) => (
+    <View pointerEvents="box-none" style={{ position: "absolute", top: 34, [at]: "50%", width: room, zIndex: 4, gap: 30, transform: [{ translateX: at === "left" ? -(FEED_W / 2 + 26 + room) : FEED_W / 2 + 26 + room }] }}>{kids}</View>
+  );
+  return <>{side("left", <OrgsNote />)}{side("right", <><NewNote /><PeopleNote /></>)}</>;
 }
 
 function Box({ title, all, children }: { title: string; all?: () => void; children: ReactNode }) {
   const c = useColors();
   return (
-    <Pinned id={title} paper>
+    <Pinned id={title}>
       <Row gap={8} style={{ paddingHorizontal: 16, minHeight: 32 }}><T size={18} weight="display" style={{ flex: 1 }}>{title}</T>{all ? <T size={13} weight="bold" color={c.muted2} onPress={all}>see all</T> : null}</Row>
       {children}
     </Pinned>
@@ -70,7 +58,7 @@ function Line({ pic, title, sub, right, onPress }: { pic: ReactNode; title: stri
   );
 }
 
-export function OrgsNote() {
+function OrgsNote() {
   const c = useColors();
   const orgs = useMyOrgs();
   const threads = useThreads();
@@ -92,7 +80,7 @@ export function OrgsNote() {
   );
 }
 
-export function NewNote() {
+function NewNote() {
   const c = useColors();
   const notes = useNotifications();
   const reqs = useQuery({ queryKey: ["friendRequests"], queryFn: api.friendRequests });
@@ -112,7 +100,7 @@ export function NewNote() {
 }
 
 /** People you may know. Nothing at all when there's nobody to suggest. */
-export function PeopleNote() {
+function PeopleNote() {
   const toast = useToast();
   const sugg = useSuggestions();
   const [asked, setAsked] = useState<Record<string, boolean>>({});
@@ -122,7 +110,7 @@ export function PeopleNote() {
       {people.length ? (
         <Box title="people you may know" all={() => router.push("/friends")}>
           {people.map((u) => (
-            <Line key={u.id} pic={<Avatar name={u.full_name} path={u.avatar_path} id={u.id} size={34} />} title={u.full_name} sub={u.why ?? (u.mutual ? `${u.mutual} mutual` : null)} onPress={() => router.push(`/u/${u.id}` as never)}
+            <Line key={u.id} pic={<Avatar name={u.full_name} path={u.avatar_path} id={u.id} size={34} />} title={u.full_name} sub={u.why ?? (u.mutual ? `${u.mutual} mutual` : null)} onPress={() => openPerson(u.id)}
               right={<Button small kind="soft" label={asked[u.id] ? "asked" : "add"} disabled={!!asked[u.id]} onPress={async () => { setAsked((a) => ({ ...a, [u.id]: true })); try { await api.requestFriend(u.id); } catch (e) { setAsked((a) => ({ ...a, [u.id]: false })); toast(friendlyError(e)); } }} />} />
           ))}
         </Box>
