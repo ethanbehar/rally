@@ -1,16 +1,17 @@
 // The full-screen page editor: a club's page (its officers, or the rally team before anyone claims it) and a booking
-// page. Everything on the page is a block you tap to edit. The parts every page has, the top and the about, look like
-// blocks too, they just stay where they are. Each change saves as it's made.
+// page. You change things right where they are: the top and the about are typed on, a block opens in place on a phone, and
+// on a computer it's laid out like a website builder. Each change saves as it's made.
 import { LinearGradient } from "expo-linear-gradient";
-import { useEffect, useState, type ReactNode } from "react";
-import { Pressable, View } from "react-native";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Pressable, ScrollView, TextInput, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { OrgPageBlocks } from "@/components/OrgBlocks";
-import { Button, Field, Row, Screen, Sheet, T, useToast } from "@/components/ui";
+import { Field, Row, Screen, T, useToast } from "@/components/ui";
 import type { OrgPage } from "@/lib/api";
 import { pickPhoto } from "@/lib/pickPhoto";
 import { friendlyError, uploadImage } from "@/lib/supabase";
-import { fx, rad, useColors } from "@/lib/theme";
+import { fonts, fx, rad, useColors } from "@/lib/theme";
+import { useWide } from "@/lib/wide";
 
 /** The top of a page: its picture, with the name and a line or two over it in cream. */
 export function PageTop({ banner, avatar, name, sub, line, height = 230, mark }: { banner: ReactNode; avatar: ReactNode; name: string; sub?: string | null; line?: string | null; height?: number; /** a small star before the line (a booking page's proof) */ mark?: boolean }) {
@@ -32,50 +33,113 @@ export function PageTop({ banner, avatar, name, sub, line, height = 230, mark }:
   );
 }
 
-/** One line to fill in on the "top" sheet. */
-export type TopField = { key: string; label: string; ph: string; max: number; plain?: boolean };
+/** One line to fill in. `on` puts it on the photo itself; the rest sit with the page's basics. */
+export type TopField = { key: string; label: string; ph: string; max: number; plain?: boolean; on?: "name" | "line" };
 
-export function PageEditor({ title, right, above, org, page, onSave, events = [], top, name, avatar, fields, values, extra, onTop, onLogo, about, aboutPh, aboutMax, onAbout }: {
+/** Words typed straight onto the page: they save a moment after you stop, or when you leave them. */
+function Words({ value, save, wait = true, min = 0, children }: { value: string; save: (v: string) => void; /** only save on leaving (a handle isn't one until it's finished) */ wait?: boolean; min?: number; children: (v: string, set: (t: string) => void, done: () => void) => ReactNode }) {
+  const [v, setV] = useState(value);
+  const t = useRef<ReturnType<typeof setTimeout> | null>(null), sent = useRef(value), cur = useRef(value), saveRef = useRef(save);
+  saveRef.current = save;
+  useEffect(() => { if (cur.current === sent.current) { setV(value); cur.current = value; sent.current = value; } }, [value]);
+  const go = () => { if (t.current) clearTimeout(t.current); if (cur.current === sent.current || cur.current.trim().length < min) return; sent.current = cur.current; saveRef.current(cur.current.trim()); };
+  const goRef = useRef(go); goRef.current = go;
+  useEffect(() => () => goRef.current(), []);
+  return <>{children(v, (x) => { cur.current = x; setV(x); if (t.current) clearTimeout(t.current); if (wait) t.current = setTimeout(() => goRef.current(), 1000); }, go)}</>;
+}
+
+export function PageEditor({ title, right, above, org, page, onSave, events = [], top, banner, name, sub, avatar, fields, values, extra, onTop, onLogo, about, aboutPh, aboutMax, onAbout }: {
   title: string; right?: ReactNode; /** settings that aren't on the page (its link, taking bookings) */ above?: ReactNode;
   org: { id: string; name: string }; page: OrgPage; onSave: (p: OrgPage) => Promise<void>; events?: { id: string; title: string; starts_at: string }[];
-  top: ReactNode; name: string; avatar: ReactNode; fields: TopField[]; values: Record<string, string>; /** more on the top sheet (what kind it is) */ extra?: ReactNode;
-  onTop: (v: Record<string, string>) => Promise<unknown>; onLogo: (path: string) => Promise<unknown>;
+  /** the top as visitors see it, and its picture on its own */ top: ReactNode; banner: ReactNode; name: string; sub?: string; avatar: ReactNode; fields: TopField[]; values: Record<string, string>; /** what kind it is */ extra?: ReactNode;
+  /** one thing changed at the top */ onTop: (v: Record<string, string>) => Promise<unknown>; onLogo: (path: string) => Promise<unknown>;
   about: string; aboutPh: string; aboutMax: number; onAbout: (t: string) => Promise<unknown>;
 }) {
   const c = useColors();
   const toast = useToast();
-  const [sheet, setSheet] = useState<"" | "top" | "about">("");
-  const [v, setV] = useState(values);
-  const [words, setWords] = useState(about);
+  const wide = useWide();
   const [busy, setBusy] = useState("");
-  useEffect(() => { if (sheet === "top") setV(values); if (sheet === "about") setWords(about); }, [sheet]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const run = async (key: string, fn: () => Promise<unknown>, close?: boolean) => { setBusy(key); try { await fn(); if (close) setSheet(""); } catch (e) { toast(friendlyError(e)); } finally { setBusy(""); } };
+  const [left, setLeft] = useState<HTMLElement | null>(null), [side, setSide] = useState<HTMLElement | null>(null);
+  // one save at a time, in order, so two quick changes can't undo each other. the big photo is kept apart from the
+  // blocks: whichever saves, the other's newest goes with it
+  const line = useRef<Promise<unknown>>(Promise.resolve()), latest = useRef(page), waiting = useRef(0);
+  useEffect(() => { if (!waiting.current) latest.current = page; }, [page]);
+  const inLine = <X,>(fn: () => Promise<X>): Promise<X> => { waiting.current++; const p = line.current.then(fn, fn); line.current = p.catch(() => {}); return p.finally(() => { waiting.current--; }); };
+  const savePage = (p: OrgPage) => { latest.current = p; return inLine(() => onSave(p)); };
+  const run = async (key: string, fn: () => Promise<unknown>) => { setBusy(key); try { await fn(); } catch (e) { toast(friendlyError(e)); } finally { setBusy(""); } };
+  const quiet = (fn: () => Promise<unknown>) => { inLine(fn).catch((e) => toast(friendlyError(e))); };
   const picture = (key: string, aspect: [number, number], bucket: "avatars" | "media", folder: string, use: (path: string) => Promise<unknown>) => run(key, async () => { const uri = await pickPhoto(aspect); if (uri) await use(await uploadImage(bucket, uri, folder)); });
-  return (
-    <Screen title={title} right={right}>
-      {above}
-      <OrgPageBlocks org={org} page={page} events={events} editable startEditing onSave={onSave} fixed={[
-        { key: "top", icon: "image", label: "the top", view: top, onEdit: () => setSheet("top") },
-        { key: "about", icon: "list", label: "about", onEdit: () => setSheet("about"), view: about.trim() ? <View style={{ borderRadius: rad.lg, padding: 16, backgroundColor: c.card }}><T size={15.5} asis style={{ lineHeight: 23 }}>{about}</T></View> : <T size={13.5} color={c.muted2}>{aboutPh}</T> },
-      ]} />
-      <Sheet open={sheet === "top"} onClose={() => setSheet("")} title="the top" footer={<Button label="save" loading={busy === "top"} disabled={"name" in v && v.name.trim().length < 2} onPress={() => run("top", () => onTop(v), true)} />}>
-        <Row gap={10}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Change the picture" onPress={() => picture("logo", [1, 1], "avatars", "orgs", onLogo)} style={{ alignItems: "center", gap: 6 }}>
+  const at = (on: "name" | "line") => fields.find((f) => f.on === on);
+  const onPhoto = { color: fx.creamWarm, paddingHorizontal: 8, paddingVertical: 5, marginHorizontal: -8, borderRadius: rad.sm, backgroundColor: "rgba(255,250,240,0.16)" } as const;
+  const typed = (f: TopField, size: number, font: string) => (
+    <Words key={f.key} value={values[f.key] ?? ""} min={f.on === "name" ? 2 : 0} save={(t) => quiet(() => onTop({ [f.key]: t }))}>
+      {(v, set, done) => <TextInput value={v} onChangeText={set} onBlur={done} accessibilityLabel={f.label} placeholder={f.label} placeholderTextColor="rgba(255,250,240,0.7)" maxLength={f.max} maxFontSizeMultiplier={1.2} style={[onPhoto, { fontSize: size, fontFamily: font, width: "100%" }]} />}
+    </Words>
+  );
+  const overPhoto = (label: string, key: string, go: () => void) => (
+    <Pressable key={label} accessibilityRole="button" onPress={go} style={({ pressed }) => ({ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: pressed ? "rgba(30,20,15,0.8)" : "rgba(30,20,15,0.58)" })}>
+      {key === "banner" ? <Icon name="camera" size={14} color={fx.creamWarm} /> : null}<T size={13.5} weight="bold" color={fx.creamWarm}>{busy === key ? "saving…" : label}</T>
+    </Pressable>
+  );
+  const n = at("name"), l = at("line");
+  const topEdit = (
+    <View style={{ height: wide ? 300 : 240, borderRadius: rad.lg, overflow: "hidden", justifyContent: "flex-end" }}>
+      <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>{banner}</View>
+      <LinearGradient pointerEvents="none" colors={["rgba(30,20,15,0.12)", "rgba(30,20,15,0.08)", "rgba(30,20,15,0.78)"]} locations={[0, 0.4, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+      <Row gap={6} style={{ position: "absolute", top: 10, right: 10 }}>
+        {overPhoto(page.banner_path ? "change photo" : "add a photo", "banner", () => picture("banner", [16, 9], "media", "org-banner", (path) => savePage({ ...latest.current, banner_path: path })))}
+        {page.banner_path ? overPhoto("remove", "nobanner", () => run("nobanner", () => savePage({ ...latest.current, banner_path: undefined }))) : null}
+      </Row>
+      <View style={{ padding: 16, gap: 8 }}>
+        <Row gap={14}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Change the picture" onPress={() => picture("logo", [1, 1], "avatars", "orgs", (path) => inLine(() => onLogo(path)))}>
             {avatar}
-            <T size={12.5} weight="bold" color={c.roseInk}>{busy === "logo" ? "saving…" : "change"}</T>
+            <View style={{ position: "absolute", right: -5, bottom: -5, width: 24, height: 24, borderRadius: 12, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><Icon name={busy === "logo" ? "clock" : "camera"} size={12} color={c.bg} /></View>
           </Pressable>
-          <View style={{ flex: 1, gap: 8 }}>
-            <Button small kind="soft" icon="camera" label={page.banner_path ? "change the big photo" : "add a big photo"} loading={busy === "banner"} onPress={() => picture("banner", [16, 9], "media", "org-banner", (path) => onSave({ ...page, banner_path: path }))} />
-            {page.banner_path ? <Button small kind="outline" label="take it off" onPress={() => run("banner", () => onSave({ ...page, banner_path: undefined }))} /> : null}
+          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+            {n ? typed(n, 24, fonts.display) : <T size={26} weight="display" asis lines={2} color={fx.creamWarm} style={{ lineHeight: 30 }}>{name}</T>}
+            {sub ? <T size={14} weight="bold" asis lines={1} color={fx.creamWarm}>{sub}</T> : null}
           </View>
         </Row>
-        {fields.map((f) => <Field key={f.key} label={f.label} value={v[f.key] ?? ""} onChangeText={(t) => setV({ ...v, [f.key]: t })} placeholder={f.ph} maxLength={f.max} autoCapitalize={f.plain ? "none" : undefined} autoCorrect={!f.plain} />)}
-        {"name" in values ? null : <T size={12.5} color={c.muted2} asis>{name}'s name can only be changed by the rally team. message us from help.</T>}
-        {extra}
-      </Sheet>
-      <Sheet open={sheet === "about"} onClose={() => setSheet("")} title="about" footer={<Button label="save" loading={busy === "about"} onPress={() => run("about", () => onAbout(words.trim()), true)} />}>
-        <Field value={words} onChangeText={setWords} multiline maxLength={aboutMax} placeholder={aboutPh} style={{ minHeight: 140 }} />
-      </Sheet>
+        {l ? <View style={{ paddingLeft: 8 }}>{typed(l, 16, fonts.bodyBold)}</View> : null}
+      </View>
+    </View>
+  );
+  const aboutEdit = (
+    <Words value={about} save={(t) => quiet(() => onAbout(t))}>
+      {(v, set, done) => <TextInput {...({ dataSet: { grow: "1" } } as object)} value={v} onChangeText={set} onBlur={done} multiline accessibilityLabel="About" placeholder={aboutPh} placeholderTextColor={c.ph} maxLength={aboutMax} maxFontSizeMultiplier={1.3} style={{ borderRadius: rad.lg, padding: 16, backgroundColor: c.card, color: c.ink, fontSize: 16, lineHeight: 23, fontFamily: fonts.body, minHeight: 78, textAlignVertical: "top" }} />}
+    </Words>
+  );
+  const rest = fields.filter((f) => !f.on);
+  const basics = (
+    <View style={{ gap: 14 }}>
+      {above}
+      {extra}
+      {rest.length ? <View style={{ gap: 12 }}>{rest.map((f) => (
+        <Words key={f.key} value={values[f.key] ?? ""} wait={!f.plain} save={(t) => quiet(() => onTop({ [f.key]: t }))}>
+          {(v, set, done) => <Field label={f.label} value={v} onChangeText={set} onBlur={done} placeholder={f.ph} maxLength={f.max} autoCapitalize={f.plain ? "none" : undefined} autoCorrect={!f.plain} />}
+        </Words>
+      ))}</View> : null}
+      {n ? null : <T size={12.5} color={c.muted2} asis>to change {name}'s name, message us from help.</T>}
+    </View>
+  );
+  const blocks = (
+    <OrgPageBlocks org={org} page={page} events={events} editable startEditing onSave={(p) => savePage({ ...p, banner_path: latest.current.banner_path })}
+      builder={wide ? { left, right: side, basics: <View style={{ gap: 14 }}><T size={19} weight="display">this page</T>{basics}</View> } : undefined}
+      fixed={(editing) => editing ? <View style={{ gap: 14 }}>{topEdit}{aboutEdit}{wide ? null : basics}</View> : <View style={{ gap: 14 }}>{top}{about.trim() ? <View style={{ borderRadius: rad.lg, padding: 16, backgroundColor: c.card }}><T size={15.5} asis style={{ lineHeight: 23 }}>{about}</T></View> : null}</View>} />
+  );
+  if (!wide) return <Screen title={title} right={right}>{blocks}</Screen>;
+  // a computer: blocks to add on the left, the page in the middle, what you picked on the right
+  const col = { flexGrow: 0, flexShrink: 0 } as const, slot = (set: (e: HTMLElement | null) => void) => <View ref={set as never} />;
+  return (
+    <Screen title={title} right={right} scroll={false} pad={false} width={0}>
+      <View style={{ flex: 1, flexDirection: "row", borderTopWidth: 1, borderTopColor: c.div }}>
+        <ScrollView style={[col, { width: 268, borderRightWidth: 1, borderRightColor: c.div }]} contentContainerStyle={{ padding: 16, paddingBottom: 60 }} showsVerticalScrollIndicator={false}>{slot(setLeft)}</ScrollView>
+        <ScrollView style={{ flex: 1, backgroundColor: c.soft }} contentContainerStyle={{ padding: 24, paddingBottom: 120, alignItems: "center" }} keyboardShouldPersistTaps="handled">
+          <View style={{ width: "100%", maxWidth: 720, backgroundColor: c.bg, borderRadius: rad.lg, padding: 24, minHeight: 600 }}>{blocks}</View>
+        </ScrollView>
+        <ScrollView style={[col, { width: 336, borderLeftWidth: 1, borderLeftColor: c.div }]} contentContainerStyle={{ padding: 18, paddingBottom: 80 }} keyboardShouldPersistTaps="handled">{slot(setSide)}</ScrollView>
+      </View>
     </Screen>
   );
 }

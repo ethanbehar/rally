@@ -44,11 +44,17 @@ export const mediaOf = (p: OrgPage): CreatorMedia[] => {
 /** blocks that fill themselves but have nothing in them yet are left off for visitors */
 const quiet = (p: OrgPage, slots: BookSlots): OrgPage => ({ ...p, sections: (p.sections ?? []).filter((s) => !(BLOCKS[s.kind]?.book && BLOCKS[s.kind].auto) || !!slots[s.kind]) });
 
+const firstPic = (b: Booking, page: OrgPage) => page.banner_path ?? b.media.find((m) => m.kind === "photo")?.path ?? page.sections?.find((s) => s.kind === "photos")?.items?.find((i) => i.img)?.img;
+/** The picture behind the top: theirs, or the patterned one. */
+export function BookingBanner({ b, page }: { b: Booking; page: OrgPage }) {
+  const first = firstPic(b, page);
+  return first ? <Image source={{ uri: mediaUrl(first) }} style={{ flex: 1 }} contentFit="cover" /> : <OrgBanner org={{ name: b.name, logo_path: b.photo_path }} banner={null} />;
+}
 export function BookingTop({ b, page, uri }: { b: Booking; page: OrgPage; /** a photo just picked */ uri?: string | null }) {
-  const first = page.banner_path ?? b.media.find((m) => m.kind === "photo")?.path ?? page.sections?.find((s) => s.kind === "photos")?.items?.find((i) => i.img)?.img;
+  const first = firstPic(b, page);
   return (
     <PageTop mark height={first ? 320 : 200} name={b.name || "name"} line={b.proof} sub={[creatorKindLabel(b.kind), b.stars ? `★ ${b.stars}` : null, b.price].filter(Boolean).join(" · ")}
-      banner={first ? <Image source={{ uri: mediaUrl(first) }} style={{ flex: 1 }} contentFit="cover" /> : <OrgBanner org={{ name: b.name, logo_path: b.photo_path }} banner={null} />}
+      banner={<BookingBanner b={b} page={page} />}
       avatar={uri ? <Avatar name={b.name || "?"} uri={uri} size={60} /> : <Avatar name={b.name || "?"} path={b.photo_path} size={60} />} />
   );
 }

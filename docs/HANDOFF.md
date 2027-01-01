@@ -1890,3 +1890,11 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
 - `useNavAway(off)`: a chat drawn beside the list must not hide the bar (it hid the post button everywhere).
 - **Photo blocks**: large, medium or small; plain, on cards or like prints (`frame`).
 
+
+## Editing a page happens on the page (Jan 1)
+- `PageEditor`: the top (photo, name, one line) and the about are typed on right where they are, nothing framed. Saves go in one line, in order, and the big photo always rides with the newest blocks.
+- A block opens **in place** on a phone. On a computer it's a website builder: blocks to add, pages and look on the left (`AddTiles`), the page in the middle, what you picked on the right (`BlockForm`). Changes show as you type and save 0.9s after you stop. Removing has undo. No save buttons, no popups.
+- `OrgPageBlocks` keeps `newest` (a ref) so two changes in one breath don't undo each other, and a reload never lands on one still saving.
+- **Sizing on a computer**: every title at the far left (`PhotoHero` too), big buttons stop at 360px inside pages (`InPage`), campus and you banners run the full width, and the people list beside a chat is a size up.
+- `Overlay` uses one layer on a computer with or without the strip. Swapping layers left a refreshed board stuck halfway in.
+- `slideIn(x)` in `lib/wide.ts` is how a page arrives.

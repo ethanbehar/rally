@@ -360,7 +360,7 @@ function SchoolTabs() {
           // every tab is drawn up front on the page colour, so the first visit doesn't flash white
           lazy: false,
           // on a computer each tab keeps to the same centred column
-          sceneStyle: { backgroundColor: c.bg, ...column(wide), ...(wide ? { overflow: "hidden" as const } : null) },
+          sceneStyle: { backgroundColor: c.bg, ...column(wide) },
           // switching tabs slides the pages across, in the direction of the tab you picked
           // a short, soft shift toward the tab you picked, not a full-width swoosh
           transitionSpec: { animation: "timing", config: { duration: 220, easing: Easing.out(Easing.cubic) } },

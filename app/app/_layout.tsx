@@ -55,7 +55,7 @@ const sheetOpts = { presentation: "transparentModal", animation: "none", content
 
 // inside pages: refreshed or opened from a link on a computer, they have no tabs under them, so the strip of pages is
 // put up on its own until you go to one
-const INSIDE = new Set([...SIDE_PAGES.map((n) => n.split("/")[0]), "club-edit", "booking-edit", "club-builder", "creator-builder", "creator", "gigs", "biz-admin", "chat", "board", "talent", "housing", "org", "u", "event"]);
+const INSIDE = new Set([...SIDE_PAGES.map((n) => n.split("/")[0]), "club-edit", "booking-edit", "club-builder", "creator-builder", "creator", "gigs", "biz-admin", "chat", "board", "talent", "housing", "org", "u", "event", "calendar", "edit", "account", "community", "challenges", "challenge", "classes", "albums", "album", "cash-out", "book", "thing", "wish", "wishlist", "provider", "task-cards", "creator-review"]);
 function LoneRail({ show }: { show: boolean }) {
   const wide = useWide(), path = usePathname(), seg = useSegments();
   const me = useMe();

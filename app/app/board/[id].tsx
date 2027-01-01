@@ -1,5 +1,5 @@
 import { DockFrame } from "../chat/[id]";
-import { useGutter } from "@/lib/wide";
+import { useGutter, slideIn } from "@/lib/wide";
 import { Tag } from "@/components/Tag";
 import { pol, polished } from "@/lib/frost";
 // An org's board, as in the prototype: officers post announcements (with a poll if they like), events, save the
@@ -11,7 +11,7 @@ import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { usePeek } from "@/lib/peek";
 import { useEffect, useState } from "react";
-import { Animated, Dimensions, Easing, FlatList, Linking, Platform, Pressable, Share, Text, TextInput, View } from "react-native";
+import { Animated, FlatList, Linking, Platform, Pressable, Share, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSideSwipe } from "@/components/gestures";
 import { Overlay } from "@/components/Overlay";
@@ -55,7 +55,7 @@ export default function Board() {
   const close = () => (router.canGoBack() ? router.back() : router.replace("/social"));
   // swipe left again: on to campus, the same as from a chat; right goes back to the org's channels
   const side = useSideSwipe(() => { router.dismissAll?.(); router.navigate("/campus"); }, close, false, undefined, true);
-  useEffect(() => { if (via === "swipe") return; side.x.setValue(Dimensions.get("window").width); Animated.timing(side.x, { toValue: 0, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (via === "swipe") return; slideIn(side.x); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const [step, setStep] = useState<null | "pick" | Kind | "recap">(null);
   const [react, setReact] = useState<string | null>(null);

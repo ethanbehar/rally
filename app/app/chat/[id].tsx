@@ -1,4 +1,4 @@
-import { useGutter } from "@/lib/wide";
+import { useGutter, slideIn } from "@/lib/wide";
 import { Tag } from "@/components/Tag";
 import { useNavAway } from "@/lib/nav";
 import { chanName, nameAmong } from "@/lib/format";
@@ -11,7 +11,7 @@ import { Image } from "expo-image";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Alert, Animated, Dimensions, Easing, Platform, Pressable, ScrollView, Share, View } from "react-native";
+import { Alert, Animated, Platform, Pressable, ScrollView, Share, View } from "react-native";
 import { useSideSwipe } from "@/components/gestures";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBoardNew } from "@/lib/boardSeen";
@@ -53,7 +53,7 @@ export default function Chat() {
   const about = useQuery({ queryKey: ["task", aboutId], queryFn: () => api.task(aboutId!), enabled: !!aboutId });
   // the chat slides in from the right when it opens (it used to just appear). swiped in, your finger already
   // brought it across, so it's simply there
-  useEffect(() => { if (via === "swipe" || peek || justSwipedOpen()) return; const W = Dimensions.get("window").width; side.x.setValue(W); Animated.timing(side.x, { toValue: 0, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (via === "swipe" || peek || justSwipedOpen()) return; slideIn(side.x); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const [menu, setMenu] = useState(false);
   const [planning, setPlanning] = useState(false);
   const [chan, setChan] = useState(false);

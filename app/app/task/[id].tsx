@@ -1,3 +1,4 @@
+import { slideIn } from "@/lib/wide";
 import { pol, polished } from "@/lib/frost";
 import { closeTask, useClosedTasks } from "@/lib/taskClosed";
 import { Image } from "expo-image";
@@ -10,7 +11,7 @@ import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { trackItem } from "@/lib/signals";
 import { useState, useEffect } from "react";
-import { Alert, Animated, Dimensions, Easing, Linking, Platform, Pressable, View } from "react-native";
+import { Alert, Animated, Linking, Platform, Pressable, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ChatView } from "@/components/ChatView";
@@ -40,7 +41,7 @@ export default function TaskScreen() {
   // swipe right to go back, the same chat
   const side = useSideSwipe(null, () => (router.canGoBack() ? router.back() : router.replace("/social")), false, undefined, true);
   // and it comes in from the right the way a chat does
-  useEffect(() => { const W = Dimensions.get("window").width; side.x.setValue(W); Animated.timing(side.x, { toValue: 0, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { slideIn(side.x); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const [busy, setBusy] = useState(false);
   const [proof, setProof] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);

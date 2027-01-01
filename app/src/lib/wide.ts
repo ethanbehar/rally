@@ -1,7 +1,7 @@
 // A computer's window. The app is drawn for a phone, so on a wide window every page keeps to a column you can read
 // across instead of running edge to edge (Jan 1). One number per kind of page, so moving between pages never jumps.
 import { useEffect, useSyncExternalStore } from "react";
-import { Platform, useWindowDimensions, type ViewStyle } from "react-native";
+import { Animated, Dimensions, Easing, Platform, useWindowDimensions, type ViewStyle } from "react-native";
 
 export const WIDE_FROM = 900;
 /** the icons down the left of the tabs */
@@ -46,4 +46,11 @@ export function useWheelAnywhere() {
     window.addEventListener("wheel", on, { passive: true });
     return () => window.removeEventListener("wheel", on);
   }, []);
+}
+
+/** a page arriving over the one before: in from the side on a phone, a short shift on a computer */
+export function slideIn(x: Animated.Value) {
+  const w = Dimensions.get("window").width, wide = Platform.OS === "web" && w >= WIDE_FROM;
+  x.setValue(wide ? 24 : w);
+  Animated.timing(x, { toValue: 0, duration: wide ? 160 : 260, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
 }

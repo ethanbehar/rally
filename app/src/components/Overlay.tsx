@@ -13,9 +13,10 @@ export function Overlay({ children, onClose }: { children: ReactNode; onClose: (
   const seen = useVisibleArea();
   const c = useColors();
   const wideNow = useWide();
-  const wide = useRailUp() && wideNow;
+  const rail = useRailUp();
   if (Platform.OS !== "web") return <View style={{ flex: 1 }}>{children}</View>;
-  if (wide) return <Beside onClose={onClose}>{children}</Beside>;
+  // the same layer with or without the strip: swapping layers as it came up redrew the page halfway through arriving
+  if (wideNow) return <Beside left={rail ? RAIL_W : 0} onClose={onClose}>{children}</Beside>;
   return (
     <Modal visible transparent animationType="none" onRequestClose={onClose}>
       {/* with the keyboard up, anything the page doesn't cover (while the keyboard is still settling, or the bar iOS
@@ -28,7 +29,7 @@ export function Overlay({ children, onClose }: { children: ReactNode; onClose: (
 
 // pages open right now, newest last: escape closes only the top one (a popup over it takes the key first)
 const stack: object[] = [];
-function Beside({ children, onClose }: { children: ReactNode; onClose: () => void }) {
+function Beside({ children, onClose, left }: { left: number; children: ReactNode; onClose: () => void }) {
   const me = useRef({}).current, close = useRef(onClose); close.current = onClose;
   useEffect(() => {
     stack.push(me);
@@ -40,5 +41,5 @@ function Beside({ children, onClose }: { children: ReactNode; onClose: () => voi
     window.addEventListener("keydown", key);
     return () => { stack.splice(stack.indexOf(me), 1); window.removeEventListener("keydown", key); };
   }, [me]);
-  return createPortal(<View style={{ position: "fixed", top: 0, right: 0, bottom: 0, left: RAIL_W, zIndex: 9999, overflow: "hidden" } as object}>{children}</View>, document.body);
+  return createPortal(<View style={{ position: "fixed", top: 0, right: 0, bottom: 0, left, zIndex: 9999, overflow: "hidden" } as object}>{children}</View>, document.body);
 }

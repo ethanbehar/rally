@@ -16,6 +16,7 @@ import { OrgHoursSection } from "./OrgHours";
 import type { BlockItem, BlockKind, OrgPage, PageSection } from "@/lib/api";
 import { logOrgClick, orgAlbums, orgCycle } from "@/lib/api";
 import { RoundSteps, dueLine } from "./Rounds";
+import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { pickMedia } from "@/lib/pickMedia";
 import { BOOK_BLOCKS, metaOf, ownClip, trackPlayer, accentOf, playerFor, suggestedOrder, countdownTo, daysUntil, socialOf, ACCENTS, BLOCKS, GROUPS, LOOKS, MAX_BLOCKS, MAX_INNER, MAX_TABS, blocksOn, cleanBlock, hasContent, linkFor, navTabs, newBlock, newId, pageOfItem, parentOf, tabsOf, youtubeThumb } from "@/lib/orgBlocks";
@@ -26,8 +27,13 @@ import { fx, rad, useColors } from "@/lib/theme";
 
 /** On a booking page: what fills the blocks that fill themselves (dates, prices, shows, reviews), and ideas for "good for". */
 export const BookCtx = createContext<{ slots: Partial<Record<BlockKind, ReactNode>>; ideas?: string[] } | null>(null);
-/** A part every page has: it looks like a block while you edit, but it can't be moved or taken off. */
-export type Fixed = { key: string; icon: IconName; label: string; view: ReactNode; onEdit: () => void };
+/** What every page has (its top and its about), drawn above the blocks and edited right where it is. */
+export type Fixed = ReactNode;
+/** On a computer the editor is laid out like a website builder: these are the two columns either side of the page. */
+export type Builder = { left: HTMLElement | null; right: HTMLElement | null; /** what the right side shows with no block picked */ basics?: ReactNode };
+
+/** a block that isn't saved yet, with where it goes */
+type Placed = PageSection & { _at?: number };
 
 type Ev = { id: string; title: string; starts_at: string; location_name?: string | null; cover_path?: string | null };
 const media = (p?: string | null) => (p ? publicUrl("media", p) : null);
@@ -80,8 +86,8 @@ export function PageTabs({ tabs, tab, onTab, accent, inset = 16 }: { tabs: { id:
   );
 }
 
-export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, startEditing, tab: tabIn, onTab, onTabsAt, officers = [], fixed, onEdit }: {
-  /** the parts that are always there, drawn first */ fixed?: Fixed[]; /** "edit page" opens the full-screen editor instead of editing in place */ onEdit?: () => void;
+export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, startEditing, tab: tabIn, onTab, onTabsAt, officers = [], fixed, onEdit, builder }: {
+  /** the parts that are always there, drawn first */ fixed?: (editing: boolean) => Fixed; builder?: Builder; /** "edit page" opens the full-screen editor instead of editing in place */ onEdit?: () => void;
   org: { id: string; name: string }; page: OrgPage; events: Ev[]; editable: boolean;
   onSave: (next: OrgPage) => Promise<void>; onJoin?: () => void; startEditing?: boolean;
   /** the open sub-page, when the screen keeps it (so the pinned bar can switch it too) */ tab?: string; onTab?: (id: string) => void;
@@ -91,7 +97,9 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
   const c = useColors();
   const toast = useToast();
   const [draft, setDraft] = useState<OrgPage>(page);
-  useEffect(() => setDraft(page), [page]);
+  // the newest version, even between two changes made in the same breath; a reload never lands on top of one still saving
+  const newest = useRef(page), saving = useRef(0);
+  useEffect(() => { if (saving.current) return; newest.current = page; setDraft(page); }, [page]);
   const tabs = navTabs(draft), allTabs = tabsOf(draft);
   const [ownTab, setOwnTab] = useState(tabs[0].id);
   const [undoOrder, setUndoOrder] = useState<PageSection[] | null>(null);
@@ -109,8 +117,8 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
   const accent = accentOf(draft.accent);
 
   const save = async (next: OrgPage) => {
-    const was = draft; setDraft(next);
-    try { await onSave(next); } catch (e) { setDraft(was); toast(friendlyError(e)); }
+    const was = newest.current; newest.current = next; setDraft(next); saving.current++;
+    try { await onSave(next); } catch (e) { newest.current = was; setDraft(was); toast(friendlyError(e)); } finally { saving.current--; }
   };
   const all = draft.sections ?? [];
   const here = blocksOn(draft, tab);
@@ -119,6 +127,7 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
   const cyc = useQuery({ queryKey: ["orgCycle", org.id], queryFn: () => orgCycle(org.id), enabled: here.some((b) => b.kind === "apply") });
   const shown = editing ? here : here.filter((b) => hasContent(b) && (b.kind !== "past" || (albums.data ?? []).some((a) => a.photos.length)) && (b.kind !== "apply" || editable || !!cyc.data));
   const putBlock = (b: PageSection, at?: number) => {
+    const draft = newest.current, all = draft.sections ?? [];
     let clean = cleanBlock(b);
     let tabsNext = draft.tabs, sectionsNow = all;
     if (clean.kind === "pages") {
@@ -140,7 +149,15 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
     const next = [...sectionsNow]; next.splice(idx, 0, clean);
     return save({ ...d2, sections: next });
   };
+  // ----- changing a block: it shows on the page as you type, and saves itself a moment after you stop -----
+  const pending = useRef<{ b: PageSection; t: ReturnType<typeof setTimeout> | null } | null>(null);
+  const putRef = useRef(putBlock); putRef.current = putBlock;
+  const flush = () => { const w = pending.current; if (!w) return; pending.current = null; if (w.t) clearTimeout(w.t); const at = (w.b as Placed)._at, clean = { ...w.b } as Placed; delete clean._at; void putRef.current(clean, at); };
+  const flushRef = useRef(flush); flushRef.current = flush;
+  useEffect(() => () => flushRef.current(), []);
   const move = (b: PageSection, d: number) => {
+    flushRef.current();
+    const draft = newest.current, all = draft.sections ?? [], here = blocksOn(draft, tab);
     const i = here.findIndex((x) => x.id === b.id), j = i + d;
     if (j < 0 || j >= here.length) return;
     const a = all.findIndex((x) => x.id === b.id), z = all.findIndex((x) => x.id === here[j].id);
@@ -149,12 +166,44 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
   };
 
   const bg = draft.bg?.kind ?? "plain";
+  const change = (b: PageSection) => {
+    setEdit(b);
+    if (pending.current?.t) clearTimeout(pending.current.t);
+    // a card in "sections" makes a page of its own when it saves, so those wait until you're done
+    pending.current = { b, t: b.kind === "pages" ? null : setTimeout(() => flushRef.current(), 900) };
+  };
+  const pickBlock = (b: PageSection) => { flush(); setEdit({ ...b, items: b.items ? [...b.items] : b.items }); };
+  const closeBlock = () => { flush(); setEdit(null); };
+  const start = (kind: BlockKind, at: number) => {
+    flush();
+    const b = newBlock(kind, tabs.length > 1 || inner ? tab : undefined);
+    if (book) b.title = metaOf(kind, true).title;
+    if (BLOCKS[kind].fields && kind !== "photos") b.items = [{ a: "" }];   // the first row is already there to type in
+    if (BLOCKS[kind].auto) { setEdit(null); void putBlock(b, at); } else setEdit({ ...b, _at: at } as Placed);
+  };
+  // a block that was just added or picked is brought into view
+  const editId = edit?.id;
+  useEffect(() => {
+    if (!editId || typeof document === "undefined") return;
+    const t = setTimeout(() => document.querySelector("[data-blk=on]")?.scrollIntoView({ block: builder ? "nearest" : "start", behavior: "smooth" }), 60);
+    return () => clearTimeout(t);
+  }, [editId]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const remove = (b: PageSection) => {
+    if (pending.current?.t) clearTimeout(pending.current.t); pending.current = null; setEdit(null);
+    if (!all.some((x) => x.id === b.id)) return;
+    const was = newest.current;
+    void save({ ...was, sections: (was.sections ?? []).filter((x) => x.id !== b.id) });
+    toast("block removed", { label: "undo", onPress: () => { void save({ ...newest.current, sections: was.sections, tabs: was.tabs }); } });
+  };
+  const live: PageSection[] = !editing || !edit ? shown : shown.some((x) => x.id === edit.id) ? shown.map((x) => (x.id === edit.id ? edit : x))
+    : (() => { const l = [...shown]; l.splice(Math.min((edit as Placed)._at ?? l.length, l.length), 0, edit); return l; })();
+  const form = edit ? <BlockForm key={edit.id} officers={officers} block={edit} tabs={inner ? [...tabs, inner] : tabs} accent={accent} onChange={change} onDone={closeBlock} /> : null;
   // adding: one big button at the end of the page, and a small + between blocks to put one in a particular spot
-  const plus = (at: number) => editing && all.length < MAX_BLOCKS && at < shown.length ? (
-    <View style={{ height: 36, justifyContent: "center", alignItems: "center", marginVertical: -6 }}>
+  const plus = (at: number) => editing && !builder && all.length < MAX_BLOCKS && at < shown.length ? (
+    <View style={{ height: 26, justifyContent: "center", alignItems: "center", marginVertical: -4 }}>
       <View style={{ position: "absolute", left: 30, right: 30, height: 1, backgroundColor: c.div }} />
-      <Pressable accessibilityLabel="Add a block here" hitSlop={8} onPress={() => setAdding(at)} style={({ pressed }) => ({ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", ...(pressed ? { backgroundColor: c.press } : polished(c)), ...polished(c) })}>
-        <Icon name="plus" size={16} color={c.ink} stroke={2.6} />
+      <Pressable accessibilityLabel="Add a block here" hitSlop={8} onPress={() => setAdding(at)} style={({ pressed }) => ({ width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", ...(pressed ? { backgroundColor: c.press } : polished(c)), ...polished(c) })}>
+        <Icon name="plus" size={13} color={c.ink} stroke={2.6} />
       </Pressable>
     </View>
   ) : null;
@@ -176,7 +225,7 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
         </View>
       ) : null}
 
-      {editable ? (
+      {editable && !builder ? (
         <Row gap={8}>
           <Pressable accessibilityRole="button" accessibilityState={{ selected: editing }} onPress={() => (onEdit ? onEdit() : setEditing(!editing))} style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, ...pol(c, editing ? c.ink : pressed ? c.press : c.soft)})}>
             <Icon name={fixed && editing ? "eye" : editing ? "check" : "edit"} size={16} color={editing ? c.bg : c.ink} /><T size={15} weight="bold" color={editing ? c.bg : c.ink}>{fixed ? (editing ? "see it as a visitor" : "keep editing") : editing ? "done editing" : "edit page"}</T>
@@ -188,22 +237,8 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
         </Row>
       ) : null}
 
-      {/* what every page has: framed like the rest while you edit, without the arrows */}
-      {!inner && tab === tabs[0].id ? (fixed ?? []).map((f) => (
-        <View key={f.key} style={editing ? { borderRadius: rad.lg, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.edge, padding: 10, gap: 10 } : undefined}>
-          {editing ? (
-            <Row gap={6}>
-              <Icon name={f.icon} size={15} color={c.muted2} />
-              <T size={14} weight="bold" color={c.muted2} lines={1} style={{ flex: 1 }}>{f.label}</T>
-              <Icon name="lock" size={13} color={c.muted} />
-              <Pressable accessibilityLabel={`Edit ${f.label}`} onPress={f.onEdit} style={({ pressed }) => ({ height: 40, paddingHorizontal: 15, marginLeft: 6, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: pressed ? fx.inkDeep : c.ink })}>
-                <Icon name="edit" size={15} color={c.bg} /><T size={14.5} weight="bold" color={c.bg}>edit</T>
-              </Pressable>
-            </Row>
-          ) : null}
-          {f.view}
-        </View>
-      )) : null}
+      {/* what every page has, edited in place: no frame round it, and nothing to move */}
+      {!inner && tab === tabs[0].id && fixed ? fixed(editing) : null}
       {/* inside a section's own page (an activity, a project): the way back, and its name */}
       {inner ? (
         <View style={{ gap: 6 }}>
@@ -237,39 +272,72 @@ export function OrgPageBlocks({ org, page, events, editable, onSave, onJoin, sta
       }} />
 
       {plus(0)}
-      {shown.map((b, i) => (
-        <View key={b.id} style={{ gap: 14 }}>
-          {/* editing: a slim bar above each block (what it is, move, edit) so nothing covers the block itself, and a
-              dashed outline so you can see where each block starts and ends */}
-          <View style={editing ? { borderRadius: rad.lg, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.edge, padding: 10, gap: 10 } : undefined}>
-            {editing ? (
-              <Row gap={6}>
-                <Icon name={BLOCKS[b.kind].icon} size={15} color={c.muted2} />
-                <T size={14} weight="bold" color={c.muted2} lines={1} style={{ flex: 1 }}>{metaOf(b.kind, book).add}{b.title ? ` · ${b.title}` : ""}</T>
-                {[["up", -90, i === 0, () => move(b, -1)], ["down", 90, i === shown.length - 1, () => move(b, 1)]].map(([k, rot, off, fn]: any) => (
-                  <Pressable key={k} accessibilityLabel={k === "up" ? "Move up" : "Move down"} disabled={off} onPress={fn} hitSlop={4}
-                    style={({ pressed }) => ({ width: 42, height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...(pressed ? { backgroundColor: c.press } : polished(c)), opacity: off ? 0.35 : 1 })}>
-                    <View style={{ transform: [{ rotate: `${rot}deg` }] }}><Icon name="arrow" size={16} color={c.ink} stroke={2.4} /></View>
-                  </Pressable>
-                ))}
-                <Pressable accessibilityLabel={`Edit ${b.title || BLOCKS[b.kind].add}`} onPress={() => setEdit({ ...b, items: b.items ? [...b.items] : b.items })}
-                  style={({ pressed }) => ({ height: 40, paddingHorizontal: 15, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: pressed ? fx.inkDeep : c.ink })}>
-                  <Icon name="edit" size={15} color={c.bg} /><T size={14.5} weight="bold" color={c.bg}>edit</T>
-                </Pressable>
-              </Row>
-            ) : null}
-            <BlockView b={b} officers={officers} accent={accent} events={events} orgName={org.name} orgId={org.id} canEdit={editable} onJoin={onJoin} empty={editing && !hasContent(b)} onOpenPage={setTab} />
+      {live.map((b, i) => {
+        const on = edit?.id === b.id, auto = !!BLOCKS[b.kind].auto;
+        const name = metaOf(b.kind, book).add + (b.title && b.title !== metaOf(b.kind, book).add ? ` · ${b.title}` : "");
+        const open = () => { if (!on) pickBlock(b); };
+        const small = (label: string, icon: IconName, go: () => void, off?: boolean, turn?: string) => (
+          <Pressable key={label} accessibilityRole="button" accessibilityLabel={`${label} ${name}`} disabled={off} onPress={go} hitSlop={3} style={(st) => ({ width: 30, height: 28, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", opacity: off ? 0.3 : 1, backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? c.press : "transparent" })}>
+            <View style={turn ? { transform: [{ rotate: turn }] } : undefined}><Icon name={icon} size={15} color={c.ink} /></View>
+          </Pressable>
+        );
+        const tools = (
+          <Row gap={1}>
+            {small("Move up", "arrow", () => move(b, -1), i === 0 || !here.some((x) => x.id === b.id), "-90deg")}
+            {small("Move down", "arrow", () => move(b, 1), i === live.length - 1 || !here.some((x) => x.id === b.id), "90deg")}
+            {small("Remove", "trash", () => remove(b))}
+          </Row>
+        );
+        const view = <BlockView b={b} officers={officers} accent={accent} events={events} orgName={org.name} orgId={org.id} canEdit={editable} onJoin={onJoin} empty={editing && !hasContent(b)} onOpenPage={setTab} />;
+        return (
+          <View key={b.id} style={{ gap: editing && !builder ? 8 : 14 }}>
+            {!editing ? view : builder ? (
+              // a computer: the page looks the way visitors see it. point at a block to outline it, click to change it
+              <View {...({ dataSet: { blk: on ? "on" : "1" } } as object)} style={{ marginHorizontal: -8, padding: 8, borderRadius: rad.lg }}>
+                {view}
+                {auto && book ? null : <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${name}`} onPress={open} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 5 }} />}
+                <View {...({ dataSet: { blkbar: "1" } } as object)} style={{ position: "absolute", zIndex: 6, top: -26, right: 8, flexDirection: "row", alignItems: "center", gap: 4, paddingLeft: 10, paddingRight: 3, height: 32, borderRadius: rad.sm, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge }}>
+                  <T size={12.5} weight="bold" color={c.muted2} lines={1} style={{ maxWidth: 200 }} onPress={open}>{name}</T>{tools}
+                </View>
+              </View>
+            ) : on ? (
+              // a phone: the block opens up right where it is
+              <View {...({ dataSet: { blk: "on" } } as object)} style={{ borderRadius: rad.lg, backgroundColor: c.bg, padding: 12, gap: 12 }}>
+                <Row><T size={15} weight="black" style={{ flex: 1 }}>{metaOf(b.kind, book).add}</T>{tools}</Row>
+                {form}
+              </View>
+            ) : (
+              <View style={{ gap: 4 }}>
+                <Row gap={6} style={{ height: 28 }}><T size={12.5} weight="bold" color={c.muted2} lines={1} style={{ flex: 1 }}>{name}</T>{tools}</Row>
+                <View>{view}{auto && book ? null : <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${name}`} onPress={open} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 5 }} />}</View>
+              </View>
+            )}
+            {plus(i + 1)}
           </View>
-          {plus(i + 1)}
+        );
+      })}
+      {editing && !live.length ? <T size={13} color={c.muted2} center>this page is empty · add a block to start</T> : null}
+      {builder ? null : addEnd}
+      {/* a computer's two sides: blocks to add on the left, whatever is picked on the right */}
+      {builder?.left ? createPortal(
+        <View style={{ gap: 14 }}>
+          <Row gap={6}>
+            {([["eye", editing ? "preview" : "edit", () => { closeBlock(); setEditing(!editing); }], ["layers", "pages", () => setTabsOpen(true)], ["palette", "look", () => setLookOpen(true)]] as [IconName, string, () => void][]).map(([icon, label, go], n) => (
+              <Pressable key={label} accessibilityRole="button" onPress={go} style={(st) => ({ flex: 1, height: 58, borderRadius: rad.md, alignItems: "center", justifyContent: "center", gap: 4, backgroundColor: !n && !editing ? c.ink : st.pressed || (st as { hovered?: boolean }).hovered ? c.press : c.soft })}>
+                <Icon name={!n && !editing ? "edit" : icon} size={17} color={!n && !editing ? c.bg : c.ink} /><T size={13} weight="bold" color={!n && !editing ? c.bg : c.ink}>{label}</T>
+              </Pressable>
+            ))}
+          </Row>
+          {editing ? <AddTiles here={live.map((x) => x.kind)} cols={2} onPick={(k) => start(k, edit ? here.findIndex((x) => x.id === edit.id) + 1 || here.length : here.length)} /> : null}
+        </View>, builder.left) : null}
+      {builder?.right && editing ? createPortal(edit ? (
+        <View style={{ gap: 14 }}>
+          <Row><T size={19} weight="display" style={{ flex: 1 }}>{metaOf(edit.kind, book).add}</T><Pressable accessibilityLabel="Done" hitSlop={8} onPress={closeBlock}><Icon name="close" size={16} color={c.muted2} /></Pressable></Row>
+          {form}
         </View>
-      ))}
-      {editing && !shown.length ? <T size={13} color={c.muted2} center>this page is empty · add a block to start</T> : null}
-      {addEnd}
+      ) : <>{builder.basics}</>, builder.right) : null}
 
-      <AddSheet open={adding !== null} here={here.map((x) => x.kind)} onClose={() => setAdding(null)} onPick={(kind) => { const at = adding; setAdding(null); const b = newBlock(kind, tabs.length > 1 || inner ? tab : undefined); if (BLOCKS[kind].auto) putBlock(b, at ?? undefined); else setEdit({ ...b, _at: at } as any); }} />
-      <BlockSheet officers={officers} block={edit} tabs={inner ? [...tabs, inner] : tabs} accent={accent} onClose={() => setEdit(null)}
-        onSave={(b) => { const at = (b as any)._at; delete (b as any)._at; setEdit(null); putBlock(b, at); }}
-        onRemove={(b) => { setEdit(null); save({ ...draft, sections: all.filter((x) => x.id !== b.id) }); }} />
+      <AddSheet open={adding !== null} here={here.map((x) => x.kind)} onClose={() => setAdding(null)} onPick={(kind) => { const at = adding; setAdding(null); start(kind, at ?? here.length); }} />
       <TabsSheet open={tabsOpen} onClose={() => setTabsOpen(false)} page={draft} onSave={save} />
       <LookSheet open={lookOpen} onClose={() => setLookOpen(false)} page={draft} onSave={save} />
     </View>
@@ -329,7 +397,7 @@ function BlockView({ b, accent, events, orgName, orgId, canEdit, onJoin, empty, 
   const inner = (
     <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ gap: 10 }}>
       {b.title ? <T size={19} weight="display" asis color={ink}>{b.title}</T> : null}
-      {empty && !(b.kind === "team" && officers.length) ? <T size={13} color={sub}>{BLOCKS[b.kind].hint} · tap the pencil to fill it in</T> : null}
+      {empty && !(b.kind === "team" && officers.length) ? <T size={13} color={sub}>{BLOCKS[b.kind].hint}</T> : null}
       {b.body?.trim() && b.kind !== "note" && !(b.kind === "text" && b.by) ? <T size={15} asis color={ink} style={{ lineHeight: 22 }}>{b.body}</T> : null}
       {b.kind === "hours" ? <OrgHoursSection orgId={orgId} canEdit={canEdit} label="" onColor={onColor} /> : b.kind === "past" ? <PastEvents orgId={orgId} ink={ink} sub={sub} /> : b.kind === "apply" ? <ApplyBlock orgId={orgId} canEdit={canEdit} ink={ink} sub={sub} accent={accent} onColor={onColor} onJoin={onJoin} /> : <Kind b={b} items={items} ink={ink} sub={sub} accent={accent} onColor={onColor} events={events} orgName={orgName} orgId={orgId} onJoin={onJoin} w={w} onOpenPage={onOpenPage} />}
     </View>
@@ -714,20 +782,20 @@ const POPULAR: (keyof typeof BLOCKS)[] = ["buttons", "text", "photos", "events",
 const GROUP_HUE: Record<string, Hue> = { top: "pink", about: "butter", when: "blue", people: "tan", pictures: "pink" };
 
 /** Choosing a block: the six most used up top, then every block in its group, as tiles you can scan at a glance. */
-function AddSheet({ open, onClose, onPick, here }: { open: boolean; onClose: () => void; onPick: (k: keyof typeof BLOCKS) => void; /** kinds already on this page */ here: string[] }) {
+function AddTiles({ onPick, here, cols = 3 }: { onPick: (k: keyof typeof BLOCKS) => void; /** kinds already on this page */ here: string[]; cols?: 2 | 3 }) {
   const c = useColors();
   const book = !!useContext(BookCtx);
   const POP = book ? (["listen", "photos", "video", "played", "prices", "buttons"] as (keyof typeof BLOCKS)[]) : POPULAR;
   const tile = (k: keyof typeof BLOCKS) => { const taken = !!BLOCKS[k].once && here.includes(k); return (
     <Pressable key={k} accessibilityLabel={`${metaOf(k, book).add}: ${metaOf(k, book).hint}`} accessibilityState={{ disabled: taken }} disabled={taken} onPress={() => onPick(k)}
-      style={({ pressed }) => ({ width: "31.6%", paddingVertical: 12, paddingHorizontal: 6, borderRadius: rad.md, alignItems: "center", gap: 7, opacity: taken ? 0.45 : 1, backgroundColor: pressed ? c.press : c.card, transform: [{ scale: pressed ? 0.985 : 1 }] })}>
-      <GradTile hue={GROUP_HUE[BLOCKS[k].group]} size={44} radius={rad.md} icon={BLOCKS[k].icon} iconSize={19} />
+      style={({ pressed }) => ({ width: cols === 2 ? "46.5%" : "31.6%", paddingVertical: cols === 2 ? 10 : 12, paddingHorizontal: 6, borderRadius: rad.md, alignItems: "center", gap: 7, opacity: taken ? 0.45 : 1, backgroundColor: pressed ? c.press : c.card, transform: [{ scale: pressed ? 0.985 : 1 }] })}>
+      <GradTile hue={GROUP_HUE[BLOCKS[k].group]} size={cols === 2 ? 36 : 44} radius={rad.md} icon={BLOCKS[k].icon} iconSize={19} />
       <T size={13} weight="bold" center lines={2} style={{ lineHeight: 16 }}>{metaOf(k, book).add}</T>
       {taken ? <T size={11} color={c.muted2}>on this page</T> : null}
     </Pressable>
   ); };
   return (
-    <Sheet open={open} onClose={onClose} title="add a block" sub="tap one to fill it in. you can move it anywhere after.">
+    <View style={{ gap: 14 }}>
       <View style={{ gap: 8 }}>
         <T size={12.5} weight="black" color={c.muted2}>most used</T>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{POP.map(tile)}</View>
@@ -741,20 +809,23 @@ function AddSheet({ open, onClose, onPick, here }: { open: boolean; onClose: () 
           </View>
         ) : null;
       })}
-    </Sheet>
+    </View>
   );
 }
+function AddSheet({ open, onClose, onPick, here }: { open: boolean; onClose: () => void; onPick: (k: keyof typeof BLOCKS) => void; here: string[] }) {
+  return <Sheet open={open} onClose={onClose} title="add a block"><AddTiles onPick={onPick} here={here} /></Sheet>;
+}
 
-function BlockSheet({ block, tabs, accent, onClose, onSave, onRemove, officers = [] }: { officers?: Officer[]; block: PageSection | null; tabs: { id: string; title: string }[]; accent: string; onClose: () => void; onSave: (b: PageSection) => void; onRemove: (b: PageSection) => void }) {
+function BlockForm({ block, tabs, accent, onChange, onDone, officers = [] }: { officers?: Officer[]; block: PageSection; tabs: { id: string; title: string }[]; accent: string; onChange: (b: PageSection) => void; onDone: () => void }) {
   const book = useContext(BookCtx);
   const c = useColors();
   const toast = useToast();
-  const [b, setB] = useState<PageSection | null>(block);
+  // what's typed lives in the page (so it shows there as you go); this just hands each change up
+  const now = useRef(block); now.current = block;
+  const setB = (v: PageSection | null | ((x: PageSection) => PageSection | null)) => { const n = typeof v === "function" ? v(now.current) : v; if (n) { now.current = n; onChange(n); } };
+  const b = block;
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState("");   // "2 of 5" while uploading
-  const keep = useRef(block?.id);
-  useEffect(() => { setB(block); keep.current = block?.id; }, [block]);
-  if (!block || !b) return <Sheet open={false} onClose={onClose} title=""><View /></Sheet>;
   const m = metaOf(b.kind, !!book);
   const items = b.items ?? [];
   const setItem = (i: number, patch: Partial<BlockItem>) => setB({ ...b, items: items.map((x, n) => (n === i ? { ...x, ...patch } : x)) });
@@ -779,17 +850,9 @@ function BlockSheet({ block, tabs, accent, onClose, onSave, onRemove, officers =
     if (missed.length) toast(`${missed.length} didn't upload · ${missed[0]}`);
   };
   const aspect: [number, number] = m.itemImg === "face" ? [1, 1] : m.itemImg === "logo" ? [3, 2] : [4, 3];
-  const isNew = !!(block as any)._at || (block as any)._at === 0;
   return (
-    <Sheet open onClose={onClose} title={`${isNew ? "new" : "edit"} · ${m.add}`}>
+    <View style={{ gap: 12 }}>
       <Field label="heading" value={b.title} onChangeText={(v) => setB({ ...b, title: v.slice(0, 60) })} placeholder={m.title || "no heading"} />
-      {/* how the block sits on the page */}
-      <View style={{ gap: 6 }}>
-        <T size={12.5} weight="black" color={c.muted2}>background</T>
-        <Segmented options={LOOKS} value={b.look ?? "plain"} onChange={async (v) => { if (v === "photo" && !b.img) { const p = await upload([4, 3]); if (!p) return; setB({ ...b, look: v, img: p }); } else setB({ ...b, look: v }); }} />
-        {b.look === "photo" && b.img ? <T size={12.5} weight="bold" color={c.muted2} onPress={async () => { const p = await upload([4, 3]); if (p) setB({ ...b, img: p }); }}>change the background photo</T> : null}
-        {b.look === "color" ? <Row gap={6}><View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: accent }} /><T size={12} color={c.muted2}>your page colour · change it under "look"</T></Row> : null}
-      </View>
       {b.kind === "photos" ? (
         <View style={{ gap: 6 }}>
           <T size={12.5} weight="black" color={c.muted2}>size</T>
@@ -872,11 +935,15 @@ function BlockSheet({ block, tabs, accent, onClose, onSave, onRemove, officers =
         <Button small={b.kind !== "photos"} kind="soft" icon={b.kind === "photos" ? "image" : "plus"} label={b.kind === "photos" ? (busy ? `uploading ${sent}…` : items.length ? "add more photos or videos" : "choose photos and videos") : "add another"} loading={busy && b.kind !== "photos"} disabled={busy}
           onPress={async () => { if (b.kind === "photos") await pickMany(); else setB({ ...b, items: [...items, { a: "" }] }); }} />
       ) : null}
-      <Row gap={8}>
-        {!isNew ? <Button kind="outline" label="remove block" style={{ flex: 1 }} onPress={() => onRemove(b)} /> : null}
-        <Button label="save" style={{ flex: 2 }} disabled={busy} onPress={() => onSave(b)} />
-      </Row>
-    </Sheet>
+      {/* how the block sits on the page */}
+      <View style={{ gap: 6 }}>
+        <T size={12.5} weight="black" color={c.muted2}>background</T>
+        <Segmented options={LOOKS} value={b.look ?? "plain"} onChange={async (v) => { if (v === "photo" && !b.img) { const p = await upload([4, 3]); if (!p) return; setB({ ...b, look: v, img: p }); } else setB({ ...b, look: v }); }} />
+        {b.look === "photo" && b.img ? <T size={12.5} weight="bold" color={c.muted2} onPress={async () => { const p = await upload([4, 3]); if (p) setB({ ...b, img: p }); }}>change the background photo</T> : null}
+        {b.look === "color" ? <Row gap={6}><View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: accent }} /><T size={12} color={c.muted2}>your page colour · change it under "look"</T></Row> : null}
+      </View>
+      <Button label="done" disabled={busy} onPress={onDone} />
+    </View>
   );
 }
 

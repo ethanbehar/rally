@@ -1,6 +1,6 @@
 // Building blocks shared by every screen. Copy is lowercase by default; pass `asis`
 // for names and titles that keep their capitals.
-import { COL, column, POP, POP_PAGE, useWide } from "@/lib/wide";
+import { COL, column, POP, POP_PAGE, useWide, slideIn, useGutter } from "@/lib/wide";
 import { useFriendPic } from "@/lib/friendPics";
 import { Image } from "expo-image";
 import { cardFill, polished, polishedTone, polishedInk, pol, matte } from "@/lib/frost";
@@ -128,8 +128,7 @@ function SideFrameReal({ children, canClose = true, next, onLeave, width }: { ch
   const ctx = useRef({ close }); ctx.current.close = close;
   useEffect(() => {
     if (Platform.OS !== "web" || justSwipedOpen()) return;   // swiped in: your finger already brought it across
-    side.x.setValue(wide ? 24 : Dimensions.get("window").width);   // a short shift on a computer, not a swoosh across the whole window
-    Animated.timing(side.x, { toValue: 0, duration: wide ? 160 : 260, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+    slideIn(side.x);
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <SideCtx.Provider value={ctx.current}>
@@ -164,7 +163,7 @@ export function Screen({ width, children, title, titleNode, next, onLeave, hero,
   const wide = useWide(), col = width === 0 ? null : column(wide, width);
   const body = <View style={[{ padding: pad ? 16 : 0, gap: 14, paddingBottom: 56 }, col]}>{children}</View>;
   return (
-    <SideFrame canClose={back} next={next} onLeave={onLeave} width={0}>
+    <InPage.Provider value><SideFrame canClose={back} next={next} onLeave={onLeave} width={0}>
       <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={hero ? [] : ["top"]}>
       <Animated.View style={{ flex: 1, backgroundColor: c.bg, transform: [{ translateY: shiftY ?? 0 }] }}>
       {(title !== undefined || titleNode) && (
@@ -178,7 +177,7 @@ export function Screen({ width, children, title, titleNode, next, onLeave, hero,
       {floating && wide ? <View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center" }}><View pointerEvents="box-none" style={{ flex: 1, width: "100%", maxWidth: width ?? COL }}>{floating}</View></View> : floating}
       </Animated.View>
       </SafeAreaView>
-    </SideFrame>
+    </SideFrame></InPage.Provider>
   );
 }
 
@@ -246,7 +245,7 @@ export function SheetScreen({ children, pad = true, under, underHeight, over, pi
   }, [up]);   // eslint-disable-line react-hooks/exhaustive-deps
   return (
     // in its own top layer on the web, like side pages, so opening one from a side page puts it on top
-    <SheetScroll.Provider value={sy}><Overlay onClose={out}>
+    <InPage.Provider value={false}><SheetScroll.Provider value={sy}><Overlay onClose={out}>
     <View style={{ flex: 1 }}>
       <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.scrim, opacity: up }}>
         <Pressable accessibilityLabel="Close" onPress={out} style={{ flex: 1 }} />
@@ -274,7 +273,7 @@ export function SheetScreen({ children, pad = true, under, underHeight, over, pi
         </View>
       </Animated.View>
     </View>
-    </Overlay></SheetScroll.Provider>
+    </Overlay></SheetScroll.Provider></InPage.Provider>
   );
 }
 
@@ -518,8 +517,11 @@ type BtnProps = { label: string; onPress?: () => void; kind?: "ink" | "soft" | "
 /** The button rule: one dark ("ink") button per screen at most, for the one main thing to do there. A second choice is
  *  "soft", a quiet third is "outline", and anything that removes or ends something is "danger". The round + is the
  *  only rose button. */
+/** inside a full page (not a popup): on a computer a big button there keeps to a button's size instead of running the whole column */
+const InPage = createContext(false);
 export function Button({ label, onPress, kind = "ink", icon, loading, disabled, style, small, asis }: BtnProps) {
   const c = useColors();
+  const capped = [useContext(InPage), useWide()].every(Boolean);
   // the prototype's filled secondary button is the warm gray, not a pastel
   const bg = { ink: c.ink, soft: c.soft, outline: "transparent", blue: c.btnGray, danger: "transparent", denim: c.denim }[kind];
   const fg = { ink: c.bg, soft: c.ink, outline: c.ink, blue: c.btnGrayFg, danger: c.danger, denim: "#FFF8EC" }[kind];
@@ -528,7 +530,7 @@ export function Button({ label, onPress, kind = "ink", icon, loading, disabled, 
       accessibilityRole="button"
       onPress={disabled || loading ? undefined : () => { if (!web) tap(); onPress?.(); }}
       style={({ pressed }) => [{
-        minHeight: small ? 36 : 44, paddingHorizontal: small ? 12 : 16, borderRadius: small ? 10 : 12,
+        minHeight: small ? 36 : 44, paddingHorizontal: small ? 12 : 16, borderRadius: small ? 10 : 12, ...(capped ? { maxWidth: 360 } : null),
         backgroundColor: disabled ? c.soft : bg, borderWidth: kind === "outline" ? 1 : 0, borderColor: "rgba(78,68,64,0.22)",
         // the second-choice button is polished glass, like the buttons on an event card's photo, not a flat beige block
         // soft and outline are both the polished pane now (one light button style across the app, Dec 11)
@@ -653,7 +655,9 @@ export function stretchUp(_y: Animated.Value, _h: number) {
 export function BannerBack({ y, h, children, pin }: { y: Animated.Value; h: number; children: ReactNode; always?: boolean; pin?: boolean }) {
   // one banner, behind the page and outside its scroll. pinned, it never moves: the page slides up over it. otherwise
   // scrolling up carries it away with the page, and pulling down past the top leaves it where it is
-  if (pin) return <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: h, overflow: "hidden" }}>{children}</View>;
+  // on a computer it runs the whole width of the window, past the column the page keeps to
+  const wide = useWide(), side = useGutter();
+  if (pin) return <View pointerEvents="none" style={{ position: "absolute", top: 0, left: wide ? -side : 0, right: wide ? -side : 0, height: h, overflow: "hidden" }}>{children}</View>;
   return (
     <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: h, overflow: "hidden",
       transform: [{ translateY: y.interpolate({ inputRange: [0, 2000], outputRange: [0, -2000], extrapolateLeft: "clamp" }) }] }}>{children}</Animated.View>
@@ -903,7 +907,7 @@ export function Sheet({ more, onMore, open, onClose, children, title, sub, max =
     else Animated.timing(up, { toValue: 0, duration: wide ? 100 : 230, easing: Easing.in(Easing.quad), useNativeDriver: false }).start(() => setShown(false));
   }, [open, up]);
   return (
-    <Modal visible={open || shown} transparent animationType="none" onRequestClose={onClose}>
+    <InPage.Provider value={false}><Modal visible={open || shown} transparent animationType="none" onRequestClose={onClose}>
       {/* a popup's touches end here: they never reach the page underneath (its pull to refresh, its swipes) */}
       <View style={{ flex: 1 }} onTouchStart={(e) => e.stopPropagation()} onTouchMove={(e) => e.stopPropagation()} onTouchEnd={(e) => e.stopPropagation()}>
       {/* keyboard up: the strip iOS leaves see-through above the keys takes the popup's colour, so there's no gap under it */}
@@ -923,7 +927,7 @@ export function Sheet({ more, onMore, open, onClose, children, title, sub, max =
         </Animated.View>
       </KeyboardAvoidingView>
       </View>
-    </Modal>
+    </Modal></InPage.Provider>
   );
 }
 
