@@ -1,3 +1,4 @@
+import { COL, useWide } from "@/lib/wide";
 import { useUnlocks } from "@/hooks/unlocks";
 import { LiftMenu } from "@/components/LiftMenu";
 import { Tag } from "@/components/Tag";
@@ -256,7 +257,7 @@ export default function Home() {
   const covers = potw.data?.image_path ? [potw.data.image_path] : todays ? [todays.path] : school.data?.banner_path ? [school.data.banner_path] : [];
   const heroCover = covers[0];
   const sceneSwap = look.data?.art?.[gooseSceneKey()];
-  const winW = Dimensions.get("window").width;
+  const winW = useWide() ? COL : Dimensions.get("window").width;
   const hasGoal = !!useLiveGoal();
   const funds = useQuery({ queryKey: ["funds", "live"], queryFn: api.fundsLive, staleTime: 5 * 60_000 });
   const hasFund = !!(funds.data ?? []).some((x) => x.boosted && x.org);

@@ -22,12 +22,12 @@ Deno.serve(async (req) => {
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       from: Deno.env.get("WAITLIST_FROM") ?? "rally <hello@rallyu.app>", to: [d.email], reply_to: "hello@rallyu.app", subject: `${d.club} on rally`,
-      text: `hi ${first}, here's your link to take over ${d.club}'s page on rally: ${url}\n\nsign in with this email. the link works once and lasts 14 days. didn't ask for this? ignore it, or reply and tell us.`,
+      text: `hi ${first}, here's your link to take over ${d.club}'s page on rally: ${url}\n\nsign in with this email. the link works once and lasts 14 days.`,
       html: `<!doctype html><html><body style="margin:0;background:#faf6ee;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#4E4440"><div style="max-width:480px;margin:0 auto;padding:36px 24px">
 <h1 style="font-size:26px;line-height:1.2;margin:0 0 14px">${esc(d.club)} is ready for you</h1>
 <p style="font-size:16px;line-height:1.5;margin:0 0 22px">hi ${esc(first)}, this link makes the page yours. sign in with this email and it's done.</p>
 <p style="margin:0 0 22px"><a href="${url}" style="display:inline-block;background:#4E3A2E;color:#fffdf6;text-decoration:none;font-weight:700;font-size:16px;padding:13px 22px;border-radius:12px">take over the page</a></p>
-<p style="font-size:14px;line-height:1.5;color:#6b5d55;margin:0 0 22px">it works once and lasts 14 days. didn't ask for this? ignore it, or reply and tell us.</p>
+<p style="font-size:14px;line-height:1.5;color:#6b5d55;margin:0 0 22px">it works once and lasts 14 days.</p>
 <p style="font-size:13px;color:#8f8986;margin:0">Sidetask LLC · 595 New Loudon Rd, Box 114, Latham, NY 12110</p></div></body></html>` }),
   }).catch(() => null);
   return json({ ...d, sent: !!r?.ok });

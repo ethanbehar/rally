@@ -1,3 +1,4 @@
+import { POP_PAGE, useWide } from "@/lib/wide";
 import { Tag } from "@/components/Tag";
 import { pol } from "@/lib/frost";
 import { found as foundIn } from "@/lib/fold";
@@ -148,6 +149,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
   // ---- the sheet: four rests (tucked, peek, half, full). drag it from the handle, the search bar or the content;
   // it follows your finger and settles on whichever rest a flick was heading for ----
   // the card floats like every other popup: the same gap at the sides and underneath, at every rest
+  const wide = useWide();
   const GAP = floatGap(insets.bottom), CORN = floatCorners(insets.bottom), FOOT = insets.bottom > 0 ? 10 : 0;
   const TUCK = 64, PEEK = 122 + FOOT, OPEN = Math.round((winH || 800) * 0.56), FULL = Math.round((winH || 800) - insets.top - 64 - GAP);
   const RESTS = [TUCK, PEEK, OPEN, FULL];
@@ -625,7 +627,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
         </Pressable>
       ) : null}
       {/* the sheet */}
-      <Animated.View style={{ position: "absolute", left: 8, right: 8, bottom: GAP, height: h, borderTopLeftRadius: tuckP.interpolate({ inputRange: [0, 1], outputRange: [CORN.borderTopLeftRadius, 30] }), borderTopRightRadius: tuckP.interpolate({ inputRange: [0, 1], outputRange: [CORN.borderTopRightRadius, 30] }), borderBottomLeftRadius: tuckP.interpolate({ inputRange: [0, 1], outputRange: [CORN.borderBottomLeftRadius, 30] }), borderBottomRightRadius: tuckP.interpolate({ inputRange: [0, 1], outputRange: [CORN.borderBottomRightRadius, 30] }), backgroundColor: glossy ? "rgba(250,246,238,0.78)" : c.bg, borderTopWidth: 1, borderColor: "rgba(255,255,255,0.6)", shadowColor: fx.black, shadowOpacity: 0.28, shadowRadius: 24, shadowOffset: { width: 0, height: -8 }, overflow: "hidden", ...(glossy ? ({ backdropFilter: "blur(22px) saturate(1.6)", WebkitBackdropFilter: "blur(22px) saturate(1.6)" } as object) : null) }}>
+      <Animated.View style={{ position: "absolute", left: 8, right: 8, ...(wide ? { width: "100%", maxWidth: POP_PAGE, marginHorizontal: "auto" as const } : null), bottom: GAP, height: h, borderTopLeftRadius: tuckP.interpolate({ inputRange: [0, 1], outputRange: [CORN.borderTopLeftRadius, 30] }), borderTopRightRadius: tuckP.interpolate({ inputRange: [0, 1], outputRange: [CORN.borderTopRightRadius, 30] }), borderBottomLeftRadius: tuckP.interpolate({ inputRange: [0, 1], outputRange: [CORN.borderBottomLeftRadius, 30] }), borderBottomRightRadius: tuckP.interpolate({ inputRange: [0, 1], outputRange: [CORN.borderBottomRightRadius, 30] }), backgroundColor: glossy ? "rgba(250,246,238,0.78)" : c.bg, borderTopWidth: 1, borderColor: "rgba(255,255,255,0.6)", shadowColor: fx.black, shadowOpacity: 0.28, shadowRadius: 24, shadowOffset: { width: 0, height: -8 }, overflow: "hidden", ...(glossy ? ({ backdropFilter: "blur(22px) saturate(1.6)", WebkitBackdropFilter: "blur(22px) saturate(1.6)" } as object) : null) }}>
         {/* a thin sheen along the top edge, the way the prototype's glass card catches the light */}
         <LinearGradient pointerEvents="none" colors={["rgba(255,255,255,0.5)", "rgba(255,255,255,0)"]} style={{ position: "absolute", top: 0, left: 0, right: 0, height: 46 }} />
         <Animated.View {...handle} style={{ height: tuckP.interpolate({ inputRange: [0, 1], outputRange: [30, 8] }), alignItems: "center", justifyContent: "center", overflow: "hidden" }}><Animated.View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: "rgba(78,68,64,0.28)", opacity: tuckP.interpolate({ inputRange: [0, 0.6], outputRange: [1, 0], extrapolate: "clamp" }) }} /></Animated.View>

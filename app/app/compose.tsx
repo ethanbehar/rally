@@ -1,3 +1,4 @@
+import { POP_PAGE, useWide } from "@/lib/wide";
 // The posting menu: a card that rises from the + button with four tabs (event, task, plan, post).
 // Built to the prototype's composer row for row; see src/components/compose for the pieces.
 import { useAccess } from "@/hooks/access";
@@ -27,6 +28,7 @@ export default function Compose() {
   const c = useColors();
   const toast = useToast();
   const insets = useSafeAreaInsets();
+  const wide = useWide();
   const { height: H } = useWindowDimensions();
   const params = useLocalSearchParams<{ kind?: Kind; title?: string; body?: string }>();
   const [kind, setKind] = useState<Kind>(params.kind ?? "post");
@@ -127,7 +129,7 @@ export default function Compose() {
           through it as a gap under the sheet. this fills that strip with the sheet's own colour (Dec 20) */}
       {seen ? <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: seen.top + seen.height - 6, height: 220, backgroundColor: c.bg }} /> : null}
       <Animated.View {...(Platform.OS === "web" ? ({ dataSet: { fabin: "1" } } as object) : {})}
-        style={{ position: "absolute", left: 8, right: 8, ...(sized ? { top: H0 - cardH - floatGap(insets.bottom), height: cardH } : { bottom: floatGap(insets.bottom), height: "86%" as const }), ...floatCorners(insets.bottom), backgroundColor: c.bg, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 14 + (insets.bottom > 0 ? 8 : 0), gap: 10, overflow: "hidden",
+        style={{ position: "absolute", left: 8, right: 8, ...(wide ? { maxWidth: POP_PAGE, width: "100%", marginHorizontal: "auto" as const } : null), ...(sized ? { top: H0 - cardH - floatGap(insets.bottom), height: cardH } : { bottom: floatGap(insets.bottom), height: "86%" as const }), ...floatCorners(insets.bottom), backgroundColor: c.bg, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 14 + (insets.bottom > 0 ? 8 : 0), gap: 10, overflow: "hidden",
           // keyboard up (phone web): the card fills exactly the part of the screen you can see, the tabs stay at the
           // top, and its bottom runs flat and full width into the keyboard, like a native sheet, instead of floating
           // with rounded corners over a strip of the feed. only the middle scrolls

@@ -1,3 +1,4 @@
+import { useWheelAnywhere } from "@/lib/wide";
 import { GetAppBanner } from "@/components/GetAppBanner";
 import { limitedMayOpen, useAccess } from "@/hooks/access";
 import { queryClient } from "@/lib/queryClient";
@@ -54,6 +55,7 @@ const sheetOpts = { presentation: "transparentModal", animation: "none", content
 function Gate() {
   // website mode (see siteScroll.ts) follows what is on screen from the first render on. runs after any website
   // page underneath has registered itself, so it never switches the mode off for one that is really showing.
+  useWheelAnywhere();
   useEffect(() => { syncSiteScroll(); installKeyboardGuard(); startAutoFade(); startPressPop(); }, []);
   const { session, ready } = useSession();
   const me = useMe();

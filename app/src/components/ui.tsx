@@ -1,5 +1,6 @@
 // Building blocks shared by every screen. Copy is lowercase by default; pass `asis`
 // for names and titles that keep their capitals.
+import { column, POP, POP_PAGE, useWide } from "@/lib/wide";
 import { useFriendPic } from "@/lib/friendPics";
 import { Image } from "expo-image";
 import { cardFill, polished, polishedTone, polishedInk, pol, matte } from "@/lib/frost";
@@ -106,13 +107,14 @@ export function useUnsaved(dirty: boolean) {
 }
 /** `next`: a swipe with the finger moving left goes there (the campus categories loop this way). `onLeave`: where a
  *  swipe right or the back arrow goes instead of back. */
-export function SideFrame({ children, canClose = true, next, onLeave }: { children: ReactNode; canClose?: boolean; next?: () => void; onLeave?: () => void }) {
+export function SideFrame({ children, canClose = true, next, onLeave, width }: { children: ReactNode; canClose?: boolean; next?: () => void; onLeave?: () => void; /** how wide the page may get on a computer */ width?: number }) {
   const peek = usePeek();
   if (peek) return <View style={{ flex: 1, backgroundColor: useColors().bg }}>{children}</View>;   // drawn inside a swipe preview
-  return <SideFrameReal canClose={canClose} next={next} onLeave={onLeave}>{children}</SideFrameReal>;
+  return <SideFrameReal canClose={canClose} next={next} onLeave={onLeave} width={width}>{children}</SideFrameReal>;
 }
-function SideFrameReal({ children, canClose = true, next, onLeave }: { children: ReactNode; canClose?: boolean; next?: () => void; onLeave?: () => void }) {
+function SideFrameReal({ children, canClose = true, next, onLeave, width }: { children: ReactNode; canClose?: boolean; next?: () => void; onLeave?: () => void; width?: number }) {
   const c = useColors();
+  const wide = useWide();
   const [asking, setAsking] = useState(false);
   const leave = () => (onLeave ? onLeave() : router.canGoBack() ? router.back() : router.replace("/"));
   const side = useSideSwipe(next ?? null, canClose ? () => close() : null, !canClose, undefined, true);
@@ -129,7 +131,7 @@ function SideFrameReal({ children, canClose = true, next, onLeave }: { children:
   return (
     <SideCtx.Provider value={ctx.current}>
       <Overlay onClose={close}>
-        <Animated.View {...side.handlers} style={{ flex: 1, backgroundColor: c.bg, shadowColor: fx.shadow, shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 }, transform: [{ translateX: side.x }] }}>{children}
+        <Animated.View {...side.handlers} style={{ flex: 1, backgroundColor: c.bg, shadowColor: fx.shadow, shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 }, transform: [{ translateX: side.x }] }}><View style={[{ flex: 1 }, column(wide, width)]}>{children}</View>
           {/* pulled left it gives a little: page colour runs on past the right edge so nothing behind shows */}
           <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: "100%", width: 80, backgroundColor: c.bg }} />
         </Animated.View>
@@ -151,11 +153,11 @@ export function withSide<P extends object>(Page: (p: P) => ReactNode) {
   return function Side(p: P) { return <SideFrame><Page {...p} /></SideFrame>; };
 }
 
-export function Screen({ children, title, titleNode, next, onLeave, hero, back = true, right, scroll = true, pad = true, shiftY, floating }: { children: ReactNode; /** drawn over the page and not scrolled with it (a box that floats at the bottom) */ floating?: ReactNode; title?: string; /** drawn in place of the title (a switcher) */ titleNode?: ReactNode; next?: () => void; onLeave?: () => void; /** a full-width banner at the very top (under the status bar) that scrolls away with the page, like a website */ hero?: ReactNode; back?: boolean; right?: ReactNode; scroll?: boolean; pad?: boolean; shiftY?: Animated.Value }) {
+export function Screen({ width, children, title, titleNode, next, onLeave, hero, back = true, right, scroll = true, pad = true, shiftY, floating }: { /** how wide the page may get on a computer */ width?: number; children: ReactNode; /** drawn over the page and not scrolled with it (a box that floats at the bottom) */ floating?: ReactNode; title?: string; /** drawn in place of the title (a switcher) */ titleNode?: ReactNode; next?: () => void; onLeave?: () => void; /** a full-width banner at the very top (under the status bar) that scrolls away with the page, like a website */ hero?: ReactNode; back?: boolean; right?: ReactNode; scroll?: boolean; pad?: boolean; shiftY?: Animated.Value }) {
   const c = useColors();
   const body = <View style={{ padding: pad ? 16 : 0, gap: 14, paddingBottom: 56 }}>{children}</View>;
   return (
-    <SideFrame canClose={back} next={next} onLeave={onLeave}>
+    <SideFrame canClose={back} next={next} onLeave={onLeave} width={width}>
       <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={hero ? [] : ["top"]}>
       <Animated.View style={{ flex: 1, backgroundColor: c.bg, transform: [{ translateY: shiftY ?? 0 }] }}>
       {(title !== undefined || titleNode) && (
@@ -209,6 +211,7 @@ export function SheetScreen({ children, pad = true, under, underHeight, over, pi
     setPull(null); pulling.current = false;
   };
   const c = useColors();
+  const wide = useWide();
   const insets = useSafeAreaInsets();
   const leave = () => (router.canGoBack() ? router.back() : router.replace("/"));
   const closeRef = useRef(onClose); closeRef.current = onClose;
@@ -241,7 +244,7 @@ export function SheetScreen({ children, pad = true, under, underHeight, over, pi
       <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.scrim, opacity: up }}>
         <Pressable accessibilityLabel="Close" onPress={out} style={{ flex: 1 }} />
       </Animated.View>
-      <Animated.View ref={drag.card} onTouchStart={(e) => peekStart(e.nativeEvent.pageY)} onTouchMove={(e) => peekMove(e.nativeEvent.pageY)} onTouchEnd={peekEnd} onTouchCancel={peekEnd} style={{ position: "absolute", left: 8, right: 8, bottom: floatGap(insets.bottom), top: insets.top + 34 + lower, ...(Platform.OS === "web" ? ({ transitionProperty: "top", transitionDuration: pull === null ? "260ms" : "0ms", transitionTimingFunction: "cubic-bezier(.2,.8,.2,1)" } as object) : null), backgroundColor: c.bg, ...glassCard(c), ...(under || underHeight ? { borderTopWidth: 0 } : null), ...floatCorners(insets.bottom), overflow: "hidden", transform: [{ translateY: Animated.add(up.interpolate({ inputRange: [0, 1], outputRange: [900, 0] }), drag.y) }] }}>
+      <Animated.View ref={drag.card} onTouchStart={(e) => peekStart(e.nativeEvent.pageY)} onTouchMove={(e) => peekMove(e.nativeEvent.pageY)} onTouchEnd={peekEnd} onTouchCancel={peekEnd} style={{ position: "absolute", left: 8, right: 8, bottom: wide ? 24 : floatGap(insets.bottom), top: insets.top + 34 + lower, ...(wide ? { maxWidth: POP_PAGE, width: "100%", marginHorizontal: "auto" as const } : null), ...(Platform.OS === "web" ? ({ transitionProperty: "top", transitionDuration: pull === null ? "260ms" : "0ms", transitionTimingFunction: "cubic-bezier(.2,.8,.2,1)" } as object) : null), backgroundColor: c.bg, ...glassCard(c), ...(under || underHeight ? { borderTopWidth: 0 } : null), ...floatCorners(insets.bottom), overflow: "hidden", transform: [{ translateY: Animated.add(up.interpolate({ inputRange: [0, 1], outputRange: [900, 0] }), drag.y) }] }}>
         {under ? <Animated.View pointerEvents="none" onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); if (h && h !== underH) setUnderH(h); }} style={[{ position: "absolute", top: 0, left: 0, right: 0 }, underMove(sy, underH)]}>{under}</Animated.View> : null}
         <ScrollView onScroll={(e) => { atTop.current = e.nativeEvent.contentOffset.y <= 0; drag.onScroll(e); sy.setValue(e.nativeEvent.contentOffset.y); }} scrollEventThrottle={16} scrollEnabled={!drag.locked && (!peek || (tall && pull === null))} bounces={!peek} {...(peek ? ({ dataSet: { nobounce: "1" } } as object) : null)} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerStyle={BOUNCE}>
           {underHeight ? (
@@ -869,6 +872,7 @@ export function OfficialTag() {
 /** `max` caps how far up the screen it can reach (a short list shouldn't fill the phone). */
 export function Sheet({ more, onMore, open, onClose, children, title, sub, max = "92%", footer, under }: { /** dots in the corner instead of the x, opening a small menu right beside them (the popup's own contents stay put) */ more?: { label: string; icon?: IconName; onPress: () => void; danger?: boolean }[]; /** dots in the corner instead of the x: opens the rest of what you can do (the popup still closes by dragging down or tapping outside) */ onMore?: () => void; open: boolean; onClose: () => void; children: ReactNode; title?: string; sub?: string; max?: `${number}%`; /** drawn behind the top of the card, edge to edge (a banner) */ under?: ReactNode; /** stays put under the scrolling part (a comment box) */ footer?: ReactNode }) {
   const c = useColors();
+  const wide = useWide();
   const insets = useSafeAreaInsets();
   // with the keyboard up on the web app, the popup rides on top of it like a native sheet: its bottom on the keyboard,
   // its top never under the status bar
@@ -897,10 +901,10 @@ export function Sheet({ more, onMore, open, onClose, children, title, sub, max =
       <View style={{ flex: 1 }} onTouchStart={(e) => e.stopPropagation()} onTouchMove={(e) => e.stopPropagation()} onTouchEnd={(e) => e.stopPropagation()}>
       {/* keyboard up: the strip iOS leaves see-through above the keys takes the popup's colour, so there's no gap under it */}
       {kb ? <View pointerEvents="none" style={{ position: "absolute", left: 8, right: 8, top: kb.top + kb.height - 30, height: 240, backgroundColor: c.bg }} /> : null}
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={kb ? { position: "absolute", left: 0, right: 0, top: kb.top, height: kb.height, justifyContent: "flex-end" } : { flex: 1, justifyContent: "flex-end" }}>
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={kb ? { position: "absolute", left: 0, right: 0, top: kb.top, height: kb.height, justifyContent: "flex-end" } : { flex: 1, justifyContent: wide ? "center" : "flex-end" }}>
         <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.scrim, opacity: up }}><Pressable accessibilityLabel="Close" onPress={onClose} style={{ flex: 1 }} /></Animated.View>
         {/* every popup floats: a rounded card clear of the bottom and the sides, the way the post composer sits */}
-        <Animated.View ref={drag.card} style={{ backgroundColor: c.bg, ...glassCard(c), ...(under ? { borderTopWidth: 0 } : null), ...floatCorners(insets.bottom), marginHorizontal: 8, marginBottom: kb ? 0 : floatGap(insets.bottom), paddingTop: 10, paddingHorizontal: 14, paddingBottom: kb ? 12 : 16 + (insets.bottom > 0 ? 10 : 0), gap: 12, maxHeight: kb ? kb.height - insets.top - 14 : max, overflow: "hidden", shadowColor: fx.shadow, shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, transform: [{ translateY: Animated.add(up.interpolate({ inputRange: [0, 1], outputRange: [680, 0] }), drag.y) }] }}>
+        <Animated.View ref={drag.card} style={{ backgroundColor: c.bg, ...glassCard(c), ...(under ? { borderTopWidth: 0 } : null), ...floatCorners(insets.bottom), ...(wide ? { width: "100%", maxWidth: POP, alignSelf: "center" as const } : { marginHorizontal: 8 }), marginBottom: kb || wide ? 0 : floatGap(insets.bottom), paddingTop: 10, paddingHorizontal: 14, paddingBottom: kb ? 12 : 16 + (insets.bottom > 0 ? 10 : 0), gap: 12, maxHeight: kb ? kb.height - insets.top - 14 : max, overflow: "hidden", shadowColor: fx.shadow, shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, transform: [{ translateY: Animated.add(up.interpolate({ inputRange: [0, 1], outputRange: [680, 0] }), drag.y) }] }}>
           {under ? <Animated.View pointerEvents="none" style={[{ position: "absolute", top: 0, left: 0, right: 0 }, underMove(sy, 110)]}>{under}</Animated.View> : null}
           {/* the handle and title are the grab area: drag down to dismiss */}
           <View {...drag.handlers} style={{ gap: 12, marginTop: -10, paddingTop: 10, marginHorizontal: -14, paddingHorizontal: 14 }}>

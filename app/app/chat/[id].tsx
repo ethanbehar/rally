@@ -1,3 +1,4 @@
+import { useGutter } from "@/lib/wide";
 import { Tag } from "@/components/Tag";
 import { useNavAway } from "@/lib/nav";
 import { chanName, nameAmong } from "@/lib/format";
@@ -43,6 +44,7 @@ export default function Chat() {
   const all = useThreads();
   // with the keyboard up the page fits the part of the screen you can see (no sliding, no gap)
   const insets = useSafeAreaInsets();
+  const gutter = useGutter();
   // sideways moves between pages: on to campus, or back to the chat list. pulling the chat down is what goes to the next unread chat
   const side = useSideSwipe(() => { router.dismissAll?.(); router.navigate("/campus"); }, () => (router.canGoBack() ? router.back() : router.replace("/social")), false, { next: true }, true);
   const locs = useFriendLocations();
@@ -134,7 +136,7 @@ export default function Chat() {
   return (
     <Frame onClose={() => (router.canGoBack() ? router.back() : router.replace("/social"))}>
       {/* the chat is its own card: dragged right, the page it came from shows underneath */}
-      <Animated.View {...side.handlers} style={{ flex: 1, paddingTop: Math.max(insets.top - 5, 0), backgroundColor: c.bg, shadowColor: fx.shadow, shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 }, transform: [{ translateX: side.x }] }}>
+      <Animated.View {...side.handlers} style={{ flex: 1, paddingTop: Math.max(insets.top - 5, 0), paddingHorizontal: gutter, backgroundColor: c.bg, shadowColor: fx.shadow, shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 }, transform: [{ translateX: side.x }] }}>
       {/* the header: tap the name for what this chat or channel offers. a faint line underneath, like Discord */}
       <Row gap={6} style={{ paddingLeft: 2, paddingRight: 8, height: 46 }}>
         <Pressable accessibilityLabel={unreadElse ? `Back, ${unreadElse} unread` : "Back"} hitSlop={6} onPress={() => (router.canGoBack() ? router.back() : router.replace("/social"))} style={({ pressed }) => ({ height: 44, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", gap: 2, borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent" })}>

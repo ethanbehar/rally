@@ -1,0 +1,45 @@
+// A computer's window. The app is drawn for a phone, so on a wide window every page keeps to a column you can read
+// across instead of running edge to edge (Jan 1). One number per kind of page, so moving between pages never jumps.
+import { useEffect } from "react";
+import { Platform, useWindowDimensions, type ViewStyle } from "react-native";
+
+export const WIDE_FROM = 900;
+/** the icons down the left of the tabs */
+export const RAIL_W = 76;
+/** pages and tabs */
+export const COL = 760;
+/** pages with two things side by side (admin, the club page editor) */
+export const COL_WIDE = 1120;
+/** popups */
+export const POP = 520;
+/** pages that come up as a popup (a club, an event, a profile), and the composer */
+export const POP_PAGE = 640;
+
+export const useWide = () => useWindowDimensions().width >= WIDE_FROM && Platform.OS === "web";
+/** keeps a page to a centred column on a computer; nothing on a phone */
+export const column = (wide: boolean, max = COL): ViewStyle | null => (wide ? { width: "100%", maxWidth: max, alignSelf: "center" } : null);
+
+/** the space to leave at each side of a full-screen page (a chat, a board) on a computer */
+export const useGutter = (max = COL) => { const w = useWindowDimensions().width; return Platform.OS === "web" && w >= WIDE_FROM ? Math.max(0, Math.round((w - max) / 2)) : 0; };
+
+/** With the page in a column, the empty space beside it should still scroll it: a wheel turned over nothing that
+ *  scrolls moves whatever is scrolling in the middle of the window. */
+export function useWheelAnywhere() {
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof window === "undefined") return;
+    const scroller = (el: Element | null): Element | null => {
+      for (let e = el; e && e !== document.body; e = e.parentElement) {
+        if (e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY)) return e;
+      }
+      return null;
+    };
+    const on = (e: WheelEvent) => {
+      if (window.innerWidth < WIDE_FROM || e.ctrlKey || !e.deltaY || scroller(e.target as Element)) return;
+      const mid = (window.innerWidth) / 2;
+      const s = scroller(document.elementFromPoint(mid, window.innerHeight * 0.6)) ?? scroller(document.elementFromPoint(mid, window.innerHeight * 0.3));
+      if (s) s.scrollTop += e.deltaY;
+    };
+    window.addEventListener("wheel", on, { passive: true });
+    return () => window.removeEventListener("wheel", on);
+  }, []);
+}

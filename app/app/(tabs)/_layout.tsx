@@ -1,3 +1,4 @@
+import { COL, column, RAIL_W, useWide } from "@/lib/wide";
 import { loadFriendPics } from "@/lib/friendPics";
 import { UnlockHost } from "@/components/Unlocks";
 import { Takeoff } from "@/components/Takeoff";
@@ -119,9 +120,10 @@ export function Bar({ index, go, unread, me, bottom, onTab, tabs: TABS = TAB_LIS
 }
 
 /** On a computer the pages are picked from a strip down the left, and the page starts beside it (Jan 1). A bar along the
- *  bottom is for thumbs: on a wide window it stretched from edge to edge. Icons only; the name shows on hover. */
-const RAIL = 76, RAIL_FROM = 900;
+ *  bottom is for thumbs: on a wide window it stretched from edge to edge. Icons only, until you hover: then it opens out with their names. */
+const RAIL = RAIL_W;
 function Rail({ index, go, unread, me, onTab }: { index: number; go: (name: string) => void; unread: number; me?: { full_name: string; avatar_path: string | null } | null; onTab?: (name: string) => void }) {
+  const [wideOpen, setWideOpen] = useState(false);
   const c = useColors();
   const town = useScope() === "town";
   const [picked, setPicked] = useState<number | null>(null);
@@ -129,17 +131,26 @@ function Rail({ index, go, unread, me, onTab }: { index: number; go: (name: stri
   useEffect(() => { setPicked(null); tabNow.index = index; onTab?.(TABS[index]?.name ?? "index"); }, [index]);   // eslint-disable-line react-hooks/exhaustive-deps
   const shown = picked ?? index;
   return (
-    <View accessibilityRole="tablist" style={{ width: RAIL, alignItems: "center", justifyContent: "center", gap: 10, backgroundColor: c.bg, borderRightWidth: 1, borderRightColor: c.div, zIndex: 5 }}>
-      {TABS.map((t, i) => {
-        const on = shown === i, label = t.name === "campus" && town ? "local" : t.label;
-        return (
-          <Pressable key={t.name} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }} ref={(el) => { (el as unknown as HTMLElement | null)?.setAttribute?.("title", label); }} onPress={() => go(t.name)}
-            style={(st) => ({ width: 52, height: 52, borderRadius: rad.lg, alignItems: "center", justifyContent: "center", backgroundColor: on || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
-            {t.name === "you" && me ? <View style={{ borderRadius: rad.md, borderWidth: 1, borderColor: "rgba(78,68,64,0.15)" }}><Avatar name={me.full_name} path={me.avatar_path} size={28} /></View> : <Icon name={t.icon} size={25} color={on ? c.tanInk : c.muted} />}
-            {t.name === "social" ? <Badge n={unread} style={{ position: "absolute", top: 5, right: 5 }} /> : null}
-          </Pressable>
-        );
-      })}
+    // the strip keeps its place; hovering opens it over the page with each name beside its icon
+    <View style={{ width: RAIL, zIndex: 50 }}>
+      <View accessibilityRole="tablist" onPointerEnter={() => setWideOpen(true)} onPointerLeave={() => setWideOpen(false)}
+        style={[{ position: "absolute", top: 0, bottom: 0, left: 0, width: wideOpen ? 196 : RAIL, paddingHorizontal: 12, justifyContent: "center", gap: 10, overflow: "hidden", backgroundColor: c.bg, borderRightWidth: 1, borderRightColor: c.div },
+          wideOpen ? { shadowColor: fx.shadow, shadowOpacity: 0.12, shadowRadius: 18, shadowOffset: { width: 6, height: 0 } } : null,
+          { transitionProperty: "width", transitionDuration: "180ms", transitionTimingFunction: "cubic-bezier(.2,.8,.2,1)" } as object]}>
+        {TABS.map((t, i) => {
+          const on = shown === i, label = t.name === "campus" && town ? "local" : t.label;
+          return (
+            <Pressable key={t.name} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }} onPress={() => go(t.name)}
+              style={(st) => ({ height: 52, borderRadius: rad.lg, flexDirection: "row", alignItems: "center", backgroundColor: on || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
+              <View style={{ width: 51, height: 52, alignItems: "center", justifyContent: "center" }}>
+                {t.name === "you" && me ? <View style={{ borderRadius: rad.md, borderWidth: 1, borderColor: "rgba(78,68,64,0.15)" }}><Avatar name={me.full_name} path={me.avatar_path} size={28} /></View> : <Icon name={t.icon} size={25} color={on ? c.tanInk : c.muted} />}
+                {t.name === "social" ? <Badge n={unread} style={{ position: "absolute", top: 5, right: 5 }} /> : null}
+              </View>
+              {wideOpen ? <T size={15.5} weight="bold" lines={1} color={on ? c.tanInk : c.ink} style={{ flex: 1, paddingLeft: 6 }}>{label}</T> : null}
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
@@ -274,7 +285,7 @@ function SchoolTabs() {
   const friendsQ = useFriends();
   useWarmProfiles((friendsQ.data ?? []).slice(0, 60).map((f) => f.id));
   const insets = useSafeAreaInsets();
-  const wide = useWindowDimensions().width >= RAIL_FROM && Platform.OS === "web";
+  const wide = useWide();
   const me = useMe();
   useCampus();   // points "near campus" and the maps at this school as soon as it is known
   const threads = useThreads();
@@ -323,7 +334,8 @@ function SchoolTabs() {
           tabBarPosition: wide ? "left" : "bottom",
           // every tab is drawn up front on the page colour, so the first visit doesn't flash white
           lazy: false,
-          sceneStyle: { backgroundColor: c.bg },
+          // on a computer each tab keeps to the same centred column
+          sceneStyle: { backgroundColor: c.bg, ...column(wide), ...(wide ? { overflow: "hidden" as const } : null) },
           // switching tabs slides the pages across, in the direction of the tab you picked
           // a short, soft shift toward the tab you picked, not a full-width swoosh
           transitionSpec: { animation: "timing", config: { duration: 220, easing: Easing.out(Easing.cubic) } },
@@ -338,7 +350,7 @@ function SchoolTabs() {
       {/* a friend's invite comes up as its own card wherever you are in the tabs, once */}
       <InvitePrompt />
       <Pressable accessibilityLabel="Scroll to top" onPress={statusTap} style={{ position: "absolute", top: 0, left: 0, right: 0, height: Math.max(insets.top, 24), zIndex: 40 }} />
-      <Animated.View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, transform: [{ translateY: navGone.interpolate({ inputRange: [0, 1], outputRange: [0, 260] }) }] }}>
+      <Animated.View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, ...(wide ? { left: RAIL + 8, right: 8, width: "auto", maxWidth: COL, marginHorizontal: "auto" as const } : null), transform: [{ translateY: navGone.interpolate({ inputRange: [0, 1], outputRange: [0, 260] }) }] }}>
         {/* the task you're on sits on the left, level with the + on the right, and tucks down with it */}
         <LiveTaskBar show={tabName === "index" || tabName === "campus"} barBottom={Math.max(insets.bottom - 16, 12)} bottom={Math.max(insets.bottom - 16, 12) + 86} />
         <PostButton tab={tabName} barBottom={Math.max(insets.bottom - 16, 12)} bottom={Math.max(insets.bottom - 16, 12) + 86} />

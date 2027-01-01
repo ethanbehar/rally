@@ -18,12 +18,18 @@ export async function myOrgs() {
 }
 export async function org(id: string) {
   const [o, members, events] = await Promise.all([
-    supabase.from("orgs").select("*, member_count").eq("id", id).single(),
+    supabase.from("orgs").select("*, member_count").eq("id", id).maybeSingle(),
     supabase.from("org_members").select(`role, title, status, notify_mode, user:profiles(${card})`).eq("org_id", id).eq("status", "active"),
     // the last two months too, so the org's calendar shows what it's been up to
     // its own events and the ones it co-hosts with another org (those were missing from the co-host's list, Dec 22)
     supabase.from("events").select("*").or(`org_id.eq.${id},cohost_org_ids.cs.{${id}}`).gte("starts_at", new Date(Date.now() - 60 * 864e5).toISOString()).order("starts_at").limit(60),
   ]);
+  // another school's club: only the rally team can open those here (everyone else uses its public page)
+  if (!check(o)) {
+    const { data } = await supabase.rpc("admin_club_page", { o: id });
+    if (!data) throw new Error("this club isn't at your school, or its page is gone");
+    return { org: (data as { org: Org }).org, members: [] as any[], events: (data as { events: EventRow[] }).events };
+  }
   return { org: check(o) as Org, members: (check(members) as any[]).filter((m) => m.user), events: check(events) as EventRow[] };
 }
 export async function myOrgStatus(id: string) {

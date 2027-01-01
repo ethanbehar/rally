@@ -27,7 +27,7 @@ import { MembersList } from "@/components/MembersList";
 import { OrgChart } from "@/components/Teams";
 import { JoinSheet } from "@/components/JoinSheet";
 import { accentOf, navTabs } from "@/lib/orgBlocks";
-import { ActionList, Avatar, Button, Card, Faces, Field, Sheet, Row, T, useToast, SheetScreen, SheetLoading, OfficialTag, SheetScroll, useFirstDuck } from "@/components/ui";
+import { ActionList, Avatar, Button, Card, Empty, Faces, Field, Sheet, Row, T, useToast, SheetScreen, SheetLoading, OfficialTag, SheetScroll, useFirstDuck } from "@/components/ui";
 import { useFriends, useIsAdmin, useMe, useOrg, useKnown } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { when } from "@/lib/format";
@@ -98,6 +98,7 @@ export default function OrgScreen() {
       router.dismissAll?.(); router.navigate("/social");
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
+  if (!q.data && q.isError) return <SheetScreen lower={72}><Empty title="this page didn't open" sub={friendlyError(q.error)} action="try again" onAction={() => q.refetch()} /></SheetScreen>;
   if (!q.data) return <SheetLoading {...known} square lower={72} peek={!!peekParam} />;
   const { org: o, members, events } = q.data;
   const mine = members.find((m) => m.user?.id === me.data?.id);

@@ -1,3 +1,4 @@
+import { COL, useWide } from "@/lib/wide";
 import { pol, polished, polishedInk } from "@/lib/frost";
 // The two-week calendar on your profile and the day sheet it opens (the prototype's "you" calendar).
 import { Image } from "expo-image";
@@ -88,7 +89,9 @@ export function snapAfter(step: number, get: () => { scrollTo: (o: { x: number; 
 export function WeekRows({ weekStart, offset, today, classesOn, itemsOn, onDay }: Lookups & { weekStart: Date; offset: number; onDay: (d: Date) => void }) {
   const c = useColors();
   const { width } = useWindowDimensions();
-  const colW = Math.floor((Math.min(width, 520) - 28 - 12) / 3);
+  const wide = useWide();
+  // a phone shows three days and slides; a computer fits the whole week
+  const colW = wide ? Math.floor((COL - 42) / 7) : Math.floor((Math.min(width, 520) - 28 - 12) / 3);
   const [at, setAt] = useState<Record<string, number>>({});
   // both weeks share one height (the taller one's), so the rows line up and don't jump as you page
   const [hs, setHs] = useState<Record<string, number>>({});

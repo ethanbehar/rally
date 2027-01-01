@@ -1,3 +1,5 @@
+import { useWide } from "@/lib/wide";
+import { adminClubAsks } from "@/lib/api/claims";
 import { ProofLine } from "@/components/ProofLine";
 import { Toggle } from "@/components/ui";
 import { Tag } from "@/components/Tag";
@@ -36,10 +38,12 @@ const REASON: Record<api.ReportReason, string> = { photo: "not their photo", nam
 const LINK: Partial<Record<api.ModReport["target_type"], string>> = { profile: "/u/", event: "/event/", post: "/post/", task: "/task/", org: "/org/" };
 
 /** Moderation for people in the admins table: reports and new orgs. */
-type Tab = "reports" | "orgs" | "news" | "schools" | "ras" | "usage" | "errors" | "incoming" | "team" | "potw" | "drop" | "content" | "tools" | "log" | "automod" | "groups" | "ideas" | "quotes" | "milestones" | "import" | "tips" | "look" | "drawing" | "life" | "todo" | "people";
+type Tab = "reports" | "orgs" | "news" | "schools" | "ras" | "usage" | "errors" | "incoming" | "team" | "potw" | "drop" | "content" | "tools" | "log" | "automod" | "groups" | "ideas" | "quotes" | "milestones" | "import" | "tips" | "look" | "drawing" | "life" | "home" | "people" | "founding";
 /** pages shown one under the other on one tab of the bar (the first one names it) */
 const GROUPS: Partial<Record<Tab, Tab[]>> = { drop: ["drop", "potw"], ideas: ["ideas", "tips"], look: ["look", "quotes", "drawing"], import: ["import", "life"] };
 const PAGE_NAME: Partial<Record<Tab, string>> = { drop: "daily drop", potw: "photo of the week", ideas: "suggestions", tips: "tips", look: "banner", quotes: "duck quotes", drawing: "drawing", import: "add events", life: "campus life" };
+
+const TITLE: Partial<Record<Tab, string>> = { reports: "reports", orgs: "new orgs", news: "who can post news", schools: "waitlists and new schools", ras: "RAs", usage: "usage", errors: "app errors", incoming: "incoming students", team: "admins and mods", potw: "photo of the week", drop: "daily drop and photos", content: "what people like", tools: "what's set up", log: "changes", automod: "hidden automatically", groups: "groups", ideas: "ideas from students", tips: "tips", quotes: "duck quotes", milestones: "milestones", import: "add events and campus life", life: "campus life", look: "banner and drawing", drawing: "drawing", people: "find a person", founding: "founding members" };
 
 export default function Admin() {
   const c = useColors();
@@ -69,7 +73,10 @@ export default function Admin() {
   const [modAddr, setModAddr] = useState("");
   const [themeOpen, setThemeOpen] = useState(false);
   const [theme, setTheme] = useState("");
-  const [tab, setTab] = useState<Tab>(tabIn && ["todo", "people", "life", "look", "drawing", "tips", "milestones", "import", "groups", "news", "orgs", "usage", "schools", "ras", "errors", "potw", "drop", "content", "tools", "team", "incoming", "log", "automod", "errors", "ideas", "quotes"].includes(tabIn) ? (tabIn as never) : "todo");
+  // each page is its own address, so back (the arrow, a swipe, the browser) goes to the admin home
+  const tab: Tab = tabIn && ["founding", "people", "life", "look", "drawing", "tips", "milestones", "import", "groups", "news", "orgs", "usage", "schools", "ras", "errors", "potw", "drop", "content", "tools", "team", "incoming", "log", "automod", "errors", "ideas", "quotes"].includes(tabIn) ? (tabIn as Tab) : "home";
+  const setTab = (t: Tab) => router.push({ pathname: "/admin", params: { tab: t, ...(asIn ? { as: asIn } : {}) } } as never);
+  const wide = useWide();
   const ras = useQuery({ queryKey: ["raRequests"], queryFn: api.raRequests, enabled: !!role.data });
   const [picked, setPicked] = useState<api.ModReport | null>(null);
   const news = useQuery({ queryKey: ["modNews"], queryFn: api.modNews });
@@ -95,6 +102,7 @@ export default function Admin() {
   const queue = useModQueue();
   const school = useSchool();
   const orgs = useModOrgs();
+  const asks = useQuery({ queryKey: ["clubAsks"], queryFn: adminClubAsks, enabled: full });
   const proofs = useQuery({ queryKey: ["orgProofs"], queryFn: api.modOrgProofs, enabled: !!orgs.data?.length });
   if (admin.isLoading || role.isLoading) return <Screen title="admin"><Loading /></Screen>;
   if (!role.data) return <Screen title="admin"><Empty quiet title="admins and moderators only" /></Screen>;
@@ -109,19 +117,25 @@ export default function Admin() {
   const reports = (queue.data ?? []).filter((r) => { const k = r.target_type + r.target_id; if (seen.has(k)) return false; seen.add(k); return true; });
 
   // everything waiting, one under the other: a few of each, and "view all" for the rest
-  const todoView = () => {
-    const rows: { k: Tab; label: string; n: number; empty: string; items: { key: string; title: string; sub: string; onPress: () => void }[] }[] = [
-      { k: "reports", label: "reports", n: reports.length, empty: "no open reports", items: reports.slice(0, 3).map((r) => ({ key: r.id, title: r.summary ?? "(removed)", sub: `${r.target_type.replace("_", " ")} · ${REASON[r.reason]}${r.owner_name ? " · " + r.owner_name : ""}`, onPress: () => setPicked(r) })) },
-      { k: "orgs", label: "new orgs", n: orgs.data?.length ?? 0, empty: "no orgs waiting", items: (orgs.data ?? []).slice(0, 3).map((o) => ({ key: o.id, title: o.name, sub: `${o.kind} · ${o.category}`, onPress: () => setTab("orgs") })) },
-      { k: "news", label: "news access", n: openNews, empty: "no requests", items: (news.data?.requests ?? []).filter((r) => r.open).slice(0, 3).map((r) => ({ key: r.id, title: r.name, sub: r.category, onPress: () => setTab("news") })) },
-      { k: "ras", label: "RAs", n: ras.data?.length ?? 0, empty: "no RA requests", items: (ras.data ?? []).slice(0, 3).map((r) => ({ key: r.id, title: r.user.full_name, sub: r.hall, onPress: () => setTab("ras") })) },
-      { k: "automod", label: "automod", n: 0, empty: "what the automatic check hid or flagged lately", items: [] },
-      ...(isMod ? [] : [{ k: "incoming" as Tab, label: "incoming students", n: 0, empty: "admitted students asking to get in early", items: [] }]),
+  const waitingView = () => {
+    const rows: { k: Tab; label: string; n: number; items: { key: string; title: string; sub: string; onPress: () => void }[] }[] = [
+      { k: "reports", label: "reports", n: reports.length, items: reports.slice(0, 3).map((r) => ({ key: r.id, title: r.summary ?? "(removed)", sub: `${r.target_type.replace("_", " ")} · ${REASON[r.reason]}${r.owner_name ? " · " + r.owner_name : ""}`, onPress: () => setPicked(r) })) },
+      { k: "orgs", label: "new orgs", n: orgs.data?.length ?? 0, items: (orgs.data ?? []).slice(0, 3).map((o) => ({ key: o.id, title: o.name, sub: `${o.kind} · ${o.category}`, onPress: () => setTab("orgs") })) },
+      { k: "news", label: "news access", n: openNews, items: (news.data?.requests ?? []).filter((r) => r.open).slice(0, 3).map((r) => ({ key: r.id, title: r.name, sub: r.category, onPress: () => setTab("news") })) },
+      { k: "ras", label: "RAs", n: ras.data?.length ?? 0, items: (ras.data ?? []).slice(0, 3).map((r) => ({ key: r.id, title: r.user.full_name, sub: r.hall, onPress: () => setTab("ras") })) },
     ];
+    const on = rows.filter((r) => r.n > 0);
+    if (!on.length && !(asks.data ?? []).length) return <Row gap={10} style={{ padding: 14, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge }}><Icon name="check" size={16} color={c.muted2} /><T size={14.5} weight="bold">nothing right now</T></Row>;
     return (
-      <View style={{ gap: 12 }}>
-        {rows.map((r) => (
-          <View key={r.k} style={{ borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge, overflow: "hidden" }}>
+      <View style={wide ? { flexDirection: "row", flexWrap: "wrap", gap: 12 } : { gap: 12 }}>
+        {(asks.data ?? []).length ? (
+          <Pressable accessibilityRole="button" onPress={() => router.push("/club-builder" as never)} style={({ pressed }) => ({ ...(wide ? { width: "49.2%" } : null), padding: 14, gap: 2, borderRadius: rad.lg, borderWidth: 1, borderColor: c.edge, backgroundColor: pressed ? c.press : c.card })}>
+            <Row gap={8}><T size={15} weight="black" asis style={{ flex: 1 }}>asking for their club<T size={13} weight="black" color={c.alert}>{"  " + asks.data!.length}</T></T><Icon name="chevron" size={13} color={c.muted} /></Row>
+            <T size={12.5} color={c.muted2} asis lines={1}>{asks.data!.slice(0, 3).map((a) => a.club).join(", ")}</T>
+          </Pressable>
+        ) : null}
+        {on.map((r) => (
+          <View key={r.k} style={{ ...(wide ? { width: "49.2%" } : null), borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge, overflow: "hidden" }}>
             <Row gap={8} style={{ minHeight: 48, paddingHorizontal: 14 }}>
               <T size={15} weight="black" asis style={{ flex: 1 }}>{r.label}{r.n ? <T size={13} weight="black" color={c.alert}>{"  " + r.n}</T> : null}</T>
               <Pressable accessibilityRole="button" accessibilityLabel={`View all ${r.label}`} hitSlop={8} onPress={() => setTab(r.k)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center", ...(pressed ? { backgroundColor: c.press } : polished(c)) })}><T size={12.5} weight="bold">{r.n || !r.items.length ? "open" : "view all"}</T></Pressable>
@@ -131,9 +145,89 @@ export default function Admin() {
                 <T size={14} weight="bold" asis lines={1}>{it.title}</T>
                 <T size={12} color={c.muted2} asis lines={1}>{it.sub}</T>
               </Pressable>
-            )) : <T size={12.5} color={c.muted2} style={{ paddingHorizontal: 14, paddingBottom: 12, marginTop: -6 }}>{r.n ? "" : r.k === "automod" || r.k === "incoming" ? r.empty : `all clear · ${r.empty}`}</T>}
+            )) : null}
           </View>
         ))}
+      </View>
+    );
+  };
+  const pickBanner = async () => {
+    try {
+      const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [16, 9], quality: 0.85 });
+      if (r.canceled) return;
+      await api.setSchoolBanner(await uploadImage("media", r.assets[0].uri, "banners"));
+      qc.invalidateQueries({ queryKey: ["school"] }); qc.invalidateQueries({ queryKey: ["schoolSetup"] }); toast("campus banner updated");
+    } catch (e) { toast(friendlyError(e)); }
+  };
+  const openPay = () => { setPayForm({ on: !!payQ.data?.acct_label, acct: payQ.data?.acct_label ?? "", sid: payQ.data?.sid_label ?? "", digits: payQ.data?.digits ? String(payQ.data.digits) : "", ways: (payQ.data?.ways ?? ALL_WAYS).filter((x) => x !== "account") }); setPaySetOpen(true); };
+  // the front page: what's waiting on you, then everything else in a few plainly named groups of buttons
+  const homeView = () => {
+    type Tile = [IconName, string, () => void, number?];
+    const to = (t: Tab) => () => setTab(t), page = (p: string) => () => router.push(p as never);
+    const groups: [string, (Tile | null)[]][] = [
+      ["clubs, creators and businesses", [
+        full ? ["people", "club pages", page("/club-builder"), asks.data?.length] : null,
+        full ? ["music", "creator pages", page("/creator-builder")] : null,
+        ["bank", "local businesses", page("/biz-admin")],
+        ["check", "new orgs", to("orgs"), orgs.data?.length],
+        ["megaphone", "who can post news", to("news"), openNews],
+      ]],
+      ["people", [
+        full ? ["addfriend", "who can join", () => setAllowOpen(true)] : null,
+        isMod ? null : ["globe", "waitlists and new schools", to("schools")],
+        ["search", "find a person", to("people")],
+        full ? ["shield", "admins and mods", to("team")] : null,
+        ["home", "RAs", to("ras"), ras.data?.length],
+        isMod ? null : ["cap", "incoming students", to("incoming")],
+        isMod ? null : ["star", "founding members", to("founding")],
+      ]],
+      ["what students see", [
+        ["image", "banner and drawing", to("look"), waitingDraw.data?.length],
+        ["cal", "daily drop and photo of the week", to("drop")],
+        ["edit", "photo of the week theme", () => setThemeOpen(true)],
+        ["plus", "add events and campus life", to("import")],
+        isMod ? null : ["compass", "quests", page("/quest-admin")],
+        isMod ? null : ["qr", "golden egg hunt", page("/egg-admin")],
+      ]],
+      ["how it's going", [
+        ["chart", "usage", to("usage")],
+        ["heart", "what people like", to("content")],
+        ["rocket", "milestones", to("milestones")],
+        ["chat", "groups", to("groups")],
+        ["dm", "ideas from students", to("ideas"), tips.data?.length],
+      ]],
+      ["safety", [
+        ["flag", "reports", to("reports"), reports.length],
+        ["eyeoff", "hidden automatically", to("automod")],
+        ["clock", isMod ? "what you changed" : "what the team changed", to("log")],
+        isMod ? null : ["tool", "app errors", to("errors")],
+      ]],
+      [`${school.data?.short_name ?? "your school"} setup`, [
+        ["pin", "what's set up", to("tools")],
+        ["camera", "campus banner photo", pickBanner],
+        isMod ? null : ["dollar", "how clubs get paid", openPay],
+      ]],
+    ];
+    return (
+      <View style={{ gap: 22 }}>
+        <View style={{ gap: 10 }}><T size={17} weight="display">waiting on you</T>{waitingView()}</View>
+        {groups.map(([name, tiles]) => {
+          const on = tiles.filter(Boolean) as Tile[];
+          return !on.length ? null : (
+            <View key={name} style={{ gap: 10 }}>
+              <T size={17} weight="display" asis>{name}</T>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+                {on.map(([icon, label, go, n]) => (
+                  <Pressable key={label} accessibilityRole="button" onPress={go} style={({ pressed }) => ({ width: wide ? "24.3%" : "48.8%", minHeight: 62, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, paddingVertical: 10, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.press : c.card })}>
+                    <View style={{ width: 34, height: 34, borderRadius: rad.sm, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={16} color={c.ink} /></View>
+                    <T size={14} weight="bold" asis style={{ flex: 1, lineHeight: 17 }}>{label}</T>
+                    {n ? <View style={{ minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, backgroundColor: c.alert, alignItems: "center", justifyContent: "center" }}><T size={11} weight="black" color={fx.cream} style={{ lineHeight: 13 }}>{n > 99 ? "99+" : n}</T></View> : null}
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+          );
+        })}
       </View>
     );
   };
@@ -169,7 +263,7 @@ export default function Admin() {
           // what this school has and what it's still missing. the first group you can do here; the second needs a build
           const rows: [boolean, string, string, (() => void) | null][] = [
             [d.located, "on the map", d.located ? (d.city ?? "found") : "no location yet · reopen it or ask rally's builder", null],
-            [d.banner, "banner photo", d.banner ? "set" : "add one below", null],
+            [d.banner, "banner photo", d.banner ? "set · tap to change" : "behind the home and campus headers · tap to add", pickBanner],
             [!!(schoolQ.data)?.focus, "what it leans toward", (schoolQ.data)?.focus ? `${(schoolQ.data).focus} first · tap to change` : "clubs or events: which side of home opens first · tap to set", full ? () => setFocusOpen(true) : null],
             [(schoolQ.data as any)?.map_span != null, "map view", (schoolQ.data as any)?.map_span != null ? `${(((schoolQ.data as any)?.areas ?? []) as unknown[]).length ? `${((schoolQ.data as any).areas as unknown[]).length + 1} areas` : "one campus"} · tap to change` : "how far in it opens, and any other campuses · tap to set", full ? () => setMapOpen(true) : null],
             [true, "how clubs get paid", ((payQ.data?.ways ?? []).map((w) => (w === "account" ? `${d.acct_label} (${d.sid_label})` : w === "link" ? "school site" : w)).join(", ") || "not set") + " · tap to change", !full ? null : () => { setPayForm({ on: d.pay_set, acct: d.acct_label ?? "", sid: d.sid_label ?? "", digits: payQ.data?.digits ? String(payQ.data.digits) : "", ways: (payQ.data?.ways ?? ALL_WAYS).filter((x) => x !== "account") }); setPaySetOpen(true); }],
@@ -192,35 +286,8 @@ export default function Admin() {
             </View>
           );
         })() : null}
-        <View style={{ borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
-          {([
-            ...(full ? [["addfriend", "who can join", "open or close sign-ups, and let one person in by email", () => setAllowOpen(true)]] : []),
-            ["camera", "school banner photo", "behind the home and campus headers when there's no photo of the week", async () => {
-              try {
-                const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [16, 9], quality: 0.85 });
-                if (r.canceled) return;
-                await api.setSchoolBanner(await uploadImage("media", r.assets[0].uri, "banners"));
-                qc.invalidateQueries({ queryKey: ["school"] }); toast("school banner updated");
-              } catch (e) { toast(friendlyError(e)); }
-            }],
-            ...(isMod ? [] : [["dollar", "how clubs get paid", (payQ.data?.ways ?? []).map((w) => (w === "account" ? `${payQ.data?.acct_label} (${payQ.data?.sid_label})` : w === "link" ? "school site" : w)).join(", ") || "not set", () => { setPayForm({ on: !!payQ.data?.acct_label, acct: payQ.data?.acct_label ?? "", sid: payQ.data?.sid_label ?? "", digits: payQ.data?.digits ? String(payQ.data.digits) : "", ways: (payQ.data?.ways ?? ALL_WAYS).filter((x) => x !== "account") }); setPaySetOpen(true); }] as [IconName, string, string, () => void]]),
-            ["camera", "photo of the week theme", school.data && (school.data).potw_theme ? `now: ${(school.data).potw_theme}` : "anything on campus", () => setThemeOpen(true)],
-            ["link", "club pages", "build a club's page, make a private claim link, see who claimed", () => router.push("/club-builder" as never)],
-            ["music", "creator pages", "build a dj's or band's page, make a private claim link, see who claimed", () => router.push("/creator-builder" as never)],
-            ["dollar", "local businesses", "who wrote in, their page links, featured classes, money owed", () => router.push("/biz-admin" as never)],
-            ...(isMod ? [] : [["star", "quests", "make, edit and end them", () => router.push("/quest-admin" as never)]]),
-            ...(isMod ? [] : [["star", "golden egg hunt", "make one, print its stickers, see who's winning", () => router.push("/egg-admin" as never)]]),
-          ] as [IconName, string, string, () => void][]).map(([icon, title, sub, go], i) => (
-            <Pressable key={title} onPress={go} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60, paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
-              <View style={{ width: 34, height: 34, borderRadius: rad.sm, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={16} color={c.ink} /></View>
-              <View style={{ flex: 1 }}><T size={14.5} weight="bold">{title}</T><T size={12} color={c.muted2} asis>{sub}</T></View>
-              <Icon name="chevron" size={13} color={c.muted} />
-            </Pressable>
-          ))}
-        </View>
-        {isMod ? null : <><T size={17} weight="display" style={{ marginTop: 8 }}>founding members</T><FoundingAdmin /></>}
         </>
-      ) : tab === "life" ? <LifePanel /> : tab === "look" ? <LookPanel isAdmin={role.data === "admin" && !previewMod} /> : tab === "drawing" ? <DrawPanel isAdmin={role.data === "admin" && !previewMod} /> : tab === "tips" ? <TipsPanel /> : tab === "milestones" ? <MilestonesPanel /> : tab === "import" ? <ImportPanel /> : tab === "ideas" ? <SuggestionsPanel /> : tab === "quotes" ? <QuotesPanel /> : tab === "errors" ? <ErrorsPanel /> : tab === "incoming" ? <IncomingPanel /> : tab === "potw" ? <PotwPanel /> : tab === "drop" ? <DropPanel mod={isMod} /> : tab === "ras" ? <RAPanel list={ras.data} loading={ras.isLoading} refetch={() => ras.refetch()} /> : tab === "schools" ? (
+      ) : tab === "founding" ? <FoundingAdmin /> : tab === "life" ? <LifePanel /> : tab === "look" ? <LookPanel isAdmin={role.data === "admin" && !previewMod} /> : tab === "drawing" ? <DrawPanel isAdmin={role.data === "admin" && !previewMod} /> : tab === "tips" ? <TipsPanel /> : tab === "milestones" ? <MilestonesPanel /> : tab === "import" ? <ImportPanel /> : tab === "ideas" ? <SuggestionsPanel /> : tab === "quotes" ? <QuotesPanel /> : tab === "errors" ? <ErrorsPanel /> : tab === "incoming" ? <IncomingPanel /> : tab === "potw" ? <PotwPanel /> : tab === "drop" ? <DropPanel mod={isMod} /> : tab === "ras" ? <RAPanel list={ras.data} loading={ras.isLoading} refetch={() => ras.refetch()} /> : tab === "schools" ? (
         wl.isLoading ? <Loading /> : (
           <>
             <Button kind="soft" icon="plus" label="open a school" onPress={() => { setEduQ(""); setEduOpen(true); }} />
@@ -338,7 +405,7 @@ export default function Admin() {
   </>);
 
   return (
-    <Screen title={isMod ? "campus mod" : "admin"} right={school.data ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 10, borderRadius: rad.sm, ...polished(c), marginRight: 8 }}><Icon name="cap" size={13} color={c.muted2} /><T size={12.5} weight="bold" asis>{school.data.short_name}</T></View> : undefined}>
+    <Screen width={1000} title={tab !== "home" ? TITLE[tab] ?? tab : isMod ? "campus mod" : "admin"} right={school.data ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 10, borderRadius: rad.sm, ...polished(c), marginRight: 8 }}><Icon name="cap" size={13} color={c.muted2} /><T size={12.5} weight="bold" asis>{school.data.short_name}</T></View> : undefined}>
       {previewMod ? (
         <Pressable onPress={() => router.replace("/admin" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: rad.md, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
           <Icon name="eye" size={16} color={c.ink} />
@@ -346,7 +413,7 @@ export default function Admin() {
           <T size={13} weight="bold" color={c.muted2}>back to admin</T>
         </Pressable>
       ) : null}
-      {isMod ? <View style={{ padding: 14, borderRadius: rad.lg, backgroundColor: c.blue, gap: 3 }}><T size={15} weight="black" color={c.blueInk}>you moderate your school</T><T size={12.5} color={c.blueInk}>reports, new orgs, news access, RA requests, photo of the week, the daily drop and your school's numbers. everything you change is logged, and you can't change an admin's or another moderator's things.</T></View> : null}
+      {isMod && tab === "home" ? <View style={{ padding: 14, borderRadius: rad.lg, backgroundColor: c.blue, gap: 3 }}><T size={15} weight="black" color={c.blueInk}>you moderate your school</T><T size={12.5} color={c.blueInk}>reports, new orgs, news access, RA requests, photo of the week, the daily drop and your school's numbers. everything you change is logged, and you can't change an admin's or another moderator's things.</T></View> : null}
       <Sheet open={themeOpen} onClose={() => setThemeOpen(false)} title="this week's photo theme" sub="shown when people send in a photo of the week. leave it empty for anything on campus.">
         <Field value={theme} onChangeText={setTheme} placeholder="your study spot" maxLength={60} autoFocus />
         <Button label="save" onPress={async () => { try { await api.setPotwTheme(theme); setThemeOpen(false); qc.invalidateQueries({ queryKey: ["school"] }); toast(theme.trim() ? "theme set" : "back to anything on campus"); } catch (e) { toast(friendlyError(e)); } }} />
@@ -370,43 +437,7 @@ export default function Admin() {
           </Row>
         ))}
       </Sheet>
-      {/* two levels: four sections along the top (with how much is waiting), then the pages inside the one you're in */}
-      {(() => {
-        const inbox = reports.length + (orgs.data?.length ?? 0) + openNews + (ras.data?.length ?? 0);
-        const SECTIONS: { k: string; label: string; icon: IconName; n?: number; tabs: [typeof tab, string, number?][] }[] = [
-          { k: "inbox", label: "to do", icon: "bell", n: inbox, tabs: [["todo", "everything", inbox], ["reports", "reports", reports.length], ["automod", "automod"], ["orgs", "new orgs", orgs.data?.length], ["news", "news access", openNews], ["ras", "RAs", ras.data?.length], ...(isMod ? [] : [["incoming", "incoming"] as [typeof tab, string]])] },
-          { k: "content", label: "content", icon: "star", tabs: [["content", "what works"], ["drop", "daily"], ["ideas", "from students", tips.data?.length], ["look", "home look", waitingDraw.data?.length], ["import", "campus"]] },
-          { k: "numbers", label: "numbers", icon: "chart" as IconName, tabs: (isMod ? [["usage", "usage"], ["milestones", "milestones"], ["groups", "groups"]] : [["usage", "usage"], ["milestones", "milestones"], ["groups", "groups"], ["errors", "errors"]]) as [typeof tab, string][] },
-          { k: "school", label: "school", icon: "cap" as IconName, tabs: (isMod ? [["tools", "tools"], ["people", "people"], ["log", "my log"]] : [["tools", "tools"], ["people", "people"], ["team", "team"], ["log", "log"], ["schools", "new schools"]]) as [typeof tab, string][] },
-        ];
-        const home = (Object.keys(GROUPS) as Tab[]).find((g) => GROUPS[g]!.includes(tab)) ?? tab;
-        const cur = SECTIONS.find((x) => x.tabs.some(([t]) => t === home)) ?? SECTIONS[0];
-        return (
-          <View style={{ gap: 10 }}>
-            <View style={{ flexDirection: "row", padding: 4, borderRadius: rad.lg, backgroundColor: c.soft }}>
-              {SECTIONS.map((x) => {
-                const on = x.k === cur.k;
-                return (
-                  <Pressable key={x.k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setTab(x.tabs[0][0])} style={{ flex: 1, height: 44, borderRadius: rad.md, alignItems: "center", justifyContent: "center", gap: 2, backgroundColor: on ? c.card : "transparent", ...(on ? { shadowColor: fx.shadow, shadowOpacity: 0.08, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } } : {}) }}>
-                    <View><Icon name={x.icon} size={16} color={on ? c.ink : c.muted2} />{x.n ? <View style={{ position: "absolute", top: -5, right: -10, minWidth: 16, height: 16, paddingHorizontal: 4, borderRadius: 8, backgroundColor: c.alert, alignItems: "center", justifyContent: "center" }}><T size={9.5} weight="black" color={fx.cream} style={{ lineHeight: 11 }}>{x.n > 9 ? "9+" : x.n}</T></View> : null}</View>
-                    <T size={11.5} weight="bold" color={on ? c.ink : c.muted2}>{x.label}</T>
-                  </Pressable>
-                );
-              })}
-            </View>
-            {cur.k === "inbox" ? (tab === "todo" ? null : <Pressable accessibilityRole="button" onPress={() => setTab("todo")} hitSlop={6} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 32 }}><View style={{ transform: [{ rotate: "180deg" }] }}><Icon name="chevron" size={12} color={c.muted2} /></View><T size={14} weight="bold" color={c.muted2}>everything to do</T></Pressable>) : cur.tabs.length > 1 ? (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 18 }}>
-                {cur.tabs.map(([k, label, n]) => (
-                  <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: home === k }} onPress={() => setTab(k)} style={{ height: 32, justifyContent: "center", borderBottomWidth: 2, borderBottomColor: home === k ? c.ink : "transparent" }}>
-                    <T size={14} weight="bold" color={home === k ? c.ink : c.muted2}>{label}{n ? <T size={12} weight="black" color={c.roseInk}>{"  " + n}</T> : null}</T>
-                  </Pressable>
-                ))}
-              </ScrollView>
-            ) : null}
-          </View>
-        );
-      })()}
-      {tab === "todo" ? todoView() : tab === "people" ? <PeoplePanel /> : (GROUPS[tab] ?? [tab]).map((k, i) => (
+      {tab === "home" ? homeView() : tab === "people" ? <PeoplePanel /> : (GROUPS[tab] ?? [tab]).map((k, i) => (
         <View key={k} style={{ gap: 10, marginTop: i ? 18 : 0 }}>
           {(GROUPS[tab] ?? []).length > 1 ? <T size={17} weight="display">{PAGE_NAME[k] ?? k}</T> : null}
           {body(k)}

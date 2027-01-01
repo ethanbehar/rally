@@ -1,3 +1,6 @@
+import { Chips } from "@/components/Chips";
+import { ClubEventSheet } from "@/components/ClubEventSheet";
+import { CLUB_CATS } from "@/lib/clubCats";
 // club pages (the rally team only): build a club's page at any campus before anyone from the club has an account,
 // then make a private one-time claim link and send it to the real officer. Shows where every club's claim stands:
 // unclaimed, link sent, or claimed (by whom, when), and lets you revoke a link or take an owner off.
@@ -16,23 +19,8 @@ import { pickPhoto } from "@/lib/pickPhoto";
 import { friendlyError, uploadImage } from "@/lib/supabase";
 import { rad, useColors } from "@/lib/theme";
 
-const CATS: [string, string][] = [["interest", "hobbies & fun"], ["pro", "professional"], ["culture", "culture & faith"], ["arts", "arts & media"], ["tech", "tech & making"], ["sports", "sports & rec"], ["service", "service"], ["greek", "greek life"], ["gov", "events & gov"]];
 const STATE: Record<claims.ClaimState, string> = { unclaimed: "unclaimed", sent: "link sent", claimed: "claimed" };
-const HOURS: [number, string][] = [[12, "noon"], [15, "3pm"], [17, "5pm"], [18, "6pm"], [19, "7pm"], [20, "8pm"], [21, "9pm"]];
 const short = (d: string) => new Date(d).toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase();
-
-function Chips<K extends string>({ options, value, onChange }: { options: readonly (readonly [K, string])[]; value: K; onChange: (k: K) => void }) {
-  const c = useColors();
-  return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 6 }}>
-      {options.map(([k, l]) => (
-        <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: value === k }} onPress={() => onChange(k)} style={{ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", backgroundColor: value === k ? c.ink : c.soft }}>
-          <T size={13.5} weight="bold" color={value === k ? c.bg : c.ink} asis>{l}</T>
-        </Pressable>
-      ))}
-    </ScrollView>
-  );
-}
 
 export default function ClubBuilder() {
   const c = useColors();
@@ -49,7 +37,6 @@ export default function ClubBuilder() {
   const [make, setMake] = useState(false);
   const [ev, setEv] = useState(false);
   const [f, setF] = useState({ name: "", tagline: "", about: "", category: "interest", logo: null as string | null });
-  const [e, setE] = useState({ title: "", place: "", days: 7, hour: 19 });
   const [busy, setBusy] = useState("");
   const again = () => qc.invalidateQueries({ queryKey: ["adminClubs"] });
   // keep the open sheet in step with the list after a change
@@ -146,8 +133,8 @@ export default function ClubBuilder() {
                 <Button label={one.link ? "make a new link" : "make claim link"} kind={one.link ? "soft" : "ink"} loading={busy === "link"}
                   onPress={() => run("link", async () => { const l = await claims.adminClaimLink(one.id); await copy(l.code); })} />
                 <Row gap={8} style={{ flexWrap: "wrap" }}>
-                  <Button small kind="soft" icon="cal" label="add an event" onPress={() => { setE({ title: "", place: "", days: 7, hour: 19 }); setEv(true); }} />
-                  <Button small kind="soft" icon="edit" label="edit page" onPress={() => { setF({ name: one.name, tagline: one.tagline ?? "", about: one.about ?? "", category: one.category, logo: one.logo_path }); setMake(true); }} />
+                  <Button small kind="soft" icon="cal" label="add an event" onPress={() => setEv(true)} />
+                  <Button small kind="soft" icon="edit" label="edit page" onPress={() => { const id = one.id; setOne(null); router.push(`/club-edit?id=${id}` as never); }} />
                   <Button small kind="soft" label="open page" onPress={() => { const id = one.id; setOne(null); router.push(`/org/${id}` as never); }} />
                 </Row>
                 <T size={12.5} color={c.muted2}>{one.events ? `${one.events} upcoming ${one.events === 1 ? "event" : "events"} · ` : ""}shows publicly as "managed by rally" until it's claimed</T>
@@ -157,13 +144,12 @@ export default function ClubBuilder() {
         ) : null}
       </Sheet>
 
-      <Sheet open={make} onClose={() => setMake(false)} title={one ? "edit page" : "new club page"}
-        footer={<Button label={one ? "save" : "make the page"} disabled={f.name.trim().length < 2} loading={busy === "make"} onPress={() => run("make", async () => {
+      <Sheet open={make} onClose={() => setMake(false)} title="new club page"
+        footer={<Button label="make the page" disabled={f.name.trim().length < 2} loading={busy === "make"} onPress={() => run("make", async () => {
           const logo = f.logo && !f.logo.startsWith("orgs/") && /^(file|blob|data|content|ph):/.test(f.logo) ? await uploadImage("avatars", f.logo, "orgs") : f.logo;
-          if (one) await claims.adminClubSave(one.id, { name: f.name, tagline: f.tagline, about: f.about, category: f.category, logo_path: logo ?? "" });
-          else await claims.adminClubCreate({ school, name: f.name, tagline: f.tagline, about: f.about, category: f.category, logo_path: logo });
-          setMake(false);
-        }, one ? "saved" : "page made · it's public now")} />}>
+          const id = await claims.adminClubCreate({ school, name: f.name, tagline: f.tagline, about: f.about, category: f.category, logo_path: logo });
+          setMake(false); router.push(`/club-edit?id=${id}` as never);
+        }, "page made · it's public now")} />}>
         <View style={{ gap: 12 }}>
           <Row gap={12}>
             <Pressable accessibilityLabel="Logo" onPress={async () => { try { const uri = await pickPhoto([1, 1]); if (uri) setF({ ...f, logo: uri }); } catch (err) { toast(friendlyError(err)); } }}>
@@ -173,27 +159,11 @@ export default function ClubBuilder() {
           </Row>
           <Field label="one line" value={f.tagline} onChangeText={(v) => setF({ ...f, tagline: v })} placeholder="casual and tournament chess" maxLength={40} />
           <Field label="about" value={f.about} onChangeText={(v) => setF({ ...f, about: v })} placeholder="a couple of sentences" multiline style={{ minHeight: 80 }} maxLength={600} />
-          <Chips options={CATS} value={f.category} onChange={(k) => setF({ ...f, category: k })} />
+          <Chips options={CLUB_CATS} value={f.category} onChange={(k) => setF({ ...f, category: k })} />
         </View>
       </Sheet>
 
-      <Sheet open={ev} onClose={() => setEv(false)} title="add an event" sub={one?.name}
-        footer={<Button label="add" disabled={e.title.trim().length < 2} loading={busy === "ev"} onPress={() => run("ev", async () => {
-          const d = new Date(); d.setDate(d.getDate() + e.days); d.setHours(e.hour, 0, 0, 0);
-          await claims.adminClubEvent({ o: one!.id, title: e.title, starts_at: d.toISOString(), ends_at: null, location_name: e.place, description: "" }); setEv(false);
-        }, "event added")} />}>
-        <View style={{ gap: 12 }}>
-          <Field label="event" value={e.title} onChangeText={(v) => setE({ ...e, title: v })} placeholder="first meeting" maxLength={80} />
-          <Field label="where" value={e.place} onChangeText={(v) => setE({ ...e, place: v })} placeholder="Union 3606" maxLength={80} />
-          <Row gap={0} style={{ height: 38, borderRadius: rad.sm, backgroundColor: c.soft, alignSelf: "flex-start" }}>
-            <Pressable accessibilityLabel="A day earlier" onPress={() => setE({ ...e, days: Math.max(0, e.days - 1) })} style={{ width: 38, height: 38, alignItems: "center", justifyContent: "center" }}><T size={17} weight="black">−</T></Pressable>
-            <T size={14} weight="bold" asis style={{ minWidth: 110, textAlign: "center" }}>{(() => { const d = new Date(); d.setDate(d.getDate() + e.days); return d.toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" }).toLowerCase(); })()}</T>
-            <Pressable accessibilityLabel="A day later" onPress={() => setE({ ...e, days: e.days + 1 })} style={{ width: 38, height: 38, alignItems: "center", justifyContent: "center" }}><T size={17} weight="black">+</T></Pressable>
-          </Row>
-          <Chips options={HOURS.map(([h, l]) => [String(h), l] as const)} value={String(e.hour)} onChange={(k) => setE({ ...e, hour: Number(k) })} />
-          <T size={12.5} color={c.muted2}>more detail (photo, end time, sign-ups) can be added from the event once it's up{one ? `, or by ${one.name}'s officer after they claim it` : ""}.</T>
-        </View>
-      </Sheet>
+      <ClubEventSheet club={one} open={ev} onClose={() => setEv(false)} onAdded={again} />
     </Screen>
   );
 }

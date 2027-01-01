@@ -1858,3 +1858,11 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
   in the database for admin.
 - **Desktop:** from 900px wide the tabs are a strip down the left (`Rail` in `(tabs)/_layout.tsx`); phones keep the bottom bar.
 - Tests: `54_club_asks.sql`; `10_flows` and `20_more` updated for the new create_org.
+
+## Computers, the admin home page, and the full club editor (Jan 1)
+- **Width on a computer** lives in `src/lib/wide.ts`: pages and tabs keep to a centred 760 column (`COL`), admin 1000, the club editor 1120, popups 520, popup pages and the composer 640. `Screen`/`SideFrame` take `width`. New full-screen pages with their own frame use `useGutter()`. The wheel works over the empty sides (`useWheelAnywhere`).
+- The left strip (`Rail` in `(tabs)/_layout.tsx`) opens out with the page names on hover, over the page.
+- **Admin has no tabs.** `/admin` is a home page: "waiting on you", then named groups of buttons. Every admin page is `/admin?tab=x`, pushed, so back goes to the home page. Add a new tool as one line in `homeView`.
+- **Any school's club opens for admins**: `api.org` falls back to `admin_club_page` (351) when the school rule hides the row. A page that can't open says so with "try again".
+- **`/club-edit?id=`** edits a whole unclaimed page (pictures, words, links, blocks, events), details beside a live page on a computer. Saves through `admin_club_save` + `update_org_page`, which now also lets an admin in while the club is unclaimed. Claimed pages stay their officers'.
+- The sign-in email has one safety line, not two (line removed only, nothing added, per the RPI filter notes).

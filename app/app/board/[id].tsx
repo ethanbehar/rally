@@ -1,3 +1,4 @@
+import { useGutter } from "@/lib/wide";
 import { Tag } from "@/components/Tag";
 import { pol, polished } from "@/lib/frost";
 // An org's board, as in the prototype: officers post announcements (with a poll if they like), events, save the
@@ -34,6 +35,7 @@ export default function Board() {
   const toast = useToast();
   const qc = useQueryClient();
   const insets = useSafeAreaInsets();
+  const gutter = useGutter();
   // drawn inside the social tab's swipe preview it takes its org from there and skips its own frame, like a chat does
   const peek = usePeek();
   const routeParams = useLocalSearchParams<{ id: string; post?: string; via?: string }>();
@@ -63,7 +65,7 @@ export default function Board() {
   const Wrap = peek ? Bare : Overlay;
   return (
     <Wrap onClose={close}>
-      <Animated.View {...(peek ? {} : side.handlers)} style={{ flex: 1, paddingTop: insets.top, backgroundColor: c.bg, shadowColor: fx.shadow, shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 }, transform: peek ? undefined : [{ translateX: side.x }] }}>
+      <Animated.View {...(peek ? {} : side.handlers)} style={{ flex: 1, paddingTop: insets.top, paddingHorizontal: gutter, backgroundColor: c.bg, shadowColor: fx.shadow, shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 }, transform: peek ? undefined : [{ translateX: side.x }] }}>
         {/* the header, like a channel's: the org, "board", and posting for officers */}
         <Row gap={8} style={{ paddingLeft: 2, paddingRight: 12, height: 60, borderBottomWidth: 1, borderBottomColor: c.div }}>
           <Pressable accessibilityLabel="Back" onPress={close} hitSlop={6} style={({ pressed }) => ({ height: 44, paddingHorizontal: 8, justifyContent: "center", borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent" })}><Icon name="back" size={21} color={c.ink} stroke={2.2} /></Pressable>
