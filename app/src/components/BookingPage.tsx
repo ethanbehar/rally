@@ -8,7 +8,7 @@ import { OrgBanner } from "@/components/OrgBanner";
 import { Avatar, T } from "@/components/ui";
 import type { BlockKind, OrgPage, PageSection } from "@/lib/api";
 import { creatorKindLabel, type CreatorKind, type CreatorMedia } from "@/lib/api/creators";
-import { DOES, isHelp, plays } from "@/lib/bookKinds";
+import { DOES, isHelp, plays, shows as showsKind } from "@/lib/bookKinds";
 import { BLOCKS, metaOf, ownClip } from "@/lib/orgBlocks";
 import { publicUrl } from "@/lib/supabase";
 import { VibePage } from "@/components/Vibe";
@@ -31,7 +31,7 @@ export const bookPage = (b: Booking): OrgPage => {
   if (audio.length || plays(b.kind)) put("listen", { items: audio.map((m) => ({ a: m.label || "listen", b: m.path })) });
   if (photos.length || !isHelp(b.kind)) put("photos", { title: "", layout: "carousel", items: photos.map((m) => ({ a: "", img: m.path })) });
   for (const m of clips) put("video", { title: "", url: m.path });
-  if (isHelp(b.kind)) { put("prices"); put("dates"); } else { if (!plays(b.kind)) put("goodfor", { items: [] }); else { put("played", { items: [] }); put("goodfor", { items: [] }); put("shows"); } put("dates"); put("prices"); }
+  if (isHelp(b.kind)) { put("prices"); put("dates"); } else { if (!plays(b.kind)) put("goodfor", { items: [] }); else { put("played", { items: [] }); put("goodfor", { items: [] }); put("shows"); } if (!showsKind(b.kind)) { put("dates"); put("prices"); } }
   put("reviews");
   put("socials", { items: [] });
   return { ...(b.page ?? {}), sections: s };
@@ -56,12 +56,12 @@ export function BookingBanner({ b, page }: { b: Booking; page: OrgPage }) {
 export function BookingTop({ b, page, uri }: { b: Booking; page: OrgPage; /** a photo just picked */ uri?: string | null }) {
   const first = firstPic(b, page);
   return (
-    <PageTop mark height={first ? 320 : 200} name={b.name || "name"} line={b.proof} sub={[creatorKindLabel(b.kind), b.stars ? `★ ${b.stars}` : null, b.price].filter(Boolean).join(" · ")}
+    <PageTop mark height={first ? 320 : 200} name={b.name || "name"} line={b.proof} sub={[creatorKindLabel(b.kind), b.stars ? `★ ${b.stars}` : null, showsKind(b.kind) ? null : b.price].filter(Boolean).join(" · ")}
       banner={<BookingBanner b={b} page={page} />}
       avatar={uri ? <Avatar name={b.name || "?"} uri={uri} size={60} /> : <Avatar name={b.name || "?"} path={b.photo_path} size={60} />} />
   );
 }
-export const bookCtx = (kind: CreatorKind, slots: BookSlots) => ({ slots, ideas: DOES[kind] });
+export const bookCtx = (kind: CreatorKind, slots: BookSlots) => ({ slots, ideas: DOES[kind], showsOff: showsKind(kind) });
 
 /** As everyone sees it. */
 export function BookingPage({ b, slots = {}, button, under }: { b: Booking; slots?: BookSlots; /** the one thing to press on the cover */ button?: { label: string; onPress: () => void } | null; /** right under the top: follow, who's in it */ under?: ReactNode }) {

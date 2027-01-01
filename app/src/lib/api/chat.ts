@@ -8,7 +8,7 @@ import { DROP_PROMPTS, rj } from "./feed";
 
 
 // ---------- chat ----------
-export type ThreadRow = { id: string; kind: string; class_year?: number | null; icon?: string | null; created_by?: string | null; /** a plan's own chat: leaves your messages after this, unless kept */ fades_at?: string | null; forum?: boolean; category?: string | null; position?: number; officers_only?: boolean; name: string | null; org_id: string | null; task_id: string | null; home_id?: string | null; project?: boolean; org_ids?: string[]; last_message_at: string; members: { user: Pick<Profile, "id" | "full_name" | "avatar_path">; share_location?: boolean }[]; last?: Message | null; unread: boolean; last_read_at?: string;
+export type ThreadRow = { id: string; kind: string; /** an org's photos channel: opened from its "photos" row, not listed with the chats */ photos?: boolean; class_year?: number | null; icon?: string | null; created_by?: string | null; /** a plan's own chat: leaves your messages after this, unless kept */ fades_at?: string | null; forum?: boolean; category?: string | null; position?: number; officers_only?: boolean; name: string | null; org_id: string | null; task_id: string | null; home_id?: string | null; project?: boolean; org_ids?: string[]; last_message_at: string; members: { user: Pick<Profile, "id" | "full_name" | "avatar_path">; share_location?: boolean }[]; last?: Message | null; unread: boolean; last_read_at?: string;
   /** pinned to the top of my chats */ pinned?: boolean;
   /** I turned its alerts off: a small crossed bell shows on its row */ muted?: boolean;
   /** a message request to me that i haven't answered */ request?: boolean;
@@ -18,7 +18,7 @@ export const setChatLocation = async (t: string, on: boolean) => check(await sup
 export const chatKeep = async (t: string) => check(await supabase.rpc("chat_keep", { t }));
 export async function threads(): Promise<ThreadRow[]> {
   const me_ = await uid();
-  const rows = check(await supabase.from("thread_members").select(`last_read_at, pinned, muted, request, thread:threads(id, school_id, kind, forum, name, org_id, task_id, home_id, project, org_ids, about_task, category, position, officers_only, about:tasks!threads_about_task_fkey(status, claimer_id, poster_id), last_message_at, fades_at, members:thread_members(request, share_location, user:profiles(${card})))`).eq("user_id", me_)) as any[];
+  const rows = check(await supabase.from("thread_members").select(`last_read_at, pinned, muted, request, thread:threads(id, school_id, kind, forum, name, org_id, task_id, home_id, project, org_ids, about_task, category, position, officers_only, photos, about:tasks!threads_about_task_fkey(status, claimer_id, poster_id), last_message_at, fades_at, members:thread_members(request, share_location, user:profiles(${card})))`).eq("user_id", me_)) as any[];
   // a person who left, was blocked, or isn't visible right now comes back empty; leave them out
   const sch = await keepTo();
   const ts = rows.filter((r) => r.thread && (!sch || r.thread.school_id === sch) && !(r.thread.fades_at && new Date(r.thread.fades_at) < new Date())).map((r) => ({ ...r.thread, members: (r.thread.members ?? []).filter((m: any) => m.user), unread: new Date(r.thread.last_message_at) > new Date(r.last_read_at), last_read_at: r.last_read_at, pinned: r.pinned, muted: !!r.muted, request: !!r.request, pending: r.thread.kind === "dm" && (r.thread.members ?? []).some((m: any) => m.user && m.user.id !== me_ && m.request) })) as ThreadRow[];
@@ -182,6 +182,11 @@ export const createChatAlbum = async (threadId: string, title: string) => (check
 export const addChatAlbumPhoto = async (albumId: string, path: string) => { check(await supabase.from("chat_album_photos").insert({ album_id: albumId, path })); };
 export const deleteChatAlbumPhoto = async (id: string) => { check(await supabase.from("chat_album_photos").delete().eq("id", id)); };
 export const deleteChatAlbum = async (id: string) => { check(await supabase.from("chat_albums").delete().eq("id", id)); };
+/** Every picture shared in an org's channels that all its members can see, newest first. */
+export type OrgPhoto = { id: string; sender_id: string; image_path: string; created_at: string; thread_id: string; sender: { id: string; full_name: string; avatar_path: string | null } | null; thread: { name: string | null; photos: boolean } };
+export const orgPhotos = async (o: string) => (check(await supabase.from("messages").select(`id, sender_id, image_path, created_at, thread_id, sender:profiles!messages_sender_id_fkey(${card}), thread:threads!messages_thread_id_fkey!inner(name, photos, org_id, officers_only)`)
+  .eq("kind", "photo").is("deleted_at", null).not("image_path", "is", null).eq("thread.org_id", o).eq("thread.officers_only", false).order("created_at", { ascending: false }).limit(240)) ?? []) as unknown as OrgPhoto[];
+export const orgPhotosChannel = async (o: string) => check(await supabase.rpc("org_photos_channel", { o })) as string;
 /** Links to private album pictures, good for an hour. */
 export async function albumUrls(paths: string[]): Promise<Record<string, string>> {
   if (!paths.length) return {};

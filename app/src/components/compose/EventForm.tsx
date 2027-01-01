@@ -154,17 +154,20 @@ export function EventForm({ frame, report, restore }: FormProps) {
   // from your club by default when you run one (you can still switch to yourself)
   const picked = useRef(false);
   const firstOrg = officerOrgs[0]?.id as string | undefined;
-  useEffect(() => { if (firstOrg && !picked.current && ep.creator !== "1") { picked.current = true; setHost(firstOrg); } }, [firstOrg]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (firstOrg && !picked.current && !ep.creator) { picked.current = true; setHost(firstOrg); } }, [firstOrg]);   // eslint-disable-line react-hooks/exhaustive-deps
   // a creator can host as their creator self: a gig or a show, under their stage name, that also sits on their page
-  const creator = useQuery({ queryKey: ["creatorMine"], queryFn: api.creatorMine, staleTime: 60_000 }).data ?? null;
+  // (or as a page they're part of: anyone in the band can post the band's show)
+  const pages = useQuery({ queryKey: ["creatorPagesMine"], queryFn: api.creatorPagesMine, staleTime: 60_000 }).data ?? [];
+  const [pageId, setPageId] = useState<string | null>(ep.creator && ep.creator.length > 1 ? ep.creator : null);
+  const creator = pages.find((x) => x.user_id === pageId) ?? pages[0] ?? null;
   const left = useQuery({ queryKey: ["personalEventsLeft"], queryFn: async () => ((await supabase.rpc("personal_events_left")).data ?? 2) as number });
   const limited = useAccess().limited;   // before launch: as your club or your creator page, never as yourself   // "+ add a rush event" from the rush dashboard
   const [host, setHost] = useState<string | null>(ep.org ?? null);
   // opened from an org's board: that org hosts
   const orgParam = useLocalSearchParams<{ org?: string }>().org;
-  useEffect(() => { if (officerOrgs[0] && host === null && !restore && ep.creator !== "1") setHost(officerOrgs.find((o) => o.id === orgParam)?.id ?? officerOrgs[0].id); }, [officerOrgs.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (officerOrgs[0] && host === null && !restore && !ep.creator) setHost(officerOrgs.find((o) => o.id === orgParam)?.id ?? officerOrgs[0].id); }, [officerOrgs.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const hostOrg = officerOrgs.find((o) => o.id === host) ?? null;
-  const [wantShow, setWantShow] = useState(ep.creator === "1");
+  const [wantShow, setWantShow] = useState(!!ep.creator);
   const asCreator = !!creator && !host && (wantShow || (limited && !officerOrgs.length));
   const [title, setTitle] = useState(restore?.kind === "event" ? restore.title : "");
   const [body, setBody] = useState(restore?.kind === "event" ? restore.body : "");
@@ -273,7 +276,7 @@ export function EventForm({ frame, report, restore }: FormProps) {
         title: title.trim(), description: body.trim() || null, starts_at: start.toISOString(), ends_at: when.end ? when.end.toISOString() : null,
         location_name: online ? "online" : where.place.trim() || null, meet_at: !online && meet?.trim() ? meet.trim() : null, is_online: online, link: online ? link.trim() || null : null, directions: where.dir.trim() || null,
         virtual_link: virt?.trim() || null, rain_location: rain?.trim() || null, ...((online ? null : pinSpot) ?? spotFor(where.place) ?? {}),
-        cover_path, ...(video_path ? { video_path } : {}), org_id: host, ...(asCreator ? { as_creator: true } : {}), highlights: hl,
+        cover_path, ...(video_path ? { video_path } : {}), org_id: host, ...(asCreator ? { as_creator: true, ...(creator.owner ? {} : { creator_id: creator.user_id }) } : {}), highlights: hl,
         signup_required: su, signup_mode: suMode, capacity: su ? suCap : spots, signups_close_at: su && closeOn ? closeAt.toISOString() : null,
         ticket_cents: tix && moneyReady ? tixPrice * 100 : 0, ...(tix && moneyReady && pairPrice ? { pair_cents: pairPrice * 100 } : null), pay_methods: tix && moneyReady && tixWays ? tixWays : null, ticket_link: tixLink.trim() ? (/^https?:\/\//i.test(tixLink.trim()) ? tixLink.trim() : `https://${tixLink.trim()}`) : null, guests_max: guests, signup_form: form.trim() || null,
         free_note: [perks.food || perks.drinks ? food.trim() || [perks.food ? "free food" : "", perks.drinks ? "free drinks" : ""].filter(Boolean).join(" & ") : "", perks.swag ? `free swag for the first ${swagN}` : ""].filter(Boolean).join(" · ") || null,
@@ -320,8 +323,8 @@ export function EventForm({ frame, report, restore }: FormProps) {
       {/* an event is from a club by default when you run one; as yourself it's for small things, with a weekly limit on campus-wide ones */}
       {/* the same first row as every tab: who it's from, and who sees it (this pill replaced the three-stop line further down) */}
       <HeadRow left={
-          <HostMenu host={asCreator ? "creator" : host} setHost={(id) => { picked.current = true; setWantShow(id === "creator"); setHost(id === "creator" ? null : id); setTix(false); }} noMe={limited}
-            orgs={creator ? [{ id: "creator", name: creator.name || me.data?.full_name || "you", logo_path: creator.photo_path ?? me.data?.avatar_path ?? null, color: "", round: true }, ...officerOrgs] : officerOrgs}
+          <HostMenu host={asCreator ? `page:${creator.user_id}` : host} setHost={(id) => { picked.current = true; const pg = id?.startsWith("page:") ? id.slice(5) : null; setWantShow(!!pg); setPageId(pg); setHost(pg ? null : id); setTix(false); }} noMe={limited}
+            orgs={[...pages.map((x) => ({ id: `page:${x.user_id}`, name: x.shown_name, logo_path: x.shown_photo, color: "", round: true })), ...officerOrgs]}
             note={host ? undefined : asCreator ? "on your page too" : sees === "campus" ? (left.data === 0 ? "you've used your 2 campus-wide posts this week · make it invite only" : `as yourself · ${left.data ?? 2} of 2 campus-wide posts left this week`) : "as yourself · only the people you invite see it"} />
       } right={<Audience label={sees === "invite" ? "invite only" : sees === "org" ? "members" : "campus"} value={sees}
         onChange={(k) => { if (k === "org" && !host) { toast("post as an org to limit it to members"); return; } setSees(k); }}

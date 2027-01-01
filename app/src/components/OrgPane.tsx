@@ -14,7 +14,7 @@ import { Alert, Platform, Pressable, Share, TextInput, View } from "react-native
 import { fonts, useColors, rad, fx } from "@/lib/theme";
 import React, { useEffect, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useMe, useMyOrgs, useOrg, useOrgLive } from "@/hooks/data";
+import { useMe, useMyOrgs, useOrg, useOrgLive, useThreads } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { when } from "@/lib/format";
 import { OrgBanner } from "./OrgBanner";
@@ -81,9 +81,9 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
   const [hold, setHoldRaw] = useState<null | { title: string; sub?: string; pic?: React.ReactNode; groups: HoldItem[][] }>(null);
   const setHold = (x: typeof hold) => { if (x) swallowRelease(); setHoldRaw(x); };
   const qcAll = useQueryClient();
+  const pics = (useThreads().data ?? []).find((t) => t.org_id === orgId && t.photos);
   const activity = useQuery({ queryKey: ["orgActivity", orgId], queryFn: () => api.orgActivity(orgId), enabled: about && !!mine });
   const elections = useQuery({ queryKey: ["elections", orgId], queryFn: () => api.elections(orgId), enabled: about && !!mine });
-  const albumsQ = useQuery({ queryKey: ["orgAlbums", orgId], queryFn: () => api.orgAlbums(orgId) });
   if (!o) return part === "foot" || part === "body" ? null : <View style={{ height: 120 }} />;
   const page = (o.page ?? {}) as api.OrgPage;
   const logo = (n = 44) => <Avatar name={o.name} path={o.logo_path} id={o.id} size={n} square bg={o.color} />;
@@ -111,7 +111,6 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
   const nextUp = events.find((e) => new Date(e.starts_at).getTime() > Date.now() && new Date(e.starts_at).getTime() < Date.now() + 14 * 864e5);
   const live: { now: boolean; next?: boolean; going: number; event: { id: string; title: string; starts_at: string; location_name: string | null } } | null =
     liveNow ?? (nextUp ? { now: false, next: true, going: 0, event: nextUp } : null);
-  const albumsN = (albumsQ.data ?? []).length + (((q.data as any)?.page?.gallery ?? []) as unknown[]).length;
   const waiting = (inbox.data ?? []).filter((m) => !m.reply).length;
   const head = (k: string, title: string, extra: HoldItem[] = []) => {
     const shut = folded.includes(k);
@@ -124,19 +123,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
       </Pressable>
     );
   };
-  // under the channels: what's coming up and the photo albums, kept small so the chats come first
-  if (part === "foot") return (
-    <View style={{ paddingBottom: 8 }}>
-      {/* events: what's coming up and the albums from past ones, one section of slim rows */}
-      {albumsN ? (
-        <>
-          {head("events", "albums")}
-          {folded.includes("events") ? null : <AlbumsFolder slim orgId={o.id} extra={(page.gallery ?? []).length} onHold={() => setHold({ title: "photo albums", sub: o.name, pic: tile("camera"), groups: [[{ label: "open the albums", icon: "open", onPress: () => router.push(`/org/albums/${o.id}` as never) }]] })} />}
-        </>
-      ) : null}
-      <HoldSheet open={!!hold} onClose={() => setHold(null)} title={hold?.title ?? ""} sub={hold?.sub} pic={hold?.pic} groups={hold?.groups ?? []} />
-    </View>
-  );
+  if (part === "foot") return null;   // the albums moved into "photos", under the board
   return (
     <View>
       {/* the banner carries the org: its logo, name, who's in it and your role sit on the picture, over a soft shade
@@ -323,6 +310,13 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
         <ChanIcon name="board" on={!!boardNew || !!boardOn} />
         <T size={16} weight={boardNew || boardOn ? "bold" : "semi"} color={boardNew || boardOn ? c.ink : c.muted2} style={{ flex: 1 }}>board</T>
         {boardNew ? <View style={{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: c.alert, alignItems: "center", justifyContent: "center" }}><T size={11.5} weight="black" color={fx.cream}>{boardNew}</T></View> : null}
+      </Pressable>}
+      {/* every picture from its channels and its event albums, in one place */}
+      {folded.includes("channels") || !mine ? null : <Pressable accessibilityRole="button" accessibilityLabel="photos" onPress={() => { if (pics) void api.markRead(pics.id).then(() => qc.invalidateQueries({ queryKey: ["threads"] })).catch(() => {}); router.push(`/org/photos/${o.id}` as never); }}
+        style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, marginHorizontal: 2, paddingHorizontal: 8, borderRadius: rad.sm, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
+        <ChanIcon name="camera" on={!!pics?.unread} />
+        <T size={16} weight={pics?.unread ? "bold" : "semi"} color={pics?.unread ? c.ink : c.muted2} style={{ flex: 1 }}>photos</T>
+        {pics?.unread ? <View style={{ width: 8, height: 8, borderRadius: 4, marginRight: 6, backgroundColor: c.rose }} /> : null}
       </Pressable>}
       </> : null}
       <PaySheet target={pay} onClose={() => setPay(null)} onDone={() => { dues.refetch(); charges.refetch(); }} />

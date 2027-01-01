@@ -271,7 +271,7 @@ export default function Social() {
   // interest groups are ordinary chats in your list now, with a small star by the name (Dec 21: they only lived
   // behind the rail's star, and once the chips went there was no obvious way to them). the star on the rail still
   // gathers them
-  const rows = all.filter((t) => t.id !== clsId && !t.home_id && !isRequest(t) && (!!t.last || !!t.org_id || !!t.project || t.category === "interest")).filter((t) => (space || q.trim() || !openFolder ? true : openFolder === "@unread" ? !!t.unread : openFolder === "@groups" ? t.kind === "group" : folderOf(t) === openFolder)).filter((t) => (space ? t.org_id === space : !t.org_id)).filter((t) => {
+  const rows = all.filter((t) => t.id !== clsId && !t.photos && !t.home_id && !isRequest(t) && (!!t.last || !!t.org_id || !!t.project || t.category === "interest")).filter((t) => (space || q.trim() || !openFolder ? true : openFolder === "@unread" ? !!t.unread : openFolder === "@groups" ? t.kind === "group" : folderOf(t) === openFolder)).filter((t) => (space ? t.org_id === space : !t.org_id)).filter((t) => {
     if (!q.trim()) return true;
     const label = t.name ?? t.members.map((m) => m.user.full_name).join(" ");
     return found(label, q);
@@ -639,7 +639,7 @@ export default function Social() {
           </Row>
           <Pressable accessibilityLabel={out.length ? `${out.length} friends out now. Open the map` : "Open the map"} onPress={() => router.push("/map")} hitSlop={6} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 34, marginTop: 4, opacity: pressed ? 0.8 : 1 })}>
             {out.length ? <View style={{ flexDirection: "row" }}>{out.slice(0, 3).map((l, i) => <View key={l.user_id} style={{ marginLeft: i ? -8 : 0, borderRadius: rad.md, borderWidth: 2, borderColor: c.bg }}><Avatar name={l.user?.full_name ?? ""} path={l.user?.avatar_path} id={l.user?.id} size={24} /></View>)}</View> : <Icon name="pin" size={15} color={c.muted2} />}
-            <T size={13.5} weight="semi" color={c.muted2} asis lines={1} style={{ flex: 1 }}>{out.length ? `${out.length} ${out.length === 1 ? "friend" : "friends"} out · ${(out[0].user?.full_name ?? "").split(" ")[0]} ${whereText(out[0])}` : "nobody's out right now · see the map"}</T>
+            <T size={13.5} weight="semi" color={c.muted2} asis lines={1} style={{ flex: 1 }}>{out.length ? `${out.length} ${out.length === 1 ? "friend" : "friends"} out · ${(out[0].user?.full_name ?? "").split(" ")[0]} ${whereText(out[0])}` : peopleOn ? "nobody's out right now · see the map" : "see what's on the map"}</T>
             <Icon name="chevron" size={12} color={c.muted} />
           </Pressable>
           {/* regular spots: who else says they're always where you are. it's about your people, so it lives here */}

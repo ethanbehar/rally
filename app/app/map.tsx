@@ -1,3 +1,4 @@
+import { useUnlocks } from "@/hooks/unlocks";
 import { POP_PAGE, useWide } from "@/lib/wide";
 import { Tag } from "@/components/Tag";
 import { pol } from "@/lib/frost";
@@ -91,7 +92,11 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
   const winRef = useRef(390);
   const me = useMe();
   const pins = usePins();
-  const locs = useFriendLocations();
+  const locsQ = useFriendLocations();
+  // the map is on from the start (events, places, tasks). friends on it come with "your people", or as soon as one of
+  // yours is sharing: an empty friends map on day one only says nobody's here
+  const friendsOn = useUnlocks().on("people") || !!(locsQ.data as unknown[] | undefined)?.length;
+  const locs = locsQ;
   const feed = useFeed();
   const groups = useShareGroups();   // close friends lists: who can see you, private to you
   const threadsQ = useThreads();
@@ -112,7 +117,8 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
   const [listAll, setListAll] = useState(false);
   // what's drawn on the map, picked from the menu button in the search bar and remembered on this phone
   type Layer = "friends" | "events" | "tasks" | "pins";
-  const [layers, setLayers] = useState<Record<Layer, boolean>>({ friends: true, events: true, tasks: true, pins: true });
+  const [layersAll, setLayers] = useState<Record<Layer, boolean>>({ friends: true, events: true, tasks: true, pins: true });
+  const layers = friendsOn ? layersAll : { ...layersAll, friends: false };
   const [layerOpen, setLayerOpen] = useState(false);
   useEffect(() => { AsyncStorage.getItem("rally.mapLayers").then((v) => v && setLayers((l) => ({ ...l, ...JSON.parse(v) }))).catch(() => {}); }, []);
   const flip = (k: Layer) => setLayers((l) => { const n = { ...l, [k]: !l[k] }; AsyncStorage.setItem("rally.mapLayers", JSON.stringify(n)).catch(() => {}); return n; });
@@ -566,8 +572,8 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
       ) : null}
       <Pressable accessibilityLabel="Add" onPress={() => setPlus(true)} style={[round, { position: "absolute", right: 14, top: insets.top + 12 }]}><Icon name="plus" size={20} color={fx.inkDark} /></Pressable>
       <View style={[{ position: "absolute", right: 14, top: insets.top + 70, width: 46, borderRadius: 23, overflow: "hidden" }, glass]}>
-        <Pressable accessibilityLabel="Location sharing" onPress={() => setSeeOpen(true)} style={{ height: 50, alignItems: "center", justifyContent: "center" }}><Icon name={hidden ? "eye" : "pin"} size={19} color={hidden ? "#722C47" : fx.inkDark} /></Pressable>
-        <View style={{ height: 1, backgroundColor: "rgba(255,255,255,0.3)" }} />
+        {friendsOn ? <><Pressable accessibilityLabel="Location sharing" onPress={() => setSeeOpen(true)} style={{ height: 50, alignItems: "center", justifyContent: "center" }}><Icon name={hidden ? "eye" : "pin"} size={19} color={hidden ? "#722C47" : fx.inkDark} /></Pressable>
+        <View style={{ height: 1, backgroundColor: "rgba(255,255,255,0.3)" }} /></> : null}
         <Pressable accessibilityLabel="Back to you" onPress={async () => { const s2 = spot ?? (await currentSpot()); if (s2) { setSpot(s2); fly(s2.lat, s2.lng); } else toast("turn on location to find yourself"); }} style={{ height: 50, alignItems: "center", justifyContent: "center" }}><Icon name="send" size={18} color={fx.inkDark} /></Pressable>
       </View>
 
@@ -606,7 +612,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
           </Pressable>
         );
       }) : null}
-      {ready && !away && !hintGone && (hidden || !spot) ? (
+      {friendsOn && ready && !away && !hintGone && (hidden || !spot) ? (
         // a small callout that points at the sharing button beside it, so "this" is never a mystery
         <View style={{ position: "absolute", right: 66, left: 14, top: insets.top + 74, justifyContent: "flex-end", flexDirection: "row", alignItems: "center" }}>
           <View style={{ flexShrink: 1, flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 10, paddingRight: 4, minHeight: 42, borderRadius: rad.md, backgroundColor: "rgba(255,253,246,0.96)", shadowColor: fx.black, shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 4 }}>
@@ -650,7 +656,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
         </View>
         <Pressable accessibilityLabel="Choose what shows on the map" onPress={() => setLayerOpen(true)} style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? "rgba(78,68,64,0.16)" : "rgba(78,68,64,0.08)" })}>
           <Icon name="layers" size={19} color={c.ink} />
-          {Object.values(layers).every(Boolean) ? null : <View style={{ position: "absolute", top: 8, right: 8, width: 8, height: 8, borderRadius: 4, backgroundColor: c.alert }} />}
+          {Object.values(layersAll).every(Boolean) ? null : <View style={{ position: "absolute", top: 8, right: 8, width: 8, height: 8, borderRadius: 4, backgroundColor: c.alert }} />}
         </Pressable>
         </Animated.View>
         </View>
@@ -789,13 +795,13 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
             </>
           ) : (
             <>
-              <View style={{ flexDirection: "row", alignItems: "center" }}>
+              {friendsOn ? <View style={{ flexDirection: "row", alignItems: "center" }}>
                 <Pressable accessibilityLabel="Choose a group" onPress={() => setGroupMenu(!groupMenu)} style={{ flexDirection: "row", alignItems: "center", gap: 7, flex: 1 }}>
                   <T size={19} weight="display" asis>{group ? chatGroups.find((g) => g.id === group)?.name ?? "group" : "all friends"}</T>
                   <View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={12} color={c.ink} stroke={2.6} /></View>
                 </Pressable>
                 {allOut && !group ? <Pressable hitSlop={10} onPress={() => setAllOut(false)}><T size={13} weight="bold" color={c.muted2}>show fewer</T></Pressable> : <T size={13} weight="bold" color={c.muted2}>{shown.length} out</T>}
-              </View>
+              </View> : null}
               {groupMenu ? (
                 <View style={{ borderRadius: rad.lg, backgroundColor: c.card, paddingVertical: 6, shadowColor: fx.shadow, shadowOpacity: 0.16, shadowRadius: 20, shadowOffset: { width: 0, height: 8 } }}>
                   {[{ id: null as string | null, name: "all friends" }, ...chatGroups].map((g) => (
@@ -832,7 +838,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
                     ) : null}
                   </ScrollView>
                 )
-              ) : <T size={14} color={c.muted2}>{hidden ? "you're in ghost mode · friends who share will still show here" : "nobody's sharing right now"}</T>}
+              ) : !friendsOn ? null : <T size={14} color={c.muted2}>{hidden ? "you're in ghost mode · friends who share will still show here" : "nobody's sharing right now"}</T>}
               <Pressable onPress={() => { setListAll(true); snap(true); }}><T size={19} weight="display">happening near you</T></Pressable>
               <ScrollView horizontal scrollEnabled={!vdrag} showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -14 }} contentContainerStyle={{ paddingHorizontal: 14, gap: 10 }}>
                 {today.slice(0, 6).map((e) => (
@@ -860,7 +866,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
       </Animated.View>
 
       <Sheet open={layerOpen} onClose={() => setLayerOpen(false)} title="on the map" sub="pick what shows up. your friends still see you either way.">
-        {([["friends", "friends", "people", "where your friends are right now"], ["events", "events", "cal", "what's on today"], ["tasks", "tasks", "dollar", "paid help wanted nearby"], ["pins", "pins", "pin", "lost and found, free stuff, notes"]] as const).map(([k, name, icon, sub]) => (
+        {([["friends", "friends", "people", "where your friends are right now"], ["events", "events", "cal", "what's on today"], ["tasks", "tasks", "dollar", "paid help wanted nearby"], ["pins", "pins", "pin", "lost and found, free stuff, notes"]] as const).filter(([k]) => k !== "friends" || friendsOn).map(([k, name, icon, sub]) => (
           <Pressable key={k} accessibilityRole="switch" accessibilityState={{ checked: layers[k] }} onPress={() => flip(k)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
             <View style={{ width: 36, height: 36, borderRadius: rad.sm, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={17} color={c.ink} /></View>
             <View style={{ flex: 1 }}><T size={15} weight="bold">{name}</T><T size={12.5} color={c.muted2}>{sub}</T></View>

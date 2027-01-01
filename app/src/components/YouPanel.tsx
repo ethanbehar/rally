@@ -24,6 +24,8 @@ export function tileFor(kind: string, c: ReturnType<typeof useColors>): { icon: 
   if (kind === "founding") return { icon: "star", bg: c.butter };
   if (kind.startsWith("friend")) return { icon: "addfriend", bg: c.pinkLight };
   if (kind.startsWith("task")) return { icon: "dollar", bg: c.tan };
+  if (kind === "creator_invite") return { icon: "addfriend", bg: c.pinkLight };
+  if (kind === "creator_post") return { icon: "megaphone", bg: c.butter };
   if (kind === "booking") return { icon: "clock", bg: c.tan };
   if (kind === "comment") return { icon: "reply", bg: c.lav };
   if (kind === "event_update") return { icon: "megaphone", bg: c.pinkLight };

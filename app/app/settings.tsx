@@ -216,7 +216,7 @@ export default function Settings() {
               { key: "look", label: "appearance", icon: "smile", onPress: () => setOpen("look") },
             ] },
             { label: "yours", items: [
-              { key: "book", label: "i take bookings", icon: "cal", out: true, onPress: () => router.push("/creator" as never) },
+              { key: "book", label: "my creator page", icon: "cal", out: true, onPress: () => router.push("/creator" as never) },
               { key: "money", label: "your money", icon: "dollar", out: true, onPress: () => router.push("/money") },
               { key: "history", label: "history", icon: "clock", out: true, onPress: () => router.push("/history") },
             ] },
@@ -254,7 +254,7 @@ export default function Settings() {
       ]} />
 
       <Group label="yours" rows={[
-        { icon: "cal", title: "i take bookings", sub: "a page for your work, dates and prices", onPress: () => router.push("/creator" as never) },
+        { icon: "cal", title: "my creator page", sub: "music, photos, art, tutoring, haircuts: a page for what you do", onPress: () => router.push("/creator" as never) },
         { icon: "dollar", title: "your money", sub: "rally balance, cashing out, your bank and cards", onPress: () => router.push("/money") },
         { icon: "clock", title: "history", sub: "what you've done, and your data", onPress: () => router.push("/history") },
       ]} />

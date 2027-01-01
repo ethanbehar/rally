@@ -735,8 +735,9 @@ function QuickConnect({ orgId, userId }: { orgId?: string | null; userId?: strin
   );
 }
 
-export function PostCard({ post, onMenu, here, talk, onShare }: { post: any; onMenu?: () => void; here?: boolean; talk?: api.Talk; onShare?: () => void }) {
+export function PostCard({ post: raw, onMenu, here, talk, onShare }: { post: any; onMenu?: () => void; here?: boolean; talk?: api.Talk; onShare?: () => void }) {
   const c = useColors();
+  const post = api.asPage(raw);
   const trending = useTrending();
   const hot = trending.data?.posts.find((x) => x.id === post.id);
   const isOrg = !!post.org;
@@ -764,7 +765,7 @@ export function PostCard({ post, onMenu, here, talk, onShare }: { post: any; onM
         {(post).went ? <Tag tone="matters" icon="check" style={{ position: "absolute", left: 12, bottom: 12 }}>you were there</Tag> : null}
         {/* who posted it, over the top of the photos like the club on an event card */}
         <LinearGradient pointerEvents="box-none" colors={["rgba(25,16,12,0.55)", "rgba(25,16,12,0)"]} style={{ position: "absolute", left: 0, right: 0, top: 0, height: 74, paddingHorizontal: 12, paddingTop: 10 }}>
-          <Pressable onLongPress={onMenu} delayLongPress={200} accessibilityRole="button" accessibilityLabel={name} onPress={() => (post.org ? peekOrg(post.org) : post.author && router.push(`/u/${post.author.id}`))} style={{ flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start" }}>
+          <Pressable onLongPress={onMenu} delayLongPress={200} accessibilityRole="button" accessibilityLabel={name} onPress={() => (post.org ? peekOrg(post.org) : post.author && router.push(api.authorPath(post.author) as never))} style={{ flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start" }}>
             <Avatar name={name} path={post.org?.logo_path ?? post.author?.avatar_path} id={post.org?.id ?? post.author?.id} size={28} square={isOrg} />
             <T size={14} weight="black" color={fx.creamWarm} asis lines={1}>{name}</T>
             <T size={12.5} color="rgba(255,248,236,0.8)">· {ago(post.created_at)}</T>
@@ -817,8 +818,8 @@ export function PostCard({ post, onMenu, here, talk, onShare }: { post: any; onM
         </View>
       ) : img ? <Cover path={img} h={180}>{hot ? <View style={{ position: "absolute", top: 10, left: 10 }}><TrendTag onPhoto line="trending" /></View> : null}</Cover> : null}
       <Author name={name} path={post.org?.logo_path ?? post.author?.avatar_path} square={isOrg} verified={post.org?.kind === "official"} at={post.created_at} edited={!!post.edited_at}
-        right={<QuickConnect orgId={post.org?.id ?? null} userId={post.org ? null : post.author?.id ?? null} />}
-        onPress={() => (post.org ? peekOrg(post.org) : post.author && router.push(`/u/${post.author.id}`))}
+        right={post.author?.creator ? null : <QuickConnect orgId={post.org?.id ?? null} userId={post.org ? null : post.author?.id ?? null} />}
+        onPress={() => (post.org ? peekOrg(post.org) : post.author && router.push(api.authorPath(post.author) as never))}
         under={post.interest ? (
           // which interest's board it's from, tucked under the name like a reply: a little hooked line, then the name
           <Pressable onLongPress={onMenu} delayLongPress={200} accessibilityLabel={`Open ${post.interest}`} hitSlop={6} onPress={() => router.push(`/interest/${encodeURIComponent(post.interest)}` as never)} style={{ flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", marginLeft: 2 }}>

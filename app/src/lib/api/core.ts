@@ -51,6 +51,11 @@ export function asHost<E extends { host?: EventRow["host"]; creator_card?: Event
   const k = e?.creator_card;
   return k && e.host ? { ...e, host: { ...e.host, full_name: k.stage ? k.name : e.host.full_name, avatar_path: k.photo, creator: k.active ? k.handle : null } } : e;
 }
+/** A post made as a creator page (the server writes meta.creator) shows that page's name and photo, and opens it. */
+export function asPage<P extends { meta?: any; author?: any; org?: any }>(p: P): P {
+  const k = p?.meta?.creator; return k && !p.org ? { ...p, author: { ...(p.author ?? {}), full_name: k.name, avatar_path: k.photo, creator: k.handle } } : p;
+}
+export const authorPath = (a: { id: string; creator?: string | null }) => (a.creator ? `/c/${a.creator}` : `/u/${a.id}`);
 /** where tapping an event's host goes */
 export const hostPath = (h: NonNullable<EventRow["host"]>) => (h.creator ? `/c/${h.creator}` : `/u/${h.id}`);
 export type Task = {

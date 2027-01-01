@@ -1937,3 +1937,9 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
 - **Search** (`SearchPanel`) is a small box where the bar is, as tall as what's in it, not a full page.
 - **Home's sides** are plain words (coming up / lately / people you may know), inside the list header so they scroll away. Past the header the background takes a soft tint that changes every 1,700px (`HomeTint`).
 - The settings icon is nearly a circle with soft waves.
+
+## Jan 1 (late): creator pages with more than one person, org photos, the map from day one
+- **Creator pages** (355, 356; `components/CreatorParts.tsx`, `app/creator.tsx`, `app/c/[handle].tsx`): up to 12 people on one page, asked first. Once they say yes they're named on it and can edit it, post as it and add its shows. Only whoever made it adds or removes people, and they can leave their own name off. People follow a page and are told about its posts and shows (three a day at most). DJs, bands and artists have no price or calendar unless they add one, and their button says message (`shows()` in `lib/bookKinds.ts`). A post made as a page carries `meta.creator`, which only `creator_post` can write; `api.asPage` puts its name on the card.
+- **A show by a member** keeps them as host (they can edit it); `events.creator_id` says whose page it's on.
+- **Org photos** (357; `app/org/photos/[id].tsx`): a "photos" row under the board. It shows every picture sent in channels all members can see, grouped by sender, with event albums on top. "add photos" sends them to the org's own photos channel (`threads.photos`, made on first use, muted for everyone, left out of the channel list).
+- **The map** is on from the start with events, places and tasks. Friends on it come with the "your people" unlock, or as soon as one of yours is sharing.

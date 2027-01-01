@@ -1,4 +1,4 @@
-import { isHelp, MAKER_KINDS } from "@/lib/bookKinds";
+import { isHelp, MAKER_KINDS, shows } from "@/lib/bookKinds";
 // "talent": the students who make things — DJs, photographers, videographers, designers, artists — shown by their
 // work. People browse this just to see what's being made on campus, so it's picture first: big cards of real work,
 // then a name, a kind and a way to book. Everyday help (tutoring, haircuts, moving) is a separate, compact list.
@@ -58,7 +58,7 @@ export default function Talent() {
               <Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={38} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <T size={16.5} weight="black" asis lines={1}>{p.full_name}</T>
-                <T size={13} asis lines={1} color={c.muted2}><T size={13} weight="bold" color={c.roseInk} asis>{api.creatorKindLabel(p.kind)}</T>{p.stars ? ` · ★ ${p.stars}` : ""}{p.price ? ` · ${p.price}` : ""}</T>
+                <T size={13} asis lines={1} color={c.muted2}><T size={13} weight="bold" color={c.roseInk} asis>{api.creatorKindLabel(p.kind)}</T>{p.stars ? ` · ★ ${p.stars}` : ""}{p.price && !shows(p.kind) ? ` · ${p.price}` : ""}</T>
                 {p.proof ? <T size={13} weight="bold" asis lines={1}>{p.proof}</T> : null}
               </View>
               <Button small label="book" onPress={open} />

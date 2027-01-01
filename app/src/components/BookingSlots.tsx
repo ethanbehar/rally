@@ -11,13 +11,15 @@ import { T } from "@/components/ui";
 import type { CreatorPage, DayState } from "@/lib/api/creators";
 import { rad, useColors } from "@/lib/theme";
 
-export function useBookingSlots(p: Pick<CreatorPage, "shows" | "services" | "reviews" | "days" | "weekdays_open"> | null | undefined, o: { mine: boolean; busy: string | null; onDay: (day: string, st: DayState) => void; onService: (id: string) => void }): BookSlots {
+/** reads its colour where it's drawn, so it shows on a page with a dark look */
+function AddLink({ label, to }: { label: string; to: string }) { const c = useColors(); return <T size={14} weight="bold" color={c.roseInk} onPress={() => router.push(to as never)}>{label}</T>; }
+export function useBookingSlots(p: Pick<CreatorPage, "shows" | "services" | "reviews" | "days" | "weekdays_open"> | null | undefined, o: { mine: boolean; /** whose page a show goes on */ owner?: string; busy: string | null; onDay: (day: string, st: DayState) => void; onService: (id: string) => void }): BookSlots {
   const c = useColors();
   if (!p) return {};
-  const add = (label: string, to: string) => <T size={14} weight="bold" color={c.roseInk} onPress={() => router.push(to as never)}>{label}</T>;
+  const add = (label: string, to: string) => <AddLink label={label} to={to} />;
   const services = p.services ?? [], reviews = p.reviews ?? [], shows = p.shows ?? [];
   return {
-    shows: shows.length || o.mine ? <View style={{ gap: 8 }}><ShowRows shows={shows} empty="nothing coming up" />{o.mine ? add("+ post a show", "/compose?kind=event&creator=1") : null}</View> : null,
+    shows: shows.length || o.mine ? <View style={{ gap: 8 }}><ShowRows shows={shows} empty="nothing coming up" />{o.mine ? add("+ post a show", `/compose?kind=event&creator=${o.owner ?? 1}`) : null}</View> : null,
     dates: <View style={{ padding: 14, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}><CreatorCalendar days={p.days} weekdaysOpen={p.weekdays_open} onDay={o.onDay} busy={o.busy} /></View>,
     prices: services.length || o.mine ? (
       <View style={{ gap: 8 }}>

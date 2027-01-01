@@ -1,6 +1,8 @@
 import { BookingPage } from "@/components/BookingPage";
 import { useBookingSlots } from "@/components/BookingSlots";
-import { plays } from "@/lib/bookKinds";
+import { plays, shows } from "@/lib/bookKinds";
+import { BehindIt, PageActions, PagePosts } from "@/components/CreatorParts";
+import { vibeOf } from "@/lib/vibes";
 // A creator's booking page: rallyu.app/@handle (the short link sends people here). It works signed out, so a DJ can
 // put it in her Instagram bio in place of the dates graphic: photo, name, type, price range, where they work, a few
 // media items, the calendar, reviews, and "request to book", which opens a normal chat with a card at the top.
@@ -10,7 +12,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Icon } from "@/components/Icon";
+import { Icon, type IconName } from "@/components/Icon";
 import { Button, Loading, Row, Sheet, T, useToast } from "@/components/ui";
 import * as api from "@/lib/api";
 import { shareUrl } from "@/lib/shareUrl";
@@ -38,14 +40,14 @@ export default function CreatorPage() {
   const open = (day: string | null) => { setSent(false); setAsk({ day, event_type: "", location: "", hours: "", budget: "", note: "", crowd: "" }); };
   const onDay = async (day: string, st: api.DayState) => {
     if (!p) return;
-    if (p.mine) {
+    if (p.can_edit) {
       setTapping(day);
-      try { const next = await api.creatorSetDate(day); qc.setQueryData(["creator", handle], (old: api.CreatorPage | null | undefined) => (old ? { ...old, days: { ...old.days, [day]: next } } : old)); } catch (e) { toast(friendlyError(e)); }
+      try { const next = await api.creatorSetDate(day, p.mine ? undefined : p.id); qc.setQueryData(["creator", handle], (old: api.CreatorPage | null | undefined) => (old ? { ...old, days: { ...old.days, [day]: next } } : old)); } catch (e) { toast(friendlyError(e)); }
       setTapping(null);
     } else if (st === "open") open(day);
     else if (st === "off") toast("message them for weekday dates");
   };
-  const slots = useBookingSlots(p, { mine: !!p?.mine, busy: tapping, onDay, onService: (id) => (signedIn === false ? (rememberNext(`/c/${p?.handle}`), router.push("/join" as never)) : router.push(`/service/${id}` as never)) });
+  const slots = useBookingSlots(p, { mine: !!p?.can_edit, owner: p?.id, busy: tapping, onDay, onService: (id) => (signedIn === false ? (rememberNext(`/c/${p?.handle}`), router.push("/join" as never)) : router.push(`/service/${id}` as never)) });
   if (q.isLoading) return <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top + 40 }}><Loading /></View>;
   if (!p) return (
     <View style={{ flex: 1, backgroundColor: c.bg, padding: 24, paddingTop: insets.top + 60, gap: 10 }}>
@@ -77,24 +79,32 @@ export default function CreatorPage() {
       <TextInput value={ask?.[k] ?? ""} onChangeText={(t) => ask && setAsk({ ...ask, [k]: t })} placeholder={ph} placeholderTextColor={c.ph} maxLength={k === "location" ? 80 : 40} style={box} />
     </View>
   );
+  const look = vibeOf(p.page), act = shows(p.kind) ? "message" : "request to book";
+  const share = async () => { const r = await shareUrl(`https://rallyu.app/@${p.handle}`); if (r === "copied") toast("link copied"); };
+  const dot = (label: string, icon: IconName, go: () => void, over: boolean) => <Pressable accessibilityLabel={label} hitSlop={6} onPress={go} style={over ? { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(20,14,10,0.45)", alignItems: "center", justifyContent: "center" } : undefined}><Icon name={icon} size={over ? 17 : 19} color={over ? "#FFFDF6" : c.ink} /></Pressable>;
+  const bar = (over: boolean) => (
+    <Row gap={10} style={{ paddingHorizontal: over ? 14 : 16 }}>
+      {router.canGoBack() ? dot("Back", "back", () => router.back(), over) : over ? <Pressable accessibilityRole="link" onPress={() => router.replace("/" as never)} style={{ height: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: "rgba(20,14,10,0.45)", justifyContent: "center" }}><T size={16} weight="display" color="#FFFDF6">rally</T></Pressable> : <T size={18} weight="display" onPress={() => router.replace("/" as never)}>rally</T>}
+      <View style={{ flex: 1 }} />
+      {over ? null : dot("Share this page", "share", share, over)}
+      {p.can_edit ? dot("Edit", "edit", () => router.push((p.mine ? "/creator" : `/creator?as=${p.id}`) as never), over) : null}
+    </Row>);
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 110, gap: 18, maxWidth: 640, width: "100%", alignSelf: "center" }}>
-        <Row gap={10} style={{ paddingHorizontal: 16 }}>
-          {router.canGoBack() ? <Pressable accessibilityLabel="Back" hitSlop={10} onPress={() => router.back()} style={{ transform: [{ rotate: "180deg" }] }}><Icon name="chevron" size={18} color={c.ink} /></Pressable> : <T size={18} weight="display" onPress={() => router.replace("/" as never)}>rally</T>}
-          <View style={{ flex: 1 }} />
-          <Pressable accessibilityLabel="Share this page" hitSlop={10} onPress={async () => { const r = await shareUrl(`https://rallyu.app/@${p.handle}`); if (r === "copied") toast("link copied"); }}><Icon name="share" size={19} color={c.ink} /></Pressable>
-          {p.mine ? <Pressable accessibilityLabel="Edit" hitSlop={10} onPress={() => router.push("/creator" as never)}><Icon name="edit" size={19} color={c.ink} /></Pressable> : null}
-        </Row>
-        <BookingPage b={{ ...p, name: p.full_name, photo_path: p.avatar_path }} slots={slots} />
+      <ScrollView contentContainerStyle={look ? { paddingBottom: insets.bottom + 40 } : { paddingTop: insets.top + 12, paddingBottom: insets.bottom + (shows(p.kind) ? 40 : 110), gap: 18, maxWidth: 640, width: "100%", alignSelf: "center" }}>
+        {look ? null : bar(false)}
+        <BookingPage b={{ ...p, name: p.full_name, photo_path: p.avatar_path }} slots={slots} button={p.can_edit ? null : { label: act, onPress: () => open(null) }}
+          under={<><PageActions p={p} signedIn={signedIn} onMessage={look ? undefined : () => open(null)} onShare={share} onJoin={() => { rememberNext(`/c/${p.handle}`); router.push("/join" as never); }} /><BehindIt people={p.people ?? []} /><PagePosts posts={p.posts ?? []} /></>} />
       </ScrollView>
-      {!p.mine ? (
+      {/* a page with a look fills the window; its bar floats over the photo */}
+      {look ? <View pointerEvents="box-none" style={{ position: "absolute", top: insets.top + 14, left: 0, right: 0 }}>{bar(true)}</View> : null}
+      {!p.can_edit && !look && !shows(p.kind) ? (
         <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingBottom: insets.bottom + 14, paddingTop: 10, alignItems: "center" }} pointerEvents="box-none">
-          <View style={{ width: "100%", maxWidth: 608 }}><Button label="request to book" onPress={() => open(null)} /></View>
+          <View style={{ width: "100%", maxWidth: 608 }}><Button label={act} onPress={() => open(null)} /></View>
         </View>
       ) : null}
 
-      <Sheet open={!!ask} onClose={() => setAsk(null)} title={ask?.day ? nice(ask.day) : `book ${short}`} footer={sent ? <Button label="done" onPress={() => setAsk(null)} /> : <Button label="send" icon="send" loading={busy} disabled={signedIn === false && (guest.name.trim().length < 2 || guest.contact.trim().length < 5)} onPress={send} />}>
+      <Sheet open={!!ask} onClose={() => setAsk(null)} title={ask?.day ? nice(ask.day) : shows(p.kind) ? `message ${short}` : `book ${short}`} footer={sent ? <Button label="done" onPress={() => setAsk(null)} /> : <Button label="send" icon="send" loading={busy} disabled={signedIn === false && (guest.name.trim().length < 2 || guest.contact.trim().length < 5)} onPress={send} />}>
         {ask && sent ? (
           <View style={{ gap: 8, paddingVertical: 8 }}>
             <T size={20} weight="display">sent.</T>

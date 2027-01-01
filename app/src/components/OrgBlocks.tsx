@@ -29,7 +29,7 @@ import { friendlyError, publicUrl, uploadImage, uploadVideo } from "@/lib/supaba
 import { fx, LetterCtx, rad, useAppColors, useColors } from "@/lib/theme";
 
 /** On a booking page: what fills the blocks that fill themselves (dates, prices, shows, reviews), and ideas for "good for". */
-export const BookCtx = createContext<{ slots: Partial<Record<BlockKind, ReactNode>>; ideas?: string[] } | null>(null);
+export const BookCtx = createContext<{ slots: Partial<Record<BlockKind, ReactNode>>; ideas?: string[]; /** they show work rather than sell time */ showsOff?: boolean } | null>(null);
 /** What every page has (its top and its about), drawn above the blocks and edited right where it is. */
 export type Fixed = ReactNode;
 /** On a computer the editor is laid out like a website builder: these are the two columns either side of the page. */
@@ -396,7 +396,7 @@ function StylePicker({ page, name, photo, onSave }: { page: OrgPage; name: strin
 const linkName = (v: string) => { const net = socialOf(v); return net === "website" ? v.trim().replace(/^https?:\/\/(www\.)?/i, "").split("/")[0] : net === "groupme" ? "join the groupme" : net === "discord" ? "join the discord" : net; };
 /** An empty page: photos, a link, a look. That's a whole page; everything else is optional. */
 function QuickStart({ book, page, name, photo, onAdd, onStyle }: { name: string; photo?: string | null; book: boolean; page: OrgPage; onAdd: (b: PageSection[]) => void; onStyle: (p: OrgPage) => void }) {
-  const c = useColors();
+  const c = useColors(), shownKind = !!useContext(BookCtx)?.showsOff;   // a dj or a band shows their work; dates are theirs to add
   const [links, setLinks] = useState<string[]>([""]);
   const box = useRef<PageSection>({ ...newBlock("photos"), title: "", items: [] });
   const [, redraw] = useState(0);
@@ -411,7 +411,7 @@ function QuickStart({ book, page, name, photo, onAdd, onStyle }: { name: string;
       </>)}
       {step("your links", links.map((v, n) => <Field key={n} value={v} onChangeText={(t) => setLinks((l) => { const x = l.map((y, m) => (m === n ? t : y)); return t.trim() && n === l.length - 1 && l.length < 6 ? [...x, ""] : x; })} placeholder={n ? "another (optional)" : "instagram, groupme, a sign-up form"} autoCapitalize="none" autoCorrect={false} />))}
       {step("a style", <StylePicker page={page} name={name} photo={photo} onSave={onStyle} />)}
-      <Button label="make my page" disabled={busy || (!pics.length && !good.length)} onPress={() => onAdd([...(good.length ? [{ ...newBlock("buttons"), items: good.map((x) => ({ a: linkName(x), b: x })) }] : []), ...(pics.length ? [box.current] : []), ...(book ? [newBlock("dates")] : [])])} />
+      <Button label="make my page" disabled={busy || (!pics.length && !good.length)} onPress={() => onAdd([...(good.length ? [{ ...newBlock("buttons"), items: good.map((x) => ({ a: linkName(x), b: x })) }] : []), ...(pics.length ? [box.current] : []), ...(book && !shownKind ? [newBlock("dates")] : [])])} />
     </View>
   );
 }

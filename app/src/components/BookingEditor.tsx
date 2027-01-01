@@ -8,7 +8,7 @@ import { PickBox } from "@/components/PickBox";
 import { PageEditor } from "@/components/PageEditor";
 import { Avatar, T, useToast } from "@/components/ui";
 import { CREATOR_KINDS, creatorKindLabel, type CreatorKind } from "@/lib/api/creators";
-import { isHelp, nameLabel, PROOF_PH } from "@/lib/bookKinds";
+import { isHelp, nameLabel, PROOF_PH, shows } from "@/lib/bookKinds";
 import { friendlyError } from "@/lib/supabase";
 import { useColors } from "@/lib/theme";
 
@@ -21,11 +21,11 @@ export function BookingEditor({ title, b, handle, namePh, slots, above, right, s
   return (
     <BookCtx.Provider value={bookCtx(b.kind, slots)}>
       <PageEditor title={title} right={right} above={above} org={b} page={page} onSave={async (p) => { await save({ page: p, media: mediaOf(p) }); }} name={b.name}
-        avatar={<Avatar name={b.name || "?"} path={b.photo_path} size={60} />} top={<BookingTop b={b} page={page} />} banner={<BookingBanner b={b} page={page} />} sub={[creatorKindLabel(b.kind), b.price].filter(Boolean).join(" · ")}
+        avatar={<Avatar name={b.name || "?"} path={b.photo_path} size={60} />} top={<BookingTop b={b} page={page} />} banner={<BookingBanner b={b} page={page} />} sub={[creatorKindLabel(b.kind), shows(b.kind) ? null : b.price].filter(Boolean).join(" · ")}
         fields={[
           { key: "name", label: nameLabel(kind), ph: namePh ?? "your name", max: 60, on: "name" },
-          { key: "proof", label: "your best number", ph: PROOF_PH[kind], max: 80, on: "line" },
-          { key: "price", label: "price range", ph: isHelp(kind) ? "$25 / hour" : "$150–300 / event", max: 40 },
+          { key: "proof", label: shows(kind) ? "one line about you" : "your best number", ph: PROOF_PH[kind], max: 80, on: "line" },
+          ...(shows(kind) ? [] : [{ key: "price", label: "price range", ph: isHelp(kind) ? "$25 / hour" : "$150–300 / event", max: 40 }]),
           { key: "handle", label: "handle", ph: "dj.maya", max: 24, plain: true },
         ]}
         values={{ name: b.name, proof: b.proof ?? "", price: b.price ?? "", handle }}

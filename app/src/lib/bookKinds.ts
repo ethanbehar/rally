@@ -7,6 +7,8 @@ export const isHelp = (k: string) => k in HELP;
 export const MAKER_KINDS = CREATOR_KINDS.filter(([k]) => !isHelp(k));
 export const HELP_KINDS = CREATOR_KINDS.filter(([k]) => isHelp(k));
 export const plays = (k: string) => k === "dj" || k === "band";
+/** people who show what they make rather than sell it by the hour: no price or calendar unless they add one */
+export const shows = (k: string) => plays(k) || k === "artist";
 export const nameLabel = (k: string) => (k === "band" ? "band name" : k === "dj" ? "stage name" : "name");
 
 /** the quick line that says they're good, in the shape that fits what they do */
