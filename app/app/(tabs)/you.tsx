@@ -134,7 +134,7 @@ export default function You() {
     const glow = ink ? undefined : { textShadowColor: "rgba(60,40,30,0.4)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } };
     const round = { width: 40, height: 40, borderRadius: 20, backgroundColor: ink ? c.soft : c.glassBtn, alignItems: "center", justifyContent: "center" } as const;
     return (
-      <View style={{ paddingTop: Math.max(insets.top - 12, 6) + 4, paddingHorizontal: 16, paddingBottom: 10, flexDirection: "row", alignItems: "center", gap: 10 }}>
+      <View style={{ paddingTop: wide && !ink ? 24 : Math.max(insets.top - 12, 6) + 4, paddingHorizontal: wide && !ink ? 34 : 16, paddingBottom: 10, flexDirection: "row", alignItems: "center", gap: 10 }}>
         {/* who you are lives on the card just below; up here is only the page's name and its buttons */}
         <T size={26} weight="display" color={col} style={[{ flex: 1 }, glow]}>you</T>
         {/* the touch area runs past the circle to the screen's corner, so a thumb that lands a little off still opens it */}
@@ -170,12 +170,15 @@ export default function You() {
     </Animated.View>
     {/* the banner holds still behind the page, like campus: the page slides up over it, pulling down never shows
         a gap above it, and nothing moves it frame by frame while you scroll (that stopped flings on iphones) */}
-    <BannerBack y={pageY} h={HEAD_H + 128} pin>
+    {wide ? null : <BannerBack y={pageY} h={HEAD_H + 128} pin>
       <ProfileBanner path={p.banner_path} name={p.full_name} />
       {/* a long, soft fade: dark enough at the top for the header, then easing into the page with no visible edge */}
       <LinearGradient colors={["rgba(30,20,15,0.36)", "rgba(30,20,15,0.10)", fade(c.bg, 0), fade(c.bg, 0.55), fade(c.bg, 0.9), c.bg]} locations={[0, 0.28, 0.5, 0.72, 0.88, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
-    </BannerBack>
-    <ScrollView ref={pageTop} style={{ flex: 1, zIndex: 1 }} showsVerticalScrollIndicator={false} onScroll={(e) => { onNavScroll(e); pageY.setValue(e.nativeEvent.contentOffset.y); }} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 130, paddingTop: HEAD_H + 8 }}>
+    </BannerBack>}
+    <ScrollView ref={pageTop} style={{ flex: 1, zIndex: 1 }} showsVerticalScrollIndicator={false} onScroll={(e) => { onNavScroll(e); pageY.setValue(e.nativeEvent.contentOffset.y); }} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 130, paddingTop: wide ? 246 : HEAD_H + 8 }}>
+      {/* a computer: the banner is a picture at the top of the column, tall enough to see what's in it. across the whole
+          window it was a sliver of the photo */}
+      {wide ? <View pointerEvents="none" style={{ position: "absolute", top: 14, left: 16, right: 16, height: 264, borderRadius: rad.lg, overflow: "hidden" }}><ProfileBanner path={p.banner_path} name={p.full_name} /><LinearGradient colors={["rgba(30,20,15,0.38)", "rgba(30,20,15,0.04)"]} locations={[0, 0.4]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} /></View> : null}
       <View style={{ paddingHorizontal: 16, gap: 11 }}>
         {/* you, as a card: tap it to see your profile the way others do, or edit it from the button */}
         <Pressable accessibilityRole="button" accessibilityLabel="Open your profile" onPress={openProfile} style={({ pressed }) => ({ padding: 14, gap: 12, borderRadius: rad.lg, backgroundColor: pressed ? c.glassBarPress : c.glassBar, shadowColor: fx.shadowDeep, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 2 }, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) })}>

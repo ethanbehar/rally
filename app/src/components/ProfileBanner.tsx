@@ -74,7 +74,9 @@ const FILL = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as c
 export function ProfileBanner({ path, name, style }: { path?: string | null; name?: string | null; style?: StyleProp<ViewStyle> }) {
   const c = useColors();
   const src = bannerSource(path);
-  if (src) return <Image source={src} style={[FILL, style as object]} contentFit="cover" />;
+  // a wide, short banner keeps the top of the picture (the faces, the sky) and lets the bottom go, where the page covers it anyway.
+  // the drawn scenes have empty sky up there, so they sit a little lower
+  if (src) return <Image source={src} style={[FILL, style as object]} contentFit="cover" contentPosition={sceneOf(path) ? { top: "32%", left: "50%" } : "top"} />;
   return (
     <View style={[FILL, { backgroundColor: pastelFor(colorKey(name), c), overflow: "hidden" }, style]}>
       <View style={{ position: "absolute", width: 260, height: 260, borderRadius: 130, right: -60, top: -150, backgroundColor: "rgba(255,253,246,0.34)" }} />
