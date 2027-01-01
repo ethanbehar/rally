@@ -1,3 +1,4 @@
+import { openFriends } from "@/lib/friendsPop";
 import { useWide } from "@/lib/wide";
 import { GooseRide } from "@/components/GooseRide";
 // Settings, kept short: a handful of groups, each row something you'd actually come here for. Everything about
@@ -28,7 +29,7 @@ const NOTIFY: [string, string, string][] = [
   ["friends", "friends & plans", "requests, when someone accepts, and plans you're asked along to"],
   ["events", "events", "reminders, changes and comments on events you saved or host, and close friends going"],
   ["orgs", "your orgs", "invites, announcements, elections, dues and rush"],
-  ["tasks", "tasks & money", "claims, reviews, payments and bookings"],
+  ["tasks", "tasks & money", "claims, reviews, payments and requests"],
   ["posts", "your posts", "upvotes as a running count: the first, then 5, 10, 25 and up, never one at a time"],
   ["fun", "daily drop & photo of the week", "the day's question, photo results, your drawings and quests"],
 ];
@@ -144,7 +145,7 @@ export default function Settings() {
           { icon: "close", title: "blocked people", sub: nBlocked ? `${nBlocked} blocked` : "nobody", onPress: () => setOpen("hidden") },
           { icon: "eyeoff", title: "hidden and muted", sub: nHidden || nMuted ? [nMuted ? `${nMuted} muted` : "", nHidden ? `${nHidden} hidden posts` : ""].filter(Boolean).join(" · ") : "nothing", onPress: () => setOpen("hidden") },
           { icon: "people", title: "close friends and groups", sub: "who's in each, and which ones see you", onPress: () => { close(); router.push("/location-groups"); } },
-          { icon: "addfriend", title: "friends and requests", onPress: () => { close(); router.push("/friends"); } },
+          { icon: "addfriend", title: "friends and requests", onPress: () => { close(); openFriends(); } },
         ]} />
       </Pane>
 
@@ -254,7 +255,7 @@ export default function Settings() {
       ]} />
 
       <Group label="yours" rows={[
-        { icon: "cal", title: "my creator page", sub: "music, photos, art, tutoring, haircuts: a page for what you do", onPress: () => router.push("/creator" as never) },
+        { icon: "cal", title: "my creator page", sub: "music, photos, art: a page people can follow", onPress: () => router.push("/creator" as never) },
         { icon: "dollar", title: "your money", sub: "rally balance, cashing out, your bank and cards", onPress: () => router.push("/money") },
         { icon: "clock", title: "history", sub: "what you've done, and your data", onPress: () => router.push("/history") },
       ]} />

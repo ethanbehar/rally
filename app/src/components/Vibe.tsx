@@ -5,6 +5,7 @@ import * as Font from "expo-font";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Platform, Pressable, ScrollView, View, type StyleProp, type ViewStyle } from "react-native";
 import Svg, { Circle, Path, Rect } from "react-native-svg";
+import { PhotoFx } from "./PhotoFx";
 import { Row, T } from "./ui";
 import type { BlockItem, OrgPage, PageSection } from "@/lib/api";
 import { ownClip } from "@/lib/orgBlocks";
@@ -31,11 +32,20 @@ const FACES: Record<string, () => Promise<unknown>> = {
   Lora_400Regular: face("Lora_400Regular", () => import("@expo-google-fonts/lora")),
   Lora_700Bold: face("Lora_700Bold", () => import("@expo-google-fonts/lora")),
   CourierPrime_400Regular: face("CourierPrime_400Regular", () => import("@expo-google-fonts/courier-prime")),
+  Shrikhand_400Regular: face("Shrikhand_400Regular", () => import("@expo-google-fonts/shrikhand")),
+  Oswald_600SemiBold: face("Oswald_600SemiBold", () => import("@expo-google-fonts/oswald")),
+  Poppins_700Bold: face("Poppins_700Bold", () => import("@expo-google-fonts/poppins")),
+  Poppins_400Regular: face("Poppins_400Regular", () => import("@expo-google-fonts/poppins")),
+  LilitaOne_400Regular: face("LilitaOne_400Regular", () => import("@expo-google-fonts/lilita-one")),
+  Righteous_400Regular: face("Righteous_400Regular", () => import("@expo-google-fonts/righteous")),
+  InstrumentSerif_400Regular: face("InstrumentSerif_400Regular", () => import("@expo-google-fonts/instrument-serif")),
+  Sacramento_400Regular: face("Sacramento_400Regular", () => import("@expo-google-fonts/sacramento")),
   Yellowtail_400Regular: face("Yellowtail_400Regular", () => import("@expo-google-fonts/yellowtail")),
 };
 export function useFace(...names: string[]) {
   const key = names.join();
-  useEffect(() => { key.split(",").forEach((n) => { if (FACES[n] && !Font.isLoaded(n)) FACES[n]().catch(() => {}); }); }, [key]);
+  const [, up] = useState(0);   // names are sized by measuring the lettering, so draw again once it's here
+  useEffect(() => { let on = true; key.split(",").forEach((n) => { if (FACES[n] && !Font.isLoaded(n)) FACES[n]().then(() => { if (on) up((x) => x + 1); }, () => {}); }); return () => { on = false; }; }, [key]);
 }
 
 type V = { v: Vibe; page: OrgPage; seed: string; hot: string; on: string };
@@ -45,7 +55,7 @@ export const useVibe = () => useContext(VibeCtx);
 /** Everything inside takes the page's vibe. A page on rally's own look is left exactly as it is. */
 export function VibePage({ page, id, children, style, flat }: { page: OrgPage; id: string; children: ReactNode; style?: StyleProp<ViewStyle>; /** only the colours and lettering, no paper (it's already on paper) */ flat?: boolean }) {
   const v = vibeOf(page), up = useVibe();
-  useFace(v?.font ?? "", v?.letters.body ?? "", v?.letters.bold ?? "");
+  useFace(v?.font ?? "", v?.say ? "Yellowtail_400Regular" : "", v?.letters.body ?? "", v?.letters.bold ?? "");
   if (!v) return style ? <View style={style}>{children}</View> : <>{children}</>;
   const c = paintOf(page)!, paper = !flat && up?.page.vibe !== page.vibe;
   return (
@@ -73,13 +83,16 @@ export function LoopClip({ uri, raw }: { uri: string; /** keep its own shape */ 
   if (Platform.OS !== "web") return <View style={{ flex: 1, backgroundColor: "#1E140F" }} />;
   return <video ref={el} src={`${uri}#t=0.1`} muted loop playsInline preload="metadata" style={{ width: "100%", height: raw ? "auto" : "100%", objectFit: "cover", display: "block" }} />;
 }
+/** what the block these photos are in lays over them */
+const FxCtx = createContext<Pick<PageSection, "fx" | "fxBy"> | null>(null);
+const Over = ({ children, raw }: { children: ReactNode; raw?: boolean }) => { const f = useContext(FxCtx), me = useVibe(), c = useColors(); return f ? <PhotoFx fx={f.fx} by={f.fxBy} hot={me?.hot ?? c.roseInk} paper={c.bg} style={raw ? { flexGrow: 0, flexShrink: 0, flexBasis: "auto", width: "100%" } : undefined}>{children}</PhotoFx> : <>{children}</>; };
 /** A photo in its own shape, never cropped. */
 function Raw({ path }: { path: string }) {
   const [r, setR] = useState(0.8);
-  if (ownClip(path)) return <View style={{ width: "100%" }}><LoopClip uri={url(path)} raw /></View>;
-  return <Image source={{ uri: url(path) }} style={{ width: "100%", aspectRatio: r }} contentFit="cover" onLoad={(e) => { const { width, height } = e.source; if (width && height) setR(Math.max(0.45, Math.min(2.4, width / height))); }} />;
+  if (ownClip(path)) return <Over raw><View style={{ width: "100%" }}><LoopClip uri={url(path)} raw /></View></Over>;
+  return <Over raw><Image source={{ uri: url(path) }} style={{ width: "100%", aspectRatio: r }} contentFit="cover" onLoad={(e) => { const { width, height } = e.source; if (width && height) setR(Math.max(0.45, Math.min(2.4, width / height))); }} /></Over>;
 }
-const Fill = ({ path }: { path: string }) => (ownClip(path) ? <LoopClip uri={url(path)} /> : <Image source={{ uri: url(path) }} style={{ flex: 1 }} contentFit="cover" />);
+const Fill = ({ path }: { path: string }) => <Over>{ownClip(path) ? <LoopClip uri={url(path)} /> : <Image source={{ uri: url(path) }} style={{ flex: 1 }} contentFit="cover" />}</Over>;
 
 /** One photo, framed the way the vibe frames things. */
 function Framed({ i, n, w, h, seed, onPress, tilt, small }: { i: BlockItem; n: number; w: number; h: number; seed: string; onPress: () => void; tilt: number; small?: boolean }) {
@@ -100,7 +113,11 @@ function Framed({ i, n, w, h, seed, onPress, tilt, small }: { i: BlockItem; n: n
 }
 
 /** Photos, the ways a vibe can lay them out. Every one works with no captions and any number of pictures. */
-export function PhotoSpread({ b, pics, w, open }: { b: PageSection; pics: BlockItem[]; w: number; open: (n: number) => void }) {
+export function PhotoSpread(p: { b: PageSection; pics: BlockItem[]; w: number; open: (n: number) => void }) {
+  const me = useVibe(), fx = p.b.fx ?? me?.v.blockFx;   // a template can start every photo with a look
+  return <FxCtx.Provider value={fx?.length ? { fx, fxBy: p.b.fxBy ?? me?.v.fxBy } : null}><Spread {...p} /></FxCtx.Provider>;
+}
+function Spread({ b, pics, w, open }: { b: PageSection; pics: BlockItem[]; w: number; open: (n: number) => void }) {
   const me = useVibe(), seed = `${b.id}${me?.seed ?? ""}`, W = w || 300, tilt = me?.v.tilt ?? 0, how = b.layout ?? "mess";
   if (how === "full") return <View style={{ marginHorizontal: -16, gap: 3 }}>{pics.map((i, n) => (
     <Pressable key={n} {...d({ in: "1" })} accessibilityLabel={i.a || `Photo ${n + 1}`} onPress={() => open(n)} style={{ width: "100%", overflow: "hidden" }}>

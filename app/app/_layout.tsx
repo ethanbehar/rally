@@ -22,6 +22,9 @@ import { useFonts } from "expo-font";
 import { Stack, router, usePathname, useSegments } from "expo-router";
 import { flush, track, trackScreen } from "@/lib/track";
 import { TapMap } from "@/components/TapMap";
+import { RightClickMenu } from "@/components/RightClickMenu";
+import { FriendsPop } from "@/components/FriendsPop";
+import { PageGuard } from "@/components/PageGuard";
 import { PhotoViewer } from "@/components/PhotoViewer";
 import { RulesCheck } from "@/components/RulesCheck";
 import * as SplashScreen from "expo-splash-screen";
@@ -56,18 +59,31 @@ const sheetOpts = { presentation: "transparentModal", animation: "none", content
 
 // inside pages: refreshed or opened from a link on a computer, they have no tabs under them, so the strip of pages is
 // put up on its own until you go to one
-const INSIDE = new Set([...SIDE_PAGES.map((n) => n.split("/")[0]), "club-edit", "booking-edit", "club-builder", "creator-builder", "creator", "gigs", "biz-admin", "chat", "board", "talent", "housing", "org", "u", "event", "calendar", "edit", "account", "community", "challenges", "challenge", "classes", "albums", "album", "cash-out", "book", "thing", "wish", "wishlist", "provider", "task-cards", "creator-review"]);
-function LoneRail({ show }: { show: boolean }) {
+const INSIDE = new Set([...SIDE_PAGES.map((n) => n.split("/")[0]), "club-edit", "booking-edit", "club-builder", "creator-builder", "creator", "gigs", "biz-admin", "chat", "board", "map", "talent", "housing", "org", "u", "event", "calendar", "edit", "account", "community", "challenges", "challenge", "classes", "albums", "album", "cash-out", "book", "thing", "wish", "wishlist", "provider", "task-cards", "creator-review"]);
+/** One page broke: say so, in its place, with somewhere to go. */
+function Broke({ again }: { again: () => void }) {
+  const c = useColors(), wide = useWide();
+  const btn = (label: string, go: () => void, main?: boolean) => <Pressable key={label} accessibilityRole="button" onPress={go} style={{ height: 46, paddingHorizontal: 20, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: main ? c.ink : c.soft }}><Text style={{ fontSize: 15.5, fontWeight: "700", color: main ? c.bg : c.ink }}>{label}</Text></Pressable>;
+  return (
+    <View style={{ flex: 1, backgroundColor: c.bg, alignItems: "center", justifyContent: "center", gap: 10, padding: 28, paddingLeft: wide ? 104 : 28 }}>
+      <Image source={POSES.facedown} style={{ width: 120, height: 120 }} contentFit="contain" />
+      <Text style={{ fontSize: 22, fontWeight: "800", color: c.ink }}>this page broke</Text>
+      <Text style={{ fontSize: 15, color: c.muted2, textAlign: "center", maxWidth: 320, lineHeight: 21 }}>we've been told. the rest of rally still works.</Text>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 8, marginTop: 10 }}>{btn("try again", again, true)}{btn("go back", () => { if (Platform.OS === "web" && window.history.length > 1) window.history.back(); else router.replace("/"); })}{btn("home", () => { if (Platform.OS === "web") location.assign("/"); else router.replace("/"); })}</View>
+    </View>);
+}
+function LoneRail({ show, broke }: { show: boolean; /** the page that had the strip just broke */ broke?: boolean }) {
   const wide = useWide(), path = usePathname(), seg = useSegments();
   const me = useMe();
   // once the tabs exist they bring their own; they're still there under any page opened from them
   const [tabs, setTabs] = useState(false);
   useEffect(() => { if (seg[0] === "(tabs)") setTabs(true); }, [seg, path]);
-  if (!show || !wide || tabs) return null;
+  if (!show || !wide || (tabs && !broke)) return null;
   return <Rail index={-1} unread={0} me={me.data} go={(n) => router.navigate((n === "index" ? "/" : `/${n}`) as never)} />;
 }
 
 function Gate() {
+  const [broke, setBroke] = useState<string | null>(null);
   // website mode (see siteScroll.ts) follows what is on screen from the first render on. runs after any website
   // page underneath has registered itself, so it never switches the mode off for one that is really showing.
   useWheelAnywhere();
@@ -170,6 +186,10 @@ function Gate() {
       {/* "get the app", on phones in a browser. it draws nothing until a store link is set (lib/appLinks.ts).
           not over the composer or a sign-in step, and lifted above the tab bar on the tabs */}
       {["compose", "(auth)", "onboarding", "overlay", "unlocked"].includes(seg[0] as string) ? null : <GetAppBanner raised={(seg[0] as string) === "(tabs)" && !!session} />}
+      <PageGuard at={path} onError={(e) => { setBroke(path); track("error", { message: String(e?.message ?? e).slice(0, 200), stack: String(e?.stack ?? "").slice(0, 600), fatal: true, boundary: true }); void Promise.resolve(flush()).catch(() => {});
+        // a new version came out while this was open and the old page's files are gone: open it again, once
+        if (Platform.OS === "web" && typeof location !== "undefined" && /module|chunk|import|fetch/i.test(String(e?.message))) { try { const k = "rally.fresh", t = Number(sessionStorage.getItem(k) ?? 0); if (Date.now() - t > 60_000) { sessionStorage.setItem(k, String(Date.now())); location.reload(); } } catch { /* storage blocked */ } } }}
+        broke={(_e, again) => <Broke again={() => { clearCache(); void queryClient.resetQueries(); again(); }} />}>
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }}>
         <Stack.Screen name="compose" options={sheetOpts} />
         {/* previews rise over the page you were on */}
@@ -187,10 +207,13 @@ function Gate() {
         <Stack.Screen name="verify" options={{ presentation: "modal" }} />
         <Stack.Screen name="cash-out" options={{ presentation: "modal" }} />
       </Stack>
+      </PageGuard>
       {session ? <TapMap /> : null}
-      <LoneRail show={!!session && !!me.data?.onboarded && INSIDE.has(String(seg[0] ?? ""))} />
+      <LoneRail broke={broke === path} show={!!session && !!me.data?.onboarded && (broke === path || INSIDE.has(String(seg[0] ?? "")))} />
       <PhotoViewer />
       <PersonCardHost />
+      <RightClickMenu />
+      <FriendsPop />
       <AlbumUploadBar />
       <RulesCheck />
       <Offline />

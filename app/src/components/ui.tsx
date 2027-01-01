@@ -539,7 +539,7 @@ export function Button({ label, onPress, kind = "ink", icon, loading, disabled, 
       }, style]}
     >
       {loading ? <ActivityIndicator color={fg} /> : <>
-        {icon ? <Icon name={icon} size={16} color={disabled ? c.muted2 : fg} /> : null}
+        {icon ? <View style={{ flexShrink: 0 }}><Icon name={icon} size={16} color={disabled ? c.muted2 : fg} /></View> : null}
         <T size={small ? 13 : 15} weight={small ? "bold" : "black"} color={disabled ? c.muted2 : fg} asis={asis}>{label}</T>
       </>}
     </Pressable>

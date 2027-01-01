@@ -8,6 +8,7 @@ import { Linking, Pressable, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { Icon } from "@/components/Icon";
 import { LoopClip, useFace } from "@/components/Vibe";
+import { EDGE, edgeMask, PhotoFx } from "@/components/PhotoFx";
 import { T } from "@/components/ui";
 import type { OrgPage, PageSection } from "@/lib/api";
 import { BRAND } from "@/lib/brandIcons";
@@ -15,7 +16,7 @@ import { linkFor, socialOf } from "@/lib/orgBlocks";
 import { publicUrl } from "@/lib/supabase";
 import { LetterCtx } from "@/lib/theme";
 import { useWide } from "@/lib/wide";
-import { fitName, mix, toneOf, vibeOf, type Tone, type Vibe } from "@/lib/vibes";
+import { fitName, mix, offPhoto, toneOf, vibeOf, type Tone, type Vibe } from "@/lib/vibes";
 
 const ALL = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
 /** where the page's links go, as marks: each place once, in the order they're on the page */
@@ -42,7 +43,7 @@ export const underCover = (sections: PageSection[], button: boolean): PageSectio
 
 /** until there's a photo: the look's own colours, kept dark where the name sits on it so it still reads */
 const blank = (v: Vibe, t: Tone): [string, string, string] => {
-  if (v.spot === "sleeve" || v.spot === "card" || v.spot === "badge") return [t.hot, mix(t.hot, t.paper, 0.5), mix(t.paper, t.hot, 0.28)];
+  if (offPhoto(v)) return [t.hot, mix(t.hot, t.paper, 0.5), mix(t.paper, t.hot, 0.28)];
   const base = t.dark ? t.paper : mix(t.hot, "#1A120C", 0.5), lit = t.wash && !t.mix ? t.wash[0] : t.mix === "color" && t.wash ? t.wash[0] : t.hot;
   return [mix(base, lit, 0.3), mix(base, lit, 0.62), base];
 };
@@ -51,10 +52,10 @@ const blank = (v: Vibe, t: Tone): [string, string, string] => {
 export function CoverPhoto({ page, photo, children }: { page: OrgPage; /** instead of the page's own (a booking page's first photo) */ photo?: string | null; children?: ReactNode }) {
   const v = vibeOf(page) as Vibe;
   const t: Tone = toneOf(v, page.tone), src: string | null | undefined = page.banner_path ?? photo;
-  const shade: [string, string, string] = v.spot === "sleeve" || v.spot === "card" || v.spot === "badge" || t.mix === "multiply" ? ["rgba(10,8,6,0)", "rgba(10,8,6,0)", "rgba(10,8,6,0)"] : v.spot === "top" || v.spot === "side" ? ["rgba(10,8,6,0.42)", "rgba(10,8,6,0.04)", "rgba(10,8,6,0.4)"] : v.spot === "middle" ? ["rgba(10,8,6,0.22)", "rgba(10,8,6,0.16)", "rgba(10,8,6,0.3)"] : ["rgba(10,8,6,0.34)", "rgba(10,8,6,0.04)", "rgba(10,8,6,0.72)"];
+  const shade: [string, string, string] = offPhoto(v) || t.mix === "multiply" ? ["rgba(10,8,6,0)", "rgba(10,8,6,0)", "rgba(10,8,6,0)"] : v.spot === "top" || v.spot === "side" ? ["rgba(10,8,6,0.42)", "rgba(10,8,6,0.04)", "rgba(10,8,6,0.4)"] : v.spot === "middle" ? ["rgba(10,8,6,0.22)", "rgba(10,8,6,0.16)", "rgba(10,8,6,0.3)"] : ["rgba(10,8,6,0.34)", "rgba(10,8,6,0.04)", "rgba(10,8,6,0.72)"];
   return (
-    <View style={[ALL, { backgroundColor: t.paper, padding: v.frame ? 14 : 0 }]}>
-      <View style={{ flex: 1, overflow: "hidden", backgroundColor: src || page.cover_clip ? t.paper : t.hot, isolation: "isolate" } as object}>
+    <View style={[ALL, { padding: v.frame ? 14 : 0 }, v.frame ? { backgroundColor: t.paper } : null, offPhoto(v) ? null : edgeMask(v.edge)] as object[]}>
+      <PhotoFx fx={src || page.cover_clip ? v.fx : v.fx?.filter((k) => k !== "mono" && k !== "duo")} by={v.fxBy} hot={t.hot} paper={t.paper}><View style={{ flex: 1, overflow: "hidden", backgroundColor: src || page.cover_clip ? t.paper : t.hot, isolation: "isolate" } as object}>
         {/* no photo yet: the look's own colours, so it's still a cover */}
         {src || page.cover_clip ? null : <LinearGradient colors={blank(v, t)} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={ALL} />}
         <View style={[ALL, t.mix ? ({ filter: "grayscale(1) contrast(1.12)" } as object) : null]}>
@@ -64,7 +65,7 @@ export function CoverPhoto({ page, photo, children }: { page: OrgPage; /** inste
         {t.wash && (src || page.cover_clip) ? <View style={[ALL, { backgroundColor: t.wash[0], opacity: t.wash[1] }, t.mix ? ({ mixBlendMode: t.mix } as object) : null]} /> : null}
         <LinearGradient pointerEvents="none" colors={shade} locations={[0, 0.42, 1]} style={ALL} />
         {children}
-      </View>
+      </View></PhotoFx>
     </View>
   );
 }
@@ -82,13 +83,13 @@ export function CoverName({ page, name, px, align }: { page: OrgPage; name: stri
     </View>);
   return <LetterCtx.Provider value={{ ...v.letters, size: 1, ...(v.spot === "sleeve" ? { track: 0.42, upper: true } : null) }}><T size={px} weight="display" asis center={align === "center"} color={t.name} style={align === "right" ? { textAlign: "right" } : undefined}>{name}</T></LetterCtx.Provider>;
 }
-export const alignOf = (v: Vibe) => (v.spot === "corner" ? "right" : v.spot === "left" ? "left" : "center") as "left" | "center" | "right";
+export const alignOf = (v: Vibe) => (v.align ? v.align : v.spot === "corner" ? "right" : v.spot === "left" || v.spot === "split" ? "left" : "center") as "left" | "center" | "right";
 
 type Nav = { id: string; title: string; on: boolean; go: () => void }[];
 type Words = {
   page: OrgPage; name: string; line?: string | null; photo?: string | null; /** the one thing to press */ button?: { label: string; onPress: () => void } | null;
   /** small things that belong under the line (who keeps it up) */ meta?: ReactNode; /** the page's other pages */ nav?: Nav;
-  /** in the editor: boxes drawn in place of the words, in the same lettering and size */ edit?: { name: (px: number, v: Vibe, color: string) => ReactNode; line: (color: string, align: "left" | "center" | "right") => ReactNode };
+  /** in the editor: boxes drawn in place of the words, in the same lettering and size */ edit?: { name: (px: number, v: Vibe, color: string) => ReactNode; line: (color: string, align: "left" | "center" | "right", script?: number) => ReactNode };
 };
 function Marks({ page, color, size = 21 }: { page: OrgPage; color: string; size?: number }) {
   const marks = marksOf(page);
@@ -96,22 +97,90 @@ function Marks({ page, color, size = 21 }: { page: OrgPage; color: string; size?
     <Pressable key={net} accessibilityRole="link" accessibilityLabel={net} onPress={() => { Linking.openURL(to).catch(() => {}); }} style={({ pressed }) => ({ width: size + 19, height: 40, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}>{BRAND[net] ? <Svg width={size} height={size} viewBox="0 0 24 24"><Path d={BRAND[net]} fill={color} /></Svg> : <Icon name="mail" size={size + 1} color={color} />}</Pressable>))}</View> : null;
 }
 
+/** every picture the page has, its big one first: for covers that show a few */
+const picsOf = (page: OrgPage, photo?: string | null) => [...new Set([page.banner_path ?? photo, ...(page.sections ?? []).filter((b) => b.kind === "photos").flatMap((b) => (b.items ?? []).map((i) => i.img))].filter((x): x is string => !!x && !/\.(mp4|mov|webm)$/i.test(x)))];
+/** one of them, with the page's effects, or the page's colours until there is one */
+const Shot = ({ path, v, t, n }: { path?: string; v: Vibe; t: Tone; n: number }) => <PhotoFx fx={path ? v.fx : null} by={v.fxBy} hot={t.hot} paper={t.paper}>{path ? <Image source={{ uri: publicUrl("media", path)! }} style={ALL} contentFit="cover" /> : <LinearGradient colors={n % 2 ? [mix(t.paper, t.ink, 0.3), t.rim ?? t.card] : [t.rim ?? t.hot, mix(t.paper, t.ink, 0.22)]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={ALL} />}</PhotoFx>;
+/** a photo as a little computer window, or a print with tape on it */
+function Loose({ path, v, t, n, name }: { path?: string; v: Vibe; t: Tone; n: number; name: string }) {
+  const shadow = { shadowColor: "#1B1208", shadowOpacity: 0.24, shadowRadius: 16, shadowOffset: { width: 0, height: 8 } };
+  if (v.scatter === "print") return <View style={{ flex: 1, backgroundColor: "#FFFEFA", padding: 7, paddingBottom: 20, ...shadow, transform: [{ rotate: `${[-5, 4, 3, -4, 6, -3][n % 6]}deg` }] }}><View style={{ flex: 1, overflow: "hidden" }}><Shot path={path} v={v} t={t} n={n} /></View><View style={{ position: "absolute", top: -9, left: "34%", width: 58, height: 19, backgroundColor: t.rim ?? t.hot, opacity: 0.72, transform: [{ rotate: `${[3, -6, 2, 7, -3, 4][n % 6]}deg` }] }} /></View>;
+  return <View style={{ flex: 1, backgroundColor: "#E4E3E8", overflow: "hidden", borderWidth: 1, borderColor: "rgba(20,22,31,0.18)", ...shadow }}><View style={{ height: 20, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 7 }}>{["#E5716B", "#EFC35B", "#86C26A"].map((k) => <View key={k} {...({ dataSet: { round: "1" } } as object)} style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: k }} />)}<T size={10} weight="bold" asis lines={1} color="#2A2C36" style={{ flex: 1, marginLeft: 4 }}>{name}</T></View><View style={{ flex: 1, overflow: "hidden" }}><Shot path={path} v={v} t={t} n={n} /></View></View>;
+}
+const WIDE_AT = [[5, 15, 20, 44], [76, 12, 18, 34], [80, 50, 16, 38], [9, 64, 15, 29], [66, 69, 13, 24], [26, 76, 11, 19]];
+
+/** lettering for the one line when it's in a script, and a cut-out edge round it when it's stuck on a photo */
+export const SCRIPT = { display: "Yellowtail_400Regular", size: 1, line: 1.24, track: 0 };
+const cutout = (h: string) => ({ textShadow: Array.from({ length: 16 }, (_, i) => `${(Math.cos((i * Math.PI) / 8) * 4).toFixed(1)}px ${(Math.sin((i * Math.PI) / 8) * 4).toFixed(1)}px 0 ${h}`).join(",") }) as object;
+
 /** The whole cover at a height: photo and words. `aside` is when it runs down the side of a computer. */
 export function Cover({ page, name, line, photo, button, meta, nav, edit, height, aside }: Words & { height: number; aside?: boolean }) {
   const v: Vibe = vibeOf(page)!, t = toneOf(v, page.tone);
   const [w, setW] = useState(0);
-  const side = v.frame ? 30 : 20, align = alignOf(v), at = align === "center" ? "center" : align === "right" ? "flex-end" : "flex-start";
-  const room = Math.max(0, w - side * 2), px = room ? fitName(name || "name", v, room, v.spot === "sleeve" ? 34 : height * 0.24) : 0, sleeve = v.spot === "sleeve", off = sleeve || v.spot === "card" || v.spot === "badge";   // off: the words are on the page, not on the photo
+  useFace(v.font);
+  const side = v.frame ? 30 : v.fx?.includes("border") && !offPhoto(v) ? 36 : 20, align = alignOf(v), at = align === "center" ? "center" : align === "right" ? "flex-end" : "flex-start";
+  const two = v.spot === "split" && w > 760, room = Math.max(0, two ? w * 0.46 - 64 : Math.min(w - side * 2, v.spot === "flyer" ? 760 : v.spot === "scatter" && w > 700 ? w * 0.48 : v.spot === "pair" && w > 760 ? w * 0.56 : 1e4)), px = room ? fitName(name || "name", v, room, v.spot === "sleeve" ? 34 : height * (offPhoto(v) && w > 760 ? 0.17 : 0.24), height * (v.spot === "split" || v.spot === "pair" ? 0.5 : offPhoto(v) ? 0.3 : 0.42)) : 0, sleeve = v.spot === "sleeve", off = offPhoto(v);   // off: the words are on the page, not on the photo
   const big = edit ? edit.name(px, v, t.name) : px ? <CoverName page={page} name={name} px={px} align={align} /> : null;
-  const small = (color: string, al = align) => (edit ? edit.line(color, al) : line ? <T size={16} weight="semi" asis center={al === "center"} color={color} style={{ maxWidth: 520, lineHeight: 22, ...(off ? null : lift), ...(al === "right" ? { textAlign: "right" } : null) }}>{line}</T> : null);
+  const said = v.say && room ? Math.round(Math.min(w > 620 ? 42 : 34, Math.max(20, room / (Math.max(10, line?.length ?? 10) * 0.4)))) : 0;
+  const small = (color: string, al = align, halo?: string) => (said ? (edit ? edit.line(color, al, said) : line ? <LetterCtx.Provider value={SCRIPT}><T size={said} weight="display" asis center={al === "center"} color={color} style={halo ? cutout(halo) : off ? undefined : lift}>{line}</T></LetterCtx.Provider> : null) : edit ? edit.line(color, al) : line ? <T size={16} weight="semi" asis center={al === "center"} color={color} style={{ maxWidth: 520, lineHeight: 22, ...(off ? null : lift), ...(al === "right" ? { textAlign: "right" } : null) }}>{line}</T> : null);
   // small words on a photo are near-white with a soft shadow whatever colour the name is, so they read over anything
-  const say = v.spot === "card" || v.spot === "badge" ? t.ink : sleeve || t.mix === "multiply" || v.spot === "side" ? t.name : "#FFFDF6", lift = (off || t.name < "#5" ? {} : { textShadowColor: "rgba(10,8,6,0.55)", textShadowRadius: 10, textShadowOffset: { width: 0, height: 1 } }) as object;
+  const line1 = (color: string, al = align) => { const x = small(color, al); return x && v.mark ? <View style={{ backgroundColor: t.rim, paddingHorizontal: 12, paddingVertical: edit ? 2 : 6, ...(edit ? { width: "70%" } : null) }}>{x}</View> : x; };
+  const say = off && !sleeve ? t.ink : sleeve || t.mix === "multiply" || v.spot === "side" ? t.name : "#FFFDF6", lift = (off || t.name < "#5" ? {} : { textShadowColor: "rgba(10,8,6,0.55)", textShadowRadius: 10, textShadowOffset: { width: 0, height: 1 } }) as object;
   const on = t.onHot, press = (ink: string, fill: string | null, words: string) => button ? <Pressable accessibilityRole="button" onPress={button.onPress} style={({ pressed }) => ({ minHeight: 46, paddingHorizontal: sleeve && w < 620 ? 14 : 24, justifyContent: "center", borderWidth: 1.5, borderColor: fill ?? ink, backgroundColor: fill ?? (pressed ? "rgba(255,255,255,0.16)" : "transparent"), opacity: pressed ? 0.85 : 1 })}><T size={15.5} weight="bold" asis color={words}>{button.label}</T></Pressable> : null;
   const solid = v.button === "solid", pill = press(off ? t.ink : t.name, solid ? (v.frame ? t.ink : t.hot) : null, solid ? (v.frame ? t.paper : on) : off ? t.ink : t.name);
   // the other pages: a line of words, or (down the side) tags stuck on the photo
   const pages = nav && nav.length > 1 ? v.spot === "side" ? (
     <View style={{ gap: 8, alignItems: "flex-start" }}>{nav.map((n) => <Pressable key={n.id} accessibilityRole="link" onPress={n.go} style={({ pressed }) => ({ paddingHorizontal: 11, minHeight: 34, justifyContent: "center", backgroundColor: n.on ? t.hot : "#0E0E0E", opacity: pressed ? 0.8 : 1 })}><T size={16} weight="black" color={n.on ? t.onHot : t.hot} style={{ fontStyle: "italic", textTransform: "uppercase" }}>{n.title}</T></Pressable>)}</View>
-  ) : <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 20, rowGap: 2, justifyContent: at }}>{nav.map((n) => <Pressable key={n.id} {...({ dataSet: { flat: "1" } } as object)} accessibilityRole="link" onPress={n.go} style={{ minHeight: 34, justifyContent: "center", borderBottomWidth: n.on ? 1.5 : 0, borderBottomColor: say }}><T size={14} weight="bold" color={say} style={lift}>{n.title}</T></Pressable>)}</View> : null;
+  ) : v.pills ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: at }}>{nav.map((n) => <Pressable key={n.id} {...({ dataSet: { round: "1" } } as object)} accessibilityRole="link" onPress={n.go} style={({ pressed }) => ({ minHeight: 34, paddingHorizontal: 15, borderRadius: 17, borderWidth: 1, borderColor: say, justifyContent: "center", backgroundColor: n.on ? t.ink : pressed ? t.card : "transparent" })}><T size={14} weight="semi" color={n.on ? t.paper : say}>{n.title}</T></Pressable>)}</View>
+    : <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 20, rowGap: 2, justifyContent: at }}>{nav.map((n) => <Pressable key={n.id} {...({ dataSet: { flat: "1" } } as object)} accessibilityRole="link" onPress={n.go} style={{ minHeight: 34, justifyContent: "center", borderBottomWidth: n.on ? 1.5 : 0, borderBottomColor: say }}><T size={14} weight="bold" color={say} style={lift}>{n.title}</T></Pressable>)}</View> : null;
+  // on a computer the other pages go across the very top, like any website's menu
+  const onTop = w > 900 && !!pages && v.spot !== "side", menu = onTop ? <View style={{ position: "absolute", top: v.frame ? 30 : 20, left: 76, right: 76, alignItems: "center", zIndex: 3 }}>{pages}</View> : null, under = onTop ? null : pages;
+  if (v.spot === "flyer") return (
+    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ minHeight: height, paddingHorizontal: side, paddingTop: 66, paddingBottom: 26, alignItems: "center" }}>{menu}
+      <View style={{ width: "100%", maxWidth: 760, flexGrow: 1, gap: 14 }}>
+        <View style={{ alignItems: "center", gap: 6 }}>{big}{under}</View>
+        <View style={{ flexGrow: 1, minHeight: Math.round(height * 0.5) }}>
+          <View style={{ flex: 1, overflow: "hidden", borderWidth: t.rim ? 8 : 0, borderColor: t.rim }}><CoverPhoto page={page} photo={photo} /></View>
+          {v.sticker && (edit || line) ? <View style={{ position: "absolute", left: w > 820 ? -44 : -4, bottom: 34, maxWidth: "78%", minWidth: edit ? "50%" : undefined, transform: [{ rotate: "-8deg" }] }}>{small(t.hot, "left", t.card)}</View> : null}
+        </View>
+        <View style={{ flexDirection: room > 560 ? "row" : "column", alignItems: room > 560 ? "center" : "stretch", justifyContent: "space-between", gap: 14 }}>
+          <View style={{ flexShrink: 1, gap: 6, alignItems: "flex-start" }}>{v.sticker ? null : small(v.say ? t.hot : t.ink, "left")}<Marks page={page} color={t.ink} />{meta}</View><View style={{ alignItems: "flex-start" }}>{pill}</View>
+        </View>
+      </View>
+    </View>);
+  if (v.spot === "scatter") {
+    const all = picsOf(page, photo), roomy = w > 700, show = WIDE_AT.slice(0, Math.max(4, Math.min(WIDE_AT.length, all.length)));
+    // a phone hasn't the room to scatter: two over the words, two under
+    const pairOf = (from: number) => <View style={{ width: "100%", height: Math.max(120, Math.round(height * 0.22)), flexDirection: "row", gap: 16, paddingHorizontal: 4, alignItems: from ? "flex-start" : "flex-end" }}>{[from, from + 1].map((n) => <View key={n} style={{ flex: n % 3 ? 0.85 : 1, height: n % 3 ? "82%" : "100%" }}><Loose path={all[n]} v={v} t={t} n={n} name={`photo ${n + 1}.png`} /></View>)}</View>;
+    if (!roomy) return (
+      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ minHeight: height, paddingHorizontal: side, paddingTop: 72, paddingBottom: 26, gap: 22, alignItems: "center", justifyContent: "space-between" }}>
+        {pairOf(0)}<View style={{ width: "100%", gap: 12, alignItems: "center" }}>{big}{line1(t.ink, "center")}{under}{pill}<Marks page={page} color={t.ink} />{meta}</View>{pairOf(2)}
+      </View>);
+    return (
+      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ minHeight: height, paddingHorizontal: side, alignItems: "center", justifyContent: "center" }}>{menu}
+        {w ? show.map(([l, top, ww, hh], n) => <View key={n} pointerEvents="none" style={{ position: "absolute", left: `${l}%`, top: `${top}%`, width: `${ww}%`, height: `${hh}%`, zIndex: n === 1 ? 2 : 1 }}><Loose path={all[n]} v={v} t={t} n={n} name={`photo ${n + 1}.png`} /></View>) : null}
+        <View style={{ width: room || "100%", gap: 12, alignItems: "center", zIndex: 3, paddingVertical: 20 }}>{big}{line1(t.ink, "center")}{under}{pill}<Marks page={page} color={t.ink} />{meta}</View>
+      </View>);
+  }
+  if (v.spot === "pair") {
+    const all = picsOf(page, photo), roomy = w > 760;
+    return (
+      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ minHeight: height }}>{menu}
+        <View style={{ flexDirection: roomy ? "row" : "column", alignItems: roomy ? "center" : "flex-start", gap: roomy ? 50 : 14, paddingHorizontal: roomy ? 44 : side, paddingTop: 74, paddingBottom: 28 }}>
+          <View style={{ width: room || "100%" }}>{big}</View><View style={{ flexShrink: 1, gap: 12, alignItems: "flex-start" }}>{small(v.say ? t.hot : t.ink, "left")}{under}{pill}<Marks page={page} color={t.ink} />{meta}</View>
+        </View>
+        <View style={{ flexGrow: 1, flexDirection: "row", gap: roomy ? 12 : 6, minHeight: Math.round(height * 0.42) }}>{[0, 1].map((n) => <View key={n} style={{ flex: 1, overflow: "hidden" }}><Shot path={all[n]} v={v} t={t} n={n} /></View>)}</View>
+      </View>);
+  }
+  if (v.spot === "split") {
+    const shot = <View style={{ flex: 1, overflow: "hidden", borderWidth: t.rim && two ? 5 : 0, borderColor: t.rim }}><CoverPhoto page={page} photo={photo} /></View>;
+    const words = <View style={{ gap: 16, alignItems: "flex-start" }}>{big}{small(v.say ? t.hot : t.ink, "left")}{under}{pill}<Marks page={page} color={t.ink} />{meta}</View>;
+    return (
+      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ minHeight: height }}>{menu}
+        {two ? <View style={{ flexDirection: "row", flexGrow: 1, alignItems: "stretch", paddingHorizontal: 44, paddingTop: 74, paddingBottom: 30, gap: 40 }}><View style={{ width: room, justifyContent: "center" }}>{words}</View>{shot}</View>
+          : <><View style={{ paddingHorizontal: side, paddingTop: 74, paddingBottom: 26 }}>{words}</View><View {...({ dataSet: { flat: "1" } } as object)} style={{ flexGrow: 1, minHeight: Math.round(height * 0.5) }}>{shot}</View></>}
+      </View>);
+  }
   if (sleeve) {
     const sq = Math.min(room * (w > 620 ? 0.5 : 0.84), height - 210), roomy = w > 620;
     return (
@@ -125,22 +194,24 @@ export function Cover({ page, name, line, photo, button, meta, nav, edit, height
       </View>);
   }
   if (v.spot === "card" || v.spot === "badge") {
-    const badge = v.spot === "badge", wideRoom = w > 620, d = Math.min(wideRoom ? 220 : 168, height * 0.34), rest = <>{small(say)}{pages}{pill}<Marks page={page} color={t.ink} />{meta}</>;
+    const badge = v.spot === "badge", wideRoom = w > 620, d = Math.min(wideRoom ? 220 : 168, height * 0.34), rest = <>{small(v.say ? t.hot : say)}{under}{pill}<Marks page={page} color={t.ink} />{meta}</>;
     return (
-      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ minHeight: height, paddingHorizontal: side, paddingTop: 66, paddingBottom: 26, alignItems: "center", justifyContent: "center", gap: 20 }}>
+      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ minHeight: height, paddingHorizontal: side, paddingTop: 66, paddingBottom: 26, alignItems: "center", justifyContent: "center", gap: 20 }}>{menu}
         {badge ? <View {...({ dataSet: { round: "1", disc: "1" } } as object)} style={{ width: d, height: d, borderRadius: d / 2, overflow: "hidden", borderWidth: 4, borderColor: t.card }}><CoverPhoto page={page} photo={photo} /></View>
-          : <View style={{ width: "100%", maxWidth: 980, flexGrow: 1, minHeight: height * 0.44, overflow: "hidden" }}><CoverPhoto page={page} photo={photo} /></View>}
+          : <View style={{ width: "100%", maxWidth: 980, flexGrow: 1, minHeight: height * 0.44, overflow: "hidden", borderWidth: t.rim ? 8 : 0, borderColor: t.rim }}><CoverPhoto page={page} photo={photo} /></View>}
         <View style={{ width: "100%", maxWidth: 980, gap: 12, alignItems: "center" }}>{big}{rest}</View>
       </View>);
   }
+  // a shaped edge, a fade or the page sliding over it all take the bottom of the photo, so the words stop above that
+  const lost = v.edge === "overlap" ? 84 : Math.round(height * Math.max(v.edge && v.edge !== "straight" ? EDGE : 0, v.fx?.includes("fade") ? 0.2 : 0));
   const top = v.spot === "top" || v.spot === "left" || v.spot === "side";
   return (
     <View style={{ height }}>
-      <CoverPhoto page={page} photo={photo} />
-      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ flex: 1, paddingHorizontal: side, paddingTop: 66, paddingBottom: v.frame ? 38 : 26, justifyContent: top ? "space-between" : v.spot === "middle" ? "center" : "flex-end", gap: 16 }}>
+      <CoverPhoto page={page} photo={photo} />{menu}
+      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ flex: 1, paddingHorizontal: side, paddingTop: 66, paddingBottom: (v.frame ? 38 : 26) + lost, justifyContent: top ? "space-between" : v.spot === "middle" ? "center" : "flex-end", gap: 16 }}>
         {v.spot === "side" ? <><View style={{ gap: 10, alignItems: "center" }}>{big}{small(t.name, "center")}</View><View style={{ gap: 16, alignItems: "flex-start" }}>{pages}{pill}{aside ? null : <Marks page={page} color={t.hot} />}{meta}</View></>
-          : top ? <><View style={{ gap: v.spot === "left" ? 4 : 10, alignItems: at }}>{big}{small(say)}{pages}</View><View style={{ gap: 12, alignItems: at }}>{meta}{pill}<Marks page={page} color={t.name} /></View></>
-            : <>{v.spot === "low" ? <View style={{ alignItems: at }}><Marks page={page} color={t.name} /></View> : null}<View style={{ gap: 8, alignItems: at }}>{big}{small(say)}</View><View style={{ gap: 14, alignItems: at }}>{pages}{pill}{v.spot === "low" ? null : <Marks page={page} color={t.name} />}{meta}</View></>}
+          : top ? <><View style={{ gap: v.spot === "left" ? 4 : 10, alignItems: at }}>{big}{small(say)}{under}</View><View style={{ gap: 12, alignItems: at }}>{meta}{pill}<Marks page={page} color={t.name} /></View></>
+            : <>{v.spot === "low" ? <View style={{ alignItems: at }}><Marks page={page} color={t.name} /></View> : null}<View style={{ gap: 8, alignItems: at }}>{big}{small(say)}</View><View style={{ gap: 14, alignItems: at }}>{under}{pill}{v.spot === "low" ? null : <Marks page={page} color={t.name} />}{meta}</View></>}
       </View>
     </View>
   );
@@ -159,5 +230,5 @@ export function CoverPage({ tall, children, ...cover }: Words & { tall: number; 
         <View style={[body, { paddingHorizontal: 34 }]}>{children}</View>
       </View>
     </View>);
-  return <View><Cover {...cover} height={Math.round(Math.max(440, Math.min(tall * (wide ? 0.84 : 0.8), 900)))} /><View style={body}>{children}</View></View>;
+  return <View><Cover {...cover} height={Math.round(Math.max(440, Math.min(tall * (wide ? 0.84 : 0.8), 900)))} /><View style={v.edge === "overlap" && !offPhoto(v) ? [body, { marginTop: -84, paddingTop: 34, paddingHorizontal: wide ? 44 : 20, maxWidth: wide ? 980 : undefined, width: wide ? "100%" : "92%", backgroundColor: t.paper }] : body}>{children}</View></View>;
 }

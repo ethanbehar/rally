@@ -39,7 +39,7 @@ export default function Provider() {
   const [editing, setEditing] = useState(false);
   const p = q.data;
   if (q.isLoading) return <Screen title=""><Loading /></Screen>;
-  if (!p) return <Screen title="help"><Empty title="that page isn't here" /></Screen>;
+  if (!p) return <Screen title="services"><Empty title="that page isn't here" /></Screen>;
   const first = p.full_name.split(" ")[0];
   const banner = publicUrl("media", p.banner_path);
   // the next 14 days, with how many open times each has
@@ -89,7 +89,7 @@ export default function Provider() {
           <FollowButton kind="provider" id={p.id} />
         </Row>
       ) : null}
-      {p.about ? <T size={15} asis style={{ lineHeight: 21 }}>{p.about}</T> : p.mine ? <T size={13.5} color={c.muted2} onPress={() => setEditing(true)}>add a few words about what you do, so people know what they're booking ›</T> : null}
+      {p.about ? <T size={15} asis style={{ lineHeight: 21 }}>{p.about}</T> : p.mine ? <T size={13.5} color={c.muted2} onPress={() => setEditing(true)}>add a few words about what you do, so people know what they're getting ›</T> : null}
       {p.links.length ? <Row gap={6} style={{ flexWrap: "wrap" }}>{p.links.map((l) => <Pressable key={l} onPress={() => Linking.openURL(l)} style={{ flexDirection: "row", alignItems: "center", gap: 5, height: 30, paddingHorizontal: 10, borderRadius: rad.sm, ...pol(c, c.soft)}}><Icon name="link" size={12} color={c.ink} /><T size={12.5} weight="bold" asis lines={1}>{l.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "").slice(0, 28)}</T></Pressable>)}</Row> : null}
 
       {/* what they offer, picture first */}
@@ -181,7 +181,7 @@ function EditPage({ open, onClose, page }: { open: boolean; onClose: () => void;
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
   return (
-    <Sheet open={open} onClose={onClose} title="your booking page" sub="what people see before they book you">
+    <Sheet open={open} onClose={onClose} title="your services" sub="what people see before they pick a time">
       <View style={{ gap: 12 }}>
         <Pressable onPress={async () => { try { const u = await pickPhoto([16, 9]); if (u) setBanner(u); } catch (e) { toast(friendlyError(e)); } }} style={{ height: 110, borderRadius: rad.md, overflow: "hidden", ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}>
           {banner || publicUrl("media", page.banner_path) ? <Image source={{ uri: banner ?? publicUrl("media", page.banner_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : null}

@@ -85,7 +85,7 @@ export function PostForm({ frame, report, restore, setKind }: FormProps) {
         const photo_paths = photo ? [await uploadImage("media", photo, "listings")] : [];   // the picture was picked but never saved before
         const id = await api.createService({ photo_paths, title: title.trim(), description: body.trim() || undefined, category: cat, price_cents: Math.round(Number(price || 0) * 100), duration_min: Math.min(480, Math.max(10, Number(minutes || 30))), location_name: where.trim() || undefined });
         qc.invalidateQueries({ queryKey: ["services"] });
-        done("listed · people can book you from campus", `/service/${id}`);
+        done("listed · people can find you in services", `/service/${id}`);
       } else if (type === "wish") {
         const id = await api.wishPost(title.trim().slice(0, 100), body.trim(), "other", true);
         qc.invalidateQueries({ queryKey: ["wishes"] });
@@ -105,7 +105,7 @@ export function PostForm({ frame, report, restore, setKind }: FormProps) {
       }
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); setSending(""); }
   };
-  const dest = type === "sell" ? "the market" : type === "service" ? "campus · help" : type === "wish" ? "the campus wishlist" : type === "place" ? "campus · places" : type === "deal" ? "campus · deals" : interest ? interest.toLowerCase() : "interest";
+  const dest = type === "sell" ? "the market" : type === "service" ? "campus · services" : type === "wish" ? "the campus wishlist" : type === "place" ? "campus · places" : type === "deal" ? "campus · deals" : interest ? interest.toLowerCase() : "interest";
   // a quick poll: only on a plain post (a question or news), two to four options
   const [poll, setPoll] = useState<string[] | null>(null);
   const plain = type === "ask" || type === "psa" || type === "opening";
@@ -253,7 +253,7 @@ export function PostForm({ frame, report, restore, setKind }: FormProps) {
       <Sheet open={whereOpen} onClose={() => setWhereOpen(false)} title={listing ? "where it goes" : "add an interest"} sub={listing ? "listings stay up on the campus page" : "everyone on campus sees it either way"}>
         <View style={{ gap: 8 }}>
           {listing ? (
-            <T size={14} color={c.muted2}>{type === "sell" ? "it goes on the market, where people message you about it." : type === "service" ? "it goes under help on campus, where people book a time with you." : type === "wish" ? "it goes on the campus wishlist without your name, for everyone to upvote." : type === "opening" ? "it goes in the feed and on opportunities." : "a moderator checks it, usually within a day or two, then it's on the campus page."}</T>
+            <T size={14} color={c.muted2}>{type === "sell" ? "it goes on the market, where people message you about it." : type === "service" ? "it goes under services on campus, where people pick a time with you." : type === "wish" ? "it goes on the campus wishlist without your name, for everyone to upvote." : type === "opening" ? "it goes in the feed and on opportunities." : "a moderator checks it, usually within a day or two, then it's on the campus page."}</T>
           ) : (
             <View style={{ marginVertical: -8 }}>
               {[null, ...mineInt].map((n) => {

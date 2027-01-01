@@ -10,10 +10,10 @@ import { Icon } from "@/components/Icon";
 import { Avatar, Button, Empty, Field, Loading, Row, Screen, Sheet, T, useToast } from "@/components/ui";
 import { Chips } from "@/components/Chips";
 import { PickBox } from "@/components/PickBox";
-import { nameLabel } from "@/lib/bookKinds";
+import { HELP_KINDS, isHelp, MAKER_KINDS, nameLabel } from "@/lib/bookKinds";
 import { useIsAdmin } from "@/hooks/data";
 import * as claims from "@/lib/api/claims";
-import { CREATOR_KINDS, creatorKindLabel, type CreatorKind } from "@/lib/api/creators";
+import { creatorKindLabel, type CreatorKind } from "@/lib/api/creators";
 import { friendlyError } from "@/lib/supabase";
 import { rad, useColors } from "@/lib/theme";
 
@@ -34,21 +34,23 @@ export default function CreatorBuilder() {
   const [f, setF] = useState<{ name: string; kind: CreatorKind } | null>(null);
   const [busy, setBusy] = useState("");
   const wide = useWide();
-  const list = q.data ?? [];
+  const [side, setSide] = useState<"make" | "help">("make");   // people you follow for what they make, and people you go to for a job
+  const list = (q.data ?? []).filter((x) => isHelp(x.kind) === (side === "help"));
   const one = list.find((x) => x.id === openId) ?? null;
   const run = async (key: string, fn: () => Promise<unknown>, said?: string) => { setBusy(key); try { await fn(); await qc.invalidateQueries({ queryKey: ["adminCreators"] }); if (said) toast(said); } catch (err) { toast(friendlyError(err)); } finally { setBusy(""); } };
   const copy = async (code: string) => { try { await Clipboard.setStringAsync(claims.claimUrl(code)); toast("link copied"); } catch { toast("link made · press copy"); } };
   const sure = (msg: string) => (Platform.OS === "web" ? window.confirm(msg) : true);
 
-  if (admin.isLoading) return <Screen title="booking pages"><Loading /></Screen>;
-  if (!admin.data) return <Screen title="booking pages"><Empty title="the rally team only" /></Screen>;
+  if (admin.isLoading) return <Screen title="creators and services"><Loading /></Screen>;
+  if (!admin.data) return <Screen title="creators and services"><Empty title="the rally team only" /></Screen>;
   const edit = (id: string) => { setOpenId(null); router.push(`/booking-edit?id=${id}&school=${school}` as never); };
   const save = () => run("make", async () => { if (!f) return; const id = await claims.adminCreatorSave(null, school, { name: f.name, kind: f.kind }); setF(null); edit(id); }, "page made · only the claim link shows it");
   return (
-    <Screen title="booking pages" right={wide ? <Button small icon="plus" label="new booking page" onPress={() => setF({ name: "", kind: "dj" })} /> : <Pressable accessibilityLabel="New booking page" hitSlop={8} onPress={() => setF({ name: "", kind: "dj" })}><Icon name="plus" size={22} color={c.ink} stroke={2.4} /></Pressable>}>
+    <Screen title="creators and services" right={wide ? <Button small icon="plus" label={side === "help" ? "new service page" : "new creator page"} onPress={() => setF({ name: "", kind: side === "help" ? "hair" : "dj" })} /> : <Pressable accessibilityLabel={side === "help" ? "New service page" : "New creator page"} hitSlop={8} onPress={() => setF({ name: "", kind: side === "help" ? "hair" : "dj" })}><Icon name="plus" size={22} color={c.ink} stroke={2.4} /></Pressable>}>
       <Chips options={(schools.data ?? []).map((s) => [s.id, s.short_name] as const)} value={school} onChange={setSchool} />
+      <Chips options={[["make", "creators"], ["help", "services"]] as const} value={side} onChange={setSide} />
       {list.length > 6 || find ? <Field value={find} onChangeText={setFind} placeholder="find someone" returnKeyType="search" /> : null}
-      {q.isLoading ? <Loading /> : !list.length ? <Empty quiet title="no booking pages yet" action="new booking page" onAction={() => setF({ name: "", kind: "dj" })} /> : (
+      {q.isLoading ? <Loading /> : !list.length ? <Empty quiet title={side === "help" ? "no service pages yet" : "no creator pages yet"} action={side === "help" ? "new service page" : "new creator page"} onAction={() => setF({ name: "", kind: side === "help" ? "hair" : "dj" })} /> : (
         <View style={{ borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>
           {list.map((o, i) => (
             <Pressable key={o.id} accessibilityRole="button" onPress={() => setOpenId(o.id)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 12, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, opacity: pressed ? 0.8 : 1 })}>
@@ -110,11 +112,11 @@ export default function CreatorBuilder() {
         ) : null}
       </Sheet>
 
-      <Sheet open={!!f} onClose={() => setF(null)} title="new booking page" footer={<Button label="make the page" disabled={!f || f.name.trim().length < 2} loading={busy === "make"} onPress={save} />}>
+      <Sheet open={!!f} onClose={() => setF(null)} title={side === "help" ? "new service page" : "new creator page"} footer={<Button label="make the page" disabled={!f || f.name.trim().length < 2} loading={busy === "make"} onPress={save} />}>
         {f ? (
           <View style={{ gap: 12 }}>
-            <Field label={nameLabel(f.kind)} value={f.name} onChangeText={(v) => setF({ ...f, name: v })} placeholder="dj maya" maxLength={60} />
-            <PickBox options={CREATOR_KINDS} value={f.kind} onChange={(k) => setF({ ...f, kind: k })} />
+            <Field label={nameLabel(f.kind)} value={f.name} onChangeText={(v) => setF({ ...f, name: v })} placeholder={side === "help" ? "cuts by sam" : "dj maya"} maxLength={60} />
+            <PickBox options={side === "help" ? HELP_KINDS : MAKER_KINDS} value={f.kind} onChange={(k) => setF({ ...f, kind: k })} />
           </View>
         ) : null}
       </Sheet>

@@ -66,7 +66,7 @@ export default function CashOut() {
       <Card style={{ gap: 0, padding: 0 }}>
         {((ledger.data ?? []) as any[]).filter((l) => l.kind !== "task_charge").map((l, i) => (
           <Row key={l.id} style={{ minHeight: 52, paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.div }}>
-            <View style={{ flex: 1 }}><T size={14} weight="bold" asis lines={1}>{l.note ?? ({ task_payout: "paid for a task", cash_out: "cashed out", booking_payout: "paid for a booking", refund: "refund", tip: "tip", fee: "fee" } as Record<string, string>)[l.kind] ?? String(l.kind).replace(/_/g, " ")}</T><T size={12} color={c.muted2}>{ago(l.created_at)}</T></View>
+            <View style={{ flex: 1 }}><T size={14} weight="bold" asis lines={1}>{l.note ?? ({ task_payout: "paid for a task", cash_out: "cashed out", booking_payout: "paid for a service", refund: "refund", tip: "tip", fee: "fee" } as Record<string, string>)[l.kind] ?? String(l.kind).replace(/_/g, " ")}</T><T size={12} color={c.muted2}>{ago(l.created_at)}</T></View>
             <T size={14} weight="black" color={l.amount_cents > 0 ? c.money : c.muted2}>{l.amount_cents > 0 ? "+" : "-"}{dollars(Math.abs(l.amount_cents))}</T>
           </Row>
         ))}

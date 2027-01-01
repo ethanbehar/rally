@@ -31,7 +31,7 @@ import { swallowRelease } from "./gestures";
 
 /** An org's home inside social, as in the prototype: banner and logo, members, your role, the officers'
  *  inbox, what's coming up, photo albums, then the channels list below it. */
-export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoard, onChannelsHold, onChannelsFold, onNewProject }: { orgId: string; /** start a project already linked to this org */ onNewProject?: () => void; /** "head" is the banner alone and "body" everything under it, so a screen can pin the banner and scroll the rest */ part?: "top" | "foot" | "head" | "body"; q?: string; onQ?: (v: string) => void; boardOn?: boolean; onBoard?: () => void; onChannelsHold?: () => void; /** the channels list folded away (or opened again) */ onChannelsFold?: (shut: boolean) => void }) {
+export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoard, photosOn, onPhotos, onEvents, onChat, chatOn, onChannelsHold, onChannelsFold, onNewProject }: { orgId: string; /** start a project already linked to this org */ onNewProject?: () => void; /** "head" is the banner alone and "body" everything under it, so a screen can pin the banner and scroll the rest */ /** its photos, open beside the list like a channel */ photosOn?: boolean; onPhotos?: () => void; /** its events, the same way */ onEvents?: () => void; /** open a chat (a project) beside the list instead of over everything */ onChat?: (id: string) => void; /** the one that's open */ chatOn?: string | null; part?: "top" | "foot" | "head" | "body"; q?: string; onQ?: (v: string) => void; boardOn?: boolean; onBoard?: () => void; onChannelsHold?: () => void; /** the channels list folded away (or opened again) */ onChannelsFold?: (shut: boolean) => void }) {
   const c = useColors();
   const me = useMe();
   const myOrgs = useMyOrgs();
@@ -144,7 +144,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
                 <View style={{ flex: 1 }} />
                 {/* your role: a glass tag on the picture, on the same line as who's in it */}
                 {mine ? (
-                  <Pressable hitSlop={6} onPress={() => router.push(officer ? `/organize/${o.id}` : `/org/${o.id}`)} style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}>
+                  <Pressable hitSlop={6} onPress={() => router.push(officer ? `/org/workspace/${o.id}` : `/org/${o.id}`)} style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}>
                     <Tag tone="glass">{mine.title ?? (mine.role === "owner" ? "owner" : mine.role === "officer" ? "officer" : "member")}</Tag>
                   </Pressable>
                 ) : null}
@@ -202,7 +202,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
           <TextInput maxFontSizeMultiplier={1.3} ref={findBox} value={find} onChangeText={onQ} placeholder="search" placeholderTextColor={c.ph} autoCapitalize="none" style={{ flex: 1, minWidth: 0, fontSize: 15, color: c.ink, fontFamily: fonts.body }} />
           {find ? <Pressable accessibilityLabel="Clear" hitSlop={8} onPress={() => onQ?.("")}><Icon name="close" size={11} color={c.muted2} /></Pressable> : null}
         </Pressable>
-        <Pressable accessibilityLabel={events.length ? `Events, ${events.length} coming up` : "Events"} onPress={() => setEvOpen(true)} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.985 : 1 }], height: 40, minWidth: 40, paddingHorizontal: events.length ? 11 : 0, borderRadius: rad.md, backgroundColor: pressed && !swiping ? c.press : c.card, ...polished(c), flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center" })}>
+        <Pressable accessibilityLabel={events.length ? `Events, ${events.length} coming up` : "Events"} onPress={() => (onEvents ? onEvents() : setEvOpen(true))} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.985 : 1 }], height: 40, minWidth: 40, paddingHorizontal: events.length ? 11 : 0, borderRadius: rad.md, backgroundColor: pressed && !swiping ? c.press : c.card, ...polished(c), flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center" })}>
           <Icon name="cal" size={17} color={c.ink} />
           {events.length ? <T size={13.5} weight="bold" style={{ lineHeight: 17 }}>{events.length}</T> : null}
         </Pressable>
@@ -240,10 +240,10 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
       <View style={{ height: 1, backgroundColor: c.div, marginHorizontal: 4, marginTop: 10 }} />
       {officer ? (
         <>
-        <Pressable accessibilityLabel="Workspace" onPress={() => router.push(`/org/workspace/${o.id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, marginHorizontal: 4, marginTop: 8, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
+        <Pressable accessibilityLabel="Club dashboard" onPress={() => router.push(`/org/workspace/${o.id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, marginHorizontal: 4, marginTop: 8, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
           <View style={{ width: 20, alignItems: "center" }}><Icon name="layers" size={17} color={c.ink} /></View>
-          <T size={16} weight="bold" style={{ flex: 1 }}>workspace</T>
-          <T size={12.5} color={c.muted2}>officers only</T>
+          <T size={16} weight="bold" style={{ flex: 1 }}>club dashboard</T>
+          <T size={12.5} color={c.muted2}>tasks, events, money</T>
         </Pressable>
         <Pressable accessibilityLabel="Org inbox" onPress={() => router.push(`/org/tools/${o.id}`)} onLongPress={() => setHold({ title: "org inbox", sub: waiting ? `${waiting} waiting for an answer` : "all answered", pic: tile("mail"), groups: [[{ label: "open the inbox", icon: "mail", onPress: () => router.push(`/org/tools/${o.id}`) }], [{ label: "org settings", icon: "gear", onPress: () => router.push(`/org/manage/${o.id}` as never) }]] })} delayLongPress={200} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, marginHorizontal: 4, marginTop: 8, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
           <View style={{ width: 20, alignItems: "center" }}><Icon name="mail" size={17} color={waiting ? c.ink : c.muted} /></View>
@@ -277,10 +277,10 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
           {head("projects", "projects", onNewProject ? [{ label: "new project", icon: "plus", onPress: onNewProject }] : [])}
           {folded.includes("projects") ? null : (projects.data ?? []).map((p) => (
             <Pressable key={p.id} delayLongPress={200} onLongPress={() => setHold({ title: p.name, sub: `project · ${p.people} people`, pic: tile("link"), groups: [
-              [{ label: p.mine ? "open the chat" : "join the project", icon: "chat", onPress: async () => { if (!p.mine) { try { await api.joinProject(p.id); qc.invalidateQueries({ queryKey: ["threads"] }); } catch (e) { toast(friendlyError(e)); return; } } router.push(`/chat/${p.id}`); } }],
+              [{ label: p.mine ? "open the chat" : "join the project", icon: "chat", onPress: async () => { if (!p.mine) { try { await api.joinProject(p.id); qc.invalidateQueries({ queryKey: ["threads"] }); } catch (e) { toast(friendlyError(e)); return; } } (onChat ?? ((x: string) => router.push(`/chat/${x}`)))(p.id); } }],
               ...(p.mine ? [[{ label: "mark as read", icon: "eye", onPress: async () => { try { await api.markRead(p.id); qc.invalidateQueries({ queryKey: ["threads"] }); } catch (e) { toast(friendlyError(e)); } } }, { label: "copy link", icon: "link", onPress: () => copy(`${site}/chat/${p.id}`) }] as HoldItem[],
                 [{ label: "rename or share", icon: "edit", onPress: () => setEdit({ id: p.id, name: p.name, orgs: (p.orgs ?? []).map((x) => x.id) }) }] as HoldItem[]] : []),
-            ] })} onPress={async () => { if (!p.mine) { try { await api.joinProject(p.id); qc.invalidateQueries({ queryKey: ["threads"] }); toast(`you're in ${p.name}`); } catch (e) { toast(friendlyError(e)); return; } } router.push(`/chat/${p.id}`); }}
+            ] })} onPress={async () => { if (!p.mine) { try { await api.joinProject(p.id); qc.invalidateQueries({ queryKey: ["threads"] }); toast(`you're in ${p.name}`); } catch (e) { toast(friendlyError(e)); return; } } (onChat ?? ((x: string) => router.push(`/chat/${x}`)))(p.id); }}
               style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
               <View style={{ width: 16, alignItems: "center" }}><Icon name="link" size={15} color={c.muted2} /></View>
               <View style={{ flex: 1 }}>
@@ -312,10 +312,10 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
         {boardNew ? <View style={{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: c.alert, alignItems: "center", justifyContent: "center" }}><T size={11.5} weight="black" color={fx.cream}>{boardNew}</T></View> : null}
       </Pressable>}
       {/* every picture from its channels and its event albums, in one place */}
-      {folded.includes("channels") || !mine ? null : <Pressable accessibilityRole="button" accessibilityLabel="photos" onPress={() => { if (pics) void api.markRead(pics.id).then(() => qc.invalidateQueries({ queryKey: ["threads"] })).catch(() => {}); router.push(`/org/photos/${o.id}` as never); }}
-        style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, marginHorizontal: 2, paddingHorizontal: 8, borderRadius: rad.sm, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
-        <ChanIcon name="camera" on={!!pics?.unread} />
-        <T size={16} weight={pics?.unread ? "bold" : "semi"} color={pics?.unread ? c.ink : c.muted2} style={{ flex: 1 }}>photos</T>
+      {(folded.includes("channels") && !photosOn) || !mine ? null : <Pressable accessibilityRole="button" accessibilityLabel="photos" onPress={() => { if (pics) void api.markRead(pics.id).then(() => qc.invalidateQueries({ queryKey: ["threads"] })).catch(() => {}); if (onPhotos) onPhotos(); else router.push(`/org/photos/${o.id}` as never); }}
+        style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, marginHorizontal: 2, paddingHorizontal: 8, borderRadius: rad.sm, backgroundColor: photosOn ? c.card : pressed && !swiping ? c.press : "transparent" })}>
+        <ChanIcon name="camera" on={!!pics?.unread || !!photosOn} />
+        <T size={16} weight={pics?.unread || photosOn ? "bold" : "semi"} color={pics?.unread || photosOn ? c.ink : c.muted2} style={{ flex: 1 }}>photos</T>
         {pics?.unread ? <View style={{ width: 8, height: 8, borderRadius: 4, marginRight: 6, backgroundColor: c.rose }} /> : null}
       </Pressable>}
       </> : null}

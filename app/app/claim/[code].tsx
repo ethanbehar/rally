@@ -60,7 +60,7 @@ export default function Claim() {
           <T size={17} weight="black" asis style={{ lineHeight: 23 }}>this page was made for {k.name}. only you can see it until you claim it.</T>
           {p.has_page ? <Button label="open your page" kind="soft" onPress={() => router.replace("/creator" as never)} />
             : <Button label={`claim ${k.name}`} loading={busy} onPress={() => claim(k.name, async () => { await claims.claimCreator(String(code)); return "/creator"; })} />}
-          <T size={12.5} color={c.muted2} asis>{p.has_page ? "you already have a booking page." : signedIn ? (p.same_school ? "everything on it is yours to change." : `you'll need to be signed in with your ${k.school} email.`) : `sign up or log in with your ${k.school} email first. you'll land back here.`}</T>
+          <T size={12.5} color={c.muted2} asis>{p.has_page ? "you already have a page." : signedIn ? (p.same_school ? "everything on it is yours to change." : `you'll need to be signed in with your ${k.school} email.`) : `sign up or log in with your ${k.school} email first. you'll land back here.`}</T>
         </View>
         {/* their page as it stands */}
         <View style={{ marginHorizontal: -16, gap: 12 }}>

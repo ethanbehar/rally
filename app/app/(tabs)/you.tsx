@@ -1,3 +1,4 @@
+import { openFriends } from "@/lib/friendsPop";
 import { useWide } from "@/lib/wide";
 import { ShareMonthLine } from "@/components/ShareOverlay";
 import { NextUnlockLine } from "@/components/Unlocks";
@@ -170,24 +171,21 @@ export default function You() {
     </Animated.View>
     {/* the banner holds still behind the page, like campus: the page slides up over it, pulling down never shows
         a gap above it, and nothing moves it frame by frame while you scroll (that stopped flings on iphones) */}
-    {wide ? null : <BannerBack y={pageY} h={HEAD_H + 128} pin>
+    <BannerBack y={pageY} h={wide ? 372 : HEAD_H + 128} pin>
       <ProfileBanner path={p.banner_path} name={p.full_name} />
       {/* a long, soft fade: dark enough at the top for the header, then easing into the page with no visible edge */}
-      <LinearGradient colors={["rgba(30,20,15,0.36)", "rgba(30,20,15,0.10)", fade(c.bg, 0), fade(c.bg, 0.55), fade(c.bg, 0.9), c.bg]} locations={[0, 0.28, 0.5, 0.72, 0.88, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
-    </BannerBack>}
-    <ScrollView ref={pageTop} style={{ flex: 1, zIndex: 1 }} showsVerticalScrollIndicator={false} onScroll={(e) => { onNavScroll(e); pageY.setValue(e.nativeEvent.contentOffset.y); }} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 130, paddingTop: wide ? 246 : HEAD_H + 8 }}>
-      {/* a computer: the banner is a picture at the top of the column, tall enough to see what's in it. across the whole
-          window it was a sliver of the photo */}
-      {wide ? <View pointerEvents="none" style={{ position: "absolute", top: 14, left: 16, right: 16, height: 264, borderRadius: rad.lg, overflow: "hidden" }}><ProfileBanner path={p.banner_path} name={p.full_name} /><LinearGradient colors={["rgba(30,20,15,0.38)", "rgba(30,20,15,0.04)"]} locations={[0, 0.4]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} /></View> : null}
+      <LinearGradient colors={["rgba(30,20,15,0.36)", "rgba(30,20,15,0.10)", fade(c.bg, 0), fade(c.bg, 0.55), fade(c.bg, 0.9), c.bg]} locations={wide ? [0, 0.25, 0.62, 0.84, 0.94, 1] : [0, 0.28, 0.5, 0.72, 0.88, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+    </BannerBack>
+    <ScrollView ref={pageTop} style={{ flex: 1, zIndex: 1 }} showsVerticalScrollIndicator={false} onScroll={(e) => { onNavScroll(e); pageY.setValue(e.nativeEvent.contentOffset.y); }} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 130, paddingTop: wide ? 258 : HEAD_H + 8 }}>
       <View style={{ paddingHorizontal: 16, gap: 11 }}>
         {/* you, as a card: tap it to see your profile the way others do, or edit it from the button */}
-        <Pressable accessibilityRole="button" accessibilityLabel="Open your profile" onPress={openProfile} style={({ pressed }) => ({ padding: 14, gap: 12, borderRadius: rad.lg, backgroundColor: pressed ? c.glassBarPress : c.glassBar, shadowColor: fx.shadowDeep, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 2 }, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) })}>
-          <Row gap={12}>
-            <PersonRide name={p.full_name} path={p.avatar_path} id={p.id} ride={(p).ride} size={(p).ride ? 52 : 60} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Open your profile" onPress={openProfile} style={({ pressed }) => ({ padding: wide ? 20 : 14, gap: wide ? 18 : 12, borderRadius: rad.lg, backgroundColor: pressed ? c.glassBarPress : c.glassBar, shadowColor: fx.shadowDeep, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 2 }, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) })}>
+          <Row gap={wide ? 22 : 12}>
+            <PersonRide name={p.full_name} path={p.avatar_path} id={p.id} ride={(p).ride} size={wide ? 112 : (p).ride ? 52 : 60} />
             <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
-              <Row gap={5}><T size={21} weight="display" asis lines={1} style={{ flexShrink: 1 }}>{p.full_name}</T>{p.verified ? <VerifiedBadge size={15} /> : null}{(p as any).founding ? <FoundingBadge /> : null}</Row>
-              <T size={13} color={c.muted2} asis lines={1}>{pills.slice(0, 2).join(" · ") || "add your year and major"}</T>
-              {p.bio ? <T size={13} asis lines={1}>{p.bio}</T> : null}
+              <Row gap={5}><T size={wide ? 29 : 21} weight="display" asis lines={1} style={{ flexShrink: 1 }}>{p.full_name}</T>{p.verified ? <VerifiedBadge size={15} /> : null}{(p as any).founding ? <FoundingBadge /> : null}</Row>
+              <T size={wide ? 15 : 13} color={c.muted2} asis lines={1}>{pills.slice(0, 2).join(" · ") || "add your year and major"}</T>
+              {p.bio ? <T size={wide ? 15.5 : 13} asis lines={wide ? 3 : 1} style={wide ? { marginTop: 5 } : undefined}>{p.bio}</T> : null}
             </View>
             <Icon name="chevron" size={13} color={c.muted} />
           </Row>
@@ -196,8 +194,8 @@ export default function You() {
             <Pressable accessibilityRole="button" accessibilityLabel="Edit profile" onPress={() => router.push("/account")} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, ...pol(c, pressed ? fx.inkDeep : c.ink)})}>
               <Icon name="edit" size={14} color={c.bg} /><T size={14} weight="bold" color={c.bg}>edit profile</T>
             </Pressable>
-            <Pressable accessibilityLabel="My code, and scan one" onPress={() => { setPassTab("mine"); setPass(true); }} style={({ pressed }) => ({ width: 44, height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...(pressed ? { backgroundColor: c.press } : polished(c)) })}><Icon name="qr" size={17} color={c.ink} /></Pressable>
-            <Pressable accessibilityLabel="Friends" onPress={() => router.push("/friends")} style={({ pressed }) => ({ width: 44, height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...(pressed ? { backgroundColor: c.press } : polished(c)) })}><Icon name="addfriend" size={17} color={c.ink} /></Pressable>
+            <Pressable accessibilityLabel="My code, and scan one" onPress={() => { setPassTab("mine"); setPass(true); }} style={({ pressed }) => ({ ...(wide ? { flex: 1, flexDirection: "row", gap: 7 } : { width: 44 }), height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...(pressed ? { backgroundColor: c.press } : polished(c)) })}><Icon name="qr" size={17} color={c.ink} />{wide ? <T size={14} weight="bold">my code</T> : null}</Pressable>
+            <Pressable accessibilityLabel="Friends" onPress={() => openFriends()} style={({ pressed }) => ({ ...(wide ? { flex: 1, flexDirection: "row", gap: 7 } : { width: 44 }), height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", ...(pressed ? { backgroundColor: c.press } : polished(c)) })}><Icon name="addfriend" size={17} color={c.ink} />{wide ? <T size={14} weight="bold">friends</T> : null}</Pressable>
           </Row>
         </Pressable>
 

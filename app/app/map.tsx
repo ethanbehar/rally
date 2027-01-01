@@ -547,7 +547,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
       {/* everything drawn over the map. behind the social card it is see-through and can't be touched */}
       <Animated.View pointerEvents={open ? "box-none" : "none"} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: reveal ?? 1 }}>
       {/* top controls, floating on the map like the prototype. the back button can be dragged right to bring the chats back */}
-      <Animated.View {...backPan.panHandlers} style={{ position: "absolute", left: 14, top: insets.top + 12, transform: [{ translateX: backX }], opacity: backX.interpolate({ inputRange: [0, 160, 240], outputRange: [1, 1, 0.5], extrapolate: "clamp" }) }}>
+      <Animated.View {...backPan.panHandlers} style={{ position: "absolute", left: wide ? 92 : 14, top: insets.top + (wide ? 18 : 12), transform: [{ translateX: backX }], opacity: backX.interpolate({ inputRange: [0, 160, 240], outputRange: [1, 1, 0.5], extrapolate: "clamp" }) }}>
         <Pressable accessibilityLabel="Back" onPress={close} style={round}><Icon name="back" size={18} color={fx.inkDark} /></Pressable>
       </Animated.View>
       {/* a school in more than one place: its areas sit between the two buttons, and the map flies to the one you pick */}

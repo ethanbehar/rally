@@ -19,7 +19,7 @@ export default function CreatorReview() {
   const [busy, setBusy] = useState(false);
   if (q.isLoading) return <Screen title="review"><Loading /></Screen>;
   const d = q.data;
-  if (!d || !d.ready) return <Screen title="review"><Empty quiet title={d ? "you can review this after the date" : "that booking isn't here"} /></Screen>;
+  if (!d || !d.ready) return <Screen title="review"><Empty quiet title={d ? "you can review this after the date" : "that one isn't here"} /></Screen>;
   if (d.done) return <Screen title="review"><Empty quiet title="thanks · your review is in" /></Screen>;
   return (
     <Screen title="review">

@@ -44,11 +44,11 @@ export default function Services() {
   return (
     <Screen next={() => goCat(nextCat(cats, "services"), true)} onLeave={exitCats} hero={<CatBanner current="services" sub="tutoring, haircuts, tech, moving and more, from students" onBack={exitCats}
         stats={[`${mine_.length + (people_.data ?? []).filter((p) => isHelp(p.kind)).length} offered`, ...(new Set(mine_.map((x) => x.category)).size > 1 ? [`${new Set(mine_.map((x) => x.category)).size} kinds`] : [])]}
-        action={{ label: "offer something", onPress: () => router.push("/creator" as never) }}
+        action={{ label: "offer a service", onPress: () => router.push("/compose?kind=list&what=service" as never) }}
         tabs={{ options: [["all", "all"], ...api.SERVICE_CATEGORIES.filter((k) => k !== "photo" && k !== "music").map((k) => [k, k] as [string, string])], value: cat as string, onChange: (v) => setCat(v as api.ServiceCategory | "all") }} />}>
       <View style={[SEARCH_BOX, { backgroundColor: c.glassBar }]}>
         <Icon name="search" size={18} color={c.muted2} />
-        <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Search help" value={find} onChangeText={setFind} placeholder="what do you need? · haircut, calc, moving" placeholderTextColor={c.ph} returnKeyType="search" style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+        <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Search services" value={find} onChangeText={setFind} placeholder="what do you need? · haircut, calc, moving" placeholderTextColor={c.ph} returnKeyType="search" style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
         {find ? <Pressable accessibilityLabel="Clear search" hitSlop={8} onPress={() => setFind("")}><Icon name="close" size={15} color={c.muted2} /></Pressable> : null}
       </View>
       <Row gap={6}>

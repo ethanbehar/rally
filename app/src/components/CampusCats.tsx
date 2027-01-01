@@ -28,7 +28,7 @@ export function useCampusCats(placesTitle = "around town"): CampusCat[] {
     { key: "events", title: "events", sub: "what's on this week", seg: "events" },
     { key: "places", title: placesTitle, sub: "places, things to do and student deals", seg: "places" },   // deals live here now, as a tab
     { key: "orgs", title: "orgs", sub: "clubs, chapters and groups on rally", seg: "orgs" },
-    ...(p && !p.services ? [] : [{ key: "services", title: "help", sub: "tutoring, haircuts, tech, moving", path: "/services" }, { key: "talent", title: "talent", sub: "DJs, photographers, designers, artists", path: "/talent" }]),
+    ...(p && !p.services ? [] : [{ key: "services", title: "services", sub: "tutoring, haircuts, tech, moving", path: "/services" }, { key: "talent", title: "creators", sub: "DJs, bands, photographers, artists", path: "/talent" }]),
     { key: "opportunities", title: "opportunities", sub: "campus jobs, research, internships", path: "/opportunities" },
     { key: "housing", title: "housing", sub: "places rated, landlords, sublets", path: "/housing" },   // always: rating places doesn't need a sublet
     ...(campusOn ? [{ key: "people", title: "people", sub: "find classmates", seg: "people" as const }] : []),

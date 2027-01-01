@@ -1,3 +1,4 @@
+import { openFriends } from "@/lib/friendsPop";
 import { SimButton, SimCard, SimLoop, useCampusSim } from "@/components/CampusSim";
 import { column, useWide } from "@/lib/wide";
 import { isHelp } from "@/lib/bookKinds";
@@ -238,7 +239,7 @@ export default function Campus() {
   /** A tile's top strip with which one of the trending few you're on. */
   // a tile's top line, like a feed card's "from" line: the category's icon in a small chip, its name, how many, what's
   // new, and the way in. on a photo it's cream; on paper it's ink
-  const iconFor = (t: string): IconName => (t.startsWith("around") ? "pin" : t === "deals" ? "star" : t === "orgs" ? "people" : t === "housing" ? "home" : t === "help" ? "tool" : t === "talent" ? "camera" : t === "events" ? "cal" : t === "opportunities" ? "cap" : t === "people" ? "smile" : "compass");
+  const iconFor = (t: string): IconName => (t.startsWith("around") ? "pin" : t === "deals" ? "star" : t === "orgs" ? "people" : t === "housing" ? "home" : t === "services" ? "tool" : t === "creators" ? "camera" : t === "events" ? "cal" : t === "opportunities" ? "cap" : t === "people" ? "smile" : "compass");
   const headN = (title: string, count: number, light: boolean, _i?: number, _n?: number, fresh = 0) => (
     <Row gap={7} style={{ height: 40, paddingHorizontal: 11 }}>
       <View style={{ width: 22, height: 22, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: light ? "rgba(255,253,246,0.9)" : c.soft }}><Icon name={iconFor(title)} size={12} color={c.ink} /></View>
@@ -299,7 +300,7 @@ export default function Campus() {
     { title: "people", items: rankBy((people.data ?? []).filter((p: any) => has(t, p.full_name, p.major)), (p: any) => sc.person(p.id)).slice(0, 6).map(personRow) },
     { title: "places", items: placesAll.filter((x) => has(t, x.name, x.category, x.area, ...(x.tags ?? []))).slice(0, 5).map((x) => ({ key: "l" + x.id, title: x.name, sub: [x.category, x.area].filter(Boolean).join(" · "), photo: (x.cover?.path ?? x.image_path) ? publicUrl("media", x.cover?.path ?? x.image_path) : null, icon: "pin" as const, onPress: () => { setHotStart(0); setSeg("places"); } })) },
     { title: "tasks", items: rankBy(tasks.filter((x: any) => has(t, x.title)), (x: any) => sc.person(x.poster_id)).slice(0, 4).map((x: any) => ({ key: "t" + x.id, title: x.title, sub: x.location_name ?? null, icon: "check" as const, onPress: () => router.push(`/task/${x.id}`) })) },
-    { title: "help", items: (services.data ?? []).filter((x) => has(t, x.title, x.category)).slice(0, 4).map((x) => ({ key: "s" + x.id, title: x.title, sub: x.provider?.full_name ?? x.category, icon: "star" as const, onPress: () => router.push(`/service/${x.id}`) })) },
+    { title: "services", items: (services.data ?? []).filter((x) => has(t, x.title, x.category)).slice(0, 4).map((x) => ({ key: "s" + x.id, title: x.title, sub: x.provider?.full_name ?? x.category, icon: "star" as const, onPress: () => router.push(`/service/${x.id}`) })) },
   ];
   const tile = wideWin ? THIRD : { flex: 1 };
   const sim = useCampusSim();
@@ -589,8 +590,8 @@ export default function Campus() {
                   <T size={12.5} color={c.muted2}>landlords scored, rent people paid, and sublets</T>
                 </View>
               ); }} /></View>
-            <View style={tile}><Pager n={helpSv.length} height={TILE.height} bg={c.card} border={c.div} label="Help" onOpen={() => router.push("/services" as never)}
-              head={(i) => headN("help", helpSv.length, false, i, undefined, newer(helpSv as any))}
+            <View style={tile}><Pager n={helpSv.length} height={TILE.height} bg={c.card} border={c.div} label="Services" onOpen={() => router.push("/services" as never)}
+              head={(i) => headN("services", helpSv.length, false, i, undefined, newer(helpSv as any))}
               page={(i) => { const sv = helpSv[i]; const rv = sv?.reviews ?? []; const avg = rv.length ? rv.reduce((t, x) => t + x.stars, 0) / rv.length : null;
                 const booked = (sv?.slots ?? []).filter((x) => x.booked_by).length; const open = (sv?.slots ?? []).filter((x) => !x.booked_by && new Date(x.starts_at).getTime() > Date.now()).sort((x, y) => x.starts_at.localeCompare(y.starts_at))[0]; return (
                 <View style={{ flex: 1, paddingHorizontal: 11, paddingTop: 42, paddingBottom: 11, gap: 10 }}>
@@ -620,7 +621,7 @@ export default function Campus() {
           </Tiles>
           {/* talent: the students who make things, shown by their work, so it gets a wide tile of pictures */}
           {talent.length ? (
-            <Appear delay={150}><Pressable accessibilityRole="button" accessibilityLabel="Talent" onPress={() => router.push("/talent" as never)}
+            <Appear delay={150}><Pressable accessibilityRole="button" accessibilityLabel="Creators" onPress={() => router.push("/talent" as never)}
               style={({ pressed }) => ({ height: 168, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div, opacity: pressed ? 0.9 : 1, marginTop: -2 })}>
               <View style={{ flex: 1, flexDirection: "row", gap: 2 }}>
                 {talent.slice(0, 3).map((x) => (
@@ -634,12 +635,12 @@ export default function Campus() {
                   </View>
                 ))}
               </View>
-              <View style={{ position: "absolute", top: 0, left: 0, right: 0 }}>{headN("talent", talent.length, true)}</View>
+              <View style={{ position: "absolute", top: 0, left: 0, right: 0 }}>{headN("creators", talent.length, true)}</View>
             </Pressable></Appear>
           ) : null}
           {/* the slower things, browsed now and then: small chips, not big tiles */}
           <Appear delay={180}><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-            {([["opportunities", "cap", () => router.push("/opportunities" as never), (opps.data ?? []).length], ["find people", "addfriend", () => router.push("/friends"), 0], ["the wall", "edit", () => router.push("/wall" as never), 0], ["photo albums", "camera", () => router.push("/albums" as never), 0], ["campus wishlist", "megaphone", () => router.push("/wishlist" as never), (wishTop.data?.wishes ?? []).length]] as const).map(([label, icon, go, n]) => (
+            {([["opportunities", "cap", () => router.push("/opportunities" as never), (opps.data ?? []).length], ["find people", "addfriend", () => openFriends(), 0], ["the wall", "edit", () => router.push("/wall" as never), 0], ["photo albums", "camera", () => router.push("/albums" as never), 0], ["campus wishlist", "megaphone", () => router.push("/wishlist" as never), (wishTop.data?.wishes ?? []).length]] as const).map(([label, icon, go, n]) => (
               <Pressable key={label} accessibilityRole="button" onPress={go} style={({ pressed }) => ({ height: 40, paddingHorizontal: 13, borderRadius: 20, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
                 <Icon name={icon} size={14} color={c.ink} />
                 <T size={13.5} weight="bold">{label}</T>

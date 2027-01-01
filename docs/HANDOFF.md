@@ -1962,3 +1962,19 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
 - **Templates**: 15. `card` and `badge` put the words on the page and not the photo: use `offPhoto(look)`.
 - **A block being edited** has a pill over it (move, copy, delete) and its look in the bar over the canvas.
 - **Admin on a computer**: five things in the side menu, each one's tabs across the top, all with icons.
+
+## Jan 1 (evening): templates from references, editing on the card, orgs column, never stuck
+- **Templates**: 31 (`lib/vibes.ts`), grouped by `VIBE_GROUPS`. New layouts: `flyer`, `split`, `scatter` (windows or prints round the name), `pair`. New: `say` (the one line in a script), `sticker`, `pills`, `mark`, `rim`, `blockFx`.
+- **Color first**: style > templates starts with one color and light / bold / dark; `fromColor` makes a readable set for each template, kept as `style.theme`.
+- **Photo effects** (`components/PhotoFx.tsx`): vintage (faded film, light leak, grain, old photo, dust, film border), light, printed. On the big photo (`style.fx`) and on photo blocks (`section.fx`). All CSS: the photo is never changed. `edge` shapes the bottom of the big photo.
+- **Names** are fitted by measuring the real lettering (`wordWidth`), so a word never breaks. `useFace` redraws when the font lands.
+- **Blocks**: backgrounds for a block include grid paper, dotted paper and poster board. Each block in the shelves is drawn small (`BlockArt.tsx`).
+- **Editing on a computer** happens on the card; the left column never changes when you pick one. `Under` is the small bar beneath it. Dragging moves the block with the pointer (`grab`). `landing()` decides where a new one goes and a line shows it. Undo/redo live in `PageEditor` (ctrl+z, ctrl+shift+z, ctrl+y, ctrl+s); copy/cut/paste/duplicate/delete in `OrgBlocks`. A copied block is text starting `rally-block:`.
+- **Pages bar** is at the bottom of the canvas.
+- **Creators and services** are two things: creators (`MAKER_KINDS`) have pages people follow; services are listings with a price and times. Nothing people see says "bookings". Code names are unchanged.
+- **Admin** is sorted by what you came to do: answer, add to rally, home page, people and setup, how it's going.
+- **Social on a computer**: orgs have their own column again. Photos, events and projects open beside the list like a channel (`ChatBeside`). The right side lists who can open the channel you're in, friends first; where someone is only shows for friends. No right side in a chat with one person.
+- **One club dashboard**: `/org/workspace/:id`. `/organize/:id` redirects to it.
+- **Never stuck**: `PageGuard` keeps a broken page to itself (strip stays; try again / go back / home). `WATCH` in `+html.tsx` offers a way out if the screen is empty for six seconds. `checks/smoke.js` fails if a page with an id has no rule in `vercel.json` (twelve didn't, including the club dashboard).
+- **Right click** (`lib/rightClick.ts`) does whatever holding does, at the pointer; `onContext` for something's own menu; otherwise a small page menu.
+- **Friends** is a popup (`openFriends()`); `/friends` still works for links.

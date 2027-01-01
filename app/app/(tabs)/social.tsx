@@ -1,6 +1,7 @@
+import { openFriends } from "@/lib/friendsPop";
 import { MaybeShade, Shade, shaded } from "@/lib/shade";
 import { createPortal } from "react-dom";
-import { useWide, useRailSlot, useRailOpen } from "@/lib/wide";
+import { useWide } from "@/lib/wide";
 import { ChatBeside, SIDE_FROM } from "@/components/ChatBeside";
 import { useUnlocks } from "@/hooks/unlocks";
 import { ChanIcon } from "@/components/ChanIcon";
@@ -138,6 +139,7 @@ export default function Social() {
   const [beside, setBeside] = useState<{ space: string; id: string } | null>(null);
   const openChat = (id: string) => { remember(space ?? "dm", id); if (wide) setBeside({ space: space ?? "dm", id }); else router.push(`/chat/${id}`); };
   const openBoard = (orgId: string) => { remember(orgId, "board"); if (wide) setBeside({ space: orgId, id: "board" }); else router.push(`/board/${orgId}` as never); };
+  const openPane = (o: string, what: "photos" | "events") => { if (wide) { remember(o, what); setBeside({ space: o, id: what }); } else router.push(`/org/photos/${o}` as never); };
   // 0 on messages (the full strip of map shows above the card), 1 inside an org (the card rides up over most of it)
   const TUCK = 60;
   const tuck = useRef(new Animated.Value(0)).current;
@@ -282,9 +284,9 @@ export default function Social() {
     : k === "@inc" ? inc.data?.channels?.[0]?.id ?? null
     : k === "@home" ? (all.filter((t) => t.home_id).sort((a, b) => Number(b.name === "general") - Number(a.name === "general"))[0]?.id ?? null)
     : k === "@int" ? (all.filter((t) => t.category === "interest").sort((a, b) => +new Date(b.last_message_at) - +new Date(a.last_message_at))[0]?.id ?? null) : null;
-  const here = () => { const k = space ?? "dm"; const d = lastIn[k]; if (isSpaceKey(space)) return d ?? spaceDefault(space); if (d === "board" || (d && rows.some((r) => r.id === d))) return d; return rows[0]?.id ?? (space ? "board" : null); };   // an org with no chats yet opens on its board
+  const here = () => { const k = space ?? "dm"; const d = lastIn[k]; if (isSpaceKey(space)) return d ?? spaceDefault(space); if (d === "board" || ((d === "photos" || d === "events") && wide) || (d && !!space && all.some((t) => t.id === d && t.project)) || (d && rows.some((r) => r.id === d))) return d; return rows[0]?.id ?? (space ? "board" : null); };   // an org with no chats yet opens on its board
   const lastOpen = space || wide ? here() : lastIn.dm && rows.some((r) => r.id === lastIn.dm) ? lastIn.dm : null;
-  const peekId = (() => { const d = here(); return d && d !== "board" ? d : null; })();
+  const peekId = (() => { const d = here(); return d && d !== "board" && d !== "photos" && d !== "events" ? d : null; })();
   const peekMsgs = useQuery({ queryKey: ["messages", peekId], queryFn: () => api.messages(peekId!), enabled: !!peekId, staleTime: 30_000 });
 
   const titleOf = (t: api.ThreadRow) => {
@@ -463,10 +465,7 @@ export default function Social() {
               </Pressable>
             ) : null;
   const fullW = useWindowDimensions().width;
-  const slot = useRailSlot(), pathNow = usePathname();
-  // picked from another page, it brings you here
-  const toSocial = (e: { nativeEvent: { button?: number } }) => { if (e.nativeEvent.button) return; setTimeout(() => { if (router.canDismiss?.()) router.dismissAll(); router.navigate("/social"); }, 0); };
-  const railIsOpen = useRailOpen(), few = wide && !railIsOpen, FEW = 4, lit = !wide || pathNow === "/social";   // nothing on the strip is lit while you're on another page
+const pathNow = usePathname(), lit = !wide || pathNow === "/social";   // nothing here is lit while you're on another page
   const spaceTiles = <>
       {cls.data && peopleOn ? railItem("cls", lit && space === "@class", all.filter((t) => t.id === cls.data && t.unread).length, () => setSpace("@class"), () => setSpaceHold("@class"),
         <SpaceAvatar bg={c.blue} label={me.data?.class_year ? "'" + String(me.data.class_year).slice(2) : "yr"} />, "Your class") : null}
@@ -488,10 +487,10 @@ export default function Social() {
         <SpaceAvatar bg={hasHome ? c.blue : c.soft} icon="home" faded={!hasHome} />, "Where you live")}
   </>;
   const orgRail = (
-    <ScrollView scrollEnabled={!railLock} style={[wide ? { flex: 1 } : { width: 64, flexGrow: 0 }, fadeEdge("y", 16)]} alwaysBounceVertical bounces overScrollMode="always" contentContainerStyle={[{ alignItems: wide ? "stretch" : "center", gap: wide ? 1 : 8, paddingTop: wide ? 4 : 12, paddingBottom: wide ? 16 : 96 }, BOUNCE]} showsVerticalScrollIndicator={false}>
+    <ScrollView scrollEnabled={!railLock} style={[{ width: wide ? 74 : 64, flexGrow: 0 }, wide ? { borderRightWidth: 1, borderRightColor: c.div } : null, fadeEdge("y", 16)]} alwaysBounceVertical bounces overScrollMode="always" contentContainerStyle={[{ alignItems: "center", gap: 8, paddingTop: 12, paddingBottom: wide ? 24 : 96 }, BOUNCE]} showsVerticalScrollIndicator={false}>
       {railItem("msgs", lit && space === null, unreadIn(null), () => { setSpace(null); setQ(""); }, <View style={{ width: 50, height: 50, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={21} color={c.ink} /></View>, "Messages")}
       {/* a faint line under messages: your chats above, everything you're part of below */}
-      {wide ? null : <View style={{ width: 34, height: 1, backgroundColor: "rgba(78,68,64,0.12)", marginVertical: 3 }} />}
+      <View style={{ width: 34, height: 1, backgroundColor: "rgba(78,68,64,0.12)", marginVertical: 3 }} />
       {/* unread chats with people ride at the top of the strip, like Discord's DMs, then a thin line */}
       {(() => {
         const dms = all.filter((t) => t.unread && !!t.last && (t.kind === "dm" || t.kind === "group") && !t.org_id && !t.home_id && !isRequest(t) && t.id !== clsId).sort((a, b) => b.last_message_at.localeCompare(a.last_message_at)).slice(0, 5);
@@ -510,7 +509,7 @@ export default function Social() {
           </>
         );
       })()}
-      {wide ? null : spaceTiles}
+      {spaceTiles}
       {(() => {
         const allO = orgList.map((m: any) => m.org);
         const stale = allO.filter((o: any) => isStale(o.id));
@@ -522,17 +521,17 @@ export default function Social() {
         const shown = flat.filter((o: any) => !(o.parent_id && flat.some((x: any) => x.id === o.parent_id))).flatMap((o: any) => [o, ...kids(o.id)]);
         return (
           <>
-      <RailOrgs orgs={few ? shown.filter((o: any, i: number) => i < FEW || (lit && o.id === space)) : shown} live={(id) => { const l = orgLive.data?.[id]; return l ? (l.now ? "now" : "soon") : null; }} active={lit ? space : null} unread={mentionsIn} dot={newIn} onOpen={(id) => setSpace(id)} onLock={setRailLock} onOrder={(ids) => setOrgOrder([...ids, ...orgList.map((m: any) => m.org.id).filter((x: string) => !ids.includes(x))])} refCode={(me.data)?.ref_code}
+      <RailOrgs orgs={shown} live={(id) => { const l = orgLive.data?.[id]; return l ? (l.now ? "now" : "soon") : null; }} active={lit ? space : null} unread={mentionsIn} dot={newIn} onOpen={(id) => setSpace(id)} onLock={setRailLock} onOrder={(ids) => setOrgOrder([...ids, ...orgList.map((m: any) => m.org.id).filter((x: string) => !ids.includes(x))])} refCode={(me.data)?.ref_code}
         onRead={async (id) => { try { await Promise.all(all.filter((t) => t.org_id === id && t.unread).map((t) => api.markRead(t.id))); } catch (e) { toast(friendlyError(e)); } threads.refetch(); }} />
       {/* clubs you've applied to sit under your clubs until you hear back: faded, with where you are on them */}
-      {few ? null : (myApps.data ?? []).filter((x) => x.status === "active").map((x) => railItem("app" + x.id, false, 0, () => router.push(`/apply/${x.cycle_id}` as never), () => setAppHold({ cycle: x.cycle_id, org: x.org_id, name: x.org_name }),
+      {(myApps.data ?? []).filter((x) => x.status === "active").map((x) => railItem("app" + x.id, false, 0, () => router.push(`/apply/${x.cycle_id}` as never), () => setAppHold({ cycle: x.cycle_id, org: x.org_id, name: x.org_name }),
         <View style={{ width: 50, height: 50 }}>
           <View style={{ opacity: 0.55 }}><Avatar name={x.org_name} path={x.logo_path} id={x.org_id} size={50} square bg={x.color} /></View>
           <View style={{ position: "absolute", right: -4, bottom: -4, width: 20, height: 20, borderRadius: 10, backgroundColor: x.round_kind === "interview" ? c.pinkLight : c.butter, borderWidth: 2, borderColor: c.warm, alignItems: "center", justifyContent: "center" }}>
             <Icon name={x.round_kind === "interview" ? "cal" : "clock"} size={10} color={x.round_kind === "interview" ? c.pinkLightInk : c.butterInk} stroke={2.6} />
           </View>
         </View>, `Applied to ${x.org_name} · ${x.round_title}`))}
-      {tuck && !few ? (
+      {tuck ? (
         <Pressable accessibilityLabel={moreOpen ? "Show fewer orgs" : `${stale.length} more orgs`} onPress={() => setMoreOpen(!moreOpen)} style={({ pressed }) => ({ alignItems: "center", gap: 1, paddingVertical: 4, opacity: pressed ? 0.8 : 1 })}>
           <View style={{ transform: [{ rotate: moreOpen ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={13} color={c.muted2} stroke={2.6} /></View>
           <T size={12} weight="bold" color={c.muted2}>{moreOpen ? "less" : `${stale.length} more`}</T>
@@ -541,11 +540,7 @@ export default function Social() {
           </>
         );
       })()}
-      {/* closed, the strip keeps to your messages and the first few orgs. the rest (your class, interests, where you live,
-          every other org) is there the moment it opens */}
-      {wide && !few ? spaceTiles : null}
-      {few ? <View style={{ height: 30, alignItems: "center", justifyContent: "center" }}><Icon name="more" size={20} color={c.muted2} />{orgList.slice(FEW).some((m: any) => newIn(m.org.id) || mentionsIn(m.org.id)) ? <View style={{ position: "absolute", right: 6, top: 7, width: 7, height: 7, borderRadius: 4, backgroundColor: c.rose }} /> : null}</View> : null}
-      {few ? null : <RailItem on={false} n={0} label="Add an org or chat" onPress={() => setTimeout(() => setRailAdd(true), 170)}>
+      {<RailItem on={false} n={0} label="Add an org or chat" onPress={() => setTimeout(() => setRailAdd(true), 170)}>
         <View style={{ width: 50, height: 50, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.dimPink, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={20} color={c.ink} stroke={2} /></View>
       </RailItem>}
     </ScrollView>
@@ -587,7 +582,7 @@ export default function Social() {
       onClose={() => { setCatFor(null); setCatTop(false); }} />
     <SearchPanel open={finding} onClose={() => setFinding(false)} placeholder="search chats, friends, orgs" store="rally.socialSearches" suggest={suggest} results={results} from={from} />
     <View style={{ flex: 1, flexDirection: "row" }}>
-    <View style={wide ? { width: 348, borderRightWidth: 1, borderRightColor: c.div, overflow: "hidden" } : { flex: 1 }}>
+    <View style={wide ? { width: 408, borderRightWidth: 1, borderRightColor: c.div, overflow: "hidden" } : { flex: 1 }}>
     <MaybeShade on={wide}>
     <TabIn style={{ backgroundColor: c.bg }} swipeOff={mapOpen} prev={() => router.navigate("/")} prevTab next={() => { const d = here(); if (!d) return; remember(space ?? "dm", d); if (d === "board" && space) router.push(`/board/${space}?via=swipe` as never); else router.push(`/chat/${d}?via=swipe` as never); }}
       peek={(() => {
@@ -694,7 +689,7 @@ export default function Social() {
         transform: [{ translateY: MAP_ON_CAMPUS || wide ? 0 : Animated.add(drop.y, Animated.multiply(tuck.interpolate({ inputRange: [0, 1], outputRange: [0, TUCK] }), drop.y.interpolate({ inputRange: [0, FULL], outputRange: [0, 1], extrapolate: "clamp" }))) }] }}>
         {/* inside an org the search line folds away and the card takes its place */}
         {/* with room on the right, the search is up there */}
-        <Animated.View pointerEvents={space && tucked ? "none" : "auto"} style={wide && fullW >= SIDE_FROM ? { display: "none" } : MAP_ON_CAMPUS ? undefined : { height: tuck.interpolate({ inputRange: [0, 1], outputRange: [54, 0] }), opacity: tuck.interpolate({ inputRange: [0, 0.5], outputRange: [1, 0], extrapolate: "clamp" }), overflow: "hidden" }}>
+        <Animated.View pointerEvents={space && tucked ? "none" : "auto"} style={wide && fullW >= SIDE_FROM && (!!space || all.some((t) => t.id === (beside?.space === "dm" ? beside.id : here()) && t.kind === "group")) ? { display: "none" } : MAP_ON_CAMPUS ? undefined : { height: tuck.interpolate({ inputRange: [0, 1], outputRange: [54, 0] }), opacity: tuck.interpolate({ inputRange: [0, 0.5], outputRange: [1, 0], extrapolate: "clamp" }), overflow: "hidden" }}>
         <Row gap={8} style={{ paddingHorizontal: 12, marginBottom: 12 }}>
           <View ref={barRef} style={[glassBox, { flex: 1, height: 42, flexDirection: "row", alignItems: "center", gap: 9, paddingLeft: 12, paddingRight: run.length ? 6 : 12 }]}>
             <Icon name="search" size={15} color={c.muted2} stroke={2.2} />
@@ -709,8 +704,8 @@ export default function Social() {
         <View pointerEvents="none" style={{ position: "absolute", top: 7, left: 64, right: 0, alignItems: "center", zIndex: 30, elevation: 30, opacity: wide ? 0 : 1 }}>
           <View style={{ width: 36, height: 4, borderRadius: 2, backgroundColor: space ? "rgba(255,253,246,0.62)" : "rgba(60,40,30,0.22)" }} />
         </View>
-        {/* on a computer your orgs are on the strip with the pages, so there are two columns here and not three */}
-        {wide ? (slot ? createPortal(<Shade depth="strip"><SlimRail.Provider value><View onPointerUp={toSocial} style={{ flex: 1, minHeight: 0 }}>{orgRail}</View></SlimRail.Provider></Shade>, slot) : null) : orgRail}
+        {/* your orgs have a column of their own, on a phone and on a computer */}
+        {orgRail}
         {/* the title stays put while the chats scroll under it */}
         {/* safari forgets a rounded corner on anything that scrolls inside it; the mask makes it keep clipping to the curve */}
         <View style={[{ flex: 1, marginTop: 6, backgroundColor: c.bg, borderTopLeftRadius: rad.lg, overflow: "hidden" }, Platform.OS === "web" ? ({ WebkitMaskImage: "-webkit-radial-gradient(white, black)", isolation: "isolate" } as object) : null]}>
@@ -735,7 +730,7 @@ export default function Social() {
           ListFooterComponent={space && !isSpaceKey(space) ? <OrgPane orgId={space} part="foot" /> : !space && !q.trim() && !openFolder ? <View style={{ paddingTop: 14 }}><MaybeKnow pad={12} /></View> : undefined}
           ListHeaderComponent={<View>
             {isSpaceKey(space) ? <SpacePane space={space} selected={lastOpen} onOpen={openChat} onGuide={() => setGuideOpen(true)} onHoldHeader={() => setSpaceHold(space)} onHoldChannel={(ch) => setChanFor({ id: ch.id, name: ch.name, org_id: null, unread: ch.unread })} />
-              : space ? <OrgPane orgId={space} part="body" q={q} onQ={setQ} boardOn={lastOpen === "board"} onBoard={() => openBoard(space)} onChannelsHold={() => { swallowRelease(); setCatTop(true); }} onChannelsFold={setChShut} onNewProject={() => setProj({ name: "", people: [], orgs: [space] })} /> : null}
+              : space ? <OrgPane orgId={space} part="body" q={q} onQ={setQ} photosOn={lastOpen === "photos"} onPhotos={() => openPane(space, "photos")} onEvents={wide ? () => openPane(space, "events") : undefined} onChat={openChat} chatOn={lastOpen} boardOn={lastOpen === "board"} onBoard={() => openBoard(space)} onChannelsHold={() => { swallowRelease(); setCatTop(true); }} onChannelsFold={setChShut} onNewProject={() => setProj({ name: "", people: [], orgs: [space] })} /> : null}
             {!space && !q.trim() && openFolder ? (
               <Pressable onPress={() => setOpenFolder(null)} style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 10, paddingVertical: 8 }}>
                 <Icon name="back" size={15} color={c.muted2} /><T size={14} weight="black" color={c.muted2}>all messages</T><T size={14} weight="black" asis style={{ flex: 1 }}>  {openFolder === "@unread" ? "unread" : openFolder === "@groups" ? "groups" : openFolder}</T>
@@ -840,7 +835,7 @@ export default function Social() {
                   <T size={13} weight="bold" color={c.muted2}>channels</T>
                 </Pressable>
               ))}
-              <Button kind="outline" label="find friends" onPress={() => router.push("/friends")} />
+              <Button kind="outline" label="find friends" onPress={() => openFriends()} />
             </View>
           ))}
         renderItem={({ item, index }: { item: any; index: number }) => {
@@ -1048,7 +1043,7 @@ export default function Social() {
       <Sheet open={picker} onClose={() => setPicker(false)} title="new message">
         {picker ? <NewChat onDone={() => setPicker(false)} /> : null}
         <Button kind="soft" icon="link" label="a project linked to your orgs" onPress={() => { setPicker(false); setProj({ name: "", people: [], orgs: [] }); }} />
-        <Button kind="soft" label="friends and requests" onPress={() => { setPicker(false); router.push("/friends"); }} />
+        <Button kind="soft" label="friends and requests" onPress={() => { setPicker(false); openFriends(); }} />
       </Sheet>
       <Sheet open={guideOpen} onClose={() => setGuideOpen(false)}>
         <View style={{ gap: 12 }}>
@@ -1095,7 +1090,7 @@ export default function Social() {
     </TabIn>
     </MaybeShade>
     </View>
-    {wide ? <ChatBeside onSearch={(from) => { setFrom(from); setFinding(true); }} person={space ? null : (() => { const t = all.find((x) => x.id === (beside?.space === "dm" ? beside.id : here())); return t?.kind === "dm" ? t.members.find((m) => m.user.id !== myId)?.user.id ?? null : null; })()} onNew={() => setPicker(true)} ready={threads.isFetched} space={space} id={beside?.space === (space ?? "dm") ? beside.id : here()} people={space && !isSpaceKey(space) ? undefined : all.find((t) => t.id === (beside?.space === (space ?? "dm") ? beside.id : here()) && t.kind === "group")?.members.map((m) => m.user)} /> : null}
+    {wide ? <ChatBeside onSearch={(from) => { setFrom(from); setFinding(true); }} person={space ? null : (() => { const t = all.find((x) => x.id === (beside?.space === "dm" ? beside.id : here())); return t?.kind === "dm" ? t.members.find((m) => m.user.id !== myId)?.user.id ?? null : null; })()} onNew={() => setPicker(true)} ready={threads.isFetched} space={space} id={beside?.space === (space ?? "dm") ? beside.id : here()} channel={all.find((t) => t.id === (beside?.space === (space ?? "dm") ? beside.id : here())) ?? null} people={space && !isSpaceKey(space) ? undefined : all.find((t) => t.id === (beside?.space === (space ?? "dm") ? beside.id : here()) && t.kind === "group")?.members.map((m) => m.user)} /> : null}
     </View>
     </>
   );

@@ -1,3 +1,4 @@
+import { openFriends } from "@/lib/friendsPop";
 // Home on a computer: the feed is the same feed as on a phone, in the middle. Either side of it, where a phone has
 // nothing, a few notes are pinned up like a bulletin board: your orgs on the left, what's new and people you may know
 // on the right. They hold still while the feed goes by.
@@ -68,7 +69,7 @@ function Month({ events }: { events: Soon[] }) {
       <View style={{ flexDirection: "row", flexWrap: "wrap", paddingHorizontal: 4 }}>
         {["s", "m", "t", "w", "t", "f", "s"].map((d, i) => <View key={"h" + i} style={{ width: `${100 / 7}%`, height: 24, alignItems: "center" }}><T size={12} weight="bold" color={c.muted2}>{d}</T></View>)}
         {cells.map((d, i) => { const k = d ? `${y}-${m}-${d}` : "", today = d === now.getDate(); return (
-          <Pressable key={i} disabled={!d} accessibilityLabel={d ? `${d}${mine.has(k) ? ", you have something" : ""}` : undefined} onPress={() => router.push("/calendar" as never)} style={{ width: `${100 / 7}%`, height: 36, alignItems: "center" }}>
+          <Pressable key={i} disabled={!d} accessibilityLabel={d ? `${d}${mine.has(k) ? ", you have something" : ""}` : undefined} onPress={() => router.push(`/calendar?day=${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}` as never)} style={{ width: `${100 / 7}%`, height: 36, alignItems: "center" }}>
             {d ? <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: today ? c.ink : "transparent" }}><T size={13.5} weight={today || mine.has(k) ? "bold" : "regular"} color={today ? c.bg : d < now.getDate() ? c.muted2 : c.ink}>{d}</T></View> : null}
             {d && (mine.has(k) || others.has(k)) ? <View style={{ width: 5, height: 5, borderRadius: 3, marginTop: 1, backgroundColor: mine.has(k) ? c.rose : c.grey1 }} /> : null}
           </Pressable>); })}
@@ -80,9 +81,9 @@ export type Soon = { id: string; title: string; at: string; cover: string | null
 /** What's next: the things you're in first, then what's on. */
 function SoonNote({ events }: { events: Soon[] }) {
   const c = useColors(), week = useMyWeek();
-  const mine: Soon[] = ((week.data ?? []) as api.WeekItem[]).map((i) => ({ id: i.id, title: i.title, at: i.at, cover: i.cover, where: i.where, to: i.kind === "event" || i.kind === "hosting" ? undefined : i.kind === "task" ? `/task/${i.id}` : i.kind === "plan" ? `/plan/${i.id}` : "/calendar" }));
-  const list = [...mine, ...events.filter((e) => !mine.some((m) => m.id === e.id))].filter((e) => new Date(e.at).getTime() > Date.now() - 36e5).filter((e, i, all) => all.findIndex((x) => x.title === e.title) === i).slice(0, 4)   // a weekly thing is one line, not four
-    .sort((a, b) => a.at.localeCompare(b.at));
+  const mine: Soon[] = ((week.data ?? []) as api.WeekItem[]).map((i) => ({ id: i.id, title: i.title, at: i.at, cover: i.cover, where: i.where, to: i.kind === "event" || i.kind === "hosting" ? undefined : i.kind === "task" ? `/task/${i.id}` : i.kind === "plan" ? `/plan/${i.id}` : i.kind === "hours" ? `/org/${i.id}` : "/calendar" }));
+  const list = [...mine, ...events.filter((e) => !mine.some((m) => m.id === e.id))].filter((e) => new Date(e.at).getTime() > Date.now() - 36e5).filter((e, i, all) => all.findIndex((x) => x.title === e.title) === i)   // a weekly thing is one line, not four
+    .sort((a, b) => a.at.localeCompare(b.at)).slice(0, 4);
   if (!list.length) return null;
   return (
     <Box title="coming up" all={() => router.push("/calendar" as never)}>
@@ -103,13 +104,12 @@ function NewNote() {
   const nReq = ((reqs.data ?? []) as any[]).length;
   return (
     <>
-      <Box title={fresh.length ? "new for you" : "lately"} all={() => bellDrawer.set(true)}>
+      {fresh.length || nReq ? <Box title="new for you" all={() => bellDrawer.set(true)}>
         {nReq ? <Line pic={<View style={{ width: 9, height: 9, borderRadius: 5, marginHorizontal: 4, backgroundColor: c.alert }} />} title={`${nReq} friend ${nReq === 1 ? "request" : "requests"}`} onPress={() => bellDrawer.set(true)} /> : null}
-        {(fresh.length ? fresh : list).slice(0, nReq ? 2 : 3).map((n) => (
+        {fresh.slice(0, nReq ? 2 : 3).map((n) => (
           <Line key={n.id} pic={<View style={{ width: 9, height: 9, borderRadius: 5, marginHorizontal: 4, backgroundColor: n.read_at ? c.grey1 : c.rose }} />} title={n.title} sub={ago(n.created_at)} onPress={() => (n.link ? router.push(n.link as never) : bellDrawer.set(true))} />
         ))}
-        {notes.isSuccess && !list.length && !nReq ? <T size={13.5} color={c.muted2} style={{ paddingHorizontal: 14, paddingBottom: 8 }}>nothing yet. enjoy the quiet.</T> : null}
-      </Box>
+      </Box> : null}
     </>
   );
 }
@@ -123,7 +123,7 @@ function PeopleNote() {
   return (
     <>
       {people.length ? (
-        <Box title="people you may know" all={() => router.push("/friends")}>
+        <Box title="people you may know" all={() => openFriends()}>
           {people.map((u) => (
             <Line key={u.id} pic={<Avatar name={u.full_name} path={u.avatar_path} id={u.id} size={34} />} title={u.full_name} sub={u.why ?? (u.mutual ? `${u.mutual} mutual` : null)} onPress={() => openPerson(u.id)}
               right={<Button small kind="soft" label={asked[u.id] ? "asked" : "add"} disabled={!!asked[u.id]} onPress={async () => { setAsked((a) => ({ ...a, [u.id]: true })); try { await api.requestFriend(u.id); } catch (e) { setAsked((a) => ({ ...a, [u.id]: false })); toast(friendlyError(e)); } }} />} />

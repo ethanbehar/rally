@@ -77,7 +77,7 @@ export default function Workspace() {
     </Row>
   );
 
-  if (denied) return <Screen title="workspace"><Empty title="officers only" sub="the workspace is for this club's e-board" /></Screen>;
+  if (denied) return <Screen title="club dashboard">{/officer|allowed|permission/i.test(String((home.error as Error)?.message)) ? <Empty title="officers only" sub="the dashboard is for this club's e-board" /> : <Empty title="the dashboard didn't load" sub={friendlyError(home.error)} action="try again" onAction={() => { void home.refetch(); }} />}</Screen>;
   return (
     <Screen titleNode={head} right={right}>
       {all ? <AllClubs data={mine.data} loading={mine.isLoading} again={again} /> : (

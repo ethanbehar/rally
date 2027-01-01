@@ -1,6 +1,7 @@
 // Press and hold on a post, the way it works on an iPhone (Dec 12): the post lifts out of the feed and sits in the
 // middle of the screen, the page behind it dims and blurs, and what you can do is a rounded list right under it. Tap
 // the post to open it, tap outside (or "close") to put it back. The three dots on a card open the same thing.
+import { last, openMenu } from "@/lib/rightClick";
 import { holdState } from "@/lib/holdState";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -37,6 +38,13 @@ export function LiftMenu({ open, onClose, preview, onOpen, items, more, top }: {
   /** the heavier ones (mute, report, block), in their own group under the rest */
   more?: LiftItem[];
 }) {
+  // opened by a right click: a small menu right where you clicked, the way a computer does it
+  const byClick = open && Platform.OS === "web" && Date.now() - last.at < 500;
+  useEffect(() => {
+    if (!byClick) return;
+    const all = [...items, ...(more ?? [])];
+    openMenu(last.x, last.y, [...(onOpen ? [{ label: "open", icon: "open" as const, go: onOpen }] : []), ...all.map((i) => ({ label: i.label, icon: i.icon ?? ("more" as const), danger: i.danger, go: () => { void i.onPress(); } }))]); last.at = 0; onClose();
+  }, [byClick]);   // eslint-disable-line react-hooks/exhaustive-deps
   // while it closes it keeps showing what it had: the caller clears the held thing the moment you let go, and the menu
   // used to finish its fade with an empty card (a thin white line) over the reactions (Dec 22)
   const kept = useRef({ preview, items, more, top });

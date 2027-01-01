@@ -79,7 +79,7 @@ export default function CreatorPage() {
       <TextInput value={ask?.[k] ?? ""} onChangeText={(t) => ask && setAsk({ ...ask, [k]: t })} placeholder={ph} placeholderTextColor={c.ph} maxLength={k === "location" ? 80 : 40} style={box} />
     </View>
   );
-  const look = vibeOf(p.page), act = shows(p.kind) ? "message" : "request to book";
+  const look = vibeOf(p.page), act = shows(p.kind) ? "message" : "ask for a date";
   const share = async () => { const r = await shareUrl(`https://rallyu.app/@${p.handle}`); if (r === "copied") toast("link copied"); };
   const dot = (label: string, icon: IconName, go: () => void, over: boolean) => <Pressable accessibilityLabel={label} hitSlop={6} onPress={go} style={over ? { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(20,14,10,0.45)", alignItems: "center", justifyContent: "center" } : undefined}><Icon name={icon} size={over ? 17 : 19} color={over ? "#FFFDF6" : c.ink} /></Pressable>;
   const bar = (over: boolean) => (
@@ -104,7 +104,7 @@ export default function CreatorPage() {
         </View>
       ) : null}
 
-      <Sheet open={!!ask} onClose={() => setAsk(null)} title={ask?.day ? nice(ask.day) : shows(p.kind) ? `message ${short}` : `book ${short}`} footer={sent ? <Button label="done" onPress={() => setAsk(null)} /> : <Button label="send" icon="send" loading={busy} disabled={signedIn === false && (guest.name.trim().length < 2 || guest.contact.trim().length < 5)} onPress={send} />}>
+      <Sheet open={!!ask} onClose={() => setAsk(null)} title={ask?.day ? nice(ask.day) : shows(p.kind) ? `message ${short}` : `ask ${short} for a date`} footer={sent ? <Button label="done" onPress={() => setAsk(null)} /> : <Button label="send" icon="send" loading={busy} disabled={signedIn === false && (guest.name.trim().length < 2 || guest.contact.trim().length < 5)} onPress={send} />}>
         {ask && sent ? (
           <View style={{ gap: 8, paddingVertical: 8 }}>
             <T size={20} weight="display">sent.</T>

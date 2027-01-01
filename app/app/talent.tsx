@@ -35,10 +35,10 @@ export default function Talent() {
   return (
     <Screen next={() => goCat(nextCat(cats, "talent"), true)} onLeave={exitCats} hero={<CatBanner current="talent" sub="students who DJ, shoot, design and make things" onBack={exitCats}
         stats={all.length ? [`${all.length} ${all.length === 1 ? "person" : "people"}`] : []}
-        action={{ label: mine.data ? "my page" : "show my work", onPress: () => router.push("/creator" as never) }}
+        action={{ label: mine.data ? "my page" : "make my page", onPress: () => router.push("/creator" as never) }}
         tabs={{ options: [["all", "everyone"], ...MAKER_KINDS.map(([k, l]) => [k, k === "dj" ? "DJs" : k === "other" ? "other" : l + "s"] as [string, string])], value: kind ?? "all", onChange: (v) => setKind(v === "all" ? null : (v as api.CreatorKind)) }} />}>
       {q.isLoading ? <Loading /> : !list.length && !slots.length ? (
-        <Empty title="nobody yet" action="show my work" onAction={() => router.push("/creator" as never)} says={["i'd dj. nobody asked.", "empty. i only know one song."]} />
+        <Empty title="nobody yet" action="make my page" onAction={() => router.push("/creator" as never)} says={["i'd dj. nobody asked.", "empty. i only know one song."]} />
       ) : list.map((p) => {
         const work = (p.work?.length ? p.work : p.cover ? [p.cover] : []).slice(0, 3);
         const open = () => router.push(`/c/${p.handle}` as never);
@@ -61,14 +61,14 @@ export default function Talent() {
                 <T size={13} asis lines={1} color={c.muted2}><T size={13} weight="bold" color={c.roseInk} asis>{api.creatorKindLabel(p.kind)}</T>{p.stars ? ` · ★ ${p.stars}` : ""}{p.price && !shows(p.kind) ? ` · ${p.price}` : ""}</T>
                 {p.proof ? <T size={13} weight="bold" asis lines={1}>{p.proof}</T> : null}
               </View>
-              <Button small label="book" onPress={open} />
+              <Button small kind="soft" label="see page" onPress={open} />
             </Row>
           </Pressable>
         );
       })}
       {slots.length ? (
         <View style={{ gap: 8 }}>
-          <T size={13} weight="black" color={c.muted2}>book a time</T>
+          <T size={13} weight="black" color={c.muted2}>by the hour</T>
           <View style={{ borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
             {slots.map((s, i) => {
               const img = publicUrl("media", s.photo_paths?.[0]);

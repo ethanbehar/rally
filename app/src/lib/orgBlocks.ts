@@ -82,7 +82,7 @@ const BOOK_WORDS: Partial<Record<BlockKind, Partial<BlockMeta>>> = {
   quotes: { add: "kind words", hint: "a line from someone you've worked with", title: "kind words" },
 };
 export const metaOf = (k: BlockKind, book?: boolean): BlockMeta => (book && BOOK_WORDS[k] ? { ...BLOCKS[k], ...BOOK_WORDS[k] } : BLOCKS[k]);
-export const LOOKS: [NonNullable<PageSection["look"]>, string][] = [["plain", "none"], ["card", "card"], ["tint", "soft colour"], ["color", "full colour"], ["photo", "a photo"]];
+export const LOOKS: [NonNullable<PageSection["look"]>, string][] = [["plain", "none"], ["card", "card"], ["tint", "soft colour"], ["color", "full colour"], ["grid", "grid paper"], ["dots", "dotted paper"], ["board", "poster board"], ["photo", "a photo"]];
 /** A club's page colour: the app's own deep inks (brown, rose, berry, dusty blue, honey, clay), so nothing clashes. */
 export const ACCENTS = ["#4E3A2E", "#722C47", "#722C47", "#566A7C", "#7E5210", "#80522F"];
 const OLD_ACCENT: Record<string, string> = { "#c4747a": "#722C47", "#3d7480": "#566A7C", "#2f6e9b": "#566A7C", "#6b5b95": "#722C47", "#5e7a52": "#566A7C", "#8a6d3b": "#7E5210", "#b8623a": "#80522F" };

@@ -578,7 +578,7 @@ export function EventForm({ frame, report, restore }: FormProps) {
               </Panel>
             ) : null}
             <ValueRow label="comments" value={comments === "on" ? "on" : "off"} muted={comments !== "on"} onPress={() => setComments(comments === "on" ? "off" : "on")} />
-            {hostOrg ? <ValueRow label="a dj or photographer" value="book" muted onPress={() => router.push("/talent" as never)} /> : null}
+            {hostOrg ? <ValueRow label="a dj or photographer" value="find one" muted onPress={() => router.push("/talent" as never)} /> : null}
           </>
         ) : null}
       </View>

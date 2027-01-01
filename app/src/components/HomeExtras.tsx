@@ -1,3 +1,4 @@
+import { openFriends } from "@/lib/friendsPop";
 // Two cards that sit at the top of home when they have something to say: the welcome for someone's first days
 // (who's already here, one thing to do), and the drawing week while it's open.
 import { useUnlocks } from "@/hooks/unlocks";
@@ -71,7 +72,7 @@ export function WelcomeCard({ strip, onClose }: { strip?: boolean; onClose?: () 
   const nFriends = (friends.data ?? []).length, nAsked = Object.values(asked).filter(Boolean).length;
   const q = fwq.data;
   const steps: { key: string; short: string; icon: IconName; label: string; sub: string; done: boolean; go: () => void }[] = [
-    { key: "friends", short: "friends", icon: "addfriend", label: "add 3 friends", sub: nFriends >= 3 ? "you've got your people" : `${nFriends} so far${nAsked ? ` · ${nAsked} asked` : ""} · it's who you'll see things with`, done: nFriends >= 3, go: () => router.push("/friends" as never) },
+    { key: "friends", short: "friends", icon: "addfriend", label: "add 3 friends", sub: nFriends >= 3 ? "you've got your people" : `${nFriends} so far${nAsked ? ` · ${nAsked} asked` : ""} · it's who you'll see things with`, done: nFriends >= 3, go: () => openFriends() },
     { key: "org", short: "an org", icon: "flag", label: "join an org", sub: "clubs post their stuff straight to your feed", done: (orgs.data ?? []).length > 0, go: () => router.navigate("/campus?seg=orgs" as never) },
     { key: "save", short: "an event", icon: "save", label: "save an event", sub: "we'll remind you before it starts", done: (saved.data ?? 0) > 0, go: () => router.navigate("/campus?seg=events" as never) },
     ...(look.data ? [{ key: "wall", short: "the wall", icon: "edit" as IconName, label: "leave your mark on the wall", sub: "a little drawing everyone sees", done: !!look.data.wall, go: () => router.push("/wall" as never) }] : []),

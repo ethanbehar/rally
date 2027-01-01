@@ -21,7 +21,7 @@ export function BookRequestCard({ meta, myId }: { meta: BookMeta; myId: string }
   return (
     <View style={{ marginHorizontal: 14, marginVertical: 8, padding: 14, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, gap: 8 }}>
       <Row gap={8}>
-        <T size={12.5} weight="black" color={booked ? "#B5484F" : c.roseInk} style={{ flex: 1 }}>{booked ? "booked" : "request to book"}</T>
+        <T size={12.5} weight="black" color={booked ? "#B5484F" : c.roseInk} style={{ flex: 1 }}>{booked ? "booked" : "asking for a date"}</T>
         {meta.day ? <T size={14} weight="bold">{new Date(meta.day + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }).toLowerCase()}</T> : null}
       </Row>
       {rows.length ? (

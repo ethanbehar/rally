@@ -3,11 +3,13 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
+import { usePeek } from "@/lib/peek";
+import { useState, type ReactNode } from "react";
 import { Alert, Pressable, ScrollView, View } from "react-native";
 import { AlbumTile } from "@/components/AlbumTile";
 import { pickPhotos } from "@/components/compose/shared";
 import { openPhoto } from "@/components/PhotoViewer";
+import { Icon } from "@/components/Icon";
 import { Avatar, Button, Empty, Loading, Row, Screen, T, useToast } from "@/components/ui";
 import { useMe, useOrg } from "@/hooks/data";
 import * as api from "@/lib/api";
@@ -29,7 +31,7 @@ const sets = (list: api.OrgPhoto[]) => {
 
 export default function OrgPhotos() {
   const c = useColors(), toast = useToast(), qc = useQueryClient(), me = useMe();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const here = useLocalSearchParams<{ id: string }>(), peek = usePeek(), id = (peek?.params?.id ?? here.id) as string;   // beside the channels on a computer, or its own page
   const org = useOrg(id), o = org.data?.org;
   const mine = ((org.data?.members ?? []) as { user?: { id: string } }[]).some((m) => m.user?.id === me.data?.id);
   const q = useQuery({ queryKey: ["orgPhotos", id], queryFn: async () => { const list = await api.orgPhotos(id); const urls = await api.albumUrls(list.map((p) => p.image_path)); return list.filter((p) => urls[p.image_path]).map((p) => ({ ...p, url: urls[p.image_path] })); }, enabled: !!id, staleTime: 60_000 });
@@ -52,7 +54,7 @@ export default function OrgPhotos() {
   const list = q.data ?? [], urls = list.map((p) => p.url), nothing = q.isSuccess && !list.length && !(albums.data ?? []).length && !gallery.length;
   const GAP = 4, third = (w - GAP * 2) / 3, half = (w - GAP) / 2;
   return (
-    <Screen title="photos" right={o ? <T size={14} color={c.muted2} asis lines={1} style={{ maxWidth: 170 }}>{o.name}</T> : undefined}>
+    <Frame docked={!!peek?.docked} title="photos" right={o ? <T size={14} color={c.muted2} asis lines={1} style={{ maxWidth: 170 }}>{o.name}</T> : undefined}>
       {mine ? (
         <Row gap={8}>
           <Button icon="camera" label={sent ? `adding ${Math.min(sent[0] + 1, sent[1])} of ${sent[1]}` : "add photos"} disabled={!!sent} onPress={add} style={{ flex: 1 }} />
@@ -84,6 +86,16 @@ export default function OrgPhotos() {
           </View>); }) : null}
         {w && gallery.length ? <View style={{ gap: 8 }}><T size={13} weight="black" color={c.muted2}>on the page</T><View style={{ flexDirection: "row", flexWrap: "wrap", gap: GAP, borderRadius: rad.md, overflow: "hidden" }}>{gallery.map((g, i) => <Pressable key={g} onPress={() => openPhoto(gallery.map((x) => publicUrl("media", x)!), i)}><Image source={{ uri: publicUrl("media", g)! }} style={{ width: third, height: third, backgroundColor: c.soft }} contentFit="cover" /></Pressable>)}</View></View> : null}
       </View>
-    </Screen>
+    </Frame>
   );
+}
+/** like any channel when it opens beside the list: a title row, and the pictures scrolling under it */
+function Frame({ docked, title, right, children }: { docked: boolean; title: string; right?: ReactNode; children: ReactNode }) {
+  const c = useColors();
+  if (!docked) return <Screen title={title} right={right}>{children}</Screen>;
+  return (
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <Row gap={10} style={{ height: 68, paddingHorizontal: 20, borderBottomWidth: 1, borderBottomColor: c.div }}><Icon name="camera" size={20} color={c.ink} /><T size={19} weight="display" style={{ flex: 1 }}>{title}</T></Row>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 20, paddingBottom: 60, gap: 16, width: "100%", maxWidth: 760 }}>{children}</ScrollView>
+    </View>);
 }

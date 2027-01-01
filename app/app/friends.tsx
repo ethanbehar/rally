@@ -14,7 +14,9 @@ import { friendlyError } from "@/lib/supabase";
 import { fonts, useColors, rad } from "@/lib/theme";
 
 /** Who's asking, a few people you may know, then your friends (close friends marked, only for you), then the rest. */
-export default function Friends() {
+export default function Friends() { return <FriendsBody page />; }
+/** everything about finding and keeping friends: in the popup, or (from a link) as a page */
+export function FriendsBody({ page }: { page?: boolean }) {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
@@ -61,7 +63,7 @@ export default function Friends() {
   );
   const shownMaybe = q.trim() || allMaybe ? maybe.slice(0, 20) : maybe.slice(0, 3);
   return (
-    <Screen hero={<PhotoHero photo="ev/trivia2.jpg" title="friends" />}>
+    <Around page={!!page}>
       <View style={[SEARCH_BOX, { backgroundColor: c.glassBar }]}>
         <Icon name="search" size={18} color={c.muted2} />
         <TextInput maxFontSizeMultiplier={1.3} value={q} onChangeText={setQ} placeholder="search friends and people you may know" placeholderTextColor={c.ph} autoCapitalize="none" style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
@@ -121,6 +123,8 @@ export default function Friends() {
           ), "requested")) : null}
         </View>
       ) : null}
-    </Screen>
+    </Around>
   );
 }
+
+function Around({ page, children }: { page: boolean; children: React.ReactNode }) { return page ? <Screen hero={<PhotoHero photo="ev/trivia2.jpg" title="friends" />}>{children}</Screen> : <View style={{ gap: 14 }}>{children}</View>; }

@@ -51,12 +51,13 @@ const PAGE_NAME: Partial<Record<Tab, string>> = { drop: "daily drop", potw: "pho
 /** Admin is five pages. Each has a few tabs, and a tab can hold two or three panels one under the other. */
 type HubTab = [label: string, panels: Tab[], adminOnly: boolean, icon: IconName];
 type Hub = { k: string; /** its name in a computer's menu */ short: string; title: string; icon: IconName; tabs: HubTab[] };
+// sorted by what you came to do: answer people, fill rally up, run today's extras, manage who's on it, see how it's going
 const HUBS: Hub[] = [
-  { k: "todo", short: "to do", title: "to do", icon: "bell", tabs: [["everything", ["todo"], false, "list"], ["reports", ["reports", "automod"], false, "flag"], ["new orgs and news", ["orgs", "news"], false, "megaphone"], ["RAs", ["ras"], false, "home"]] },
-  { k: "pages", short: "pages", title: "clubs, bookings, and businesses", icon: "people", tabs: [["clubs", ["clubs"], true, "people"], ["bookings", ["booking"], true, "music"], ["businesses", ["biz"], false, "dollar"]] },
-  { k: "see", short: "home and events", title: "banner, daily drop, and events", icon: "image", tabs: [["home banner", ["look", "quotes", "drawing"], false, "image"], ["daily drop", ["drop", "potw"], false, "ask"], ["add events", ["import", "life"], false, "cal"], ["quests", ["quests", "eggs"], true, "compass"]] },
-  { k: "numbers", short: "people", title: "sign-ups, numbers, and ideas", icon: "chart", tabs: [["sign-ups", ["join", "schools"], true, "addfriend"], ["find someone", ["people"], false, "search"], ["usage", ["usage"], false, "chart"], ["what people like", ["content"], false, "heart"], ["milestones", ["milestones", "groups"], false, "rocket"], ["ideas", ["ideas", "tips"], false, "star"]] },
-  { k: "setup", short: "setup", title: "setup, team, and changes", icon: "gear", tabs: [["campus setup", ["tools"], false, "cap"], ["team", ["team"], true, "shield"], ["incoming and founding", ["incoming", "founding"], true, "handshake"], ["changes", ["log", "errors"], false, "clock"]] },
+  { k: "todo", short: "answer", title: "reports, new orgs, and ideas", icon: "bell", tabs: [["everything", ["todo"], false, "list"], ["reports", ["reports", "automod"], false, "flag"], ["new orgs and news", ["orgs", "news"], false, "megaphone"], ["ideas", ["ideas", "tips"], false, "star"]] },
+  { k: "fill", short: "add to rally", title: "events, clubs, creators, and businesses", icon: "plus", tabs: [["events", ["import", "life"], false, "cal"], ["clubs", ["clubs"], true, "people"], ["creators and services", ["booking"], true, "music"], ["businesses", ["biz"], false, "dollar"]] },
+  { k: "see", short: "home page", title: "banner, daily drop, and quests", icon: "image", tabs: [["banner", ["look", "quotes", "drawing"], false, "image"], ["daily drop", ["drop", "potw"], false, "ask"], ["quests", ["quests", "eggs"], true, "compass"]] },
+  { k: "people", short: "people and setup", title: "sign-ups, team, and campus setup", icon: "people", tabs: [["sign-ups", ["join", "schools"], true, "addfriend"], ["find someone", ["people"], false, "search"], ["team", ["team"], true, "shield"], ["RAs", ["ras"], false, "home"], ["incoming and founding", ["incoming", "founding"], true, "handshake"], ["campus setup", ["tools"], false, "cap"]] },
+  { k: "numbers", short: "how it's going", title: "numbers, milestones, and changes", icon: "chart", tabs: [["usage", ["usage"], false, "chart"], ["what people like", ["content"], false, "heart"], ["milestones", ["milestones", "groups"], false, "rocket"], ["changes", ["log", "errors"], false, "clock"]] },
 ];
 const ADMIN_ONLY: Tab[] = ["team", "errors", "join", "schools", "incoming", "founding", "quests", "eggs", "clubs", "booking"];
 

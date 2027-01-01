@@ -7,6 +7,8 @@ import { fx } from "@/lib/theme";
 // mute → "bellOff" · more → "more" · add a person → "addfriend".
 export const I = {
   back: "M15 18l-6-6 6-6",
+  undo: "M8 14L3.5 9.5 8 5M3.5 9.5H15a5.5 5.5 0 0 1 0 11h-4",
+  redo: "M16 14l4.5-4.5L16 5M20.5 9.5H9a5.5 5.5 0 0 0 0 11h4",
   chevron: "M9 6l6 6-6 6",
   arrow: "M5 12h14M13 6l6 6-6 6",
   mail: "M6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5v-9A2.5 2.5 0 0 1 6.5 5zM4.6 7.2l6.3 4.6a1.9 1.9 0 0 0 2.2 0l6.3-4.6",

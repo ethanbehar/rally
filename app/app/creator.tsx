@@ -7,9 +7,8 @@ import { Pressable, View } from "react-native";
 import { BookingEditor } from "@/components/BookingEditor";
 import { useBookingSlots } from "@/components/BookingSlots";
 import { PeopleOnIt } from "@/components/CreatorParts";
-import { shows } from "@/lib/bookKinds";
+import { isHelp, MAKER_KINDS, shows } from "@/lib/bookKinds";
 import { PickBox } from "@/components/PickBox";
-import { CREATOR_KINDS } from "@/lib/api/creators";
 import { useMe } from "@/hooks/data";
 import { Avatar, Button, Loading, Row, Screen, T, Toggle, useToast } from "@/components/ui";
 import * as api from "@/lib/api";
@@ -59,11 +58,16 @@ function PageSettings({ as }: { as?: string }) {
   if (q.isLoading) return <Screen title="my creator page"><Loading /></Screen>;
   if (!v) return (
     <Screen title="my creator page">
-      <T size={15} color={c.muted2} style={{ lineHeight: 22 }}>a page for what you make or do. people can follow it and message you, and you can post your shows and news as it.</T>
+      <T size={15} color={c.muted2} style={{ lineHeight: 22 }}>a page for what you make. people can follow it and message you, and you can post your shows and new work as it.</T>
       <View style={{ gap: 8, maxWidth: 420 }}>
         <T size={18} weight="display">what do you do?</T>
-        <PickBox options={CREATOR_KINDS} value="" placeholder="dj, haircuts, tutoring…" onChange={start} />
+        <PickBox options={MAKER_KINDS} value="" placeholder="dj, band, photographer…" onChange={start} />
         {busy ? <T size={14} color={c.muted2}>making your page…</T> : null}
+      </View>
+      <View style={{ gap: 8, maxWidth: 420, marginTop: 12, paddingTop: 18, borderTopWidth: 1, borderTopColor: c.div }}>
+        <T size={18} weight="display">cut hair, tutor, or fix things?</T>
+        <T size={15} color={c.muted2} style={{ lineHeight: 22 }}>that's a service: a price and the times you're free. no page needed.</T>
+        <Button small kind="soft" icon="tool" label="offer a service" style={{ alignSelf: "flex-start" }} onPress={() => router.push("/compose?kind=list&what=service" as never)} />
       </View>
       {/* pages you're part of, even with none of your own */}
       {other.length ? <View style={{ gap: 8, maxWidth: 420, marginTop: 12 }}><T size={18} weight="display">pages you're on</T>{other.map(pageRow)}</View> : null}
@@ -71,7 +75,7 @@ function PageSettings({ as }: { as?: string }) {
   );
   const url = `https://rallyu.app/@${v.handle}`;
   return (
-    <BookingEditor title={mine ? "my creator page" : row?.shown_name ?? "creator page"} handle={v.handle} namePh={mine ? me.data?.full_name : row?.shown_name} slots={slots} save={save}
+    <BookingEditor title={mine ? (isHelp(v.kind) ? "my services page" : "my creator page") : row?.shown_name ?? "creator page"} handle={v.handle} namePh={mine ? me.data?.full_name : row?.shown_name} slots={slots} save={save}
       b={{ id: v.user_id, name: v.name || row?.shown_name || "", kind: v.kind, photo_path: v.photo_path ?? row?.shown_photo ?? null, bio: v.bio, price: v.price, proof: v.proof, media: v.media, page: v.page, stars: page.data?.stars }}
       draft="creator" onSee={() => router.push(`/c/${v.handle}` as never)} onShare={async () => { const r = await shareUrl(url); if (r === "copied") toast("link copied · put it in your bio"); }}
       above={

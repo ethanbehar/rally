@@ -1,3 +1,4 @@
+import { openFriends } from "@/lib/friendsPop";
 // People you may know: friends of your friends first, named by the friend you're closest to. It lives where your
 // friends and chats are (the social tab). Someone new (a new mutual friend, someone who just joined your club) goes
 // first with a "new" tag; closing it hides it until there's someone new. It isn't there when there's nobody to suggest. The full list (and anyone at school) is on the friends screen.
@@ -46,7 +47,7 @@ export function MaybeKnow(_: { pad?: number }) {
       <Row gap={8} style={{ paddingHorizontal: 12, marginBottom: 8 }}>
         <T size={13.5} weight="black" style={{ flex: 1 }}>people you may know</T>
         {maybe.some(isNew) ? <Tag tone="matters">{`${maybe.filter(isNew).length} new`}</Tag> : null}
-        <Pressable hitSlop={8} onPress={() => router.push("/friends")}><T size={12.5} weight="bold" color={c.denim}>see all</T></Pressable>
+        <Pressable hitSlop={8} onPress={() => openFriends()}><T size={12.5} weight="bold" color={c.denim}>see all</T></Pressable>
         <Pressable accessibilityLabel="Hide suggestions" hitSlop={10} onPress={() => { const n = { ...closed }; maybe.forEach((u) => { n[keyOf(u)] = Date.now(); }); setClosed(n); save("rally.maybeClosed", n); }}><Icon name="close" size={12} color={c.muted2} /></Pressable>
       </Row>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 12, gap: 12 }}>

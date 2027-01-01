@@ -1,7 +1,7 @@
 import { shaded } from "@/lib/shade";
 import { YouPanel } from "@/components/YouPanel";
 import { useBellCount } from "@/components/YouPanel";
-import { column, RAIL_W, railUp, useWide, railSlot, bellDrawer, useBellDrawer, railOpen, useRailOpen } from "@/lib/wide";
+import { column, RAIL_W, railUp, useWide, bellDrawer, useBellDrawer, railOpen, useRailOpen } from "@/lib/wide";
 import { createPortal } from "react-dom";
 import { loadFriendPics } from "@/lib/friendPics";
 import { UnlockHost } from "@/components/Unlocks";
@@ -126,7 +126,6 @@ export function Bar({ index, go, unread, me, bottom, onTab, tabs: TABS = TAB_LIS
 /** On a computer the pages are picked from a strip down the left, and the page starts beside it (Jan 1). A bar along the
  *  bottom is for thumbs: on a wide window it stretched from edge to edge. Icons only, until you hover: then it opens out with their names. */
 const RAIL = RAIL_W;
-const SLOT = (e: HTMLElement | null) => railSlot.set(e);
 /** Notifications, slid out from the strip: the page stays where it was behind it. */
 function BellDrawer() {
   const c = useColors(), on = useBellDrawer(), path = usePathname();
@@ -158,7 +157,7 @@ export function Rail({ index, go, unread, me, onTab }: { index: number; go: (nam
   useEffect(() => { railUp.set(true); return () => railUp.set(false); }, []);
   // it opens over the page with every name when you stay on it a moment; passing over it on the way somewhere doesn't
   // open it, and picking something closes it
-  const open = useRailOpen(), strip = useRef<HTMLElement | null>(null);
+  const notesUp = useBellDrawer(), open = useRailOpen() && !notesUp, strip = useRef<HTMLElement | null>(null);
   // listened for on the strip itself: your orgs are drawn into it by social, so React would think a pointer over them had left
   useEffect(() => {
     const el = strip.current; if (!el) return;
@@ -187,7 +186,7 @@ export function Rail({ index, go, unread, me, onTab }: { index: number; go: (nam
     <View style={{ width: RAIL }}>{createPortal(
     <View style={{ position: "fixed", top: 0, left: 0, bottom: 0, width: RAIL, zIndex: open ? 10001 : 5 } as object}>
       <View ref={strip as never} accessibilityRole="tablist"
-        style={[{ position: "absolute", top: 0, bottom: 0, left: 0, width: open ? 242 : RAIL, paddingHorizontal: 10, paddingTop: 100, paddingBottom: 10, gap: 4, overflow: "hidden", backgroundColor: c.bg, borderRightWidth: 1, borderRightColor: c.div }, open ? { shadowColor: fx.shadow, shadowOpacity: 0.14, shadowRadius: 20, shadowOffset: { width: 8, height: 0 } } : null,
+        style={[{ position: "absolute", top: 0, bottom: 0, left: 0, width: open ? 242 : RAIL, paddingHorizontal: 10, paddingTop: "max(104px, 24vh)" as unknown as number, paddingBottom: 10, gap: 6, overflow: "hidden", backgroundColor: c.bg, borderRightWidth: 1, borderRightColor: c.div }, open ? { shadowColor: fx.shadow, shadowOpacity: 0.14, shadowRadius: 20, shadowOffset: { width: 8, height: 0 } } : null,
           { transitionProperty: "width", transitionDuration: "170ms", transitionTimingFunction: "cubic-bezier(.2,.8,.2,1)" } as object]}>
         {/* the logo lives here on a computer, not on each page's banner */}
         <Pressable accessibilityRole="button" accessibilityLabel="rally, home" onPress={() => go("index")} style={{ position: "absolute", top: 20, left: 10, right: 10, overflow: "hidden", flexDirection: "row", alignItems: "center", height: 52 }}>
@@ -211,9 +210,7 @@ export function Rail({ index, go, unread, me, onTab }: { index: number; go: (nam
             </Fragment>
           );
         })}
-        {/* your orgs, smaller and under a line of their own, drawn by social (they're its rail on a phone) */}
-        <View style={{ height: 1, marginHorizontal: 8, marginTop: 8, marginBottom: 4, backgroundColor: c.div }} />
-        <View ref={SLOT as never} style={{ flex: 1, minHeight: 0 }} />
+        <View style={{ flex: 1 }} />
         {side("settings", "gear", "/settings")}
       </View>
     </View>, document.body)}<BellDrawer /></View>

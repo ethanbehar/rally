@@ -15,6 +15,9 @@ const flows = [
 ];
 (async () => {
   const bad = [];
+  // every page with an id in its address needs a rule in vercel.json, or opening or refreshing it on the website is a 404
+  { const fs = require('fs'), P = require('path'), D = P.join(__dirname, '../dist'), rules = JSON.parse(fs.readFileSync(P.join(__dirname, '../vercel.json'), 'utf8')).rewrites.map((r) => r.destination);
+    const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach((f) => { const p = P.join(d, f.name); if (f.isDirectory()) walk(p); else if (/\[.+\].*\.html$/.test(P.relative(D, p))) { const r = '/' + P.relative(D, p).replace(/\.html$/, ''); if (!/\(|^\/\[school\]/.test(r) && !rules.includes(r)) bad.push(`${r}: no rule in vercel.json`); } }); walk(D); }
   for (const path of pages) {
     try {
       const o = await A.open({ path, wait: 2600 });
