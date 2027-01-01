@@ -36,6 +36,13 @@ begin
   -- nobody can fake it
   insert into posts (school_id, author_id, kind, body, meta) values ((select school_id from profiles where id = b), b, 'text', 'fake', '{"creator":{"id":"x","name":"Someone"}}') returning id into pid;
   assert not (select meta ? 'creator' from posts where id = pid), 'stripped';
+  -- a show from a member: theirs to edit, on the band's page; a stranger can't
+  insert into events (school_id, host_user_id, created_by, title, starts_at, visibility, as_creator, creator_id) values ((select school_id from profiles where id = b), b, b, 'basement show', now() + interval '2 days', 'campus', true, a) returning id into pid;
+  assert (select creator_card ->> 'name' = 'Pseudosky' from events where id = pid), 'the show is from the band';
+  assert exists (select 1 from jsonb_array_elements(creator_page('pseudosky') -> 'shows') s where s ->> 'id' = pid::text), 'on its page';
+  perform set_config('request.jwt.claims', json_build_object('sub', x, 'role', 'authenticated')::text, true), set_config('request.jwt.claim.sub', x::text, true);
+  ok := false; begin insert into events (school_id, host_user_id, created_by, title, starts_at, visibility, as_creator, creator_id) values ((select school_id from profiles where id = x), x, x, 'fake show', now() + interval '2 days', 'campus', true, a); exception when others then ok := true; end; assert ok, 'a stranger cannot add a show';
+  perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true), set_config('request.jwt.claim.sub', b::text, true);
   -- leaving
   perform creator_people_answer(a, false);
   ok := false; begin perform creator_save('{"bio":"no"}', a); exception when others then ok := true; end; assert ok, 'gone';
