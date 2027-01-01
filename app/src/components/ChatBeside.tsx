@@ -5,25 +5,26 @@ import { useMemo, useState } from "react";
 import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import ChatPage from "../../app/chat/[id]";
 import BoardPage from "../../app/board/[id]";
-import { Icon } from "@/components/Icon";
 import { isSpaceKey } from "@/components/SpacePane";
-import { Avatar, T } from "@/components/ui";
+import { Avatar, Button, Logo, Row, T } from "@/components/ui";
 import { useOrg } from "@/hooks/data";
 import { PeekCtx } from "@/lib/peek";
 import { rad, useColors } from "@/lib/theme";
 
 type Person = { id: string; full_name: string; avatar_path: string | null; title?: string | null };
 
-export function ChatBeside({ space, id, people }: { space: string | null; id: string | null; people?: Person[] }) {
+export function ChatBeside({ space, id, people, onNew, ready }: { onNew: () => void; /** your chats have loaded, so "none" really means none */ ready: boolean; space: string | null; id: string | null; people?: Person[] }) {
   const c = useColors();
   const room = useWindowDimensions().width >= 1240;
   const board = id === "board" && !!space, shown = board ? space! : id ?? "";
   // one steady object per chat: a new one every draw would run the page's effects every draw
   const ctx = useMemo(() => ({ docked: true, params: { id: shown, via: "swipe" } }), [shown]);
-  if (!id) return (
-    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 10 }}>
-      <Icon name="chat" size={28} color={c.muted} />
-      <T size={15} weight="bold" color={c.muted2}>pick a chat</T>
+  if (!id) return !ready ? <View style={{ flex: 1 }} /> : (
+    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 6, padding: 30 }}>
+      <Logo height={92} />
+      <T size={23} weight="display" style={{ marginTop: 8 }}>no chats yet</T>
+      <T size={15} color={c.muted2} center>the duck would text you, but it has no thumbs.</T>
+      <Row gap={8} style={{ marginTop: 12 }}><Button icon="compose" label="start a chat" onPress={onNew} /><Button kind="soft" icon="addfriend" label="find friends" onPress={() => router.push("/friends")} /></Row>
     </View>
   );
   return (
@@ -47,17 +48,17 @@ function People({ groups }: { groups: [string, Person[]][] }) {
   const c = useColors();
   const [more, setMore] = useState(false);
   return (
-    <ScrollView showsVerticalScrollIndicator={false} style={{ width: 232, flexGrow: 0, flexShrink: 0, borderLeftWidth: 1, borderLeftColor: c.div }} contentContainerStyle={{ padding: 10, paddingTop: 16, gap: 2 }}>
+    <ScrollView showsVerticalScrollIndicator={false} style={{ width: 272, flexGrow: 0, flexShrink: 0, borderLeftWidth: 1, borderLeftColor: c.div }} contentContainerStyle={{ padding: 14, paddingTop: 20, gap: 2 }}>
       {groups.filter(([, p]) => p.length).map(([name, p], g) => (
-        <View key={name} style={{ marginTop: g ? 16 : 0 }}>
-          <T size={13} weight="black" color={c.muted2} style={{ paddingHorizontal: 8, paddingBottom: 6 }}>{name} · {p.length}</T>
+        <View key={name} style={{ marginTop: g ? 20 : 0 }}>
+          <T size={14.5} weight="black" color={c.muted2} style={{ paddingHorizontal: 8, paddingBottom: 8 }}>{name} · {p.length}</T>
           {(more ? p : p.slice(0, 60)).map((u) => (
             <Pressable key={u.id} accessibilityRole="button" accessibilityLabel={u.full_name} onPress={() => router.push(`/u/${u.id}` as never)}
-              style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, paddingHorizontal: 8, borderRadius: rad.md, backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
-              <Avatar name={u.full_name} path={u.avatar_path} id={u.id} size={32} />
+              style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 54, paddingHorizontal: 8, borderRadius: rad.md, backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
+              <Avatar name={u.full_name} path={u.avatar_path} id={u.id} size={40} />
               <View style={{ flex: 1, minWidth: 0 }}>
-                <T size={14} weight="bold" asis lines={1}>{u.full_name}</T>
-                {u.title ? <T size={12} color={c.muted2} asis lines={1}>{u.title}</T> : null}
+                <T size={15.5} weight="bold" asis lines={1}>{u.full_name}</T>
+                {u.title ? <T size={13} color={c.muted2} asis lines={1}>{u.title}</T> : null}
               </View>
             </Pressable>
           ))}

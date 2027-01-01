@@ -1,6 +1,6 @@
 // A computer's window. The app is drawn for a phone, so on a wide window every page keeps to a column you can read
 // across instead of running edge to edge (Jan 1). One number per kind of page, so moving between pages never jumps.
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { Platform, useWindowDimensions, type ViewStyle } from "react-native";
 
 export const WIDE_FROM = 900;
@@ -15,12 +15,16 @@ export const POP = 520;
 /** pages that come up as a popup (a club, an event, a profile), and the composer */
 export const POP_PAGE = 640;
 
+/** whether that strip is on screen (a link opened straight to an inside page has no tabs under it) */
+export const railUp = { on: false, subs: new Set<() => void>(), set(v: boolean) { this.on = v; this.subs.forEach((f) => f()); } };
+export const useRailUp = () => useSyncExternalStore((f) => { railUp.subs.add(f); return () => { railUp.subs.delete(f); }; }, () => railUp.on, () => false);
+
 export const useWide = () => useWindowDimensions().width >= WIDE_FROM && Platform.OS === "web";
 /** keeps a page to a centred column on a computer; nothing on a phone */
 export const column = (wide: boolean, max = COL): ViewStyle | null => (wide ? { width: "100%", maxWidth: max, alignSelf: "center" } : null);
 
 /** the space to leave at each side of a full-screen page (a chat, a board) on a computer */
-export const useGutter = (max = COL) => { const w = useWindowDimensions().width; return Platform.OS === "web" && w >= WIDE_FROM ? Math.max(0, Math.round((w - max) / 2)) : 0; };
+export const useGutter = (max = COL) => { const w = useWindowDimensions().width; return Platform.OS === "web" && w >= WIDE_FROM ? Math.max(0, Math.round((w - (railUp.on ? RAIL_W : 0) - max) / 2)) : 0; };
 
 /** With the page in a column, the empty space beside it should still scroll it: a wheel turned over nothing that
  *  scrolls moves whatever is scrolling in the middle of the window. */

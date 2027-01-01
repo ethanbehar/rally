@@ -1,3 +1,4 @@
+import { useWide } from "@/lib/wide";
 // creator pages (the rally team only): build a DJ's, band's or photographer's page before they have an account, then
 // send them a private one-time claim link. The page is private until they claim it. Same idea as club pages.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -31,6 +32,7 @@ export default function CreatorBuilder() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [f, setF] = useState<{ name: string; kind: CreatorKind } | null>(null);
   const [busy, setBusy] = useState("");
+  const wide = useWide();
   const list = q.data ?? [];
   const one = list.find((x) => x.id === openId) ?? null;
   const run = async (key: string, fn: () => Promise<unknown>, said?: string) => { setBusy(key); try { await fn(); await qc.invalidateQueries({ queryKey: ["adminCreators"] }); if (said) toast(said); } catch (err) { toast(friendlyError(err)); } finally { setBusy(""); } };
@@ -42,7 +44,7 @@ export default function CreatorBuilder() {
   const edit = (id: string) => { setOpenId(null); router.push(`/booking-edit?id=${id}&school=${school}` as never); };
   const save = () => run("make", async () => { if (!f) return; const id = await claims.adminCreatorSave(null, school, { name: f.name, kind: f.kind }); setF(null); edit(id); }, "page made · only the claim link shows it");
   return (
-    <Screen title="booking pages" right={<Pressable accessibilityLabel="New booking page" hitSlop={8} onPress={() => setF({ name: "", kind: "dj" })}><Icon name="plus" size={22} color={c.ink} stroke={2.4} /></Pressable>}>
+    <Screen title="booking pages" right={wide ? <Button small icon="plus" label="new booking page" onPress={() => setF({ name: "", kind: "dj" })} /> : <Pressable accessibilityLabel="New booking page" hitSlop={8} onPress={() => setF({ name: "", kind: "dj" })}><Icon name="plus" size={22} color={c.ink} stroke={2.4} /></Pressable>}>
       <Chips options={(schools.data ?? []).map((s) => [s.id, s.short_name] as const)} value={school} onChange={setSchool} />
       {list.length > 6 || find ? <Field value={find} onChangeText={setFind} placeholder="find someone" returnKeyType="search" /> : null}
       {q.isLoading ? <Loading /> : !list.length ? <Empty quiet title="no booking pages yet" action="new booking page" onAction={() => setF({ name: "", kind: "dj" })} /> : (
@@ -54,7 +56,15 @@ export default function CreatorBuilder() {
                 <T size={15} weight="bold" asis lines={1}>{o.name}</T>
                 <T size={12.5} asis lines={1} color={o.state === "sent" ? c.roseInk : c.muted2}>{creatorKindLabel(o.kind)} · {o.state === "claimed" ? `claimed${o.owner?.at ? ` · ${short(o.owner.at)}` : ""}` : o.state === "sent" ? `link sent · until ${short(o.link!.expires_at)}` : "not claimed"}</T>
               </View>
-              <Icon name="chevron" size={13} color={c.muted} />
+              {wide ? (
+                <Row gap={6}>
+                  {o.state === "claimed" ? <Button small kind="soft" label="open" onPress={() => router.push(`/c/${o.handle}` as never)} /> : <>
+                    <Button small kind="soft" icon="link" label={o.link ? "copy link" : "make link"} loading={busy === "l" + o.id} onPress={() => (o.link ? void copy(o.link.code) : void run("l" + o.id, async () => { const l = await claims.adminCreatorLink(o.id); await copy(l.code); }))} />
+                    <Button small kind="soft" icon="edit" label="edit" onPress={() => edit(o.id)} />
+                  </>}
+                  <Button small kind="soft" label="more" onPress={() => setOpenId(o.id)} />
+                </Row>
+              ) : <Icon name="chevron" size={13} color={c.muted} />}
             </Pressable>
           ))}
         </View>

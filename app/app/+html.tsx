@@ -30,6 +30,8 @@ const CSS = [
   // a tapped button keeps focus; coming back to the app, the browser can draw a ring round it (the back arrow).
   // rings only for keyboard use, and never on touch screens
   "*:focus:not(:focus-visible){outline:none}",
+  // messages under a mouse: the little buttons are always there and only fade in, so nothing is redrawn or moved
+  "[data-msgbar]{opacity:0;pointer-events:none;transition:opacity 80ms}[data-msgrow]:hover [data-msgbar],[data-msgrow]:focus-within [data-msgbar]{opacity:1;pointer-events:auto}[data-msgrow=row]{border-radius:8px}[data-msgrow=row]:hover{background:rgba(120,95,75,.07)}",
   "@media (hover:none){*:focus,*:focus-visible{outline:none!important}}",
   "img{-webkit-user-drag:none;-webkit-touch-callout:none}",
   // holding a finger down should open our menus, not select text or pop the system callout

@@ -1879,3 +1879,14 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
 - **Photo blocks take photos and videos, many at once** (`lib/pickMedia`; the browser version doesn't wait on a video loading, which could hang the whole pick). A clip is stored as its path; `ownClip()` tells them apart.
 - **Admin is five full-width pages** (`HUBS` in AdminScreen), each with a few tabs; a tab can hold two or three panels. Other tools show inside a tab with `<Embedded.Provider value>`, which makes `Screen` draw only its contents. New tool: add its panel to a tab, don't add a row to the front page.
 - **Settings**: privacy and location are one popup, sign out is one row with a popup (here / everywhere), your data and wall mark live in history, support/privacy/terms are three buttons in a row.
+
+## The computer layout, properly (Jan 1)
+- **The strip of pages stays on every page.** `Rail` is drawn in a portal and `Overlay` leaves 76px for it (`useRailUp`). An inside page that was refreshed has no tabs under it, so `LoneRail` in `app/_layout.tsx` puts the strip up. The logo lives on the strip there, not on banners. Pages move up and down between tabs, and inside pages just shift 24px.
+- **Home**: the banner runs the whole width, the feed is 640 in the middle, `HomeSides` fills the sides (orgs and missed boards, friends out, what's new, people you may know). They scroll up with the banner and hold. Panels hide when there's under 220px for them.
+- **Menus stay on the left**: `SideMenu` (admin, settings). `Pane` is a popup on a phone and the right-hand side on a computer.
+- **Admin is**: to do (everything waiting, one number on the phone's front page), clubs/bookings/businesses, banner/daily drop/events, sign-ups/numbers/ideas, setup/team/changes. There's no safety or people page.
+- **Popups on a computer** are boxes in the middle that fade in: no handle, `POP_LOOK` corners.
+- **Chat hover is css only** (`data-msgrow`/`data-msgbar` in +html), and `DayCell` must stay outside the component: inline it rebuilt every row and the faces blinked. `PopMenu` is the small menu at the pointer.
+- `useNavAway(off)`: a chat drawn beside the list must not hide the bar (it hid the post button everywhere).
+- **Photo blocks**: large, medium or small; plain, on cards or like prints (`frame`).
+

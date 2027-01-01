@@ -1,4 +1,5 @@
-import { useWheelAnywhere } from "@/lib/wide";
+import { Rail } from "./(tabs)/_layout";
+import { useWheelAnywhere, useWide } from "@/lib/wide";
 import { GetAppBanner } from "@/components/GetAppBanner";
 import { limitedMayOpen, useAccess } from "@/hooks/access";
 import { queryClient } from "@/lib/queryClient";
@@ -51,6 +52,19 @@ const PUBLIC = new Set(["claim", "biz", "c", "e", "o", "v", "i", "[school]", "jo
 
 const SIDE_PAGES = ["hunt", "egg-admin", "wrapped", "wall", "draw", "plan/[id]", "moments", "moment/[id]", "shoutouts", "traditions", "borrow", "regulars", "org-board", "admin", "alumni", "class", "deals", "drop", "friends", "g/[code]", "greek", "guide", "history", "home-space", "landlords", "list", "location-groups", "market", "money", "notifications", "opportunities", "org/albums/[id]", "org/elections/[id]", "org/apps/[id]", "apply/[id]", "org/house/[id]", "org/manage/[id]", "org/new", "org/news/[id]", "org/notes/[id]", "org/setup/[id]", "org/tools/[id]", "passport", "post/[id]", "quest-admin", "recap/[id]", "schedule", "service/[id]", "services", "settings", "study", "task/[id]", "town", "swap", "graduating", "quest/[id]", "org/dues/[id]", "organize/[id]", "bid/[id]", "interest/[name]"];
 const sheetOpts = { presentation: "transparentModal", animation: "none", contentStyle: { backgroundColor: "transparent" } } as const;
+
+// inside pages: refreshed or opened from a link on a computer, they have no tabs under them, so the strip of pages is
+// put up on its own until you go to one
+const INSIDE = new Set([...SIDE_PAGES.map((n) => n.split("/")[0]), "club-edit", "booking-edit", "club-builder", "creator-builder", "creator", "gigs", "biz-admin", "chat", "board", "talent", "housing", "org", "u", "event"]);
+function LoneRail({ show }: { show: boolean }) {
+  const wide = useWide(), path = usePathname(), seg = useSegments();
+  const me = useMe();
+  // once the tabs exist they bring their own; they're still there under any page opened from them
+  const [tabs, setTabs] = useState(false);
+  useEffect(() => { if (seg[0] === "(tabs)") setTabs(true); }, [seg, path]);
+  if (!show || !wide || tabs) return null;
+  return <Rail index={-1} unread={0} me={me.data} go={(n) => router.navigate((n === "index" ? "/" : `/${n}`) as never)} />;
+}
 
 function Gate() {
   // website mode (see siteScroll.ts) follows what is on screen from the first render on. runs after any website
@@ -173,6 +187,7 @@ function Gate() {
         <Stack.Screen name="cash-out" options={{ presentation: "modal" }} />
       </Stack>
       {session ? <TapMap /> : null}
+      <LoneRail show={!!session && !!me.data?.onboarded && INSIDE.has(String(seg[0] ?? ""))} />
       <PhotoViewer />
       <AlbumUploadBar />
       <RulesCheck />

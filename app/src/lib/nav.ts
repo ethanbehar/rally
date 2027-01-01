@@ -127,9 +127,10 @@ export function pagerLeanEnd(stay: boolean) { if (!leaning) return; leaning = fa
 
 /** For a screen that slides in over the tabs (a chat, a task): the page bar drops away as the screen arrives and
  *  comes back as it leaves, instead of sitting on top of the incoming screen (Dec 22). */
-export function useNavAway() {
+export function useNavAway(/** a chat drawn beside the list, which hides nothing */ off?: boolean) {
   useEffect(() => {
+    if (off) return;
     const t = setTimeout(() => Animated.timing(navGone, { toValue: 1, duration: 200, useNativeDriver: false }).start(), 0);
     return () => { clearTimeout(t); Animated.timing(navGone, { toValue: 0, duration: 240, useNativeDriver: false }).start(); };
-  }, []);
+  }, [off]);
 }

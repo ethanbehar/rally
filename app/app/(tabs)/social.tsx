@@ -277,7 +277,7 @@ export default function Social() {
     : k === "@home" ? (all.filter((t) => t.home_id).sort((a, b) => Number(b.name === "general") - Number(a.name === "general"))[0]?.id ?? null)
     : k === "@int" ? (all.filter((t) => t.category === "interest").sort((a, b) => +new Date(b.last_message_at) - +new Date(a.last_message_at))[0]?.id ?? null) : null;
   const here = () => { const k = space ?? "dm"; const d = lastIn[k]; if (isSpaceKey(space)) return d ?? spaceDefault(space); if (d === "board" || (d && rows.some((r) => r.id === d))) return d; return rows[0]?.id ?? (space ? "board" : null); };   // an org with no chats yet opens on its board
-  const lastOpen = space ? here() : lastIn.dm && rows.some((r) => r.id === lastIn.dm) ? lastIn.dm : null;
+  const lastOpen = space || wide ? here() : lastIn.dm && rows.some((r) => r.id === lastIn.dm) ? lastIn.dm : null;
   const peekId = (() => { const d = here(); return d && d !== "board" ? d : null; })();
   const peekMsgs = useQuery({ queryKey: ["messages", peekId], queryFn: () => api.messages(peekId!), enabled: !!peekId, staleTime: 30_000 });
 
@@ -528,7 +528,13 @@ export default function Social() {
       {/* the real map is the whole background. at rest it is hung so its middle sits in the strip above the chats,
           a little zoomed out; as the card is pulled down it settles into place and its controls fade in. it is the
           same map all the way, so nothing reloads or jumps. */}
-      {MAP_ON_CAMPUS ? (
+      {wide ? (
+        // beside an open chat the strip of map was just a dark box: a title, and the map one click away
+        <Row gap={8} style={{ height: 62, paddingLeft: 18, paddingRight: 12 }}>
+          <T size={26} weight="display" style={{ flex: 1 }}>social</T>
+          <Pressable accessibilityRole="button" accessibilityLabel={out.length ? `Map, ${out.length} friends out now` : "Map"} onPress={() => router.push("/map")} style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 7, height: 36, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? c.press : c.soft })}><Icon name="map" size={16} color={c.ink} /><T size={13.5} weight="bold">{out.length ? `${out.length} out` : "map"}</T></Pressable>
+        </Row>
+      ) : MAP_ON_CAMPUS ? (
         // no map here any more (it's behind the campus tab): a plain header, with one line saying who's out.
         // tapping the line opens the map.
         <View style={{ paddingTop: Math.max(insets.top - 12, 6), paddingHorizontal: 16 }}>
@@ -578,9 +584,9 @@ export default function Social() {
       </Animated.View>
       </>)}
       {/* search + the chats card move as one piece: pull them down to see the map, push them back up to return */}
-      <Animated.View {...(MAP_ON_CAMPUS ? {} : drop.touch)} style={{ position: "absolute", left: 0, right: 0, top: MAP_ON_CAMPUS ? Math.max(insets.top - 12, 6) + 100 : tuck.interpolate({ inputRange: [0, 1], outputRange: [Math.max(insets.top - 12, 6) + 122, Math.max(insets.top - 12, 6) + 122 - TUCK] }), bottom: 0,
+      <Animated.View {...(MAP_ON_CAMPUS || wide ? {} : drop.touch)} style={{ position: "absolute", left: 0, right: 0, top: wide ? 62 : MAP_ON_CAMPUS ? Math.max(insets.top - 12, 6) + 100 : tuck.interpolate({ inputRange: [0, 1], outputRange: [Math.max(insets.top - 12, 6) + 122, Math.max(insets.top - 12, 6) + 122 - TUCK] }), bottom: 0,
         // pulled down for the map, the card still has to leave the screen completely, however high it started
-        transform: [{ translateY: MAP_ON_CAMPUS ? 0 : Animated.add(drop.y, Animated.multiply(tuck.interpolate({ inputRange: [0, 1], outputRange: [0, TUCK] }), drop.y.interpolate({ inputRange: [0, FULL], outputRange: [0, 1], extrapolate: "clamp" }))) }] }}>
+        transform: [{ translateY: MAP_ON_CAMPUS || wide ? 0 : Animated.add(drop.y, Animated.multiply(tuck.interpolate({ inputRange: [0, 1], outputRange: [0, TUCK] }), drop.y.interpolate({ inputRange: [0, FULL], outputRange: [0, 1], extrapolate: "clamp" }))) }] }}>
         {/* inside an org the search line folds away and the card takes its place */}
         <Animated.View pointerEvents={space && tucked ? "none" : "auto"} style={MAP_ON_CAMPUS ? undefined : { height: tuck.interpolate({ inputRange: [0, 1], outputRange: [54, 0] }), opacity: tuck.interpolate({ inputRange: [0, 0.5], outputRange: [1, 0], extrapolate: "clamp" }), overflow: "hidden" }}>
         <Row gap={8} style={{ paddingHorizontal: 12, marginBottom: 12 }}>
@@ -600,9 +606,9 @@ export default function Social() {
           {space ? <Pressable accessibilityLabel="New message" onPress={() => setPicker(true)} style={({ pressed }) => [glassBox, { width: 42, height: 42, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] }]}><Icon name="compose" size={20} color={c.ink} /></Pressable> : null}
         </Row>
         </Animated.View>
-      <View style={{ flex: 1, flexDirection: "row", borderTopLeftRadius: rad.xl, borderTopRightRadius: rad.xl, backgroundColor: c.warm, overflow: "hidden", shadowColor: fx.shadow, shadowOpacity: 0.12, shadowRadius: 24, shadowOffset: { width: 0, height: -8 } }}>
+      <View style={{ flex: 1, flexDirection: "row", borderTopLeftRadius: wide ? 0 : rad.xl, borderTopRightRadius: wide ? 0 : rad.xl, borderTopWidth: wide ? 1 : 0, borderTopColor: c.div, backgroundColor: c.warm, overflow: "hidden", shadowColor: fx.shadow, shadowOpacity: wide ? 0 : 0.12, shadowRadius: 24, shadowOffset: { width: 0, height: -8 } }}>
         {/* a grab bar: the card can be pulled down to the map behind it, and this is the hint that it can */}
-        <View pointerEvents="none" style={{ position: "absolute", top: 7, left: 64, right: 0, alignItems: "center", zIndex: 30, elevation: 30 }}>
+        <View pointerEvents="none" style={{ position: "absolute", top: 7, left: 64, right: 0, alignItems: "center", zIndex: 30, elevation: 30, opacity: wide ? 0 : 1 }}>
           <View style={{ width: 36, height: 4, borderRadius: 2, backgroundColor: space ? "rgba(255,253,246,0.62)" : "rgba(60,40,30,0.22)" }} />
         </View>
         <ScrollView scrollEnabled={!railLock} style={[{ width: 64, flexGrow: 0 }, fadeEdge("y", 16)]} alwaysBounceVertical bounces overScrollMode="always" contentContainerStyle={[{ alignItems: "center", gap: 8, paddingTop: 12, paddingBottom: 96 }, BOUNCE]} showsVerticalScrollIndicator={false}>
@@ -1062,7 +1068,7 @@ export default function Social() {
       </Sheet>
     </TabIn>
     </View>
-    {wide ? <ChatBeside space={space} id={beside?.space === (space ?? "dm") ? beside.id : space ? here() : lastOpen} people={space && !isSpaceKey(space) ? undefined : all.find((t) => t.id === (beside?.space === "dm" ? beside.id : lastOpen) && t.kind === "group")?.members.map((m) => m.user)} /> : null}
+    {wide ? <ChatBeside onNew={() => setPicker(true)} ready={threads.isFetched} space={space} id={beside?.space === (space ?? "dm") ? beside.id : here()} people={space && !isSpaceKey(space) ? undefined : all.find((t) => t.id === (beside?.space === (space ?? "dm") ? beside.id : here()) && t.kind === "group")?.members.map((m) => m.user)} /> : null}
     </View>
     </>
   );

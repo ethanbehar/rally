@@ -511,11 +511,22 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
     );
     case "photos": {
       const pics = items.filter((i) => i.img);
-      if (b.layout === "grid") return (
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4, borderRadius: rad.md, overflow: "hidden" }}>
-          {pics.map((i, n) => <Pressable key={n} accessibilityLabel={i.a || `Photo ${n + 1}`} onPress={() => openPhoto(pics.map((x) => media(x.img)!), n)} style={{ width: w ? (w - 8) / 3 : 100, height: w ? (w - 8) / 3 : 100 }}><Pic path={i.img!} /></Pressable>)}
-        </View>
-      );
+      const uris = pics.map((x) => media(x.img)!), cols = b.layout === "grid" ? 3 : b.layout === "two" ? 2 : 1, gap = b.frame ? 10 : cols === 3 ? 4 : 6;
+      // medium and small sit in rows; so does large once it has a frame (a card with its caption under it)
+      if (cols > 1 || b.frame) {
+        const cw = Math.floor(((w || 300) - gap * (cols - 1)) / cols), print = b.frame === "print";
+        return (
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap }}>
+            {pics.map((i, n) => (
+              <Pressable key={n} accessibilityLabel={i.a || `Photo ${n + 1}`} onPress={() => openPhoto(uris, n)}
+                style={{ width: cw, ...(b.frame ? { padding: cols === 3 ? 5 : 8, paddingBottom: print ? (cols === 3 ? 16 : 26) : cols === 3 ? 5 : 8, gap: 7, backgroundColor: "#FFFDF8", borderRadius: print ? 4 : rad.md, shadowColor: fx.shadow, shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, transform: print ? [{ rotate: `${[-1.6, 1.2, -0.7, 1.8][n % 4]}deg` }] : undefined } : null) }}>
+                <View style={{ height: cols === 1 ? Math.round(cw * 0.66) : cw - (b.frame ? (cols === 3 ? 10 : 16) : 0), borderRadius: print ? 2 : b.frame ? rad.sm : cols === 3 ? 6 : rad.md, overflow: "hidden" }}><Pic path={i.img!} /></View>
+                {b.frame && i.a ? <T size={cols === 3 ? 11.5 : 13.5} weight="bold" asis lines={2} color={fx.ink} style={{ paddingHorizontal: 3 }}>{i.a}</T> : null}
+              </Pressable>
+            ))}
+          </View>
+        );
+      }
       return (
         <View style={{ gap: 8 }}>
           <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onScroll={(e) => w && setAt(Math.round(e.nativeEvent.contentOffset.x / w))} scrollEventThrottle={32} style={{ borderRadius: rad.lg }}>
@@ -774,12 +785,30 @@ function BlockSheet({ block, tabs, accent, onClose, onSave, onRemove, officers =
       <Field label="heading" value={b.title} onChangeText={(v) => setB({ ...b, title: v.slice(0, 60) })} placeholder={m.title || "no heading"} />
       {/* how the block sits on the page */}
       <View style={{ gap: 6 }}>
-        <T size={12.5} weight="black" color={c.muted2}>how it sits</T>
+        <T size={12.5} weight="black" color={c.muted2}>background</T>
         <Segmented options={LOOKS} value={b.look ?? "plain"} onChange={async (v) => { if (v === "photo" && !b.img) { const p = await upload([4, 3]); if (!p) return; setB({ ...b, look: v, img: p }); } else setB({ ...b, look: v }); }} />
         {b.look === "photo" && b.img ? <T size={12.5} weight="bold" color={c.muted2} onPress={async () => { const p = await upload([4, 3]); if (p) setB({ ...b, img: p }); }}>change the background photo</T> : null}
         {b.look === "color" ? <Row gap={6}><View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: accent }} /><T size={12} color={c.muted2}>your page colour · change it under "look"</T></Row> : null}
       </View>
-      {b.kind === "photos" ? <Segmented options={[["carousel", "carousel"], ["grid", "grid"]]} value={b.layout ?? "carousel"} onChange={(v) => setB({ ...b, layout: v })} /> : null}
+      {b.kind === "photos" ? (
+        <View style={{ gap: 6 }}>
+          <T size={12.5} weight="black" color={c.muted2}>size</T>
+          {/* each choice is a small drawing of itself: one big picture, or three in a row */}
+          <Row gap={8}>
+            {([["carousel", "large", 1], ["two", "medium", 2], ["grid", "small", 3]] as const).map(([k, label, n]) => {
+              const on = (b.layout ?? "carousel") === k;
+              return (
+                <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={label} onPress={() => setB({ ...b, layout: k })} style={{ flex: 1, padding: 10, gap: 8, borderRadius: rad.md, borderWidth: 1.5, borderColor: on ? c.ink : c.div, backgroundColor: c.card }}>
+                  <View style={{ flexDirection: "row", gap: 4, height: 44, alignItems: "center" }}>{Array.from({ length: n }, (_, i) => <View key={i} style={{ flex: 1, height: n === 1 ? 44 : n === 2 ? 36 : 26, borderRadius: 6, backgroundColor: on ? c.tan : c.soft }} />)}</View>
+                  <T size={13} weight="bold" center>{label}</T>
+                </Pressable>
+              );
+            })}
+          </Row>
+          <T size={12.5} weight="black" color={c.muted2} style={{ marginTop: 6 }}>style</T>
+          <Segmented options={[["none", "just the picture"], ["card", "on cards"], ["print", "like prints"]]} value={b.frame ?? "none"} onChange={(v) => setB({ ...b, frame: v === "none" ? undefined : (v as "card" | "print") })} />
+        </View>
+      ) : null}
       {tabs.length > 1 ? (
         <View style={{ gap: 6 }}>
           <T size={12.5} weight="black" color={c.muted2}>on the page</T>

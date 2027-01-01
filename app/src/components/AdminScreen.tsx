@@ -1,3 +1,5 @@
+import { SideMenu } from "@/components/SideMenu";
+import { useWide } from "@/lib/wide";
 import ClubBuilder from "../../app/club-builder";
 import CreatorBuilder from "../../app/creator-builder";
 import BizAdmin from "../../app/biz-admin";
@@ -42,19 +44,19 @@ const REASON: Record<api.ReportReason, string> = { photo: "not their photo", nam
 const LINK: Partial<Record<api.ModReport["target_type"], string>> = { profile: "/u/", event: "/event/", post: "/post/", task: "/task/", org: "/org/" };
 
 /** Moderation for people in the admins table: reports and new orgs. */
-type Tab = "reports" | "orgs" | "news" | "schools" | "ras" | "usage" | "errors" | "incoming" | "team" | "potw" | "drop" | "content" | "tools" | "log" | "automod" | "groups" | "ideas" | "quotes" | "milestones" | "import" | "tips" | "look" | "drawing" | "life" | "home" | "people" | "founding" | "clubs" | "booking" | "biz" | "quests" | "eggs" | "join" | "pay";
+type Tab = "reports" | "orgs" | "news" | "schools" | "ras" | "usage" | "errors" | "incoming" | "team" | "potw" | "drop" | "content" | "tools" | "log" | "automod" | "groups" | "ideas" | "quotes" | "milestones" | "import" | "tips" | "look" | "drawing" | "life" | "home" | "people" | "founding" | "clubs" | "booking" | "biz" | "quests" | "eggs" | "join" | "todo";
 /** what each panel is called when two share a tab */
 const PAGE_NAME: Partial<Record<Tab, string>> = { drop: "daily drop", potw: "photo of the week", ideas: "suggestions", tips: "tips", look: "banner", quotes: "duck quotes", drawing: "drawing", import: "add events", life: "campus life", join: "who can join", schools: "waitlists and new schools", incoming: "incoming students", founding: "founding members", team: "admins and mods", ras: "RAs", orgs: "new orgs", news: "who can post news", milestones: "milestones", groups: "groups", quests: "quests", eggs: "golden egg hunt", log: "changes", errors: "app errors" };
 
 /** Admin is five pages. Each has a few tabs, and a tab can hold two or three panels one under the other. */
 type HubTab = [label: string, panels: Tab[], adminOnly?: boolean];
-type Hub = { k: string; title: string; sub: string; icon: IconName; tabs: HubTab[] };
+type Hub = { k: string; title: string; icon: IconName; tabs: HubTab[] };
 const HUBS: Hub[] = [
-  { k: "pages", title: "clubs and bookings", sub: "pages, claim links, new orgs, who posts news, businesses", icon: "people", tabs: [["clubs", ["clubs"], true], ["bookings", ["booking"], true], ["new orgs and news", ["orgs", "news"]], ["businesses", ["biz"]]] },
-  { k: "people", title: "people", sub: "find someone, who can join, waitlists, the team", icon: "addfriend", tabs: [["find someone", ["people"]], ["who can join", ["join", "schools"], true], ["students", ["incoming", "founding"], true], ["team", ["team", "ras"]]] },
-  { k: "see", title: "what students see", sub: "the home banner, daily drop, events, quests", icon: "eye", tabs: [["home banner", ["look", "quotes", "drawing"]], ["daily", ["drop", "potw"]], ["add events", ["import", "life"]], ["quests", ["quests", "eggs"], true]] },
-  { k: "numbers", title: "numbers", sub: "usage, what people like, ideas they sent", icon: "chart", tabs: [["usage", ["usage"]], ["what people like", ["content"]], ["milestones", ["milestones", "groups"]], ["ideas", ["ideas", "tips"]]] },
-  { k: "safety", title: "safety and setup", sub: "reports, changes, campus setup", icon: "shield", tabs: [["reports", ["reports", "automod"]], ["changes", ["log", "errors"]], ["campus setup", ["tools"]]] },
+  { k: "todo", title: "to do", icon: "bell", tabs: [["everything", ["todo"]], ["reports", ["reports", "automod"]], ["new orgs and news", ["orgs", "news"]], ["RAs", ["ras"]]] },
+  { k: "pages", title: "clubs, bookings, and businesses", icon: "people", tabs: [["clubs", ["clubs"], true], ["bookings", ["booking"], true], ["businesses", ["biz"]]] },
+  { k: "see", title: "banner, daily drop, and events", icon: "image", tabs: [["home banner", ["look", "quotes", "drawing"]], ["daily drop", ["drop", "potw"]], ["add events", ["import", "life"]], ["quests", ["quests", "eggs"], true]] },
+  { k: "numbers", title: "sign-ups, numbers, and ideas", icon: "chart", tabs: [["sign-ups", ["join", "schools"], true], ["find someone", ["people"]], ["usage", ["usage"]], ["what people like", ["content"]], ["milestones", ["milestones", "groups"]], ["ideas", ["ideas", "tips"]]] },
+  { k: "setup", title: "setup, team, and changes", icon: "gear", tabs: [["campus setup", ["tools"]], ["team", ["team"], true], ["incoming and founding", ["incoming", "founding"], true], ["changes", ["log", "errors"]]] },
 ];
 const ADMIN_ONLY: Tab[] = ["team", "errors", "join", "schools", "incoming", "founding", "quests", "eggs", "clubs", "booking"];
 
@@ -68,6 +70,7 @@ export default function Admin() {
   const signups = useQuery({ queryKey: ["signupsOpen"], queryFn: api.signupsOpen, enabled: tabIn === "join" || tabIn === "schools" });
   const qc = useQueryClient();
   const admin = useIsAdmin();
+  const wide = useWide();
   const role = useQuery({ queryKey: ["myRole"], queryFn: api.myRole });
   const tips = useQuery({ queryKey: ["tips"], queryFn: api.tipsList });
   const waitingDraw = useQuery({ queryKey: ["drawingsPending"], queryFn: api.drawingsPending });
@@ -86,7 +89,7 @@ export default function Admin() {
   const [themeOpen, setThemeOpen] = useState(false);
   const [theme, setTheme] = useState("");
   // each page is its own address, so back (the arrow, a swipe, the browser) goes to the admin home
-  const tab: Tab = tabIn && ["clubs", "booking", "biz", "quests", "eggs", "join", "founding", "people", "life", "look", "drawing", "tips", "milestones", "import", "groups", "news", "orgs", "usage", "schools", "ras", "errors", "potw", "drop", "content", "tools", "team", "incoming", "log", "automod", "errors", "ideas", "quotes"].includes(tabIn) ? (tabIn as Tab) : "home";
+  const tab: Tab = tabIn && ["todo", "clubs", "booking", "biz", "quests", "eggs", "join", "founding", "people", "life", "look", "drawing", "tips", "milestones", "import", "groups", "news", "orgs", "usage", "schools", "ras", "errors", "potw", "drop", "content", "tools", "team", "incoming", "log", "automod", "errors", "ideas", "quotes"].includes(tabIn) ? (tabIn as Tab) : "home";
   const setTab = (t: Tab) => router.push({ pathname: "/admin", params: { tab: t, ...(asIn ? { as: asIn } : {}) } } as never);
   const ras = useQuery({ queryKey: ["raRequests"], queryFn: api.raRequests, enabled: !!role.data });
   const [picked, setPicked] = useState<api.ModReport | null>(null);
@@ -135,6 +138,7 @@ export default function Admin() {
       { k: "news", label: "news access", n: openNews, items: (news.data?.requests ?? []).filter((r) => r.open).slice(0, 3).map((r) => ({ key: r.id, title: r.name, sub: r.category, onPress: () => setTab("news") })) },
       { k: "ras", label: "RAs", n: ras.data?.length ?? 0, items: (ras.data ?? []).slice(0, 3).map((r) => ({ key: r.id, title: r.user.full_name, sub: r.hall, onPress: () => setTab("ras") })) },
     ];
+    rows.push({ k: "drawing", label: "drawings to approve", n: waitingDraw.data?.length ?? 0, items: [] }, { k: "tips", label: "ideas from students", n: tips.data?.length ?? 0, items: [] });
     const on = rows.filter((r) => r.n > 0);
     if (!on.length && !(asks.data ?? []).length) return <Row gap={10} style={{ padding: 14, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge }}><Icon name="check" size={16} color={c.muted2} /><T size={14.5} weight="bold">nothing right now</T></Row>;
     return (
@@ -173,24 +177,23 @@ export default function Admin() {
   const waitsIn: Partial<Record<Tab, number>> = { clubs: asks.data?.length, orgs: orgs.data?.length, news: openNews, ras: ras.data?.length, reports: reports.length, drawing: waitingDraw.data?.length, tips: tips.data?.length };
   const panelsOf = (t: HubTab) => t[1].filter((x) => full || !ADMIN_ONLY.includes(x));
   const hubs = HUBS.map((h) => ({ ...h, tabs: h.tabs.filter((t) => (full || !t[2]) && panelsOf(t).length) })).filter((h) => h.tabs.length);
-  const waits = (ts: HubTab[]) => ts.reduce((n, t) => n + panelsOf(t).reduce((m, x) => m + (waitsIn[x] ?? 0), 0), 0);
+  const waitingN = Object.values(waitsIn).reduce((n, x) => n + (x ?? 0), 0);
+  const waits = (ts: HubTab[]) => ts.reduce((n, t) => n + panelsOf(t).reduce((m, x) => m + (x === "todo" ? 0 : waitsIn[x] ?? 0), 0), 0);
+  const hubN = (h: { k: string; tabs: HubTab[] }) => (h.k === "todo" ? waitingN : waits(h.tabs));
   const hub = hubs.find((h) => h.tabs.some((t) => t[1].includes(tab))) ?? null;
   const hubTab = hub?.tabs.find((t) => t[1].includes(tab)) ?? null;
   const count = (n: number) => (n ? <View style={{ minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: 11, backgroundColor: c.alert, alignItems: "center", justifyContent: "center" }}><T size={12} weight="black" color={fx.cream} style={{ lineHeight: 14 }}>{n > 99 ? "99+" : n}</T></View> : null);
-  // the front page: what's waiting on you, then five pages, each the full width
+  // the front page: five pages, each the full width. the first is everything waiting on you, as one number
   const homeView = () => (
-    <View style={{ gap: 22 }}>
-      <View style={{ gap: 10 }}><T size={17} weight="display">waiting on you</T>{waitingView()}</View>
-      <View style={{ gap: 10 }}>
-        {hubs.map((h) => (
-          <Pressable key={h.k} accessibilityRole="button" onPress={() => setTab(panelsOf(h.tabs[0])[0])} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, minHeight: 76, paddingHorizontal: 16, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.press : c.card })}>
-            <View style={{ width: 44, height: 44, borderRadius: rad.md, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name={h.icon} size={20} color={c.ink} /></View>
-            <View style={{ flex: 1, minWidth: 0 }}><T size={17} weight="black">{h.title}</T><T size={13} color={c.muted2} lines={2}>{h.sub}</T></View>
-            {count(waits(h.tabs))}
-            <Icon name="chevron" size={14} color={c.muted} />
-          </Pressable>
-        ))}
-      </View>
+    <View style={{ gap: 10 }}>
+      {hubs.map((h) => (
+        <Pressable key={h.k} accessibilityRole="button" onPress={() => setTab(panelsOf(h.tabs[0])[0])} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, minHeight: 68, paddingHorizontal: 16, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.press : c.card })}>
+          <View style={{ width: 42, height: 42, borderRadius: rad.md, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name={h.icon} size={20} color={c.ink} /></View>
+          <T size={16.5} weight="black" style={{ flex: 1, lineHeight: 21 }}>{h.title}</T>
+          {count(hubN(h))}
+          <Icon name="chevron" size={14} color={c.muted} />
+        </Pressable>
+      ))}
     </View>
   );
   // the tabs across the top of one of the five. switching stays on the page, so back still goes to the front page
@@ -206,6 +209,13 @@ export default function Admin() {
       })}
     </ScrollView>
   ) : null;
+  const shownTab = hubTab ?? hubs[0].tabs[0];   // a computer never shows the list of pages: it opens on the first
+  const panel = (k: Tab, i: number, all: Tab[]) => (
+    <View key={k} style={{ gap: 10, marginTop: i ? 22 : 0 }}>
+      {all.length > 1 ? <T size={17} weight="display">{PAGE_NAME[k] ?? k}</T> : null}
+      {body(k)}
+    </View>
+  );
   const inside = (page: React.ReactNode) => <Embedded.Provider value>{page}</Embedded.Provider>;
   const joinPanel = () => (
     <>
@@ -285,7 +295,7 @@ export default function Admin() {
           );
         })() : null}
         </>
-      ) : tab === "people" ? <PeoplePanel /> : tab === "clubs" ? inside(<ClubBuilder />) : tab === "booking" ? inside(<CreatorBuilder />) : tab === "biz" ? inside(<BizAdmin />) : tab === "quests" ? inside(<QuestAdmin />) : tab === "eggs" ? inside(<EggAdmin />) : tab === "join" ? joinPanel() : tab === "founding" ? <FoundingAdmin /> : tab === "life" ? <LifePanel /> : tab === "look" ? <LookPanel isAdmin={role.data === "admin" && !previewMod} /> : tab === "drawing" ? <DrawPanel isAdmin={role.data === "admin" && !previewMod} /> : tab === "tips" ? <TipsPanel /> : tab === "milestones" ? <MilestonesPanel /> : tab === "import" ? <ImportPanel /> : tab === "ideas" ? <SuggestionsPanel /> : tab === "quotes" ? <QuotesPanel /> : tab === "errors" ? <ErrorsPanel /> : tab === "incoming" ? <IncomingPanel /> : tab === "potw" ? <PotwPanel /> : tab === "drop" ? <DropPanel mod={isMod} /> : tab === "ras" ? <RAPanel list={ras.data} loading={ras.isLoading} refetch={() => ras.refetch()} /> : tab === "schools" ? (
+      ) : tab === "todo" ? waitingView() : tab === "people" ? <PeoplePanel /> : tab === "clubs" ? inside(<ClubBuilder />) : tab === "booking" ? inside(<CreatorBuilder />) : tab === "biz" ? inside(<BizAdmin />) : tab === "quests" ? inside(<QuestAdmin />) : tab === "eggs" ? inside(<EggAdmin />) : tab === "join" ? joinPanel() : tab === "founding" ? <FoundingAdmin /> : tab === "life" ? <LifePanel /> : tab === "look" ? <LookPanel isAdmin={role.data === "admin" && !previewMod} /> : tab === "drawing" ? <DrawPanel isAdmin={role.data === "admin" && !previewMod} /> : tab === "tips" ? <TipsPanel /> : tab === "milestones" ? <MilestonesPanel /> : tab === "import" ? <ImportPanel /> : tab === "ideas" ? <SuggestionsPanel /> : tab === "quotes" ? <QuotesPanel /> : tab === "errors" ? <ErrorsPanel /> : tab === "incoming" ? <IncomingPanel /> : tab === "potw" ? <PotwPanel /> : tab === "drop" ? <DropPanel mod={isMod} /> : tab === "ras" ? <RAPanel list={ras.data} loading={ras.isLoading} refetch={() => ras.refetch()} /> : tab === "schools" ? (
         wl.isLoading ? <Loading /> : (
           <>
             <Button kind="soft" icon="plus" label="open a school" onPress={() => { setEduQ(""); setEduOpen(true); }} />
@@ -403,7 +413,7 @@ export default function Admin() {
   </>);
 
   return (
-    <Screen width={1000} title={hub && tab !== "home" ? hub.title : isMod ? "campus mod" : "admin"} right={school.data ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 10, borderRadius: rad.sm, ...polished(c), marginRight: 8 }}><Icon name="cap" size={13} color={c.muted2} /><T size={12.5} weight="bold" asis>{school.data.short_name}</T></View> : undefined}>
+    <Screen width={wide ? 0 : undefined} scroll={!wide} title={!wide && hub && tab !== "home" ? hub.title : isMod ? "campus mod" : "admin"} right={school.data ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 10, borderRadius: rad.sm, ...polished(c), marginRight: 8 }}><Icon name="cap" size={13} color={c.muted2} /><T size={12.5} weight="bold" asis>{school.data.short_name}</T></View> : undefined}>
       {previewMod ? (
         <Pressable onPress={() => router.replace("/admin" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: rad.md, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
           <Icon name="eye" size={16} color={c.ink} />
@@ -416,14 +426,14 @@ export default function Admin() {
         <Field value={theme} onChangeText={setTheme} placeholder="your study spot" maxLength={60} autoFocus />
         <Button label="save" onPress={async () => { try { await api.setPotwTheme(theme); setThemeOpen(false); qc.invalidateQueries({ queryKey: ["school"] }); toast(theme.trim() ? "theme set" : "back to anything on campus"); } catch (e) { toast(friendlyError(e)); } }} />
       </Sheet>
-      {tab === "home" || !hubTab ? homeView() : <>
+      {wide ? (
+        <SideMenu on={panelsOf(shownTab)[0]} max={900} groups={hubs.map((h) => ({ label: h.title, items: h.tabs.map((t) => ({ key: panelsOf(t)[0], label: t[0] === "everything" ? "everything to do" : t[0], n: t[0] === "everything" ? waitingN : h.k === "todo" ? waits([t]) : waits([t]), onPress: () => router.setParams({ tab: panelsOf(t)[0] } as never) })) }))}>
+          <T size={24} weight="display" asis style={{ marginBottom: 2 }}>{shownTab[0] === "everything" ? "to do" : shownTab[0]}</T>
+          {panelsOf(shownTab).map(panel)}
+        </SideMenu>
+      ) : tab === "home" || !hubTab ? homeView() : <>
         {hubBar()}
-        {panelsOf(hubTab).map((k, i, all) => (
-          <View key={k} style={{ gap: 10, marginTop: i ? 22 : 0 }}>
-            {all.length > 1 ? <T size={17} weight="display">{PAGE_NAME[k] ?? k}</T> : null}
-            {body(k)}
-          </View>
-        ))}
+        {panelsOf(hubTab).map(panel)}
       </>}
       <Sheet open={!!picked} onClose={() => setPicked(null)} title={picked ? REASON[picked.reason] : ""} sub={picked?.summary ?? undefined}>
         <ActionList items={[

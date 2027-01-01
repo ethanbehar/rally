@@ -54,7 +54,7 @@ export const BLOCKS: Record<BlockKind, BlockMeta> = {
   quotes:   { group: "people", add: "what members say", hint: "a line or two from people in the club", title: "what members say", icon: "heart", fields: ["what they said", "who (e.g. maya, sophomore)"], max: 8 },
   // pictures & video
   past:     { once: true, group: "pictures", add: "past events", hint: "what you've done, with everyone's photos · fills itself", title: "what we've done", icon: "folder", auto: true },
-  photos:   { group: "pictures", add: "photos & videos", hint: "pick as many as you like at once · a carousel or a grid", title: "photos", icon: "camera", itemImg: "photo", fields: ["a caption (optional)"], max: 30 },
+  photos:   { group: "pictures", add: "photos & videos", hint: "pick as many as you like at once · large, or small in threes", title: "photos", icon: "camera", itemImg: "photo", fields: ["a caption (optional)"], max: 30 },
   video:    { group: "pictures", add: "video link", hint: "YouTube, Vimeo, TikTok or an Instagram reel · plays right here", title: "watch", icon: "open" },
   // booking pages: what someone deciding whether to book you looks for
   listen:   { book: true, group: "top", add: "music", hint: "soundcloud, spotify, mixcloud or youtube · plays right here", title: "listen", icon: "music", fields: ["what it is (e.g. spring formal set)", "the link"], max: 6 },
@@ -79,7 +79,7 @@ const BOOK_WORDS: Partial<Record<BlockKind, Partial<BlockMeta>>> = {
   quotes: { add: "kind words", hint: "a line from someone you've worked with", title: "kind words" },
 };
 export const metaOf = (k: BlockKind, book?: boolean): BlockMeta => (book && BOOK_WORDS[k] ? { ...BLOCKS[k], ...BOOK_WORDS[k] } : BLOCKS[k]);
-export const LOOKS: [NonNullable<PageSection["look"]>, string][] = [["plain", "plain"], ["card", "card"], ["tint", "soft band"], ["color", "colour band"], ["photo", "photo band"]];
+export const LOOKS: [NonNullable<PageSection["look"]>, string][] = [["plain", "none"], ["card", "card"], ["tint", "soft colour"], ["color", "full colour"], ["photo", "a photo"]];
 /** A club's page colour: the app's own deep inks (brown, rose, berry, dusty blue, honey, clay), so nothing clashes. */
 export const ACCENTS = ["#4E3A2E", "#722C47", "#722C47", "#566A7C", "#7E5210", "#80522F"];
 const OLD_ACCENT: Record<string, string> = { "#c4747a": "#722C47", "#3d7480": "#566A7C", "#2f6e9b": "#566A7C", "#6b5b95": "#722C47", "#5e7a52": "#566A7C", "#8a6d3b": "#7E5210", "#b8623a": "#80522F" };

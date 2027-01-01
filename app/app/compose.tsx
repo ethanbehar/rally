@@ -11,7 +11,7 @@ import { Animated, Modal, Platform, Pressable, ScrollView, View, useWindowDimens
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useDragDown, useSlidePick } from "@/components/gestures";
 import { Icon } from "@/components/Icon";
-import { T, useToast, CloseX, floatGap, floatCorners } from "@/components/ui";
+import { T, useToast, CloseX, floatGap, floatCorners, POP_LOOK } from "@/components/ui";
 import { setTrackSection } from "@/lib/track";
 import { useVisibleArea } from "@/lib/keyboard";
 import { useColors, rad, fx } from "@/lib/theme";
@@ -129,16 +129,16 @@ export default function Compose() {
           through it as a gap under the sheet. this fills that strip with the sheet's own colour (Dec 20) */}
       {seen ? <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: seen.top + seen.height - 6, height: 220, backgroundColor: c.bg }} /> : null}
       <Animated.View {...(Platform.OS === "web" ? ({ dataSet: { fabin: "1" } } as object) : {})}
-        style={{ position: "absolute", left: 8, right: 8, ...(wide ? { maxWidth: POP_PAGE, width: "100%", marginHorizontal: "auto" as const } : null), ...(sized ? { top: H0 - cardH - floatGap(insets.bottom), height: cardH } : { bottom: floatGap(insets.bottom), height: "86%" as const }), ...floatCorners(insets.bottom), backgroundColor: c.bg, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 14 + (insets.bottom > 0 ? 8 : 0), gap: 10, overflow: "hidden",
+        style={{ position: "absolute", left: 8, right: 8, ...(wide ? { maxWidth: POP_PAGE, width: "100%", marginHorizontal: "auto" as const } : null), ...(sized ? { top: wide ? Math.round((H0 - cardH) / 2) : H0 - cardH - floatGap(insets.bottom), height: cardH } : { bottom: floatGap(insets.bottom), height: "86%" as const }), ...(wide ? POP_LOOK : floatCorners(insets.bottom)), backgroundColor: c.bg, paddingHorizontal: wide ? 20 : 14, paddingTop: 10, paddingBottom: 14 + (insets.bottom > 0 ? 8 : 0), gap: 10, overflow: "hidden",
           // keyboard up (phone web): the card fills exactly the part of the screen you can see, the tabs stay at the
           // top, and its bottom runs flat and full width into the keyboard, like a native sheet, instead of floating
           // with rounded corners over a strip of the feed. only the middle scrolls
           ...(seen ? { top: seen.top + insets.top + 4, height: seen.height - insets.top - 4 + 40, left: 0, right: 0, borderBottomLeftRadius: 0, borderBottomRightRadius: 0, paddingBottom: 40 + 6 } : null),
           ...(Platform.OS === "web" ? ({ transitionProperty: "left, right, top, height, border-radius", transitionDuration: "240ms", transitionTimingFunction: "cubic-bezier(.2,.8,.2,1)" } as object) : null),
           shadowColor: fx.shadow, shadowOpacity: 0.28, shadowRadius: 50, shadowOffset: { width: 0, height: 20 },
-          opacity: rise, transform: [{ translateY: drag.y }, { translateX: drag.x }, { translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [60, 0] }) }, { scale: rise.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }] }}>
+          opacity: rise, transform: [{ translateY: drag.y }, { translateX: drag.x }, { translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [wide ? 14 : 60, 0] }) }, { scale: rise.interpolate({ inputRange: [0, 1], outputRange: [wide ? 1 : 0.92, 1] }) }] }}>
         <View {...drag.head(() => inTabs.current)} {...({ onTouchStartCapture: () => { inTabs.current = false; } } as object)} style={{ gap: 10 }}>
-          <View style={{ marginTop: -10, marginHorizontal: -14, marginBottom: -8, height: 22, alignItems: "center", justifyContent: "center" }}><View style={{ width: 38, height: 5, borderRadius: 3, backgroundColor: c.grey1 }} /></View>
+          <View style={{ marginTop: -10, marginHorizontal: -14, marginBottom: -8, height: 22, alignItems: "center", justifyContent: "center" }}><View style={{ width: 38, height: 5, borderRadius: 3, backgroundColor: c.grey1, opacity: wide ? 0 : 1 }} /></View>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 2 }}>
             {/* the tabs, the way an iPhone's segmented control looks: a flat soft track and a plain card-coloured thumb with
                 one small shadow. the open tab shows its icon and name; the others an icon with a tiny name. (matte, Dec 20) */}

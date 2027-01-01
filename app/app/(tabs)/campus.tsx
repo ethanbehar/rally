@@ -1,3 +1,4 @@
+import { useWide } from "@/lib/wide";
 import { isHelp } from "@/lib/bookKinds";
 import { useUnlocks } from "@/hooks/unlocks";
 import { Tag } from "@/components/Tag";
@@ -138,6 +139,7 @@ export default function Campus() {
   // ---- the map lives behind this tab (see flags.ts): a strip of it shows above the campus card; pulled down, the
   // card leaves the screen, the map takes over and the tab bar slides away with it ----
   const { height: winH, width: winW } = useWindowDimensions();
+  const wideWin = useWide();
   const CARD_TOP = Math.max(insets.top - 12, 6) + 118;
   const MAP_FULL = (winH || 800) - CARD_TOP + 40;
   const [mapOpen, setMapOpen] = useState(false);
@@ -300,7 +302,7 @@ export default function Campus() {
   ];
   const titleBlock = (
     <Row gap={10}>
-      <Logo height={42} />
+      {wideWin ? null : <Logo height={42} />}
       <View>
         <T size={30} weight="display" color={cream} style={{ textShadowColor: "rgba(60,40,30,0.3)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>campus</T>
         <T size={12} weight="regular" color="rgba(255,253,246,0.85)" style={{ lineHeight: 14 }}>everything at {(school.data?.short_name ?? "your school").toLowerCase()}</T>

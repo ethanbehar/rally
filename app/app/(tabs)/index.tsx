@@ -1,4 +1,5 @@
-import { COL, useWide } from "@/lib/wide";
+import { RAIL_W, useWide } from "@/lib/wide";
+import { FEED_W, HomeSides, sideRoom } from "@/components/HomeSides";
 import { useUnlocks } from "@/hooks/unlocks";
 import { LiftMenu } from "@/components/LiftMenu";
 import { Tag } from "@/components/Tag";
@@ -11,7 +12,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Dimensions, FlatList, Platform, Pressable, RefreshControl, TextInput, View } from "react-native";
+import { Animated, Dimensions, FlatList, Platform, Pressable, RefreshControl, TextInput, View, useWindowDimensions } from "react-native";
 import { usePull } from "@/components/gestures";
 import { Image } from "expo-image";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -257,7 +258,11 @@ export default function Home() {
   const covers = potw.data?.image_path ? [potw.data.image_path] : todays ? [todays.path] : school.data?.banner_path ? [school.data.banner_path] : [];
   const heroCover = covers[0];
   const sceneSwap = look.data?.art?.[gooseSceneKey()];
-  const winW = useWide() ? COL : Dimensions.get("window").width;
+  const wide = useWide();
+  const { width: fullW } = useWindowDimensions();
+  const area = fullW - RAIL_W, room = wide ? sideRoom(area) : 0;   // on a computer: the feed in the middle, panels either side
+  const winW = wide ? area : Dimensions.get("window").width;
+  const BAN = wide ? 340 : 290;   // the banner runs the width of the window there, so it gets a little taller
   const hasGoal = !!useLiveGoal();
   const funds = useQuery({ queryKey: ["funds", "live"], queryFn: api.fundsLive, staleTime: 5 * 60_000 });
   const hasFund = !!(funds.data ?? []).some((x) => x.boosted && x.org);
@@ -547,11 +552,13 @@ export default function Home() {
   );
   // the photo: fixed behind everything, it only grows a little while you pull
   const fixedHero = (
-    <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, opacity: scrollY.interpolate({ inputRange: [0, 420, 520], outputRange: [1, 1, 0], extrapolate: "clamp" }) }}>
+    <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, opacity: scrollY.interpolate({ inputRange: [0, 420, 520], outputRange: [1, 1, 0], extrapolate: "clamp" }),
+      // with room either side of the feed the picture would show there as you scroll, so it goes up with the page
+      ...(wide ? { transform: [{ translateY: scrollY.interpolate({ inputRange: [0, 600], outputRange: [0, -600], extrapolate: "clamp" }) }] } : null) }}>
       {/* the photo grows from its top edge as far as you pull, so the sheet never slides off the bottom of it */}
       <Animated.View style={[{ transform: [{ scale: pull.y.interpolate({ inputRange: [0, 260], outputRange: [1, 1.9], extrapolate: "clamp" }) }] }, { transformOrigin: "top" } as object]}>
-      <Hero height={290} photo={town ? (Platform.OS === "web" ? "/demo/street.jpg" : "https://rallyu.app/demo/street.jpg") : showField ? null : publicUrl("media", heroCover) ?? (sceneSwap ? publicUrl("media", sceneSwap) : null) ?? gooseScene()}
-        background={!town && showField ? <DrawField marks={field.data ?? []} scene={dweek!.scene} width={winW} height={290 + insets.top} floor={112} ceil={insets.top + 64} /> : undefined}>
+      <Hero height={BAN} photo={town ? (Platform.OS === "web" ? "/demo/street.jpg" : "https://rallyu.app/demo/street.jpg") : showField ? null : publicUrl("media", heroCover) ?? (sceneSwap ? publicUrl("media", sceneSwap) : null) ?? gooseScene()}
+        background={!town && showField ? <DrawField marks={field.data ?? []} scene={dweek!.scene} width={winW} height={BAN + insets.top} floor={112} ceil={insets.top + 64} /> : undefined}>
       </Hero>
       </Animated.View>
       {pocket.card}
@@ -587,15 +594,15 @@ export default function Home() {
   const titleBar = (
     <Animated.View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, right: 0, zIndex: 6, opacity: hideTitle.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: hideTitle.interpolate({ inputRange: [0, 1], outputRange: [0, -30] }) }] }}>
       {/* once the feed is under the header, a soft cream wash keeps the logo and bell readable over whatever card is passing */}
-      <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: Math.max(insets.top - 12, 6) + 86, opacity: frost }}>
+      <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: Math.max(insets.top - 12, 6) + 86, opacity: wide ? 0 : frost }}>
         <LinearGradient colors={[c.bg, c.bg, "rgba(250,246,238,0)"]} locations={[0, 0.55, 1]} style={{ flex: 1 }} />
       </Animated.View>
-      <View pointerEvents="box-none" style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingTop: Math.max(insets.top - 12, 6), paddingHorizontal: 16, paddingBottom: 14 }}>
-        <Pressable accessibilityLabel="Back to top" onPress={() => { toTop(); pocket.tap(); }}><Logo height={42} /></Pressable>
-        <Pressable accessibilityLabel="Back to top" onPress={toTop} style={{ flex: 1 }}>
+      <View pointerEvents="box-none" style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingTop: Math.max(insets.top - 12, wide ? 16 : 6), paddingHorizontal: wide ? 26 : 16, paddingBottom: 14 }}>
+        {wide ? null : <Pressable accessibilityLabel="Back to top" onPress={() => { toTop(); pocket.tap(); }}><Logo height={42} /></Pressable>}
+        {wide ? <View style={{ flex: 1 }} /> : <Pressable accessibilityLabel="Back to top" onPress={toTop} style={{ flex: 1 }}>
           <Animated.View style={{ opacity: frost.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}><T size={30} weight="display" color={fx.cream} style={{ textShadowColor: "rgba(60,40,30,0.3)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>rally</T></Animated.View>
           <Animated.View style={{ position: "absolute", opacity: frost }}><T size={30} weight="display" style={{ textShadowColor: "rgba(255,253,246,0.95)", textShadowRadius: 10, textShadowOffset: { width: 0, height: 0 } }}>rally</T></Animated.View>
-        </Pressable>
+        </Pressable>}
         {school.data && school.data.home === false ? <View style={{ marginLeft: -4 }}><AdminTag /></View> : null}
         <View>
           <Animated.View style={{ opacity: frost.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}>{bell(false)}</Animated.View>
@@ -607,7 +614,7 @@ export default function Home() {
   const header = (
     <View>
       {/* a window onto the photo of the week behind, with whose it is */}
-      <View style={{ height: 186 + insets.top }}>
+      <View style={{ height: BAN - 104 + insets.top }}>
       </View>
       <HeroSheet glass style={{ paddingHorizontal: 8 }}>
         {/* a plain little handle, like every sheet in the app (the frosted capsule read as too polished, the tape as
@@ -785,6 +792,7 @@ export default function Home() {
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: false, listener: (e: any) => { pull.onScroll(e); onNavScroll(e); depth.current = e.nativeEvent.contentOffset.y; if (depth.current < 200 && fresh) setFresh(false); } })}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}
+        contentContainerStyle={wide ? { width: "100%", maxWidth: FEED_W, alignSelf: "center" } : undefined}
         data={town ? [] : shown}
         viewabilityConfig={viewCfg} onViewableItemsChanged={onViewable}
         keyExtractor={(i) => i.type + ":" + ("date" in i ? i.date.id : "event" in i ? i.event.id : "task" in i ? i.task.id : "post" in i ? i.post.id : "update" in i ? i.update.id : "s" in i ? i.s.id : "")}
@@ -821,6 +829,7 @@ export default function Home() {
       />
       </Animated.View>
       {titleBar}
+      {room && !town ? <HomeSides y={scrollY} room={room} top={BAN + insets.top + 16} /> : null}
       <PhotoWeekSheet open={photoOpen} onClose={() => setPhotoOpen(false)} theme={drop.data?.theme ?? (drop.data)?.potw?.status?.theme} onSent={() => { drop.refetch(); qc.invalidateQueries({ queryKey: ["potwStatus"] }); }} />
       {fresh ? (
         <Pop style={{ position: "absolute", top: insets.top + 50, left: 0, right: 0, alignItems: "center", zIndex: 7 }}>

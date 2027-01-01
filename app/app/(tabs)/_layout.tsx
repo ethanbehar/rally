@@ -1,4 +1,5 @@
-import { COL, column, RAIL_W, useWide } from "@/lib/wide";
+import { column, RAIL_W, railUp, useWide } from "@/lib/wide";
+import { createPortal } from "react-dom";
 import { loadFriendPics } from "@/lib/friendPics";
 import { UnlockHost } from "@/components/Unlocks";
 import { Takeoff } from "@/components/Takeoff";
@@ -20,7 +21,7 @@ import { Animated, Dimensions, Easing, Platform, Pressable, View, useWindowDimen
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, type IconName } from "@/components/Icon";
 import { LiveTaskBar } from "@/components/LiveTaskBar";
-import { Appear, Avatar, Badge, Bounce, Pop, T } from "@/components/ui";
+import { Logo, Appear, Avatar, Badge, Bounce, Pop, T } from "@/components/ui";
 import { useNotifications, useMyOrgs, useActiveTasks, useMe, useMyWeek, useThreads, useFriends, useWarmProfiles, useCampus } from "@/hooks/data";
 import { calendarLinked, importBusy, syncOut } from "@/lib/calLink";
 import { useCommunityMode } from "@/lib/community";
@@ -122,7 +123,8 @@ export function Bar({ index, go, unread, me, bottom, onTab, tabs: TABS = TAB_LIS
 /** On a computer the pages are picked from a strip down the left, and the page starts beside it (Jan 1). A bar along the
  *  bottom is for thumbs: on a wide window it stretched from edge to edge. Icons only, until you hover: then it opens out with their names. */
 const RAIL = RAIL_W;
-function Rail({ index, go, unread, me, onTab }: { index: number; go: (name: string) => void; unread: number; me?: { full_name: string; avatar_path: string | null } | null; onTab?: (name: string) => void }) {
+export function Rail({ index, go, unread, me, onTab }: { index: number; go: (name: string) => void; unread: number; me?: { full_name: string; avatar_path: string | null } | null; onTab?: (name: string) => void }) {
+  useEffect(() => { railUp.set(true); return () => railUp.set(false); }, []);
   const [wideOpen, setWideOpen] = useState(false);
   const c = useColors();
   const town = useScope() === "town";
@@ -132,11 +134,17 @@ function Rail({ index, go, unread, me, onTab }: { index: number; go: (name: stri
   const shown = picked ?? index;
   return (
     // the strip keeps its place; hovering opens it over the page with each name beside its icon
-    <View style={{ width: RAIL, zIndex: 50 }}>
+    <View style={{ width: RAIL }}>{createPortal(
+    <View style={{ position: "fixed", top: 0, left: 0, bottom: 0, width: RAIL, zIndex: wideOpen ? 10001 : 5 } as object}>
       <View accessibilityRole="tablist" onPointerEnter={() => setWideOpen(true)} onPointerLeave={() => setWideOpen(false)}
         style={[{ position: "absolute", top: 0, bottom: 0, left: 0, width: wideOpen ? 196 : RAIL, paddingHorizontal: 12, justifyContent: "center", gap: 10, overflow: "hidden", backgroundColor: c.bg, borderRightWidth: 1, borderRightColor: c.div },
           wideOpen ? { shadowColor: fx.shadow, shadowOpacity: 0.12, shadowRadius: 18, shadowOffset: { width: 6, height: 0 } } : null,
           { transitionProperty: "width", transitionDuration: "180ms", transitionTimingFunction: "cubic-bezier(.2,.8,.2,1)" } as object]}>
+        {/* the logo lives here on a computer, not on each page's banner */}
+        <Pressable accessibilityRole="button" accessibilityLabel="rally, home" onPress={() => go("index")} style={{ position: "absolute", top: 14, left: 12, right: 12, flexDirection: "row", alignItems: "center", height: 52 }}>
+          <View style={{ width: 51, alignItems: "center" }}><Logo height={40} /></View>
+          {wideOpen ? <T size={25} weight="display" lines={1} style={{ paddingLeft: 6 }}>rally</T> : null}
+        </Pressable>
         {TABS.map((t, i) => {
           const on = shown === i, label = t.name === "campus" && town ? "local" : t.label;
           return (
@@ -151,7 +159,7 @@ function Rail({ index, go, unread, me, onTab }: { index: number; go: (name: stri
           );
         })}
       </View>
-    </View>
+    </View>, document.body)}</View>
   );
 }
 
@@ -194,6 +202,21 @@ function PostButton({ bottom, barBottom, tab }: { bottom: number; barBottom: num
     if (mode) Animated.timing(morph, { toValue: mode === "search" ? 1 : 0, duration: 320, easing: Easing.bezier(...ease.settle), useNativeDriver: false }).start();
   }, [mode, shown, morph]);
   const act = mode ?? lastMode;
+  const wide = useWide();
+  // on a computer it says what it does and stays put in the corner of the window. not over a chat's send button
+  if (wide) return (
+    <>
+      <Takeoff />
+      {tab === "social" ? null : (
+        <View style={{ position: "absolute", right: 28, bottom: 28 }}>
+          <Bounce label="Post something" scale={0.96} onPress={() => (town ? openTownPost() : pick("/compose"))} style={{ height: 58, paddingLeft: 20, paddingRight: 26, borderRadius: 29, backgroundColor: town ? "#DD9645" : c.rose, flexDirection: "row", alignItems: "center", gap: 10, ...shadow.fab }}>
+            <Icon name="plus" size={22} color={fx.cream} stroke={2.8} /><T size={17} weight="black" color={fx.cream}>post something</T>
+          </Bounce>
+          {flying || ride === "none" ? null : <View pointerEvents="none" style={{ position: "absolute", left: 16, top: -23, transform: [{ rotate: "8deg" }, { scaleX: -1 }] }}><GooseRide ride={ride} height={36} play={false} /></View>}
+        </View>
+      )}
+    </>
+  );
   return (
     <>
       <Animated.View pointerEvents={open && mode === "plus" ? "auto" : "none"} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.scrimSoft, opacity: fade }}>
@@ -244,22 +267,24 @@ function PostButton({ bottom, barBottom, tab }: { bottom: number; barBottom: num
 import { useIsDark } from "@/lib/theme";
 import { pagerGo, statusTap, tabReset, onTabPicked } from "@/lib/nav";
 const softScene = (p0: Animated.AnimatedInterpolation<number> | Animated.Value) => { const progress = p0 as Animated.Value; return softSceneOf(progress); };
+// the pages are listed top to bottom on a computer, so they move up and down there; side to side on a phone
+const moved = (v: Animated.AnimatedAddition | Animated.AnimatedInterpolation<number>, down?: boolean) => [down ? { translateY: v } : { translateX: v }];
 const softSceneOf = (progress: Animated.Value) => ({ sceneStyle: {
   opacity: progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [0, 1, 0] }),
   transform: [{ translateX: progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [-28, 0, 28] }) }],
 } });
 const off = Animated.subtract(1, pagerOn);
 /** One page's place: in the swiped row while a swipe is on, otherwise the soft shift. */
-const pagedScene = (p0: Animated.AnimatedInterpolation<number> | Animated.Value, i: number) => pagedSceneOf(p0 as Animated.Value, i);
-const pagedSceneOf = (progress: Animated.Value, i: number) => ({ sceneStyle: {
+const pagedScene = (p0: Animated.AnimatedInterpolation<number> | Animated.Value, i: number, down?: boolean) => pagedSceneOf(p0 as Animated.Value, i, down);
+const pagedSceneOf = (progress: Animated.Value, i: number, down?: boolean) => ({ sceneStyle: {
   // each page is its own layer on the web, so sliding the row moves pictures the browser already has instead of
   // repainting whole pages each frame (the slide between pages was choppy, Dec 22)
   ...(Platform.OS === "web" ? ({ willChange: "transform", backfaceVisibility: "hidden" } as object) : null),
   opacity: Animated.add(progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [0, 1, 0] }), pagerOn).interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolate: "clamp" }),
-  transform: [{ translateX: Animated.add(
+  transform: moved(Animated.add(
     Animated.multiply(pagerOn, Animated.multiply(Animated.subtract(i, pagerPos), pagerW)),
     Animated.multiply(off, progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [-28, 0, 28] })),
-  ) }],
+  ), down),
 } });
 // On the website, "/" is also the front page. Signed out (and in the prebuilt page every visitor and search engine gets
 // first), it's the front page; signed in, the app takes over right after the first draw, under the logo cover.
@@ -342,15 +367,15 @@ function SchoolTabs() {
           // a tapped tab arrives with a short soft shift
           sceneStyleInterpolator: ({ current }) => softScene(current.progress),
         }}
-        tabBar={({ state, navigateToTab }) => { const goTab = (n: string) => { const r = state.routes.find((x) => x.name === n); if (r) navigateToTab(r.key); }; const go = (n: string) => { const to = state.routes.findIndex((r) => r.name === n); if (to === state.index) { tabReset(); return; } if (to < 0) { goTab(n); return; } pagerGo(to, Dimensions.get("window").width - (wide ? RAIL : 0), () => goTab(n)); }; return wide ? <Rail onTab={setTabName} index={state.index} go={go} unread={unread} me={me.data} /> : <Bar onTab={setTabName} index={state.index} go={go} unread={unread} me={me.data} bottom={Math.max(insets.bottom - 16, 12)} />; }}
+        tabBar={({ state, navigateToTab }) => { const goTab = (n: string) => { const r = state.routes.find((x) => x.name === n); if (r) navigateToTab(r.key); }; const go = (n: string) => { if (wide && router.canDismiss?.()) router.dismissAll(); const to = state.routes.findIndex((r) => r.name === n); if (to === state.index) { tabReset(); return; } if (to < 0) { goTab(n); return; } pagerGo(to, wide ? Dimensions.get("window").height : Dimensions.get("window").width, () => goTab(n)); }; return wide ? <Rail onTab={setTabName} index={state.index} go={go} unread={unread} me={me.data} /> : <Bar onTab={setTabName} index={state.index} go={go} unread={unread} me={me.data} bottom={Math.max(insets.bottom - 16, 12)} />; }}
       >
         {/* while you swipe, each page sits at its place in the row (see pagerPos) and the whole row follows your finger */}
-        {TABS.map((t, i) => <Tabs.Screen key={t.name} name={t.name} options={{ sceneStyleInterpolator: ({ current }) => pagedScene(current.progress, i), /* social is a list with the chat open beside it, so it gets the whole window */ ...(wide && t.name === "social" ? { sceneStyle: { backgroundColor: c.bg } } : null) }} />)}
+        {TABS.map((t, i) => <Tabs.Screen key={t.name} name={t.name} options={{ sceneStyleInterpolator: ({ current }) => pagedScene(current.progress, i, wide), /* social (a list with the chat beside it) and home (panels beside the feed) get the whole window */ ...(wide && (t.name === "social" || t.name === "index") ? { sceneStyle: { backgroundColor: c.bg } } : null) }} />)}
       </Tabs>
       {/* a friend's invite comes up as its own card wherever you are in the tabs, once */}
-      <InvitePrompt />
+      {wide && tabName === "social" ? null : <InvitePrompt />}
       <Pressable accessibilityLabel="Scroll to top" onPress={statusTap} style={{ position: "absolute", top: 0, left: 0, right: 0, height: Math.max(insets.top, 24), zIndex: 40 }} />
-      <Animated.View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, ...(wide ? { left: RAIL + 8, right: 8, width: "auto", maxWidth: COL, marginHorizontal: "auto" as const } : null), transform: [{ translateY: navGone.interpolate({ inputRange: [0, 1], outputRange: [0, 260] }) }] }}>
+      <Animated.View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, ...(wide ? { left: RAIL } : null), transform: [{ translateY: navGone.interpolate({ inputRange: [0, 1], outputRange: [0, 260] }) }] }}>
         {/* the task you're on sits on the left, level with the + on the right, and tucks down with it */}
         <LiveTaskBar show={tabName === "index" || tabName === "campus"} barBottom={Math.max(insets.bottom - 16, 12)} bottom={Math.max(insets.bottom - 16, 12) + 86} />
         <PostButton tab={tabName} barBottom={Math.max(insets.bottom - 16, 12)} bottom={Math.max(insets.bottom - 16, 12) + 86} />

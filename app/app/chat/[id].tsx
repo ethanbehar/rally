@@ -40,7 +40,7 @@ export default function Chat() {
   const th = useThread(id);
   const me = useMe();
   const nicks = useNicknames();
-  useNavAway();
+  useNavAway(!!peek);
   const friends = useFriends();
   const all = useThreads();
   // with the keyboard up the page fits the part of the screen you can see (no sliding, no gap)

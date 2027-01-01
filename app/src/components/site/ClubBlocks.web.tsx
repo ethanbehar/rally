@@ -104,6 +104,8 @@ export const BLOCK_CSS = `
 .rs .blk .carnav { display: flex; justify-content: center; gap: 8px; margin-top: 10px; }
 .rs .blk .carnav button { width: 38px; height: 38px; border-radius: 19px; border: 0; background: #efe5d8; cursor: pointer; font-size: 18px; color: var(--ink); }
 .rs .blk .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; border-radius: 18px; overflow: hidden; }
+.rs .blk .grid3.two { grid-template-columns: repeat(2, 1fr); } .rs .blk .grid3.one { grid-template-columns: 1fr; } .rs .blk .grid3.one img { aspect-ratio: 3 / 2; }
+.rs .blk .grid3.card, .rs .blk .grid3.print { gap: 14px; overflow: visible; border-radius: 0; } .rs .blk .grid3.card > *, .rs .blk .grid3.print > * { background: #fffdf8; padding: 9px; border-radius: 14px; box-shadow: 0 3px 12px rgba(30,20,15,.1); } .rs .blk .grid3.print > * { border-radius: 4px; padding-bottom: 28px; } .rs .blk .grid3.print > :nth-child(odd) { transform: rotate(-1.5deg); } .rs .blk .grid3.print > :nth-child(even) { transform: rotate(1.3deg); } .rs .blk .grid3.card img { border-radius: 8px; }
 .rs .blk .grid3 img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
 .rs .blk .meet { display: flex; gap: 12px; align-items: flex-start; padding: 6px 0; }
 .rs .blk .meet i { width: 36px; height: 36px; border-radius: 10px; background: #efe5d8; flex: none; display: flex; align-items: center; justify-content: center; font-style: normal; }
@@ -133,7 +135,7 @@ function Carousel({ b }: { b: PageSection }) {
   const pics = (b.items ?? []).filter((i) => i.img);
   const [el, setEl] = useState<HTMLDivElement | null>(null);
   const step = (d: number) => el?.scrollBy({ left: d * el.clientWidth, behavior: "smooth" });
-  if (b.layout === "grid") return <div className="grid3">{pics.map((i, n) => ownClip(i.img) ? <video key={n} src={`${media(i.img)}#t=0.1`} controls playsInline preload="metadata" style={{ width: "100%", aspectRatio: "1", objectFit: "cover", background: "#1E140F" }} /> : <a key={n} href={media(i.img)} target="_blank" rel="noopener noreferrer"><img src={media(i.img)} alt={i.a || ""} loading="lazy" /></a>)}</div>;
+  if (b.layout === "grid" || b.layout === "two" || b.frame) return <div className={`grid3${b.layout === "two" ? " two" : b.layout === "grid" ? "" : " one"}${b.frame ? ` ${b.frame}` : ""}`}>{pics.map((i, n) => ownClip(i.img) ? <video key={n} src={`${media(i.img)}#t=0.1`} controls playsInline preload="metadata" style={{ width: "100%", aspectRatio: "1", objectFit: "cover", background: "#1E140F" }} /> : <a key={n} href={media(i.img)} target="_blank" rel="noopener noreferrer"><img src={media(i.img)} alt={i.a || ""} loading="lazy" /></a>)}</div>;
   return (
     <>
       <div className="carousel" ref={setEl}>{pics.map((i, n) => <figure key={n}>{ownClip(i.img) ? <video src={`${media(i.img)}#t=0.1`} controls playsInline preload="metadata" style={{ width: "100%", height: "100%", objectFit: "contain", background: "#1E140F" }} /> : <img src={media(i.img)} alt={i.a || ""} loading="lazy" />}{i.a ? <figcaption>{i.a}</figcaption> : null}</figure>)}</div>

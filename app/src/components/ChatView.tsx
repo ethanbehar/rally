@@ -18,6 +18,7 @@ import { Alert, Animated, Easing, FlatList, KeyboardAvoidingView, PanResponder, 
 import { useChecklist, useEvent, useFriendLocations, useFriends, useMe, useMessages, useTyping, useOrgLive, usePoll, useTask } from "@/hooks/data";
 import { costBits, urgency } from "@/lib/eventFacts";
 import { LiftMenu } from "@/components/LiftMenu";
+import { PopMenu } from "@/components/PopMenu";
 import { BookRequestCard, type BookMeta } from "@/components/BookRequestCard";
 import { openPhoto } from "@/components/PhotoViewer";
 import { publicEventFacts } from "@/lib/eventFactsApi";
@@ -40,9 +41,21 @@ type Out = { id: string; body: string; reply: string | null; at: string; state: 
 
 // reactions are emoji, like Discord: the picker offers these six; older ones still show as their emoji
 const EMOJI: Record<api.Reaction, string> = { like: "👍", love: "❤️", laugh: "😂", fire: "🔥", party: "🎉", wow: "😮", sad: "😢", eyes: "👀", yes: "✅", no: "❌" };
-function BarButton({ label, onPress, children }: { label: string; onPress: () => void; children: React.ReactNode }) {
+function BarButton({ label, onPress, children }: { label: string; onPress: (e: unknown) => void; children: React.ReactNode }) {
   const c = useColors();
   return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={(st) => ({ width: 32, height: 30, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>{children}</Pressable>;
+}
+/** One row of the chat with its day line above it. It lives out here on purpose: written inline it was a brand new
+ *  component on every draw, so every message and face was thrown away and rebuilt (the faces blinked, Jan 1). */
+function DayCell({ item, children, index: _i, ...rest }: any) {
+  const c = useColors();
+  return (
+          <View {...rest}>
+            {/* the day, on a thin line across the chat (not a pill) */}
+            {item?.day ? <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingTop: 16, paddingBottom: 10, paddingHorizontal: 14 }}><View style={{ flex: 1, height: 1, backgroundColor: c.div }} /><T size={12} weight="bold" color={c.muted2}>{item.day} {clock(new Date(item.m.created_at))}</T><View style={{ flex: 1, height: 1, backgroundColor: c.div }} /></View> : null}
+            {children}
+          </View>
+  );
 }
 const REACTIONS: [api.Reaction, string][] = [["like", "Like"], ["love", "Love"], ["laugh", "Funny"], ["fire", "Fire"], ["party", "Party"], ["wow", "Wow"]];
 
@@ -522,7 +535,9 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
   // with a keyboard and mouse: enter sends (shift + enter for a new line), pointing at a message brings up a small bar
   // of reactions and reply, and a right click opens everything else
   const wide = useWide();
-  const [over, setOver] = useState<string | null>(null);
+  // the menu for a message opened with the mouse: a small one right by the pointer, not the lifted one a phone gets
+  const [at, setAt] = useState<{ x: number; y: number; only?: "react" } | null>(null);
+  const openAt = (m: api.Message, e: unknown, only?: "react") => { const n = ((e as { nativeEvent?: MouseEvent }).nativeEvent ?? e) as MouseEvent; setAt({ x: n.clientX ?? n.pageX, y: n.clientY ?? n.pageY, only }); setPicked(m); };
   const enterSends = wide ? { onKeyPress: (e: { nativeEvent: { key: string; shiftKey?: boolean; isComposing?: boolean }; preventDefault?: () => void }) => { if (e.nativeEvent.key !== "Enter" || e.nativeEvent.shiftKey || e.nativeEvent.isComposing) return; e.preventDefault?.(); void send(); } } : null;
   const send = async () => {
     typing.ping(true);
@@ -586,6 +601,18 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
   };
   const nameOf = (id: string | null) => byId.get(id ?? "")?.full_name ?? "someone";
 
+  const menuItems = picked ? [
+          { label: "reply", icon: "reply" as IconName, onPress: () => { setReplyTo(picked); setPicked(null); } },
+          ...(picked?.sender_id === myId && picked?.kind === "text" && picked?.body && !/^\[\[[^\]]{1,24}\]\]$/.test(picked.body) && Date.now() - new Date(picked.created_at).getTime() < 15 * 60_000
+            ? [{ label: "edit", icon: "edit" as IconName, onPress: () => { const m = picked!; setPicked(null); setReplyTo(null); setEditing(m); { const t: { label: string; id: string }[] = []; const body = (m.body ?? "").replace(/<@([0-9a-f-]{36})>/g, (all: string, id: string) => { const who = people.find((x) => x.id === id); if (!who) return all; const l = labelOf(who); if (!t.some((x) => x.id === id)) t.push({ label: l, id }); return "@" + l; }); setTagged(t); setDraft(api.plainMentions(body, people)); } setTimeout(() => box.current?.focus(), 50); } }] : []),
+          { label: picked?.pinned_at ? "unpin" : "pin", icon: "pushpin" as IconName, onPress: () => { const m = picked!; setPicked(null); run(() => api.pinMessage(m.id, !m.pinned_at)); } },
+          ...(canAsk && picked?.sender_id === myId && picked?.kind === "text" && picked?.body && !askOf.has(picked.id) ? [{ label: "make it an ask", icon: "check" as IconName, onPress: () => { setAskFor(picked); setPicked(null); } }] : []),
+          ...(picked?.body ? [{ label: "copy", icon: "copy" as IconName, onPress: async () => { const b = api.plainMentions(picked!.body!, people); setPicked(null); try { if (Platform.OS === "web") await navigator.clipboard.writeText(b); else await Share.share({ message: b }); toast("copied"); } catch { toast("couldn't copy"); } } }] : []),
+          ...(picked?.sender_id === myId
+            ? (Date.now() - new Date(picked.created_at).getTime() < 15 * 60_000 ? [{ label: "unsend", icon: "trash" as IconName, danger: true, onPress: () => { const m = picked!; setPicked(null); run(() => api.unsendMessage(m.id)); } }] : [])
+            : [...((boardOf && roles?.has(myId ?? "")) || canRemove ? [{ label: boardOf ? "remove (officer)" : "remove (moderator)", icon: "trash" as IconName, danger: true, onPress: () => { const m = picked!; setPicked(null); run(() => api.removeMessage(m.id)); } }] : []),
+               { label: "report", icon: "flag" as IconName, danger: true, onPress: () => { setRep(picked); setPicked(null); } }]),
+        ] : [];
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={8}>
       {onPullNext ? (
@@ -624,13 +651,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
         onScrollToIndexFailed={() => {}}
         contentContainerStyle={[{ padding: 14, gap: 2 }, BOUNCE, !rows.length && intro ? { flexGrow: 1, justifyContent: "flex-end" } : null, { paddingBottom: boxPad + 6 }]}
         ListEmptyComponent={msgs.isSuccess && intro ? <View>{intro}</View> : undefined}
-        CellRendererComponent={({ item, children, index: _i, ...rest }: any) => (
-          <View {...rest}>
-            {/* the day, on a thin line across the chat (not a pill) */}
-            {item?.day ? <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingTop: 16, paddingBottom: 10, paddingHorizontal: 14 }}><View style={{ flex: 1, height: 1, backgroundColor: c.div }} /><T size={12} weight="bold" color={c.muted2}>{item.day} {clock(new Date(item.m.created_at))}</T><View style={{ flex: 1, height: 1, backgroundColor: c.div }} /></View> : null}
-            {children}
-          </View>
-        )}
+        CellRendererComponent={DayCell}
         renderItem={({ item: { m, first, last, quiet, pics } }) => {
           if (m.kind === "system" && (m.meta)?.type === "board") {
             // something went up on the org's board: a quiet dashed card, tap to see it
@@ -692,12 +713,13 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
           const plainMsg = bub && m.kind === "text" && !!m.body && !duckSticker(m.body) && !gooseKind(m.body) && !stickerOf(m.body) && sharedText(m.body) === null;
           return (
             <Wrap {...(fresh ? { from: 8 } : {})}>
-            <View style={pend === "sending" ? { opacity: 0.45 } : undefined} {...(wide && !pend ? ({ onPointerEnter: () => setOver(m.id), onPointerLeave: () => setOver((x) => (x === m.id ? null : x)), onContextMenu: (e: { preventDefault: () => void }) => { e.preventDefault(); setPicked(m); } } as object) : null)}>
-            {wide && over === m.id && !picked ? (
-              <View style={{ position: "absolute", zIndex: 20, top: -30, ...(bub && !mineMsg ? { left: 12 } : { right: 12 }), flexDirection: "row", padding: 3, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge, shadowColor: fx.shadow, shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } }}>
-                {REACTIONS.slice(0, 3).map(([r, label]) => <BarButton key={r} label={label} onPress={() => run(() => api.react(m.id, r))}><Text style={{ fontSize: 16 }}>{EMOJI[r]}</Text></BarButton>)}
-                <BarButton label="Reply" onPress={() => { setReplyTo(m); box.current?.focus(); }}><Icon name="reply" size={16} color={c.ink} /></BarButton>
-                <BarButton label="More" onPress={() => setPicked(m)}><Icon name="more" size={16} color={c.ink} /></BarButton>
+            <View style={pend === "sending" ? { opacity: 0.45 } : undefined} {...(wide && !pend ? ({ dataSet: { msgrow: bub ? "bubble" : "row" }, onContextMenu: (e: MouseEvent & { preventDefault: () => void }) => { e.preventDefault(); openAt(m, e); } } as object) : null)}>
+            {/* a channel: a small bar on the top right of the row, the way Discord does it. a bubble has its own, beside it */}
+            {wide && !pend && !bub ? (
+              <View {...({ dataSet: { msgbar: "1" } } as object)} style={{ position: "absolute", zIndex: 20, top: -12, right: 10, flexDirection: "row", padding: 2, borderRadius: rad.sm, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge }}>
+                {REACTIONS.slice(0, 3).map(([r, label]) => <BarButton key={r} label={label} onPress={() => run(() => api.react(m.id, r))}><Text style={{ fontSize: 15 }}>{EMOJI[r]}</Text></BarButton>)}
+                <BarButton label="Reply" onPress={() => { setReplyTo(m); box.current?.focus(); }}><Icon name="reply" size={15} color={c.ink} /></BarButton>
+                <BarButton label="More" onPress={(e) => openAt(m, e)}><Icon name="more" size={15} color={c.ink} /></BarButton>
               </View>
             ) : null}
             {/* in bubble chats the time sits centred above a run after a quiet half hour, not beside every name */}
@@ -754,6 +776,13 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
                   </Row>
                 ) : null}
               </View>
+              {wide && bub && !pend ? (
+                <View {...({ dataSet: { msgbar: "1" } } as object)} style={{ flexDirection: mineMsg ? "row-reverse" : "row", alignSelf: "center", flexShrink: 0 }}>
+                  <BarButton label="React" onPress={(e) => openAt(m, e, "react")}><Icon name="smile" size={17} color={c.muted2} /></BarButton>
+                  <BarButton label="Reply" onPress={() => { setReplyTo(m); box.current?.focus(); }}><Icon name="reply" size={16} color={c.muted2} /></BarButton>
+                  <BarButton label="More" onPress={(e) => openAt(m, e)}><Icon name="more" size={16} color={c.muted2} /></BarButton>
+                </View>
+              ) : null}
             </Pressable>
             </View>
             {pend === "failed" ? (
@@ -857,7 +886,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
       </Sheet>
       {/* press and hold a message: it lifts out with the reactions and what you can do under it (Dec 20: was a sheet
           from the bottom), the same as holding a post or a chat */}
-      <LiftMenu open={!!picked} onClose={() => setPicked(null)}
+      <LiftMenu open={!!picked && !at} onClose={() => setPicked(null)}
         preview={picked ? (
           <View style={{ padding: 12, gap: 4, backgroundColor: c.card }}>
             <T size={13} weight="bold" color={c.muted2} asis lines={1}>{picked.sender_id === myId ? "you" : (people.find((p) => p.id === picked.sender_id)?.full_name ?? "")} · {new Date(picked.created_at).toDateString() === new Date().toDateString() ? "" : `${new Date(picked.created_at).toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase()} `}{clock(new Date(picked.created_at))}</T>
@@ -878,18 +907,9 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
         </Row>
           </View>
         )}
-        items={picked ? [
-          { label: "reply", icon: "reply" as IconName, onPress: () => { setReplyTo(picked); setPicked(null); } },
-          ...(picked?.sender_id === myId && picked?.kind === "text" && picked?.body && !/^\[\[[^\]]{1,24}\]\]$/.test(picked.body) && Date.now() - new Date(picked.created_at).getTime() < 15 * 60_000
-            ? [{ label: "edit", icon: "edit" as IconName, onPress: () => { const m = picked!; setPicked(null); setReplyTo(null); setEditing(m); { const t: { label: string; id: string }[] = []; const body = (m.body ?? "").replace(/<@([0-9a-f-]{36})>/g, (all: string, id: string) => { const who = people.find((x) => x.id === id); if (!who) return all; const l = labelOf(who); if (!t.some((x) => x.id === id)) t.push({ label: l, id }); return "@" + l; }); setTagged(t); setDraft(api.plainMentions(body, people)); } setTimeout(() => box.current?.focus(), 50); } }] : []),
-          { label: picked?.pinned_at ? "unpin" : "pin", icon: "pushpin" as IconName, onPress: () => { const m = picked!; setPicked(null); run(() => api.pinMessage(m.id, !m.pinned_at)); } },
-          ...(canAsk && picked?.sender_id === myId && picked?.kind === "text" && picked?.body && !askOf.has(picked.id) ? [{ label: "make it an ask", icon: "check" as IconName, onPress: () => { setAskFor(picked); setPicked(null); } }] : []),
-          ...(picked?.body ? [{ label: "copy", icon: "copy" as IconName, onPress: async () => { const b = api.plainMentions(picked!.body!, people); setPicked(null); try { if (Platform.OS === "web") await navigator.clipboard.writeText(b); else await Share.share({ message: b }); toast("copied"); } catch { toast("couldn't copy"); } } }] : []),
-          ...(picked?.sender_id === myId
-            ? (Date.now() - new Date(picked.created_at).getTime() < 15 * 60_000 ? [{ label: "unsend", icon: "trash" as IconName, danger: true, onPress: () => { const m = picked!; setPicked(null); run(() => api.unsendMessage(m.id)); } }] : [])
-            : [...((boardOf && roles?.has(myId ?? "")) || canRemove ? [{ label: boardOf ? "remove (officer)" : "remove (moderator)", icon: "trash" as IconName, danger: true, onPress: () => { const m = picked!; setPicked(null); run(() => api.removeMessage(m.id)); } }] : []),
-               { label: "report", icon: "flag" as IconName, danger: true, onPress: () => { setRep(picked); setPicked(null); } }]),
-        ] : []} />
+        items={menuItems} />
+      <PopMenu at={picked && at ? at : null} onClose={() => { setPicked(null); setAt(null); }} items={at?.only ? [] : menuItems}
+        top={<Row gap={2}>{REACTIONS.map(([r, label]) => <BarButton key={r} label={label} onPress={() => { const m = picked; setPicked(null); setAt(null); if (m) run(() => api.react(m.id, r)); }}><Text style={{ fontSize: 19 }}>{EMOJI[r]}</Text></BarButton>)}</Row>} />
 
       <FreeGrid threadId={threadId} open={freeOpen} onClose={() => setFreeOpen(false)} />
       {/* the plus works the way Discord's does (Dec 22): it turns into an x and its choices slide up in the page, under

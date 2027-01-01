@@ -1,3 +1,4 @@
+import { useWide } from "@/lib/wide";
 import { Chips } from "@/components/Chips";
 import { ClubEventSheet } from "@/components/ClubEventSheet";
 import { CLUB_CATS } from "@/lib/clubCats";
@@ -38,6 +39,7 @@ export default function ClubBuilder() {
   const [ev, setEv] = useState(false);
   const [f, setF] = useState({ name: "", tagline: "", about: "", category: "interest", logo: null as string | null });
   const [busy, setBusy] = useState("");
+  const wide = useWide();
   const again = () => qc.invalidateQueries({ queryKey: ["adminClubs"] });
   // keep the open sheet in step with the list after a change
   useEffect(() => { if (one && q.data) { const n = q.data.find((x) => x.id === one.id); if (n && n !== one) setOne(n); } }, [q.data]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -59,7 +61,7 @@ export default function ClubBuilder() {
   if (!admin.data) return <Screen title="club pages"><Empty title="the rally team only" /></Screen>;
   const list = q.data ?? [];
   return (
-    <Screen title="club pages" right={<Pressable accessibilityLabel="New club page" hitSlop={8} onPress={() => { setF({ name: "", tagline: "", about: "", category: "interest", logo: null }); setMake(true); }}><Icon name="plus" size={22} color={c.ink} stroke={2.4} /></Pressable>}>
+    <Screen title="club pages" right={wide ? <Button small icon="plus" label="new club page" onPress={() => { setF({ name: "", tagline: "", about: "", category: "interest", logo: null }); setMake(true); }} /> : <Pressable accessibilityLabel="New club page" hitSlop={8} onPress={() => { setF({ name: "", tagline: "", about: "", category: "interest", logo: null }); setMake(true); }}><Icon name="plus" size={22} color={c.ink} stroke={2.4} /></Pressable>}>
       {/* people who run a club and asked for its page, listed or not, from every school: check them, then send the link */}
       {(asks.data ?? []).length ? (
         <View style={{ gap: 8 }}>
@@ -98,7 +100,14 @@ export default function ClubBuilder() {
                   {o.state === "claimed" ? `claimed${o.owner ? ` · ${o.owner.full_name}${o.owner.at ? ` · ${short(o.owner.at)}` : ""}` : ""}` : o.state === "sent" ? `link sent · until ${short(o.link!.expires_at)}` : `unclaimed${o.events ? ` · ${o.events} ${o.events === 1 ? "event" : "events"}` : ""}${o.about ? "" : " · no about"}`}
                 </T>
               </View>
-              <Icon name="chevron" size={13} color={c.muted} />
+              {wide ? (
+                <Row gap={6}>
+                  {o.state === "claimed" ? null : <Button small kind="soft" icon="link" label={o.link ? "copy link" : "make link"} loading={busy === "l" + o.id} onPress={() => (o.link ? void copy(o.link.code) : void run("l" + o.id, async () => { const l = await claims.adminClaimLink(o.id); await copy(l.code); }))} />}
+                  {o.state === "claimed" ? null : <Button small kind="soft" icon="edit" label="edit" onPress={() => router.push(`/club-edit?id=${o.id}` as never)} />}
+                  <Button small kind="soft" label="open" onPress={() => router.push(`/org/${o.id}` as never)} />
+                  <Button small kind="soft" label="more" onPress={() => setOne(o)} />
+                </Row>
+              ) : <Icon name="chevron" size={13} color={c.muted} />}
             </Pressable>
           ))}
         </View>
