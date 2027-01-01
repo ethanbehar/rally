@@ -12,7 +12,9 @@
     "test": "node --experimental-strip-types --test src/lib/*.test.ts"
   },
   "dependencies": {
+    "@expo-google-fonts/abril-fatface": "^0.4.1",
     "@expo-google-fonts/anton": "^0.4.2",
+    "@expo-google-fonts/archivo-black": "^0.4.1",
     "@expo-google-fonts/bebas-neue": "^0.4.1",
     "@expo-google-fonts/bowlby-one": "^0.4.1",
     "@expo-google-fonts/caveat": "^0.2.3",
@@ -20,9 +22,11 @@
     "@expo-google-fonts/figtree": "^0.2.3",
     "@expo-google-fonts/italiana": "^0.4.1",
     "@expo-google-fonts/josefin-sans": "^0.4.2",
+    "@expo-google-fonts/lora": "^0.4.2",
     "@expo-google-fonts/outfit": "^0.2.3",
     "@expo-google-fonts/playfair-display": "^0.4.2",
     "@expo-google-fonts/poiret-one": "^0.4.1",
+    "@expo-google-fonts/space-grotesk": "^0.4.1",
     "@expo-google-fonts/yellowtail": "^0.4.1",
     "@expo/metro-runtime": "~58.0.19",
     "@react-native-async-storage/async-storage": "2.2.0",

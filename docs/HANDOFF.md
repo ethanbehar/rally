@@ -1953,3 +1953,12 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
 - **Home on a computer**: the banner holds still and the feed slides up over it, as on a phone.
 - **3D campus** (358; `app/sim.tsx`, `components/CampusSim.tsx`, clips in `public/sim`): a student's fan project (rpi-simulator.vercel.app, by u/guic3). Its clip is the campus header and a row (phone) or button (computer) opens it full screen inside rally, in a frame. Only the rally team sees any of it until `schools.sim_on` is switched on in admin (the school's setup list), which waits on its maker saying yes.
 - **Profile banner**: on a computer "you" shows it as a picture at the top of the column (264 tall, scrolling with the page), not a strip across the window. `ProfileBanner` keeps the top of someone's own photo; drawn scenes sit a little lower because their tops are empty sky.
+
+## Jan 1 (late): page editor drafts, style, templates
+- **Drafts** (359; `page_drafts`, `page_draft`, `page_draft_save`): editing a page saves a draft as you go. Nothing changes for visitors until "publish". One draft a page, shared by everyone who can edit it. A page's handle, small picture and kind still change right away. `PageEditor` wraps the inner `Editor` and holds the draft.
+- **Header**: save, preview, share, publish, and a more menu to throw the draft away. Phone / computer is an icon slider in the corner of the canvas.
+- **Left rail**: templates, style, then shelves of things to add (`EditorTools.tsx`). "pages" is now a bar over the canvas (`PageBar`); "setup" is style's "details" tab.
+- **Style** (`page.style`, `PageStyle` in `lib/vibes.ts`): a template sets colors, fonts, background and corners; anything changed on top is kept in `page.style` and merged by `vibeOf(page)`. Always pass `vibeOf` the page, not the key, or the changes are lost.
+- **Templates**: 15. `card` and `badge` put the words on the page and not the photo: use `offPhoto(look)`.
+- **A block being edited** has a pill over it (move, copy, delete) and its look in the bar over the canvas.
+- **Admin on a computer**: five things in the side menu, each one's tabs across the top, all with icons.

@@ -1,5 +1,6 @@
 // A club's whole page, full screen and all blocks (PageEditor): for its officers, and for the rally team while nobody
 // has claimed it. Once it's claimed the page is its officers' alone.
+import { shareUrl } from "@/lib/shareUrl";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -46,13 +47,13 @@ export default function ClubEdit() {
   const face = <Avatar name={o.name} path={o.logo_path} id={o.id} size={60} square bg={o.color} />;
   return (
     <>
-      <PageEditor title="edit page" org={o} page={page} events={q.data?.events ?? []} onSave={(p) => save({ page: p })} name={o.name} avatar={face}
-        right={<Pressable accessibilityRole="button" onPress={() => router.push(`/org/${o.id}` as never)} hitSlop={8} style={{ paddingHorizontal: 10 }}><T size={14} weight="bold" color={c.roseInk}>see the page</T></Pressable>}
-        top={<PageTop banner={<OrgBanner org={o} banner={page.banner_path} />} avatar={face} name={o.name} sub={kind} line={o.tagline} />} banner={<OrgBanner org={o} banner={page.banner_path} />} sub={kind}
+      <PageEditor kind="org" title={o.name} org={o} page={page} events={q.data?.events ?? []} onSave={(p) => save({ page: p })} name={o.name} avatar={face}
+        onSee={() => router.push(`/org/${o.id}` as never)} onShare={async () => { const r = await shareUrl(await api.clubShareUrl(o, me.data?.ref_code)); if (r === "copied") toast("link copied"); }}
+        top={(x) => <PageTop banner={<OrgBanner org={o} banner={x.page.banner_path} />} avatar={face} name={x.values.name ?? o.name} sub={kind} line={x.values.tagline} />} banner={(x) => <OrgBanner org={o} banner={x.page.banner_path} />} sub={kind}
         fields={[...(team ? [{ key: "name", label: "name", ph: "chess club", max: 60, on: "name" as const }] : []), { key: "tagline", label: "one line", ph: "casual and tournament chess", max: 40, on: "line" }]}
         values={{ ...(team ? { name: o.name } : {}), tagline: o.tagline ?? "" }}
         extra={<View style={{ gap: 6 }}><T size={13} weight="black" color={c.muted2}>kind of club</T><PickBox options={CLUB_CATS} value={cat} onChange={(k) => { setCat(k); api.orgTopSave(o.id, { category: k }).then(again).catch((e) => { setCat(o.category); toast(friendlyError(e)); }); }} /></View>}
-        onTop={async (v) => { if ("tagline" in v) return save({ tagline: v.tagline }); await api.orgTopSave(o.id, v); await again(); }}
+        onTop={async (v) => { const { tagline, ...rest } = v; if (tagline !== undefined) await save({ tagline }); if (Object.keys(rest).length) { await api.orgTopSave(o.id, rest); await again(); } }}
         onLogo={async (path) => { await api.orgTopSave(o.id, { logo_path: path }); await again(); }}
         about={o.about ?? ""} aboutPh="what you do, when you meet, who should join" aboutMax={2000} onAbout={(t) => save({ about: t })}
         above={team ? <Pressable accessibilityRole="button" onPress={() => setAddEvent(true)} style={{ alignSelf: "flex-start", minHeight: 28, justifyContent: "center" }}><T size={15} weight="bold" color={c.roseInk}>+ add an event</T></Pressable> : null} />

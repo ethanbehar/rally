@@ -1,16 +1,17 @@
 // The full-screen page editor: a club's page (its officers, or the rally team before anyone claims it) and a booking
 // page. You change things right where they are: the top and the about are typed on, a block opens in place on a phone, and
-// on a computer it's laid out like a website builder. Each change saves as it's made.
+// on a computer it's laid out like Canva. Changes save as a draft as you go; publishing makes them live.
 import { Shade, shaded } from "@/lib/shade";
 import { LinearGradient } from "expo-linear-gradient";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Pressable, ScrollView, TextInput, View } from "react-native";
-import { Icon } from "@/components/Icon";
+import { Alert, Pressable, ScrollView, TextInput, View } from "react-native";
+import { Icon, type IconName } from "@/components/Icon";
 import { OrgPageBlocks } from "@/components/OrgBlocks";
 import { VibePage } from "@/components/Vibe";
 import { alignOf, Cover, CoverName, CoverPage } from "@/components/Cover";
 import { paintOf, vibeOf } from "@/lib/vibes";
-import { Field, Row, Screen, T, useToast, Segmented } from "@/components/ui";
+import { Field, Loading, Row, Screen, T, useToast } from "@/components/ui";
+import * as api from "@/lib/api";
 import type { OrgPage } from "@/lib/api";
 import { pickPhoto } from "@/lib/pickPhoto";
 import { pickMedia } from "@/lib/pickMedia";
@@ -54,19 +55,70 @@ function Words({ value, save, wait = true, min = 0, children }: { value: string;
   return <>{children(v, (x) => { cur.current = x; setV(x); if (t.current) clearTimeout(t.current); if (wait) t.current = setTimeout(() => goRef.current(), 1000); }, go)}</>;
 }
 
-export function PageEditor({ title, right, above, org, page, onSave, events = [], top, banner, name, sub, avatar, fields, values, extra, onTop, onLogo, about, aboutPh, aboutMax, onAbout }: {
-  title: string; right?: ReactNode; /** settings that aren't on the page (its link, taking bookings) */ above?: ReactNode;
+type EditorProps = {
+  title: string; /** settings that aren't on the page (its link, taking bookings) */ above?: ReactNode;
+  /** where its draft is kept: whose page it is */ kind: "org" | "creator" | "booking";
   org: { id: string; name: string }; page: OrgPage; onSave: (p: OrgPage) => Promise<void>; events?: { id: string; title: string; starts_at: string }[];
-  /** the top as visitors see it, and its picture on its own */ top: ReactNode; banner: ReactNode; name: string; sub?: string; avatar: ReactNode; fields: TopField[]; values: Record<string, string>; /** what kind it is */ extra?: ReactNode;
-  /** one thing changed at the top */ onTop: (v: Record<string, string>) => Promise<unknown>; onLogo: (path: string) => Promise<unknown>;
+  /** the top as visitors see it, and its picture on its own */ top: (x: Seen) => ReactNode; banner: (x: Seen) => ReactNode; name: string; sub?: string; avatar: ReactNode; fields: TopField[]; values: Record<string, string>; /** what kind it is */ extra?: ReactNode;
+  /** things at the top, by field */ onTop: (v: Record<string, string>) => Promise<unknown>; onLogo: (path: string) => Promise<unknown>;
   about: string; aboutPh: string; aboutMax: number; onAbout: (t: string) => Promise<unknown>;
-}) {
+  /** hand out its link, and open it */ onShare?: () => void; onSee?: () => void;
+};
+/** the page as it stands in the editor */
+export type Seen = { page: OrgPage; values: Record<string, string> };
+type Draft = { page?: OrgPage; top?: Record<string, string>; about?: string };
+/** Changes stay a draft, saved as you go and shared with everyone who can edit the page, until somebody publishes.
+ *  Its handle, small picture and kind aren't part of that: they change right away. */
+export function PageEditor(p: EditorProps) {
+  const toast = useToast(), key = `${p.kind}:${p.org.id}`;
+  const [draft, setDraft] = useState<Draft | null>(null), [state, setState] = useState<"saved" | "saving" | "publishing">("saved");
+  const now = useRef<Draft>({}), timer = useRef<ReturnType<typeof setTimeout> | null>(null), sends = useRef<Promise<unknown>>(Promise.resolve());
+  useEffect(() => { let on = true; api.pageDraft(p.kind, p.org.id).then((d) => { if (on) { now.current = (d as Draft) ?? {}; setDraft(now.current); } }, () => { if (on) setDraft({}); }); return () => { on = false; }; }, [key]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const send = () => { if (timer.current) { clearTimeout(timer.current); timer.current = null; } const d = now.current; setState("saving"); const go = () => api.pageDraftSave(p.kind, p.org.id, Object.keys(d).length ? d : null); return (sends.current = sends.current.then(go, go).then(() => { if (now.current === d) setState("saved"); }, (e) => { setState("saved"); toast(friendlyError(e)); })); };
+  const put = (x: Draft) => { now.current = { ...now.current, ...x }; setDraft(now.current); setState("saving"); if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(() => { void send(); }, 700); };
+  const sendRef = useRef(send); sendRef.current = send;
+  useEffect(() => () => { if (timer.current) void sendRef.current(); }, []);
+  if (!draft) return <Screen title={p.title}><Loading /></Screen>;
+  const dirty = Object.keys(draft).length > 0, plain = new Set(p.fields.filter((f) => f.plain).map((f) => f.key));
+  const publish = async () => {
+    const d = now.current; if (timer.current) { clearTimeout(timer.current); timer.current = null; }
+    setState("publishing");
+    try {
+      if (d.page) await p.onSave(d.page);
+      if (d.top && Object.keys(d.top).length) await p.onTop(d.top);
+      if (d.about !== undefined) await p.onAbout(d.about);
+      // something typed while it was going up stays a draft
+      if (now.current === d) { now.current = {}; setDraft({}); await sends.current; await api.pageDraftSave(p.kind, p.org.id, null); }
+      toast("published", p.onSee ? { label: "see it", onPress: p.onSee } : undefined);
+    } catch (e) { toast(friendlyError(e)); void send(); }
+    setState("saved");
+  };
+  const values = { ...p.values, ...draft.top }, page = draft.page ?? p.page;
+  return <Editor {...p} key={key} page={page} values={values} name={values.name ?? p.name} about={draft.about ?? p.about} seen={{ page, values }}
+    onSave={async (x) => put({ page: x })} onAbout={async (t) => put({ about: t })}
+    onTop={async (v) => { const live = Object.fromEntries(Object.entries(v).filter(([k]) => plain.has(k))), held = Object.fromEntries(Object.entries(v).filter(([k]) => !plain.has(k))); if (Object.keys(live).length) await p.onTop(live); if (Object.keys(held).length) put({ top: { ...now.current.top, ...held } }); }}
+    dirty={dirty} state={state} onPublish={() => { void publish(); }} onKeep={() => { void send().then(() => toast(dirty ? "saved. publish when you want people to see it" : "nothing new to save")); }}
+    onDrop={() => { now.current = {}; setDraft({}); void send(); toast("back to what's live"); }} />;
+}
+
+/** phone or computer, as two small screens with a thumb that slides between them */
+function Devices({ value, onChange }: { value: "phone" | "computer"; onChange: (v: "phone" | "computer") => void }) {
+  const c = useColors();
+  return (
+    <View accessibilityRole="radiogroup" style={{ flexDirection: "row", padding: 3, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge, shadowColor: fx.shadow, shadowOpacity: 0.1, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } }}>
+      <View pointerEvents="none" style={{ position: "absolute", top: 3, bottom: 3, left: 3, width: 40, borderRadius: rad.sm, backgroundColor: c.ink, transform: [{ translateX: value === "phone" ? 0 : 40 }], transitionProperty: "transform", transitionDuration: "180ms", transitionTimingFunction: "cubic-bezier(.3,.9,.3,1)" } as object} />
+      {(["phone", "computer"] as const).map((k) => <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: value === k }} accessibilityLabel={k === "phone" ? "On a phone" : "On a computer"} onPress={() => onChange(k)} style={{ width: 40, height: 36, alignItems: "center", justifyContent: "center" }}><Icon name={k === "phone" ? "mobile" : "laptop"} size={19} color={value === k ? c.bg : c.muted} /></Pressable>)}
+    </View>);
+}
+
+function Editor({ title, above, org, page, onSave, events = [], top: topOf, banner: bannerOf, name, sub, avatar, fields, values, extra, onTop, onLogo, about, aboutPh, aboutMax, onAbout, onShare, onSee, seen: at0, dirty, state, onPublish, onKeep, onDrop }: EditorProps & { seen: Seen; dirty: boolean; state: "saved" | "saving" | "publishing"; onPublish: () => void; onKeep: () => void; onDrop: () => void }) {
   const c = useColors();
   const toast = useToast();
   const wide = useWide();
-  const [mode, setMode] = useState<"edit" | "phone" | "computer">("edit"), [area, setArea] = useState({ w: 0, h: 0 }), [seenTab, setSeenTab] = useState<string | null>(null);
+  const [looking, setLooking] = useState(false), [device, setDevice] = useState<"phone" | "computer">("computer"), [more, setMore] = useState(false), top = topOf(at0), banner = bannerOf(at0);
+  const [area, setArea] = useState({ w: 0, h: 0 }), [seenTab, setSeenTab] = useState<string | null>(null);
   const [busy, setBusy] = useState("");
-  const [left, setLeft] = useState<HTMLElement | null>(null);
+  const [left, setLeft] = useState<HTMLElement | null>(null), [bar, setBar] = useState<HTMLElement | null>(null);
   // one save at a time, in order, so two quick changes can't undo each other. the big photo is kept apart from the
   // blocks: whichever saves, the other's newest goes with it
   const line = useRef<Promise<unknown>>(Promise.resolve()), latest = useRef(page), waiting = useRef(0);
@@ -149,14 +201,17 @@ export function PageEditor({ title, right, above, org, page, onSave, events = []
   );
   const blocks = (
     <OrgPageBlocks org={org} page={page} events={events} editable startEditing onSave={(p) => savePage({ ...p, banner_path: latest.current.banner_path })}
-      builder={wide ? { left, basics } : undefined}
+      builder={wide ? { left, bar, basics } : undefined}
       basics={basics}
       fixed={(editing) => editing ? <View style={{ gap: 14 }}>{topEdit}{aboutEdit}</View> : <View style={{ gap: 14 }}>{top}{about.trim() ? <View style={{ borderRadius: rad.lg, padding: 16, backgroundColor: ink.card }}><T size={15.5} asis style={{ lineHeight: 23 }}>{about}</T></View> : null}</View>} />
   );
-  if (!wide) return <Screen title={title} right={right}>{blocks}</Screen>;
+  const said = state === "saving" ? "saving…" : state === "publishing" ? "publishing…" : dirty ? "draft saved · not live yet" : "live";
+  const hb = (label: string, icon: IconName, go: () => void, on?: boolean) => <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={go} style={(st) => ({ height: 40, paddingHorizontal: 13, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 7, borderWidth: 1, borderColor: on ? c.ink : c.edge, backgroundColor: on ? c.soft : (st as { hovered?: boolean }).hovered || st.pressed ? c.press : c.card })}><Icon name={icon} size={16} color={c.ink} /><T size={14.5} weight="bold">{label}</T></Pressable>;
+  const go = <Pressable accessibilityRole="button" accessibilityState={{ disabled: !dirty }} disabled={!dirty || state === "publishing"} onPress={onPublish} style={({ pressed }) => ({ height: wide ? 40 : 36, paddingHorizontal: wide ? 18 : 14, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: c.ink, opacity: !dirty ? 0.4 : pressed ? 0.85 : 1 })}><T size={14.5} weight="bold" color={c.bg}>{state === "publishing" ? "publishing…" : dirty ? "publish" : "published"}</T></Pressable>;
+  if (!wide) return <Screen titleNode={<View style={{ flex: 1, minWidth: 0 }}><T size={19} weight="display" asis lines={1}>{title}</T><T size={12} color={c.muted2}>{said}</T></View>} right={<Row gap={6} style={{ paddingRight: 8 }}>{onShare ? <Pressable accessibilityLabel="Share its link" hitSlop={6} onPress={onShare} style={{ width: 36, height: 36, alignItems: "center", justifyContent: "center" }}><Icon name="share" size={18} color={c.ink} /></Pressable> : null}{go}</Row>}>{blocks}</Screen>;
   // the page as people get it, on a phone or a computer. a computer's is drawn at its real size and shrunk to fit
   const seen = (on: "phone" | "computer") => {
-    const pc = on === "computer", W = pc ? 1180 : 390, k = pc ? Math.min(1, Math.max(0.3, (area.w - 48) / W)) : 1, H = Math.max(420, area.h - 84) / k;
+    const pc = on === "computer", W = pc ? 1180 : 390, k = pc ? Math.min(1, Math.max(0.3, (area.w - 48) / W)) : 1, H = Math.max(420, area.h - 92) / k;
     const nav = navTabs(shown), tab = nav.some((t) => t.id === seenTab) ? seenTab! : nav[0].id, go = (i?: { a: string; b?: string }) => (i && linkFor(i.b) ? { label: i.a, onPress: () => {} } : null);
     const inside = <><OrgPageBlocks org={org} page={shown} events={events} editable={false} tab={tab} onTab={setSeenTab} onSave={async () => {}} /></>;
     const words = about.trim() ? <T size={v ? 18 : 15.5} asis style={{ lineHeight: v ? 27 : 23 }}>{about}</T> : null;
@@ -176,15 +231,21 @@ export function PageEditor({ title, right, above, org, page, onSave, events = []
   // a computer, like Canva: tools down the left with what they open beside them, and the page with all the rest of the room
   const col = { flexGrow: 0, flexShrink: 0 } as const;
   return (
-    <Screen title={title} right={right} scroll={false} pad={false} width={0}>
+    <Screen titleNode={<View style={{ flex: 1, minWidth: 0 }}><T size={20} weight="display" asis lines={1}>{title}</T><Row gap={6}>{dirty || state !== "saved" ? null : <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: fx.green }} />}<T size={12.5} color={c.muted2}>{said}</T></Row></View>} scroll={false} pad={false} width={0}
+      right={<Row gap={8} style={{ paddingRight: 6, zIndex: 30 }}>
+        {dirty ? <View><Pressable accessibilityRole="button" accessibilityLabel="More" onPress={() => setMore(!more)} style={(st) => ({ width: 40, height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: (st as { hovered?: boolean }).hovered ? c.press : "transparent" })}><Icon name="more" size={18} color={c.ink} /></Pressable>
+          {more ? <View style={{ position: "absolute", top: 46, right: 0, width: 210, padding: 6, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge, shadowColor: fx.shadow, shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: 0, height: 6 } }}><Pressable accessibilityRole="button" onPress={() => { setMore(false); Alert.alert("throw this draft away?", "the page goes back to what's live now", [{ text: "keep it", style: "cancel" }, { text: "throw it away", style: "destructive", onPress: onDrop }]); }} style={{ height: 40, paddingHorizontal: 10, justifyContent: "center" }}><T size={14.5} weight="bold" color={c.danger}>throw this draft away</T></Pressable></View> : null}</View> : null}
+        {hb("save", "check", onKeep)}{hb(looking ? "keep editing" : "preview", looking ? "edit" : "eye", () => setLooking(!looking), looking)}{onShare ? hb("share", "share", onShare) : null}{go}
+      </Row>}>
       <View style={{ flex: 1, flexDirection: "row", borderTopWidth: 1, borderTopColor: c.div }}>
         <Shade depth="panel"><View ref={setLeft as never} style={[col, { width: 392, minHeight: 0, backgroundColor: shaded(c, "panel").bg }]} /></Shade>
         <View onLayout={(e) => setArea({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} style={{ flex: 1, minWidth: 0, backgroundColor: c.soft }}>
-        <View style={{ alignItems: "center", paddingTop: 12 }}><View style={{ width: 300 }}><Segmented look="tabs" options={[["edit", "edit"], ["phone", "phone"], ["computer", "computer"]]} value={mode} onChange={setMode} /></View></View>
-        {mode === "edit" ? null : <View style={{ flex: 1, alignItems: "center", paddingTop: 12 }}>{area.w ? seen(mode) : null}</View>}
+        {/* over the page: the bar for the block you're on (or the page's pages), and which screen it's for in the corner */}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingTop: 12, height: 62, zIndex: 20 }}><View style={{ flex: 1, minWidth: 0, alignItems: "flex-start" }}><View ref={setBar as never} style={looking ? { display: "none" } : { maxWidth: "100%" }} /></View><Devices value={device} onChange={setDevice} /></View>
+        {looking ? <View style={{ flex: 1, alignItems: "center", paddingTop: 8 }}>{area.w ? seen(device) : null}</View> : null}
         {/* kept as it was while you look, so you come back to the block you were on */}
-        <ScrollView style={{ flex: 1, ...(mode === "edit" ? null : { display: "none" as const }) }} contentContainerStyle={{ padding: 24, paddingTop: 14, paddingBottom: 120, alignItems: "center" }} keyboardShouldPersistTaps="handled">
-          <VibePage page={shown} id={org.id} style={{ width: "100%", maxWidth: 720, ...(v ? null : { backgroundColor: c.bg }), borderRadius: rad.lg, padding: 24, minHeight: 600 }}>{blocks}</VibePage>
+        <ScrollView showsVerticalScrollIndicator={false} style={{ flex: 1, ...(looking ? { display: "none" as const } : null) }} contentContainerStyle={{ padding: 24, paddingTop: 10, paddingBottom: 120, alignItems: "center" }} keyboardShouldPersistTaps="handled">
+          <VibePage page={shown} id={org.id} style={{ width: "100%", maxWidth: device === "phone" ? 430 : 820, ...(v ? null : { backgroundColor: c.bg }), borderRadius: rad.lg, padding: 24, minHeight: 600 }}>{blocks}</VibePage>
         </ScrollView>
         </View>
       </View>

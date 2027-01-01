@@ -225,8 +225,8 @@ export default function Settings() {
               { key: "bug", label: "send feedback", icon: "flag", onPress: () => setSuggest(true) },
             ] },
             { items: [
-              { key: "out", label: "sign out", onPress: () => setOpen("out") },
-              { key: "delete", label: "delete account", danger: true, onPress: () => { setTyped(""); setOpen("delete"); } },
+              { key: "out", label: "sign out", icon: "signout" as const, onPress: () => setOpen("out") },
+              { key: "delete", label: "delete account", icon: "trash" as const, danger: true, onPress: () => { setTyped(""); setOpen("delete"); } },
             ] },
           ]}>{panes}</SideMenu>
       ) : <>

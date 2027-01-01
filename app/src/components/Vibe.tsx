@@ -10,7 +10,7 @@ import type { BlockItem, OrgPage, PageSection } from "@/lib/api";
 import { ownClip } from "@/lib/orgBlocks";
 import { publicUrl } from "@/lib/supabase";
 import { LetterCtx, PaintCtx, rad, useColors } from "@/lib/theme";
-import { hotOf, lean, onHotOf, paintOf, rnd, shapeOf, VIBE_CSS, vibeKey, vibeOf, type Shape, type Vibe } from "@/lib/vibes";
+import { backOf, hotOf, lean, onHotOf, paintOf, rnd, shapeOf, toneOf, VIBE_CSS, vibeKey, vibeOf, type Shape, type Vibe } from "@/lib/vibes";
 
 // the lettering only comes down when a page that uses it is opened
 const face = (n: string, from: () => Promise<unknown>) => async () => Font.loadAsync({ [n]: ((await from()) as Record<string, number>)[n] });
@@ -23,6 +23,14 @@ const FACES: Record<string, () => Promise<unknown>> = {
   BowlbyOne_400Regular: face("BowlbyOne_400Regular", () => import("@expo-google-fonts/bowlby-one")),
   PlayfairDisplay_700Bold: face("PlayfairDisplay_700Bold", () => import("@expo-google-fonts/playfair-display")),
   CourierPrime_700Bold: async () => { const m = await import("@expo-google-fonts/courier-prime"); await Font.loadAsync({ CourierPrime_400Regular: m.CourierPrime_400Regular, CourierPrime_700Bold: m.CourierPrime_700Bold }); },
+  ArchivoBlack_400Regular: face("ArchivoBlack_400Regular", () => import("@expo-google-fonts/archivo-black")),
+  AbrilFatface_400Regular: face("AbrilFatface_400Regular", () => import("@expo-google-fonts/abril-fatface")),
+  Caveat_700Bold: face("Caveat_700Bold", () => import("@expo-google-fonts/caveat")),
+  SpaceGrotesk_400Regular: face("SpaceGrotesk_400Regular", () => import("@expo-google-fonts/space-grotesk")),
+  SpaceGrotesk_700Bold: face("SpaceGrotesk_700Bold", () => import("@expo-google-fonts/space-grotesk")),
+  Lora_400Regular: face("Lora_400Regular", () => import("@expo-google-fonts/lora")),
+  Lora_700Bold: face("Lora_700Bold", () => import("@expo-google-fonts/lora")),
+  CourierPrime_400Regular: face("CourierPrime_400Regular", () => import("@expo-google-fonts/courier-prime")),
   Yellowtail_400Regular: face("Yellowtail_400Regular", () => import("@expo-google-fonts/yellowtail")),
 };
 export function useFace(...names: string[]) {
@@ -37,12 +45,12 @@ export const useVibe = () => useContext(VibeCtx);
 /** Everything inside takes the page's vibe. A page on rally's own look is left exactly as it is. */
 export function VibePage({ page, id, children, style, flat }: { page: OrgPage; id: string; children: ReactNode; style?: StyleProp<ViewStyle>; /** only the colours and lettering, no paper (it's already on paper) */ flat?: boolean }) {
   const v = vibeOf(page), up = useVibe();
-  useFace(v?.font ?? "");
+  useFace(v?.font ?? "", v?.letters.body ?? "", v?.letters.bold ?? "");
   if (!v) return style ? <View style={style}>{children}</View> : <>{children}</>;
   const c = paintOf(page)!, paper = !flat && up?.page.vibe !== page.vibe;
   return (
     <PaintCtx.Provider value={c}><LetterCtx.Provider value={v.letters}><VibeCtx.Provider value={{ v, page, seed: `${id}${page.seed ?? 0}`, hot: hotOf(page)!, on: onHotOf(page)! }}>
-      {paper ? <View {...({ dataSet: { vibe: vibeKey(page) } } as object)} style={[{ backgroundColor: c.bg }, style]}>{Platform.OS === "web" ? <style dangerouslySetInnerHTML={{ __html: VIBE_CSS }} /> : null}{children}</View> : style ? <View style={style}>{children}</View> : children}
+      {paper ? <View {...({ dataSet: { vibe: vibeKey(page) } } as object)} style={[{ backgroundColor: c.bg, "--vr": `${v.round ?? 2}px`, ...(Platform.OS === "web" ? backOf(v, toneOf(v, page.tone)) : null) } as object, style]}>{Platform.OS === "web" ? <style dangerouslySetInnerHTML={{ __html: VIBE_CSS }} /> : null}{children}</View> : style ? <View style={style}>{children}</View> : children}
     </VibeCtx.Provider></LetterCtx.Provider></PaintCtx.Provider>
   );
 }

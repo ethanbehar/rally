@@ -12,7 +12,7 @@ import { isHelp, nameLabel, PROOF_PH, shows } from "@/lib/bookKinds";
 import { friendlyError } from "@/lib/supabase";
 import { useColors } from "@/lib/theme";
 
-export function BookingEditor({ title, b, handle, namePh, slots, above, right, save }: { title: string; b: Booking; handle: string; namePh?: string; slots: BookSlots; above?: ReactNode; right?: ReactNode; save: (patch: Record<string, unknown>) => Promise<unknown> }) {
+export function BookingEditor({ title, b, handle, namePh, slots, above, save, draft, onSee, onShare }: { /** whose draft it is: a creator's own page, or one the team is making */ draft: "creator" | "booking"; onSee?: () => void; onShare?: () => void; title: string; b: Booking; handle: string; namePh?: string; slots: BookSlots; above?: ReactNode; save: (patch: Record<string, unknown>) => Promise<unknown> }) {
   const c = useColors();
   const toast = useToast();
   const page = useMemo(() => bookPage(b), [b]);
@@ -20,8 +20,8 @@ export function BookingEditor({ title, b, handle, namePh, slots, above, right, s
   useEffect(() => setKind(b.kind), [b.kind]);
   return (
     <BookCtx.Provider value={bookCtx(b.kind, slots)}>
-      <PageEditor title={title} right={right} above={above} org={b} page={page} onSave={async (p) => { await save({ page: p, media: mediaOf(p) }); }} name={b.name}
-        avatar={<Avatar name={b.name || "?"} path={b.photo_path} size={60} />} top={<BookingTop b={b} page={page} />} banner={<BookingBanner b={b} page={page} />} sub={[creatorKindLabel(b.kind), shows(b.kind) ? null : b.price].filter(Boolean).join(" · ")}
+      <PageEditor kind={draft} onSee={onSee} onShare={onShare} title={title} above={above} org={b} page={page} onSave={async (p) => { await save({ page: p, media: mediaOf(p) }); }} name={b.name}
+        avatar={<Avatar name={b.name || "?"} path={b.photo_path} size={60} />} top={(x) => <BookingTop b={{ ...b, name: x.values.name, proof: x.values.proof, price: x.values.price }} page={x.page} />} banner={(x) => <BookingBanner b={b} page={x.page} />} sub={[creatorKindLabel(b.kind), shows(b.kind) ? null : b.price].filter(Boolean).join(" · ")}
         fields={[
           { key: "name", label: nameLabel(kind), ph: namePh ?? "your name", max: 60, on: "name" },
           { key: "proof", label: shows(kind) ? "one line about you" : "your best number", ph: PROOF_PH[kind], max: 80, on: "line" },
@@ -30,7 +30,7 @@ export function BookingEditor({ title, b, handle, namePh, slots, above, right, s
         ]}
         values={{ name: b.name, proof: b.proof ?? "", price: b.price ?? "", handle }}
         extra={<View style={{ gap: 6 }}><T size={13} weight="black" color={c.muted2}>what you do</T><PickBox options={CREATOR_KINDS} value={kind} onChange={(k) => { setKind(k); save({ kind: k }).catch((e) => { setKind(b.kind); toast(friendlyError(e)); }); }} /></View>}
-        onTop={(v) => save("handle" in v ? { handle: v.handle.trim().toLowerCase().replace(/^@/, "") } : v)} onLogo={(path) => save({ photo_path: path })}
+        onTop={(v) => save("handle" in v ? { ...v, handle: v.handle.trim().toLowerCase().replace(/^@/, "") } : v)} onLogo={(path) => save({ photo_path: path })}
         about={b.bio ?? ""} aboutPh="your style, how you work, what makes you different" aboutMax={200} onAbout={(t) => save({ bio: t })} />
     </BookCtx.Provider>
   );

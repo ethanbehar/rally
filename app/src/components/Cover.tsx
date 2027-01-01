@@ -15,7 +15,7 @@ import { linkFor, socialOf } from "@/lib/orgBlocks";
 import { publicUrl } from "@/lib/supabase";
 import { LetterCtx } from "@/lib/theme";
 import { useWide } from "@/lib/wide";
-import { fitName, toneOf, vibeOf, type Tone, type Vibe } from "@/lib/vibes";
+import { fitName, mix, toneOf, vibeOf, type Tone, type Vibe } from "@/lib/vibes";
 
 const ALL = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
 /** where the page's links go, as marks: each place once, in the order they're on the page */
@@ -40,16 +40,23 @@ export const underCover = (sections: PageSection[], button: boolean): PageSectio
   });
 };
 
+/** until there's a photo: the look's own colours, kept dark where the name sits on it so it still reads */
+const blank = (v: Vibe, t: Tone): [string, string, string] => {
+  if (v.spot === "sleeve" || v.spot === "card" || v.spot === "badge") return [t.hot, mix(t.hot, t.paper, 0.5), mix(t.paper, t.hot, 0.28)];
+  const base = t.dark ? t.paper : mix(t.hot, "#1A120C", 0.5), lit = t.wash && !t.mix ? t.wash[0] : t.mix === "color" && t.wash ? t.wash[0] : t.hot;
+  return [mix(base, lit, 0.3), mix(base, lit, 0.62), base];
+};
+
 /** The photo itself with the look's wash over it, filling whatever it's put in. */
 export function CoverPhoto({ page, photo, children }: { page: OrgPage; /** instead of the page's own (a booking page's first photo) */ photo?: string | null; children?: ReactNode }) {
   const v = vibeOf(page) as Vibe;
   const t: Tone = toneOf(v, page.tone), src: string | null | undefined = page.banner_path ?? photo;
-  const shade: [string, string, string] = v.spot === "sleeve" || t.mix === "multiply" ? ["rgba(10,8,6,0)", "rgba(10,8,6,0)", "rgba(10,8,6,0)"] : v.spot === "top" || v.spot === "side" ? ["rgba(10,8,6,0.42)", "rgba(10,8,6,0.04)", "rgba(10,8,6,0.4)"] : v.spot === "middle" ? ["rgba(10,8,6,0.22)", "rgba(10,8,6,0.16)", "rgba(10,8,6,0.3)"] : ["rgba(10,8,6,0.34)", "rgba(10,8,6,0.04)", "rgba(10,8,6,0.72)"];
+  const shade: [string, string, string] = v.spot === "sleeve" || v.spot === "card" || v.spot === "badge" || t.mix === "multiply" ? ["rgba(10,8,6,0)", "rgba(10,8,6,0)", "rgba(10,8,6,0)"] : v.spot === "top" || v.spot === "side" ? ["rgba(10,8,6,0.42)", "rgba(10,8,6,0.04)", "rgba(10,8,6,0.4)"] : v.spot === "middle" ? ["rgba(10,8,6,0.22)", "rgba(10,8,6,0.16)", "rgba(10,8,6,0.3)"] : ["rgba(10,8,6,0.34)", "rgba(10,8,6,0.04)", "rgba(10,8,6,0.72)"];
   return (
     <View style={[ALL, { backgroundColor: t.paper, padding: v.frame ? 14 : 0 }]}>
       <View style={{ flex: 1, overflow: "hidden", backgroundColor: src || page.cover_clip ? t.paper : t.hot, isolation: "isolate" } as object}>
         {/* no photo yet: the look's own colours, so it's still a cover */}
-        {src || page.cover_clip ? null : <LinearGradient colors={[t.hot, t.wash?.[0] ?? t.ink, t.paper]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={ALL} />}
+        {src || page.cover_clip ? null : <LinearGradient colors={blank(v, t)} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={ALL} />}
         <View style={[ALL, t.mix ? ({ filter: "grayscale(1) contrast(1.12)" } as object) : null]}>
           {src ? <Image source={{ uri: publicUrl("media", src)! }} style={ALL} contentFit="cover" contentPosition="top" transition={200} /> : null}
           {page.cover_clip ? <View style={ALL}><LoopClip uri={publicUrl("media", page.cover_clip)!} /></View> : null}
@@ -94,17 +101,17 @@ export function Cover({ page, name, line, photo, button, meta, nav, edit, height
   const v: Vibe = vibeOf(page)!, t = toneOf(v, page.tone);
   const [w, setW] = useState(0);
   const side = v.frame ? 30 : 20, align = alignOf(v), at = align === "center" ? "center" : align === "right" ? "flex-end" : "flex-start";
-  const room = Math.max(0, w - side * 2), px = room ? fitName(name || "name", v, room, v.spot === "sleeve" ? 34 : height * 0.24) : 0, sleeve = v.spot === "sleeve";
+  const room = Math.max(0, w - side * 2), px = room ? fitName(name || "name", v, room, v.spot === "sleeve" ? 34 : height * 0.24) : 0, sleeve = v.spot === "sleeve", off = sleeve || v.spot === "card" || v.spot === "badge";   // off: the words are on the page, not on the photo
   const big = edit ? edit.name(px, v, t.name) : px ? <CoverName page={page} name={name} px={px} align={align} /> : null;
-  const small = (color: string, al = align) => (edit ? edit.line(color, al) : line ? <T size={16} weight="semi" asis center={al === "center"} color={color} style={{ maxWidth: 520, lineHeight: 22, ...(sleeve ? null : lift), ...(al === "right" ? { textAlign: "right" } : null) }}>{line}</T> : null);
+  const small = (color: string, al = align) => (edit ? edit.line(color, al) : line ? <T size={16} weight="semi" asis center={al === "center"} color={color} style={{ maxWidth: 520, lineHeight: 22, ...(off ? null : lift), ...(al === "right" ? { textAlign: "right" } : null) }}>{line}</T> : null);
   // small words on a photo are near-white with a soft shadow whatever colour the name is, so they read over anything
-  const say = sleeve || t.mix === "multiply" || v.spot === "side" ? t.name : "#FFFDF6", lift = (sleeve || t.name < "#5" ? {} : { textShadowColor: "rgba(10,8,6,0.55)", textShadowRadius: 10, textShadowOffset: { width: 0, height: 1 } }) as object;
+  const say = v.spot === "card" || v.spot === "badge" ? t.ink : sleeve || t.mix === "multiply" || v.spot === "side" ? t.name : "#FFFDF6", lift = (off || t.name < "#5" ? {} : { textShadowColor: "rgba(10,8,6,0.55)", textShadowRadius: 10, textShadowOffset: { width: 0, height: 1 } }) as object;
   const on = t.onHot, press = (ink: string, fill: string | null, words: string) => button ? <Pressable accessibilityRole="button" onPress={button.onPress} style={({ pressed }) => ({ minHeight: 46, paddingHorizontal: sleeve && w < 620 ? 14 : 24, justifyContent: "center", borderWidth: 1.5, borderColor: fill ?? ink, backgroundColor: fill ?? (pressed ? "rgba(255,255,255,0.16)" : "transparent"), opacity: pressed ? 0.85 : 1 })}><T size={15.5} weight="bold" asis color={words}>{button.label}</T></Pressable> : null;
-  const solid = v.button === "solid", pill = press(t.name, solid ? (v.frame ? t.ink : t.hot) : null, solid ? (v.frame ? t.paper : on) : t.name);
+  const solid = v.button === "solid", pill = press(off ? t.ink : t.name, solid ? (v.frame ? t.ink : t.hot) : null, solid ? (v.frame ? t.paper : on) : off ? t.ink : t.name);
   // the other pages: a line of words, or (down the side) tags stuck on the photo
   const pages = nav && nav.length > 1 ? v.spot === "side" ? (
     <View style={{ gap: 8, alignItems: "flex-start" }}>{nav.map((n) => <Pressable key={n.id} accessibilityRole="link" onPress={n.go} style={({ pressed }) => ({ paddingHorizontal: 11, minHeight: 34, justifyContent: "center", backgroundColor: n.on ? t.hot : "#0E0E0E", opacity: pressed ? 0.8 : 1 })}><T size={16} weight="black" color={n.on ? t.onHot : t.hot} style={{ fontStyle: "italic", textTransform: "uppercase" }}>{n.title}</T></Pressable>)}</View>
-  ) : <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 20, rowGap: 2, justifyContent: at }}>{nav.map((n) => <Pressable key={n.id} accessibilityRole="link" onPress={n.go} style={{ minHeight: 34, justifyContent: "center", borderBottomWidth: n.on ? 1.5 : 0, borderBottomColor: say }}><T size={14} weight="bold" color={say} style={lift}>{n.title}</T></Pressable>)}</View> : null;
+  ) : <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 20, rowGap: 2, justifyContent: at }}>{nav.map((n) => <Pressable key={n.id} {...({ dataSet: { flat: "1" } } as object)} accessibilityRole="link" onPress={n.go} style={{ minHeight: 34, justifyContent: "center", borderBottomWidth: n.on ? 1.5 : 0, borderBottomColor: say }}><T size={14} weight="bold" color={say} style={lift}>{n.title}</T></Pressable>)}</View> : null;
   if (sleeve) {
     const sq = Math.min(room * (w > 620 ? 0.5 : 0.84), height - 210), roomy = w > 620;
     return (
@@ -115,6 +122,15 @@ export function Cover({ page, name, line, photo, button, meta, nav, edit, height
           <View style={{ position: "absolute", right: 0, bottom: roomy ? sq * 0.16 : 0, width: roomy ? "56%" : "78%", backgroundColor: t.hot, padding: roomy ? 34 : 22, gap: 14, alignItems: "flex-start" }}>{small(on, "left")}{press(on, null, on)}<Marks page={page} color={on} /></View>
         </View> : null}
         {meta}
+      </View>);
+  }
+  if (v.spot === "card" || v.spot === "badge") {
+    const badge = v.spot === "badge", wideRoom = w > 620, d = Math.min(wideRoom ? 220 : 168, height * 0.34), rest = <>{small(say)}{pages}{pill}<Marks page={page} color={t.ink} />{meta}</>;
+    return (
+      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ minHeight: height, paddingHorizontal: side, paddingTop: 66, paddingBottom: 26, alignItems: "center", justifyContent: "center", gap: 20 }}>
+        {badge ? <View {...({ dataSet: { round: "1", disc: "1" } } as object)} style={{ width: d, height: d, borderRadius: d / 2, overflow: "hidden", borderWidth: 4, borderColor: t.card }}><CoverPhoto page={page} photo={photo} /></View>
+          : <View style={{ width: "100%", maxWidth: 980, flexGrow: 1, minHeight: height * 0.44, overflow: "hidden" }}><CoverPhoto page={page} photo={photo} /></View>}
+        <View style={{ width: "100%", maxWidth: 980, gap: 12, alignItems: "center" }}>{big}{rest}</View>
       </View>);
   }
   const top = v.spot === "top" || v.spot === "left" || v.spot === "side";
@@ -136,7 +152,7 @@ export function CoverPage({ tall, children, ...cover }: Words & { tall: number; 
   const wide = useWide(), v: Vibe = vibeOf(cover.page)!, t = toneOf(v, cover.page.tone);
   const body = { width: "100%", maxWidth: 860, alignSelf: "center", paddingHorizontal: 16, paddingTop: 24, paddingBottom: 56, gap: 20 } as const;
   if (wide && v.spot === "side") return (
-    <View style={{ flexDirection: "row", alignItems: "flex-start", backgroundColor: t.paper }}>
+    <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
       <View style={{ position: "sticky", top: 0, width: "36%", maxWidth: 460, height: tall } as object}><Cover {...cover} height={tall} aside /></View>
       <View style={{ flex: 1, minWidth: 0, minHeight: tall }}>
         <View style={{ alignItems: "flex-end", paddingLeft: 34, paddingRight: 72, paddingTop: 18 }}><Marks page={cover.page} color={t.hot} size={25} /></View>

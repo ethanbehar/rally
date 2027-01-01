@@ -34,7 +34,7 @@ import { useColors, rad, fx } from "@/lib/theme";
 import { VibePage } from "@/components/Vibe";
 import { CoverPage } from "@/components/Cover";
 import { useWide } from "@/lib/wide";
-import { hotOf, paintOf, vibeOf } from "@/lib/vibes";
+import { hotOf, offPhoto, paintOf, vibeOf } from "@/lib/vibes";
 
 const HEAD_PLAIN = 300;   // the banner the name sits on
 
@@ -159,8 +159,8 @@ export default function OrgScreen() {
       </View>
     } over={
         <Row style={{ position: "absolute", top: 18, left: 14, right: 14, justifyContent: "space-between" }}>
-          <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/campus"))} style={{ width: 40, height: 40, borderRadius: 20, ...glassBtn, ...(look?.spot === "sleeve" ? { backgroundColor: "rgba(20,14,10,0.5)" } : null), alignItems: "center", justifyContent: "center" }}><Icon name="back" size={19} color={fx.creamWarm} /></Pressable>
-          <Pressable accessibilityLabel="Report" onPress={() => setRep(true)} style={{ width: 40, height: 40, borderRadius: 20, ...glassBtn, ...(look?.spot === "sleeve" ? { backgroundColor: "rgba(20,14,10,0.5)" } : null), alignItems: "center", justifyContent: "center" }}><Icon name="flag" size={17} color={fx.creamWarm} /></Pressable>
+          <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/campus"))} style={{ width: 40, height: 40, borderRadius: 20, ...glassBtn, ...(look && offPhoto(look) ? { backgroundColor: "rgba(20,14,10,0.5)" } : null), alignItems: "center", justifyContent: "center" }}><Icon name="back" size={19} color={fx.creamWarm} /></Pressable>
+          <Pressable accessibilityLabel="Report" onPress={() => setRep(true)} style={{ width: 40, height: 40, borderRadius: 20, ...glassBtn, ...(look && offPhoto(look) ? { backgroundColor: "rgba(20,14,10,0.5)" } : null), alignItems: "center", justifyContent: "center" }}><Icon name="flag" size={17} color={fx.creamWarm} /></Pressable>
         </Row>
     }>
       {/* like an event card: the org's name in cream right on its banner (or its colour), shaded from below */}
@@ -188,7 +188,7 @@ export default function OrgScreen() {
       <VibePage page={pg} id={o.id} style={{ ...(pg.vibe ? null : { backgroundColor: c.bg, paddingBottom: 56 }), flexGrow: 1 }}>
       <Body cover={look ? { page: pg, name: o.name, line: o.tagline, photo: firstPic, nav: navs.map((n) => ({ id: n.id, title: n.title, on: n.id === (pageTab ?? navs[0].id), go: () => setPageTab(n.id) })),
         button: cta ? { label: cta.a, onPress: () => { api.logOrgClick(o.id, cta.a); Linking.openURL(linkFor(cta.b)!).catch(() => {}); } } : null,
-        meta: (o as { unclaimed?: boolean }).unclaimed ? <T size={12.5} asis color={look.spot === "sleeve" ? undefined : "rgba(255,253,246,0.85)"} onPress={() => setMineOpen(true)}>managed by rally · i run this club</T> : null } : null} tall={tall}>
+        meta: (o as { unclaimed?: boolean }).unclaimed ? <T size={12.5} asis color={offPhoto(look) ? undefined : "rgba(255,253,246,0.85)"} onPress={() => setMineOpen(true)}>managed by rally · i run this club</T> : null } : null} tall={tall}>
       {mine ? null : cy ? (
         <Button label={applied ? (applied.status === "accepted" ? "you're in" : "your application") : cy.state === "open" ? "apply" : "applications closed"} kind={applied ? "soft" : "ink"} disabled={!applied && cy.state !== "open"} onPress={() => router.push(`/apply/${cy.id}` as never)} />
       ) : <Button label={status.data === "invited" ? "accept invite" : status.data === "requested" ? "request sent" : o.join_policy === "request" ? "ask to join" : o.join_policy === "invite" ? "invite only" : "join"} kind="ink" loading={busy} disabled={status.data === "requested" || (o.join_policy === "invite" && status.data !== "invited")} onPress={join} />}

@@ -49,14 +49,14 @@ type Tab = "reports" | "orgs" | "news" | "schools" | "ras" | "usage" | "errors" 
 const PAGE_NAME: Partial<Record<Tab, string>> = { drop: "daily drop", potw: "photo of the week", ideas: "suggestions", tips: "tips", look: "banner", quotes: "duck quotes", drawing: "drawing", import: "add events", life: "campus life", join: "who can join", schools: "waitlists and new schools", incoming: "incoming students", founding: "founding members", team: "admins and mods", ras: "RAs", orgs: "new orgs", news: "who can post news", milestones: "milestones", groups: "groups", quests: "quests", eggs: "golden egg hunt", log: "changes", errors: "app errors" };
 
 /** Admin is five pages. Each has a few tabs, and a tab can hold two or three panels one under the other. */
-type HubTab = [label: string, panels: Tab[], adminOnly?: boolean];
-type Hub = { k: string; title: string; icon: IconName; tabs: HubTab[] };
+type HubTab = [label: string, panels: Tab[], adminOnly: boolean, icon: IconName];
+type Hub = { k: string; /** its name in a computer's menu */ short: string; title: string; icon: IconName; tabs: HubTab[] };
 const HUBS: Hub[] = [
-  { k: "todo", title: "to do", icon: "bell", tabs: [["everything", ["todo"]], ["reports", ["reports", "automod"]], ["new orgs and news", ["orgs", "news"]], ["RAs", ["ras"]]] },
-  { k: "pages", title: "clubs, bookings, and businesses", icon: "people", tabs: [["clubs", ["clubs"], true], ["bookings", ["booking"], true], ["businesses", ["biz"]]] },
-  { k: "see", title: "banner, daily drop, and events", icon: "image", tabs: [["home banner", ["look", "quotes", "drawing"]], ["daily drop", ["drop", "potw"]], ["add events", ["import", "life"]], ["quests", ["quests", "eggs"], true]] },
-  { k: "numbers", title: "sign-ups, numbers, and ideas", icon: "chart", tabs: [["sign-ups", ["join", "schools"], true], ["find someone", ["people"]], ["usage", ["usage"]], ["what people like", ["content"]], ["milestones", ["milestones", "groups"]], ["ideas", ["ideas", "tips"]]] },
-  { k: "setup", title: "setup, team, and changes", icon: "gear", tabs: [["campus setup", ["tools"]], ["team", ["team"], true], ["incoming and founding", ["incoming", "founding"], true], ["changes", ["log", "errors"]]] },
+  { k: "todo", short: "to do", title: "to do", icon: "bell", tabs: [["everything", ["todo"], false, "list"], ["reports", ["reports", "automod"], false, "flag"], ["new orgs and news", ["orgs", "news"], false, "megaphone"], ["RAs", ["ras"], false, "home"]] },
+  { k: "pages", short: "pages", title: "clubs, bookings, and businesses", icon: "people", tabs: [["clubs", ["clubs"], true, "people"], ["bookings", ["booking"], true, "music"], ["businesses", ["biz"], false, "dollar"]] },
+  { k: "see", short: "home and events", title: "banner, daily drop, and events", icon: "image", tabs: [["home banner", ["look", "quotes", "drawing"], false, "image"], ["daily drop", ["drop", "potw"], false, "ask"], ["add events", ["import", "life"], false, "cal"], ["quests", ["quests", "eggs"], true, "compass"]] },
+  { k: "numbers", short: "people", title: "sign-ups, numbers, and ideas", icon: "chart", tabs: [["sign-ups", ["join", "schools"], true, "addfriend"], ["find someone", ["people"], false, "search"], ["usage", ["usage"], false, "chart"], ["what people like", ["content"], false, "heart"], ["milestones", ["milestones", "groups"], false, "rocket"], ["ideas", ["ideas", "tips"], false, "star"]] },
+  { k: "setup", short: "setup", title: "setup, team, and changes", icon: "gear", tabs: [["campus setup", ["tools"], false, "cap"], ["team", ["team"], true, "shield"], ["incoming and founding", ["incoming", "founding"], true, "handshake"], ["changes", ["log", "errors"], false, "clock"]] },
 ];
 const ADMIN_ONLY: Tab[] = ["team", "errors", "join", "schools", "incoming", "founding", "quests", "eggs", "clubs", "booking"];
 
@@ -198,19 +198,19 @@ export default function Admin() {
     </View>
   );
   // the tabs across the top of one of the five. switching stays on the page, so back still goes to the front page
-  const hubBar = () => hub && hub.tabs.length > 1 ? (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, flexGrow: 0, borderBottomWidth: 1, borderBottomColor: c.div }} contentContainerStyle={{ paddingHorizontal: 16, gap: 22 }}>
-      {hub.tabs.map((t) => {
-        const on = t === hubTab, n = waits([t]);
+  const shownTab = hubTab ?? hubs[0].tabs[0];   // a computer never shows the list of pages: it opens on the first
+  const hubBar = () => { const h = hub ?? (wide ? hubs[0] : null), now = hubTab ?? h?.tabs[0]; return h && h.tabs.length > 1 ? (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: wide ? 0 : -16, flexGrow: 0, borderBottomWidth: 1, borderBottomColor: c.div }} contentContainerStyle={{ paddingHorizontal: wide ? 0 : 16, gap: 24 }}>
+      {h.tabs.map((t) => {
+        const on = t === now, n = waits([t]);
         return (
           <Pressable key={t[0]} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => router.setParams({ tab: panelsOf(t)[0] } as never)} style={{ height: 42, flexDirection: "row", alignItems: "center", gap: 6, borderBottomWidth: 2.5, borderBottomColor: on ? c.ink : "transparent" }}>
-            <T size={15.5} weight={on ? "black" : "bold"} color={on ? c.ink : c.muted2}>{t[0]}</T>{count(n)}
+            <Icon name={t[3]} size={16} color={on ? c.ink : c.muted2} /><T size={15.5} asis weight={on ? "black" : "bold"} color={on ? c.ink : c.muted2}>{t[0]}</T>{count(n)}
           </Pressable>
         );
       })}
     </ScrollView>
-  ) : null;
-  const shownTab = hubTab ?? hubs[0].tabs[0];   // a computer never shows the list of pages: it opens on the first
+  ) : null; };
   const panel = (k: Tab, i: number, all: Tab[]) => (
     <View key={k} style={{ gap: 10, marginTop: i ? 22 : 0 }}>
       {all.length > 1 ? <T size={17} weight="display">{PAGE_NAME[k] ?? k}</T> : null}
@@ -430,8 +430,9 @@ export default function Admin() {
         <Button label="save" onPress={async () => { try { await api.setPotwTheme(theme); setThemeOpen(false); qc.invalidateQueries({ queryKey: ["school"] }); toast(theme.trim() ? "theme set" : "back to anything on campus"); } catch (e) { toast(friendlyError(e)); } }} />
       </Sheet>
       {wide ? (
-        <SideMenu title={isMod ? "campus mod" : "admin"} right={schoolChip} on={panelsOf(shownTab)[0]} max={900} groups={hubs.map((h) => ({ label: h.title, items: h.tabs.map((t) => ({ key: panelsOf(t)[0], label: t[0] === "everything" ? "everything to do" : t[0], n: t[0] === "everything" ? waitingN : h.k === "todo" ? waits([t]) : waits([t]), onPress: () => router.setParams({ tab: panelsOf(t)[0] } as never) })) }))}>
-          <T size={24} weight="display" asis style={{ marginBottom: 2 }}>{shownTab[0] === "everything" ? "to do" : shownTab[0]}</T>
+        <SideMenu title={isMod ? "campus mod" : "admin"} right={schoolChip} on={(hub ?? hubs[0]).k} max={900} groups={[{ items: hubs.map((h) => ({ key: h.k, icon: h.icon, label: h.short, n: hubN(h), onPress: () => router.setParams({ tab: panelsOf(h.tabs[0])[0] } as never) })) }]}>
+          <T size={24} weight="display">{(hub ?? hubs[0]).short}</T>
+          {hubBar()}
           {panelsOf(shownTab).map(panel)}
         </SideMenu>
       ) : tab === "home" || !hubTab ? homeView() : <>

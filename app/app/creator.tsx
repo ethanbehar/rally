@@ -73,7 +73,7 @@ function PageSettings({ as }: { as?: string }) {
   return (
     <BookingEditor title={mine ? "my creator page" : row?.shown_name ?? "creator page"} handle={v.handle} namePh={mine ? me.data?.full_name : row?.shown_name} slots={slots} save={save}
       b={{ id: v.user_id, name: v.name || row?.shown_name || "", kind: v.kind, photo_path: v.photo_path ?? row?.shown_photo ?? null, bio: v.bio, price: v.price, proof: v.proof, media: v.media, page: v.page, stars: page.data?.stars }}
-      right={<Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.push(`/c/${v.handle}` as never)} style={{ paddingHorizontal: 10 }}><T size={14} weight="bold" color={c.roseInk}>see it</T></Pressable>}
+      draft="creator" onSee={() => router.push(`/c/${v.handle}` as never)} onShare={async () => { const r = await shareUrl(url); if (r === "copied") toast("link copied · put it in your bio"); }}
       above={
         <View style={{ borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, paddingHorizontal: 14 }}>
           {other.length ? <View style={{ paddingVertical: 10, gap: 6, borderBottomWidth: 1, borderBottomColor: c.div }}>{other.map(pageRow)}</View> : null}
