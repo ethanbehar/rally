@@ -116,6 +116,10 @@ export const I = {
   hand: "M12 4.500a3.300 3.300 0 0 1 2.800 5l.700.800 3.100-4.300a1.700 1.700 0 0 1 2.800 2l-4.400 6.200v3.300a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-3.300L2.600 8a1.700 1.700 0 0 1 2.800-2l3.100 4.300.700-.800A3.300 3.300 0 0 1 12 4.500z",
   // plans: a map pin with a second one behind it, up and to the right, mostly hidden: drawn the way the social
   // tab's two people are (Dec 22, third try: the dotted path was too small to read)
+  // saved by itself: a cloud with a check in it, or going up
+  saved: "M7 19a4.500 4.500 0 0 1-.6-8.960A6 6 0 0 1 18 9.500a4.800 4.800 0 0 1-.8 9.500zM9.200 13.800l2.200 2.200 3.900-4.200",
+  saving: "M7 19a4.500 4.500 0 0 1-.6-8.960A6 6 0 0 1 18 9.500a4.800 4.800 0 0 1-.8 9.500zM12 16.500v-5M9.800 13.400L12 11.200l2.200 2.200",
+  archive: "M3.500 4.500h17v4h-17zM5 8.500v11h14v-11M9.500 12.500h5",
   rocket: "M9 20.500c-3.600-3.900-5.500-6.900-5.500-10a5.500 5.500 0 0 1 11 0c0 3.100-1.900 6.100-5.500 10zM9 12.300a1.900 1.900 0 1 0 0-3.800 1.900 1.900 0 0 0 0 3.800zM15.200 3.300a4.600 4.600 0 0 1 5.600 4.500c0 2.300-1.300 4.600-3.800 7.400",
   // a stack of albums, like the collections tab in Photos: one card with the edges of two more above it
   album: "M5 10h14a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM5.500 7h13M8 4h8",

@@ -97,18 +97,16 @@ export default function ClubBuilder() {
           {list.map((o, i) => (
             <Pressable key={o.id} accessibilityRole="button" onPress={() => setOne(o)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 12, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, opacity: pressed ? 0.8 : 1 })}>
               <Avatar name={o.name} path={o.logo_path} size={38} square bg={o.color ?? undefined} />
-              <View style={{ flex: 1, minWidth: 0 }}>
+              <View style={{ flex: 1, minWidth: 0, ...(wide ? { flexDirection: "row", alignItems: "center", gap: 10 } : null) }}>
                 <T size={15} weight="bold" asis lines={1}>{o.name}</T>
-                <T size={12.5} asis lines={1} color={o.state === "sent" ? c.roseInk : c.muted2}>
+                <T size={wide ? 14 : 12.5} asis lines={1} color={o.state === "sent" ? c.roseInk : c.muted2}>
                   {o.state === "claimed" ? `claimed${o.owner ? ` · ${o.owner.full_name}${o.owner.at ? ` · ${short(o.owner.at)}` : ""}` : ""}` : o.state === "sent" ? `link sent · until ${short(o.link!.expires_at)}` : `unclaimed${o.events ? ` · ${o.events} ${o.events === 1 ? "event" : "events"}` : ""}${o.about ? "" : " · no about"}`}
                 </T>
               </View>
               {wide ? (
                 <Row gap={6}>
                   {o.state === "claimed" ? null : <Button small kind="soft" icon="link" label={o.link ? "copy link" : "make link"} loading={busy === "l" + o.id} onPress={() => (o.link ? void copy(o.link.code) : void run("l" + o.id, async () => { const l = await claims.adminClaimLink(o.id); await copy(l.code); }))} />}
-                  {o.state === "claimed" ? null : <Button small kind="soft" icon="edit" label="edit" onPress={() => router.push(`/club-edit?id=${o.id}` as never)} />}
                   <Button small kind="soft" label="open" onPress={() => router.push(`/org/${o.id}` as never)} />
-                  <Button small kind="soft" label="more" onPress={() => setOne(o)} />
                 </Row>
               ) : <Icon name="chevron" size={13} color={c.muted} />}
             </Pressable>

@@ -55,7 +55,10 @@ module.exports = async (req, res) => {
       }
     } else if (kind === "o") {
       const o = await rpc("public_org_by", { k: id });
-      if (o && o.name) { title = `${o.name}${o.school ? " at " + o.school : ""}`; desc = o.tagline || o.about || (o.members ? `${o.members} members on rally` : desc); image = img(o.banner_path || o.logo_path); }
+      if (o && o.name) { title = `${o.name}${o.school ? " at " + o.school : ""}`; desc = o.tagline || o.about || (o.members ? `${o.members} members on rally` : desc); image = img(o.banner_path || o.logo_path); const s = o.share || {}; if (s.title) title = s.title; if (s.desc) desc = s.desc; if (s.image) image = img(s.image); }
+    } else if (kind === "c") {
+      const p = await rpc("creator_page", { handle: id });
+      if (p && p.full_name) { const s = (p.page && p.page.share) || {}; title = s.title || p.full_name; desc = s.desc || p.proof || p.bio || [p.kind, p.school].filter(Boolean).join(" · "); image = img(s.image || (p.page && p.page.banner_path)); }
     } else if (kind === "v") {
       const v = await rpc("public_vote_by", { k: id });
       if (v && v.question) { title = v.question; desc = `a vote at ${v.event}${v.school ? " · " + v.school : ""}`; }

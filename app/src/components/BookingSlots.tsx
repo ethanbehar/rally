@@ -14,24 +14,18 @@ import { rad, useColors } from "@/lib/theme";
 
 /** reads its colour where it's drawn, so it shows on a page with a dark look */
 function AddLink({ label, to }: { label: string; to: string }) { const c = useColors(); return <T size={14} weight="bold" color={c.roseInk} onPress={() => router.push(to as never)}>{label}</T>; }
-const inDays = (n: number, h: number) => { const d = new Date(Date.now() + n * 864e5); d.setHours(h, 0, 0, 0); return d.toISOString(); };
-const EG = {
-  shows: () => [{ id: "eg1", title: "a show of yours", starts_at: inDays(5, 21), location_name: "where it is" }, { id: "eg2", title: "the one after", starts_at: inDays(12, 20), location_name: "where it is" }] as unknown as NonNullable<CreatorPage["shows"]>,
-  services: [{ id: "eg1", title: "something people can book", duration_min: 60, price_cents: 4000 }] as unknown as NonNullable<CreatorPage["services"]>,
-  reviews: [{ stars: 5, by: "someone you worked with", body: "what they said about you" }] as unknown as NonNullable<CreatorPage["reviews"]>,
-};
 const NOBODY = { shows: [], services: [], reviews: [], days: {}, weekdays_open: false } as unknown as Parameters<typeof useBookingSlots>[0];
 /** colours from the page it's drawn on, not the one that made it: a card on a dark page is a dark card */
 function At({ children }: { children: (c: ReturnType<typeof useColors>) => ReactNode }) { return <>{children(useColors())}</>; }
-export function useBookingSlots(p: Pick<CreatorPage, "shows" | "services" | "reviews" | "days" | "weekdays_open"> | null | undefined, o: { mine: boolean; /** in the page editor: no buttons of its own, and a faded example where it's empty */ edit?: boolean; /** whose page a show goes on */ owner?: string; busy: string | null; onDay: (day: string, st: DayState) => void; onService: (id: string) => void }): BookSlots {
+export function useBookingSlots(p: Pick<CreatorPage, "shows" | "services" | "reviews" | "days" | "weekdays_open"> | null | undefined, o: { mine: boolean; /** in the page editor: no buttons of its own, and nothing where it's empty */ edit?: boolean; /** whose page a show goes on */ owner?: string; busy: string | null; onDay: (day: string, st: DayState) => void; onService: (id: string) => void }): BookSlots {
   if (!p) return {};
   const add = (label: string, to: string) => o.edit ? null : <AddLink label={label} to={to} />;
-  const eg = !!o.edit, as = <K,>(real: K[] | null | undefined, ex: K[]) => (real?.length ? real : eg ? ex : []), services = as(p.services, EG.services), reviews = as(p.reviews, EG.reviews), shows = as(p.shows, EG.shows());
-  const faint = (real: unknown[] | null | undefined, x: ReactNode) => (eg && x && !real?.length ? <View pointerEvents="none" style={{ opacity: 0.38 }}>{x}</View> : x);
+  const eg = !!o.edit, services = p.services ?? [], reviews = p.reviews ?? [], shows = p.shows ?? [];
   return {
-    shows: shows.length || o.mine ? faint(p.shows, <View style={{ gap: 8 }}><ShowRows shows={shows} empty="nothing coming up" />{o.mine ? add("+ post a show", `/compose?kind=event&creator=${o.owner ?? 1}`) : null}</View>) : null,
+    eg: eg ? (["shows", "prices", "reviews"] as const).filter((k) => !(k === "shows" ? p.shows : k === "prices" ? p.services : p.reviews)?.length) : undefined,
+    shows: shows.length || (o.mine && !eg) ? (<View style={{ gap: 8 }}><ShowRows shows={shows} empty="nothing coming up" />{o.mine ? add("+ post a show", `/compose?kind=event&creator=${o.owner ?? 1}`) : null}</View>) : null,
     dates: <At>{(c) => <View style={{ padding: 14, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}><CreatorCalendar days={p.days} weekdaysOpen={p.weekdays_open} onDay={o.onDay} busy={o.busy} /></View>}</At>,
-    prices: services.length || o.mine ? faint(p.services,
+    prices: services.length || (o.mine && !eg) ? (
       <At>{(c) => <View style={{ gap: 8 }}>
         {services.map((s) => (
           <Pressable key={s.id} accessibilityRole="button" onPress={() => o.onService(s.id)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, opacity: pressed ? 0.85 : 1 })}>
@@ -45,7 +39,7 @@ export function useBookingSlots(p: Pick<CreatorPage, "shows" | "services" | "rev
         {o.mine ? add("+ add one with a set price", "/compose?kind=list&what=service") : null}
       </View>}</At>
     ) : null,
-    reviews: reviews.length ? faint(p.reviews,
+    reviews: reviews.length ? (
       <At>{(c) => <View style={{ gap: 10 }}>
         {reviews.slice(0, 8).map((r, i) => (
           <View key={i} style={{ gap: 2 }}>
@@ -54,8 +48,8 @@ export function useBookingSlots(p: Pick<CreatorPage, "shows" | "services" | "rev
           </View>
         ))}
       </View>}</At>
-    ) : o.mine ? <At>{(c) => <T size={13.5} color={c.muted2}>they show up after someone books you</T>}</At> : null,
+    ) : o.mine && !eg ? <At>{(c) => <T size={13.5} color={c.muted2}>they show up after someone books you</T>}</At> : null,
   };
 }
 /** the same on a page that isn't anyone's yet */
-export const useDraftSlots = (): BookSlots => useBookingSlots(NOBODY, { mine: true, edit: true, busy: null, onDay: () => {}, onService: () => {} });
+export const useDraftSlots = (): BookSlots => ({ ...useBookingSlots(NOBODY, { mine: true, edit: true, busy: null, onDay: () => {}, onService: () => {} }), draft: true });

@@ -30,6 +30,17 @@
       "destination": "/api/preview?kind=o&id=:id"
     },
     {
+      "source": "/c/:id",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(facebookexternalhit|Facebot|Twitterbot|Slackbot|Discordbot|WhatsApp|TelegramBot|LinkedInBot|Applebot|SkypeUriPreview|Pinterest|redditbot|Snapchat|Instagram|Googlebot|bingbot|vkShare|Iframely|Embedly).*"
+        }
+      ],
+      "destination": "/api/preview?kind=c&id=:id"
+    },
+    {
       "source": "/v/:id",
       "has": [
         {

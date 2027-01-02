@@ -1,3 +1,7 @@
+import { useWide } from "@/lib/wide";
+import { Embedded } from "@/components/ui";
+import { useContext } from "react";
+import SettingsHost from "@/components/SettingsHost";
 import { pol, polished } from "@/lib/frost";
 // "your money": the balance, what moved in and out, and the ways to use it (the prototype's money page).
 import { router } from "expo-router";
@@ -16,7 +20,9 @@ import { useColors, rad } from "@/lib/theme";
 
 type Filter = "all" | "earned" | "spent" | "clubs";
 
-export default function Money() {
+/** on a computer it's a part of the settings popup, wherever you opened it from */
+export default function Money() { const wide = useWide(), inside = useContext(Embedded); return wide && !inside ? <SettingsHost start={{ open: "money" }} /> : <MoneyIn />; }
+function MoneyIn() {
   const c = useColors();
   const me = useMe();
   const bal = useBalance();

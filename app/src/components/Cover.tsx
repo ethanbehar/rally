@@ -102,7 +102,7 @@ function Marks({ page, color, size = 21 }: { page: OrgPage; color: string; size?
 }
 
 /** every picture the page has, its big one first: for covers that show a few */
-const picsOf = (page: OrgPage, photo?: string | null) => [...new Set([page.banner_path ?? photo, ...(page.sections ?? []).filter((b) => b.kind === "photos").flatMap((b) => (b.items ?? []).map((i) => i.img))].filter((x): x is string => !!x && !/\.(mp4|mov|webm)$/i.test(x)))];
+const picsOf = (page: OrgPage, photo?: string | null) => [...new Set([page.banner_path ?? photo, ...(page.banners ?? []), ...(page.sections ?? []).filter((b) => b.kind === "photos").flatMap((b) => (b.items ?? []).map((i) => i.img))].filter((x): x is string => !!x && !/\.(mp4|mov|webm)$/i.test(x)))];
 /** one of them, with the page's effects, or the page's colours until there is one */
 const Shot = ({ path, v, t, n }: { path?: string; v: Vibe; t: Tone; n: number }) => <PhotoFx fx={path ? v.fx : null} by={v.fxBy} hot={t.hot} paper={t.paper}>{path ? <Image source={{ uri: urlOf(path) }} style={ALL} contentFit="cover" /> : <LinearGradient colors={n % 2 ? [mix(t.paper, t.ink, 0.3), t.rim ?? t.card] : [t.rim ?? t.hot, mix(t.paper, t.ink, 0.22)]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={ALL} />}</PhotoFx>;
 /** a photo as a little computer window, or a print with tape on it */

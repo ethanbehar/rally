@@ -19,7 +19,7 @@ import type { ReactNode } from "react";
 
 export const mediaUrl = (p: string) => (/^https?:/.test(p) ? p : publicUrl("media", p) ?? p);
 export type Booking = { id: string; name: string; kind: CreatorKind; photo_path: string | null; bio: string | null; price: string | null; proof?: string | null; media: CreatorMedia[]; page?: OrgPage | null; stars?: number | null };
-export type BookSlots = Partial<Record<BlockKind, ReactNode>>;
+export type BookSlots = Partial<Record<BlockKind, ReactNode>> & { /** these are a faded example, shown while it's empty */ eg?: BlockKind[]; /** nobody's page yet: its dates are kept on the page itself */ draft?: boolean };
 
 /** A page nobody has arranged yet is laid out for them, from what they've added: their music or work first, then
  *  dates and prices. The moment they change a block it's theirs. */
@@ -45,7 +45,7 @@ export const mediaOf = (p: OrgPage): CreatorMedia[] => {
   return [...photos.slice(0, 3).map((path) => ({ kind: "photo" as const, path })), ...audio.slice(0, 2), ...clips.slice(0, 1)];
 };
 /** blocks that fill themselves but have nothing in them yet are left off for visitors */
-const quiet = (p: OrgPage, slots: BookSlots): OrgPage => ({ ...p, sections: (p.sections ?? []).filter((s) => !(BLOCKS[s.kind]?.book && BLOCKS[s.kind].auto) || !!slots[s.kind]) });
+const quiet = (p: OrgPage, slots: BookSlots): OrgPage => ({ ...p, sections: (p.sections ?? []).filter((s) => !(BLOCKS[s.kind]?.book && BLOCKS[s.kind].auto) || !!slots[s.kind] || !!s.items?.length) });
 
 const firstPic = (b: Booking, page: OrgPage) => page.banner_path ?? b.media.find((m) => m.kind === "photo")?.path ?? page.sections?.find((s) => s.kind === "photos")?.items?.find((i) => i.img)?.img;
 /** The picture behind the top: theirs, or the patterned one. */

@@ -78,7 +78,7 @@ export function FxPicker({ fx, by = 0.6, src, hot, paper, onChange }: { fx?: Fx[
   return (
     <View style={{ gap: 14 }}>
       <View accessibilityRole="radiogroup" accessibilityLabel="The photo's look, one at a time" style={row}>{FX_LOOKS.map(([label, list, strong]) => tile(label, list, look === label, () => onChange(list, strong ?? by), true))}</View>
-      {now.length ? <Segmented options={[["0.3", "soft"], ["0.6", "medium"], ["1", "strong"]]} value={String([0.3, 0.6, 1].reduce((x, y) => (Math.abs(y - by) < Math.abs(x - by) ? y : x)))} onChange={(x) => onChange(now, Number(x))} /> : null}
+      {now.length ? <Segmented look="row" options={[["0.3", "soft"], ["0.6", "medium"], ["1", "strong"]]} value={String([0.3, 0.6, 1].reduce((x, y) => (Math.abs(y - by) < Math.abs(x - by) ? y : x)))} onChange={(x) => onChange(now, Number(x))} /> : null}
       <T size={13} weight="bold" color={c.muted2}>over it, as many as you like</T>
       <View style={row}>{FX_OVER.map(([k, label]) => tile(label, [k], now.includes(k), () => onChange(now.includes(k) ? now.filter((x) => x !== k) : [...now, k], by), false))}</View>
     </View>

@@ -1,3 +1,4 @@
+import { useAsking } from "@/components/FriendsHome";
 import { openFriends } from "@/lib/friendsPop";
 import { MaybeShade, Shade, shaded } from "@/lib/shade";
 import { createPortal } from "react-dom";
@@ -71,6 +72,8 @@ function TwoStage({ on, head, children }: { on: boolean; head: React.ReactNode; 
   return on ? <>{head}{children}</> : <>{children}</>;
 }
 
+/** the small map beside your friends has none of its buttons */
+const BARE_MAP = new Animated.Value(0);
 export default function Social() {
   const base = useColors(), c = useWide() ? shaded(base, "panel") : base;   // the list is a step deeper than the chat beside it
   const toast = useToast();
@@ -138,6 +141,8 @@ export default function Social() {
   const wide = useWide();
   const [beside, setBeside] = useState<{ space: string; id: string } | null>(null);
   const openChat = (id: string) => { remember(space ?? "dm", id); if (wide) setBeside({ space: space ?? "dm", id }); else router.push(`/chat/${id}`); };
+  const asking = useAsking();
+  const openPane2 = (what: "friends") => { remember("dm", what); setBeside({ space: "dm", id: what }); };
   const openBoard = (orgId: string) => { remember(orgId, "board"); if (wide) setBeside({ space: orgId, id: "board" }); else router.push(`/board/${orgId}` as never); };
   const openPane = (o: string, what: "photos" | "events") => { if (wide) { remember(o, what); setBeside({ space: o, id: what }); } else router.push(`/org/photos/${o}` as never); };
   // 0 on messages (the full strip of map shows above the card), 1 inside an org (the card rides up over most of it)
@@ -280,13 +285,15 @@ export default function Social() {
     return found(label, q);
   }).sort((a, b) => (space && !isSpaceKey(space) ? (a.position ?? 0) - (b.position ?? 0) || Number(b.name === "general") - Number(a.name === "general") || (a.name ?? "").localeCompare(b.name ?? "") : 0));
   // a space you haven't been into yet points at its main channel, the way an org points at its first
+  // what a space opens on, once it has said (its channels aren't always among your chats: a hall's, an area's)
+  const [firstIn, setFirstIn] = useState<Record<string, string>>({});
   const spaceDefault = (k: string | null) => k === "@class" ? clsId
     : k === "@inc" ? inc.data?.channels?.[0]?.id ?? null
     : k === "@home" ? (all.filter((t) => t.home_id).sort((a, b) => Number(b.name === "general") - Number(a.name === "general"))[0]?.id ?? null)
     : k === "@int" ? (all.filter((t) => t.category === "interest").sort((a, b) => +new Date(b.last_message_at) - +new Date(a.last_message_at))[0]?.id ?? null) : null;
-  const here = () => { const k = space ?? "dm"; const d = lastIn[k]; if (isSpaceKey(space)) return d ?? spaceDefault(space); if (d === "board" || ((d === "photos" || d === "events") && wide) || (d && !!space && all.some((t) => t.id === d && t.project)) || (d && rows.some((r) => r.id === d))) return d; return rows[0]?.id ?? (space ? "board" : null); };   // an org with no chats yet opens on its board
+  const here = () => { const k = space ?? "dm"; const d = lastIn[k]; if (isSpaceKey(space)) return d ?? spaceDefault(space) ?? firstIn[space] ?? null; if (d === "friends" && !space && wide) return d; if (d === "board" || ((d === "photos" || d === "events") && wide) || (d && !!space && all.some((t) => t.id === d && t.project)) || (d && rows.some((r) => r.id === d))) return d; return rows[0]?.id ?? (space ? "board" : null); };   // an org with no chats yet opens on its board
   const lastOpen = space || wide ? here() : lastIn.dm && rows.some((r) => r.id === lastIn.dm) ? lastIn.dm : null;
-  const peekId = (() => { const d = here(); return d && d !== "board" && d !== "photos" && d !== "events" ? d : null; })();
+  const peekId = (() => { const d = here(); return d && d !== "friends" && d !== "board" && d !== "photos" && d !== "events" ? d : null; })();
   const peekMsgs = useQuery({ queryKey: ["messages", peekId], queryFn: () => api.messages(peekId!), enabled: !!peekId, staleTime: 30_000 });
 
   const titleOf = (t: api.ThreadRow) => {
@@ -584,10 +591,10 @@ const pathNow = usePathname(), lit = !wide || pathNow === "/social";   // nothin
     <View style={{ flex: 1, flexDirection: "row" }}>
     <View style={wide ? { width: 408, borderRightWidth: 1, borderRightColor: c.div, overflow: "hidden" } : { flex: 1 }}>
     <MaybeShade on={wide}>
-    <TabIn style={{ backgroundColor: c.bg }} swipeOff={mapOpen} prev={() => router.navigate("/")} prevTab next={() => { const d = here(); if (!d) return; remember(space ?? "dm", d); if (d === "board" && space) router.push(`/board/${space}?via=swipe` as never); else router.push(`/chat/${d}?via=swipe` as never); }}
+    <TabIn style={{ backgroundColor: c.bg }} swipeOff={mapOpen} prev={() => router.navigate("/")} prevTab next={() => { const d = here(); if (!d || d === "friends") return; remember(space ?? "dm", d); if (d === "board" && space) router.push(`/board/${space}?via=swipe` as never); else router.push(`/chat/${d}?via=swipe` as never); }}
       peek={(() => {
         // what the swipe opens follows the finger in: the chat itself, drawn for real, so letting go changes nothing
-        const d = here(); if (!d) return null;
+        const d = here(); if (!d || d === "friends") return null;
         if (d !== "board") return <PeekCtx.Provider value={{ params: { id: d, via: "swipe" } }}><ChatPage /></PeekCtx.Provider>;
         if (space && !isSpaceKey(space)) return <PeekCtx.Provider value={{ params: { id: space, via: "swipe" } }}><BoardPage /></PeekCtx.Provider>;   // the board itself, posts and all
         const t = d === "board" ? null : all.find((x) => x.id === d);
@@ -715,6 +722,11 @@ const pathNow = usePathname(), lit = !wide || pathNow === "/social";   // nothin
             <Pressable accessibilityLabel="New message" hitSlop={6} onPress={() => setPicker(true)} style={({ pressed }) => ({ width: 36, height: 36, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}><Icon name="compose" size={23} color={c.ink} /></Pressable>
           </Row>
         )}
+        {/* a computer: your friends are the first thing in messages, and open beside it */}
+        {wide && !space ? (() => { const on = lastOpen === "friends" || !lastOpen, n = (asking.data ?? []).length; return (
+          <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => openPane2("friends")} style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 44, marginHorizontal: 8, marginTop: 6, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: on ? c.edge : st.pressed || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
+            <Icon name="people" size={19} color={c.ink} /><T size={15.5} weight="bold" style={{ flex: 1 }}>friends</T>{n ? <View style={{ minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, backgroundColor: c.alert, alignItems: "center", justifyContent: "center" }}><T size={11} weight="black" color={fx.cream}>{n}</T></View> : null}
+          </Pressable>); })() : null}
         {/* an org's banner stays put; its search, projects and channels scroll under it (Dec 21) */}
         <TwoStage on={!!space && !isSpaceKey(space)} head={space && !isSpaceKey(space) ? <View style={{ paddingLeft: 8, paddingRight: 12, paddingTop: 4 }}><OrgPane orgId={space} part="head" onChannelsHold={() => { swallowRelease(); setCatTop(true); }} onNewProject={() => setProj({ name: "", people: [], orgs: [space] })} /></View> : null}>
         <Animated.FlatList
@@ -729,7 +741,7 @@ const pathNow = usePathname(), lit = !wide || pathNow === "/social";   // nothin
           // people you may know sits under your chats now (Dec 22), not above them: the top of messages is only messages
           ListFooterComponent={space && !isSpaceKey(space) ? <OrgPane orgId={space} part="foot" /> : !space && !q.trim() && !openFolder ? <View style={{ paddingTop: 14 }}><MaybeKnow pad={12} /></View> : undefined}
           ListHeaderComponent={<View>
-            {isSpaceKey(space) ? <SpacePane space={space} selected={lastOpen} onOpen={openChat} onGuide={() => setGuideOpen(true)} onHoldHeader={() => setSpaceHold(space)} onHoldChannel={(ch) => setChanFor({ id: ch.id, name: ch.name, org_id: null, unread: ch.unread })} />
+            {isSpaceKey(space) ? <SpacePane space={space} selected={lastOpen} onFirst={(id) => setFirstIn((m) => (m[space] === id ? m : { ...m, [space]: id }))} onOpen={openChat} onGuide={() => setGuideOpen(true)} onHoldHeader={() => setSpaceHold(space)} onHoldChannel={(ch) => setChanFor({ id: ch.id, name: ch.name, org_id: null, unread: ch.unread })} />
               : space ? <OrgPane orgId={space} part="body" q={q} onQ={setQ} photosOn={lastOpen === "photos"} onPhotos={() => openPane(space, "photos")} onEvents={wide ? () => openPane(space, "events") : undefined} onChat={openChat} chatOn={lastOpen} boardOn={lastOpen === "board"} onBoard={() => openBoard(space)} onChannelsHold={() => { swallowRelease(); setCatTop(true); }} onChannelsFold={setChShut} onNewProject={() => setProj({ name: "", people: [], orgs: [space] })} /> : null}
             {!space && !q.trim() && openFolder ? (
               <Pressable onPress={() => setOpenFolder(null)} style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 10, paddingVertical: 8 }}>
@@ -1089,7 +1101,7 @@ const pathNow = usePathname(), lit = !wide || pathNow === "/social";   // nothin
     </TabIn>
     </MaybeShade>
     </View>
-    {wide ? <ChatBeside onSearch={(from) => { setFrom(from); setFinding(true); }} person={space ? null : (() => { const t = all.find((x) => x.id === (beside?.space === "dm" ? beside.id : here())); return t?.kind === "dm" ? t.members.find((m) => m.user.id !== myId)?.user.id ?? null : null; })()} onNew={() => setPicker(true)} ready={threads.isFetched} space={space} id={beside?.space === (space ?? "dm") ? beside.id : here()} channel={all.find((t) => t.id === (beside?.space === (space ?? "dm") ? beside.id : here())) ?? null} people={space && !isSpaceKey(space) ? undefined : all.find((t) => t.id === (beside?.space === (space ?? "dm") ? beside.id : here()) && t.kind === "group")?.members.map((m) => m.user)} /> : null}
+    {wide ? <ChatBeside map={<MapPane embedded open={false} times={false} reveal={BARE_MAP} />} onChat={openChat} onSearch={(from) => { setFrom(from); setFinding(true); }} person={space ? null : (() => { const t = all.find((x) => x.id === (beside?.space === "dm" ? beside.id : here())); return t?.kind === "dm" ? t.members.find((m) => m.user.id !== myId)?.user.id ?? null : null; })()} ready={threads.isFetched} space={space} id={beside?.space === (space ?? "dm") ? beside.id : here()} channel={all.find((t) => t.id === (beside?.space === (space ?? "dm") ? beside.id : here())) ?? null} people={space && !isSpaceKey(space) ? undefined : all.find((t) => t.id === (beside?.space === (space ?? "dm") ? beside.id : here()) && t.kind === "group")?.members.map((m) => m.user)} /> : null}
     </View>
     </>
   );

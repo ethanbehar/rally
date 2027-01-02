@@ -63,10 +63,10 @@ export const BLOCKS: Record<BlockKind, BlockMeta> = {
   listen:   { book: true, group: "top", add: "music", hint: "soundcloud, spotify, mixcloud or youtube · plays right here", title: "listen", icon: "music", fields: ["what it is (e.g. spring formal set)", "the link"], max: 6 },
   played:   { book: true, once: true, group: "about", add: "where you've been", hint: "venues, clubs and events you've done", title: "where i've played", icon: "pin", fields: ["the place or club (e.g. river street pub)", "what it was (optional)"], max: 20 },
   goodfor:  { book: true, once: true, group: "about", add: "good for", hint: "formals, bar nights, headshots", title: "good for", icon: "check", fields: ["one thing (e.g. formals)"], max: 12 },
-  shows:    { book: true, once: true, group: "when", add: "shows", hint: "fills itself from the events you post", title: "see me next", icon: "cal", auto: true },
+  shows:    { book: true, once: true, group: "when", add: "shows", hint: "fills itself from the events you post", title: "see me next", icon: "cal", auto: true, fields: ["what (e.g. spring formal)", "when (e.g. apr 18, 9 pm)", "where"], max: 20 },
   dates:    { book: true, once: true, group: "when", add: "your dates", hint: "the calendar people pick a date from · tap a day to change it", title: "my dates", icon: "cal", auto: true },
-  prices:   { book: true, once: true, group: "when", add: "things to book", hint: "a set price and a time, like a haircut or an hour of calc", title: "book a time", icon: "dollar", auto: true },
-  reviews:  { book: true, once: true, group: "people", add: "reviews", hint: "fills itself from people who booked you", title: "reviews", icon: "star", auto: true },
+  prices:   { book: true, once: true, group: "when", add: "things to book", hint: "a set price and a time, like a haircut or an hour of calc", title: "book a time", icon: "dollar", auto: true, fields: ["what (e.g. a haircut)", "price (e.g. $25)", "how long (e.g. 45 min)"], max: 20 },
+  reviews:  { book: true, once: true, group: "people", add: "reviews", hint: "fills itself from people who booked you", title: "reviews", icon: "star", auto: true, fields: ["what they said", "who (e.g. maya, class of 27)", "where it's from (e.g. google, instagram)"], max: 20 },
   // no longer offered (older pages keep them)
   note:     { group: "top", legacy: true, add: "a note from an officer", hint: "", title: "a note from the president", icon: "chat", body: "what do you want people to know?" },
   list:     { group: "about", legacy: true, add: "parts of the club", hint: "", title: "what's in the club", icon: "layers", fields: ["its name", "a line or two about it"], itemImg: "photo" },
@@ -200,17 +200,10 @@ const rank = (k: BlockKind) => { const i = FIRST.indexOf(k); return i < 0 ? FIRS
 /** The blocks in that order (ties keep the club's own order). */
 export const suggestedOrder = <T extends { kind: BlockKind }>(list: T[]) => list.map((b, i) => [b, i] as const).sort((x, y) => rank(x[0].kind) - rank(y[0].kind) || x[1] - y[1]).map((x) => x[0]);
 
-/** What goes in a block nobody has filled in yet, drawn faint in the editor the way it will look. Never on the page itself. */
-const it = (a: string, b?: string, c?: string): BlockItem => ({ a, b, c });
-export const SAMPLE: Partial<Record<BlockKind, { body?: string; items?: BlockItem[] }>> = {
-  buttons: { items: [it("a link, like sign up"), it("another link")] }, text: { body: "a few lines about what you do and who it's for" },
-  join: { items: [it("come to a meeting", "no need to sign up first"), it("join the chat")] }, plans: { items: [it("full year", "$30", "everything"), it("one semester", "$20", "everything")] },
-  faq: { items: [it("do i need experience?", "no"), it("what does it cost?", "nothing")] }, socials: { items: [it("@instagram"), it("tiktok.com/@you")] },
-  pages: { items: [it("a team or a project", "a line about it"), it("another one", "a line about it")] }, stats: { items: [it("120", "members"), it("1998", "since")] },
-  timeline: { items: [it("week 1", "what happens"), it("week 2", "what's next")] }, subteams: { items: [it("a team", "what it does", "2 hours a week")] },
-  goal: { items: [it("what it's for", "3400", "5000")] }, official: { items: [it("faculty advisor", "their name")] }, sponsors: { items: [it("a partner"), it("another")] },
-  meetings: { items: [it("general meeting", "tuesdays 7 pm", "the room")] }, trips: { items: [it("where", "sat, dec 18", "$35")] }, countdown: { items: [it("spring show", "apr 18")] },
-  team: { items: [it("a name", "president"), it("a name", "treasurer")] }, quotes: { items: [it("what somebody said about it", "their name")] },
-  ticker: { items: [it("tryouts this friday"), it("new people welcome")] }, stickers: { items: [it("est. 1998"), it("we have snacks")] }, now: { items: [it("currently", "looking for a drummer")] },
-  listen: { items: [it("a song or a set", "https://rallyu.app")] }, played: { items: [it("a place", "what it was"), it("another place")] }, goodfor: { items: [it("formals"), it("bar nights")] },
-};
+/** what one more of each is called, on the button inside the block */
+export const ONE: Partial<Record<BlockKind, string>> = { listen: "song", played: "place", goodfor: "one", buttons: "link", socials: "link", faq: "question", stats: "fact", timeline: "step", team: "person", quotes: "quote", sponsors: "partner", meetings: "time", trips: "trip", pages: "section", join: "step", plans: "plan", subteams: "team", goal: "goal", official: "line", ticker: "line", stickers: "sticker", now: "line", shows: "show", prices: "thing to book", reviews: "review", contact: "way", spaces: "place", list: "part" };
+/** one or two words in an empty box on the page, by field */
+const SHORT: Partial<Record<BlockKind, [string, string?, string?]>> = { buttons: ["label", "link"], join: ["step", "detail"], plans: ["plan", "price", "includes"], faq: ["question", "answer"], socials: ["link or @handle"], pages: ["name", "about it"], stats: ["number", "what"], timeline: ["when", "what happens"],
+  subteams: ["team", "what it does", "time, seats"], official: ["what", "link or name"], sponsors: ["name", "website"], meetings: ["what", "when", "where"], trips: ["where", "when", "details"], team: ["name", "role", "about them"], quotes: ["quote", "who"], ticker: ["words"], stickers: ["words"], now: ["currently", "what"],
+  listen: ["title", "link"], played: ["venue", "what"], goodfor: ["formals"], shows: ["show", "when", "where"], prices: ["what", "price", "how long"], reviews: ["review", "who", "where from"], contact: ["what", "address"], spaces: ["place", "where"], list: ["name", "about it"], photos: ["caption"] };
+export const shortPh = (k: BlockKind, n: number) => SHORT[k]?.[n] ?? "";

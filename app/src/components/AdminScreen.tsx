@@ -31,8 +31,9 @@ import { TipsPanel } from "@/components/TipBox";
 import { ContentPanel } from "@/components/ContentPanel";
 import { TwoStep } from "@/components/TwoStep";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Alert, Linking, Pressable, ScrollView, View } from "react-native";
+import { host, useSpot } from "@/lib/settingsHost";
 import { ActionList, Avatar, Button, Card, Embedded, Empty, Field, Loading, Row, Screen, Segmented, Sheet, T, useToast } from "@/components/ui";
 import { useIsAdmin, useModOrgs, useModQueue, useSchool } from "@/hooks/data";
 import * as api from "@/lib/api";
@@ -68,11 +69,11 @@ const ADMIN_ONLY: Tab[] = ["team", "errors", "join", "schools", "incoming", "fou
 export default function Admin() {
   const c = useColors();
   const toast = useToast();
-  const { tab: tabIn, as: asIn } = useLocalSearchParams<{ tab?: string; as?: string }>();
+  const { spot } = useSpot(), last = useRef(spot); if (spot.open === undefined) last.current = spot; const { tab: tabIn, as: asIn } = last.current;
   const [allowAddr, setAllowAddr] = useState("");
   const [allowWhy, setAllowWhy] = useState("");
-  const allowed = useQuery({ queryKey: ["allowedEmails"], queryFn: api.allowedEmails, enabled: tabIn === "join" || tabIn === "schools" });
-  const signups = useQuery({ queryKey: ["signupsOpen"], queryFn: api.signupsOpen, enabled: tabIn === "join" || tabIn === "schools" });
+  const allowed = useQuery({ queryKey: ["allowedEmails"], queryFn: api.allowedEmails, enabled: !!tabIn });
+  const signups = useQuery({ queryKey: ["signupsOpen"], queryFn: api.signupsOpen, enabled: !!tabIn });
   const qc = useQueryClient();
   const admin = useIsAdmin();
   const wide = useWide();
@@ -95,7 +96,7 @@ export default function Admin() {
   const [theme, setTheme] = useState("");
   // each page is its own address, so back (the arrow, a swipe, the browser) goes to the admin home
   const tab: Tab = tabIn && ["todo", "clubs", "booking", "services", "biz", "quests", "eggs", "join", "founding", "people", "life", "look", "drawing", "tips", "milestones", "import", "groups", "news", "orgs", "usage", "schools", "ras", "errors", "potw", "drop", "content", "tools", "team", "incoming", "log", "automod", "errors", "ideas", "quotes"].includes(tabIn) ? (tabIn as Tab) : "home";
-  const setTab = (t: Tab) => router.push({ pathname: "/admin", params: { tab: t, ...(asIn ? { as: asIn } : {}) } } as never);
+  const setTab = (t: Tab) => host.go ? host.go({ tab: t, as: asIn }) : router.push({ pathname: "/admin", params: { tab: t, ...(asIn ? { as: asIn } : {}) } } as never);
   const ras = useQuery({ queryKey: ["raRequests"], queryFn: api.raRequests, enabled: !!role.data });
   const [picked, setPicked] = useState<api.ModReport | null>(null);
   const news = useQuery({ queryKey: ["modNews"], queryFn: api.modNews });
@@ -399,10 +400,7 @@ export default function Admin() {
         <Button label="save" onPress={async () => { try { await api.setPotwTheme(theme); setThemeOpen(false); qc.invalidateQueries({ queryKey: ["school"] }); toast(theme.trim() ? "theme set" : "back to anything on campus"); } catch (e) { toast(friendlyError(e)); } }} />
       </Sheet>
       {wide ? (
-        <SideMenu on={`h:${(hub ?? hubs[0]).k}`} max={900} groups={settingsGroups({ role: role.data, asMod: previewMod }).map((g) => ({ ...g, items: g.items.map((m) => (m.key === `h:${(hub ?? hubs[0]).k}` ? { ...m, subs: (hub ?? hubs[0]).tabs.map((t) => ({ key: t[0], label: t[0], n: waits([t]), on: t === (hubTab ?? (hub ?? hubs[0]).tabs[0]), onPress: () => router.setParams({ tab: panelsOf(t)[0] } as never) })) } : m)) }))}>
-          <MenuTitle right={schoolChip}>{(hub ?? hubs[0]).tabs.length > 1 ? (hubTab ?? (hub ?? hubs[0]).tabs[0])[0] : (hub ?? hubs[0]).short}</MenuTitle>
-          {panelsOf(shownTab).map(panel)}
-        </SideMenu>
+        <SideMenu on={`h:${(hub ?? hubs[0]).k}`} at={(hubTab ?? (hub ?? hubs[0]).tabs[0])[0]} parts={(hub ?? hubs[0]).tabs.map((t, i) => ({ key: t[0], label: t[0], n: waits([t]), right: i ? undefined : schoolChip, body: () => <>{panelsOf(t).map(panel)}</> }))} groups={settingsGroups({ role: role.data, asMod: previewMod })} />
       ) : tab === "home" || !hubTab ? homeView() : <>
         {hubBar()}
         {panelsOf(hubTab).map(panel)}

@@ -7,7 +7,7 @@ import { Pressable, TextInput, View } from "react-native";
 import { Image } from "expo-image";
 import { Icon } from "@/components/Icon";
 import { publicUrl } from "@/lib/supabase";
-import { Avatar, Empty, Loading, Row, SEARCH_BOX, Screen, T } from "@/components/ui";
+import { Segmented, Avatar, Empty, Loading, Row, SEARCH_BOX, Screen, T } from "@/components/ui";
 import { finds } from "@/lib/format";
 import { useMe, useServices } from "@/hooks/data";
 import { CatBanner, exitCats, goCat, nextCat, useCampusCats } from "@/components/CampusCats";
@@ -52,11 +52,7 @@ export default function Services() {
         <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Search services" value={find} onChangeText={setFind} placeholder="what do you need? · haircut, calc, moving" placeholderTextColor={c.ph} returnKeyType="search" style={{ flex: 1, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
         {find ? <Pressable accessibilityLabel="Clear search" hitSlop={8} onPress={() => setFind("")}><Icon name="close" size={15} color={c.muted2} /></Pressable> : null}
       </View>
-      <Row gap={6}>
-        {([["soon", "soonest opening"], ["price", "lowest price"]] as ["soon" | "price", string][]).map(([k, l]) => (
-          <Pressable key={k} accessibilityRole="radio" accessibilityState={{ selected: order === k }} onPress={() => setOrder(k)} style={{ height: 32, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", ...pickBox(c, order === k) }}><T size={12.5} weight="bold" color={order === k ? c.ink : c.muted2}>{l}</T></Pressable>
-        ))}
-      </Row>
+      <Segmented options={[["soon", "soonest opening"], ["price", "lowest price"]]} value={order} onChange={setOrder} />
       {q.isLoading ? <Loading /> : !list.length && !people.length ? (find.trim() ? <Empty title={`nothing for "${find.trim()}"`} sub="try another word, or offer it yourself" /> : <Empty title="nothing here yet" sub="be the first to offer something" />) : (
         // a fast list: what it is, who does it, when they're next free, what it costs
         <View style={{ borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>

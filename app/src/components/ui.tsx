@@ -1,5 +1,6 @@
 // Building blocks shared by every screen. Copy is lowercase by default; pass `asis`
 // for names and titles that keep their capitals.
+import { PickButton } from "@/components/PickButton";
 import { WIDE_FROM, COL, column, POP, POP_PAGE, useWide, slideIn, useGutter } from "@/lib/wide";
 import { useFriendPic } from "@/lib/friendPics";
 import { Image } from "expo-image";
@@ -76,7 +77,7 @@ export const floatCorners = (inset: number) => {
 };
 export const BOUNCE = web ? ({ minHeight: "100.5%" } as const) : undefined;
 import { useTitle } from "@/lib/title";
-import { useDragPick, useSideSwipe, useDragDown, swallowRelease, useSlidePick } from "./gestures";
+import { useSideSwipe, useDragDown, swallowRelease, useSlidePick } from "./gestures";
 
 /** on a computer everything is a little smaller and closer together, so a screen holds more */
 export const tight = { get on() { return web && Dimensions.get("window").width >= WIDE_FROM; } };
@@ -175,10 +176,18 @@ export function withSide<P extends object>(Page: (p: P) => ReactNode) {
 
 /** A whole page shown inside another one (an admin tool under its tab): just its contents, no frame, no title. */
 export const Embedded = createContext(false);
+/** inside a popup that's already open: a page draws only what's in it */
+export const Framed = createContext(false);
 export function Screen({ beside, full, width, children, title, titleNode, next, onLeave, hero, back = true, right, scroll = true, pad = true, shiftY, floating }: { /** down the left of it on a computer, and it stays put while the page scrolls */ beside?: ReactNode; /** a computer: covers the strip of pages too */ full?: boolean | "pop"; /** how wide the page may get on a computer */ width?: number; children: ReactNode; /** drawn over the page and not scrolled with it (a box that floats at the bottom) */ floating?: ReactNode; title?: string; /** drawn in place of the title (a switcher) */ titleNode?: ReactNode; next?: () => void; onLeave?: () => void; /** a full-width banner at the very top (under the status bar) that scrolls away with the page, like a website */ hero?: ReactNode; back?: boolean; right?: ReactNode; scroll?: boolean; pad?: boolean; shiftY?: Animated.Value }) {
   const c = useColors();
   if (useContext(Embedded)) return <View style={{ gap: 14 }}>{right ? <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>{right}</View> : null}{children}</View>;
+  const framed = useContext(Framed);
   useTitle(title);
+  if (framed) return title ? <ScrollView contentContainerStyle={{ padding: 40, paddingTop: 24, gap: 12 }}><T size={22} weight="display" asis>{title}</T>{children}</ScrollView> : <View style={{ flex: 1 }}>{children}</View>;
+  return <ScreenReal {...{ beside, full, width, title, titleNode, next, onLeave, hero, back, right, scroll, pad, shiftY, floating }}>{children}</ScreenReal>;
+}
+function ScreenReal({ beside, full, width, children, title, titleNode, next, onLeave, hero, back = true, right, scroll = true, pad = true, shiftY, floating }: Parameters<typeof Screen>[0]) {
+  const c = useColors();
   const wide = useWide(), col = width === 0 ? null : column(wide, width);
   const body = <View style={[{ padding: pad ? 16 : 0, gap: wide ? 10 : 14, paddingBottom: 56 }, col]}>{children}</View>;
   return (
@@ -599,38 +608,11 @@ export function PickWord({ label, on, onPress }: { label: string; on: boolean; o
 }
 /** One choice out of a few. As `tabs` it is the prototype's underline row (quiet labels on a hairline, the chosen
  *  one bold with an ink bar that grows in) for switching what a page shows; otherwise it is a row of pills for forms. */
-export function Segmented<K extends string>({ options, value, onChange, look = "chips" }: { options: [K, string][]; value: K; onChange: (k: K) => void; look?: "tabs" | "chips" }) {
-  // hold and drag across the choices to switch, as well as tapping one
-  const dp = useDragPick((i) => { const k = options[i]?.[0]; if (k !== undefined && k !== value) { tap(); onChange(k); } });
-  if (look === "chips") {
-    return <View {...dp.row} style={{ flexDirection: "row", flexWrap: "wrap", gap: 2 }}>{options.map(([k, label], i) => <View key={k} {...dp.item(i)}><PickWord label={label} on={value === k} onPress={() => onChange(k)} /></View>)}</View>;
-  }
-  return <SegTabs options={options} value={value} onChange={onChange} dp={dp} />;
-}
-/** Tabs with one underline that glides from the old tab to the new one (and stretches to fit its word). */
-function SegTabs<K extends string>({ options, value, onChange, dp }: { options: [K, string][]; value: K; onChange: (k: K) => void; dp: ReturnType<typeof useDragPick> }) {
-  const c = useColors();
-  const boxes = useRef<{ x: number; w: number }[]>([]);
-  const x = useRef(new Animated.Value(0)).current, w = useRef(new Animated.Value(0)).current;
-  const [ready, setReady] = useState(false);
-  const idx = Math.max(0, options.findIndex((o) => o[0] === value));
-  const go = (instant?: boolean) => { const b = boxes.current[idx]; if (!b) return; if (instant) { x.setValue(b.x); w.setValue(b.w); return; }
-    Animated.parallel([Animated.spring(x, { toValue: b.x, useNativeDriver: false, speed: 18, bounciness: 6 }), Animated.spring(w, { toValue: b.w, useNativeDriver: false, speed: 18, bounciness: 6 })]).start(); };
-  useEffect(() => { go(); }, [idx]);   // eslint-disable-line react-hooks/exhaustive-deps
-  return (
-    <View style={{ borderBottomWidth: 1, borderBottomColor: c.div }}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        <View {...dp.row} style={{ flexDirection: "row", gap: 16, paddingRight: 8 }}>
-          {options.map(([k, label], i) => (
-            <View key={k} {...dp.item(i)} onLayout={(e) => { dp.item(i).onLayout(e); boxes.current[i] = { x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width }; if (i === idx) { go(!ready); setReady(true); } }}>
-              <SegTab label={label} on={value === k} onPress={() => onChange(k)} />
-            </View>
-          ))}
-          {ready ? <Animated.View pointerEvents="none" style={{ position: "absolute", left: x, width: w, bottom: 3, height: 2, borderRadius: 2, backgroundColor: c.ink }} /> : null}
-        </View>
-      </ScrollView>
-    </View>
-  );
+/** One of a few: a small button that says what's picked and opens the rest (Jan 1: every picker is one of these, not a row
+ *  of words). `row` is for the page editor, where you try one after another and watch the page change. */
+export function Segmented<K extends string>({ options, value, onChange, look }: { options: [K, string][]; value: K; onChange: (k: K) => void; look?: "tabs" | "row" }) {
+  if (look === "row") return <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 2 }}>{options.map(([k, label]) => <PickWord key={k} label={label} on={value === k} onPress={() => { if (k !== value) { tap(); onChange(k); } }} />)}</View>;
+  return <View style={{ flexDirection: "row" }}><PickButton label="pick one" options={options} value={value} onChange={onChange} /></View>;
 }
 /** THE switch (Dec 11): a soft track with one pill that springs to the picked choice and follows your finger while you
  *  drag across it. Every two-to-four-way switch uses this, so they all move the same. `tone` colours the pill
@@ -659,15 +641,6 @@ export function PillSwitch<K extends string>({ options, value, onChange, tone, h
         );
       })}
     </View>
-  );
-}
-
-function SegTab({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
-  const c = useColors();
-  return (
-    <Pressable accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={onPress} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }} style={({ pressed }) => ({ height: 38, justifyContent: "center", paddingHorizontal: 2, opacity: pressed ? 0.8 : 1 })}>
-      <T size={14} weight={on ? "black" : "bold"} color={on ? c.ink : c.muted2}>{label}</T>
-    </Pressable>
   );
 }
 

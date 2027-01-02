@@ -1,5 +1,10 @@
 // Everything about you in one place, split by who can see it: what's on your profile, and what stays with you
 // (or your school). Replaces the old "edit profile" popup, the separate name popup and the where-you-live page.
+import { useWide } from "@/lib/wide";
+import { Embedded } from "@/components/ui";
+import { useContext } from "react";
+import { openSettings } from "@/lib/settingsHost";
+import SettingsHost from "@/components/SettingsHost";
 import { BANNER_SCENES, ProfileBanner, bannerSource } from "@/components/ProfileBanner";
 import { polished, pol, polishedInk } from "@/lib/frost";
 import { RidePicker } from "@/components/RidePicker";
@@ -43,7 +48,10 @@ function Head({ title, sub }: { title: string; sub: string }) {
   return <View style={{ gap: 2, marginTop: 10 }}><T size={19} weight="display">{title}</T><T size={12.5} color={c.muted2}>{sub}</T></View>;
 }
 
-export default function Account() {
+/** on a computer it's a part of the settings popup, wherever you opened it from */
+export default function Account() { const wide = useWide(), inside = useContext(Embedded); return wide && !inside ? <SettingsHost start={{ open: "profile" }} /> : <AccountIn />; }
+function AccountIn() {
+  const inside = useContext(Embedded);
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
@@ -146,8 +154,8 @@ export default function Account() {
     <SheetScreen pad={false} onClose={tryClose}
       // stays put while the page scrolls under it: what this is, save (only when something changed), and the menu
       header={
-        <Row gap={8}>
-          <T size={20} weight="display" style={{ flex: 1 }}>edit profile</T>
+        <Row gap={8} style={inside ? { paddingRight: 30, minHeight: 36 } : undefined}>
+          {inside ? <View style={{ flex: 1 }}><T size={22} weight="display">profile</T></View> : <T size={20} weight="display" style={{ flex: 1 }}>edit profile</T>}
           {/* save sits here all the time, in the dots' old spot: beige and greyed out until there's something to save */}
           {(() => { const can = dirty && !busy && !igBad && !liBad && !mailBad && !songBad; return (
             <Pressable accessibilityRole="button" accessibilityLabel="Save" accessibilityState={{ disabled: !can }} disabled={!can} onPress={saveAll}
@@ -160,7 +168,7 @@ export default function Account() {
       }>
       {/* the banner with your photo on it, the way it looks on your profile. each has its own camera */}
       <View>
-        <Pressable accessibilityLabel="Change your banner" onPress={() => setBannerOpen(true)} style={{ height: 132, overflow: "hidden", ...pol(c, c.soft)}}>
+        <Pressable accessibilityLabel="Change your banner" onPress={() => setBannerOpen(true)} style={{ height: inside ? 170 : 132, borderRadius: inside ? rad.lg : 0, overflow: "hidden", ...pol(c, c.soft)}}>
           <ProfileBanner path={p.banner_path} name={p.full_name} />
           <View style={{ position: "absolute", right: 10, bottom: 10, height: 30, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: "rgba(30,20,15,0.55)", flexDirection: "row", alignItems: "center", gap: 6 }}>
             <Icon name="camera" size={13} color={fx.cream} /><T size={12} weight="bold" color={fx.cream}>{photoBusy === "banner" ? "saving…" : "banner"}</T>
@@ -180,13 +188,13 @@ export default function Account() {
         {p.avatar_path ? <Pressable hitSlop={8} onPress={async () => { try { await api.updateMe({ avatar_path: null }); await refresh(); toast("photo removed · showing your initials"); } catch (e) { toast(friendlyError(e)); } }} style={{ position: "absolute", left: 116, bottom: 6 }}><T size={12.5} weight="bold" color={c.muted2}>remove photo</T></Pressable> : null}
       </View>
       {/* your name and line, the same as at the top of your profile, so you see what you're changing */}
-      <View style={{ marginTop: -8, paddingHorizontal: 16, gap: 2 }}>
+      <View style={{ marginTop: -8, paddingHorizontal: inside ? 0 : 16, gap: 2 }}>
         <Row gap={6}><T size={22} weight="display" asis lines={1} style={{ flexShrink: 1 }}>{p.full_name}</T>{p.verified ? <VerifiedBadge size={15} /> : null}</Row>
         <T size={13} color={c.muted2} asis lines={1}>{[year ? `class of '${String(year).slice(2)}` : null, d.major || null, pro.length ? pro.join("/") : null].filter(Boolean).join(" · ") || "add your year and major below"}</T>
         <T size={12.5} color={c.muted2} asis>friends see your full name. everyone else sees {shortName(p.full_name)}</T>
       </View>
 
-      <View style={{ paddingHorizontal: 16, gap: 14, paddingBottom: 56 }}>
+      <View style={{ paddingHorizontal: inside ? 0 : 16, gap: 14, paddingBottom: inside ? 0 : 56 }}>
       <View style={box}>
         <Field label="bio" saved={ok("bio", d.bio ?? "", p.bio ?? "")} onChangeText={(v) => { touch("bio"); setD({ ...d, bio: v }); }} value={d.bio ?? ""} multiline maxLength={150} placeholder="a line about you"  style={{ minHeight: 42, paddingTop: 10, paddingBottom: 10 }} />
         <ProgramsEditor schoolName={school.data?.name ?? "your school"} major={p.major} year={p.class_year} month={(p).grad_month} grad={!!(p).grad_student} onSaved={(lead) => { if (lead !== null) setD((x) => ({ ...x, major: lead })); refresh(); }} />
@@ -320,7 +328,7 @@ export default function Account() {
         </View>
 
         <View style={{ height: 1, backgroundColor: c.div }} />
-        <Pressable onPress={() => router.push("/settings?open=account" as never)} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 34 }}><T size={14.5} weight="bold" style={{ flex: 1 }}>name, emails and signing in</T><Icon name="chevron" size={13} color={c.muted} /></Pressable>
+        <Pressable onPress={() => openSettings("account")} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 34 }}><T size={14.5} weight="bold" style={{ flex: 1 }}>name, emails and signing in</T><Icon name="chevron" size={13} color={c.muted} /></Pressable>
       </View>
 
       </View>

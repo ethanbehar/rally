@@ -152,7 +152,7 @@ export function ReviewSheet({ open, onClose, place, mine }: { open: boolean; onC
         </View>
         <Row gap={8}>
           <T size={13.5} weight="bold" style={{ width: 118 }}>rent there again?</T>
-          <View style={{ flex: 1 }}><Segmented options={[["yes", "yes"], ["no", "no"]]} value={(f.again == null ? "" : f.again ? "yes" : "no") as "yes"} onChange={(v) => setF({ ...f, again: v === "yes" })} /></View>
+          <View style={{ flex: 1 }}><Segmented look="row" options={[["yes", "yes"], ["no", "no"]]} value={(f.again == null ? "" : f.again ? "yes" : "no") as "yes"} onChange={(v) => setF({ ...f, again: v === "yes" })} /></View>
         </Row>
         <Row gap={8}>
           <View style={{ flex: 1 }}><Field label="rent, each, a month ($)" value={f.rent} onChangeText={(v) => setF({ ...f, rent: v.replace(/[^0-9]/g, "") })} keyboardType="number-pad" placeholder="650" /></View>

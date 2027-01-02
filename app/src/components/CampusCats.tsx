@@ -13,6 +13,7 @@ import { Pressable, ScrollView, View, Platform, useWindowDimensions } from "reac
 import { useWide } from "@/lib/wide";
 import { Icon, type IconName } from "./Icon";
 import { Button, Segmented, T } from "./ui";
+import { PickButton } from "./PickButton";
 import * as api from "@/lib/api";
 import { rad, shadow, useColors, fx } from "@/lib/theme";
 
@@ -157,17 +158,7 @@ export function CatBanner<K extends string>({ current, sub: _sub, photo, stats, 
         </View>
         {tools ? <View style={{ height: toolsH, justifyContent: "center" }}>{tools}</View> : null}
         {tabs ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ height: 40, flexGrow: 0, backgroundColor: "rgba(20,14,10,0.28)" }} contentContainerStyle={{ paddingHorizontal: 8 }}>
-            {tabs.options.map(([k, label]) => {
-              const on = k === tabs.value;
-              return (
-                <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => tabs.onChange(k)} style={{ paddingHorizontal: 10, justifyContent: "center" }}>
-                  <T size={14} weight={on ? "black" : "bold"} color={on ? "#FFFDF6" : "rgba(255,253,246,0.72)"}>{label}</T>
-                  {on ? <View style={{ position: "absolute", left: 10, right: 10, bottom: 0, height: 3, borderTopLeftRadius: 2, borderTopRightRadius: 2, backgroundColor: fx.cream }} /> : null}
-                </Pressable>
-              );
-            })}
-          </ScrollView>
+          <View style={{ height: 44, paddingHorizontal: 12, flexDirection: "row", alignItems: "flex-start" }}><PickButton light label="show" options={tabs.options} value={tabs.value} onChange={tabs.onChange} /></View>
         ) : null}
       </View>
       {open ? <View onTouchStart={() => setOpen(false)} onStartShouldSetResponder={() => true} onResponderRelease={() => setOpen(false)} style={[{ position: "absolute", left: 0, right: 0, top: 0, height: 4000 }, Platform.OS === "web" ? ({ position: "fixed", bottom: 0, height: undefined } as object) : null]} /> : null}

@@ -1,6 +1,7 @@
 // Editing a booking page, full screen: the person's own (app/creator.tsx) or one the rally team is making for someone
 // (app/booking-edit.tsx). The same editor as a club's page.
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { router } from "expo-router";
 import { View } from "react-native";
 import { BookCtx } from "@/components/OrgBlocks";
 import { bookCtx, BookingBanner, bookPage, BookingTop, mediaOf, type Booking, type BookSlots } from "@/components/BookingPage";
@@ -20,7 +21,7 @@ export function BookingEditor({ title, b, handle, namePh, slots, adds, above, sa
   useEffect(() => setKind(b.kind), [b.kind]);
   return (
     <BookCtx.Provider value={{ ...bookCtx(b.kind, slots), adds }}>
-      <PageEditor face={b.photo_path} kind={draft} onSee={onSee} onShare={onShare} title={title} above={above} org={b} page={page} onSave={async (p) => { await save({ page: p, media: mediaOf(p) }); }} name={b.name}
+      <PageEditor acts={adds ? Object.fromEntries(Object.entries(adds).map(([k, [label, to]]) => [k, [label, () => router.push(to as never)]])) : undefined} face={b.photo_path} kind={draft} onSee={onSee} onShare={onShare} title={title} above={above} org={b} page={page} onSave={async (p) => { await save({ page: p, media: mediaOf(p) }); }} name={b.name}
         avatar={<Avatar name={b.name || "?"} path={b.photo_path} size={60} />} top={(x) => <BookingTop b={{ ...b, name: x.values.name, proof: x.values.proof, price: x.values.price }} page={x.page} />} banner={(x) => <BookingBanner b={b} page={x.page} />} sub={[creatorKindLabel(b.kind), shows(b.kind) ? null : b.price].filter(Boolean).join(" · ")}
         fields={[
           { key: "name", label: nameLabel(kind), ph: namePh ?? "your name", max: 60, on: "name" },

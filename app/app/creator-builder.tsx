@@ -45,6 +45,7 @@ export default function CreatorBuilder({ only }: { /** just one kind (each has i
   if (admin.isLoading) return <Screen title="creators and services"><Loading /></Screen>;
   if (!admin.data) return <Screen title="creators and services"><Empty title="the rally team only" /></Screen>;
   const edit = (id: string) => { setOpenId(null); router.push(`/booking-edit?id=${id}&school=${school}` as never); };
+  const see = (id: string) => { setOpenId(null); router.push(`/booking-edit?id=${id}&school=${school}&view=1` as never); };
   const save = () => run("make", async () => { if (!f) return; const id = await claims.adminCreatorSave(null, school, { name: f.name, kind: f.kind }); setF(null); edit(id); }, "page made · only the claim link shows it");
   // inside the admin page its button sits with the other choices; on its own it's in the header
   const make = () => setF({ name: "", kind: side === "help" ? "hair" : "dj" }), what = side === "help" ? "New service page" : "New creator page";
@@ -58,17 +59,16 @@ export default function CreatorBuilder({ only }: { /** just one kind (each has i
           {list.map((o, i) => (
             <Pressable key={o.id} accessibilityRole="button" onPress={() => setOpenId(o.id)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 12, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, opacity: pressed ? 0.8 : 1 })}>
               <Avatar name={o.name} path={o.photo_path} size={38} />
-              <View style={{ flex: 1, minWidth: 0 }}>
+              <View style={{ flex: 1, minWidth: 0, ...(wide ? { flexDirection: "row", alignItems: "center", gap: 10 } : null) }}>
                 <T size={15} weight="bold" asis lines={1}>{o.name}</T>
-                <T size={12.5} asis lines={1} color={o.state === "sent" ? c.roseInk : c.muted2}>{creatorKindLabel(o.kind)} · {o.state === "claimed" ? `claimed${o.owner?.at ? ` · ${short(o.owner.at)}` : ""}` : o.state === "sent" ? `link sent · until ${short(o.link!.expires_at)}` : "not claimed"}</T>
+                <T size={wide ? 14 : 12.5} asis lines={1} color={o.state === "sent" ? c.roseInk : c.muted2}>{creatorKindLabel(o.kind)} · {o.state === "claimed" ? `claimed${o.owner?.at ? ` · ${short(o.owner.at)}` : ""}` : o.state === "sent" ? `link sent · until ${short(o.link!.expires_at)}` : "not claimed"}</T>
               </View>
               {wide ? (
                 <Row gap={6}>
                   {o.state === "claimed" ? <Button small kind="soft" label="open" onPress={() => router.push(`/c/${o.handle}` as never)} /> : <>
                     <Button small kind="soft" icon="link" label={o.link ? "copy link" : "make link"} loading={busy === "l" + o.id} onPress={() => (o.link ? void copy(o.link.code) : void run("l" + o.id, async () => { const l = await claims.adminCreatorLink(o.id); await copy(l.code); }))} />
-                    <Button small kind="soft" icon="edit" label="edit" onPress={() => edit(o.id)} />
+                    <Button small kind="soft" label="open" onPress={() => see(o.id)} />
                   </>}
-                  <Button small kind="soft" label="more" onPress={() => setOpenId(o.id)} />
                 </Row>
               ) : <Icon name="chevron" size={13} color={c.muted} />}
             </Pressable>
@@ -106,7 +106,7 @@ export default function CreatorBuilder({ only }: { /** just one kind (each has i
                 <PagePeople kind="creator" id={one.id} />
                 <Button label={one.link ? "make a new link" : "make claim link"} kind={one.link ? "soft" : "ink"} loading={busy === "link"} onPress={() => run("link", async () => { const l = await claims.adminCreatorLink(one.id); await copy(l.code); })} />
                 <Row gap={8} style={{ flexWrap: "wrap" }}>
-                  <Button small kind="soft" icon="edit" label="edit page" onPress={() => edit(one.id)} />
+                  <Button small kind="soft" label="open page" onPress={() => see(one.id)} />
                   <Button small kind="outline" label="delete" loading={busy === "remove"} onPress={() => { if (sure(`delete ${one.name}'s page and its link?`)) run("remove", async () => { await claims.adminCreatorRemove(one.id); setOpenId(null); }, "deleted"); }} />
                 </Row>
                 <T size={12.5} color={c.muted2}>private: only someone with the link can see it until they claim it</T>

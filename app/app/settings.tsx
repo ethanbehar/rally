@@ -11,6 +11,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { SuggestSheet } from "@/components/SuggestSheet";
 import { MenuTitle, Pane, SideMenu } from "@/components/SideMenu";
 import { settingsGroups } from "@/components/SettingsMenu";
+import SettingsHost from "@/components/SettingsHost";
+import { useSpot } from "@/lib/settingsHost";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
@@ -27,19 +29,19 @@ import { friendlyError } from "@/lib/supabase";
 import { setThemePref, useColors, useThemePref, rad, fx } from "@/lib/theme";
 
 // six switches that between them cover every notification rally sends
-const NOTIFY: [string, string, string][] = [
-  ["messages", "messages & mentions", "new chats, replies, mentions, asks and your turn in a game"],
-  ["friends", "friends & plans", "requests, when someone accepts, and plans you're asked along to"],
-  ["events", "events", "reminders, changes and comments on events you saved or host, and close friends going"],
-  ["orgs", "your orgs", "invites, announcements, elections, dues and rush"],
-  ["tasks", "tasks & money", "claims, reviews, payments and requests"],
-  ["posts", "your posts", "upvotes as a running count: the first, then 5, 10, 25 and up, never one at a time"],
-  ["fun", "daily drop & photo of the week", "the day's question, photo results, your drawings and quests"],
+const NOTIFY: [string, string][] = [
+  ["messages", "messages & mentions"],
+  ["friends", "friends & plans"],
+  ["events", "events"],
+  ["orgs", "your orgs"],
+  ["tasks", "tasks & money"],
+  ["posts", "your posts"],
+  ["fun", "daily drop & photo of the week"],
 ];
 /** Policies and help live on the website; open them there, outside the app. */
 const outside = openOutside;
 
-type RowT = { icon?: IconName; thumb?: React.ReactNode; title: string; sub?: string; onPress: () => void; danger?: boolean; out?: boolean; plain?: boolean };
+type RowT = { icon?: IconName; thumb?: React.ReactNode; title: string; /** what it's set to, at the right */ now?: string; onPress: () => void; danger?: boolean; out?: boolean; plain?: boolean };
 function Group({ label, rows }: { label?: string; rows: (RowT | null | false | undefined)[] }) {
   const c = useColors();
   const list = rows.filter(Boolean) as RowT[];
@@ -49,9 +51,9 @@ function Group({ label, rows }: { label?: string; rows: (RowT | null | false | u
       {label ? <T size={12.5} weight="black" color={c.muted2} style={{ paddingHorizontal: 4 }}>{label}</T> : null}
       <View style={{ borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
         {list.map((r, i) => (
-          <Pressable key={r.title} accessibilityRole="button" onPress={r.onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 54, paddingHorizontal: 14, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
+          <Pressable key={r.title} accessibilityRole="button" onPress={r.onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48, paddingHorizontal: 14, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
             {r.plain ? null : r.thumb ?? <Icon name={r.icon ?? "chevron"} size={18} color={r.danger ? c.danger : c.ink} />}
-            <View style={{ flex: 1, alignItems: r.plain ? "center" : undefined }}><T size={15} weight="bold" color={r.danger ? c.danger : c.ink}>{r.title}</T>{r.sub ? <T size={12.5} color={c.muted2} asis lines={1}>{r.sub}</T> : null}</View>
+            <View style={{ flex: 1, alignItems: r.plain ? "center" : undefined }}><T size={15} weight="bold" lines={1} color={r.danger ? c.danger : c.ink}>{r.title}</T></View>{r.now ? <T size={14} color={c.muted2} lines={1}>{r.now}</T> : null}
             {r.plain ? null : <Icon name={r.out ? "external" : "chevron"} size={r.out ? 14 : 13} color={c.muted} />}
           </Pressable>
         ))}
@@ -62,12 +64,13 @@ function Group({ label, rows }: { label?: string; rows: (RowT | null | false | u
 
 const Money = lazy(() => import("./money")), History = lazy(() => import("./history")), Profile = lazy(() => import("./account"));
 
-export default function Settings() {
+export default function Settings() { const wide = useWide(), { edit, open } = useLocalSearchParams<{ edit?: string; open?: string }>(); return wide ? <SettingsHost start={{ open: "profile" }} /> : edit === "1" ? <Redirect href="/account" /> : open && ["profile", "money", "history"].includes(open) ? <Redirect href={(open === "profile" ? "/account" : `/${open}`) as never} /> : <SettingsIn />; }
+export function SettingsIn() {
   const c = useColors();
   const themePref = useThemePref();
   const toast = useToast();
   const qc = useQueryClient();
-  const { edit, open: openIn } = useLocalSearchParams<{ edit?: string; /** opens on this part */ open?: string }>();
+  const { spot } = useSpot(), openIn = spot.open;
   const me = useMe();
   const roleQ = useQuery({ queryKey: ["myRole"], queryFn: api.myRole });
   const adminQ = useIsAdmin();
@@ -78,11 +81,14 @@ export default function Settings() {
   const role = { data: raw === "admin_2fa" ? "admin" : raw === "mod_2fa" ? "mod" : raw };
   const blocks = useQuery({ queryKey: ["blocks"], queryFn: api.myBlocks });
   const wide = useWide();
-  const [picked, setOpen] = useState<"" | "profile" | "account" | "notif" | "privacy" | "look" | "hidden" | "money" | "history">(["profile", "account", "notif", "privacy", "look", "money", "history"].includes(openIn ?? "") ? (openIn as "notif") : "");
-  const [out, setOut] = useState(openIn === "out"), [part, setPart] = useState<"where" | "shown">("where");   // privacy's parts, in the left bar on a computer
+  const [picked, setOpen] = useState<"" | "profile" | "account" | "notif" | "privacy" | "hidden" | "money" | "history">(["profile", "account", "notif", "privacy", "money", "history"].includes(openIn ?? "") ? (openIn as "notif") : openIn === "look" ? "account" : "");
+  const [out, setOut] = useState(openIn === "out");
   const [bring, setBring] = useState(openIn === "invite");
   const [suggest, setSuggest] = useState(openIn === "bug");
   const [busy, setBusy] = useState(false);
+  // something else in the popup sent us to a part
+  const firstSpot = useRef(spot);
+  useEffect(() => { if (firstSpot.current === spot || !spot.open) return; firstSpot.current = spot; const k = spot.open; if (k === "invite") setBring(true); else if (k === "bug") setSuggest(true); else if (k === "out") setOut(true); else setOpen(k as "notif"); }, [spot]);
   // tap the goose at the bottom: it flies across the screen, then tells you about itself
   const { width } = useWindowDimensions();
   const wing = useRef(new Animated.Value(0)).current;
@@ -96,7 +102,6 @@ export default function Settings() {
     AsyncStorage.getItem("rally.muted").then((v) => v && setMuted(JSON.parse(v))).catch(() => {});
     AsyncStorage.getItem("rally.hidden").then((v) => v && setHidden(JSON.parse(v))).catch(() => {});
   }, []);
-  if (edit === "1") return <Redirect href="/account" />;
   if (!me.data) return <Screen title="settings"><Loading /></Screen>;
   const p = me.data;
   const priv = ((p).privacy ?? {}) as Record<string, boolean>;
@@ -106,9 +111,9 @@ export default function Settings() {
   const close = () => setOpen("");
   const nHidden = Object.keys(hidden).length, nMuted = Object.keys(muted).length, nBlocked = (blocks.data ?? []).length;
   const whereSub = p.location_mode === "off" ? "hidden from everyone" : p.location_mode === "groups" ? "only the groups you picked" : "your friends";
-  const toggle = (label: string, sub: string | null, value: boolean, onChange: (v: boolean) => void) => (
+  const toggle = (label: string, value: boolean, onChange: (v: boolean) => void) => (
     <Row key={label} style={{ minHeight: wide ? 42 : 50, borderBottomWidth: 1, borderBottomColor: c.div }}>
-      <View style={{ flex: 1 }}><T size={15} weight="bold">{label}</T>{sub ? <T size={12.5} color={c.muted2}>{sub}</T> : null}</View>
+      <T size={15} weight="bold" lines={1} style={{ flex: 1 }}>{label}</T>
       <Switch accessibilityLabel={label} disabled={busy} value={value} trackColor={{ true: c.money, false: c.grey1 }} onValueChange={onChange} />
     </Row>
   );
@@ -117,26 +122,15 @@ export default function Settings() {
       // the bottom of the page. the duck is worth a tap
       <Pressable accessibilityLabel="The duck" onPress={fly} style={{ alignSelf: "center", alignItems: "center", gap: 4, paddingVertical: 10 }}>
         <Logo height={30} />
-        <T size={11.5} color={c.muted}>made by students, for students, and one duck</T>
       </Pressable>
   );
-  const panes = (
-    <>
-      <Pane open={open === "look"} onClose={close} title="appearance">
-        <T size={13} weight="bold" color={c.muted2}>light or dark</T>
-        <Segmented options={[["system", "match my phone"], ["light", "light"], ["dark", "night"]]} value={themePref} onChange={(k) => setThemePref(k)} />
-        <T size={12.5} color={c.muted2}>night mode is easier on your eyes after dark. "match my phone" switches with your phone's own setting.</T>
-      </Pane>
-
-
-      <Pane open={open === "privacy"} onClose={close} title={wide ? (part === "where" ? "where you are" : "on your profile") : "privacy and location"} max="88%">
-        {!wide || part === "where" ? <>
+  const whereUi = <>
         <T size={13} weight="black" color={c.muted2}>who sees where you are</T>
         <Segmented options={[["friends", "friends"], ["groups", "groups only"], ["off", "hidden"]]} value={p.location_mode} onChange={(v) => save(async () => { await api.updateMe({ location_mode: v }); if (v === "off") await stopSharing(); }, v === "off" ? "you're hidden" : "saved")} />
         <T size={12.5} color={c.muted2}>{p.location_mode === "off" ? "nobody sees where you are. you won't see friends on the map either." : p.location_mode === "groups" ? "only people in the groups you choose see you." : "everyone you've added as a friend sees you. never strangers, orgs or the school."}</T>
-        {wide ? <Group rows={[{ icon: "people", title: "close friends and groups", sub: "who's in each, and which ones see you", onPress: () => router.push("/location-groups") }]} /> : null}
-        </> : null}
-        {!wide || part === "shown" ? <>
+        {wide ? <Group rows={[{ icon: "people", title: "close friends and groups", onPress: () => router.push("/location-groups") }]} /> : null}
+  </>;
+  const shownUi = <>
         <View style={{ padding: 12, borderRadius: rad.md, backgroundColor: c.soft, gap: 4 }}>
           <T size={13} weight="bold">always visible to students at your school</T>
           <T size={12.5} color={c.muted2} asis>your photo, class year and the verified check. your name shows as {shortName(p.full_name)} to people who aren't your friends, and in full to friends.</T>
@@ -144,20 +138,10 @@ export default function Settings() {
         <T size={13} weight="black" color={c.muted2}>everyone can see · off keeps it to friends</T>
         <View>
         {([["major", "major"], ["hometown", "where you're from"], ["interests", "interests"], ["orgs", "orgs you're in"]] as const).map(([k, label]) =>
-          toggle(label, null, !priv[k], (v) => save(() => api.updateMe({ privacy: { ...priv, [k]: !v } } as never), v ? "visible to everyone" : "friends only")))}
-        {toggle("open to meeting people", "puts you in a list others can browse and say hi from", !!priv.open, (v) => save(() => api.updateMe({ privacy: { ...priv, open: v } } as never), v ? "you're on the list" : "you're off the list"))}</View>
-        <T size={12.5} color={c.muted2}>messages from people you aren't friends with wait in requests.</T>
-        </> : null}
-        {wide ? null : <Group rows={[
-          { icon: "close", title: "blocked people", sub: nBlocked ? `${nBlocked} blocked` : "nobody", onPress: () => setOpen("hidden") },
-          { icon: "eyeoff", title: "hidden and muted", sub: nHidden || nMuted ? [nMuted ? `${nMuted} muted` : "", nHidden ? `${nHidden} hidden posts` : ""].filter(Boolean).join(" · ") : "nothing", onPress: () => setOpen("hidden") },
-          { icon: "people", title: "close friends and groups", sub: "who's in each, and which ones see you", onPress: () => { close(); router.push("/location-groups"); } },
-          { icon: "addfriend", title: "friends and requests", onPress: () => { close(); openFriends(); } },
-        ]} />}
-      </Pane>
-
-      <Pane open={open === "hidden"} onClose={() => setOpen("privacy")} title="blocked, muted and hidden" max="88%">
-        <T size={13} weight="black" color={c.muted2}>blocked · they can't see you or message you</T>
+          toggle(label, !priv[k], (v) => save(() => api.updateMe({ privacy: { ...priv, [k]: !v } } as never), v ? "visible to everyone" : "friends only")))}
+        {toggle("open to meeting people", !!priv.open, (v) => save(() => api.updateMe({ privacy: { ...priv, open: v } } as never), v ? "you're on the list" : "you're off the list"))}</View>
+  </>;
+  const hiddenUi = <>        <T size={13} weight="black" color={c.muted2}>blocked · they can't see you or message you</T>
         {(blocks.data ?? []).map((b) => (
           <Row key={b.user_id}>
             <Avatar name={b.full_name} path={b.avatar_path} size={36} />
@@ -181,35 +165,44 @@ export default function Settings() {
             <Button small kind="outline" label="show again" onPress={() => { setHidden({}); AsyncStorage.removeItem("rally.hidden").catch(() => {}); qc.invalidateQueries({ queryKey: ["feed"] }); toast("they're back in your feed"); }} />
           </Row>
         ) : <T size={14} color={c.muted2}>none. hide a post from its three dots.</T>}
-        <T size={12} color={c.muted2}>muted and hidden are kept on this phone, so they don't follow you to another one.</T>
+  </>;
+  const panes = (
+    <>
+      {wide ? null : <><Pane open={open === "privacy"} onClose={close} title="privacy and location" max="88%">{whereUi}{shownUi}
+        {wide ? null : <Group rows={[
+          { icon: "close", title: "blocked people", now: nBlocked ? String(nBlocked) : undefined, onPress: () => setOpen("hidden") },
+          { icon: "eyeoff", title: "hidden and muted", now: nHidden + nMuted ? String(nHidden + nMuted) : undefined, onPress: () => setOpen("hidden") },
+          { icon: "people", title: "close friends and groups", onPress: () => { close(); router.push("/location-groups"); } },
+          { icon: "addfriend", title: "friends and requests", onPress: () => { close(); openFriends(); } },
+        ]} />}
+      </Pane>
+      <Pane open={open === "hidden"} onClose={() => setOpen("privacy")} title="blocked, muted and hidden" max="88%">{hiddenUi}</Pane></>}
+
+      <Pane open={open === "notif"} onClose={close} title="notifications">
+        <View>{NOTIFY.map(([kind, label]) => toggle(label, !(p.muted_kinds ?? []).includes(kind), (v) => save(() => api.updateMe({ muted_kinds: v ? (p.muted_kinds ?? []).filter((k) => k !== kind) : [...(p.muted_kinds ?? []), kind] }), v ? "on" : lineFor("notificationsOff"))))}</View>
       </Pane>
 
-      <Pane open={open === "notif"} onClose={close} title="notifications" sub="switch off what you don't want · mute a single chat from its bell">
-        <View>{NOTIFY.map(([kind, label, sub]) => toggle(label, sub, !(p.muted_kinds ?? []).includes(kind), (v) => save(() => api.updateMe({ muted_kinds: v ? (p.muted_kinds ?? []).filter((k) => k !== kind) : [...(p.muted_kinds ?? []), kind] }), v ? "on" : lineFor("notificationsOff"))))}</View>
-        <T size={12} color={c.muted2}>account and safety notices always come through</T>
-      </Pane>
-
-      <Pane open={open === "account"} onClose={close} title="account" max="88%"><AccountInfo role={role.data} /></Pane>
+      <Pane open={open === "account"} onClose={close} title="account" max="88%"><AccountInfo role={role.data}><Row gap={12} style={{ minHeight: 48 }}><T size={15} weight="bold" lines={1} style={{ flex: 1 }}>theme</T><View style={{ flexShrink: 0 }}><Segmented options={[["system", "auto"], ["light", "light"], ["dark", "dark"]]} value={themePref} onChange={(k) => setThemePref(k)} /></View></Row></AccountInfo></Pane>
     </>
   );
   return (
     <Screen full="pop" title={wide ? undefined : "settings"} width={wide ? 0 : undefined} scroll={!wide}>
       {wide ? (
-        <SideMenu on={open === "hidden" ? "privacy" : open} max={620} foot={<View style={{ paddingTop: 14, gap: 10 }}>
+        <SideMenu on={open === "hidden" ? "privacy" : open} at={open === "hidden" ? "hidden" : undefined} parts={open === "privacy" || open === "hidden" ? [{ key: "where", label: "where you are", body: () => whereUi }, { key: "shown", label: "on your profile", body: () => shownUi }, { key: "hidden", label: "blocked and hidden", body: () => hiddenUi }] : undefined} foot={<View style={{ paddingTop: 14, gap: 10 }}>
           <Row gap={14} style={{ paddingHorizontal: 10 }}>{([["support", "/support"], ["privacy", "/privacy"], ["terms", "/terms"]] as const).map(([label, to]) => <T key={label} size={13} weight="bold" color={c.muted2} onPress={() => outside(to)}>{label}</T>)}</Row>
           {duck}
         </View>}
-          groups={settingsGroups({ role: role.data, code: needsCode, here: (k) => (k === "invite" ? setBring(true) : k === "bug" ? setSuggest(true) : k === "out" ? setOut(true) : setOpen(k as "notif")) }).map((g) => ({ ...g, items: g.items.map((m) => (m.key === "privacy" ? { ...m, subs: [{ key: "where", label: "where you are", on: open === "privacy" && part === "where", onPress: () => { setOpen("privacy"); setPart("where"); } }, { key: "shown", label: "on your profile", on: open === "privacy" && part === "shown", onPress: () => { setOpen("privacy"); setPart("shown"); } }, { key: "hidden", label: "blocked and hidden", n: 0, on: open === "hidden", onPress: () => setOpen("hidden") }] } : m)) }))}>
+          groups={settingsGroups({ role: role.data, code: needsCode, here: (k) => (k === "invite" ? setBring(true) : k === "bug" ? setSuggest(true) : k === "out" ? setOut(true) : setOpen(k as "notif")) })}>
           {panes}
           {/* whole pages of their own on a phone; here they open beside the bar */}
-          {open === "money" || open === "history" || open === "profile" ? <><MenuTitle sub={open === "history" ? "only you can see this" : undefined}>{open}</MenuTitle><Embedded.Provider value><Suspense fallback={<Loading />}>{open === "money" ? <Money /> : open === "history" ? <History /> : <Profile />}</Suspense></Embedded.Provider></> : null}
+          {open === "money" || open === "history" || open === "profile" ? <>{open === "profile" ? null : <MenuTitle >{open}</MenuTitle>}<Embedded.Provider value><Suspense fallback={<Loading />}>{open === "money" ? <Money /> : open === "history" ? <History /> : <Profile />}</Suspense></Embedded.Provider></> : null}
         </SideMenu>
       ) : <>
       {/* the team's way in sits first and looks different, so it's never mistaken for an ordinary setting */}
       {role.data ? (
-        <Pressable accessibilityRole="button" onPress={() => router.push("/admin")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60, paddingHorizontal: 16, borderRadius: rad.lg, ...pol(c, pressed ? fx.inkDeep : c.ink)})}>
+        <Pressable accessibilityRole="button" onPress={() => router.push("/admin")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 50, paddingHorizontal: 16, borderRadius: rad.lg, ...pol(c, pressed ? fx.inkDeep : c.ink)})}>
           <Icon name="shield" size={20} color={c.bg} />
-          <View style={{ flex: 1 }}><T size={15.5} weight="black" color={c.bg}>{role.data === "admin" ? "admin" : "campus mod"}</T><T size={12.5} color={c.bg} style={{ opacity: 0.75 }}>{needsCode ? "enter your two-step code to open" : role.data === "admin" ? "reports, orgs, news, schools, the team and usage" : "reports, orgs, photo of the week and numbers for your school"}</T></View>
+          <View style={{ flex: 1 }}><T size={15.5} weight="black" color={c.bg}>{role.data === "admin" ? "admin" : "campus mod"}</T></View>
           <Icon name="chevron" size={13} color={c.bg} />
         </Pressable>
       ) : null}
@@ -219,28 +212,27 @@ export default function Settings() {
         </Pressable>
       ) : null}
       {/* the semester recap is off for everyone for now (Dec 12); admins can still open it from here to see it */}
-      {role.data === "admin" ? <Group label="mods only" rows={[{ thumb: <View pointerEvents="none" style={{ width: 22, alignItems: "center" }}><GooseRide ride="rocket" height={22} play={false} /></View>, title: "your semester on rally", sub: "admin preview · where you went, who with, what you joined", onPress: () => router.push("/wrapped") }]} /> : null}
+      {role.data === "admin" ? <Group label="mods only" rows={[{ thumb: <View pointerEvents="none" style={{ width: 22, alignItems: "center" }}><GooseRide ride="rocket" height={22} play={false} /></View>, title: "your semester on rally", onPress: () => router.push("/wrapped") }]} /> : null}
 
 
       <Group rows={[
-        { thumb: <Avatar name={p.full_name} path={p.avatar_path} size={30} />, title: "profile", sub: "photo, bio, interests", onPress: () => router.push("/account") },
-        { icon: "lock", title: "account", sub: "name, emails, signing in", onPress: () => setOpen("account") },
+        { thumb: <Avatar name={p.full_name} path={p.avatar_path} size={30} />, title: "profile", onPress: () => router.push("/account") },
+        { icon: "lock", title: "account", onPress: () => setOpen("account") },
       ]} />
       <Group rows={[
-        { icon: "bell", title: "notifications", sub: (p.muted_kinds ?? []).length ? `${(p.muted_kinds ?? []).length} switched off` : "everything on", onPress: () => setOpen("notif") },
-        { icon: "eye", title: "privacy and location", sub: `who sees where you are: ${whereSub}`, onPress: () => setOpen("privacy") },
-        { icon: "smile", title: "appearance", sub: themePref === "system" ? "matches your phone" : themePref + " mode", onPress: () => setOpen("look") },
+        { icon: "bell", title: "notifications", now: (p.muted_kinds ?? []).length ? `${(p.muted_kinds ?? []).length} off` : undefined, onPress: () => setOpen("notif") },
+        { icon: "eye", title: "privacy and location", onPress: () => setOpen("privacy") },
       ]} />
 
       <Group label="yours" rows={[
-        { icon: "cal", title: "my creator page", sub: "music, photos, art: a page people can follow", onPress: () => router.push("/creator" as never) },
-        { icon: "dollar", title: "your money", sub: "rally balance, cashing out, your bank and cards", onPress: () => router.push("/money") },
-        { icon: "clock", title: "history", sub: "what you've done, and your data", onPress: () => router.push("/history") },
+        { icon: "cal", title: "my creator page", onPress: () => router.push("/creator" as never) },
+        { icon: "dollar", title: "your money", onPress: () => router.push("/money") },
+        { icon: "clock", title: "history", onPress: () => router.push("/history") },
       ]} />
 
       <Group label="rally" rows={[
-        { icon: "send", title: "invite friends", sub: "at your school, or bring rally to theirs", onPress: () => setBring(true) },
-        { icon: "flag", title: "report a bug or suggest something", sub: "for the app. wishes for campus go on the campus wishlist", onPress: () => setSuggest(true) },
+        { icon: "send", title: "invite friends", onPress: () => setBring(true) },
+        { icon: "flag", title: "report a bug or suggest something", onPress: () => setSuggest(true) },
       ]} />
       <Row gap={8} style={{ marginTop: -4 }}>
         {([["support", "/support"], ["privacy", "/privacy"], ["terms", "/terms"]] as const).map(([label, to]) => (

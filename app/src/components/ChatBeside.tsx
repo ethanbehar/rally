@@ -1,4 +1,4 @@
-import { openFriends } from "@/lib/friendsPop";
+import { FriendsHome, FriendsSide } from "@/components/FriendsHome";
 // Social on a computer: the chat (or an org's board) you picked, open beside the list, and on a big enough window who's
 // in it down the right side. The chat is the same page a phone opens, drawn without its back arrow.
 import { Shade, shaded } from "@/lib/shade";
@@ -24,22 +24,16 @@ import { rad, useColors } from "@/lib/theme";
 
 type Person = { id: string; full_name: string; avatar_path: string | null; title?: string | null };
 
-export function ChatBeside({ channel, space, id, people, person, onNew, ready, onSearch }: { onNew: () => void; /** your chats have loaded, so "none" really means none */ ready: boolean; /** the channel that's open, which decides who's listed */ channel?: api.ThreadRow | null; space: string | null; id: string | null; people?: Person[]; /** who a chat with one person is with */ person?: string | null; onSearch: (from: { x: number; y: number; w: number; h: number }) => void }) {
-  const c = useColors(), side = shaded(c, "panel");
-  const room = useWindowDimensions().width >= SIDE_FROM && (!!space || (people?.length ?? 0) > 1);   // one person: their face is already at the top of the chat
+export function ChatBeside({ map, onChat, channel, space, id, people, person, ready, onSearch }: { /** the map, small, beside your friends */ map: React.ReactNode; onChat: (id: string) => void; /** your chats have loaded, so "none" really means none */ ready: boolean; /** the channel that's open, which decides who's listed */ channel?: api.ThreadRow | null; space: string | null; id: string | null; people?: Person[]; /** who a chat with one person is with */ person?: string | null; onSearch: (from: { x: number; y: number; w: number; h: number }) => void }) {
+  const c = useColors(), side = shaded(c, "panel"), friends = !space && (id === "friends" || (!id && ready));
+  const room = useWindowDimensions().width >= SIDE_FROM && (friends || !!space || (people?.length ?? 0) > 1);   // one person: their face is already at the top of the chat
   const board = id === "board" && !!space, photos = id === "photos" && !!space, shown = board || photos ? space! : id ?? "";
   // one steady object per chat: a new one every draw would run the page's effects every draw
   const ctx = useMemo(() => ({ docked: true, params: { id: shown, via: "swipe" } }), [shown]);
   return (
     <>
       <View style={{ flex: 1, minWidth: 0, overflow: "hidden" }}>
-        {id ? <PeekCtx.Provider key={board || photos || id === "events" ? `${id}:${space}` : id} value={ctx}>{id === "events" && space ? <OrgEventsPane id={space} /> : board ? <BoardPage /> : photos ? <PhotosPage /> : <ChatPage />}</PeekCtx.Provider> : ready ? (
-          <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 6, padding: 30 }}>
-            <Logo height={92} />
-            <T size={23} weight="display" style={{ marginTop: 8 }}>no chats yet</T>
-            <T size={15} color={c.muted2} center>the duck would text you, but it has no thumbs.</T>
-            <Row gap={8} style={{ marginTop: 12 }}><Button icon="compose" label="start a chat" onPress={onNew} /><Button kind="soft" icon="addfriend" label="find friends" onPress={() => openFriends()} /></Row>
-          </View>) : null}
+        {friends ? <FriendsHome onChat={onChat} /> : id ? <PeekCtx.Provider key={board || photos || id === "events" ? `${id}:${space}` : id} value={ctx}>{id === "events" && space ? <OrgEventsPane id={space} /> : board ? <BoardPage /> : photos ? <PhotosPage /> : <ChatPage />}</PeekCtx.Provider> : null}
       </View>
       {/* the right side: search at the top, then who you're talking to */}
       {room ? (
@@ -49,7 +43,7 @@ export function ChatBeside({ channel, space, id, people, person, onNew, ready, o
               <Icon name="search" size={16} color={c.muted2} /><T size={15} color={c.ph}>search</T>
             </Pressable>
           </View>
-          {space && (photos || channel?.photos) ? <AlbumSide orgId={space} /> : board ? <BoardSide orgId={space!} /> : space && !isSpaceKey(space) ? <OrgPeople id={space} channel={channel ?? null} /> : person ? <ScrollView showsVerticalScrollIndicator={false}><View style={{ marginHorizontal: 14, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}><PersonCard id={person} /></View></ScrollView> : people && people.length > 1 ? <People groups={[["in this chat", people]]} /> : null}
+          {friends ? <FriendsSide map={map} /> : space && (photos || channel?.photos) ? <AlbumSide orgId={space} /> : board ? <BoardSide orgId={space!} /> : space && !isSpaceKey(space) ? <OrgPeople id={space} channel={channel ?? null} /> : person ? <ScrollView showsVerticalScrollIndicator={false}><View style={{ marginHorizontal: 14, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}><PersonCard id={person} /></View></ScrollView> : people && people.length > 1 ? <People groups={[["in this chat", people]]} /> : null}
         </View></Shade>
       ) : null}
     </>

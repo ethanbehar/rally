@@ -216,18 +216,20 @@ export const VIBE_GROUPS: [string, VibeKey[]][] = [["vintage", ["seventies", "re
 const WAS: Record<string, VibeKey> = { scrapbook: "frame", film: "roadtrip", zine: "poster", darkroom: "velvet", gallery: "quiet" };
 export const vibeKey = (p?: { vibe?: string } | null): VibeKey | null => { const k = p?.vibe; return !k ? null : k in VIBES ? (k as VibeKey) : WAS[k] ?? null; };
 /** One colour someone picks for their page, before any template: every template is then shown in it. */
-export type Mood = "light" | "dark" | "bold";
-export const MOODS: [Mood, string][] = [["light", "light"], ["bold", "bold"], ["dark", "dark"]];
+/** how the one colour was used (pages from before Jan 2), or the accent that goes with it, in which case it's the background */
+export type Mood = "light" | "dark" | "bold" | `#${string}`;
+export const GROUNDS = ["#FFFFFF", "#FAF4EA", "#15110F"];
 export const PICKS = ["#C8102E", "#E4572E", "#E9A21F", "#5B7A3A", "#1F7A4D", "#1C7C8C", "#2F6BD8", "#1B2A5E", "#6B3FD4", "#D63384", "#7A4A2B", "#1A1A1A"];
 /** a whole set of colours out of that one, for a given template. words always read on their background */
 export const fromColor = (x: string, mood: Mood, k: VibeKey): PageStyle => {
   const push = (h: string, to: string, on: string, want: number) => { let y = h; for (let i = 0; i < 14 && contrast(y, on) < want; i++) y = mix(y, to, 0.12); return y; };
-  const paper = mood === "bold" ? push(x, isDark(x) ? "#000000" : "#FFFFFF", isDark(x) ? "#FFFDF6" : "#1E1611", 5) : mood === "dark" ? mix("#0E0B0B", x, 0.2) : mix("#FFFFFF", x, 0.13);
+  const two = mood.startsWith("#"), hit = two ? mood : x;
+  const paper = two ? x : mood === "bold" ? push(x, isDark(x) ? "#000000" : "#FFFFFF", isDark(x) ? "#FFFDF6" : "#1E1611", 5) : mood === "dark" ? mix("#0E0B0B", x, 0.2) : mix("#FFFFFF", x, 0.13);
   const dark = isDark(paper), ink = dark ? mix("#FFFFFF", x, 0.07) : push(mix("#140E0B", x, 0.3), "#000000", paper, 7);
-  const hot = mood === "bold" ? ink : push(x, dark ? "#FFFFFF" : "#000000", paper, 3.2), v = VIBES[k];
-  return { theme: `${x}:${mood}`, paper, ink, hot, name: offPhoto(v) ? (mood === "light" ? push(hot, "#000000", paper, 4.5) : ink) : v.tones[0].mix === "multiply" ? ink : dark && mood !== "bold" && v.tones[0].name !== "#FFFFFF" ? hot : "#FFFDF6", ...(v.tones[0].wash?.[1] ? { tint: v.tones[0].mix === "multiply" ? paper : mix(x, "#0E0B0B", v.tones[0].mix ? 0.15 : 0.55) } : null) };
+  const hot = mood === "bold" ? ink : push(hit, dark ? "#FFFFFF" : "#000000", paper, 3.2), v = VIBES[k];
+  return { theme: `${x}:${mood}`, paper, ink, hot, name: offPhoto(v) ? (mood === "light" || two ? push(hot, dark ? "#FFFFFF" : "#000000", paper, 4.5) : ink) : v.tones[0].mix === "multiply" ? ink : dark && mood !== "bold" && v.tones[0].name !== "#FFFFFF" ? hot : "#FFFDF6", ...(v.tones[0].wash?.[1] ? { tint: v.tones[0].mix === "multiply" ? paper : mix(x, "#0E0B0B", v.tones[0].mix ? 0.15 : 0.55) } : null) };
 };
-export const themeOf = (s?: PageStyle): [string, Mood] | null => { const m = s?.theme?.match(/^(#[0-9a-f]{6}):(light|dark|bold)$/i); return m ? [m[1], m[2] as Mood] : null; };
+export const themeOf = (s?: PageStyle): [string, Mood] | null => { const m = s?.theme?.match(/^(#[0-9a-f]{6}):(light|dark|bold|#[0-9a-f]{6})$/i); return m ? [m[1], m[2] as Mood] : null; };
 /** What someone changed from the template they picked. Everything's optional: what isn't here comes from the template. */
 export type PageStyle = { /** how the top is laid out, instead of the template's own */ spot?: Vibe["spot"]; /** the one colour (and how dark) the rest came from */ theme?: string; paper?: string; ink?: string; hot?: string; name?: string; /** laid over the photo, and how much (0 to 1) */ tint?: string; tintBy?: number; font?: string; body?: string; /** title size against the template's */ size?: number; upper?: boolean; button?: "solid" | "line"; fx?: Fx[]; fxBy?: number; edge?: Edge; say?: "script" | "plain"; /** the page's background, its corners */ back?: Back; round?: number };
 const own = new Map<string, Vibe>();

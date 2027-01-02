@@ -12,7 +12,7 @@ import { Pressable, View } from "react-native";
 import { useClassSpace, useMe, useThreads } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { pastelFor, useColors, rad } from "@/lib/theme";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Icon, type IconName } from "./Icon";
 import { Row, Sheet, SpaceAvatar, T } from "./ui";
 import { MembersList } from "./MembersList";
@@ -23,7 +23,7 @@ export const isSpaceKey = (k: string | null): k is SpaceKey => k === "@class" ||
 
 type Chan = { id: string; name: string; icon: IconName; unread?: boolean; note?: string; go?: () => void };
 
-export function SpacePane({ space, selected, onOpen, onGuide, onHoldHeader, onHoldChannel }: { space: SpaceKey; selected?: string | null; onOpen: (id: string) => void; onGuide?: () => void;
+export function SpacePane({ onFirst, space, selected, onOpen, onGuide, onHoldHeader, onHoldChannel }: { /** the chat this space opens on */ onFirst?: (id: string) => void; space: SpaceKey; selected?: string | null; onOpen: (id: string) => void; onGuide?: () => void;
   /** hold the space's name: its menu, the same as holding it on the strip */
   onHoldHeader?: () => void;
   /** hold a channel: the channel menu, the same as in an org */
@@ -88,6 +88,9 @@ export function SpacePane({ space, selected, onOpen, onGuide, onHoldHeader, onHo
     }
     if (homes.isSuccess && !mine) empty = { text: "pick your hall and you're in its space with everyone who lives there", action: "pick where you live", go: () => router.push("/home-space") };
   }
+
+  const first = (chans.find((x) => x.name === "general") ?? chans.find((x) => !(x as { go?: unknown }).go))?.id;
+  useEffect(() => { if (first) onFirst?.(first); }, [first, space]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   // the banner takes the same theme colour as the space's tile
   if (!(space === "@home" && !homes.data?.mine)) bg = pastelFor(label ?? icon ?? "space", c);
