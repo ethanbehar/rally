@@ -1,5 +1,6 @@
 // A club's whole page, full screen and all blocks (PageEditor): for its officers, and for the rally team while nobody
 // has claimed it. Once it's claimed the page is its officers' alone.
+import { PagePeople } from "@/components/PagePeople";
 import { shareUrl } from "@/lib/shareUrl";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -56,7 +57,7 @@ export default function ClubEdit() {
         onTop={async (v) => { const { tagline, ...rest } = v; if (tagline !== undefined) await save({ tagline }); if (Object.keys(rest).length) { await api.orgTopSave(o.id, rest); await again(); } }}
         onLogo={async (path) => { await api.orgTopSave(o.id, { logo_path: path }); await again(); }}
         about={o.about ?? ""} aboutPh="what you do, when you meet, who should join" aboutMax={2000} onAbout={(t) => save({ about: t })}
-        above={team ? <Pressable accessibilityRole="button" onPress={() => setAddEvent(true)} style={{ alignSelf: "flex-start", minHeight: 28, justifyContent: "center" }}><T size={15} weight="bold" color={c.roseInk}>+ add an event</T></Pressable> : null} />
+        above={team ? <View style={{ gap: 14 }}>{officer ? null : <PagePeople kind="club" id={o.id} />}<Pressable accessibilityRole="button" onPress={() => setAddEvent(true)} style={{ alignSelf: "flex-start", minHeight: 28, justifyContent: "center" }}><T size={15} weight="bold" color={c.roseInk}>+ add an event</T></Pressable></View> : null} />
       <ClubEventSheet club={addEvent ? o : null} open={addEvent} onClose={() => setAddEvent(false)} onAdded={() => { void again(); }} />
     </>
   );

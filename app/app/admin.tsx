@@ -6,5 +6,5 @@ import { Loading, Screen } from "@/components/ui";
 const AdminScreen = lazy(() => import("@/components/AdminScreen"));
 
 export default function Admin() {
-  return <Suspense fallback={<Screen full title="admin"><Loading /></Screen>}><AdminScreen /></Suspense>;
+  return <Suspense fallback={<Screen full="pop" title="admin"><Loading /></Screen>}><AdminScreen /></Suspense>;
 }

@@ -196,8 +196,8 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
         );
       })()}
       {/* search the org's chats, invite someone, see what's coming up: one slim row, like Discord's */}
-      <Row gap={8} style={{ paddingHorizontal: 4, paddingTop: 10 }}>
-        <Pressable onPress={() => findBox.current?.focus()} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: rad.md, backgroundColor: pressed && !swiping ? c.press : c.card, ...polished(c), flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12 })}>
+      <Row gap={6} style={{ paddingHorizontal: 4, paddingTop: 10 }}>
+        <Pressable onPress={() => findBox.current?.focus()} style={({ pressed }) => ({ flex: 1, minWidth: 0, height: 40, borderRadius: rad.md, backgroundColor: pressed && !swiping ? c.press : c.card, ...polished(c), flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12 })}>
           <Icon name="search" size={15} color={c.muted2} stroke={2.4} />
           <TextInput maxFontSizeMultiplier={1.3} ref={findBox} value={find} onChangeText={onQ} placeholder="search" placeholderTextColor={c.ph} autoCapitalize="none" style={{ flex: 1, minWidth: 0, fontSize: 15, color: c.ink, fontFamily: fonts.body }} />
           {find ? <Pressable accessibilityLabel="Clear" hitSlop={8} onPress={() => onQ?.("")}><Icon name="close" size={11} color={c.muted2} /></Pressable> : null}
@@ -207,6 +207,8 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
           {events.length ? <T size={13.5} weight="bold" style={{ lineHeight: 17 }}>{events.length}</T> : null}
         </Pressable>
         <Pressable accessibilityLabel="Invite someone" onPress={invite} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.985 : 1 }], width: 40, height: 40, borderRadius: rad.md, backgroundColor: pressed && !swiping ? c.press : c.card, ...polished(c), alignItems: "center", justifyContent: "center" })}><Icon name="addfriend" size={17} color={c.ink} /></Pressable>
+        {officer && waiting ? <Pressable accessibilityLabel={`${waiting} ${waiting === 1 ? "question" : "questions"} for the officers`} onPress={() => router.push(`/org/workspace/${o.id}?tab=inbox` as never)} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: rad.md, backgroundColor: pressed && !swiping ? c.press : c.card, ...polished(c), alignItems: "center", justifyContent: "center" })}><Icon name="mail" size={17} color={c.ink} /><View style={{ position: "absolute", top: -5, right: -5, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: c.alert, alignItems: "center", justifyContent: "center" }}><T size={11} weight="black" color={fx.cream} style={{ lineHeight: 13 }}>{waiting}</T></View></Pressable> : null}
+        {officer ? <Pressable accessibilityLabel="Club dashboard" onPress={() => router.push(`/org/workspace/${o.id}` as never)} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: rad.md, backgroundColor: pressed && !swiping ? c.press : c.card, ...polished(c), alignItems: "center", justifyContent: "center" })}><Icon name="orgGear" size={18} color={c.ink} /></Pressable> : null}
       </Row>
       <Sheet open={evOpen} onClose={() => setEvOpen(false)}>
         <T size={19} weight="display">events</T>
@@ -238,15 +240,6 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
         </Pressable>
       ) : null}
       <View style={{ height: 1, backgroundColor: c.div, marginHorizontal: 4, marginTop: 10 }} />
-      {officer ? (
-        <>
-        <Pressable accessibilityLabel="Club dashboard" onPress={() => router.push(`/org/workspace/${o.id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, marginHorizontal: 4, marginTop: 8, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
-          <View style={{ width: 20, alignItems: "center" }}><Icon name="orgGear" size={19} color={c.ink} /></View>
-          <T size={16} weight="bold" style={{ flex: 1 }}>{orgWord(o)} dashboard</T>
-          {waiting ? <View accessibilityLabel={`${waiting} waiting for an answer`} style={{ minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, backgroundColor: c.alert, alignItems: "center", justifyContent: "center" }}><T size={11.5} weight="black" color={fx.cream} style={{ lineHeight: 14 }}>{waiting}</T></View> : <Icon name="chevron" size={12} color={c.muted2} />}
-        </Pressable>
-        </>
-      ) : null}
       {fam.data?.parent ? (
         <Pressable accessibilityLabel={`Part of ${fam.data.parent.name}`} onPress={() => router.push(`/org/${fam.data!.parent!.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 6, marginLeft: 8, marginTop: 8 }}>
           <T size={12.5} color={c.muted2}>part of</T>

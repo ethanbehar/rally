@@ -7,6 +7,7 @@ import { router } from "expo-router";
 import { useContext, useEffect, useState } from "react";
 import { Platform, Pressable, View } from "react-native";
 import { Icon } from "@/components/Icon";
+import { PagePeople } from "@/components/PagePeople";
 import { PickButton } from "@/components/PickButton";
 import { Avatar, Button, Embedded, Empty, Field, Loading, Row, Screen, Segmented, Sheet, T, useToast } from "@/components/ui";
 import { PickBox } from "@/components/PickBox";
@@ -20,7 +21,7 @@ import { rad, useColors } from "@/lib/theme";
 const STATE: Record<claims.ClaimState, string> = { unclaimed: "not claimed", sent: "link sent", claimed: "claimed" };
 const short = (d: string) => new Date(d).toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase();
 
-export default function CreatorBuilder() {
+export default function CreatorBuilder({ only }: { /** just one kind (each has its own place in admin) */ only?: "make" | "help" }) {
   const c = useColors(), bare = useContext(Embedded);
   const toast = useToast();
   const qc = useQueryClient();
@@ -34,7 +35,7 @@ export default function CreatorBuilder() {
   const [f, setF] = useState<{ name: string; kind: CreatorKind } | null>(null);
   const [busy, setBusy] = useState("");
   const wide = useWide();
-  const [side, setSide] = useState<"make" | "help">("make");   // people you follow for what they make, and people you go to for a job
+  const [side, setSide] = useState<"make" | "help">(only ?? "make");   // people you follow for what they make, and people you go to for a job
   const list = (q.data ?? []).filter((x) => isHelp(x.kind) === (side === "help"));
   const one = list.find((x) => x.id === openId) ?? null;
   const run = async (key: string, fn: () => Promise<unknown>, said?: string) => { setBusy(key); try { await fn(); await qc.invalidateQueries({ queryKey: ["adminCreators"] }); if (said) toast(said); } catch (err) { toast(friendlyError(err)); } finally { setBusy(""); } };
@@ -50,7 +51,7 @@ export default function CreatorBuilder() {
   const plus = wide ? <Button small icon="plus" label={side === "help" ? "new service page" : "new creator page"} onPress={make} /> : <Pressable accessibilityLabel={what} hitSlop={8} onPress={make} style={{ width: 36, height: 36, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={22} color={c.ink} stroke={2.4} /></Pressable>;
   return (
     <Screen title="creators and services" right={bare ? undefined : plus}>
-      <Row gap={8}><View style={{ flex: 1 }}><Segmented options={[["make", "creators"], ["help", "services"]]} value={side} onChange={setSide} /></View><PickButton label="school" icon="cap" options={(schools.data ?? []).map((s) => [s.id, s.short_name] as const)} value={school} onChange={setSchool} />{bare ? plus : null}</Row>
+      <Row gap={8}><View style={{ flex: 1 }}>{only ? null : <Segmented options={[["make", "creators"], ["help", "services"]]} value={side} onChange={setSide} />}</View><PickButton label="school" icon="cap" options={(schools.data ?? []).map((s) => [s.id, s.short_name] as const)} value={school} onChange={setSchool} />{bare ? plus : null}</Row>
       {list.length > 6 || find ? <Field value={find} onChangeText={setFind} placeholder="find someone" returnKeyType="search" /> : null}
       {q.isLoading ? <Loading /> : !list.length ? <Empty quiet title={side === "help" ? "no service pages yet" : "no creator pages yet"} action={side === "help" ? "new service page" : "new creator page"} onAction={() => setF({ name: "", kind: side === "help" ? "hair" : "dj" })} /> : (
         <View style={{ borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>
@@ -94,7 +95,7 @@ export default function CreatorBuilder() {
                 {one.link ? (
                   <View style={{ gap: 8, padding: 12, borderRadius: rad.md, backgroundColor: c.soft }}>
                     <T size={13.5} weight="bold" asis>{claims.claimUrl(one.link.code)}</T>
-                    <T size={12.5} color={c.muted2}>works once · until {short(one.link.expires_at)}</T>
+                    <T size={12.5} color={c.muted2}>until {short(one.link.expires_at)}</T>
                     <Row gap={8} style={{ flexWrap: "wrap" }}>
                       <Button small label="copy link" icon="link" onPress={() => copy(one.link!.code)} />
                       <Button small kind="soft" label="preview" onPress={() => { setOpenId(null); router.push(`/claim/${one.link!.code}` as never); }} />
@@ -102,6 +103,7 @@ export default function CreatorBuilder() {
                     </Row>
                   </View>
                 ) : null}
+                <PagePeople kind="creator" id={one.id} />
                 <Button label={one.link ? "make a new link" : "make claim link"} kind={one.link ? "soft" : "ink"} loading={busy === "link"} onPress={() => run("link", async () => { const l = await claims.adminCreatorLink(one.id); await copy(l.code); })} />
                 <Row gap={8} style={{ flexWrap: "wrap" }}>
                   <Button small kind="soft" icon="edit" label="edit page" onPress={() => edit(one.id)} />

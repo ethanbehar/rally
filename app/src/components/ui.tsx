@@ -1,6 +1,6 @@
 // Building blocks shared by every screen. Copy is lowercase by default; pass `asis`
 // for names and titles that keep their capitals.
-import { COL, column, POP, POP_PAGE, useWide, slideIn, useGutter } from "@/lib/wide";
+import { WIDE_FROM, COL, column, POP, POP_PAGE, useWide, slideIn, useGutter } from "@/lib/wide";
 import { useFriendPic } from "@/lib/friendPics";
 import { Image } from "expo-image";
 import { cardFill, polished, polishedTone, polishedInk, pol, matte } from "@/lib/frost";
@@ -75,17 +75,21 @@ export const floatCorners = (inset: number) => {
   return { borderTopLeftRadius: top, borderTopRightRadius: top, borderBottomLeftRadius: bottom, borderBottomRightRadius: bottom } as const;
 };
 export const BOUNCE = web ? ({ minHeight: "100.5%" } as const) : undefined;
+import { useTitle } from "@/lib/title";
 import { useDragPick, useSideSwipe, useDragDown, swallowRelease, useSlidePick } from "./gestures";
 
+/** on a computer everything is a little smaller and closer together, so a screen holds more */
+export const tight = { get on() { return web && Dimensions.get("window").width >= WIDE_FROM; } };
 // ---------- text ----------
 type TProps = { children?: ReactNode; size?: number; weight?: "regular" | "body" | "semi" | "bold" | "black" | "display"; color?: string; asis?: boolean; style?: StyleProp<TextStyle>; lines?: number; center?: boolean; onPress?: () => void };
 /** How a piece of text looks, so a box you type in on the page itself can look exactly like the words it replaces. */
 export function typeStyle(c: ReturnType<typeof useColors>, own: Lettering | null, { size = 15, weight = "body", color, asis, center }: TProps, style?: StyleProp<TextStyle>): StyleProp<TextStyle> {
   const textAlign = center ? ("center" as const) : undefined;
   if (own && weight === "display") { const px = Math.round(size * own.size); return [{ fontFamily: own.display, color: color ?? c.ink, textAlign }, style, { fontSize: px, lineHeight: Math.round(px * own.line), letterSpacing: own.track * px, textTransform: own.upper ? "uppercase" : asis ? "none" : "lowercase" }]; }
+  const px = own || !tight.on ? snap(size) : Math.round(snap(size) * 1.9) / 2;   // a computer: a touch smaller, so more fits
   const heavy = weight === "black" || weight === "bold" || weight === "semi";
   const family = own?.body && weight !== "display" ? (heavy ? own.bold! : own.body) : weight === "display" ? fonts.display : weight === "black" ? fonts.bodyBlack : weight === "bold" ? fonts.bodyBold : weight === "semi" ? fonts.bodySemi : weight === "regular" ? fonts.bodyRegular : fonts.body;
-  return [{ fontFamily: family, fontSize: snap(size), color: color ?? c.ink, textTransform: asis ? "none" : "lowercase", textAlign, lineHeight: Math.round(snap(size) * (weight === "display" ? 1.15 : 1.35)), letterSpacing: weight === "display" ? (size >= 22 ? -0.5 : -0.3) : 0 }, style];
+  return [{ fontFamily: family, fontSize: px, color: color ?? c.ink, textTransform: asis ? "none" : "lowercase", textAlign, lineHeight: Math.round(px * (weight === "display" ? 1.15 : 1.35)), letterSpacing: weight === "display" ? (size >= 22 ? -0.5 : -0.3) : 0 }, style];
 }
 export function T(p: TProps) {
   const c = useColors(), own = useContext(LetterCtx);
@@ -111,12 +115,12 @@ export function useUnsaved(dirty: boolean) {
 }
 /** `next`: a swipe with the finger moving left goes there (the campus categories loop this way). `onLeave`: where a
  *  swipe right or the back arrow goes instead of back. */
-export function SideFrame({ children, canClose = true, next, onLeave, width, full }: { /** a computer: over everything, the strip of pages too */ full?: boolean; children: ReactNode; canClose?: boolean; next?: () => void; onLeave?: () => void; /** how wide the page may get on a computer; 0 = it lays itself out */ width?: number }) {
+export function SideFrame({ children, canClose = true, next, onLeave, width, full }: { /** a computer: over everything, the strip of pages too */ full?: boolean | "pop"; children: ReactNode; canClose?: boolean; next?: () => void; onLeave?: () => void; /** how wide the page may get on a computer; 0 = it lays itself out */ width?: number }) {
   const peek = usePeek();
   if (peek) return <View style={{ flex: 1, backgroundColor: useColors().bg }}>{children}</View>;   // drawn inside a swipe preview
   return <SideFrameReal canClose={canClose} next={next} onLeave={onLeave} width={width} full={full}>{children}</SideFrameReal>;
 }
-function SideFrameReal({ children, canClose = true, next, onLeave, width, full }: { full?: boolean; children: ReactNode; canClose?: boolean; next?: () => void; onLeave?: () => void; width?: number }) {
+function SideFrameReal({ children, canClose = true, next, onLeave, width, full }: { full?: boolean | "pop"; children: ReactNode; canClose?: boolean; next?: () => void; onLeave?: () => void; width?: number }) {
   const c = useColors();
   const wide = useWide();
   const [asking, setAsking] = useState(false);
@@ -131,7 +135,7 @@ function SideFrameReal({ children, canClose = true, next, onLeave, width, full }
   // per page: the "loading" stand-in and the page that replaces it are two frames, so the second carries on from the first
   const at = (useContext(NavigationRouteContext) as { key?: string } | undefined)?.key, nested = !!useContext(SideCtx);
   useLayoutEffect(() => {
-    if (Platform.OS !== "web" || nested || justSwipedOpen()) return;   // swiped in: your finger already brought it across
+    if (Platform.OS !== "web" || nested || (full === "pop" && wide) || justSwipedOpen()) return;   // swiped in: your finger already brought it across
     const began = at ? slid.get(at) : undefined;
     if (at && !began) { slid.set(at, Date.now()); if (slid.size > 40) slid.delete(slid.keys().next().value as string); }
     slideIn(side.x, began ? Date.now() - began : 0);
@@ -153,12 +157,12 @@ function SideFrameReal({ children, canClose = true, next, onLeave, width, full }
     </SideCtx.Provider>
   );
 }
-/** the way out of a page that fills the screen: an x, and the key that does the same */
+/** the way out of a big popup; escape does the same */
 export function CloseEsc() {
   const ctx = useContext(SideCtx), c = useColors();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => (ctx ? ctx.close() : router.canGoBack() ? router.back() : router.replace("/"))} style={{ alignItems: "center", gap: 6 }}>
-      {(st) => <><View style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1.5, borderColor: (st as { hovered?: boolean }).hovered ? c.ink : c.grey1, alignItems: "center", justifyContent: "center", backgroundColor: st.pressed ? c.press : "transparent" }}><Icon name="close" size={15} color={c.ink} /></View><T size={12} weight="bold" color={c.muted2}>esc</T></>}
+    <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => (ctx ? ctx.close() : router.canGoBack() ? router.back() : router.replace("/"))} style={(st) => ({ width: 38, height: 38, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? c.press : "transparent" })}>
+      <Icon name="close" size={16} color={c.ink} />
     </Pressable>);
 }
 export function BackArrow() {
@@ -171,11 +175,12 @@ export function withSide<P extends object>(Page: (p: P) => ReactNode) {
 
 /** A whole page shown inside another one (an admin tool under its tab): just its contents, no frame, no title. */
 export const Embedded = createContext(false);
-export function Screen({ full, width, children, title, titleNode, next, onLeave, hero, back = true, right, scroll = true, pad = true, shiftY, floating }: { /** a computer: covers the strip of pages too */ full?: boolean; /** how wide the page may get on a computer */ width?: number; children: ReactNode; /** drawn over the page and not scrolled with it (a box that floats at the bottom) */ floating?: ReactNode; title?: string; /** drawn in place of the title (a switcher) */ titleNode?: ReactNode; next?: () => void; onLeave?: () => void; /** a full-width banner at the very top (under the status bar) that scrolls away with the page, like a website */ hero?: ReactNode; back?: boolean; right?: ReactNode; scroll?: boolean; pad?: boolean; shiftY?: Animated.Value }) {
+export function Screen({ full, width, children, title, titleNode, next, onLeave, hero, back = true, right, scroll = true, pad = true, shiftY, floating }: { /** a computer: covers the strip of pages too */ full?: boolean | "pop"; /** how wide the page may get on a computer */ width?: number; children: ReactNode; /** drawn over the page and not scrolled with it (a box that floats at the bottom) */ floating?: ReactNode; title?: string; /** drawn in place of the title (a switcher) */ titleNode?: ReactNode; next?: () => void; onLeave?: () => void; /** a full-width banner at the very top (under the status bar) that scrolls away with the page, like a website */ hero?: ReactNode; back?: boolean; right?: ReactNode; scroll?: boolean; pad?: boolean; shiftY?: Animated.Value }) {
   const c = useColors();
   if (useContext(Embedded)) return <View style={{ gap: 14 }}>{right ? <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>{right}</View> : null}{children}</View>;
+  useTitle(title);
   const wide = useWide(), col = width === 0 ? null : column(wide, width);
-  const body = <View style={[{ padding: pad ? 16 : 0, gap: 14, paddingBottom: 56 }, col]}>{children}</View>;
+  const body = <View style={[{ padding: pad ? 16 : 0, gap: wide ? 10 : 14, paddingBottom: 56 }, col]}>{children}</View>;
   return (
     <InPage.Provider value><SideFrame canClose={back} next={next} onLeave={onLeave} width={0} full={full}>
       <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={hero ? [] : ["top"]}>
@@ -206,7 +211,9 @@ let sheetUp: { path: string; token: object } | null = null;
 /** How far a SheetScreen has scrolled, for things in its pinned bar that come in later than the bar itself. */
 export const SheetScroll = createContext<Animated.Value | null>(null);
 
-export function SheetScreen({ big, children, pad = true, under, underHeight, over, pinned, pinAt, header, onClose, tint, lower: lowerIn = 0, peek }: { /** nearly the whole window on a computer (a page with a photo filling it) */ big?: boolean; /** open at about half height, showing the top of the page; pulling or scrolling up opens it the rest of the way (an org opened from a post or a profile) */ peek?: boolean; /** start this much further down the screen, for pop-ups that should not be full height (a profile) */ lower?: number; /** the picture's own colour: the details under it fade from this (lib/imageTint) */ tint?: string | null; /** with `under` and no underHeight: how far down the pinned bar comes in */ pinAt?: number; children: ReactNode; /** a bar that stays at the top while the page scrolls under it */ header?: ReactNode; /** called instead of closing (swipe down, tap outside): ask first, then close yourself */ onClose?: () => void; pad?: boolean; under?: ReactNode; underHeight?: number; over?: ReactNode; /** a slim bar that fades in at the top once the banner has scrolled away */ pinned?: ReactNode }) {
+type SheetScreenProps = Parameters<typeof SheetScreenReal>[0];
+export function SheetScreen(p: SheetScreenProps) { return useContext(Embedded) ? <View style={{ gap: 14 }}>{p.header}{p.children}</View> : <SheetScreenReal {...p} />; }
+function SheetScreenReal({ big, children, pad = true, under, underHeight, over, pinned, pinAt, header, onClose, tint, lower: lowerIn = 0, peek }: { /** nearly the whole window on a computer (a page with a photo filling it) */ big?: boolean; /** open at about half height, showing the top of the page; pulling or scrolling up opens it the rest of the way (an org opened from a post or a profile) */ peek?: boolean; /** start this much further down the screen, for pop-ups that should not be full height (a profile) */ lower?: number; /** the picture's own colour: the details under it fade from this (lib/imageTint) */ tint?: string | null; /** with `under` and no underHeight: how far down the pinned bar comes in */ pinAt?: number; children: ReactNode; /** a bar that stays at the top while the page scrolls under it */ header?: ReactNode; /** called instead of closing (swipe down, tap outside): ask first, then close yourself */ onClose?: () => void; pad?: boolean; under?: ReactNode; underHeight?: number; over?: ReactNode; /** a slim bar that fades in at the top once the banner has scrolled away */ pinned?: ReactNode }) {
   // a peeking popup has two resting heights, half and full, and it follows your finger between them (Dec 22): pull up
   // from half and it rises with the finger, then settles at full once you pass a third of the way, or back at half
   // if you don't. at full, pulling down from the top of the content brings it back to half instead of stretching the
@@ -490,7 +497,7 @@ export function ModOnly({ label = "mods only" }: { label?: string }) {
 
 export function Card({ children, style, onPress, onLongPress }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; onLongPress?: () => void }) {
   const c = useColors();
-  const s: StyleProp<ViewStyle> = [{ ...cardFill(c), borderRadius: rad.lg, borderWidth: 1, padding: 14, gap: 10 }, style];
+  const s: StyleProp<ViewStyle> = [{ ...cardFill(c), borderRadius: rad.lg, borderWidth: 1, padding: tight.on ? 12 : 14, gap: tight.on ? 8 : 10 }, style];
   return onPress ? <Bounce onPress={onPress} onLongPress={onLongPress} style={s} scale={0.99}>{children}</Bounce> : <View style={s}>{children}</View>;
 }
 
@@ -498,14 +505,14 @@ export function Card({ children, style, onPress, onLongPress }: { children: Reac
  *  tick. Used everywhere a setting is switched on or off (it takes the same props as the system switch). */
 export function Toggle({ value, onValueChange, disabled, accessibilityLabel }: { value: boolean; onValueChange?: (v: boolean) => void; disabled?: boolean; accessibilityLabel?: string; trackColor?: unknown }) {
   const c = useColors();
-  const x = useRef(new Animated.Value(value ? 1 : 0)).current;
+  const k = useWide(), x = useRef(new Animated.Value(value ? 1 : 0)).current;
   useEffect(() => { Animated.timing(x, { toValue: value ? 1 : 0, duration: 170, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(); }, [value, x]);
   return (
     <Pressable accessibilityRole="switch" accessibilityLabel={accessibilityLabel} accessibilityState={{ checked: value, disabled: !!disabled }} disabled={disabled} hitSlop={8}
       onPress={() => { tap(); onValueChange?.(!value); }} style={{ opacity: disabled ? 0.45 : 1 }}>
-      <Animated.View style={{ width: 50, height: 30, borderRadius: 15, padding: 3, borderWidth: 1.5, borderColor: x.interpolate({ inputRange: [0, 1], outputRange: [c.line, c.ink] }), backgroundColor: x.interpolate({ inputRange: [0, 1], outputRange: [c.soft, c.ink] }) }}>
-        <Animated.View style={{ width: 21, height: 21, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: x.interpolate({ inputRange: [0, 1], outputRange: [c.muted, fx.cream] }), transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [0, 20] }) }] }}>
-          <Animated.View style={{ opacity: x }}><Icon name="check" size={11} color={fx.ink} stroke={3.2} /></Animated.View>
+      <Animated.View style={{ width: k ? 42 : 50, height: k ? 25 : 30, borderRadius: 15, padding: 3, borderWidth: 1.5, borderColor: x.interpolate({ inputRange: [0, 1], outputRange: [c.line, c.ink] }), backgroundColor: x.interpolate({ inputRange: [0, 1], outputRange: [c.soft, c.ink] }) }}>
+        <Animated.View style={{ width: k ? 16 : 21, height: k ? 16 : 21, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: x.interpolate({ inputRange: [0, 1], outputRange: [c.muted, fx.cream] }), transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [0, k ? 17 : 20] }) }] }}>
+          <Animated.View style={{ opacity: x }}><Icon name="check" size={k ? 9 : 11} color={fx.ink} stroke={3.2} /></Animated.View>
         </Animated.View>
       </Animated.View>
     </Pressable>
@@ -535,7 +542,7 @@ type BtnProps = { label: string; onPress?: () => void; kind?: "ink" | "soft" | "
 const InPage = createContext(false);
 export function Button({ label, onPress, kind = "ink", icon, loading, disabled, style, small, asis }: BtnProps) {
   const c = useColors();
-  const capped = [useContext(InPage), useWide()].every(Boolean);
+  const tightly = useWide(), capped = [useContext(InPage), tightly].every(Boolean);
   // the prototype's filled secondary button is the warm gray, not a pastel
   const bg = { ink: c.ink, soft: c.soft, outline: "transparent", blue: c.btnGray, danger: "transparent", denim: c.denim }[kind];
   const fg = { ink: c.bg, soft: c.ink, outline: c.ink, blue: c.btnGrayFg, danger: c.danger, denim: "#FFF8EC" }[kind];
@@ -544,7 +551,7 @@ export function Button({ label, onPress, kind = "ink", icon, loading, disabled, 
       accessibilityRole="button"
       onPress={disabled || loading ? undefined : () => { if (!web) tap(); onPress?.(); }}
       style={({ pressed }) => [{
-        minHeight: small ? 36 : 44, paddingHorizontal: small ? 12 : 16, borderRadius: small ? 10 : 12, ...(capped ? { maxWidth: 360 } : null),
+        minHeight: tightly ? (small ? 32 : 40) : small ? 36 : 44, paddingHorizontal: small ? 12 : 16, borderRadius: small ? 10 : 12, ...(capped ? { maxWidth: 360 } : null),
         backgroundColor: disabled ? c.soft : bg, borderWidth: kind === "outline" ? 1 : 0, borderColor: "rgba(78,68,64,0.22)",
         // the second-choice button is polished glass, like the buttons on an event card's photo, not a flat beige block
         // soft and outline are both the polished pane now (one light button style across the app, Dec 11)
@@ -583,7 +590,7 @@ export function IconButton({ name, onPress, label, size = 20, bg, square }: { na
 export function PickWord({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   const c = useColors();
   return (
-    <Pressable accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={onPress} hitSlop={{ top: 4, bottom: 4 }} style={(s) => ({ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", backgroundColor: on ? c.edge : s.pressed || (s as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
+    <Pressable accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={onPress} hitSlop={{ top: 4, bottom: 4 }} style={(s) => ({ height: tight.on ? 31 : 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", backgroundColor: on ? c.edge : s.pressed || (s as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
       <T size={14} weight="bold" asis color={on ? c.ink : c.muted2}>{label}</T>
     </Pressable>
   );
@@ -785,9 +792,9 @@ export function Field(props: TextInputProps & { label?: string; /** a tick insid
           placeholderTextColor={c.ph}
           {...rest}
           // a box that grows: the first line sits in the middle of the box, the same as a one-line field
-          style={[{ minHeight: 48, paddingHorizontal: 14, borderRadius: rad.md, ...(polished(c) as object), color: c.ink, fontSize: 16, fontFamily: fonts.body }, props.multiline ? { paddingTop: 13, paddingBottom: 13, lineHeight: 22, textAlignVertical: "top" } : null, saved ? { paddingRight: 38 } : null, props.style]}
+          style={[{ minHeight: tight.on ? 40 : 48, paddingHorizontal: tight.on ? 12 : 14, borderRadius: rad.md, ...(polished(c) as object), color: c.ink, fontSize: tight.on ? 15 : 16, fontFamily: fonts.body }, props.multiline ? { paddingTop: tight.on ? 9 : 13, paddingBottom: tight.on ? 9 : 13, lineHeight: 22, textAlignVertical: "top" } : null, saved ? { paddingRight: 38 } : null, props.style]}
         />
-        {saved ? <SavedTick top={props.multiline ? 15 : 16} /> : null}
+        {saved ? <SavedTick top={tight.on ? 11 : props.multiline ? 15 : 16} /> : null}
       </View>
       <Left value={props.value} max={props.maxLength} style={{ marginTop: -2 }} />
     </View>
@@ -1093,7 +1100,7 @@ export function Empty({ title, sub, action, onAction, icon, quiet, duck = "plain
   /** the duck's pose */ duck?: Pose; /** what the duck says (one line, or a few to pick from for the day); otherwise the day's line */ says?: string | readonly string[] }) {
   const c = useColors();
   return (
-    <View style={{ padding: 28, alignItems: "center", gap: 4 }}>
+    <View style={{ padding: tight.on ? 18 : 28, alignItems: "center", gap: 4 }}>
       {/* the duck in its pose, the fact, and the duck's line underneath in quotes, as it always was */}
       {/* the sideways poses only work coming out of an edge; centred on their own, the duck stands up */}
       {quiet ? null : <Image source={POSES[duck === "flat" || duck === "facedown" ? "plain" : duck]} style={{ height: 52, width: 52, marginBottom: 6 }} contentFit="contain" />}

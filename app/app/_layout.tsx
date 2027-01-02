@@ -1,3 +1,4 @@
+import { titleFor } from "@/lib/title";
 import { PersonCardHost } from "@/components/PersonCard";
 import { Rail } from "./(tabs)/_layout";
 import { useWheelAnywhere, useWide } from "@/lib/wide";
@@ -52,7 +53,7 @@ let lastUrl = typeof location !== "undefined" ? location.pathname + location.sea
 persistCache(qc);
 
 // pages anyone can open on the website without an account
-const PUBLIC = new Set(["claim", "biz", "c", "e", "o", "v", "i", "[school]", "join", "schools", "clubs", "privacy", "delete-account", "terms", "welcome", "support", "stripe", "visit", "incoming", "+not-found", "features", "for-orgs", "for-businesses", "safety", "about", "contact", "egg"]);
+const PUBLIC = new Set(["claim", "biz", "c", "e", "o", "v", "i", "[school]", "join", "schools", "clubs", "privacy", "delete-account", "terms", "welcome", "support", "stripe", "visit", "incoming", "+not-found", "features", "for-orgs", "your-page", "for-businesses", "safety", "about", "contact", "egg"]);
 
 const SIDE_PAGES = ["org/photos/[id]", "hunt", "egg-admin", "wrapped", "wall", "draw", "plan/[id]", "moments", "moment/[id]", "shoutouts", "traditions", "borrow", "regulars", "org-board", "admin", "alumni", "class", "deals", "drop", "friends", "g/[code]", "greek", "guide", "history", "home-space", "landlords", "list", "location-groups", "market", "money", "notifications", "opportunities", "org/albums/[id]", "org/elections/[id]", "org/apps/[id]", "apply/[id]", "org/house/[id]", "org/manage/[id]", "org/new", "org/news/[id]", "org/notes/[id]", "org/setup/[id]", "org/tools/[id]", "passport", "post/[id]", "quest-admin", "recap/[id]", "schedule", "service/[id]", "services", "settings", "study", "task/[id]", "town", "swap", "graduating", "quest/[id]", "org/dues/[id]", "organize/[id]", "bid/[id]", "interest/[name]"];
 const sheetOpts = { presentation: "transparentModal", animation: "none", contentStyle: { backgroundColor: "transparent" } } as const;
@@ -177,6 +178,7 @@ function Gate() {
   useEffect(() => { if (session) api.gooseQuotes().then(setQuotes).catch(() => {}); }, [!!session]);   // eslint-disable-line react-hooks/exhaustive-deps
   const path = usePathname();
   useEffect(() => { if (Platform.OS === "web" && typeof location !== "undefined") lastUrl = location.pathname + location.search; }, [path]);
+  useEffect(() => { titleFor(path); }, [path]);
   useEffect(() => { if (session) trackScreen(path); }, [path, session]);
   const dark = useIsDark();
 

@@ -5,8 +5,8 @@ import type { IconName } from "@/components/Icon";
 import type { MenuItem } from "@/components/SideMenu";
 import { markSwipeOpen } from "@/lib/peek";
 
-/** admin's five pages: key, name, icon, and the panel each opens on (for an admin, and for a campus mod) */
-const ADMIN: [string, string, IconName, string, string][] = [["todo", "inbox", "bell", "todo", "todo"], ["fill", "pages", "plus", "import", "import"], ["see", "home", "image", "look", "look"], ["people", "people", "people", "join", "people"], ["numbers", "stats", "chart", "usage", "usage"]];
+/** admin's pages: key, name, icon, and the panel each opens on (for an admin, and for a campus mod) */
+const ADMIN: [string, string, IconName, string, string][] = [["todo", "inbox", "bell", "todo", "todo"], ["fill", "pages", "plus", "import", "import"], ["see", "home", "image", "look", "look"], ["people", "people", "people", "join", "people"], ["numbers", "stats", "chart", "usage", "usage"], ["more", "everything else", "more", "more", "more"]];
 /** how many are waiting on each, as of the last time admin was open */
 export const hubWaits: Record<string, number> = {};
 /** swaps the page under the bar without it sliding in again */
@@ -19,10 +19,9 @@ export function settingsGroups({ role, code, asMod, here }: { role: string | nul
     : [...ADMIN.map(([k, label, icon, full, less]) => ({ key: `h:${k}`, label, icon, n: hubWaits[k], onPress: () => swap(`/admin?tab=${mod ? less : full}${asMod ? "&as=mod" : ""}`) })),
       ...(role === "admin" ? [{ key: "mod", label: asMod ? "back to admin" : "see what mods see", icon: "eye" as const, onPress: () => swap(asMod ? "/admin?tab=todo" : "/admin?tab=todo&as=mod") }] : [])];
   return [
+    { label: "you", items: [{ key: "profile", label: "profile", icon: "person", onPress: go("profile") }, { key: "account", label: "account", icon: "lock", onPress: go("account") }, { key: "creator", label: "creator page", icon: "cal", out: true, onPress: () => router.push("/creator" as never) }, { key: "money", label: "money", icon: "dollar", onPress: go("money") }, { key: "history", label: "history", icon: "clock", onPress: go("history") }] },
     { label: "settings", items: [{ key: "notif", label: "notifications", icon: "bell", onPress: go("notif") }, { key: "privacy", label: "privacy", icon: "eye", onPress: go("privacy") }, { key: "look", label: "appearance", icon: "smile", onPress: go("look") }] },
-    { label: "yours", items: [{ key: "book", label: "creator page", icon: "cal", onPress: go("book") }, { key: "money", label: "money", icon: "dollar", onPress: go("money") }, { key: "history", label: "history", icon: "clock", onPress: go("history") }] },
     ...(team.length ? [{ label: mod ? "campus mod" : "admin", items: team }] : []),
-    { label: "rally", items: [{ key: "invite", label: "invite friends", icon: "send", onPress: go("invite") }, { key: "bug", label: "send feedback", icon: "flag", onPress: go("bug") }] },
-    { items: [{ key: "out", label: "sign out", icon: "signout", onPress: go("out") }, { key: "delete", label: "delete account", icon: "trash", danger: true, onPress: go("delete") }] },
+    { label: "rally", items: [{ key: "invite", label: "invite friends", icon: "send", onPress: go("invite") }, { key: "bug", label: "send feedback", icon: "flag", onPress: go("bug") }, { key: "out", label: "sign out", icon: "signout", onPress: go("out") }] },
   ];
 }

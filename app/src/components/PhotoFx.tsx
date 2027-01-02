@@ -9,7 +9,7 @@ import { Segmented, T } from "./ui";
 import { publicUrl } from "@/lib/supabase";
 import { rad, useColors } from "@/lib/theme";
 import { isDark } from "@/lib/isDark";
-import { FXS, FX_ONE, FX_SETS, mix, rnd, type Edge, type Fx } from "@/lib/vibes";
+import { FX_ONE, FX_LOOKS, FX_OVER, mix, rnd, type Edge, type Fx } from "@/lib/vibes";
 
 const FILL = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
 const a = (hex: string, o: number) => `${hex}${Math.round(Math.max(0, Math.min(1, o)) * 255).toString(16).padStart(2, "0")}`;
@@ -61,26 +61,26 @@ export const edgeMask = (e?: Edge): object => {
   return { maskImage: img, WebkitMaskImage: img, maskSize: size, WebkitMaskSize: size, maskPosition: "bottom, top", WebkitMaskPosition: "bottom, top", maskRepeat: "no-repeat", WebkitMaskRepeat: "no-repeat" };
 };
 
-/** Every effect shown on your own photo. Tap as many as you like. */
+/** Every effect shown on your own photo: pick one look (round), then tick anything to go over it (square). */
 export function FxPicker({ fx, by = 0.6, src, hot, paper, onChange }: { fx?: Fx[]; by?: number; src?: string | null; hot: string; paper: string; onChange: (fx: Fx[], by: number) => void }) {
-  const c = useColors(), now = fx ?? [], sets = (l: Fx[]) => l.length === now.length && l.every((k) => now.includes(k));
-  const flip = (k: Fx) => (now.includes(k) ? now.filter((x) => x !== k) : [...now.filter((x) => !FX_ONE.includes(k) || !FX_ONE.includes(x) || (k === "xerox" && x === "duo") || (k === "duo" && x === "xerox")), k]);
-  const tile = (key: string, label: string, list: Fx[], on: boolean, go: () => void, role: "checkbox" | "button", w = "31.3%") => (
-    <Pressable key={key} accessibilityRole={role} accessibilityState={role === "checkbox" ? { checked: on } : { selected: on }} accessibilityLabel={label} onPress={go} style={{ width: w as `${number}%`, gap: 5 }}>
-      <View style={{ height: 68, borderRadius: rad.md, overflow: "hidden", borderWidth: 2, borderColor: on ? c.ink : c.div, backgroundColor: paper }}>
+  const c = useColors(), now = fx ?? [], same = (l: Fx[]) => l.length === now.length && l.every((k) => now.includes(k));
+  // the ready-made one that's on exactly, or else the one whose colours the photo has
+  const base = now.filter((k) => FX_ONE.includes(k)), look = (FX_LOOKS.find(([, l]) => same(l)) ?? FX_LOOKS.find(([, l]) => l.length && l.length === base.length && l.every((k) => base.includes(k))) ?? FX_LOOKS[0])[0];
+  const tile = (label: string, list: Fx[], on: boolean, go: () => void, one: boolean) => (
+    <Pressable key={label} accessibilityRole={one ? "radio" : "checkbox"} accessibilityState={{ checked: on }} accessibilityLabel={label} onPress={go} style={{ width: "31.3%", gap: 4 }}>
+      <View style={{ height: 62, borderRadius: rad.md, overflow: "hidden", borderWidth: 2, borderColor: on ? c.ink : "transparent", backgroundColor: paper }}>
         <PhotoFx fx={list} by={Math.max(0.55, by)} hot={hot} paper={paper}>{src ? <Image source={{ uri: publicUrl("media", src)! }} style={FILL} contentFit="cover" /> : <LinearGradient colors={["#5F7F9E", "#C9B79A", "#7B8A5A"]} start={{ x: 0, y: 0 }} end={{ x: 0.3, y: 1 }} style={FILL} />}</PhotoFx>
-        {on ? <View style={{ position: "absolute", top: 4, right: 4, width: 20, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: c.ink }}><Icon name="check" size={11} color={c.bg} stroke={3} /></View> : null}
+        {one && !on ? null : <View style={{ position: "absolute", top: 5, right: 5, width: 17, height: 17, borderRadius: one ? 9 : 5, alignItems: "center", justifyContent: "center", borderWidth: on ? 0 : 1.5, borderColor: "#FFFDF6", backgroundColor: on ? c.ink : "rgba(30,20,15,0.28)" }}>{on ? <Icon name="check" size={10} color={c.bg} stroke={3.2} /> : null}</View>}
       </View>
-      <T size={12.5} weight={on ? "bold" : "semi"} center lines={2} style={{ lineHeight: 15.5 }}>{label}</T>
+      <T size={12.5} weight={on ? "bold" : "semi"} center lines={1}>{label}</T>
     </Pressable>);
-  const row = { flexDirection: "row", flexWrap: "wrap", columnGap: "3%" as unknown as number, rowGap: 12 } as const, head = (t: string) => <T size={13} weight="bold" color={c.muted2}>{t}</T>;
+  const row = { flexDirection: "row", flexWrap: "wrap", columnGap: "3%" as unknown as number, rowGap: 10 } as const;
   return (
-    <View style={{ gap: 12 }}>
-      {head("one tap")}
-      <View style={row}>{FX_SETS.map(([label, list, strong]) => tile(label, label, list, sets(list), () => (sets(list) ? onChange([], by) : onChange(list, strong)), "button"))}</View>
-      {FXS.map(([group, list]) => <View key={group} style={{ gap: 10 }}>{head(group)}<View style={row}>{list.map(([k, label]) => tile(k, label, [k], now.includes(k), () => onChange(flip(k), by), "checkbox"))}</View></View>)}
-      {now.length ? <T size={13.5} weight="bold" color={c.roseInk} onPress={() => onChange([], by)}>take them all off</T> : null}
-      {now.length ? <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><T size={14.5} weight="bold" style={{ flex: 1 }}>how strong</T><Segmented options={[["0.3", "soft"], ["0.6", "medium"], ["1", "strong"]]} value={String([0.3, 0.6, 1].reduce((x, y) => (Math.abs(y - by) < Math.abs(x - by) ? y : x)))} onChange={(x) => onChange(now, Number(x))} /></View> : null}
+    <View style={{ gap: 14 }}>
+      <View accessibilityRole="radiogroup" accessibilityLabel="The photo's look, one at a time" style={row}>{FX_LOOKS.map(([label, list, strong]) => tile(label, list, look === label, () => onChange(list, strong ?? by), true))}</View>
+      {now.length ? <Segmented options={[["0.3", "soft"], ["0.6", "medium"], ["1", "strong"]]} value={String([0.3, 0.6, 1].reduce((x, y) => (Math.abs(y - by) < Math.abs(x - by) ? y : x)))} onChange={(x) => onChange(now, Number(x))} /> : null}
+      <T size={13} weight="bold" color={c.muted2}>over it, as many as you like</T>
+      <View style={row}>{FX_OVER.map(([k, label]) => tile(label, [k], now.includes(k), () => onChange(now.includes(k) ? now.filter((x) => x !== k) : [...now, k], by), false))}</View>
     </View>
   );
 }

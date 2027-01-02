@@ -3,8 +3,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Alert, Pressable, View } from "react-native";
 import { Icon } from "@/components/Icon";
-import { Avatar, Button, Card, Chip, Field, Loading, Row, Screen, T, useToast } from "@/components/ui";
+import { Avatar, Button, Card, Chip, Field, Row, SheetLoading, SheetScreen, T, useToast } from "@/components/ui";
 import * as api from "@/lib/api";
+import { useTitle } from "@/lib/title";
 import { friendlyError } from "@/lib/supabase";
 import { useColors, rad } from "@/lib/theme";
 
@@ -27,8 +28,10 @@ export default function Apply() {
   const cy = q.data;
   const mine = cy?.mine ?? null;
   useEffect(() => { if (mine) { setAnswers(mine.answers ?? {}); setRoles(mine.roles ?? []); } }, [mine?.id]);
-  if (orgId.isFetched && !orgId.data) return <Screen title="apply"><T color={c.muted2}>this application isn't here anymore</T></Screen>;
-  if (!cy || !org.data) return <Screen title="apply"><Loading /></Screen>;
+  useTitle(org.data ? `apply to ${org.data.org.name}` : "apply");
+  const stuck = orgId.isError || org.isError || q.isError, gone = (orgId.isFetched && !orgId.isError && !orgId.data) || (q.isFetched && !q.isError && !cy);
+  if (stuck || gone) return <SheetScreen><View style={{ gap: 12, paddingBottom: 20 }}><T size={20} weight="display">{gone ? "this application is closed" : "that didn't load"}</T><T size={14.5} color={c.muted2}>{gone ? "follow the club to hear when the next one opens." : "check your connection and try again."}</T><Button label={gone && orgId.data ? "open the club" : gone ? "back" : "try again"} style={{ alignSelf: "flex-start" }} onPress={() => { if (!gone) { void orgId.refetch(); void org.refetch(); void q.refetch(); } else if (orgId.data) router.replace(`/org/${orgId.data}`); else if (router.canGoBack()) router.back(); else router.replace("/"); }} /></View></SheetScreen>;
+  if (!cy || !org.data) return <SheetLoading />;
   const o = org.data.org;
   const refresh = () => { q.refetch(); qc.invalidateQueries({ queryKey: ["myApplications"] }); };
   const open = cy.state === "open";
@@ -47,7 +50,7 @@ export default function Apply() {
   const days = mine ? [...new Set(mine.slots.map((s) => day(s.starts_at)))] : [];
 
   return (
-    <Screen title="apply">
+    <SheetScreen><View style={{ gap: 14, paddingBottom: 24 }}>
       <Pressable accessibilityRole="link" onPress={() => router.push(`/org/${o.id}`)}>
         <Row>
           <Avatar name={o.name} path={o.logo_path} id={o.id} size={44} square />
@@ -144,6 +147,6 @@ export default function Apply() {
         </Card>
       )}
       {mine && mine.status === "active" && !showForm ? <Pressable onPress={withdraw} style={{ alignSelf: "center", padding: 10 }}><T size={13} weight="bold" color={c.muted2}>withdraw my application</T></Pressable> : null}
-    </Screen>
+    </View></SheetScreen>
   );
 }

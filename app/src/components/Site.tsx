@@ -55,7 +55,7 @@ export function SiteFooter() {
           <T size={13.5} color={c.muted2} asis>{COMPANY}{"\n"}{ADDRESS.join("\n")}</T>
           <T size={14} weight="bold" onPress={() => Linking.openURL(`mailto:${CONTACT}`)}>{CONTACT}</T>
         </View>
-        {col("product", [["features", "/features"], ["for orgs", "/for-orgs"], ["look around", "/visit"], ["sign in", "/sign-in"]])}
+        {col("product", [["features", "/features"], ["for orgs", "/for-orgs"], ["make a page", "/your-page"], ["look around", "/visit"], ["sign in", "/sign-in"]])}
         {col("company", [["about", "/about"], ["safety", "/safety"], ["contact", "/contact"], ["help & support", "/support"]])}
         {col("legal", [["privacy policy", "/privacy"], ["terms of use", "/terms"]])}
       </View>

@@ -1,3 +1,5 @@
+import { AccountInfo } from "@/components/AccountInfo";
+import { SignOutSheet } from "@/components/SignOut";
 import { openFriends } from "@/lib/friendsPop";
 import { useWide } from "@/lib/wide";
 import { GooseRide } from "@/components/GooseRide";
@@ -34,7 +36,6 @@ const NOTIFY: [string, string, string][] = [
   ["posts", "your posts", "upvotes as a running count: the first, then 5, 10, 25 and up, never one at a time"],
   ["fun", "daily drop & photo of the week", "the day's question, photo results, your drawings and quests"],
 ];
-const DELETE_WORDS = "delete my account";
 /** Policies and help live on the website; open them there, outside the app. */
 const outside = openOutside;
 
@@ -59,7 +60,7 @@ function Group({ label, rows }: { label?: string; rows: (RowT | null | false | u
   );
 }
 
-const Money = lazy(() => import("./money")), History = lazy(() => import("./history")), CreatorPage = lazy(() => import("./creator"));
+const Money = lazy(() => import("./money")), History = lazy(() => import("./history")), Profile = lazy(() => import("./account"));
 
 export default function Settings() {
   const c = useColors();
@@ -77,11 +78,11 @@ export default function Settings() {
   const role = { data: raw === "admin_2fa" ? "admin" : raw === "mod_2fa" ? "mod" : raw };
   const blocks = useQuery({ queryKey: ["blocks"], queryFn: api.myBlocks });
   const wide = useWide();
-  const [picked, setOpen] = useState<"" | "notif" | "privacy" | "look" | "hidden" | "delete" | "out" | "money" | "history" | "book">(["notif", "privacy", "look", "delete", "out", "money", "history", "book"].includes(openIn ?? "") ? (openIn as "notif") : "");
+  const [picked, setOpen] = useState<"" | "profile" | "account" | "notif" | "privacy" | "look" | "hidden" | "money" | "history">(["profile", "account", "notif", "privacy", "look", "money", "history"].includes(openIn ?? "") ? (openIn as "notif") : "");
+  const [out, setOut] = useState(openIn === "out"), [part, setPart] = useState<"where" | "shown">("where");   // privacy's parts, in the left bar on a computer
   const [bring, setBring] = useState(openIn === "invite");
   const [suggest, setSuggest] = useState(openIn === "bug");
   const [busy, setBusy] = useState(false);
-  const [typed, setTyped] = useState("");
   // tap the goose at the bottom: it flies across the screen, then tells you about itself
   const { width } = useWindowDimensions();
   const wing = useRef(new Animated.Value(0)).current;
@@ -101,12 +102,12 @@ export default function Settings() {
   const priv = ((p).privacy ?? {}) as Record<string, boolean>;
   const refresh = () => qc.invalidateQueries({ queryKey: ["me"] });
   const save = async (fn: () => Promise<unknown>, ok: string) => { setBusy(true); try { await fn(); await refresh(); toast(ok); } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); } };
-  const open = picked || (wide ? "notif" : "");   // on a computer one section is always showing beside the menu
+  const open = picked || (wide ? "profile" : "");   // on a computer one section is always showing beside the menu
   const close = () => setOpen("");
   const nHidden = Object.keys(hidden).length, nMuted = Object.keys(muted).length, nBlocked = (blocks.data ?? []).length;
   const whereSub = p.location_mode === "off" ? "hidden from everyone" : p.location_mode === "groups" ? "only the groups you picked" : "your friends";
   const toggle = (label: string, sub: string | null, value: boolean, onChange: (v: boolean) => void) => (
-    <Row key={label} style={{ minHeight: 50 }}>
+    <Row key={label} style={{ minHeight: wide ? 42 : 50, borderBottomWidth: 1, borderBottomColor: c.div }}>
       <View style={{ flex: 1 }}><T size={15} weight="bold">{label}</T>{sub ? <T size={12.5} color={c.muted2}>{sub}</T> : null}</View>
       <Switch accessibilityLabel={label} disabled={busy} value={value} trackColor={{ true: c.money, false: c.grey1 }} onValueChange={onChange} />
     </Row>
@@ -128,28 +129,31 @@ export default function Settings() {
       </Pane>
 
 
-      <Pane open={open === "privacy"} onClose={close} title="privacy and location" max="88%">
+      <Pane open={open === "privacy"} onClose={close} title={wide ? (part === "where" ? "where you are" : "on your profile") : "privacy and location"} max="88%">
+        {!wide || part === "where" ? <>
         <T size={13} weight="black" color={c.muted2}>who sees where you are</T>
         <Segmented options={[["friends", "friends"], ["groups", "groups only"], ["off", "hidden"]]} value={p.location_mode} onChange={(v) => save(async () => { await api.updateMe({ location_mode: v }); if (v === "off") await stopSharing(); }, v === "off" ? "you're hidden" : "saved")} />
         <T size={12.5} color={c.muted2}>{p.location_mode === "off" ? "nobody sees where you are. you won't see friends on the map either." : p.location_mode === "groups" ? "only people in the groups you choose see you." : "everyone you've added as a friend sees you. never strangers, orgs or the school."}</T>
+        {wide ? <Group rows={[{ icon: "people", title: "close friends and groups", sub: "who's in each, and which ones see you", onPress: () => router.push("/location-groups") }]} /> : null}
+        </> : null}
+        {!wide || part === "shown" ? <>
         <View style={{ padding: 12, borderRadius: rad.md, backgroundColor: c.soft, gap: 4 }}>
           <T size={13} weight="bold">always visible to students at your school</T>
           <T size={12.5} color={c.muted2} asis>your photo, class year and the verified check. your name shows as {shortName(p.full_name)} to people who aren't your friends, and in full to friends.</T>
         </View>
-        <T size={13} weight="black" color={c.muted2}>on your profile · off keeps it to friends</T>
+        <T size={13} weight="black" color={c.muted2}>everyone can see · off keeps it to friends</T>
+        <View>
         {([["major", "major"], ["hometown", "where you're from"], ["interests", "interests"], ["orgs", "orgs you're in"]] as const).map(([k, label]) =>
           toggle(label, null, !priv[k], (v) => save(() => api.updateMe({ privacy: { ...priv, [k]: !v } } as never), v ? "visible to everyone" : "friends only")))}
-        {toggle("open to meeting people", "puts you in a list others can browse and say hi from", !!priv.open, (v) => save(() => api.updateMe({ privacy: { ...priv, open: v } } as never), v ? "you're on the list" : "you're off the list"))}
-        <View style={{ padding: 12, borderRadius: rad.md, backgroundColor: c.soft, gap: 4 }}>
-          <T size={13} weight="bold">who can message you</T>
-          <T size={12.5} color={c.muted2}>strangers land in requests.</T>
-        </View>
-        <Group rows={[
+        {toggle("open to meeting people", "puts you in a list others can browse and say hi from", !!priv.open, (v) => save(() => api.updateMe({ privacy: { ...priv, open: v } } as never), v ? "you're on the list" : "you're off the list"))}</View>
+        <T size={12.5} color={c.muted2}>messages from people you aren't friends with wait in requests.</T>
+        </> : null}
+        {wide ? null : <Group rows={[
           { icon: "close", title: "blocked people", sub: nBlocked ? `${nBlocked} blocked` : "nobody", onPress: () => setOpen("hidden") },
           { icon: "eyeoff", title: "hidden and muted", sub: nHidden || nMuted ? [nMuted ? `${nMuted} muted` : "", nHidden ? `${nHidden} hidden posts` : ""].filter(Boolean).join(" · ") : "nothing", onPress: () => setOpen("hidden") },
           { icon: "people", title: "close friends and groups", sub: "who's in each, and which ones see you", onPress: () => { close(); router.push("/location-groups"); } },
           { icon: "addfriend", title: "friends and requests", onPress: () => { close(); openFriends(); } },
-        ]} />
+        ]} />}
       </Pane>
 
       <Pane open={open === "hidden"} onClose={() => setOpen("privacy")} title="blocked, muted and hidden" max="88%">
@@ -181,38 +185,24 @@ export default function Settings() {
       </Pane>
 
       <Pane open={open === "notif"} onClose={close} title="notifications" sub="switch off what you don't want · mute a single chat from its bell">
-        {NOTIFY.map(([kind, label, sub]) => toggle(label, sub, !(p.muted_kinds ?? []).includes(kind), (v) => save(() => api.updateMe({ muted_kinds: v ? (p.muted_kinds ?? []).filter((k) => k !== kind) : [...(p.muted_kinds ?? []), kind] }), v ? "on" : lineFor("notificationsOff"))))}
+        <View>{NOTIFY.map(([kind, label, sub]) => toggle(label, sub, !(p.muted_kinds ?? []).includes(kind), (v) => save(() => api.updateMe({ muted_kinds: v ? (p.muted_kinds ?? []).filter((k) => k !== kind) : [...(p.muted_kinds ?? []), kind] }), v ? "on" : lineFor("notificationsOff"))))}</View>
         <T size={12} color={c.muted2}>account and safety notices always come through</T>
       </Pane>
 
-      <Pane open={open === "out"} onClose={close} title="sign out">
-        <Button label="sign out here" onPress={() => { close(); toast(lineFor("leaving")); setTimeout(() => { void api.signOut(); }, 900); }} />
-        <Button kind="soft" label="sign out on every phone and computer" onPress={() => { close(); toast("signing out everywhere · sign back in with a new code"); setTimeout(() => { void api.signOutEverywhere(); }, 900); }} />
-      </Pane>
-
-      <Pane open={open === "delete"} onClose={close} title="delete your account" sub="this removes your profile, posts, chats and friends for good. it can't be undone.">
-        {role.data ? <View style={{ padding: 12, borderRadius: rad.md, backgroundColor: c.pink }}><T size={13.5} weight="bold" color={c.pinkInk}>you're {role.data === "admin" ? "an admin" : "a campus mod"}. another admin has to take that off your account before it can be deleted.</T></View> : (
-          <>
-            <T size={13.5} color={c.muted2}>cash out first: money left in your balance is lost. want a copy of your things? download your data before you go.</T>
-            <Field label={`type "${DELETE_WORDS}" to confirm`} value={typed} onChangeText={setTyped} autoCapitalize="none" autoCorrect={false} placeholder={DELETE_WORDS} />
-            <Button kind="danger" label="delete my account for good" loading={busy} disabled={typed.trim().toLowerCase() !== DELETE_WORDS} onPress={async () => { setBusy(true); try { await api.deleteAccount(); } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); } }} />
-          </>
-        )}
-        <Button kind="soft" label="keep my account" onPress={close} />
-      </Pane>
+      <Pane open={open === "account"} onClose={close} title="account" max="88%"><AccountInfo role={role.data} /></Pane>
     </>
   );
   return (
-    <Screen full title={wide ? undefined : "settings"} width={wide ? 0 : undefined} scroll={!wide}>
+    <Screen full="pop" title={wide ? undefined : "settings"} width={wide ? 0 : undefined} scroll={!wide}>
       {wide ? (
         <SideMenu on={open === "hidden" ? "privacy" : open} max={620} foot={<View style={{ paddingTop: 14, gap: 10 }}>
           <Row gap={14} style={{ paddingHorizontal: 10 }}>{([["support", "/support"], ["privacy", "/privacy"], ["terms", "/terms"]] as const).map(([label, to]) => <T key={label} size={13} weight="bold" color={c.muted2} onPress={() => outside(to)}>{label}</T>)}</Row>
           {duck}
         </View>}
-          groups={settingsGroups({ role: role.data, code: needsCode, here: (k) => (k === "invite" ? setBring(true) : k === "bug" ? setSuggest(true) : (setTyped(""), setOpen(k as "notif"))) })}>
+          groups={settingsGroups({ role: role.data, code: needsCode, here: (k) => (k === "invite" ? setBring(true) : k === "bug" ? setSuggest(true) : k === "out" ? setOut(true) : setOpen(k as "notif")) }).map((g) => ({ ...g, items: g.items.map((m) => (m.key === "privacy" ? { ...m, subs: [{ key: "where", label: "where you are", on: open === "privacy" && part === "where", onPress: () => { setOpen("privacy"); setPart("where"); } }, { key: "shown", label: "on your profile", on: open === "privacy" && part === "shown", onPress: () => { setOpen("privacy"); setPart("shown"); } }, { key: "hidden", label: "blocked and hidden", n: 0, on: open === "hidden", onPress: () => setOpen("hidden") }] } : m)) }))}>
           {panes}
           {/* whole pages of their own on a phone; here they open beside the bar */}
-          {open === "money" || open === "history" || open === "book" ? <><MenuTitle sub={open === "history" ? "only you can see this" : undefined}>{{ money: "money", history: "history", book: "creator page" }[open]}</MenuTitle><Embedded.Provider value><Suspense fallback={<Loading />}>{open === "money" ? <Money /> : open === "history" ? <History /> : <CreatorPage />}</Suspense></Embedded.Provider></> : null}
+          {open === "money" || open === "history" || open === "profile" ? <><MenuTitle sub={open === "history" ? "only you can see this" : undefined}>{open}</MenuTitle><Embedded.Provider value><Suspense fallback={<Loading />}>{open === "money" ? <Money /> : open === "history" ? <History /> : <Profile />}</Suspense></Embedded.Provider></> : null}
         </SideMenu>
       ) : <>
       {/* the team's way in sits first and looks different, so it's never mistaken for an ordinary setting */}
@@ -232,6 +222,10 @@ export default function Settings() {
       {role.data === "admin" ? <Group label="mods only" rows={[{ thumb: <View pointerEvents="none" style={{ width: 22, alignItems: "center" }}><GooseRide ride="rocket" height={22} play={false} /></View>, title: "your semester on rally", sub: "admin preview · where you went, who with, what you joined", onPress: () => router.push("/wrapped") }]} /> : null}
 
 
+      <Group rows={[
+        { thumb: <Avatar name={p.full_name} path={p.avatar_path} size={30} />, title: "profile", sub: "photo, bio, interests", onPress: () => router.push("/account") },
+        { icon: "lock", title: "account", sub: "name, emails, signing in", onPress: () => setOpen("account") },
+      ]} />
       <Group rows={[
         { icon: "bell", title: "notifications", sub: (p.muted_kinds ?? []).length ? `${(p.muted_kinds ?? []).length} switched off` : "everything on", onPress: () => setOpen("notif") },
         { icon: "eye", title: "privacy and location", sub: `who sees where you are: ${whereSub}`, onPress: () => setOpen("privacy") },
@@ -254,10 +248,7 @@ export default function Settings() {
         ))}
       </Row>
 
-      <Group rows={[
-        { title: "sign out", plain: true, onPress: () => setOpen("out") },
-        { title: "delete account", plain: true, danger: true, onPress: () => { setTyped(""); setOpen("delete"); } },
-      ]} />
+      <Group rows={[{ title: "sign out", plain: true, onPress: () => setOut(true) }]} />
 
       {duck}
       </>}
@@ -283,6 +274,7 @@ export default function Settings() {
         <T size={12.5} weight="bold" color={c.roseInk} onPress={() => { setLore(false); outside("/about"); }}>the real story of who made rally ›</T>
       </Sheet>
 
+      <SignOutSheet open={out} onClose={() => setOut(false)} />
       <BringRallySheet open={bring} onClose={() => setBring(false)} />
 
       {wide ? null : panes}

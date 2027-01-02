@@ -24,7 +24,7 @@ const home = (e: MouseEvent) => {
   if (location.pathname === to) window.scrollTo({ top: 0, behavior: "smooth" }); else router.push(to as never);
 };
 
-const LINKS: [string, string][] = [["/features", "what it does"], ["/clubs", "clubs"], ["/for-orgs", "for officers"], ["/schools", "schools"], ["/about", "about"]];
+const LINKS: [string, string][] = [["/features", "what it does"], ["/clubs", "clubs"], ["/for-orgs", "for officers"], ["/your-page", "make a page"], ["/schools", "schools"], ["/about", "about"]];
 export function Nav() {
   const [open, setOpen] = useState(false);
   return (
@@ -41,7 +41,7 @@ export function Nav() {
   );
 }
 
-const END: [string, string][] = [["/features", "what it does"], ["/clubs", "clubs"], ["/for-orgs", "for officers"], ["/schools", "schools"], ["/visit", "look around"], ["/about", "about"], ["/safety", "safety"], ["/support", "help"], ["/contact", "contact"], ["/privacy", "privacy"], ["/terms", "terms"]];
+const END: [string, string][] = [["/features", "what it does"], ["/clubs", "clubs"], ["/for-orgs", "for officers"], ["/your-page", "make a page"], ["/schools", "schools"], ["/visit", "look around"], ["/about", "about"], ["/safety", "safety"], ["/support", "help"], ["/contact", "contact"], ["/privacy", "privacy"], ["/terms", "terms"]];
 export function Footer() {
   return (
     <footer className="end">

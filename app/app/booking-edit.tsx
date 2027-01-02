@@ -3,6 +3,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 import { BookingEditor } from "@/components/BookingEditor";
+import { PagePeople } from "@/components/PagePeople";
 import { useDraftSlots } from "@/components/BookingSlots";
 import { Empty, Loading, Screen } from "@/components/ui";
 import { useIsAdmin } from "@/hooks/data";
@@ -18,5 +19,5 @@ export default function BookingEdit() {
   if (admin.isLoading || q.isLoading) return <Screen title="edit page"><Loading /></Screen>;
   if (!admin.data) return <Screen title="edit page"><Empty title="the rally team only" /></Screen>;
   if (!b || b.state === "claimed") return <Screen title="edit page"><Empty title={b ? `${b.name} is theirs now` : "that page is gone"} /></Screen>;
-  return <BookingEditor draft="booking" title={b.name || "edit page"} b={b} handle={b.handle} namePh="dj maya" slots={slots} save={async (patch) => { await claims.adminCreatorSave(b.id, school, { name: b.name, ...patch }); await qc.invalidateQueries({ queryKey: ["adminCreators"] }); }} />;
+  return <BookingEditor draft="booking" title={b.name || "edit page"} b={b} handle={b.handle} namePh="dj maya" slots={slots} above={<PagePeople kind="creator" id={b.id} />} save={async (patch) => { await claims.adminCreatorSave(b.id, school, { name: b.name, ...patch }); await qc.invalidateQueries({ queryKey: ["adminCreators"] }); }} />;
 }

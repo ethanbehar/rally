@@ -188,26 +188,6 @@ export default function Account() {
 
       <View style={{ paddingHorizontal: 16, gap: 14, paddingBottom: 56 }}>
       <View style={box}>
-        {/* your name: locked until you ask to change it, because changing it has rules */}
-        <View style={{ gap: 6 }}>
-          <T size={13} weight="bold" color={c.muted2}>name</T>
-          {nameOpen ? (
-            <>
-              <Field value={nameDraft} onChangeText={setNameDraft} placeholder="first and last name" autoCapitalize="words" maxLength={60} autoFocus />
-              <T size={12} color={c.muted2}>{p.verified ? "you can change it once every 60 days. changing it takes your verified check away until you scan your id again." : "you can change it once every 60 days."}</T>
-              <Row gap={8}>
-                <View style={{ flex: 1 }}><Button kind="outline" label="cancel" onPress={() => { setNameOpen(false); setNameDraft(p.full_name); }} /></View>
-                <View style={{ flex: 1 }}><Button label="change name" loading={busy} disabled={nameDraft.trim() === p.full_name || nameDraft.trim().length < 3} onPress={async () => { setBusy(true); try { await api.setName(nameDraft); await refresh(); setNameOpen(false); toast(p.verified ? "name updated · scan your id to get the check back" : "name updated"); } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); } }} /></View>
-              </Row>
-            </>
-          ) : (
-            <Pressable accessibilityLabel="Change your name" disabled={daysLeft > 0} onPress={() => setNameOpen(true)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingHorizontal: 14, borderRadius: rad.md, ...pol(c, c.soft)}}>
-              <Icon name="lock" size={14} color={c.muted2} />
-              <T size={16} weight="semi" asis style={{ flex: 1 }}>{p.full_name}</T>
-              <T size={12.5} weight="bold" color={c.muted2}>{daysLeft > 0 ? `locked ${daysLeft}d` : "change"}</T>
-            </Pressable>
-          )}
-        </View>
         <Field label="bio" saved={ok("bio", d.bio ?? "", p.bio ?? "")} onChangeText={(v) => { touch("bio"); setD({ ...d, bio: v }); }} value={d.bio ?? ""} multiline maxLength={150} placeholder="a line about you"  style={{ minHeight: 42, paddingTop: 10, paddingBottom: 10 }} />
         <ProgramsEditor schoolName={school.data?.name ?? "your school"} major={p.major} year={p.class_year} month={(p).grad_month} grad={!!(p).grad_student} onSaved={(lead) => { if (lead !== null) setD((x) => ({ ...x, major: lead })); refresh(); }} />
         <View style={{ gap: 6 }}>
@@ -340,19 +320,7 @@ export default function Account() {
         </View>
 
         <View style={{ height: 1, backgroundColor: c.div }} />
-        {/* the verified check */}
-        <Pressable onPress={() => router.push("/verify")} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-          <View style={{ width: 38, height: 38, borderRadius: rad.md, ...pol(c, p.verified ? c.blue : c.soft), alignItems: "center", justifyContent: "center" }}><Icon name="check" size={17} color={c.ink} stroke={2.6} /></View>
-          <View style={{ flex: 1 }}><T size={15} weight="bold">{p.verified ? "you're verified" : "get the verified check"}</T>{p.verified ? null : <T size={12.5} color={c.muted2}>your id and a selfie, about 30 seconds. needed to cash out.</T>}</View>
-          <Icon name="chevron" size={13} color={c.muted} />
-        </Pressable>
-
-        <View style={{ height: 1, backgroundColor: c.div }} />
-        <View style={{ gap: 6 }}>
-          <Field label="personal email" saved={ok("email", mail, p.personal_email ?? "") && !mailBad} value={alt} onChangeText={(v) => { touch("email"); setAlt(v); }} placeholder="you@gmail.com" autoCapitalize="none" autoCorrect={false} keyboardType="email-address" maxLength={120}  style={{ minHeight: 42 }} />
-          {mailBad ? <T size={12} color={c.danger}>{/\.edu$/i.test(mail) ? "use a personal email · your school one shuts off" : "that email doesn't look right yet"}</T> : null}
-          <T size={12} color={c.muted2} asis>keep rally after you graduate. add a personal email before your school turns off your .edu one. only you see it.</T>
-        </View>
+        <Pressable onPress={() => router.push("/settings?open=account" as never)} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 34 }}><T size={14.5} weight="bold" style={{ flex: 1 }}>name, emails and signing in</T><Icon name="chevron" size={13} color={c.muted} /></Pressable>
       </View>
 
       </View>

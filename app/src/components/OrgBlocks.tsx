@@ -375,7 +375,7 @@ export function OrgPageBlocks({ rev, settle, org, page, events, editable, onSave
   }, [editing, !!builder]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <VibePage page={draft} id={org.id} style={{ gap: vibe ? vibe.gap : editing ? 14 : 24, marginHorizontal: -16, paddingHorizontal: 16, paddingVertical: vibe ? 18 : bg === "plain" ? 0 : 16, overflow: "hidden" }}>
+    <VibePage page={draft} id={org.id} style={{ gap: vibe ? vibe.gap : editing ? 14 : 24, marginHorizontal: -16, paddingHorizontal: 16, paddingVertical: vibe ? 18 : bg === "plain" ? 0 : 16, overflow: builder ? "visible" : "hidden" }}>
       {/* the page's background: a soft wash of the club's colour, or a photo seen faintly through the cream */}
       {!vibe && bg === "wash" ? <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: accent, opacity: 0.1 }} /> : null}
       {!vibe && bg === "photo" && draft.bg?.path ? (
@@ -466,11 +466,11 @@ export function OrgPageBlocks({ rev, settle, org, page, events, editable, onSave
           <BlockPill flat grip={null} onUp={at > 0 ? () => move(edit, -1) : undefined} onDown={at < live.length - 1 ? () => move(edit, 1) : undefined} onCopy={BLOCKS[edit.kind].once ? undefined : () => copyBlock(edit)} onRemove={() => remove(edit)} />
           <BlockBar flat key={edit.id} block={edit} set={change} tabs={inner ? [...tabs, inner] : tabs} accent={accent} /></>} end={<Pressable accessibilityRole="button" accessibilityLabel="Done with this" onPress={closeBlock} style={{ width: 48, height: 44, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: c.ink }}><Icon name="check" size={18} color={c.bg} stroke={2.6} /></Pressable>}>
           {fxOpen ? <FxPicker fx={edit.fx ?? vibe?.blockFx} by={edit.fxBy ?? vibe?.fxBy ?? 0.6} src={(edit.items ?? []).find((i) => i.img && !ownClip(i.img))?.img} hot={accent} paper={paint?.bg ?? c.bg} onChange={(f, n) => change({ ...edit, fx: f, fxBy: n })} /> : moreOpen ? form : null}
-        </PhoneTray> : <Tools phone open={tray} tool={side} onTool={(k) => { if (tray && side === k) { setTray(false); return; } setSide(k); setTray(true); }} book={book} here={live.map((x) => x.kind)} onPick={place} quick={<QuickLinks title="your links" onAdd={addLink} />} onBack={() => setTray(false)}>
+        </PhoneTray> : <Tools phone open={tray} tool={side} onTool={(k) => { if (tray && side === k) { setTray(false); return; } setSide(k); setTray(true); }} book={book} here={live.map((x) => x.kind)} onPick={place} quick={<QuickLinks onAdd={addLink} />} onBack={() => setTray(false)}>
           {panel}
         </Tools>;
       })()}</AimCtx.Provider></Plain>, builder.left) : builder?.left ? createPortal(
-        <Plain><Shade depth="panel"><AimCtx.Provider value={aiming}><Tools tool={side} onTool={(k) => { if (k !== "content") closeBlock(); setPart(undefined); setPartN((n) => n + 1); setSide(k); }} book={book} here={live.map((x) => x.kind)} onPick={place} quick={<QuickLinks title="your links" onAdd={addLink} />} title={edit && fxOpen ? "photo effects" : undefined} onBack={() => setFxOpen(false)}>
+        <Plain><Shade depth="panel"><AimCtx.Provider value={aiming}><Tools tool={side} onTool={(k) => { if (k !== "content") closeBlock(); setPart(undefined); setPartN((n) => n + 1); setSide(k); }} book={book} here={live.map((x) => x.kind)} onPick={place} quick={<QuickLinks onAdd={addLink} />} title={edit && fxOpen ? "photo effects" : undefined} onBack={() => setFxOpen(false)}>
           {edit && fxOpen ? <FxPicker fx={edit.fx ?? vibe?.blockFx} by={edit.fxBy ?? vibe?.fxBy ?? 0.6} src={(edit.items ?? []).find((i) => i.img && !ownClip(i.img))?.img} hot={accent} paper={paint?.bg ?? c.bg} onChange={(f, n) => change({ ...edit, fx: f, fxBy: n })} />
             : panel}
         </Tools></AimCtx.Provider></Shade></Plain>, builder.left) : null}
@@ -1028,7 +1028,7 @@ function Dots({ n, at, color }: { n: number; at: number; color: string }) {
 
 function AddSheet({ open, onClose, onPick, here }: { open: boolean; onClose: () => void; onPick: (k: BlockKind, more?: Partial<PageSection>) => void; here: string[] }) {
   const book = !!useContext(BookCtx);
-  return <Sheet open={open} onClose={onClose} title="add"><AddList book={book} onPick={onPick} here={here} /></Sheet>;
+  return <Sheet open={open} onClose={onClose} title="add"><AddList q="" book={book} onPick={onPick} here={here} /></Sheet>;
 }
 
 /** Putting pictures and clips on a block, from the page itself or from its settings. */

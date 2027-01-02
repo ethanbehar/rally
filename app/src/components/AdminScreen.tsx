@@ -1,3 +1,5 @@
+import { AdminInbox } from "@/components/AdminInbox";
+import { SimpleStats } from "@/components/SimpleStats";
 import { MenuTitle, SideMenu } from "@/components/SideMenu";
 import { hubWaits, settingsGroups } from "@/components/SettingsMenu";
 import { useWide } from "@/lib/wide";
@@ -45,7 +47,7 @@ const REASON: Record<api.ReportReason, string> = { photo: "not their photo", nam
 const LINK: Partial<Record<api.ModReport["target_type"], string>> = { profile: "/u/", event: "/event/", post: "/post/", task: "/task/", org: "/org/" };
 
 /** Moderation for people in the admins table: reports and new orgs. */
-type Tab = "reports" | "orgs" | "news" | "schools" | "ras" | "usage" | "errors" | "incoming" | "team" | "potw" | "drop" | "content" | "tools" | "log" | "automod" | "groups" | "ideas" | "quotes" | "milestones" | "import" | "tips" | "look" | "drawing" | "life" | "home" | "people" | "founding" | "clubs" | "booking" | "biz" | "quests" | "eggs" | "join" | "todo";
+type Tab = "more" | "services" | "reports" | "orgs" | "news" | "schools" | "ras" | "usage" | "errors" | "incoming" | "team" | "potw" | "drop" | "content" | "tools" | "log" | "automod" | "groups" | "ideas" | "quotes" | "milestones" | "import" | "tips" | "look" | "drawing" | "life" | "home" | "people" | "founding" | "clubs" | "booking" | "biz" | "quests" | "eggs" | "join" | "todo";
 /** what each panel is called when two share a tab */
 const PAGE_NAME: Partial<Record<Tab, string>> = { drop: "daily drop", potw: "photo of the week", ideas: "suggestions", tips: "tips", look: "banner", quotes: "duck quotes", drawing: "drawing", import: "add events", life: "campus life", join: "who can join", schools: "waitlists and new schools", incoming: "incoming students", founding: "founding members", team: "admins and mods", ras: "RAs", orgs: "new orgs", news: "who can post news", milestones: "milestones", groups: "groups", quests: "quests", eggs: "golden egg hunt", log: "changes", errors: "app errors" };
 
@@ -54,13 +56,22 @@ type HubTab = [label: string, panels: Tab[], adminOnly: boolean, icon: IconName]
 type Hub = { k: string; /** its name in a computer's menu */ short: string; title: string; icon: IconName; tabs: HubTab[] };
 // sorted by what you came to do: answer people, fill rally up, run today's extras, manage who's on it, see how it's going
 const HUBS: Hub[] = [
-  { k: "todo", short: "inbox", title: "inbox", icon: "bell", tabs: [["everything", ["todo"], false, "list"], ["reports", ["reports", "automod"], false, "flag"], ["new orgs and news", ["orgs", "news"], false, "megaphone"], ["ideas", ["ideas", "tips"], false, "star"]] },
-  { k: "fill", short: "pages", title: "pages", icon: "plus", tabs: [["events", ["import", "life"], false, "cal"], ["clubs", ["clubs"], true, "people"], ["creators and services", ["booking"], true, "music"], ["businesses", ["biz"], false, "dollar"]] },
-  { k: "see", short: "home", title: "home", icon: "image", tabs: [["banner", ["look", "quotes", "drawing"], false, "image"], ["daily drop", ["drop", "potw"], false, "ask"], ["quests", ["quests", "eggs"], true, "compass"]] },
-  { k: "people", short: "people", title: "people", icon: "people", tabs: [["sign-ups", ["join", "schools"], true, "addfriend"], ["find someone", ["people"], false, "search"], ["team", ["team"], true, "shield"], ["RAs", ["ras"], false, "home"], ["incoming and founding", ["incoming", "founding"], true, "handshake"], ["campus setup", ["tools"], false, "cap"]] },
-  { k: "numbers", short: "stats", title: "stats", icon: "chart", tabs: [["usage", ["usage"], false, "chart"], ["what people like", ["content"], false, "heart"], ["milestones", ["milestones", "groups"], false, "rocket"], ["changes", ["log", "errors"], false, "clock"]] },
+  { k: "todo", short: "inbox", title: "inbox", icon: "bell", tabs: [["inbox", ["todo"], false, "list"]] },
+  { k: "fill", short: "pages", title: "pages", icon: "plus", tabs: [["events", ["import"], false, "cal"], ["clubs", ["clubs"], true, "people"], ["creators", ["booking"], true, "music"], ["services", ["services"], true, "star"], ["businesses", ["biz"], false, "dollar"]] },
+  { k: "see", short: "home", title: "home", icon: "image", tabs: [["banner", ["look"], false, "image"], ["daily drop", ["drop"], false, "ask"], ["photo of the week", ["potw"], false, "camera"], ["quests", ["quests"], true, "compass"]] },
+  { k: "people", short: "people", title: "people", icon: "people", tabs: [["sign-ups", ["join"], true, "addfriend"], ["schools", ["schools"], true, "cap"], ["find someone", ["people"], false, "search"], ["team", ["team"], true, "shield"]] },
+  { k: "numbers", short: "stats", title: "stats", icon: "chart", tabs: [["stats", ["usage"], false, "chart"]] },
+  { k: "more", short: "everything else", title: "everything else", icon: "more", tabs: [["everything else", ["more"], false, "more"]] },
 ];
-const ADMIN_ONLY: Tab[] = ["team", "errors", "join", "schools", "incoming", "founding", "quests", "eggs", "clubs", "booking"];
+/** what's opened now and then: one page of them, each a press away */
+const REST: [string, [Tab, string, IconName][]][] = [
+  ["campus", [["tools", "campus setup", "cap"], ["life", "campus life", "leaf"], ["ras", "RAs", "home"], ["incoming", "incoming students", "handshake"], ["founding", "founding members", "star"]]],
+  ["fun", [["quotes", "duck quotes", "smile"], ["drawing", "drawing weeks", "edit"], ["eggs", "golden egg hunt", "search"], ["tips", "tips", "ask"]]],
+  ["people's things", [["orgs", "new orgs", "people"], ["news", "who can post news", "megaphone"], ["reports", "reports", "flag"], ["automod", "what got caught", "shield"], ["ideas", "ideas and bugs", "star"]]],
+  ["numbers", [["content", "what people like", "heart"], ["milestones", "milestones", "rocket"], ["groups", "groups", "chat"], ["log", "changes", "clock"], ["errors", "errors", "flag"]]],
+];
+const REST_TABS = REST.flatMap(([, l]) => l.map((x) => x[0]));
+const ADMIN_ONLY: Tab[] = ["team", "errors", "join", "schools", "incoming", "founding", "quests", "eggs", "clubs", "booking", "services"];
 
 export default function Admin() {
   const c = useColors();
@@ -91,7 +102,7 @@ export default function Admin() {
   const [themeOpen, setThemeOpen] = useState(false);
   const [theme, setTheme] = useState("");
   // each page is its own address, so back (the arrow, a swipe, the browser) goes to the admin home
-  const tab: Tab = tabIn && ["todo", "clubs", "booking", "biz", "quests", "eggs", "join", "founding", "people", "life", "look", "drawing", "tips", "milestones", "import", "groups", "news", "orgs", "usage", "schools", "ras", "errors", "potw", "drop", "content", "tools", "team", "incoming", "log", "automod", "errors", "ideas", "quotes"].includes(tabIn) ? (tabIn as Tab) : "home";
+  const tab: Tab = tabIn && ["todo", "more", "clubs", "booking", "services", "biz", "quests", "eggs", "join", "founding", "people", "life", "look", "drawing", "tips", "milestones", "import", "groups", "news", "orgs", "usage", "schools", "ras", "errors", "potw", "drop", "content", "tools", "team", "incoming", "log", "automod", "errors", "ideas", "quotes"].includes(tabIn) ? (tabIn as Tab) : "home";
   const setTab = (t: Tab) => router.push({ pathname: "/admin", params: { tab: t, ...(asIn ? { as: asIn } : {}) } } as never);
   const ras = useQuery({ queryKey: ["raRequests"], queryFn: api.raRequests, enabled: !!role.data });
   const [picked, setPicked] = useState<api.ModReport | null>(null);
@@ -121,7 +132,7 @@ export default function Admin() {
   const asks = useQuery({ queryKey: ["clubAsks"], queryFn: adminClubAsks, enabled: full });
   const proofs = useQuery({ queryKey: ["orgProofs"], queryFn: api.modOrgProofs, enabled: !!orgs.data?.length });
   const simQ = useQuery({ queryKey: ["campusSim"], queryFn: api.campusSim, staleTime: 600_000 });
-  if (admin.isLoading || role.isLoading) return <Screen full title="admin"><Loading /></Screen>;
+  if (admin.isLoading || role.isLoading) return <Screen full="pop" title="admin"><Loading /></Screen>;
   if (!role.data) return <Screen title="admin"><Empty quiet title="admins and moderators only" /></Screen>;
   // on the team, but this session hasn't done the second step yet
   if (role.data === "admin_2fa" || role.data === "mod_2fa") return <Screen title={role.data === "admin_2fa" ? "admin" : "campus mod"}><TwoStep role={role.data === "admin_2fa" ? "admin" : "mod"} /></Screen>;
@@ -134,41 +145,7 @@ export default function Admin() {
   const reports = (queue.data ?? []).filter((r) => { const k = r.target_type + r.target_id; if (seen.has(k)) return false; seen.add(k); return true; });
 
   // everything waiting, one under the other: a few of each, and "view all" for the rest
-  const waitingView = () => {
-    const rows: { k: Tab; label: string; n: number; items: { key: string; title: string; sub: string; onPress: () => void }[] }[] = [
-      { k: "reports", label: "reports", n: reports.length, items: reports.slice(0, 3).map((r) => ({ key: r.id, title: r.summary ?? "(removed)", sub: `${r.target_type.replace("_", " ")} · ${REASON[r.reason]}${r.owner_name ? " · " + r.owner_name : ""}`, onPress: () => setPicked(r) })) },
-      { k: "orgs", label: "new orgs", n: orgs.data?.length ?? 0, items: (orgs.data ?? []).slice(0, 3).map((o) => ({ key: o.id, title: o.name, sub: `${o.kind} · ${o.category}`, onPress: () => setTab("orgs") })) },
-      { k: "news", label: "news access", n: openNews, items: (news.data?.requests ?? []).filter((r) => r.open).slice(0, 3).map((r) => ({ key: r.id, title: r.name, sub: r.category, onPress: () => setTab("news") })) },
-      { k: "ras", label: "RAs", n: ras.data?.length ?? 0, items: (ras.data ?? []).slice(0, 3).map((r) => ({ key: r.id, title: r.user.full_name, sub: r.hall, onPress: () => setTab("ras") })) },
-    ];
-    rows.push({ k: "drawing", label: "drawings to approve", n: waitingDraw.data?.length ?? 0, items: [] }, { k: "tips", label: "ideas from students", n: tips.data?.length ?? 0, items: [] });
-    const on = rows.filter((r) => r.n > 0);
-    if (!on.length && !(asks.data ?? []).length) return <Row gap={10} style={{ padding: 14, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge }}><Icon name="check" size={16} color={c.muted2} /><T size={14.5} weight="bold">nothing right now</T></Row>;
-    return (
-      <View style={{ gap: 10 }}>
-        {(asks.data ?? []).length ? (
-          <Pressable accessibilityRole="button" onPress={() => setTab("clubs")} style={({ pressed }) => ({ padding: 14, gap: 2, borderRadius: rad.lg, borderWidth: 1, borderColor: c.edge, backgroundColor: pressed ? c.press : c.card })}>
-            <Row gap={8}><T size={15} weight="black" asis style={{ flex: 1 }}>asking for their club<T size={13} weight="black" color={c.alert}>{"  " + asks.data!.length}</T></T><Icon name="chevron" size={13} color={c.muted} /></Row>
-            <T size={12.5} color={c.muted2} asis lines={1}>{asks.data!.slice(0, 3).map((a) => a.club).join(", ")}</T>
-          </Pressable>
-        ) : null}
-        {on.map((r) => (
-          <View key={r.k} style={{ borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge, overflow: "hidden" }}>
-            <Row gap={8} style={{ minHeight: 48, paddingHorizontal: 14 }}>
-              <T size={15} weight="black" asis style={{ flex: 1 }}>{r.label}{r.n ? <T size={13} weight="black" color={c.alert}>{"  " + r.n}</T> : null}</T>
-              <Pressable accessibilityRole="button" accessibilityLabel={`View all ${r.label}`} hitSlop={8} onPress={() => setTab(r.k)} style={({ pressed }) => ({ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center", ...(pressed ? { backgroundColor: c.press } : polished(c)) })}><T size={12.5} weight="bold">{r.n || !r.items.length ? "open" : "view all"}</T></Pressable>
-            </Row>
-            {r.items.length ? r.items.map((it) => (
-              <Pressable key={it.key} onPress={it.onPress} style={({ pressed }) => ({ paddingHorizontal: 14, paddingVertical: 10, borderTopWidth: 1, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
-                <T size={14} weight="bold" asis lines={1}>{it.title}</T>
-                <T size={12} color={c.muted2} asis lines={1}>{it.sub}</T>
-              </Pressable>
-            )) : null}
-          </View>
-        ))}
-      </View>
-    );
-  };
+  const moreView = () => <View style={{ gap: 16 }}>{REST.map(([label, l]) => { const on = l.filter(([k]) => full || !ADMIN_ONLY.includes(k)); return on.length ? <View key={label} style={{ gap: 8 }}><T size={13} weight="bold" color={c.muted2}>{label}</T><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{on.map(([k, name, icon]) => <Pressable key={k} accessibilityRole="button" onPress={() => setTab(k)} style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 46, paddingHorizontal: 13, flexGrow: 1, flexBasis: 200, maxWidth: 290, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? c.soft : c.card })}><Icon name={icon} size={16} color={c.muted2} /><T size={14.5} weight="bold" lines={1} style={{ flex: 1 }}>{name}</T>{waitsIn[k] ? <T size={13} weight="black" color={c.alert}>{waitsIn[k]}</T> : null}</Pressable>)}</View></View> : null; })}</View>;
   const pickBanner = async () => {
     try {
       const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [16, 9], quality: 0.85 });
@@ -184,8 +161,8 @@ export default function Admin() {
   const waits = (ts: HubTab[]) => ts.reduce((n, t) => n + panelsOf(t).reduce((m, x) => m + (x === "todo" ? 0 : waitsIn[x] ?? 0), 0), 0);
   const hubN = (h: { k: string; tabs: HubTab[] }) => (h.k === "todo" ? waitingN : waits(h.tabs));
   for (const h of hubs) hubWaits[h.k] = hubN(h);
-  const hub = hubs.find((h) => h.tabs.some((t) => t[1].includes(tab))) ?? null;
-  const hubTab = hub?.tabs.find((t) => t[1].includes(tab)) ?? null;
+  const rest = REST_TABS.includes(tab), hub = (rest ? hubs.find((h) => h.k === "more") : hubs.find((h) => h.tabs.some((t) => t[1].includes(tab)))) ?? null;
+  const hubTab: HubTab | null = rest ? [REST.flatMap((g) => g[1]).find((x) => x[0] === tab)![1], [tab], false, "more"] : hub?.tabs.find((t) => t[1].includes(tab)) ?? null;
   const count = (n: number) => (n ? <View style={{ minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: 11, backgroundColor: c.alert, alignItems: "center", justifyContent: "center" }}><T size={12} weight="black" color={fx.cream} style={{ lineHeight: 14 }}>{n > 99 ? "99+" : n}</T></View> : null);
   // the front page: five pages, each the full width. the first is everything waiting on you, as one number
   const homeView = () => (
@@ -202,7 +179,7 @@ export default function Admin() {
   );
   // the tabs across the top of one of the five. switching stays on the page, so back still goes to the front page
   const shownTab = hubTab ?? hubs[0].tabs[0];   // a computer never shows the list of pages: it opens on the first
-  const hubBar = () => { const h = hub ?? (wide ? hubs[0] : null), now = hubTab ?? h?.tabs[0]; return h && h.tabs.length > 1 ? (
+  const hubBar = () => { if (rest) return null; const h = hub, now = hubTab ?? h?.tabs[0]; return h && h.tabs.length > 1 ? (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: wide ? 0 : -16, flexGrow: 0, borderBottomWidth: 1, borderBottomColor: c.div }} contentContainerStyle={{ paddingHorizontal: wide ? 0 : 16, gap: 24 }}>
       {h.tabs.map((t) => {
         const on = t === now, n = waits([t]);
@@ -231,9 +208,8 @@ export default function Admin() {
           </View>
           <Toggle accessibilityLabel="Sign-ups open" value={!!signups.data} onValueChange={async (v) => { try { await api.setSignupsOpen(v); signups.refetch(); toast(v ? "sign-ups are open" : "sign-ups are closed"); } catch (e) { toast(friendlyError(e)); } }} />
         </View>
-        <Field value={allowAddr} onChangeText={setAllowAddr} placeholder="their email address" autoCapitalize="none" keyboardType="email-address" />
-        <Field value={allowWhy} onChangeText={setAllowWhy} placeholder="who is this? · optional" maxLength={60} />
-        <Button label="let them in" disabled={!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(allowAddr.trim())} onPress={async () => { try { await api.allowEmail(allowAddr, allowWhy); setAllowAddr(""); setAllowWhy(""); allowed.refetch(); toast("done · they can sign in now"); } catch (e) { toast(friendlyError(e)); } }} />
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}><View style={{ flexGrow: 2, flexBasis: 200 }}><Field value={allowAddr} onChangeText={setAllowAddr} placeholder="let an email in" autoCapitalize="none" keyboardType="email-address" /></View><View style={{ flexGrow: 1, flexBasis: 130 }}><Field value={allowWhy} onChangeText={setAllowWhy} placeholder="who it is" maxLength={60} /></View>
+          <Button label="let in" disabled={!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(allowAddr.trim())} onPress={async () => { try { await api.allowEmail(allowAddr, allowWhy); setAllowAddr(""); setAllowWhy(""); allowed.refetch(); toast("done · they can sign in now"); } catch (e) { toast(friendlyError(e)); } }} /></View>
         {(allowed.data ?? []).map((a) => (
           <Row key={a.email}>
             <View style={{ flex: 1 }}><T size={14.5} weight="bold" asis lines={1}>{a.email}</T>{a.note ? <T size={12.5} color={c.muted2} asis lines={1}>{a.note}</T> : null}</View>
@@ -267,7 +243,7 @@ export default function Admin() {
             <T size={12} color={c.muted2}>they need a rally account first. they'll moderate the school they belong to.</T>
           </Card>
         </>
-      ) : tab === "groups" ? <GroupsPanel /> : tab === "usage" ? <UsagePanel mod={isMod} onContent={() => setTab("content")} /> : tab === "content" ? <ContentPanel onTab={setTab} /> : tab === "log" ? <LogPanel /> : tab === "automod" ? <AutomodPanel /> : tab === "tools" ? (
+      ) : tab === "groups" ? <GroupsPanel /> : tab === "usage" ? <SimpleStats mod={isMod} onContent={() => setTab("content")} onErrors={() => setTab("errors")} /> : tab === "content" ? <ContentPanel onTab={setTab} /> : tab === "log" ? <LogPanel /> : tab === "automod" ? <AutomodPanel /> : tab === "tools" ? (
         <>
         {setup.data ? (() => {
           const d = setup.data!;
@@ -300,11 +276,10 @@ export default function Admin() {
           );
         })() : null}
         </>
-      ) : tab === "todo" ? waitingView() : tab === "people" ? <PeoplePanel /> : tab === "clubs" ? inside(<ClubBuilder />) : tab === "booking" ? inside(<CreatorBuilder />) : tab === "biz" ? inside(<BizAdmin />) : tab === "quests" ? inside(<QuestAdmin />) : tab === "eggs" ? inside(<EggAdmin />) : tab === "join" ? joinPanel() : tab === "founding" ? <FoundingAdmin /> : tab === "life" ? <LifePanel /> : tab === "look" ? <LookPanel isAdmin={role.data === "admin" && !previewMod} /> : tab === "drawing" ? <DrawPanel isAdmin={role.data === "admin" && !previewMod} /> : tab === "tips" ? <TipsPanel /> : tab === "milestones" ? <MilestonesPanel /> : tab === "import" ? <ImportPanel /> : tab === "ideas" ? <SuggestionsPanel /> : tab === "quotes" ? <QuotesPanel /> : tab === "errors" ? <ErrorsPanel /> : tab === "incoming" ? <IncomingPanel /> : tab === "potw" ? <PotwPanel /> : tab === "drop" ? <DropPanel mod={isMod} /> : tab === "ras" ? <RAPanel list={ras.data} loading={ras.isLoading} refetch={() => ras.refetch()} /> : tab === "schools" ? (
+      ) : tab === "todo" ? <AdminInbox full={full} onReport={setPicked} onTab={(t) => setTab(t as Tab)} /> : tab === "more" ? moreView() : tab === "people" ? <PeoplePanel /> : tab === "clubs" ? inside(<ClubBuilder />) : tab === "booking" ? inside(<CreatorBuilder key="make" only="make" />) : tab === "services" ? inside(<CreatorBuilder key="help" only="help" />) : tab === "biz" ? inside(<BizAdmin />) : tab === "quests" ? inside(<QuestAdmin />) : tab === "eggs" ? inside(<EggAdmin />) : tab === "join" ? joinPanel() : tab === "founding" ? <FoundingAdmin /> : tab === "life" ? <LifePanel /> : tab === "look" ? <LookPanel isAdmin={role.data === "admin" && !previewMod} /> : tab === "drawing" ? <DrawPanel isAdmin={role.data === "admin" && !previewMod} /> : tab === "tips" ? <TipsPanel /> : tab === "milestones" ? <MilestonesPanel /> : tab === "import" ? <ImportPanel /> : tab === "ideas" ? <SuggestionsPanel /> : tab === "quotes" ? <QuotesPanel /> : tab === "errors" ? <ErrorsPanel /> : tab === "incoming" ? <IncomingPanel /> : tab === "potw" ? <PotwPanel /> : tab === "drop" ? <DropPanel mod={isMod} /> : tab === "ras" ? <RAPanel list={ras.data} loading={ras.isLoading} refetch={() => ras.refetch()} /> : tab === "schools" ? (
         wl.isLoading ? <Loading /> : (
           <>
             <Button kind="soft" icon="plus" label="open a school" onPress={() => { setEduQ(""); setEduOpen(true); }} />
-            <T size={13} color={c.muted2}>students who signed up with a school email from a school rally isn't at yet. open a school when its list is long enough and it has a campus rep, or open any school with the button above.</T>
             {!(wl.data ?? []).length ? <Empty quiet title="no waitlists yet" sub="they fill in as students try to sign up: other schools, and yours while sign-ups are closed" /> : (wl.data ?? []).map((w) => (
               <Card key={w.key} onPress={() => setWlPick(w)}>
                 <Row>
@@ -419,7 +394,7 @@ export default function Admin() {
 
   const schoolChip = school.data ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 10, borderRadius: rad.sm, ...polished(c), marginRight: 8 }}><Icon name="cap" size={13} color={c.muted2} /><T size={12.5} weight="bold" asis>{school.data.short_name}</T></View> : undefined;
   return (
-    <Screen full width={wide ? 0 : undefined} scroll={!wide} title={wide ? undefined : hub && tab !== "home" ? hub.title : isMod ? "campus mod" : "admin"} right={wide ? undefined : schoolChip}>
+    <Screen full="pop" width={wide ? 0 : undefined} scroll={!wide} title={wide ? undefined : hub && tab !== "home" ? hub.title : isMod ? "campus mod" : "admin"} right={wide ? undefined : schoolChip}>
       {previewMod && !wide ? (
         <Pressable onPress={() => router.replace("/admin" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: rad.md, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
           <Icon name="eye" size={16} color={c.ink} />
@@ -433,9 +408,9 @@ export default function Admin() {
         <Button label="save" onPress={async () => { try { await api.setPotwTheme(theme); setThemeOpen(false); qc.invalidateQueries({ queryKey: ["school"] }); toast(theme.trim() ? "theme set" : "back to anything on campus"); } catch (e) { toast(friendlyError(e)); } }} />
       </Sheet>
       {wide ? (
-        <SideMenu on={`h:${(hub ?? hubs[0]).k}`} max={900} groups={settingsGroups({ role: role.data, asMod: previewMod })}>
-          <MenuTitle right={schoolChip}>{(hub ?? hubs[0]).short}</MenuTitle>
-          {hubBar()}
+        <SideMenu on={`h:${(hub ?? hubs[0]).k}`} max={900} groups={settingsGroups({ role: role.data, asMod: previewMod }).map((g) => ({ ...g, items: g.items.map((m) => (m.key === `h:${(hub ?? hubs[0]).k}` ? { ...m, subs: (hub ?? hubs[0]).tabs.map((t) => ({ key: t[0], label: t[0], n: waits([t]), on: t === (hubTab ?? (hub ?? hubs[0]).tabs[0]), onPress: () => router.setParams({ tab: panelsOf(t)[0] } as never) })) } : m)) }))}>
+          {rest ? <Pressable accessibilityRole="button" onPress={() => router.setParams({ tab: "more" } as never)} style={{ flexDirection: "row", alignItems: "center", gap: 7, alignSelf: "flex-start", height: 24 }}><Icon name="back" size={13} color={c.muted2} /><T size={13.5} weight="bold" color={c.muted2}>everything else</T></Pressable> : null}
+          <MenuTitle right={schoolChip}>{rest || (hub ?? hubs[0]).tabs.length > 1 ? (hubTab ?? (hub ?? hubs[0]).tabs[0])[0] : (hub ?? hubs[0]).short}</MenuTitle>
           {panelsOf(shownTab).map(panel)}
         </SideMenu>
       ) : tab === "home" || !hubTab ? homeView() : <>

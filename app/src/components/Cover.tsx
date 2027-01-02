@@ -51,7 +51,7 @@ const blank = (v: Vibe, t: Tone): [string, string, string] => {
 /** with no photo on the page, its cover is their profile picture: as it is where the photo is framed, soft and out of focus
  *  where it fills the screen (they're small). it follows the picture, so a page made for someone fills in when they do */
 export const faceOf = (path?: string | null) => (path ? "face:" + (/^https?:/.test(path) ? path : publicUrl("avatars", path)) : undefined);
-const isFace = (p?: string | null) => !!p?.startsWith("face:"), urlOf = (p: string) => (isFace(p) ? p.slice(5) : publicUrl("media", p)!);
+const isFace = (p?: string | null) => !!p?.startsWith("face:"), urlOf = (p: string) => (isFace(p) ? p.slice(5) : p.startsWith("/") ? p : publicUrl("media", p)!);
 /** The photo itself with the look's wash over it, filling whatever it's put in. */
 export function CoverPhoto({ page, photo, children }: { page: OrgPage; /** instead of the page's own (a booking page's first photo) */ photo?: string | null; children?: ReactNode }) {
   const v = vibeOf(page) as Vibe;

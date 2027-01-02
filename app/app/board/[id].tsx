@@ -126,7 +126,7 @@ function PostCard({ p, orgId, myId, role, focus, onReact, act }: { p: api.BoardP
   return (
     // a board post reads like a message in a channel (Dec 22): a face, a name line, then what they said, with a
     // hairline between posts. the cards made the board feel blocky
-    <View style={{ flexDirection: "row", gap: 10, paddingVertical: 14, paddingHorizontal: 6, borderBottomWidth: 1, borderBottomColor: c.div, ...(focus ? { backgroundColor: c.soft, borderRadius: rad.md } : null) }}>
+    <View {...({ dataSet: { post: p.id } } as object)} style={{ flexDirection: "row", gap: 10, paddingVertical: 14, paddingHorizontal: 6, borderBottomWidth: 1, borderBottomColor: c.div, ...(focus ? { backgroundColor: c.soft, borderRadius: rad.md } : null) }}>
       <Avatar name={p.author?.full_name ?? "officer"} path={p.author?.avatar_path} id={p.author?.id} size={36} />
       <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
       <Row gap={6}>

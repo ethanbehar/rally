@@ -12,9 +12,9 @@ export type DraftCreator = { name: string; kind: CreatorKind; handle: string; bi
 export type AdminCreator = DraftCreator & { id: string; state: ClaimState; link: { code: string; expires_at: string; created_at: string } | null; owner: { id: string; full_name: string; email: string | null; at: string | null } | null };
 export type ClaimPreview =
   | { state: "used"; type: "creator"; name: string; mine: boolean; handle: string | null }
-  | { state: "ok"; type: "creator"; expires_at: string; same_school: boolean; signed_in: boolean; has_page: boolean; creator: DraftCreator & { school: string; school_id: string } }
-  | { state: "gone" } | { state: "expired"; name: string } | { state: "used"; type?: "club"; name: string; org_id: string; mine: boolean }
-  | { state: "ok"; type?: "club"; expires_at: string; same_school: boolean; signed_in: boolean;
+  | { state: "ok"; type: "creator"; expires_at: string; same_school: boolean; signed_in: boolean; /** it was made for somebody else */ not_you?: boolean; has_page: boolean; creator: DraftCreator & { school: string; school_id: string } }
+  | { state: "gone" } | { state: "expired"; name: string } | { state: "used"; type?: "club"; name: string; org_id: string; mine: boolean; /** it names you too: come in as an officer */ join?: boolean; signed_in?: boolean }
+  | { state: "ok"; type?: "club"; expires_at: string; same_school: boolean; signed_in: boolean; /** it was made for somebody else */ not_you?: boolean;
       org: { id: string; name: string; slug: string; tagline: string | null; about: string | null; logo_path: string | null; color: string | null; initials: string; category: string; school: string; school_id: string };
       events: { id: string; title: string; starts_at: string; location_name: string | null; cover_path: string | null }[] };
 
@@ -49,3 +49,9 @@ export const adminClaimRevoke = (o: string) => rpc<void>("admin_claim_revoke", {
 export const adminClaimUndo = (o: string) => rpc<void>("admin_claim_undo", { o });
 export const claimSchools = async () => (check(await supabase.from("schools").select("id,name,short_name").order("name")) ?? []) as { id: string; name: string; short_name: string }[];
 export const claimUrl = (code: string) => `https://${process.env.EXPO_PUBLIC_DOMAIN || "rallyu.app"}/claim/${code}`;
+
+// ---------- who a page is for ----------
+export type PagePerson = { email: string; name: string | null; avatar_path: string | null; id: string | null };
+export const pagePeople = (kind: "club" | "creator", page: string) => rpc<PagePerson[]>("admin_page_people", { kind, page });
+export const pagePersonAdd = (kind: "club" | "creator", page: string, mail: string | null, person: string | null) => rpc<PagePerson[]>("admin_page_person_add", { kind, page, mail, person });
+export const pagePersonRemove = (kind: "club" | "creator", page: string, mail: string) => rpc<PagePerson[]>("admin_page_person_remove", { kind, page, mail });

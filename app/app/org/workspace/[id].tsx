@@ -155,7 +155,7 @@ export default function Workspace() {
     ];
     const on = all ? "all" : at === "settings/" ? "settings/page" : at, name = groups.flatMap((g) => g.items).find((x) => x.key === on)?.label ?? "";
     return (
-      <Screen full scroll={false} width={0}>
+      <Screen full="pop" scroll={false} width={0}>
         <SideMenu on={on} max={820} head={head} groups={groups}>
           <MenuTitle right={all ? undefined : <Row gap={8}><Button small kind="soft" icon="search" label="search" onPress={() => setFind(true)} /><Button small icon="plus" label="add" onPress={quick} /></Row>}>{name}</MenuTitle>
           {all ? <AllClubs data={mine.data} loading={mine.isLoading} again={again} /> : section}

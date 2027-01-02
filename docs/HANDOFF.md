@@ -2022,3 +2022,14 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
 - **Photos channel**: `PhotoAlbums` along the top on a phone, down the right on a wide screen; the message bar can put what you send in an album too. Words typed with photos go on the first one.
 - Composer: every row is edited on its line or in a popup; clicking outside closes it, and asks (save a draft / keep editing / delete) if there's something in it.
 - Home's side columns are CSS sticky now, so they no longer bounce.
+
+## Jan 1 (later): popups for settings, a simpler admin, pages made for someone
+- **`Screen full="pop"`** (settings, admin, club dashboard): a big popup on a computer over a dimmed app (`Overlay.tsx` `Beside pop`). `full` is for editors (page editor): over everything. Anything opened from either also covers the strip of pages. `Beside` is z 9998, one under `Sheet`'s 9999: sheets made before their page was on the screen used to open behind it (invite friends, send feedback).
+- `MenuItem.subs`: a section's parts sit under it in the left bar. Settings starts with profile and account (`AccountInfo`: name, emails, check, signing in, delete). Sign out is `SignOutSheet`.
+- **Admin**: inbox (one list with the buttons on it, `AdminInbox`), pages, home, people, stats (`SimpleStats`, sentences; the old panel is behind "every number"), and "everything else" (`REST`) for what's rarely opened.
+- **Smaller on a computer**: `tight.on` in ui.tsx (text 95%, shorter buttons, boxes, rows). Text on club pages isn't affected.
+- **Browser tab names**: `src/lib/title.ts`. `Screen title` sets it; `useTitle` for anything else.
+- **Editor**: autosaves (the small mark by the name), discard, no save button; `AddList` is one scroll with jump words; effects are one look (`FX_LOOKS`) plus extras (`FX_OVER`); reset puts one part back to the template.
+- **Migration 360** `page_people`: who a page is for (people or emails). Named people only can claim; a club's link lets the other named people in as officers after the first. Nobody named = the old rule, one claim per link. `react_post` takes any emoji.
+- Board's right side is `BoardSide` (dates, polls, liked). Questions show as a mail button by the club's search only while some wait.
+- `/your-page` on the site. New public paths go in Splash.tsx SITE, _layout PUBLIC, +html BOOT, sitemap.xml.

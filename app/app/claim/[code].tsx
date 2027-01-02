@@ -38,6 +38,13 @@ export default function Claim() {
       <Button label="rally" kind="soft" onPress={() => router.replace("/" as never)} style={{ alignSelf: "flex-start" }} />
     </>
   );
+  if (p.state === "used" && p.type !== "creator" && p.join) return wrap(
+    <>
+      <T size={26} weight="display" asis>{p.name} is on rally</T>
+      <T size={15.5} color={c.muted2}>someone on your board runs the page already. come in as an officer.</T>
+      <Button label={signedIn ? "join as an officer" : "sign in to join"} loading={busy} onPress={async () => { if (!signedIn) { rememberNext(`/claim/${code}`); router.push("/join" as never); return; } setBusy(true); try { const to = await claims.claimClub(String(code)); await qc.refetchQueries({ queryKey: ["access"] }).catch(() => {}); qc.invalidateQueries(); router.replace(`/org/${to}` as never); } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); } }} style={{ alignSelf: "flex-start" }} />
+    </>
+  );
   if (p.state === "used") return wrap(
     <>
       <T size={26} weight="display">this page has already been claimed</T>
@@ -58,9 +65,9 @@ export default function Claim() {
       <>
         <View style={{ gap: 12, padding: 16, borderRadius: rad.lg, backgroundColor: c.soft }}>
           <T size={17} weight="black" asis style={{ lineHeight: 23 }}>this page was made for {k.name}. only you can see it until you claim it.</T>
-          {p.has_page ? <Button label="open your page" kind="soft" onPress={() => router.replace("/creator" as never)} />
+          {p.not_you ? <T size={15}>it was made for somebody else's email. if that's you, sign in with that one.</T> : p.has_page ? <Button label="open your page" kind="soft" onPress={() => router.replace("/creator" as never)} />
             : <Button label={`claim ${k.name}`} loading={busy} onPress={() => claim(k.name, async () => { await claims.claimCreator(String(code)); return "/creator"; })} />}
-          <T size={12.5} color={c.muted2} asis>{p.has_page ? "you already have a page." : signedIn ? (p.same_school ? "everything on it is yours to change." : `you'll need to be signed in with your ${k.school} email.`) : `sign up or log in with your ${k.school} email first. you'll land back here.`}</T>
+          <T size={12.5} color={c.muted2} asis>{p.not_you ? "" : p.has_page ? "you already have a page." : signedIn ? (p.same_school ? "everything on it is yours to change." : `you'll need to be signed in with your ${k.school} email.`) : `sign up or log in with your ${k.school} email first. you'll land back here.`}</T>
         </View>
         {/* their page as it stands */}
         <View style={{ marginHorizontal: -16, gap: 12 }}>
@@ -78,7 +85,7 @@ export default function Claim() {
       {/* the banner: gone the moment it's claimed */}
       <View style={{ gap: 12, padding: 16, borderRadius: rad.lg, backgroundColor: c.soft }}>
         <T size={17} weight="black" asis style={{ lineHeight: 23 }}>this page was made for {o.name}. claim it to make it yours.</T>
-        <Button label={`claim ${o.name}`} loading={busy} onPress={go} />
+        {p.not_you ? <T size={15}>it was made for somebody else's email. if that's you, sign in with that one.</T> : <Button label={`claim ${o.name}`} loading={busy} onPress={go} />}
         <T size={12.5} color={c.muted2} asis>{signedIn ? (p.same_school ? "you'll be its owner, with full edit access." : `you'll need to be signed in with your ${o.school} email.`) : `sign up or log in with your ${o.school} email first. you'll land back here.`}</T>
       </View>
       {/* they aren't the first: the clubs at this school that already have an owner */}

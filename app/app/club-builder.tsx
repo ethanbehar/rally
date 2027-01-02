@@ -13,6 +13,7 @@ import { useContext, useEffect, useState } from "react";
 import { Linking, Platform, Pressable, ScrollView, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { ProofLine } from "@/components/ProofLine";
+import { PagePeople } from "@/components/PagePeople";
 import { PickButton } from "@/components/PickButton";
 import { Avatar, Button, Embedded, Empty, Field, Loading, Row, Screen, Sheet, T, useToast } from "@/components/ui";
 import { useIsAdmin } from "@/hooks/data";
@@ -141,6 +142,7 @@ export default function ClubBuilder() {
                     </Row>
                   </View>
                 ) : null}
+                <PagePeople kind="club" id={one.id} />
                 <Button label={one.link ? "make a new link" : "make claim link"} kind={one.link ? "soft" : "ink"} loading={busy === "link"}
                   onPress={() => run("link", async () => { const l = await claims.adminClaimLink(one.id); await copy(l.code); })} />
                 <Row gap={8} style={{ flexWrap: "wrap" }}>

@@ -36,12 +36,10 @@ export const BODY_FONTS: { key: string; name: string; body?: string; bold?: stri
 export type VibeKey = "poster" | "haze" | "roadtrip" | "velvet" | "quiet" | "frame" | "backstage" | "album" | "typed" | "sunrise" | "notebook" | "varsity" | "arcade" | "garden" | "magazine" | "flyer" | "postcard" | "ink" | "studio" | "broadcast" | "midnight" | "lodge" | "supper" | "clubhouse" | "afterglow" | "summit" | "desktop" | "kraft" | "hello" | "seventies" | "reel";
 /** laid over a photo (components/PhotoFx.tsx) */
 export type Fx = "edges" | "fade" | "soft" | "dots" | "grain" | "lines" | "color" | "mono" | "duo" | "film" | "sepia" | "leak" | "dust" | "border" | "xerox";
-export const FXS: [string, [Fx, string][]][] = [
-  ["vintage", [["film", "faded film"], ["leak", "light leak"], ["grain", "film grain"], ["sepia", "old photo"], ["dust", "dust, scratches"], ["border", "film border"]]],
-  ["light and color", [["edges", "dark edges"], ["color", "color wash"], ["fade", "fade out"], ["soft", "soft edges"]]],
-  ["printed", [["mono", "black & white"], ["xerox", "photocopy"], ["duo", "two colors"], ["dots", "dots"], ["lines", "screen lines"]]]];
-/** a few that go well together, in one tap */
-export const FX_SETS: [string, Fx[], number][] = [["disposable camera", ["film", "leak", "grain"], 0.6], ["35mm", ["film", "border", "grain"], 0.6], ["old print", ["sepia", "edges", "dust"], 0.6], ["zine", ["xerox", "duo"], 0.6], ["dreamy", ["film", "soft", "leak"], 0.6], ["old tv", ["lines", "edges", "color"], 0.5]];
+/** a photo has one of these at a time: it decides the photo's own colours. the ready-made ones bring a few extras with them */
+export const FX_LOOKS: [string, Fx[], number?][] = [["none", []], ["disposable", ["film", "leak", "grain"], 0.6], ["35mm", ["film", "border", "grain"], 0.6], ["faded", ["film"]], ["old print", ["sepia", "edges", "dust"], 0.6], ["sepia", ["sepia"]], ["black & white", ["mono"]], ["photocopy", ["xerox"]], ["zine", ["xerox", "duo"], 0.6], ["two colors", ["duo"]], ["dreamy", ["film", "soft", "leak"], 0.6], ["old tv", ["lines", "edges", "color"], 0.5]];
+/** and any number of these on top */
+export const FX_OVER: [Fx, string][] = [["leak", "light leak"], ["grain", "grain"], ["dust", "dust"], ["border", "film border"], ["edges", "dark edges"], ["color", "color wash"], ["fade", "fade out"], ["soft", "soft edges"], ["dots", "dots"], ["lines", "lines"]];
 /** these set the photo's own colours, so only one at a time (photocopy and two colours can share) */
 export const FX_ONE: Fx[] = ["film", "sepia", "mono", "xerox", "duo"];
 /** how the big photo ends at the bottom. "overlap" slides the page up over it */
