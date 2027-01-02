@@ -7,7 +7,7 @@ import { Pressable, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { Button, Empty, Field, Loading, Row, Screen, Sheet, T, Toggle, useToast } from "@/components/ui";
 import * as api from "@/lib/api";
-import { shareUrl } from "@/lib/shareUrl";
+import { shareOut } from "@/lib/shareUrl";
 import { friendlyError } from "@/lib/supabase";
 import { rad, useColors } from "@/lib/theme";
 
@@ -54,7 +54,7 @@ export default function BizAdmin() {
             </Row>
             <T size={13.5} color={c.muted2} asis>{b.kind} · {b.money.students} students · owed {api.usd(Math.max(0, b.money.owed_cents))}{b.agreed_at ? "" : " · hasn't agreed yet"}</T>
             <Row gap={8} style={{ marginTop: 8, flexWrap: "wrap" }}>
-              <Button small kind="soft" icon="link" label="their page link" onPress={async () => { const r = await shareUrl(link(b)); if (r === "copied") toast("link copied · send it to them"); }} />
+              <Button small kind="soft" icon="link" label="their page link" onPress={async () => { const r = await shareOut(link(b)); if (r === "copied") toast("link copied · send it to them"); }} />
               <Button small kind="soft" label="open it" onPress={() => router.push(`/biz/${b.portal_key}` as never)} />
               {b.money.owed_cents > 0 ? <Button small kind="soft" label="mark money sent" onPress={() => setPay({ b, amount: (b.money.owed_cents / 100).toFixed(2), note: "" })} /> : null}
             </Row>

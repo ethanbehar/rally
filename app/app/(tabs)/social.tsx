@@ -695,8 +695,8 @@ const pathNow = usePathname(), lit = !wide || pathNow === "/social";   // nothin
         // pulled down for the map, the card still has to leave the screen completely, however high it started
         transform: [{ translateY: MAP_ON_CAMPUS || wide ? 0 : Animated.add(drop.y, Animated.multiply(tuck.interpolate({ inputRange: [0, 1], outputRange: [0, TUCK] }), drop.y.interpolate({ inputRange: [0, FULL], outputRange: [0, 1], extrapolate: "clamp" }))) }] }}>
         {/* inside an org the search line folds away and the card takes its place */}
-        {/* with room on the right, the search is up there */}
-        <Animated.View pointerEvents={space && tucked ? "none" : "auto"} style={wide && fullW >= SIDE_FROM && (!!space || all.some((t) => t.id === (beside?.space === "dm" ? beside.id : here()) && t.kind === "group")) ? { display: "none" } : MAP_ON_CAMPUS ? undefined : { height: tuck.interpolate({ inputRange: [0, 1], outputRange: [54, 0] }), opacity: tuck.interpolate({ inputRange: [0, 0.5], outputRange: [1, 0], extrapolate: "clamp" }), overflow: "hidden" }}>
+        {/* inside an org with room on the right, the search is up there. on your messages it never moves */}
+        <Animated.View pointerEvents={space && tucked ? "none" : "auto"} style={wide && fullW >= SIDE_FROM && !!space ? { display: "none" } : MAP_ON_CAMPUS ? undefined : { height: tuck.interpolate({ inputRange: [0, 1], outputRange: [54, 0] }), opacity: tuck.interpolate({ inputRange: [0, 0.5], outputRange: [1, 0], extrapolate: "clamp" }), overflow: "hidden" }}>
         <Row gap={8} style={{ paddingHorizontal: 12, marginBottom: 12 }}>
           <View ref={barRef} style={[glassBox, { flex: 1, height: 42, flexDirection: "row", alignItems: "center", gap: 9, paddingLeft: 12, paddingRight: run.length ? 6 : 12 }]}>
             <Icon name="search" size={15} color={c.muted2} stroke={2.2} />

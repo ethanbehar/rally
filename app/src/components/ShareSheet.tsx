@@ -1,7 +1,8 @@
 import { nameAmong } from "@/lib/format";
 import { pol, polished, polishedInk } from "@/lib/frost";
 import * as Clipboard from "expo-clipboard";
-import { shareUrl } from "@/lib/shareUrl";
+import { shareOut } from "@/lib/shareUrl";
+import { shareHost } from "@/lib/shareHost";
 import { queryClient } from "@/lib/queryClient";
 import { Appear, Flip } from "./Motion";
 import { found } from "@/lib/fold";
@@ -67,7 +68,7 @@ export function ShareSheet({ item, onClose }: { item: Shareable | null; onClose:
         // \u200b marks "no note": older copies of the app still show the title, this one shows the card alone
         const mine = note.trim();
         if (evId) { await api.shareEvent(thread, evId); if (mine) await api.sendMessage(thread, mine); }
-        else await api.sendMessage(thread, mine ? `${mine}\n${url}` : `\u200b${item.title}\n${url}`);
+        else await api.sendMessage(thread, mine ? `${mine}\n${url}` : `\u200b${item.title || "a link"}\n${url}`);
         // you sent it, so it isn't unread for you; and the chat (if it's open somewhere) shows it straight away
         await api.markRead(thread).catch(() => {});
         queryClient.invalidateQueries({ queryKey: ["messages", thread] });
@@ -79,11 +80,11 @@ export function ShareSheet({ item, onClose }: { item: Shareable | null; onClose:
   };
   const outside = async () => {
     // just the link: the preview card carries the name, and it pastes cleanly anywhere
-    await shareUrl(url);
+    await shareOut(url);
     close();
   };
   return (
-    <Sheet open={!!item} onClose={close} title="send to friends" sub={item?.title} max={seeking ? "92%" : "72%"}>
+    <Sheet open={!!item} onClose={close} title="share" sub={item?.title || undefined} max={seeking ? "92%" : "72%"}>
       <View style={[SEARCH_BOX, { backgroundColor: c.glassBar }]}>
         <Icon name="search" size={18} color={c.muted2} />
         <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Search friends and group chats" value={q} onChangeText={setQ} placeholder="search friends and group chats" placeholderTextColor={c.ph} autoCapitalize="none" autoCorrect={false} onFocus={() => setSeeking(true)} onBlur={() => { if (!q.trim()) setSeeking(false); }}
@@ -122,10 +123,10 @@ export function ShareSheet({ item, onClose }: { item: Shareable | null; onClose:
       ) : null}
       <View style={{ flexDirection: "row", gap: 8 }}>
         <Pressable accessibilityLabel="Copy link" onPress={async () => { try { await Clipboard.setStringAsync(url); toast("link copied"); } catch { toast("couldn't copy"); } }} style={({ pressed }) => ({ height: 40, paddingHorizontal: 14, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: pressed ? c.press : c.soft })}>
-          <Icon name="link" size={14} color={c.ink} /><T size={13} weight="bold">copy</T>
+          <Icon name="link" size={14} color={c.ink} /><T size={13} weight="bold">copy link</T>
         </Pressable>
         <Pressable accessibilityLabel="Share to another app" onPress={outside} style={({ pressed }) => ({ height: 40, paddingHorizontal: 14, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, flex: n ? undefined : 1, ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) })}>
-          <Icon name="upload" size={14} color={c.ink} /><T size={13} weight="bold">{n ? "share" : "share"}</T>
+          <Icon name="upload" size={14} color={c.ink} /><T size={13} weight="bold">{n ? "more" : "other apps"}</T>
         </Pressable>
         {n ? (
           <Pressable accessibilityLabel="Send" disabled={busy} onPress={send} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: rad.sm, ...pol(c, pressed ? fx.inkDeep : c.ink), flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, opacity: busy ? 0.6 : 1 })}>
@@ -137,4 +138,10 @@ export function ShareSheet({ item, onClose }: { item: Shareable | null; onClose:
       <Animated.View style={{ height: grow.interpolate({ inputRange: [0, 1], outputRange: [0, Math.round(Dimensions.get("window").height * 0.3)] }) }} />
     </Sheet>
   );
+}
+/** sits at the top of the app, so any page can open it */
+export function ShareHost() {
+  const me = useMe(), [item, setItem] = useState<Shareable | null>(null), on = !!me.data;
+  useEffect(() => { if (!on) return; shareHost.open = setItem; return () => { shareHost.open = null; }; }, [on]);
+  return on ? <ShareSheet item={item} onClose={() => setItem(null)} /> : null;
 }

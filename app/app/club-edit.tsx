@@ -50,7 +50,7 @@ export default function ClubEdit() {
   return (
     <>
       <PageEditor acts={{ events: ["event", () => (team ? setAddEvent(true) : router.push(`/compose?kind=event&org=${o.id}` as never))] }} face={o.logo_path} kind="org" title={o.name} org={o} page={page} events={q.data?.events ?? []} onSave={(p) => save({ page: p })} name={o.name} avatar={face}
-        onSee={() => router.push(`/org/${o.id}` as never)} onShare={async () => { const r = await shareUrl(await api.clubShareUrl(o, me.data?.ref_code)); if (r === "copied") toast("link copied"); }}
+        onSee={() => router.push(`/org/${o.id}` as never)} onShare={async () => { const r = await shareUrl(await api.clubShareUrl(o, me.data?.ref_code), o.name); if (r === "copied") toast("link copied"); }}
         top={(x) => <PageTop banner={<OrgBanner org={o} banner={x.page.banner_path} />} avatar={face} name={x.values.name ?? o.name} sub={kind} line={x.values.tagline} />} banner={(x) => <OrgBanner org={o} banner={x.page.banner_path} />} sub={kind}
         fields={[...(team ? [{ key: "name", label: "name", ph: "chess club", max: 60, on: "name" as const }] : []), { key: "tagline", label: "one line", ph: "casual and tournament chess", max: 40, on: "line" }]}
         values={{ ...(team ? { name: o.name } : {}), tagline: o.tagline ?? "" }}

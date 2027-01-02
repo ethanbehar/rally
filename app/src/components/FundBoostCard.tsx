@@ -47,7 +47,6 @@ export function OrgFunds({ orgId, officer }: { orgId: string; officer: boolean }
           </Pressable>
         );
       })}
-      {officer ? <Pressable onPress={() => router.push(`/fund/new?org=${orgId}` as never)} hitSlop={6}><T size={13} weight="bold" color={c.roseInk}>+ start a fundraiser · officers</T></Pressable> : null}
     </View>
   );
 }

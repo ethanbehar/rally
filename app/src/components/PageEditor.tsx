@@ -6,6 +6,7 @@ import { atOf, withAt } from "@/components/Pix";
 import type { HeadPic } from "@/components/OrgBlocks";
 import { framePhoto } from "@/lib/pickPhoto";
 import { publicUrl } from "@/lib/supabase";
+import { bareTop, MANY } from "@/lib/vibes";
 import { RichBox } from "@/components/Runs";
 import { fontOf, headLook, moveParts, pending, step as doing, withHead } from "@/lib/textLook";
 import { isDark } from "@/lib/isDark";
@@ -186,20 +187,20 @@ function Editor({ kind, acts, face, title, above, org, page, onSave, events = []
     {v ? overPhoto("effects", "fx", () => setAsk(ask + 1)) : null}
   </Row>;
   // a header with several pictures takes several at once: the first is the big one, the rest sit round it
-  const manyUp = v?.spot === "scatter" || v?.spot === "pair";
-  const headPics = () => run("banner", async () => { const list = (await pickMedia(v?.spot === "pair" ? 2 : 6)).filter((x) => !x.video); if (!list.length) return; const up: string[] = []; for (const a of list) up.push(await uploadImage("media", a.uri, "org-banner")); await savePage({ ...latest.current, banner_path: up[0], banners: up.slice(1) }); });
+  const many = v ? MANY[v.spot] : undefined, manyUp = !!many, bare = !!v && bareTop(v);
+  const headPics = () => run("banner", async () => { const list = (await pickMedia(many ?? 6)).filter((x) => !x.video); if (!list.length) return; const up: string[] = []; for (const a of list) up.push(await uploadImage("media", a.uri, "org-banner")); await savePage({ ...latest.current, banner_path: up[0], banners: up.slice(1) }); });
   // on a computer these are on the top itself, once it's picked
   const shape = () => { const r = document.querySelector("[data-top]")?.firstElementChild?.getBoundingClientRect(); return r && r.height > 40 ? r.width / r.height : 16 / 9; };
   const reframe = async (path?: string) => { const img = path ?? latest.current.banner_path; if (!img || Platform.OS !== "web") return; const at = await framePhoto(publicUrl("media", withAt(img, null))!, shape(), atOf(img)); if (at) await savePage({ ...latest.current, banner_path: withAt(img, at) }); };
   // the whole picture goes up, and then you move it behind the header's own shape. it can be moved again any time
   const headPic = () => run("banner", async () => { const [a] = (await pickMedia(1)).filter((x) => !x.video); if (!a) return; const path = await uploadImage("media", a.uri, "org-banner"); await savePage({ ...latest.current, banner_path: path }); setTimeout(() => { void reframe(path); }, 150); });
   const takeClip = () => run("clip", () => savePage({ ...latest.current, cover_clip: undefined }));
-  const pics: HeadPic[] = [[busy === "banner" ? "saving…" : manyUp ? "photos" : "photo", "image", () => { void (manyUp ? headPics() : headPic()); }, shown.banner_path ? [["change it", "image", () => { void (manyUp ? headPics() : headPic()); }], ...(manyUp ? [] : [["move or zoom", "crop", () => { void reframe(); }] as [string, IconName, () => void]]), ["take it off", "trash", () => { void run("nobanner", () => savePage({ ...latest.current, banner_path: undefined, banners: undefined })); }]] : undefined],
+  const pics: HeadPic[] = bare ? [] : [[busy === "banner" ? "saving…" : manyUp ? "photos" : "photo", "image", () => { void (manyUp ? headPics() : headPic()); }, shown.banner_path ? [["change it", "image", () => { void (manyUp ? headPics() : headPic()); }], ...(manyUp ? [] : [["move or zoom", "crop", () => { void reframe(); }] as [string, IconName, () => void]]), ["take it off", "trash", () => { void run("nobanner", () => savePage({ ...latest.current, banner_path: undefined, banners: undefined })); }]] : undefined],
     ...(v ? [[busy === "clip" ? "saving…" : "video", "film", () => { void clip(); }, shown.cover_clip ? [["change it", "film", () => { void clip(); }], ["take it off", "trash", () => { void takeClip(); }]] : undefined] as HeadPic] : [])];
   const gut = wide && device === "computer" ? Math.max(24, Math.round((Math.min(1180, area.w - 48) - 820) / 2)) : 18;
   const topEdit = v ? (
     <View style={{ marginHorizontal: wide ? -gut : -16, marginTop: wide ? -24 : -18 }}>
-      <Cover page={shown} name={n ? values[n.key] || name : name} line={l ? values[l.key] : null} photo={firstPic} height={wide ? 580 : 620} edit={{
+      <Cover page={shown} name={n ? values[n.key] || name : name} line={l ? values[l.key] : null} photo={firstPic} logo={face} height={wide ? 580 : 620} edit={{
         name: (px, look, color) => { const al = alignOf(look); return n ? typed(n, px, look.font, { color, textAlign: al, lineHeight: Math.round(px * look.letters.line), letterSpacing: (look.spot === "sleeve" ? 0.42 : look.letters.track) * px }) : <CoverName page={shown} name={name} px={px} align={al} />; },
         line: (color, al, px, script) => (l ? typed(l, px ?? 16, fontOf(v?.lineLook?.font)?.family ?? (script ? SCRIPT.display : fonts.bodyBold), { color, textAlign: al, ...(script ? { lineHeight: Math.round((px ?? 16) * SCRIPT.line) } : null) }) : null) }} />
       {wide ? null : tools}
@@ -278,7 +279,7 @@ function Editor({ kind, acts, face, title, above, org, page, onSave, events = []
           <PreviewWide.Provider value={pc}>
             <ScrollView showsVerticalScrollIndicator={false}>
               <VibePage page={shown} id={org.id} style={{ minHeight: H }}>{v
-                ? <CoverPage page={shown} name={(n && values[n.key]) || name} line={l ? values[l.key] : null} photo={firstPic} tall={H} button={go((shown.sections ?? []).find((b) => b.kind === "buttons")?.items?.find((i) => i.a.trim() && linkFor(i.b)))} nav={nav.map((t) => ({ id: t.id, title: t.title, on: t.id === tab, go: () => setSeenTab(t.id) }))}>{words}{inside}</CoverPage>
+                ? <CoverPage page={shown} name={(n && values[n.key]) || name} line={l ? values[l.key] : null} photo={firstPic} logo={face} tall={H} button={go((shown.sections ?? []).find((b) => b.kind === "buttons")?.items?.find((i) => i.a.trim() && linkFor(i.b)))} nav={nav.map((t) => ({ id: t.id, title: t.title, on: t.id === tab, go: () => setSeenTab(t.id) }))}>{words}{inside}</CoverPage>
                 : <View style={{ padding: 16, gap: 18, width: "100%", maxWidth: 760, alignSelf: "center" }}>{top}{words}{inside}</View>}</VibePage>
             </ScrollView>
           </PreviewWide.Provider>

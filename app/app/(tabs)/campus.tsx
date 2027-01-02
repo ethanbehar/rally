@@ -28,6 +28,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { LinearGradient } from "expo-linear-gradient";
 import { TaskCard } from "@/components/FeedCards";
 import { Icon, type IconName } from "@/components/Icon";
+import { OrgBanner } from "@/components/OrgBanner";
 import { Appear, Avatar, BANNERS, Button, Empty, Logo, Row, Bounce, T, TabIn, BannerBack } from "@/components/ui";
 import { useListings, useDeals, useFeed, useOrgs, useSchool, useServices, useSuggestions, useMyOrgs, useMe } from "@/hooks/data";
 import { when } from "@/lib/format";
@@ -270,8 +271,8 @@ export default function Campus() {
   const media = (p?: string | null) => publicUrl("media", p ?? null);
   const hotOrgs = hotFor("orgs").map((h) => (orgs.data ?? []).find((o) => o.id === h.id)), listedOrgs = (orgs.data ?? []).filter((o: any) => o.listed !== false).sort((x: any, y: any) => Number(!!y.page?.banner_path) - Number(!!x.page?.banner_path) || Number(y.members?.[0]?.count ?? 0) - Number(x.members?.[0]?.count ?? 0));
   const rows: Row3[] = [
-    { title: "events", n: upcoming.length, all: () => setSeg("events"), live: true, post: () => CAT.events.act(), none: "nothing on yet", pics: [...upcoming].sort((x: any, y: any) => Number(!!y.cover_path) - Number(!!x.cover_path)).slice(0, 8).sort((x: any, y: any) => x.starts_at.localeCompare(y.starts_at)).map((e: any) => ({ id: e.id, name: e.title, sub: when(e.starts_at), img: media(e.cover_path), big: String(new Date(e.starts_at).getDate()), go: () => router.push(`/event/${e.id}`) })) },
-    { title: "orgs", n: (orgs.data ?? []).length, fresh: newer(orgs.data), all: () => setSeg("orgs"), post: () => CAT.orgs.act(), none: "none yet", pics: [...hotOrgs, ...listedOrgs].filter((o: any, i, l) => o && l.findIndex((x: any) => x?.id === o.id) === i).slice(0, 8).map((o: any) => ({ id: o.id, name: o.name, sub: o.category, img: media(o.page?.banner_path), face: { path: o.logo_path, square: true, bg: o.color }, tint: o.color, go: () => router.push(`/org/${o.id}`) })) },
+    { title: "events", n: upcoming.length, all: () => setSeg("events"), live: true, post: () => CAT.events.act(), none: "nothing on yet", pics: [...upcoming].sort((x: any, y: any) => Number(!!y.cover_path) - Number(!!x.cover_path)).slice(0, 8).sort((x: any, y: any) => x.starts_at.localeCompare(y.starts_at)).map((e: any) => ({ id: e.id, name: e.title, sub: when(e.starts_at), img: media(e.cover_path), big: String(new Date(e.starts_at).getDate()), face: e.org ? { path: e.org.logo_path, name: e.org.name, square: true, bg: e.org.color } : undefined, go: () => router.push(`/event/${e.id}`) })) },
+    { title: "orgs", n: (orgs.data ?? []).length, fresh: newer(orgs.data), all: () => setSeg("orgs"), post: () => CAT.orgs.act(), none: "none yet", pics: [...hotOrgs, ...listedOrgs].filter((o: any, i, l) => o && l.findIndex((x: any) => x?.id === o.id) === i).slice(0, 8).map((o: any) => ({ id: o.id, name: o.name, sub: o.category, img: media(o.page?.banner_path), face: { path: o.logo_path, square: true, bg: o.color }, back: o.page?.banner_path ? undefined : <OrgBanner org={o} banner={null} />, go: () => router.push(`/org/${o.id}`) })) },
     { title: townName, n: local.data?.length ?? 0, fresh: newer(deals.data), all: () => setSeg("places"), post: () => CAT.places.act(), none: "none yet", pics: hotFor("places").slice(0, 8).map((h) => { const p = (local.data ?? []).find((x) => x.id === h.id); return { id: h.id, name: h.title, sub: p?.acts?.[0]?.label ?? p?.area ?? "", img: h.photo, go: () => (h.go ? router.push(h.go as never) : setSeg("places")) }; }) },
     { title: "tasks", n: tasks.length, all: () => setSeg("tasks"), live: true, post: () => CAT.tasks.act(), none: "nothing to do yet", pics: [...tasks].sort((x: any, y: any) => y.pay_cents - x.pay_cents).slice(0, 8).map((t: any) => ({ id: t.id, name: t.title, sub: t.location_name ?? "", img: media(t.photo_path ?? null), big: taskPay(t), tint: c.denim, go: () => router.push(`/task/${t.id}`) })) },
     { title: "housing", n: (sublets.data ?? []).length, fresh: newer(sublets.data), all: () => router.push("/housing" as never), post: () => router.push("/housing" as never), none: "none yet",
@@ -595,22 +596,25 @@ function EventTile({ e, tile }: { e: any; tile: boolean }) {
       </View>
     </Pressable>);
 }
-type Pic3 = { id: string; name: string; sub: string; img?: string | null; /** with no picture: a number or a price, large */ big?: string; /** or whose it is */ face?: { path?: string | null; name?: string; square?: boolean; bg?: string }; icon?: IconName; tint?: string; go: () => void };
+type Pic3 = { id: string; name: string; sub: string; img?: string | null; /** with no picture: a number or a price, large */ big?: string; /** or whose it is */ face?: { path?: string | null; name?: string; square?: boolean; bg?: string }; icon?: IconName; tint?: string; /** drawn behind it when there's no picture */ back?: React.ReactNode; go: () => void };
 type Row3 = { title: string; n: number; fresh?: number; /** it's happening now, so it goes above the things to browse */ live?: boolean; all: () => void; post?: () => void; none: string; pics: Pic3[] };
 /** One category on the campus page, the full width: its name, then what's in it side by side with the words under each picture. */
 function PicRow({ row, wide }: { row: Row3; wide: boolean }) {
   const c = useColors();
   const tiles = row.pics.slice(0, wide ? 5 : 8).map((p, i) => (
     <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={`${p.name}, ${p.sub}`} onPress={p.go} style={(st) => ({ width: wide ? undefined : 150, minWidth: 0, gap: 7, opacity: st.pressed || (st as { hovered?: boolean }).hovered ? 0.86 : 1 })}>
-      <View style={{ height: wide ? 138 : 100, borderRadius: rad.md, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: p.tint ?? c.wheatSoft }}>
-        {p.img ? <Image source={{ uri: p.img }} style={FILL} contentFit="cover" transition={250} /> : <>
-          {p.tint ? null : <LinearGradient colors={WASH[i % 4]} start={{ x: 0, y: 0 }} end={{ x: 0.7, y: 1 }} style={FILL} />}
-          {p.face ? <Avatar name={p.face.name ?? p.name} path={p.face.path} id={p.id} size={wide ? 60 : 46} square={p.face.square} bg={p.face.bg} /> : p.icon ? <Icon name={p.icon} size={28} color={cream} /> : p.big ? <T size={wide ? 40 : 30} weight="display" color={cream} asis style={SH}>{p.big}</T> : null}
-        </>}
-      </View>
-      <View style={{ gap: 1 }}>
-        <T size={14.5} weight="bold" asis lines={1}>{p.name}</T>
-        {p.sub ? <T size={12.5} color={c.muted2} asis lines={1}>{p.sub}</T> : null}
+      <View style={{ height: wide ? 172 : 128, borderRadius: rad.md, overflow: "hidden", backgroundColor: p.tint ?? c.wheatSoft }}>
+        {p.img ? <Image source={{ uri: p.img }} style={FILL} contentFit="cover" transition={250} /> : p.back ? <View style={FILL}>{p.back}</View> : p.tint ? null : <LinearGradient colors={WASH[i % 4]} start={{ x: 0, y: 0 }} end={{ x: 0.7, y: 1 }} style={FILL} />}
+        {!p.img && (p.big || (p.icon && !p.face)) ? <View style={[FILL, { bottom: 34, alignItems: "center", justifyContent: "center" }]}>{p.big ? <T size={wide ? 40 : 30} weight="display" color={cream} asis style={SH}>{p.big}</T> : <Icon name={p.icon!} size={28} color={cream} />}</View> : null}
+        <LinearGradient pointerEvents="none" colors={["rgba(24,16,11,0)", "rgba(24,16,11,0.72)"]} locations={[0.36, 1]} style={FILL} />
+        {/* whose it is and what it is, on the picture */}
+        <View style={{ position: "absolute", left: 9, right: 9, bottom: 9, flexDirection: "row", alignItems: "center", gap: 8 }}>
+          {p.face ? <Avatar name={p.face.name ?? p.name} path={p.face.path} id={p.id} size={wide ? 34 : 28} square={p.face.square} bg={p.face.bg} /> : null}
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <T size={wide ? 14.5 : 13.5} weight="bold" asis lines={1} color={cream} style={SH}>{p.name}</T>
+            {p.sub ? <T size={12} asis lines={1} color={cream} style={{ opacity: 0.88, ...SH }}>{p.sub}</T> : null}
+          </View>
+        </View>
       </View>
     </Pressable>));
   return (

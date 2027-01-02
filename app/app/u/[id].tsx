@@ -203,7 +203,7 @@ export default function ProfileScreen() {
           <Pressable accessibilityRole="button" onPress={() => router.push("/account")} style={({ pressed }) => ({ ...slim, flex: 1, flexBasis: 0, minWidth: 0, ...pol(c, pressed ? fx.inkDeep : c.ink)})}>
             <Icon name="edit" size={14} color={c.bg} /><T size={13} weight="bold" color={c.bg}>edit</T>
           </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => shareUrl(`https://${process.env.EXPO_PUBLIC_DOMAIN}/u/${u.id}`).catch(() => {})} style={({ pressed }) => ({ ...slim, flex: 1, flexBasis: 0, minWidth: 0, ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) })}>
+          <Pressable accessibilityRole="button" onPress={() => shareUrl(`https://${process.env.EXPO_PUBLIC_DOMAIN}/u/${u.id}`, u.full_name).catch(() => {})} style={({ pressed }) => ({ ...slim, flex: 1, flexBasis: 0, minWidth: 0, ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) })}>
             <Icon name="send" size={14} color={c.ink} /><T size={13} weight="bold">share</T>
           </Pressable>
         </View>
@@ -342,7 +342,7 @@ export default function ProfileScreen() {
           ...(isFriend ? [myPic
             ? { label: "remove your photo for them", icon: "image" as const, onPress: async () => { setMenu(false); try { await api.saveFriendPic(u.id, null); setFriendPicLocal(u.id, null); toast("back to their own photo"); } catch (e) { toast(friendlyError(e)); } } }
             : { label: "set your own photo for them", icon: "image" as const, onPress: async () => { setMenu(false); try { const uri = await pickPhoto([1, 1]); if (!uri) return; const path = await uploadImage("avatars", uri, "friends"); await api.saveFriendPic(u.id, path); setFriendPicLocal(u.id, path); toast("done · only you see it"); } catch (e) { toast(friendlyError(e)); } } }] : []),
-          { label: "share profile", icon: "share" as const, onPress: () => { setMenu(false); shareUrl(`https://${process.env.EXPO_PUBLIC_DOMAIN}/u/${u.id}`).catch(() => {}); } },
+          { label: "share profile", icon: "share" as const, onPress: () => { setMenu(false); shareUrl(`https://${process.env.EXPO_PUBLIC_DOMAIN}/u/${u.id}`, u.full_name).catch(() => {}); } },
           ...(founding.data ? [{ label: (u).founding ? "take back the founding badge" : `make a founding member · ${Math.max(0, founding.data.cap - founding.data.used)} of ${founding.data.cap} left`, icon: "star" as const, onPress: async () => { setMenu(false); try { await api.foundingSet(u.id, !(u).founding); founding.refetch(); p.refetch(); toast((u).founding ? "badge removed" : "founding member · they've been told"); } catch (e) { toast(friendlyError(e)); } } }] : []),
           { label: canMod ? "take their photo down · mods only" : "report", icon: (canMod ? "trash" : "flag") as "flag", onPress: () => { setMenu(false); setRep(true); } },
           { label: "block", icon: "close" as const, danger: true, onPress: async () => { setMenu(false); try { await api.blockUser(u.id); toast("blocked · they can't see you or message you"); qc.invalidateQueries(); router.back(); } catch (e) { toast(friendlyError(e)); } } },

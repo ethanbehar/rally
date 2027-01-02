@@ -19,7 +19,7 @@ import { fonts, LetterCtx, rad, useColors } from "@/lib/theme";
 import { backOf, BACKS, BODY_FONTS, contrast, EDGES, fitName, fromColor, GROUNDS, PICKS, themeOf, offPhoto, TITLE_FONTS, toneOf, VIBE_GROUPS, VIBE_KEYS, vibeKey, vibeOf, VIBES, type Mood, type PageStyle, type VibeKey, mix, readOn, vibesFor} from "@/lib/vibes";
 import { PageTabs } from "@/components/ui";
 import { Slide } from "@/components/SidePanel";
-import type { ButtonLook, Tone } from "@/lib/vibes";
+import { bareTop, type ButtonLook, type Tone } from "@/lib/vibes";
 
 const FILL = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
 export type Shelf = "text" | "photos" | "links" | "events" | "people" | "extras";
@@ -179,8 +179,10 @@ export function AddPop({ open, onClose, book, here, quick, onPick }: { open: boo
 type Spot = NonNullable<PageStyle["spot"]>;
 /** how the top can be laid out. each is drawn small: a photo, and where the name goes [left, top, width, height] */
 const TOPS: [Spot, string, [number, number, number, number, number?][], [number, number, number]][] = [
-  ["low", "full photo", [[0, 0, 100, 100]], [16, 70, 68]], ["badge", "round photo", [[34, 14, 32, 42, 99]], [26, 74, 48]], ["card", "framed", [[12, 12, 76, 50, 6]], [20, 72, 60]], ["split", "side by side", [[52, 10, 40, 80, 6]], [8, 40, 38]],
-  ["scatter", "scattered", [[6, 10, 28, 30, 4], [66, 8, 28, 30, 4], [8, 62, 28, 30, 4], [64, 60, 28, 30, 4]], [24, 44, 52]], ["pair", "two photos", [[8, 40, 40, 50, 4], [52, 40, 40, 50, 4]], [8, 14, 72]],
+  ["low", "background", [[0, 0, 100, 100]], [16, 70, 68]], ["long", "long photo", [[0, 0, 100, 52]], [8, 66, 56]], ["reel", "carousel", [[0, 0, 100, 100], [38, 88, 6, 5, 2], [47, 88, 6, 5, 2], [56, 88, 6, 5, 2]], [16, 66, 68]],
+  ["row", "a few small", [[6, 58, 20, 34, 3], [29, 58, 20, 34, 3], [52, 58, 20, 34, 3], [75, 58, 20, 34, 3]], [20, 26, 60]], ["scatter", "placed about", [[6, 10, 28, 30, 4], [66, 8, 28, 30, 4], [8, 62, 28, 30, 4], [64, 60, 28, 30, 4]], [24, 44, 52]], ["peek", "sticking up", [[14, 60, 24, 60, 4], [62, 60, 24, 60, 4], [37, 50, 26, 60, 4]], [20, 22, 60]],
+  ["split", "side by side", [[52, 10, 40, 80, 6]], [8, 40, 38]], ["pair", "two photos", [[8, 40, 40, 50, 4], [52, 40, 40, 50, 4]], [8, 14, 72]], ["card", "framed", [[12, 12, 76, 50, 6]], [20, 72, 60]], ["badge", "round photo", [[34, 14, 32, 42, 99]], [26, 74, 48]],
+  ["logo", "just the logo", [[38, 18, 24, 32, 8]], [24, 66, 52]], ["plain", "just the name", [], [18, 44, 64]], ["plainleft", "name at the left", [], [10, 62, 60]],
 ];
 /** the photo on top: its look, and what goes over it */
 export function TopEffects({ page, photo, onSave }: { page: OrgPage; photo?: string | null; onSave: (p: OrgPage) => void }) { const v = vibeOf(page); if (!v) return null; const t = toneOf(v, page.tone); return <FxPicker fx={v.fx} by={v.fxBy} src={page.banner_path ?? photo} hot={t.hot} paper={t.paper} onChange={(fx, fxBy) => onSave({ ...page, style: { ...(page.style ?? {}), fx, fxBy } })} />; }
@@ -194,14 +196,15 @@ export function TopColors({ page, onSave }: { page: OrgPage; onSave: (p: OrgPage
 export function TopLayouts({ page, onSave }: { page: OrgPage; onSave: (p: OrgPage) => void }) {
   const c = useColors(), v = vibeOf(page); if (!v) return null;
   const overIt = (k: Spot) => !offPhoto({ spot: k });
-  return <Grid>{TOPS.map(([k, label, pics, [x, y, w]]) => { const on = v.spot === k; return (
-    <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={label} onPress={() => onSave({ ...page, style: { ...(page.style ?? {}), spot: k } })} style={{ width: "31.3%", gap: 6 }}>
+  const draw = ([k, label, pics, [x, y, w]]: (typeof TOPS)[number]) => { const on = v.spot === k; return (
+    <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={label} onPress={() => { const { align: _side, ...rest } = page.style ?? {}; onSave({ ...page, style: { ...rest, spot: k } }); }} style={{ width: "31.3%", gap: 6 }}>
       <View style={{ height: 78, borderRadius: rad.md, borderWidth: 2, borderColor: on ? c.ink : c.div, backgroundColor: c.card, overflow: "hidden" }}>
         {pics.map(([a, b, pw, ph, r], n) => <View key={n} style={{ position: "absolute", left: `${a}%`, top: `${b}%`, width: `${pw}%`, height: `${ph}%`, ...(r === 99 ? { left: "50%", width: 36, height: 36, marginLeft: -18 } : null), borderRadius: r ?? 0, backgroundColor: c.grey1 }} />)}
         <View style={{ position: "absolute", left: `${x}%`, top: `${y}%`, width: `${w}%`, height: 8, borderRadius: 3, backgroundColor: overIt(k) ? "#FFFDF6" : c.ink }} />
       </View>
       <T size={12.5} weight={on ? "bold" : "semi"} center lines={1}>{label}</T>
-    </Pressable>); })}</Grid>;
+    </Pressable>); };
+  return <View style={{ gap: 20 }}><View style={{ gap: 10 }}><T size={13.5} weight="bold" color={c.muted2}>with photos</T><Grid>{TOPS.filter(([k]) => !bareTop({ spot: k })).map(draw)}</Grid></View><View style={{ gap: 10 }}><T size={13.5} weight="bold" color={c.muted2}>without</T><Grid>{TOPS.filter(([k]) => bareTop({ spot: k })).map(draw)}</Grid></View></View>;
 }
 
 // ---------- the look ----------

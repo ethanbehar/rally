@@ -2086,3 +2086,10 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
 - Toasts on a computer sit low in the middle of the page (or the editor's canvas), not the window.
 - A club's page has one row of buttons: join, follow, then message, share and edit as pictures.
 - Migration 364 puts one of every club card in the African Students Association's draft (RPI). It isn't published. The draft from before is inside it under `_was`.
+
+## Jan 2 2027, 1:45am: headers, sharing, the club page
+- Thirteen header layouts (`TOPS`): ten with photos first (background, long photo, carousel, a few small, placed about, sticking up, side by side, two photos, framed, round photo), three without (logo, name, name at the left). `MANY` says which take several photos. Picking one lets go of a side set by hand.
+- `shareUrl` opens the in-app share popup for anyone signed in (`ShareHost`, `shareHost`); `shareOut` is the phone or computer's own. Signed out it still goes straight there.
+- A club's page: the role is a glass tag by the name, buttons sit on the banner on a computer and under it on a phone, "open" goes to its chats. Fundraiser and leave are in the dots.
+- Campus tiles have the logo and words on the picture, and a club with no photo gets its own gradient.
+- The search over messages stays put; it only steps aside inside an org.

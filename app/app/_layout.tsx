@@ -36,6 +36,7 @@ import { Platform, Pressable, Text, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { startAutoFade } from "@/lib/autoFade";
 import { startPressPop } from "@/lib/pressPop";
+import { ShareHost } from "@/components/ShareSheet";
 import { ToastProvider } from "@/components/ui";
 import { DoneOverlay } from "@/components/DoneOverlay";
 import { useMe } from "@/hooks/data";
@@ -278,6 +279,7 @@ export default function Root() {
               <Gate />
               <DoneOverlay />
               <Splash />
+              <ShareHost />
             </ToastProvider>
           </SessionProvider>
         </QueryClientProvider>

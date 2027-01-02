@@ -25,6 +25,7 @@ import { MembersList } from "@/components/MembersList";
 import { OrgChart } from "@/components/Teams";
 import { JoinSheet } from "@/components/JoinSheet";
 import { accentOf, navTabs } from "@/lib/orgBlocks";
+import { Tag } from "@/components/Tag";
 import { ActionList, Avatar, Button, Card, Empty, Faces, Field, Sheet, Row, T, useToast, SheetScreen, SheetLoading, OfficialTag, SheetScroll, useFirstDuck } from "@/components/ui";
 import { useFriends, useIsAdmin, useMe, useOrg, useKnown } from "@/hooks/data";
 import * as api from "@/lib/api";
@@ -32,7 +33,7 @@ import { when, orgWord } from "@/lib/format";
 import { friendlyError } from "@/lib/supabase";
 import { useColors, rad, fx } from "@/lib/theme";
 import { VibePage } from "@/components/Vibe";
-import { CoverPage, faceOf } from "@/components/Cover";
+import { alignOf, CoverPage, faceOf } from "@/components/Cover";
 import { useWide } from "@/lib/wide";
 import { hotOf, offPhoto, paintOf, vibeOf } from "@/lib/vibes";
 
@@ -115,6 +116,7 @@ export default function OrgScreen() {
   const accent = hotOf(pg) ?? accentOf(pg.accent);
   // a page with a look opens on its photo, filling most of the screen; a plain one on a banner
   const look = vibeOf(pg), HEAD = HEAD_PLAIN, tall = winH - (roomy ? 88 : 60);
+  const leave = () => (((o as any)?.is_rally || String((o as any)?.slug ?? "").startsWith("rally-team-")) ? toast("you're in this one because you're on rally's team") : setLeaveAsk(true));
   const cta = (pg.sections ?? []).find((b) => b.kind === "buttons")?.items?.find((i) => i.a.trim() && linkFor(i.b)), firstPic = (pg.sections ?? []).find((b) => b.kind === "photos")?.items?.find((i) => i.img && !ownClip(i.img))?.img ?? faceOf(o?.logo_path);
   const officer = !!mine && mine.role !== "member";
   const hidden = (k: "calendar" | "board") => (pg.hide ?? []).includes(k);
@@ -137,6 +139,23 @@ export default function OrgScreen() {
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
 
+  // the thing to do, then the small ones. on a computer with the plain banner they sit on it, at the right, level with the name's
+  // last line; under a themed header they follow the side its words are on; on a phone they fill the width under it
+  const onPic = roomy && !look, sideOf = look ? alignOf(look) : "left", grow = roomy ? { minWidth: 130 } : { flex: 1 }, join_ = status.data === "invited" ? "accept invite" : status.data === "requested" ? "request sent" : o?.join_policy === "request" ? "ask to join" : o?.join_policy === "invite" ? "invite only" : "join";
+  const actions = o ? (
+    <Row gap={8} style={{ flexWrap: "wrap", justifyContent: onPic ? "flex-end" : sideOf === "center" ? "center" : sideOf === "right" ? "flex-end" : "flex-start" }}>
+      {/* in it already: the way into its chats comes first */}
+      {mine ? <Act main photo={onPic} icon="chat" text="open" onPress={() => { openSpace(o.id); router.dismissAll?.(); router.navigate("/social"); }} style={grow} /> : null}
+      {officer ? <><Act photo={onPic} icon="edit" label="Edit page" onPress={() => router.push(`/club-edit?id=${o.id}` as never)} /><Act photo={onPic} icon="orgGear" label={`${orgWord(o)} dashboard`} onPress={() => router.push(`/org/workspace/${o.id}` as never)} /></>
+        : mine ? null
+        : cy ? <Act main={!applied} photo={onPic} off={!applied && cy.state !== "open"} text={applied ? (applied.status === "accepted" ? "you're in" : "your application") : cy.state === "open" ? "apply" : "applications closed"} onPress={() => router.push(`/apply/${cy.id}` as never)} style={grow} />
+        : <Act main photo={onPic} off={busy || status.data === "requested" || (o.join_policy === "invite" && status.data !== "invited")} text={join_} onPress={join} style={grow} />}
+      {mine ? null : <FollowButton kind="org" id={o.id} h={roomy ? 40 : 44} photo={onPic} />}
+      {mine ? null : <Act photo={onPic} icon="dm" label="Message" onPress={() => setAskOpen(true)} />}
+      <Act photo={onPic} icon="share" label="Share" onPress={async () => { trackItem(`org:${o.id}`, "share"); void shareUrl(await api.clubShareUrl(o, (me.data)?.ref_code), o.name); }} />
+      {!officer && teamRole.data === "admin" && (o as { unclaimed?: boolean }).unclaimed ? <Act photo={onPic} icon="edit" label="Edit page" onPress={() => router.push(`/club-edit?id=${o.id}` as never)} /> : null}
+      {mine ? <Act photo={onPic} icon="more" label="More" onPress={() => setMoreOpen(true)} /> : null}
+    </Row>) : null;
   return (
     <SheetScreen big={!!look} lower={72} peek={!!peekParam} pad={false} pinAt={HEAD} pinned={look ? undefined : 
       // once the banner has scrolled away: the club's logo and name, and its pages, in one bar at the top
@@ -169,7 +188,7 @@ export default function OrgScreen() {
         <Row gap={12}>
           <View style={{ borderRadius: Math.round(56 * 0.28) + 2, borderWidth: 2, borderColor: "rgba(255,253,246,0.85)" }}><Avatar name={o.name} path={o.logo_path} id={o.id} size={56} square bg={o.color} /></View>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Row gap={6}><T size={26} weight="display" asis lines={2} color={fx.creamWarm} style={{ flexShrink: 1, lineHeight: 30 }}>{o.name}</T>{o.kind === "official" ? <OfficialTag /> : null}</Row>
+            <Row gap={6}><T size={26} weight="display" asis lines={2} color={fx.creamWarm} style={{ flexShrink: 1, lineHeight: 30 }}>{o.name}</T>{o.kind === "official" ? <OfficialTag /> : null}{mine ? <Tag tone="glass">{mine.title ?? (mine.role === "owner" ? "owner" : mine.role === "officer" ? "officer" : "member")}</Tag> : null}</Row>
             <T size={13.5} weight="bold" color="rgba(255,253,246,0.85)">{o.category}{o.status === "pending" ? " · waiting on review" : ""}</T>
           </View>
         </Row>
@@ -177,34 +196,21 @@ export default function OrgScreen() {
         {/* nobody from the club has claimed this page yet: the rally team keeps it up so it never looks abandoned */}
         {(o as { unclaimed?: boolean }).unclaimed ? <T size={12.5} asis color={fx.creamWarm} onPress={() => setMineOpen(true)} style={{ opacity: 0.9 }}>managed by rally · <T size={12.5} weight="bold" color={fx.creamWarm} style={{ textDecorationLine: "underline" }}>i run this club</T></T> : null}
         <AskClub club={!look && mineOpen ? { id: o.id, name: o.name } : null} onClose={() => setMineOpen(false)} />
+        <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 12 }}><View style={{ flex: 1 }}>
         {/* who's in, small, on the banner: the count and any friends' faces */}
         <Pressable accessibilityRole="button" accessibilityLabel={`${total} members`} onPress={() => setPeopleOpen(true)} hitSlop={6} style={{ flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start" }}>
           {friendMembers.length ? <Faces names={friendMembers.map((m) => m.user.full_name)} paths={friendMembers.map((m) => m.user.avatar_path)} size={20} /> : <Icon name="people" size={14} color="rgba(255,253,246,0.85)" />}
           <T size={13} weight="bold" asis color="rgba(255,253,246,0.9)">{total} member{total === 1 ? "" : "s"}{friendMembers.length ? ` · ${friendMembers[0].user.full_name.split(" ")[0]}${friendMembers.length > 1 ? ` +${friendMembers.length - 1}` : ""}` : ""}</T>
           <Icon name="chevron" size={10} color="rgba(255,253,246,0.7)" />
         </Pressable>
+        </View>{onPic ? actions : null}</View>
       </View>
       )}
       <VibePage page={pg} id={o.id} style={{ ...(pg.vibe ? null : { backgroundColor: c.bg, paddingBottom: 56 }), flexGrow: 1 }}>
-      <Body cover={look ? { page: pg, name: o.name, line: o.tagline, photo: firstPic, nav: navs.map((n) => ({ id: n.id, title: n.title, on: n.id === (pageTab ?? navs[0].id), go: () => setPageTab(n.id) })),
+      <Body cover={look ? { page: pg, name: o.name, line: o.tagline, photo: firstPic, logo: o.logo_path, nav: navs.map((n) => ({ id: n.id, title: n.title, on: n.id === (pageTab ?? navs[0].id), go: () => setPageTab(n.id) })),
         button: cta ? { label: cta.a, onPress: () => { api.logOrgClick(o.id, cta.a); Linking.openURL(linkFor(cta.b)!).catch(() => {}); } } : null,
-        meta: (o as { unclaimed?: boolean }).unclaimed ? <T size={12.5} asis color={offPhoto(look) ? undefined : "rgba(255,253,246,0.85)"} onPress={() => setMineOpen(true)}>managed by rally · i run this club</T> : null } : null} tall={tall}>
-      {/* one row: the thing to do, then small ones */}
-      <Row gap={8} style={{ flexWrap: "wrap" }}>
-        {mine ? <Button kind="soft" icon="check" label="member" onPress={() => (((o as any).is_rally || String((o as any).slug ?? "").startsWith("rally-team-")) ? toast("you're in this one because you're on rally's team") : setLeaveAsk(true))} /> : cy ? (
-          <Button label={applied ? (applied.status === "accepted" ? "you're in" : "your application") : cy.state === "open" ? "apply" : "applications closed"} kind={applied ? "soft" : "ink"} disabled={!applied && cy.state !== "open"} onPress={() => router.push(`/apply/${cy.id}` as never)} style={roomy ? { minWidth: 150 } : { flex: 1 }} />
-        ) : <Button label={status.data === "invited" ? "accept invite" : status.data === "requested" ? "request sent" : o.join_policy === "request" ? "ask to join" : o.join_policy === "invite" ? "invite only" : "join"} kind="ink" loading={busy} disabled={status.data === "requested" || (o.join_policy === "invite" && status.data !== "invited")} onPress={join} style={roomy ? { minWidth: 150 } : { flex: 1 }} />}
-        {mine ? null : <FollowButton kind="org" id={o.id} />}
-        {mine ? null : <SmallTool icon="dm" label="Message" onPress={() => setAskOpen(true)} />}
-        <SmallTool icon="share" label="Share" onPress={async () => {
-          trackItem(`org:${o.id}`, "share");
-          // just the link: it pastes cleanly into a browser, a bio or a chat (the preview card shows the name)
-          shareUrl(await api.clubShareUrl(o, (me.data)?.ref_code));
-        }} />
-        {(mine && mine.role !== "member") || (teamRole.data === "admin" && (o as { unclaimed?: boolean }).unclaimed) ? <SmallTool icon="edit" label="Edit page" onPress={() => router.push(`/club-edit?id=${o.id}` as never)} /> : null}
-        {mine && mine.role !== "member" ? <SmallTool icon="orgGear" label={`${orgWord(o)} dashboard`} onPress={() => router.push(`/org/workspace/${o.id}` as never)} /> : null}
-        {mine ? <SmallTool icon="more" label="More" onPress={() => setMoreOpen(true)} /> : null}
-      </Row>
+        meta: mine ? <View style={{ flexDirection: "row" }}>{offPhoto(look) ? <Tag>{mine.title ?? mine.role}</Tag> : <Tag tone="glass">{mine.title ?? (mine.role === "owner" ? "owner" : mine.role === "officer" ? "officer" : "member")}</Tag>}</View> : (o as { unclaimed?: boolean }).unclaimed ? <T size={12.5} asis color={offPhoto(look) ? undefined : "rgba(255,253,246,0.85)"} onPress={() => setMineOpen(true)}>managed by rally · i run this club</T> : null } : null} tall={tall}>
+      {onPic ? null : actions}
       <TopFacts page={pg} events={(q.data?.events ?? []) as never} onLink={(l) => api.logOrgClick(o.id, l)} />
       {o.about ? <View style={{ gap: 4 }}><T size={13} weight="black" color={paintOf(pg)?.muted2 ?? c.muted2}>about</T><T size={15} asis>{o.about}</T></View> : null}
       {/* the club's own page: blocks (and sub-pages) its officers build right here */}
@@ -309,9 +315,11 @@ export default function OrgScreen() {
       <Sheet open={moreOpen} onClose={() => setMoreOpen(false)} title={o.name}>
         <ActionList items={[
           ...(mine && mine.role !== "member" ? [
+            { label: "start a fundraiser", icon: "dollar" as const, onPress: () => { setMoreOpen(false); router.push(`/fund/new?org=${o.id}` as never); } },
             { label: "settings", icon: "orgGear" as const, onPress: () => { setMoreOpen(false); router.push(`/org/workspace/${o.id}?tab=settings` as never); } },
             { label: `notifications · ${({ now: "as it happens", daily: "daily summary", all: "everything" } as const)[((mine)?.notify_mode ?? "now") as api.NotifyMode]}`, icon: "bell" as const, onPress: () => { setMoreOpen(false); setNotifyOpen(true); } },
           ] : []),
+          ...(mine ? [{ label: "leave", icon: "close" as const, onPress: () => { setMoreOpen(false); leave(); } }] : []),
           { label: "elections", icon: "poll" as const, onPress: () => { setMoreOpen(false); router.push(`/org/elections/${o.id}`); } },
           // an owner who has gone quiet or won't pass the club on: officers ask, and rally's team can change who runs it
           ...(mine?.role === "officer" ? [{ label: "ask for a new owner", icon: "flag" as const, onPress: () => { setMoreOpen(false); Alert.alert("ask for a new owner?", "use this when the owner has left or won't hand the club over. when most officers ask, rally's team steps in. the owner isn't told who asked.", [{ text: "cancel", style: "cancel" as const }, { text: "ask", onPress: async () => { try { const r = await api.orgOwnerRequest(o.id); toast(r.asked >= r.need ? "sent to rally's team" : `noted · ${r.asked} of ${r.need} officers needed`); } catch (e) { toast(friendlyError(e)); } } }]); } }] : []),
@@ -412,8 +420,11 @@ function PinnedTabs({ at, children }: { at: number | null; children: React.React
     </Animated.View>
   );
 }
-/** one of the quiet ones beside "join": just its picture, in the page's own colors */
-function SmallTool({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
-  const c = useColors();
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} {...({ title: label.toLowerCase() } as object)} onPress={onPress} style={(st) => ({ width: 46, height: 46, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: c.card, borderWidth: 1, borderColor: c.edge, opacity: st.pressed || (st as { hovered?: boolean }).hovered ? 0.75 : 1 })}><Icon name={icon} size={19} color={c.ink} /></Pressable>;
+/** one of the page's buttons: its picture, or a word too. `main` is the one to press; `photo` is for sitting on a picture */
+function Act({ icon, label, text, main, photo, off, onPress, style }: { icon?: IconName; label?: string; text?: string; main?: boolean; photo?: boolean; off?: boolean; onPress: () => void; style?: object }) {
+  const c = useColors(), h = useWide() ? 40 : 44, ink = photo ? (main ? "#2B1C14" : fx.creamWarm) : main ? c.bg : c.ink;
+  return <Pressable accessibilityRole="button" accessibilityLabel={label ?? text} accessibilityState={{ disabled: !!off }} disabled={off} {...({ title: text ? undefined : label?.toLowerCase() } as object)} onPress={onPress}
+    style={(st) => ({ height: h, borderRadius: 12, flexDirection: "row", gap: 7, alignItems: "center", justifyContent: "center", ...(text ? { paddingHorizontal: 16, ...style } : { width: h }), ...(photo ? { backgroundColor: main ? "#FFFBF2" : "rgba(255,253,246,0.2)", ...(main ? null : ({ backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)" } as object)) } : main ? { backgroundColor: c.ink } : polished(c)), opacity: off ? 0.55 : st.pressed || (st as { hovered?: boolean }).hovered ? 0.85 : 1 })}>
+    {icon ? <Icon name={icon} size={text ? 15 : 18} color={ink} /> : null}{text ? <T size={14.5} weight="bold" color={ink} lines={1}>{text}</T> : null}
+  </Pressable>;
 }

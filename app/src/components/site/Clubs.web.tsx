@@ -358,7 +358,7 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
         <style dangerouslySetInnerHTML={{ __html: CSS }} />
         {look && c && pg ? (
           <VibePage page={pg} id={c.id}>
-            <CoverPage page={pg} name={name} line={tagline} photo={firstPic} tall={winH} nav={navs.map((n) => ({ id: n.id, title: n.title, on: n.id === (pageTab ?? navs[0].id), go: () => setPageTab(n.id) }))}
+            <CoverPage page={pg} name={name} line={tagline} photo={firstPic} logo={c.logo_path} tall={winH} nav={navs.map((n) => ({ id: n.id, title: n.title, on: n.id === (pageTab ?? navs[0].id), go: () => setPageTab(n.id) }))}
               button={cta ? { label: cta.a, onPress: () => { logOrgClick(c.id, cta.a, "web"); window.open(linkFor(cta.b)!, "_blank", "noopener"); } } : { label: "join on rally", onPress: () => { location.href = join; } }}>
               {sharedBy ? <p className="sharedby">{sharedBy.avatar_path ? <img src={publicUrl("avatars", sharedBy.avatar_path)!} alt="" /> : null}<span><b>{sharedBy.first}</b> shared this with you</span></p> : null}
               <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>

@@ -80,7 +80,7 @@ export default function CreatorPage() {
     </View>
   );
   const look = vibeOf(p.page), act = shows(p.kind) ? "message" : "ask for a date";
-  const share = async () => { const r = await shareUrl(`https://rallyu.app/@${p.handle}`); if (r === "copied") toast("link copied"); };
+  const share = async () => { const r = await shareUrl(`https://rallyu.app/@${p.handle}`, `@${p.handle}`); if (r === "copied") toast("link copied"); };
   const dot = (label: string, icon: IconName, go: () => void, over: boolean) => <Pressable accessibilityLabel={label} hitSlop={6} onPress={go} style={over ? { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(20,14,10,0.45)", alignItems: "center", justifyContent: "center" } : undefined}><Icon name={icon} size={over ? 17 : 19} color={over ? "#FFFDF6" : c.ink} /></Pressable>;
   const bar = (over: boolean) => (
     <Row gap={10} style={{ paddingHorizontal: over ? 14 : 16 }}>

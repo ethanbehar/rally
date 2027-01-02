@@ -2,14 +2,14 @@
 // to as small marks, and one button. The same cover in the app, on the website and in the editor, where the name and
 // the line are typed right on it.
 import { LinearGradient } from "expo-linear-gradient";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Linking, Pressable, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
-import { Pix } from "@/components/Pix";
+import { Pix, wholeOf } from "@/components/Pix";
 import { Icon } from "@/components/Icon";
 import { LoopClip, useFace } from "@/components/Vibe";
 import { EDGE, edgeMask, PhotoFx } from "@/components/PhotoFx";
-import { T } from "@/components/ui";
+import { Avatar, T } from "@/components/ui";
 import type { OrgPage, PageSection } from "@/lib/api";
 import { BRAND } from "@/lib/brandIcons";
 import { linkFor, socialOf } from "@/lib/orgBlocks";
@@ -55,6 +55,17 @@ const blank = (v: Vibe, t: Tone): [string, string, string] => {
 export const faceOf = (path?: string | null) => (path ? "face:" + (/^https?:/.test(path) ? path : publicUrl("avatars", path)) : undefined);
 const isFace = (p?: string | null) => !!p?.startsWith("face:"), urlOf = (p: string) => (isFace(p) ? p.slice(5) : p.startsWith("/") ? p : publicUrl("media", p)!);
 /** The photo itself with the look's wash over it, filling whatever it's put in. */
+/** the big photos one after another: on its own, or with the dots */
+function Reel({ page, photo, v, t }: { page: OrgPage; photo?: string | null; v: Vibe; t: Tone }) {
+  const all = picsOf(page, photo).slice(0, 8), [n, setN] = useState(0), held = useRef(false);
+  useEffect(() => { if (all.length < 2) return; const k = setInterval(() => { if (!held.current) setN((x) => (x + 1) % all.length); }, 4500); return () => clearInterval(k); }, [all.length]);
+  const at = n % Math.max(1, all.length);
+  return <View style={[ALL, { overflow: "hidden" }]}>
+    {(all.length ? all : [undefined]).map((p, i) => <View key={p ?? i} style={[ALL, { transform: [{ translateX: `${(i - at) * 100}%` as `${number}%` }], transitionProperty: "transform", transitionDuration: "650ms", transitionTimingFunction: "cubic-bezier(.2,.8,.2,1)" } as object]}><Shot path={p} v={v} t={t} n={i} /></View>)}
+    <LinearGradient pointerEvents="none" colors={["rgba(10,8,6,0.36)", "rgba(10,8,6,0.06)", "rgba(10,8,6,0.72)"]} locations={[0, 0.4, 1]} style={ALL} />
+    {all.length > 1 ? <View style={{ position: "absolute", bottom: 12, left: 0, right: 0, flexDirection: "row", justifyContent: "center", gap: 2, zIndex: 4 }}>{all.map((p, i) => <Pressable key={p} accessibilityRole="button" accessibilityLabel={`Photo ${i + 1} of ${all.length}`} onPress={() => { held.current = true; setN(i); }} style={{ width: 18, height: 22, alignItems: "center", justifyContent: "center" }}><View {...({ dataSet: { round: "1" } } as object)} style={{ width: i === at ? 14 : 6, height: 6, borderRadius: 3, backgroundColor: "#FFFDF6", opacity: i === at ? 1 : 0.5 }} /></Pressable>)}</View> : null}
+  </View>;
+}
 export function CoverPhoto({ page, photo, children }: { page: OrgPage; /** instead of the page's own (a booking page's first photo) */ photo?: string | null; children?: ReactNode }) {
   const v = vibeOf(page) as Vibe;
   const t: Tone = toneOf(v, page.tone), src: string | null | undefined = page.banner_path ?? photo;
@@ -89,11 +100,11 @@ export function CoverName({ page, name, px, align }: { page: OrgPage; name: stri
     </View>);
   return <LetterCtx.Provider value={{ ...v.letters, size: 1, ...(v.spot === "sleeve" ? { track: 0.42, upper: true } : null) }}><T size={px} weight="display" asis center={align === "center"} color={t.name} style={align === "right" ? { textAlign: "right" } : undefined}>{runs(name, nl)}</T></LetterCtx.Provider>;
 }
-export const alignOf = (v: Vibe) => (v.align ? v.align : v.spot === "corner" ? "right" : v.spot === "left" || v.spot === "split" ? "left" : "center") as "left" | "center" | "right";
+export const alignOf = (v: Vibe) => (v.align ? v.align : v.spot === "corner" ? "right" : v.spot === "left" || v.spot === "split" || v.spot === "plainleft" || v.spot === "long" ? "left" : "center") as "left" | "center" | "right";
 
 type Nav = { id: string; title: string; on: boolean; go: () => void }[];
 type Words = {
-  page: OrgPage; name: string; line?: string | null; photo?: string | null; /** the one thing to press */ button?: { label: string; onPress: () => void } | null;
+  page: OrgPage; name: string; line?: string | null; photo?: string | null; /** their small picture, for the header that's just that */ logo?: string | null; /** the one thing to press */ button?: { label: string; onPress: () => void } | null;
   /** small things that belong under the line (who keeps it up) */ meta?: ReactNode; /** the page's other pages */ nav?: Nav;
   /** in the editor: boxes drawn in place of the words, in the same lettering and size */ edit?: { name: (px: number, v: Vibe, color: string) => ReactNode; line: (color: string, align: "left" | "center" | "right", px?: number, script?: boolean) => ReactNode };
 };
@@ -104,7 +115,7 @@ function Marks({ page, color, size = 21 }: { page: OrgPage; color: string; size?
 }
 
 /** every picture the page has, its big one first: for covers that show a few */
-const picsOf = (page: OrgPage, photo?: string | null) => [...new Set([page.banner_path ?? photo, ...(page.banners ?? []), ...(page.sections ?? []).filter((b) => b.kind === "photos").flatMap((b) => (b.items ?? []).map((i) => i.img))].filter((x): x is string => !!x && !/\.(mp4|mov|webm)$/i.test(x)))];
+const picsOf = (page: OrgPage, photo?: string | null) => { const all = [page.banner_path ?? photo, ...(page.banners ?? []), ...(page.sections ?? []).filter((b) => b.kind === "photos").flatMap((b) => (b.items ?? []).map((i) => i.img))].filter((x): x is string => !!x && !/\.(mp4|mov|webm)$/i.test(x)), had = new Set<string>(); return all.filter((x) => { const k = wholeOf(x); if (had.has(k)) return false; had.add(k); return true; }); };
 /** one of them, with the page's effects, or the page's colours until there is one */
 const Shot = ({ path, v, t, n }: { path?: string; v: Vibe; t: Tone; n: number }) => <PhotoFx fx={path ? v.fx : null} by={v.fxBy} hot={t.hot} paper={t.paper}>{path ? <Pix path={path} uri={urlOf(path)} style={ALL} /> : <LinearGradient colors={n % 2 ? [mix(t.paper, t.ink, 0.3), t.rim ?? t.card] : [t.rim ?? t.hot, mix(t.paper, t.ink, 0.22)]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={ALL} />}</PhotoFx>;
 /** a photo as a little computer window, or a print with tape on it */
@@ -120,7 +131,7 @@ export const SCRIPT = { display: "Yellowtail_400Regular", size: 1, line: 1.24, t
 const cutout = (h: string) => ({ textShadow: Array.from({ length: 16 }, (_, i) => `${(Math.cos((i * Math.PI) / 8) * 4).toFixed(1)}px ${(Math.sin((i * Math.PI) / 8) * 4).toFixed(1)}px 0 ${h}`).join(",") }) as object;
 
 /** The whole cover at a height: photo and words. `aside` is when it runs down the side of a computer. */
-export function Cover({ page, name, line, photo, button, meta, nav, edit, height, aside }: Words & { height: number; aside?: boolean }) {
+export function Cover({ page, name, line, photo, logo, button, meta, nav, edit, height, aside }: Words & { height: number; aside?: boolean }) {
   const v: Vibe = vibeOf(page)!, t = toneOf(v, page.tone);
   const [w, setW] = useState(0), vn = nameVibe(v), ll = v.lineLook, lineFace = fontOf(ll?.font);
   useFace(v.font, vn.font); useLooks(ll);
@@ -168,6 +179,28 @@ export function Cover({ page, name, line, photo, button, meta, nav, edit, height
         <View style={{ width: room || "100%", gap: 12, alignItems: "center", zIndex: 3, paddingVertical: 20 }}>{big}{line1(t.ink, "center")}{under}{pill}<Marks page={page} color={t.ink} />{meta}</View>
       </View>);
   }
+  const foot = <>{under}{pill}<Marks page={page} color={t.ink} />{meta}</>, box = { paddingHorizontal: w > 760 ? 44 : side, paddingTop: 74, paddingBottom: 28 } as const;
+  if (v.spot === "logo" || v.spot === "plain" || v.spot === "plainleft") {
+    const d = Math.min(w > 620 ? 190 : 140, height * 0.3), left = v.spot === "plainleft";
+    return <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ minHeight: Math.round(height * (v.spot === "logo" ? 0.78 : 0.62)), ...box, alignItems: left ? "flex-start" : at, justifyContent: left ? "flex-end" : "center", gap: 18 }}>{menu}
+      {v.spot === "logo" ? <View {...({ dataSet: { round: "1" } } as object)} style={{ width: d, height: d, borderRadius: d * 0.28, overflow: "hidden", shadowColor: "#1B1208", shadowOpacity: 0.18, shadowRadius: 22, shadowOffset: { width: 0, height: 10 } }}><Avatar name={name || "name"} path={logo} size={d} square /></View> : null}
+      <View style={{ width: "100%", gap: 12, alignItems: at }}>{big}{small(v.say ? t.hot : t.ink)}{foot}</View>
+    </View>;
+  }
+  if (v.spot === "long") return (
+    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ minHeight: height }}>{menu}
+      <View {...({ dataSet: { flat: "1" } } as object)} style={{ height: Math.round(height * 0.5), overflow: "hidden" }}><CoverPhoto page={page} photo={photo} /></View>
+      <View style={{ ...box, paddingTop: 26, gap: 12, alignItems: at }}>{big}{small(v.say ? t.hot : t.ink)}{foot}</View>
+    </View>);
+  if (v.spot === "row" || v.spot === "peek") {
+    const all = picsOf(page, photo), peek = v.spot === "peek", roomy = w > 620, n = peek ? 3 : roomy ? 4 : 3, tall = Math.round(height * (peek ? 0.44 : roomy ? 0.36 : 0.26));
+    return (
+      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ minHeight: height, overflow: "hidden", justifyContent: "space-between" }}>{menu}
+        <View style={{ ...box, flexGrow: 1, justifyContent: "center", gap: 12, alignItems: at }}>{big}{small(v.say ? t.hot : t.ink)}{foot}</View>
+        {peek ? <View style={{ flexDirection: "row", justifyContent: "center", alignItems: "flex-end", height: tall, marginBottom: -Math.round(tall * 0.16) }}>{[1, 0, 2].map((k, i) => <View key={k} {...({ dataSet: { round: "1" } } as object)} style={{ width: Math.min(300, w * 0.34), height: i === 1 ? tall : Math.round(tall * 0.84), marginHorizontal: -Math.min(14, w * 0.015), zIndex: i === 1 ? 2 : 1, borderRadius: 14, overflow: "hidden", borderWidth: 6, borderColor: "#FFFEFA", transform: [{ rotate: `${[-7, 1.5, 7][i]}deg` }], shadowColor: "#1B1208", shadowOpacity: 0.26, shadowRadius: 18, shadowOffset: { width: 0, height: 6 } }}><Shot path={all[k]} v={v} t={t} n={k} /></View>)}</View>
+          : <View style={{ flexDirection: "row", gap: roomy ? 14 : 8, paddingHorizontal: roomy ? 44 : side, paddingBottom: 26 }}>{Array.from({ length: n }, (_, k) => <View key={k} style={{ flex: 1, height: tall, overflow: "hidden", borderRadius: 12 }}><Shot path={all[k]} v={v} t={t} n={k} /></View>)}</View>}
+      </View>);
+  }
   if (v.spot === "pair") {
     const all = picsOf(page, photo), roomy = w > 760;
     return (
@@ -213,8 +246,8 @@ export function Cover({ page, name, line, photo, button, meta, nav, edit, height
   const top = v.spot === "top" || v.spot === "left" || v.spot === "side";
   return (
     <View style={{ height }}>
-      <CoverPhoto page={page} photo={photo} />{menu}
-      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ flex: 1, paddingHorizontal: side, paddingTop: 66, paddingBottom: (v.frame ? 38 : 26) + lost, justifyContent: top ? "space-between" : v.spot === "middle" ? "center" : "flex-end", gap: 16 }}>
+      {v.spot === "reel" ? <Reel page={page} photo={photo} v={v} t={t} /> : <CoverPhoto page={page} photo={photo} />}{menu}
+      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} pointerEvents={v.spot === "reel" ? "box-none" : "auto"} style={{ flex: 1, paddingHorizontal: side, paddingTop: 66, paddingBottom: (v.frame ? 38 : 26) + lost, justifyContent: top ? "space-between" : v.spot === "middle" ? "center" : "flex-end", gap: 16 }}>
         {v.spot === "side" ? <><View style={{ gap: 10, alignItems: "center" }}>{big}{small(t.name, "center")}</View><View style={{ gap: 16, alignItems: "flex-start" }}>{pages}{pill}{aside ? null : <Marks page={page} color={t.hot} />}{meta}</View></>
           : top ? <><View style={{ gap: v.spot === "left" ? 4 : 10, alignItems: at }}>{big}{small(say)}{under}</View><View style={{ gap: 12, alignItems: at }}>{meta}{pill}<Marks page={page} color={t.name} /></View></>
             : <>{v.spot === "low" ? <View style={{ alignItems: at }}><Marks page={page} color={t.name} /></View> : null}<View style={{ gap: 8, alignItems: at }}>{big}{small(say)}</View><View style={{ gap: 14, alignItems: at }}>{under}{pill}{v.spot === "low" ? null : <Marks page={page} color={t.name} />}{meta}</View></>}
