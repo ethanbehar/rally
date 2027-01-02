@@ -100,7 +100,7 @@ export default function Deals() {
           {check.data ? <DealCheckCard deal={check.data} onDone={() => { qc.setQueryData(["dealToCheck"], null); refresh(); }} /> : null}
           <T size={15} weight="black" style={{ paddingTop: 14, borderTopWidth: 1, borderTopColor: c.div }}>all deals</T>
           {cats.length > 2 ? (
-            <Segmented look="tabs" options={cats.map((k) => [k, k] as [string, string])} value={cat} onChange={(k) => setCat(k as typeof cat)} />
+            <Segmented options={cats.map((k) => [k, k] as [string, string])} value={cat} onChange={(k) => setCat(k as typeof cat)} />
           ) : null}
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginHorizontal: -4 }}>
             {list.map((d) => (

@@ -31,7 +31,7 @@ const CSS = [
   // rings only for keyboard use, and never on touch screens
   "*:focus:not(:focus-visible){outline:none}",
   // messages under a mouse: the little buttons are always there and only fade in, so nothing is redrawn or moved
-  "[data-msgbar]{opacity:0;pointer-events:none;transition:opacity 80ms}[data-msgrow]:hover [data-msgbar],[data-msgrow]:focus-within [data-msgbar]{opacity:1;pointer-events:auto}[data-msgrow=row]{border-radius:8px}[data-msgrow=row]:hover{background:rgba(120,95,75,.07)}",
+  "[data-msgbar]{opacity:0;pointer-events:none;transition:opacity 80ms}[data-msgrow]:hover [data-msgbar]{opacity:1;pointer-events:auto}[data-msgrow]:has(:focus-visible) [data-msgbar]{opacity:1;pointer-events:auto}[data-msgrow=row]{border-radius:8px}[data-msgrow=row]:hover{background:rgba(120,95,75,.07)}",
   // home on a computer: whatever you point at on the board straightens up
   "[data-fold]:empty{display:none}",
   // the page builder on a computer: point at a block to outline it; the picked one stays outlined
@@ -40,6 +40,7 @@ const CSS = [
   "img{-webkit-user-drag:none;-webkit-touch-callout:none}",
   // holding a finger down should open our menus, not select text or pop the system callout
   "body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}",
+  "@media (hover:hover){body [data-words],body [data-words] *{-webkit-user-select:text;user-select:text}[role=menu] [role=tab]:focus-visible{outline:none}}",
   "input,textarea,[contenteditable],[data-selectable],[data-selectable] *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}",
   // the page's own pull-down replaces the browser's bounce
   "html,body{overscroll-behavior:none}",

@@ -2060,3 +2060,10 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
 - `TextBar.tsx` floats over whatever words have the cursor (`data-fmt`): color, side, size, bold, capitals. Saved as `page.style` for the header (name, align, size, line) and `section.fmt` for blocks; the public site reads `fmt` for headings and text.
 - Pages are a menu by the name in the top bar. Press the cloud to see the draft and discard it. Phone view is the page inside a phone.
 - Admin page rows: press a row or "open" to open it; "make claim link" opens the popup, which only hands the page over.
+
+## Jan 2 2027, past midnight: campus hub, home on a computer, pills, messages
+- Campus home: full-width rows (`PicRow`), things happening first (events, tasks), then orgs, town, housing, services, creators. Empty ones are one line with "post" (`BareRows`). Six quick jumps under the search. The hero is 156 on a computer, 186 on a phone, and scrolls with the page.
+- Home on a computer: the banner is in the page (`heldHero`, sticky inside a clipped box) so it can't lag behind a fast scroll. `HomeTint` blends as the banner is covered and drifts after that; the strip follows through `--home`.
+- `PageTabs` in ui.tsx is the pill for going between pages side by side. `Segmented look="tabs"` uses it up to six; filters stay menus.
+- Messages on a computer aren't buttons (`MsgBox`): words can be selected, clicking does nothing.
+- Admin parts open one at a time (`SideMenu one`); settings still scrolls.

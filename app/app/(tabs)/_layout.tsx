@@ -109,7 +109,7 @@ export function Bar({ index, go, unread, me, bottom, onTab, tabs: TABS = TAB_LIS
           <Pressable key={t.name} accessibilityRole="tab" accessibilityLabel={t.label} accessibilityState={{ selected: on }} onPress={() => { setNavHidden(false); go(t.name); }} style={{ flex: 1 }}>
             <Animated.View style={{ height: cellH, alignItems: "center", justifyContent: "center", gap: 1 }}>
               <View style={{ height: 24, justifyContent: "center" }}>
-                {t.name === "you" && me ? <View style={{ borderRadius: rad.md, borderWidth: 1, borderColor: "rgba(78,68,64,0.15)" }}><Avatar name={me.full_name} path={me.avatar_path} size={23} /></View> : <Icon name={t.icon} size={22} color={on ? c.tanInk : c.muted} />}
+                {t.name === "you" && me ? <View style={{ borderRadius: 999, borderWidth: on ? 2 : 1, padding: on ? 1.5 : 0, borderColor: on ? c.ink : "rgba(78,68,64,0.15)" }}><Avatar name={me.full_name} path={me.avatar_path} size={23} /></View> : <Icon name={t.icon} size={22} color={on ? c.tanInk : c.muted} />}
               </View>
               <Animated.View style={{ height: labelH, opacity: labelOp, overflow: "hidden" }}>
                 <T size={12} weight="bold" color={on ? c.tanInk : c.muted} style={{ fontFamily: fonts.displayBold, lineHeight: 15 }}>{t.name === "campus" && town ? "local" : t.label}</T>
@@ -186,8 +186,8 @@ export function Rail({ index, go, unread, me, onTab }: { index: number; go: (nam
     <View style={{ width: RAIL }}>{createPortal(
     <View style={{ position: "fixed", top: 0, left: 0, bottom: 0, width: RAIL, zIndex: open ? 10001 : 5 } as object}>
       <View ref={strip as never} accessibilityRole="tablist"
-        style={[{ position: "absolute", top: 0, bottom: 0, left: 0, width: open ? 242 : RAIL, paddingHorizontal: 10, paddingTop: "max(104px, 24vh)" as unknown as number, paddingBottom: 10, gap: 6, overflow: "hidden", backgroundColor: c.bg, borderRightWidth: 1, borderRightColor: c.div }, open ? { shadowColor: fx.shadow, shadowOpacity: 0.14, shadowRadius: 20, shadowOffset: { width: 8, height: 0 } } : null,
-          { transitionProperty: "width", transitionDuration: "170ms", transitionTimingFunction: "cubic-bezier(.2,.8,.2,1)" } as object]}>
+        style={[{ position: "absolute", top: 0, bottom: 0, left: 0, width: open ? 242 : RAIL, paddingHorizontal: 10, paddingTop: "max(104px, 24vh)" as unknown as number, paddingBottom: 10, gap: 6, overflow: "hidden", backgroundColor: `var(--home, ${c.bg})`, borderRightWidth: 1, borderRightColor: c.div }, open ? { shadowColor: fx.shadow, shadowOpacity: 0.14, shadowRadius: 20, shadowOffset: { width: 8, height: 0 } } : null,
+          { transitionProperty: "width, background-color", transitionDuration: "170ms, 220ms", transitionTimingFunction: "cubic-bezier(.2,.8,.2,1)" } as object]}>
         {/* the logo lives here on a computer, not on each page's banner */}
         <Pressable accessibilityRole="button" accessibilityLabel="rally, home" onPress={() => go("index")} style={{ position: "absolute", top: 20, left: 10, right: 10, overflow: "hidden", flexDirection: "row", alignItems: "center", height: 52 }}>
           <View style={{ width: 56, alignItems: "center" }}><Logo height={42} /></View>
@@ -200,9 +200,9 @@ export function Rail({ index, go, unread, me, onTab }: { index: number; go: (nam
             {/* notifications sit with the pages, just before you; settings at the very bottom */}
             {t.name === "you" ? side("notifications", "bell", "/notifications", bell.need, !bell.need && bell.dot) : null}
             <Pressable accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }} onPress={() => { if (notes) { bellDrawer.set(false); if (shown === i) return; } go(t.name); }}
-              style={(st) => ({ height: 52, borderRadius: rad.md, overflow: "hidden", flexDirection: "row", alignItems: "center", backgroundColor: on || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
+              style={(st) => ({ height: 52, borderRadius: rad.md, overflow: "hidden", flexDirection: "row", alignItems: "center", backgroundColor: (on && (open || t.name !== "you")) || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
               <View style={{ width: 56, height: 52, alignItems: "center", justifyContent: "center" }}>
-                {t.name === "you" && me ? <View style={{ borderRadius: rad.md, borderWidth: 1, borderColor: "rgba(78,68,64,0.15)" }}><Avatar name={me.full_name} path={me.avatar_path} size={29} /></View> : <Icon name={t.icon} size={25} color={on ? c.tanInk : c.muted} />}
+                {t.name === "you" && me ? <View style={{ borderRadius: 999, borderWidth: on ? 2 : 1, padding: on ? 2 : 0, borderColor: on ? c.ink : "rgba(78,68,64,0.15)" }}><Avatar name={me.full_name} path={me.avatar_path} size={29} /></View> : <Icon name={t.icon} size={25} color={on ? c.tanInk : c.muted} />}
                 {t.name === "social" ? <Badge n={unread} style={{ position: "absolute", top: 3, right: 4 }} /> : null}
               </View>
               <View style={{ width: 140, flexShrink: 0, paddingLeft: 8 }}><T size={16} weight="bold" color={on ? c.tanInk : c.ink}>{label}</T></View>

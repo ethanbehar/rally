@@ -71,7 +71,7 @@ function MoneyIn() {
           ))}
         </View>
       ) : null}
-      <Segmented look="tabs" options={[["all", "all"], ["earned", "earned"], ["spent", "spent"], ["clubs", "clubs"]]} value={filter} onChange={setFilter} />
+      <Segmented options={[["all", "all"], ["earned", "earned"], ["spent", "spent"], ["clubs", "clubs"]]} value={filter} onChange={setFilter} />
       {filter === "clubs" ? (
         <View>
           {((dues.data ?? []) as any[]).map((d, i) => (

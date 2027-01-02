@@ -34,7 +34,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, useRef } from "react";
 import { Alert, Linking, Pressable, ScrollView, View } from "react-native";
 import { host, useSpot } from "@/lib/settingsHost";
-import { ActionList, Avatar, Button, Card, Embedded, Empty, Field, Loading, Row, Screen, Segmented, Sheet, T, useToast } from "@/components/ui";
+import { ActionList, Avatar, Button, Card, Embedded, Empty, Field, Loading, PageTabs, Row, Screen, Segmented, Sheet, T, useToast } from "@/components/ui";
 import { useIsAdmin, useModOrgs, useModQueue, useSchool } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { ago } from "@/lib/format";
@@ -172,16 +172,7 @@ export default function Admin() {
   // the tabs across the top of one of the five. switching stays on the page, so back still goes to the front page
   const shownTab = hubTab ?? hubs[0].tabs[0];   // a computer never shows the list of pages: it opens on the first
   const hubBar = () => { const h = hub, now = hubTab ?? h?.tabs[0]; return h && h.tabs.length > 1 ? (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: wide ? 0 : -16, flexGrow: 0, borderBottomWidth: 1, borderBottomColor: c.div }} contentContainerStyle={{ paddingHorizontal: wide ? 0 : 16, gap: 24 }}>
-      {h.tabs.map((t) => {
-        const on = t === now, n = waits([t]);
-        return (
-          <Pressable key={t[0]} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => router.setParams({ tab: panelsOf(t)[0] } as never)} style={{ height: 42, flexDirection: "row", alignItems: "center", gap: 6, borderBottomWidth: 2.5, borderBottomColor: on ? c.ink : "transparent" }}>
-            <T size={15.5} asis weight={on ? "black" : "bold"} color={on ? c.ink : c.muted2}>{t[0]}</T>{count(n)}
-          </Pressable>
-        );
-      })}
-    </ScrollView>
+    <PageTabs options={h.tabs.map((t) => [t[0], t[0], waits([t])] as const)} value={(now ?? h.tabs[0])[0]} onChange={(k) => router.setParams({ tab: panelsOf(h.tabs.find((t) => t[0] === k)!)[0] } as never)} />
   ) : null; };
   const panel = (k: Tab, i: number, all: Tab[]) => (
     <View key={k} style={{ gap: 10, marginTop: i ? 22 : 0 }}>
@@ -400,7 +391,7 @@ export default function Admin() {
         <Button label="save" onPress={async () => { try { await api.setPotwTheme(theme); setThemeOpen(false); qc.invalidateQueries({ queryKey: ["school"] }); toast(theme.trim() ? "theme set" : "back to anything on campus"); } catch (e) { toast(friendlyError(e)); } }} />
       </Sheet>
       {wide ? (
-        <SideMenu on={`h:${(hub ?? hubs[0]).k}`} at={(hubTab ?? (hub ?? hubs[0]).tabs[0])[0]} parts={hub?.k === "fill" ? undefined : (hub ?? hubs[0]).tabs.map((t, i) => ({ key: t[0], label: t[0], n: waits([t]), right: i ? undefined : schoolChip, body: () => <>{panelsOf(t).map(panel)}</> }))} groups={settingsGroups({ role: role.data, asMod: previewMod })}>{hub?.k === "fill" ? <><Row gap={20} style={{ minHeight: 36, paddingRight: 30 }}>{hub.tabs.map((t) => { const on = t === (hubTab ?? hub.tabs[0]); return <Pressable key={t[0]} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setTab(panelsOf(t)[0])}><T size={21} weight="display" color={on ? c.ink : c.muted}>{t[0]}</T></Pressable>; })}</Row>{panelsOf(hubTab ?? hub.tabs[0]).map(panel)}</> : null}</SideMenu>
+        <SideMenu one on={`h:${(hub ?? hubs[0]).k}`} at={(hubTab ?? (hub ?? hubs[0]).tabs[0])[0]} parts={hub?.k === "fill" ? undefined : (hub ?? hubs[0]).tabs.map((t, i) => ({ key: t[0], label: t[0], n: waits([t]), right: i ? undefined : schoolChip, body: () => <>{panelsOf(t).map(panel)}</> }))} groups={settingsGroups({ role: role.data, asMod: previewMod })}>{hub?.k === "fill" ? <><View style={{ minHeight: 40, paddingRight: 30 }}><PageTabs options={hub.tabs.map((t) => [t[0], t[0], waits([t])] as const)} value={(hubTab ?? hub.tabs[0])[0]} onChange={(k) => setTab(panelsOf(hub.tabs.find((t) => t[0] === k)!)[0])} /></View>{panelsOf(hubTab ?? hub.tabs[0]).map(panel)}</> : null}</SideMenu>
       ) : tab === "home" || !hubTab ? homeView() : <>
         {hubBar()}
         {panelsOf(hubTab).map(panel)}

@@ -17,6 +17,7 @@ import { BLOCKS, BOOK_BLOCKS, metaOf } from "@/lib/orgBlocks";
 import { publicUrl } from "@/lib/supabase";
 import { fonts, LetterCtx, rad, useColors } from "@/lib/theme";
 import { backOf, BACKS, BODY_FONTS, contrast, EDGES, fitName, fromColor, GROUNDS, PICKS, themeOf, offPhoto, TITLE_FONTS, toneOf, VIBE_GROUPS, VIBE_KEYS, vibeKey, vibeOf, VIBES, type Mood, type PageStyle, type VibeKey, mix, readOn, vibesFor} from "@/lib/vibes";
+import { PageTabs } from "@/components/ui";
 
 const FILL = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
 export type Shelf = "text" | "photos" | "links" | "events" | "people" | "extras";
@@ -115,7 +116,7 @@ export function Tools({ quick, phone, open, tool, onTool, book, here, onPick, ti
   return (
     <View style={{ flex: 1, minHeight: 0 }}>
       <View style={{ height: 50, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 14 }}>{title ? <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 8 }}><T size={17} weight="display" style={{ flex: 1 }}>{title}</T><Icon name="close" size={15} color={c.muted2} /></Pressable>
-        : RAIL.map(([k, , label]) => <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: tool === k }} onPress={() => onTool(k)} style={{ height: 38, paddingHorizontal: 8, justifyContent: "center" }}><T size={17} weight="display" color={tool === k ? c.ink : c.muted}>{label}</T></Pressable>)}</View>
+        : <PageTabs options={RAIL.map(([k, , label]) => [k, label] as const)} value={tool as (typeof RAIL)[number][0]} onChange={onTool} />}</View>
       <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 4, paddingBottom: 70, gap: 14 }}>{inside}</ScrollView>
     </View>
   );
@@ -219,7 +220,7 @@ function ColorFirst({ page, onSave }: { page: OrgPage; onSave: (p: OrgPage) => v
   if (!v) return null;   // the theme comes first, then its colors
   const ground = which === "background";
   return <View style={{ gap: 9 }}>
-    <Row gap={14}>{(["accent", "background"] as const).map((w) => <Pressable key={w} accessibilityRole="tab" accessibilityState={{ selected: which === w }} onPress={() => setWhich(w)} hitSlop={6}><T size={14} weight="bold" color={which === w ? c.ink : c.muted}>{w}</T></Pressable>)}</Row>
+    <PageTabs size={13} height={28} options={[["accent", "accent"], ["background", "background"]] as const} value={which} onChange={setWhich} />
     {row(which, ground ? bg : hit, ground ? ["#FFFFFF", "#FAF4EA", "#15110F", "#C8102E", "#E9A21F", "#1F7A4D", "#2F6BD8"] : ["#C8102E", "#E4572E", "#E9A21F", "#1F7A4D", "#2F6BD8", "#6B3FD4", "#D63384"], (x) => (ground ? set(x, hit) : set(bg, x)), !!th)}
   </View>;
 }

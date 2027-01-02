@@ -15,7 +15,7 @@ import { markSwipeOpen } from "@/lib/peek";
 import { useWide } from "@/lib/wide";
 import { OrgDesk } from "@/components/OrgDesk";
 import { OrgManage } from "@/components/OrgManage";
-import { Avatar, Button, Embedded, Empty, Field, Loading, Row, Screen, Segmented, Sheet, T, useToast } from "@/components/ui";
+import { Avatar, Button, Embedded, Empty, Field, Loading, PageTabs, Row, Screen, Segmented, Sheet, T, useToast } from "@/components/ui";
 import { useSwipe } from "@/components/gestures";
 import { useOrg } from "@/hooks/data";
 import * as api from "@/lib/api";
@@ -160,7 +160,7 @@ export default function Workspace() {
       <Screen full="pop" scroll={false} width={0}>
         <SideMenu on={on} max={820} head={head} groups={groups}>
           {all ? <MenuTitle>all my clubs</MenuTitle> : (
-            <Row gap={18} style={{ minHeight: 38, paddingRight: 30, flexWrap: "wrap" }}>{place[3].map(([key, label]) => <Pressable key={key} accessibilityRole="tab" accessibilityState={{ selected: key === here }} onPress={() => to(key)}><T size={20} weight="display" color={key === here ? c.ink : c.muted}>{label}</T></Pressable>)}
+            <Row gap={18} style={{ minHeight: 38, paddingRight: 30, flexWrap: "wrap" }}>{place[3].length > 1 ? <PageTabs options={place[3].map(([key, label]) => [key, label] as const)} value={here} onChange={(k) => to(k)} /> : <T size={20} weight="display">{place[3][0]?.[1]}</T>}
               <Row gap={4} style={{ marginLeft: "auto" }}><Pressable accessibilityRole="button" accessibilityLabel="Search this club" onPress={() => setFind(true)} style={(st) => ({ width: 36, height: 36, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}><Icon name="search" size={17} color={c.ink} /></Pressable><Button small icon="plus" label="add" onPress={quick} /></Row></Row>)}
           {all ? <AllClubs data={mine.data} loading={mine.isLoading} again={again} /> : section}
         </SideMenu>
@@ -171,7 +171,7 @@ export default function Workspace() {
     <Screen titleNode={head} right={right}>
       {all ? <AllClubs data={mine.data} loading={mine.isLoading} again={again} /> : (
         <>
-          <TabRow tab={tab} onPick={(t) => go(t)} dot={waiting ? "inbox" : undefined} />
+          <TabRow tab={tab} onPick={(t) => go(t)} waiting={waiting} />
           {subs.length > 1 ? <Segmented look="tabs" options={subs.map(([k, l]) => [k, k === "" && tab === "inbox" && waiting ? `${l} · ${waiting}` : l] as [string, string])} value={sub} onChange={setSub} /> : null}
           {tab === "settings" ? (sub ? <Pressable accessibilityRole="button" accessibilityLabel="Back to settings" hitSlop={8} onPress={() => setSub("")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", height: 30, opacity: pressed ? 0.6 : 1 })}><Icon name="back" size={15} color={c.muted2} /><T size={14} weight="bold" color={c.muted2}>settings</T><T size={14} weight="bold">· {sub === "welcome" ? "welcome note" : sub === "apps" ? "applications" : sub}</T></Pressable> : <T size={19} weight="display">settings</T>) : null}
           {section}
@@ -195,21 +195,8 @@ function Settings({ o, word, pick }: { o: string; word: string; pick: (sub: stri
   ];
   return <Box>{rows.map(([t, icon, sub, go], i) => <View key={t} style={{ paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.div }}><Line icon={icon} title={t} sub={sub} onPress={go} right={<Icon name="chevron" size={13} color={c.muted} />} /></View>)}</Box>;
 }
-function TabRow({ tab, onPick, dot }: { tab: WsTab; onPick: (t: WsTab) => void; /** a tab with something waiting */ dot?: WsTab }) {
-  const c = useColors();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const ref = useRef<any>(null);
-  useEffect(() => { ref.current?.scrollTo({ x: tab === "settings" ? 0 : Math.max(0, WS_TABS.indexOf(tab) * 78 - 110), animated: true }); }, [tab]);
-  return (
-    <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, flexGrow: 0, borderBottomWidth: 1, borderBottomColor: c.div }} contentContainerStyle={{ paddingHorizontal: 10 }}>
-      {WS_TABS.map((t) => (
-        <Pressable key={t} accessibilityRole="tab" accessibilityState={{ selected: tab === t }} onPress={() => onPick(t)} style={{ height: 42, paddingHorizontal: 12, flexDirection: "row", gap: 5, alignItems: "center", justifyContent: "center", borderBottomWidth: 2, borderBottomColor: tab === t ? c.ink : "transparent", marginBottom: -1 }}>
-          <T size={14.5} weight={tab === t ? "black" : "bold"} color={tab === t ? c.ink : c.muted2}>{t}</T>
-          {dot === t ? <View accessibilityLabel="something waiting" style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: c.rose }} /> : null}
-        </Pressable>
-      ))}
-    </ScrollView>
-  );
+function TabRow({ tab, onPick, waiting }: { tab: WsTab; onPick: (t: WsTab) => void; waiting: number }) {
+  return <PageTabs options={WS_TABS.map((t) => [t, t, t === "inbox" ? waiting : 0] as const)} value={tab} onChange={onPick} />;
 }
 function Line({ icon, title, sub, onPress, on, right }: { icon?: IconName; title: string; sub?: string; onPress?: () => void; on?: boolean; right?: React.ReactNode }) {
   const c = useColors();

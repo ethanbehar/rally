@@ -36,7 +36,7 @@ export function ErrorsPanel() {
             <Stat n={q.data?.people_hit ?? 0} label="people hit one" sub={hitPct != null ? `${hitPct}% of people active` : undefined} />
             <Stat n={live.filter((e) => e.fatal).length} label="crashes" sub="showed the crash screen" />
           </Row>
-          <Segmented look="tabs" options={[["live", `still happening · ${live.length}`], ["fixed", `fixed · ${fixed.length}`]]} value={show} onChange={setShow} />
+          <Segmented options={[["live", `still happening · ${live.length}`], ["fixed", `fixed · ${fixed.length}`]]} value={show} onChange={setShow} />
           {!list.length ? <Empty quiet title={show === "live" ? "nothing broken right now" : "nothing marked fixed yet"} sub={show === "live" ? "errors show up here the moment someone hits one" : "mark an error fixed once the fix is out; it moves back if it happens again"} /> : list.map((e) => {
             const look = LOOK[e.status];
             const max = Math.max(1, ...e.trend);

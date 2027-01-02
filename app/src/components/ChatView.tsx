@@ -15,7 +15,7 @@ import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode, memo } from "react";
-import { Alert, Animated, Easing, FlatList, KeyboardAvoidingView, PanResponder, Linking, Modal, Platform, Pressable, Share, Text, TextInput, View, ScrollView, useWindowDimensions } from "react-native";
+import { Alert, Animated, Easing, FlatList, KeyboardAvoidingView, PanResponder, Linking, Modal, Platform, Pressable, type PressableProps, Share, Text, TextInput, View, ScrollView, useWindowDimensions } from "react-native";
 import { useChecklist, useEvent, useFriendLocations, useFriends, useMe, useMessages, useTyping, useOrgLive, usePoll, useTask } from "@/hooks/data";
 import { costBits, urgency } from "@/lib/eventFacts";
 import { LiftMenu } from "@/components/LiftMenu";
@@ -352,6 +352,16 @@ let cameByPull = false;
 const HOLD_MS = 190;
 /** minutes of quiet before the same person's next message starts a new run, and before the time is shown again */
 const RUN_GAP_MIN = 15, TIME_GAP_MIN = 30;
+/** the words of a message: they can be picked out with a mouse */
+const WORDS = { dataSet: { words: "1" } } as object;
+/** One message. Under a thumb it's held for reactions; under a mouse it isn't a button at all, so pressing on it does nothing and
+ *  dragging picks out the words (the small bar and a right click have everything). */
+function MsgBox({ still, ...p }: { still: boolean } & PressableProps) {
+  if (!still) return <Pressable {...p} />;
+  const { style, children, onTouchStart, onTouchMove, onTouchEnd, onTouchCancel } = p;
+  return <View {...{ onTouchStart, onTouchMove, onTouchEnd, onTouchCancel }} style={typeof style === "function" ? style({ pressed: false } as never) : style}>{children as ReactNode}</View>;
+}
+
 export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart, canRemove, boardOf, roles, pinsTick = 0, threadId, people, top, bottom, placeholder, canPhoto = true, canPoll = true, onPullNext, pullLabel, ras, tags, locked, intro, photos }: { /** an org's photos channel: a chat where the pictures are the point. big ones, and adding them is the first button */ photos?: boolean; /** DMs and small groups: messages as bubbles, yours on the right */ bubbles?: boolean; /** games can be started here */ canGame?: boolean; /** this is a plan's chat (the duck race) */ planChat?: boolean; /** people here can turn their messages into asks */ canAsk?: boolean; /** when i last read this chat, before opening it now: for the "catch me up" line */ since?: string | null; /** opened from an ask's "reply" on home: start a reply to this message */ replyStart?: string | null; /** a moderator of this space's chat: can take down other people's messages */ canRemove?: boolean; /** the org whose board "posted to the board" lines open */ boardOf?: string | null; /** an org title (president) shown beside a name */ roles?: Map<string, string>; pinsTick?: number; /** shown in a chat with nothing in it yet: who it's with and that this is the start */ intro?: ReactNode; ras?: Set<string>; tags?: Map<string, string>; locked?: string | null; onPullNext?: (() => void) | null; pullLabel?: string; threadId: string; people: Person[]; top?: ReactNode; bottom?: ReactNode; placeholder: string; canPhoto?: boolean; canPoll?: boolean }) {
   const c = useColors();
   const toast = useToast();
@@ -726,7 +736,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
           const plainMsg = bub && m.kind === "text" && !!m.body && !duckSticker(m.body) && !gooseKind(m.body) && !stickerOf(m.body) && sharedText(m.body) === null;
           return (
             <Wrap {...(fresh ? { from: 8 } : {})}>
-            <View style={pend === "sending" ? { opacity: 0.45 } : undefined} {...(wide && !pend ? ({ dataSet: { msgrow: bub ? "bubble" : "row" }, onContextMenu: (e: MouseEvent & { preventDefault: () => void }) => { e.preventDefault(); openAt(m, e); } } as object) : null)}>
+            <View style={pend === "sending" ? { opacity: 0.45 } : undefined} {...(wide && !pend ? ({ dataSet: { msgrow: bub ? "bubble" : "row" }, onContextMenu: (e: MouseEvent & { preventDefault: () => void }) => { if (String(document.getSelection() ?? "").trim()) return; e.preventDefault(); openAt(m, e); } } as object) : null)}>
             {/* a channel: a small bar on the top right of the row, the way Discord does it. a bubble has its own, beside it */}
             {wide && !pend && !bub ? (
               <View {...({ dataSet: { msgbar: "1" } } as object)} style={{ position: "absolute", zIndex: 20, top: -12, right: 10, flexDirection: "row", padding: 2, borderRadius: rad.sm, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge }}>
@@ -749,7 +759,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
                 </Row>
               </Pressable>
             ) : null}
-            <Pressable disabled={!!pend} onLongPress={() => { if (holdT.current) { clearTimeout(holdT.current); holdT.current = null; } if (picked?.id === m.id) return; swallowRelease(); thump(); setPicked(m); }} delayLongPress={HOLD_MS} accessibilityHint="Hold for reactions and more"
+            <MsgBox still={wide} disabled={!!pend} onLongPress={() => { if (holdT.current) { clearTimeout(holdT.current); holdT.current = null; } if (picked?.id === m.id) return; swallowRelease(); thump(); setPicked(m); }} delayLongPress={HOLD_MS} accessibilityHint="Hold for reactions and more"
               onTouchStart={(e) => { if (pend) return; const t = e.nativeEvent.touches?.[0]; holdAt.current = { x: t?.pageX ?? 0, y: t?.pageY ?? 0 }; if (holdT.current) clearTimeout(holdT.current); holdT.current = setTimeout(() => { holdT.current = null; swallowRelease(); thump(); setPicked(m); }, HOLD_MS + 20); }}
               onTouchMove={(e) => { const t = e.nativeEvent.touches?.[0]; if (holdT.current && t && (Math.abs(t.pageX - holdAt.current.x) > 8 || Math.abs(t.pageY - holdAt.current.y) > 8)) { clearTimeout(holdT.current); holdT.current = null; } }}
               onTouchEnd={() => { if (holdT.current) { clearTimeout(holdT.current); holdT.current = null; } }} onTouchCancel={() => { if (holdT.current) { clearTimeout(holdT.current); holdT.current = null; } }} style={({ pressed }) => ({ flexDirection: bub ? (mineMsg ? "row-reverse" : "row") : "row", gap: bub ? 8 : 12, alignItems: bub ? "flex-end" : "flex-start", marginTop: first ? (bub ? (quiet >= TIME_GAP_MIN ? 4 : 9) : 10) : 2, marginHorizontal: -6, paddingHorizontal: 6, borderRadius: rad.sm, backgroundColor: bub ? "transparent" : pressed || picked?.id === m.id ? c.press : myId && m.body?.includes(`<@${myId}>`) ? c.butter : "transparent", transform: [{ scale: picked?.id === m.id ? 1.015 : 1 }] })}>
@@ -765,10 +775,10 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
                   : timerOf(m.body) ? <TimerNote body={m.body!} live={m.id === lastTimer} mine={m.sender_id === myId} onSend={(b) => { void api.sendMessage(threadId, b).catch((e) => toast(friendlyError(e))); }} />
                   : gooseKind(m.body) ? <GooseNote kind={gooseKind(m.body)!} mine={bub && m.sender_id === myId} />
                   : stickerOf(m.body) ? <View style={{ alignSelf: "flex-start", paddingHorizontal: 18, height: 52, borderRadius: 26, justifyContent: "center", backgroundColor: c[(STICKERS.find((x) => x[0] === stickerOf(m.body))?.[1] ?? "pink") as "pink"] as string, transform: [{ rotate: "-3deg" }], marginVertical: 4 }}><T size={20} weight="display">{stickerOf(m.body)}</T></View>
-                  : m.body && sharedText(m.body) !== null ? (sharedText(m.body) ? <ShareNote body={m.body}><View style={bubbleOf}><Linked text={sharedText(m.body)!} people={people} myId={myId} onPerson={pick} /></View></ShareNote> : null)
+                  : m.body && sharedText(m.body) !== null ? (sharedText(m.body) ? <ShareNote body={m.body}><View {...WORDS} style={bubbleOf}><Linked text={sharedText(m.body)!} people={people} myId={myId} onPerson={pick} /></View></ShareNote> : null)
                   // a link turns into its card and the address itself isn't shown (Dec 21), the way iMessage does it;
                   // any words sent with it keep their own bubble
-                  : m.body ? (wordsOnly ? <View style={bubbleOf}>{firstUrl ? null : tail}<Linked text={wordsOnly} people={people} myId={myId} onPerson={pick} /></View> : null) : null}
+                  : m.body ? (wordsOnly ? <View {...WORDS} style={bubbleOf}>{firstUrl ? null : tail}<Linked text={wordsOnly} people={people} myId={myId} onPerson={pick} /></View> : null) : null}
                 {/* the card for a link goes under the words, the way Messages does it */}
                 {m.body && /https:\/\/\S+/.test(m.body) ? <SharedLinkM url={m.body.match(/https:\/\/\S+/)![0].replace(/[),.!?]+$/, "")} /> : null}
                 {m.edited_at ? <T size={11.5} color={c.faint} onPress={() => setHistory(m)}>edited</T> : null}
@@ -796,7 +806,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
                   <BarButton label="More" onPress={(e) => openAt(m, e)}><Icon name="more" size={16} color={c.muted2} /></BarButton>
                 </View>
               ) : null}
-            </Pressable>
+            </MsgBox>
             </View>
             {pend === "failed" ? (
               <Pressable accessibilityLabel="Not sent. Try again" onPress={() => { const o = outbox.find((x) => x.id === m.id); if (o) void deliver(o); }} hitSlop={6} style={{ flexDirection: "row", alignItems: "center", gap: 10, marginLeft: 50, marginTop: 2, marginBottom: 4 }}>

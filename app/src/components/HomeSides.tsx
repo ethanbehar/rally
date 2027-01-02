@@ -15,6 +15,7 @@ import { ago, when } from "@/lib/format";
 import { friendlyError, publicUrl } from "@/lib/supabase";
 import { rad, useColors } from "@/lib/theme";
 import { bellDrawer } from "@/lib/wide";
+import { usePathname } from "expo-router";
 import { mix } from "@/lib/vibes";
 
 export const FEED_W = 640;
@@ -24,10 +25,18 @@ export const sideRoom = (area: number) => { const w = Math.floor((area - FEED_W)
 /** The background's soft tints, in order. The page starts on the app's cream; once you've scrolled past the notes it drifts
  *  to the next one every few screens, slowly enough that you notice it has changed rather than see it change. */
 const TINTS = ["#D9808A", "#6F93B4", "#8BA36B", "#DDA544", "#9A7FB8"];
-export function HomeTint({ y, after }: { y: Animated.Value; /** how far down the notes and the top of the page go */ after: { current: number } }) {
+export function HomeTint({ y, at }: { y: Animated.Value; /** how far down the banner is completely covered */ at: number }) {
   const c = useColors(), [n, setN] = useState(0);
-  useEffect(() => { const id = y.addListener(({ value }) => { const past = value - after.current; setN(past < 0 ? 0 : 1 + Math.floor(past / 1700)); }); return () => y.removeListener(id); }, [y, after]);
-  return <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: n ? mix(c.bg, TINTS[(n - 1) % TINTS.length], 0.17) : c.bg, transitionProperty: "background-color", transitionDuration: "1100ms" } as object} />;
+  // it starts as the page comes up over the banner, is all the way there once the banner's gone, then drifts into the next colour
+  useEffect(() => { const id = y.addListener(({ value }) => {
+    const past = value - at, hold = 1100, drift = 600, k = Math.floor(Math.max(past, 0) / (hold + drift));
+    const t = past < 0 ? Math.max(0, 1 + past / (at * 0.6)) : 1 + k + Math.max(0, past - k * (hold + drift) - hold) / drift;
+    setN(Math.round(t * 20) / 20); }); return () => y.removeListener(id); }, [y, at]);
+  const k = Math.floor(n), tint = (i: number) => (i ? mix(c.bg, TINTS[(i - 1) % TINTS.length], 0.17) : c.bg);
+  const now = mix(tint(k), tint(k + 1), n - k), path = usePathname(), here = path === "/" || path === "/index";
+  // the strip at the left changes with it, and goes back to its own colour on any other page
+  useEffect(() => { if (!here || !n) return; const r = document.documentElement.style; r.setProperty("--home", now); return () => { r.removeProperty("--home"); }; }, [here, n, now]);
+  return <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: now, transitionProperty: "background-color", transitionDuration: "220ms" } as object} />;
 }
 /** They stay put while the feed slides up over the banner, and then go with it. */
 export function HomeSides({ room, events, hold }: { room: number; events: Soon[]; /** how far it goes before the feed has covered the banner */ hold: number }) {

@@ -261,7 +261,6 @@ export default function Home() {
   const wide = useWide();
   const { width: fullW } = useWindowDimensions();
   const area = fullW - RAIL_W;
-  const headEnd = useRef(900);
   const under = wide ? "transparent" : c.bg;   // on a computer the background shows through between cards, so its colour can change
   const room = wide ? sideRoom(area) : 0;   // on a computer: the feed in the middle, a few notes either side of its top
   const winW = wide ? FEED_W : Dimensions.get("window").width;
@@ -591,11 +590,18 @@ export default function Home() {
   // fixed behind the page, which slides up over it. gone by the time the cards (see-through on a computer, so the
   // background's colour shows between them) reach it
   // it's cut off at the top edge of the page coming up over it, so nothing of it shows between the cards further down
-  const sheetAt = wide ? BAN : BAN - 104 + insets.top, cut = scrollY.interpolate({ inputRange: [0, 40, 4000], outputRange: [0, 340, 4300], extrapolateLeft: "clamp" });
+  const sheetAt = BAN - 104 + insets.top, cut = scrollY.interpolate({ inputRange: [0, 40, 4000], outputRange: [0, 340, 4300], extrapolateLeft: "clamp" });
   const fixedHero = (
-    <Animated.View pointerEvents="none" style={[{ position: "absolute", height: sheetAt + 328, overflow: "hidden", opacity: scrollY.interpolate({ inputRange: [0, sheetAt + 40, sheetAt + 60], outputRange: [1, 1, 0], extrapolate: "clamp" }), transform: [{ translateY: Animated.multiply(cut, -1) }] }, wide ? { top: 16, left: "50%", marginLeft: -FEED_W / 2, width: FEED_W } : { top: 0, left: 0, right: 0 }]}>
-      <Animated.View style={[{ transform: [{ translateY: cut }] }, wide ? { height: BAN, borderRadius: rad.lg, overflow: "hidden" } : null]}>{heroArt}</Animated.View>
+    <Animated.View pointerEvents="none" style={[{ position: "absolute", height: sheetAt + 328, overflow: "hidden", opacity: scrollY.interpolate({ inputRange: [0, sheetAt + 40, sheetAt + 60], outputRange: [1, 1, 0], extrapolate: "clamp" }), transform: [{ translateY: Animated.multiply(cut, -1) }] }, { top: 0, left: 0, right: 0 }]}>
+      <Animated.View style={{ transform: [{ translateY: cut }] }}>{heroArt}</Animated.View>
     </Animated.View>
+  );
+  // on a computer the photo is part of the page instead: it holds still while the page comes up over it, and the browser itself
+  // cuts it off at the page's top edge. moved by hand it was a frame late on a quick scroll, and showed between the cards
+  const heldHero = (
+    <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: (BAN + 16) * 2, clipPath: `inset(0 0 ${BAN + 16}px 0)` } as object}>
+      <View style={{ position: "sticky", top: 16, marginTop: 16, height: BAN, borderRadius: rad.lg, overflow: "hidden" } as object}>{heroArt}</View>
+    </View>
   );
   // the title bar: fixed at the top, turns to frosted paper once the sheet slides under it, and tucks away with the tab bar
   const frost = scrollY.interpolate({ inputRange: [82, 126], outputRange: [0, 1], extrapolate: "clamp" });
@@ -622,11 +628,12 @@ export default function Home() {
     </Animated.View>
   );
   const header = (
-    <View onLayout={(e) => { headEnd.current = e.nativeEvent.layout.height; }} style={{ zIndex: 2 }}>
+    <View style={{ zIndex: 2 }}>
       {room && !town ? <HomeSides room={room} hold={BAN} events={items.flatMap((i) => (i.type === "event" ? [{ id: i.event.id, title: i.event.title, at: i.event.starts_at, cover: i.event.cover_path, where: i.event.location_name }] : []))} /> : null}
+      {wide ? heldHero : null}
       {/* a window onto the photo of the week behind, with whose it is */}
       <View style={{ height: wide ? BAN + 16 : BAN - 104 + insets.top }} />
-      <HeroSheet glass style={{ paddingHorizontal: 8, ...(wide ? { shadowOpacity: 0, backgroundColor: c.bg } : null) }}>
+      <HeroSheet glass style={{ paddingHorizontal: 8, ...(wide ? { shadowOpacity: 0, marginTop: 0, paddingTop: 6, backgroundColor: "transparent", backdropFilter: "none", WebkitBackdropFilter: "none" } as object : null) }}>
         {/* a plain little handle, like every sheet in the app (the frosted capsule read as too polished, the tape as
             too much: Dec 20) */}
         {wide ? null : <View pointerEvents="none" style={{ alignItems: "center", marginTop: -4, marginBottom: 2 }}><View style={{ width: 38, height: 5, borderRadius: 3, backgroundColor: c.grey1 }} /></View>}
@@ -789,9 +796,9 @@ export default function Home() {
           </HideSwap>; };
   return (
     <TabIn style={{ backgroundColor: c.bg }} next={() => router.navigate("/social")} nextTab prev={null}>
-      {wide ? <HomeTint y={scrollY} after={headEnd} /> : null}
+      {wide ? <HomeTint y={scrollY} at={BAN} /> : null}
       <View style={{ flex: 1 }} {...pull.touch}>
-      {fixedHero}
+      {wide ? null : fixedHero}
       {pull.note}
       <Animated.View style={{ flex: 1, transform: [{ translateY: pull.shift }] }}>
       <FlatList

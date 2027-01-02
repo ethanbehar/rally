@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { Alert, Pressable, Share, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { RoundSteps, appDay, appTime, dueLine } from "@/components/Rounds";
-import { Avatar, Button, Card, Chip, Empty, Field, Loading, Row, Screen, Segmented, Sheet, T, Toggle, useToast } from "@/components/ui";
+import { Avatar, Button, Card, Chip, Empty, Field, Loading, PageTabs, Row, Screen, Segmented, Sheet, T, Toggle, useToast } from "@/components/ui";
 import { useOrg } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
@@ -87,17 +87,8 @@ export default function Applications() {
         </Card>
       ) : null}
 
-      {/* the stages, as underlined text tabs with counts */}
-      <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 18, rowGap: 6, borderBottomWidth: 1, borderBottomColor: c.div }}>
-        {[...cy.rounds.map((r, i) => [String(i), r.title] as const), ["yes", "accepted"] as const, ["no", "not this time"] as const].map(([k, label]) => {
-          const on = stage === k;
-          return (
-            <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => { setStage(k); setPicked([]); }} style={{ paddingVertical: 9, borderBottomWidth: 2.5, borderBottomColor: on ? c.ink : "transparent", marginBottom: -1 }}>
-              <T size={14} weight={on ? "black" : "bold"} color={on ? c.ink : c.muted2}>{label} <T size={13} weight="bold" color={c.muted}>{counts(k)}</T></T>
-            </Pressable>
-          );
-        })}
-      </View>
+      {/* the stages, with how many are in each */}
+      <PageTabs options={[...cy.rounds.map((r, i) => [String(i), r.title] as const), ["yes", "accepted"] as const, ["no", "not this time"] as const].map(([k, label]) => [k, `${label} ${counts(k)}`] as const)} value={stage} onChange={(k) => { setStage(k); setPicked([]); }} />
 
       {round?.kind === "interview" ? (
         <Card style={{ gap: 10 }}>
