@@ -22,7 +22,7 @@ function Box({ label, children, hint }: { label: string; children: React.ReactNo
   const c = useColors();
   return (
     <View style={{ gap: 6 }}>
-      <T size={13} weight="bold" color={c.muted2}>{label}</T>
+      {label ? <T size={13} weight="bold" color={c.muted2}>{label}</T> : null}
       {children}
       {hint ? <T size={12} color={c.muted2}>{hint}</T> : null}
     </View>
@@ -74,7 +74,7 @@ export function HometownField({ value, onChange }: { value: string; onChange: (v
     return () => clearTimeout(t);
   }, [q]);
   return (
-    <Box label="from" hint="we show the area, not your exact town">
+    <Box label="" hint="we show the area, not your exact town">
       {value && !q ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 42, paddingHorizontal: 12, borderRadius: rad.md, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
           <T size={12.5} color={c.muted2}>shows as</T>

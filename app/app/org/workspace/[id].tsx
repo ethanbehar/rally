@@ -156,10 +156,10 @@ export default function Workspace() {
       : [{ items: places.map(([key, label, icon, parts]) => ({ key, label, icon, n: key === "home" ? waiting : undefined, onPress: () => to(parts[0][0]) })) }];
     const on = all ? "all" : place[0];
     return (
-      <Screen full="pop" scroll={false} width={0}>
-        <SideMenu on={on} max={820} head={head} groups={groups}>
+      <Screen full pad={false} scroll={false} width={0}>
+        <SideMenu page on={on} max={920} head={head} groups={groups}>
           {all ? <MenuTitle>all my clubs</MenuTitle> : (
-            <Row gap={18} style={{ minHeight: 38, paddingRight: 30, flexWrap: "wrap" }}>{place[3].length > 1 ? <PageTabs options={place[3].map(([key, label]) => [key, label] as const)} value={here} onChange={(k) => to(k)} /> : <T size={20} weight="display">{place[3][0]?.[1]}</T>}
+            <Row gap={18} style={{ minHeight: 38, flexWrap: "wrap" }}>{place[3].length > 1 ? <PageTabs options={place[3].map(([key, label]) => [key, label] as const)} value={here} onChange={(k) => to(k)} /> : <T size={20} weight="display">{place[3][0]?.[1]}</T>}
               <Row gap={4} style={{ marginLeft: "auto" }}><Pressable accessibilityRole="button" accessibilityLabel="Search this club" onPress={() => setFind(true)} style={(st) => ({ width: 36, height: 36, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}><Icon name="search" size={17} color={c.ink} /></Pressable><Button small icon="plus" label="add" onPress={quick} /></Row></Row>)}
           {all ? <AllClubs data={mine.data} loading={mine.isLoading} again={again} /> : section}
         </SideMenu>

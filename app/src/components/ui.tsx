@@ -618,20 +618,22 @@ export function Segmented<K extends string>({ options, value, onChange, look }: 
 }
 /** Going between pages that sit side by side: a soft track with one pill that glides to the picked word. Each word keeps its own
  *  width, and it scrolls sideways when there isn't room. `n` is what's waiting there. */
+/** settings, admin and a club's dashboard: the tabs are words with a soft block behind the one you're on, no frame round them (Jan 2) */
+export const SoftTabs = createContext(false);
 export function PageTabs<K extends string>({ options, value, onChange, size = 14.5, height = 34 }: { options: readonly (readonly [K, string, number?])[]; value: K; onChange: (k: K) => void; size?: number; height?: number }) {
-  const c = useColors(), boxes = useRef<Record<string, { x: number; w: number }>>({}), x = useRef(new Animated.Value(0)).current, w = useRef(new Animated.Value(0)).current;
+  const c = useColors(), soft = useContext(SoftTabs), boxes = useRef<Record<string, { x: number; w: number }>>({}), x = useRef(new Animated.Value(0)).current, w = useRef(new Animated.Value(0)).current;
   const [ready, setReady] = useState(false), sc = useRef<{ scrollTo: (o: { x: number; animated: boolean }) => void } | null>(null), room = useRef(0);
   const go = (instant?: boolean) => { const b = boxes.current[value]; if (!b) return; if (room.current) sc.current?.scrollTo({ x: Math.max(0, b.x - (room.current - b.w) / 2), animated: !instant });
     if (instant) { x.setValue(b.x); w.setValue(b.w); return; }
     Animated.parallel([Animated.spring(x, { toValue: b.x, useNativeDriver: false, speed: 20, bounciness: 4 }), Animated.spring(w, { toValue: b.w, useNativeDriver: false, speed: 20, bounciness: 4 })]).start(); };
   useEffect(() => { go(); }, [value]);   // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <ScrollView ref={sc as never} horizontal showsHorizontalScrollIndicator={false} onLayout={(e) => { const first = !room.current; room.current = e.nativeEvent.layout.width; if (first) go(true); }} {...(Platform.OS === "web" ? ({ dataSet: { noswipe: "1" } } as object) : {})} style={{ flexGrow: 0, flexShrink: 1, alignSelf: "flex-start", maxWidth: "100%", borderRadius: rad.md, backgroundColor: c.soft }} contentContainerStyle={{ padding: 3 }}>
+    <ScrollView ref={sc as never} horizontal showsHorizontalScrollIndicator={false} onLayout={(e) => { const first = !room.current; room.current = e.nativeEvent.layout.width; if (first) go(true); }} {...(Platform.OS === "web" ? ({ dataSet: { noswipe: "1" } } as object) : {})} style={{ flexGrow: 0, flexShrink: 1, alignSelf: "flex-start", maxWidth: "100%", borderRadius: soft ? rad.sm : rad.md, backgroundColor: soft ? "transparent" : c.soft }} contentContainerStyle={{ padding: soft ? 0 : 3 }}>
       <View accessibilityRole="tablist" style={{ flexDirection: "row" }}>
-        <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: x, width: w, opacity: ready ? 1 : 0, borderRadius: rad.sm, backgroundColor: c.card, shadowColor: "#2B1C10", shadowOpacity: 0.12, shadowRadius: 5, shadowOffset: { width: 0, height: 1 } }} />
+        <Animated.View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: x, width: w, opacity: ready ? 1 : 0, borderRadius: soft ? 9 : rad.sm, backgroundColor: soft ? c.edge : c.card, shadowColor: "#2B1C10", shadowOpacity: soft ? 0 : 0.12, shadowRadius: 5, shadowOffset: { width: 0, height: 1 } }} />
         {options.map(([k, label, n]) => { const on = k === value; return (
           <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => { if (!on) { tap(); onChange(k); } }} onLayout={(e) => { boxes.current[k] = { x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width }; if (on) { go(true); setReady(true); } }}
-            style={{ height, paddingHorizontal: 14, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center" }}>
+            style={(st) => ({ height: soft ? height + 2 : height, paddingHorizontal: 14, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", borderRadius: 9, backgroundColor: soft && !on && (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
             {(st) => <><T size={size} weight="bold" asis lines={1} color={on || (st as { hovered?: boolean }).hovered ? c.ink : c.muted2}>{label}</T>{n ? <T size={12} weight="black" color={c.alert}>{n}</T> : null}</>}
           </Pressable>); })}
       </View>

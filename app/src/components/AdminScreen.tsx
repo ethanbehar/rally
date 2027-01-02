@@ -126,7 +126,7 @@ export default function Admin() {
   const asks = useQuery({ queryKey: ["clubAsks"], queryFn: adminClubAsks, enabled: full });
   const proofs = useQuery({ queryKey: ["orgProofs"], queryFn: api.modOrgProofs, enabled: !!orgs.data?.length });
   const simQ = useQuery({ queryKey: ["campusSim"], queryFn: api.campusSim, staleTime: 600_000 });
-  if (admin.isLoading || role.isLoading) return <Screen full="pop" title="admin"><Loading /></Screen>;
+  if (admin.isLoading || role.isLoading) return <Screen full title="admin"><Loading /></Screen>;
   if (!role.data) return <Screen title="admin"><Empty quiet title="admins and moderators only" /></Screen>;
   // on the team, but this session hasn't done the second step yet
   if (role.data === "admin_2fa" || role.data === "mod_2fa") return <Screen title={role.data === "admin_2fa" ? "admin" : "campus mod"}><TwoStep role={role.data === "admin_2fa" ? "admin" : "mod"} /></Screen>;
@@ -371,14 +371,14 @@ export default function Admin() {
   const asTabs = role.data === "admin" ? <PageTabs size={13} height={30} options={[["admin", "admin"], ["mod", "mod"]] as const} value={previewMod ? "mod" : "admin"} onChange={(k) => seeAs(k)} /> : null;
   const schoolChip = school.data ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 10, borderRadius: rad.sm, ...polished(c), marginRight: 8 }}><Icon name="cap" size={13} color={c.muted2} /><T size={12.5} weight="bold" asis>{school.data.short_name}</T></View> : undefined;
   return (
-    <Screen full="pop" width={wide ? 0 : undefined} scroll={!wide} title={wide ? undefined : hub && tab !== "home" ? hub.title : isMod ? "campus mod" : "admin"} right={wide ? undefined : <Row gap={8} style={{ flexShrink: 0 }}>{asTabs}{schoolChip}</Row>}>
+    <Screen full width={wide ? 0 : undefined} pad={!wide} scroll={!wide} title={wide ? undefined : hub && tab !== "home" ? hub.title : isMod ? "campus mod" : "admin"} right={wide ? undefined : <Row gap={8} style={{ flexShrink: 0 }}>{asTabs}{schoolChip}</Row>}>
       {isMod && tab === "home" ? <View style={{ padding: 14, borderRadius: rad.lg, backgroundColor: c.blue, gap: 3 }}><T size={15} weight="black" color={c.blueInk}>you moderate your school</T><T size={12.5} color={c.blueInk}>reports, new orgs, news access, RA requests, photo of the week, the daily drop and your school's numbers. everything you change is logged, and you can't change an admin's or another moderator's things.</T></View> : null}
       <Sheet open={themeOpen} onClose={() => setThemeOpen(false)} title="this week's photo theme" sub="shown when people send in a photo of the week. leave it empty for anything on campus.">
         <Field value={theme} onChangeText={setTheme} placeholder="your study spot" maxLength={60} autoFocus />
         <Button label="save" onPress={async () => { try { await api.setPotwTheme(theme); setThemeOpen(false); qc.invalidateQueries({ queryKey: ["school"] }); toast(theme.trim() ? "theme set" : "back to anything on campus"); } catch (e) { toast(friendlyError(e)); } }} />
       </Sheet>
       {wide ? (
-        <SideMenu on={`h:${(hub ?? hubs[0]).k}`} head={<T size={22} weight="display">{role.data === "admin" ? "admin" : "campus mod"}</T>} groups={adminGroups({ role: role.data, asMod: previewMod })}>{(() => { const h = hub ?? hubs[0], at = hubTab && h.tabs.includes(hubTab) ? hubTab : h.tabs[0]; return <><Row gap={12} style={{ minHeight: 40, paddingRight: 36 }}><View style={{ flex: 1, minWidth: 0 }}>{h.tabs.length > 1 ? <PageTabs key={h.k} options={h.tabs.map((t) => [t[0], t[0], waits([t])] as const)} value={at[0]} onChange={(k) => setTab(panelsOf(h.tabs.find((t) => t[0] === k)!)[0])} /> : <T size={22} weight="display">{h.title}</T>}</View>{asTabs}{h.k === "fill" ? null : schoolChip}</Row>{panelsOf(at).map(panel)}</>; })()}</SideMenu>
+        <SideMenu page max={1000} on={`h:${(hub ?? hubs[0]).k}`} head={<T size={22} weight="display">{role.data === "admin" ? "admin" : "campus mod"}</T>} groups={adminGroups({ role: role.data, asMod: previewMod })}>{(() => { const h = hub ?? hubs[0], at = hubTab && h.tabs.includes(hubTab) ? hubTab : h.tabs[0]; return <><Row gap={12} style={{ minHeight: 40 }}><View style={{ flex: 1, minWidth: 0 }}>{h.tabs.length > 1 ? <PageTabs key={h.k} options={h.tabs.map((t) => [t[0], t[0], waits([t])] as const)} value={at[0]} onChange={(k) => setTab(panelsOf(h.tabs.find((t) => t[0] === k)!)[0])} /> : <T size={22} weight="display">{h.title}</T>}</View>{asTabs}{h.k === "fill" ? null : schoolChip}</Row>{panelsOf(at).map(panel)}</>; })()}</SideMenu>
       ) : tab === "home" || !hubTab ? homeView() : <>
         {hubBar()}
         {panelsOf(hubTab).map(panel)}

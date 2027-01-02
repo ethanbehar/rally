@@ -483,7 +483,7 @@ export function OrgPageBlocks({ rev, settle, org, page, events, editable, onSave
         return edit ? <PhoneTray title={open} onClose={() => { setFxOpen(false); setMoreOpen(false); }} tools={<>
           <Under flat block={edit} set={change} book={book} head={head} onHead={() => setHead(true)} pic={pic} onPic={setPic} onSwap={(n) => { void swap(n); }} onPhotos={() => { void fill(edit); }} fx={fxOpen} onFx={() => { setMoreOpen(false); setFxOpen(!fxOpen); }} more={moreOpen} onMore={() => { setFxOpen(false); setMoreOpen(!moreOpen); }}>{null}</Under>
           <BlockPill flat grip={null} onUp={at > 0 ? () => move(edit, -1) : undefined} onDown={at < live.length - 1 ? () => move(edit, 1) : undefined} onCopy={BLOCKS[edit.kind].once ? undefined : () => copyBlock(edit)} onRemove={() => remove(edit)} />
-          <BlockBar flat key={edit.id} block={edit} set={change} tabs={inner ? [...tabs, inner] : tabs} accent={accent} /></>} end={<Pressable accessibilityRole="button" accessibilityLabel="Done with this" onPress={closeBlock} style={{ width: 48, height: 44, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: c.ink }}><Icon name="check" size={18} color={c.bg} stroke={2.6} /></Pressable>}>
+          <BlockBar flat key={edit.id} block={edit} set={change} tabs={inner ? [...tabs, inner] : tabs} accent={accent} /></>} end={<Pressable accessibilityRole="button" accessibilityLabel="Done with this" onPress={closeBlock} style={{ width: 46, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: c.ink }}><Icon name="check" size={18} color={c.bg} stroke={2.6} /></Pressable>}>
           {fxOpen ? <FxPicker fx={edit.fx ?? vibe?.blockFx} by={edit.fxBy ?? vibe?.fxBy ?? 0.6} src={(edit.items ?? []).find((i) => i.img && !ownClip(i.img))?.img} hot={accent} paper={paint?.bg ?? c.bg} onChange={(f, n) => change({ ...edit, fx: f, fxBy: n })} /> : moreOpen ? form : null}
         </PhoneTray> : <Tools phone open={tray} tool={side} onTool={(k) => { if (tray && side === k) { setTray(false); return; } setSide(k); setTray(true); }} book={book} here={live.map((x) => x.kind)} onPick={place} onBack={() => setTray(false)}>
           {panel}
@@ -656,7 +656,7 @@ function BlockView({ b, accent, events, orgName, orgId, canEdit, onJoin, empty, 
   if (me && (look === "plain" || look === "card")) {
     // the vibe decides how a block sits. pictures and lists already stand on their own
     const words = !BARE.has(b.kind) || look === "card", how = b.kind === "quotes" && look === "plain" ? "bare" : look === "card" && (me.v.words === "bare" || me.v.words === "line") ? "card" : me.v.words;
-    const d = { dataSet: { in: "1", ...(how === "paper" || how === "box" ? { snap: "1" } : {}) } } as object;
+    const d = { dataSet: { in: "1", ...(how === "bare" || how === "line" ? {} : { face: "1" }), ...(how === "paper" || how === "box" ? { snap: "1" } : {}) } } as object;
     if (!words) return <View {...({ dataSet: { in: "1" } } as object)}>{inner}</View>;
     if (how === "paper") return (
       <View {...d} style={{ backgroundColor: c.card, borderRadius: 3, padding: 18, paddingTop: 20, transform: [{ rotate: `${lean(b.id + me.seed, 1, 0.9)}deg` }], shadowColor: "#2b1c10", shadowOpacity: 0.14, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } }}>
@@ -669,21 +669,21 @@ function BlockView({ b, accent, events, orgName, orgId, canEdit, onJoin, empty, 
   }
   // plain blocks that are mostly words (text, questions, steps, facts, quotes…) sit on their own card so each reads as
   // its own section; blocks that are already cards or pictures (links, events, photos, the team) stand on their own
-  if (look === "plain" && !BARE.has(b.kind)) return <View style={{ borderRadius: rad.lg, padding: 16, backgroundColor: c.card }}>{inner}</View>;
-  if (look === "card") return <View style={[{ borderRadius: rad.lg, padding: pad }, frost(c.card)]}>{inner}</View>;
+  if (look === "plain" && !BARE.has(b.kind)) return <View {...({ dataSet: { face: "1" } } as object)} style={{ borderRadius: rad.lg, padding: 16, backgroundColor: c.card }}>{inner}</View>;
+  if (look === "card") return <View {...({ dataSet: { face: "1" } } as object)} style={[{ borderRadius: rad.lg, padding: pad }, frost(c.card)]}>{inner}</View>;
   // graph paper and dotted paper, and a piece of poster board taped to the page
-  if (look === "grid" || look === "dots") return <View {...({ dataSet: { in: "1" } } as object)} style={{ borderRadius: rad.lg, padding: 20, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, ...(Platform.OS === "web" ? backOf({ back: look } as Vibe, { paper: c.card, ink: c.ink, hot: accent } as Tone) : null) } as object}>{inner}</View>;
+  if (look === "grid" || look === "dots") return <View {...({ dataSet: { in: "1", face: "1" } } as object)} style={{ borderRadius: rad.lg, padding: 20, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, ...(Platform.OS === "web" ? backOf({ back: look } as Vibe, { paper: c.card, ink: c.ink, hot: accent } as Tone) : null) } as object}>{inner}</View>;
   if (look === "board") return (
-    <View {...({ dataSet: { in: "1" } } as object)} style={{ marginVertical: 10, padding: 24, paddingTop: 30, backgroundColor: fill, borderRadius: 3, transform: [{ rotate: `${lean(b.id, 1, 1.1)}deg` }], shadowColor: "#1B1208", shadowOpacity: 0.22, shadowRadius: 14, shadowOffset: { width: 0, height: 7 } }}>
+    <View {...({ dataSet: { in: "1", face: "1" } } as object)} style={{ marginVertical: 10, padding: 24, paddingTop: 30, backgroundColor: fill, borderRadius: 3, transform: [{ rotate: `${lean(b.id, 1, 1.1)}deg` }], shadowColor: "#1B1208", shadowOpacity: 0.22, shadowRadius: 14, shadowOffset: { width: 0, height: 7 } }}>
       {Platform.OS === "web" ? <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundImage: grain(0.22) } as object} /> : null}
       {[["left", -13, -38], ["right", -13, 38]].map(([side, off, turn]) => <View key={side} pointerEvents="none" style={{ position: "absolute", top: 2, [side as "left"]: off as number, width: 62, height: 20, backgroundColor: "rgba(255,246,214,0.82)", transform: [{ rotate: `${turn}deg` }], shadowColor: "#1B1208", shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } }} />)}
       {inner}
     </View>);
   // bands run edge to edge, so a long page breaks into parts instead of being one stack of cards
   const BLEED = { marginHorizontal: -16, paddingHorizontal: 20, paddingVertical: 28 } as const;
-  if (look === "tint") return <View style={[BLEED, { overflow: "hidden" }]}><View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: accent, opacity: 0.09 }} />{inner}</View>;
+  if (look === "tint") return <View {...({ dataSet: { face: "1" } } as object)} style={[BLEED, { overflow: "hidden" }]}><View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: accent, opacity: 0.09 }} />{inner}</View>;
   // filled in: on a page with a look it's a card like the others. a plain page's runs edge to edge
-  if (look === "color") return me ? <View {...({ dataSet: { in: "1" } } as object)} style={{ backgroundColor: fill, padding: w > 560 ? 30 : 20, borderRadius: rad.lg }}>{inner}</View> : <View style={[BLEED, { backgroundColor: fill }]}>{inner}</View>;
+  if (look === "color") return me ? <View {...({ dataSet: { in: "1", face: "1" } } as object)} style={{ backgroundColor: fill, padding: w > 560 ? 30 : 20, borderRadius: rad.lg }}>{inner}</View> : <View style={[BLEED, { backgroundColor: fill }]}>{inner}</View>;
   if (look === "photo" && b.img) return (
     <ImageBackground source={{ uri: media(b.img)! }} contentFit="cover" style={{ marginHorizontal: -16, overflow: "hidden" }}>
       <View style={{ paddingHorizontal: 20, paddingVertical: 44, backgroundColor: "rgba(24,16,12,0.48)" }}>{inner}</View>
@@ -920,7 +920,7 @@ function Kind({ officers, fill, b, items, ink, sub, accent, onColor, events, org
     case "buttons": if (me) { const t = { paper: c.bg, ink, hot: onColor ? CREAM : accent, onHot: readOn(onColor ? CREAM : accent) } as Tone; return (
       <View style={{ gap: 10 }}>{items.map((i, n) => { const art = btnArt(me.v.button, t), word = me.v.button === "line" || me.v.button === "soft" ? ink : t.onHot; return (
         <View key={n} style={{ gap: 4 }}>
-          <Tap off={!!ed} label={i.a} go={() => tap(i.a, i.b)} btn look={(pressed) => ({ borderRadius: rad.md, ...art, opacity: pressed ? 0.85 : 1 })}><View style={{ minHeight: 54, paddingHorizontal: 20, paddingVertical: 12, justifyContent: "center" }}><W at={[n, "a"]} ph={ph(0)} size={16.5} weight="bold" asis center color={word} style={{ textAlign: "center" }}>{i.a}</W></View></Tap>
+          <Tap off={!!ed} label={i.a} go={() => tap(i.a, i.b)} btn look={(pressed) => ({ borderRadius: rad.md, ...art, opacity: pressed ? 0.85 : 1 })}><View style={{ minHeight: 44, paddingHorizontal: 18, paddingVertical: 9, justifyContent: "center" }}><W at={[n, "a"]} ph={ph(0)} size={15} weight="bold" asis center color={word} style={{ textAlign: "center" }}>{i.a}</W></View></Tap>
           {ed ? <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 4 }}><Icon name="link" size={13} color={sub} /><View style={{ flex: 1 }}><W at={[n, "b"]} ph={ph(1)} size={13.5} asis color={sub}>{i.b}</W></View><Pressable accessibilityLabel="Remove this one" hitSlop={8} onPress={() => ed.set({ ...ed.b, items: (ed.b.items ?? []).filter((_, m) => m !== n) })} style={{ width: 28, height: 28, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={12} color={sub} /></Pressable></View> : null}
         </View>); })}</View>); }
       return rows(items.map((i, n) => ({ edit: [["a", ph(0)], ["b", ph(1)]], icon: "link", lead: n === 0, title: i.a, onPress: () => tap(i.a, i.b), trail: "external" })));
@@ -1351,7 +1351,7 @@ function ToolPill({ out, tall, children, panel }: { /** what it opened can be lo
   const c = useColors();
   return <View {...({ dataSet: { toolpill: "1" } } as object)} pointerEvents="box-none" style={{ position: "absolute", top: out !== undefined ? -42 : -19, bottom: 0, left: 0, right: out !== undefined ? -out : 0, zIndex: 30, alignItems: "flex-end" }}><View style={{ position: "sticky", top: 8, marginRight: 12, alignItems: "flex-end" } as object}>
     <View style={[FLOAT(c), { height: 36, paddingHorizontal: 3 }]}>{children}</View>
-    {panel ? <View style={[FLOAT(c), { position: "absolute", top: 41, right: 0, width: tall ? 320 : 268, flexDirection: "column", alignItems: "stretch", padding: tall ? 0 : 8, gap: 2 }]}>{tall ? <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 440 }} contentContainerStyle={{ padding: 12 }}>{panel}</ScrollView> : panel}</View> : null}
+    {panel ? <View {...({ dataSet: { rise: "1" } } as object)} style={[FLOAT(c), { position: "absolute", top: 41, right: 0, width: tall ? 320 : 268, flexDirection: "column", alignItems: "stretch", padding: tall ? 0 : 8, gap: 2 }]}>{tall ? <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 440 }} contentContainerStyle={{ padding: 12 }}>{panel}</ScrollView> : panel}</View> : null}
   </View></View>;
 }
 /** the same on the page's top: its photo, its clip, how it's laid out and what's over the photo */

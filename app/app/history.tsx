@@ -27,7 +27,7 @@ function HistoryIn() {
   const c = useColors();
   const me = useMe();
   const id = me.data?.id;
-  const [tab, setTab] = useState<Tab>("tasks");
+  const [tab, setTab] = useState<Tab>("events");
   const card = "id, full_name, avatar_path", orgCard = "id, name, initials, logo_path, color, kind";
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const get = async (r: PromiseLike<{ data: any; error: unknown }>) => { const { data, error } = await r; if (error) throw error; return (data ?? []) as any[]; };
@@ -57,7 +57,7 @@ function HistoryIn() {
   };
   return (
     <Screen hero={<PhotoHero photo="ev/film2.jpg" title="your history" sub="only you can see this" />}>
-      <Segmented options={[["tasks", "tasks"], ["events", "events"], ["posts", "posts"]]} value={tab} onChange={setTab} />
+      <Segmented look="tabs" options={[["events", "events"], ["tasks", "tasks"], ["posts", "posted"]]} value={tab} onChange={setTab} />
       {q.isLoading ? <Loading /> : !(q.data ?? []).length ? (
         <Empty title={tab === "tasks" ? "no tasks yet" : tab === "events" ? "no events yet" : "no posts yet"} sub={tab === "tasks" ? "tasks you post or do show up here" : tab === "events" ? "events you save or go to show up here" : "what you post stays here after it leaves the feed"} />
       ) : (

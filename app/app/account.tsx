@@ -1,5 +1,7 @@
 // Everything about you in one place, split by who can see it: what's on your profile, and what stays with you
 // (or your school). Replaces the old "edit profile" popup, the separate name popup and the where-you-live page.
+import { Fold, Folds } from "@/components/Fold";
+import { RIDE_LABEL, type Ride } from "@/components/GooseRide";
 import { useWide } from "@/lib/wide";
 import { Embedded } from "@/components/ui";
 import { useContext } from "react";
@@ -68,13 +70,13 @@ function AccountIn() {
   const pickScene = async (path: string | null) => { setBannerOpen(false); try { await api.updateMe({ banner_path: path }); await refresh(); toast(path ? "banner updated" : "back to the default"); } catch (e) { toast(friendlyError(e)); } };
   const [nameOpen, setNameOpen] = useState(false);
   const [nameDraft, setNameDraft] = useState("");
-  const [intsOpen, setIntsOpen] = useState(false);
+  const [intsOpen, setIntsOpen] = useState(false), [fold, setFold] = useState<string | null>(null);
   // "+ interest" on social lands here with ?at=interests: open the picker and bring it into view, instead of leaving
   // you at the top of the profile editor to hunt for it (Dec 20)
   const { at } = useLocalSearchParams<{ at?: string }>();
   useEffect(() => {
     if (at !== "interests") return;
-    setIntsOpen(true);
+    setIntsOpen(true); setFold("interests");
     const t = setTimeout(() => { if (Platform.OS === "web" && typeof document !== "undefined") document.getElementById("interests")?.scrollIntoView({ block: "start", behavior: "smooth" }); }, 450);
     return () => clearTimeout(t);
   }, [at]);
@@ -184,9 +186,12 @@ function AccountIn() {
       <View style={{ paddingHorizontal: inside ? 0 : 16, gap: 14, paddingBottom: inside ? 0 : 56 }}>
       <View style={box}>
         <Field label="bio" saved={ok("bio", d.bio ?? "", p.bio ?? "")} onChangeText={(v) => { touch("bio"); setD({ ...d, bio: v }); }} value={d.bio ?? ""} multiline maxLength={150} placeholder="a line about you"  style={{ minHeight: 42, paddingTop: 10, paddingBottom: 10 }} />
+      </View>
+      <Folds>
+        <Fold first id="study" title="what you study" now={d.major} open={fold} onOpen={setFold}>
         <ProgramsEditor schoolName={school.data?.name ?? "your school"} major={p.major} year={p.class_year} month={(p).grad_month} grad={!!(p).grad_student} onSaved={(lead) => { if (lead !== null) setD((x) => ({ ...x, major: lead })); refresh(); }} />
-        <View style={{ gap: 6 }}>
-          <T size={13} weight="bold" color={c.muted2}>class year</T>
+        </Fold>
+        <Fold id="year" title="class year" now={year ? `'${String(year).slice(2)}` : null} open={fold} onOpen={setFold}>
           {/* the year across the full width, then one clear row for when and how you're finishing: early or late,
               grad school, time off */}
           <View style={{ gap: 8 }}>
@@ -199,9 +204,8 @@ function AccountIn() {
               </Pressable>
             ) : null}
           </View>
-        </View>
-        <View style={{ gap: 6 }}>
-          <T size={13} weight="bold" color={c.muted2}>pronouns · pick any that fit</T>
+        </Fold>
+        <Fold id="pronouns" title="pronouns" now={proText(pro)} open={fold} onOpen={setFold}>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
             {[...PRO, "ask me"].map((k) => {
               const on = pro.includes(k);
@@ -209,11 +213,11 @@ function AccountIn() {
             })}
           </View>
           {proText(pro) ? <T size={12} color={c.muted2}>shows as {proText(pro)}</T> : null}
-        </View>
+        </Fold>
+        <Fold id="from" title="from" now={d.hometown} open={fold} onOpen={setFold}>
         <HometownField value={d.hometown ?? ""} onChange={(v) => setD({ ...d, hometown: v })} />
-        {/* the extras on your profile (an album, instagram, linkedin), each one a card you add, not a row of empty boxes */}
-        <View style={{ gap: 8 }}>
-          <T size={13} weight="bold" color={c.muted2}>on your profile</T>
+        </Fold>
+        <Fold id="links" title="links and an album" now={[(d.song ?? "").trim() ? "album" : null, (d.instagram ?? "").trim() ? "instagram" : null, (d.linkedin ?? "").trim() ? "linkedin" : null].filter(Boolean).join(", ")} open={fold} onOpen={setFold}>
           {(["album", "instagram", "linkedin"] as const).filter((k) => (k === "album" ? (d.song ?? "").trim() : (d[k] ?? "").trim()) || extra === k).map((k) => (
             <View key={k} style={{ gap: 8, padding: 12, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
               <Row gap={8}>
@@ -248,10 +252,11 @@ function AccountIn() {
               </View>
             ) : null;
           })()}
-        </View>
-        <View style={{ gap: 8 }}>
+        </Fold>
+        <Fold id="ride" title="your ride" now={(p as { ride?: string | null }).ride ? RIDE_LABEL[(p as { ride?: string | null }).ride as Ride] : null} open={fold} onOpen={setFold}>
           <RidePicker />
-          <View nativeID="interests"><Row><T size={13} weight="bold" color={c.muted2} style={{ flex: 1 }}>interests</T><T size={12} color={c.muted2}>{ints.length}/8</T></Row></View>
+        </Fold>
+        <Fold id="interests" title="interests" now={ints.join(", ")} open={fold} onOpen={setFold}>
           {/* yours, as filled pills (tap one to take it off), and a pill to add more */}
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
             {ints.map((x) => (
@@ -291,11 +296,8 @@ function AccountIn() {
               ))}
             </View>
           ) : null}
-          <T size={12} color={c.muted2}>helps match you with friends and events. shown on your profile.</T>
-        </View>
-      </View>
-
-
+        </Fold>
+      </Folds>
       </View>
       <Sheet open={bannerOpen} onClose={() => setBannerOpen(false)} title="your banner" sub="your own photo, or one of the scenes">
         <Button kind="outline" icon="camera" label={photoBusy === "banner" ? "saving…" : "upload a photo"} onPress={() => { setBannerOpen(false); void photo("banner"); }} />

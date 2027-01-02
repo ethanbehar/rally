@@ -10,9 +10,10 @@ import { useMe } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
 import { useColors, rad } from "@/lib/theme";
+import { useWide } from "@/lib/wide";
 
 export function RidePicker() {
-  const c = useColors();
+  const c = useColors(), wide = useWide();
   const toast = useToast();
   const qc = useQueryClient();
   const me = useMe();
@@ -24,11 +25,9 @@ export function RidePicker() {
     try { await api.updateMe({ ride: r } as any); qc.invalidateQueries({ queryKey: ["me"] }); qc.invalidateQueries({ queryKey: ["profile", p.id] }); toast(r ? `you're on the ${RIDE_LABEL[r]}` : "no ride · just your picture"); }
     catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
-  const tile = (on: boolean) => ({ width: "31.5%" as const, height: 92, borderRadius: rad.md, borderWidth: on ? 2 : 1, borderColor: on ? c.ink : c.div, backgroundColor: c.card, alignItems: "center" as const, justifyContent: "center" as const, gap: 4 });
+  const tile = (on: boolean) => ({ width: wide ? ("15.4%" as const) : ("31.5%" as const), height: 84, borderRadius: rad.md, borderWidth: on ? 2 : 1, borderColor: on ? c.ink : c.div, backgroundColor: c.card, alignItems: "center" as const, justifyContent: "center" as const, gap: 4 });
   return (
     <View style={{ gap: 8 }}>
-      <T size={13} weight="bold" color={c.muted2}>your ride</T>
-      <T size={12.5} color={c.muted2}>your picture rides in it on your profile and on leaderboards</T>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {RIDES.map((r) => { const on = p.ride === r; return (
           <Pressable key={r} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={RIDE_LABEL[r]} onPress={() => pick(on ? null : r)} style={({ pressed }) => [tile(on), { opacity: pressed ? 0.8 : 1 }]}>

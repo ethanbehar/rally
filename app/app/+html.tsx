@@ -57,7 +57,7 @@ const CSS = [
   "@media (pointer:coarse){*{scrollbar-width:none}*::-webkit-scrollbar{display:none}}",
   "[data-bars]{scrollbar-width:none}[data-bars]::-webkit-scrollbar{display:none}",
   // a peeking popup's content does not rubber-band: at its top, a pull moves the popup instead
-  "@media(hover:none){[data-mouse]{display:none!important}}","[data-nobounce],[data-canvas]{overscroll-behavior:none}",
+  "[data-blk]:has([data-face]):hover,[data-blk=on]:has([data-face]){background-color:transparent}[data-face]{transition:box-shadow 140ms}[data-blk]:hover [data-face],[data-blk=on] [data-face]{box-shadow:inset 0 0 0 999px var(--pick,rgba(40,28,20,.05))!important}","@keyframes rise{from{opacity:0;transform:translateY(8px) scale(.985)}}[data-rise]{animation:rise 170ms cubic-bezier(.2,.9,.3,1)}@media(prefers-reduced-motion:reduce){[data-rise]{animation:none}}","@media(hover:none){[data-mouse]{display:none!important}}","[data-nobounce],[data-canvas]{overscroll-behavior:none}",
 ].join("");
 
 // keeps the app itself on the phone (see public/sw.js). ?nosw=1 switches it off and clears it, for debugging.

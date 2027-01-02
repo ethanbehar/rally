@@ -6,7 +6,7 @@ import { scrollBox } from "@/lib/scrollDom";
 import { useSpot } from "@/lib/settingsHost";
 import { Pressable, ScrollView, View } from "react-native";
 import { Icon, type IconName } from "@/components/Icon";
-import { CloseEsc, Sheet, T } from "@/components/ui";
+import { BackArrow, CloseEsc, PageTabs, Sheet, SoftTabs, T } from "@/components/ui";
 import { fx, rad, useColors } from "@/lib/theme";
 import { useWide } from "@/lib/wide";
 
@@ -22,7 +22,7 @@ function Near({ id, first, children }: { id: string; first: boolean; children: (
     const o = new IntersectionObserver((x) => { if (x.some((e) => e.isIntersecting)) setUp(true); }, { rootMargin: "500px 0px" }); o.observe(el); return () => o.disconnect(); }, [up]);
   return <View ref={ref as never} {...({ dataSet: { part: id } } as object)} style={{ gap: 12, minHeight: up ? undefined : 320 }}>{up ? children() : null}</View>;
 }
-export function SideMenu({ groups, on, children, parts, at, head, foot, max = 900 }: { /** what's in the open section, in order */ parts?: Part[]; /** the part to open on */ at?: string; groups: { label?: string; items: MenuItem[] }[]; on: string | null; children?: ReactNode; /** over the list: whose settings these are */ head?: ReactNode; foot?: ReactNode; max?: number }) {
+export function SideMenu({ groups, on, children, parts, at, head, foot, page, max = 900 }: { /** it has the whole window: an arrow back at the top of the list, and no x */ page?: boolean; /** what's in the open section, in order */ parts?: Part[]; /** the part to open on */ at?: string; groups: { label?: string; items: MenuItem[] }[]; on: string | null; children?: ReactNode; /** over the list: whose settings these are */ head?: ReactNode; foot?: ReactNode; max?: number }) {
   const c = shaded(useColors(), "panel"), side = useRef<unknown>(null), main = useRef<unknown>(null), shown = useSpot().on;
   const list = parts ?? [], ids = list.map((x) => x.key).join("|"), [seen, setSeen] = useState(at ?? list[0]?.key), hold = useRef<(() => void) | null>(null);
   // the two lists that scroll, found from something inside them
@@ -45,26 +45,22 @@ export function SideMenu({ groups, on, children, parts, at, head, foot, max = 90
     if (now && now.dataset.part !== seen) setSeen(now.dataset.part!);
   };
   return (
-    <View style={{ flex: 1, flexDirection: "row" }}>
+    <SoftTabs.Provider value><View style={{ flex: 1, flexDirection: "row" }}>
       <Shade depth="panel"><View style={{ flexGrow: 0, flexShrink: 0, width: 264, backgroundColor: c.bg, borderRightWidth: 1, borderRightColor: c.div }}>
         <ScrollView onScroll={(e) => { if (shown) sideY = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={50} showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 22, paddingBottom: 30 }}>
           <View ref={side as never} />
-          {head ? <View style={{ paddingBottom: 16 }}>{head}</View> : null}
+          {head ? <View style={{ paddingBottom: 16, flexDirection: "row", alignItems: "center", gap: 4, marginLeft: page ? -8 : 0 }}>{page ? <BackArrow /> : null}<View style={{ flex: 1, minWidth: 0 }}>{head}</View></View> : null}
           {groups.map((g, i) => (
             <View key={g.label ?? i} style={{ gap: 2, paddingTop: i ? 10 : 0, marginTop: i ? 10 : 0, borderTopWidth: i ? 1 : 0, borderTopColor: c.div }}>
               {g.label ? <T size={13} weight="bold" color={c.muted2} style={{ paddingHorizontal: 12, paddingBottom: 4 }}>{g.label}</T> : null}
               {g.items.map((m) => {
-                const sel = on === m.key, subs = sel && list.length ? list.map((x) => ({ key: x.key, label: x.label, n: x.n, on: x.key === seen, onPress: () => jump(x.key, true) })) : m.subs;
+                const sel = on === m.key;
                 return (<View key={m.key}>
                   <Pressable accessibilityRole="button" accessibilityState={{ selected: sel }} onPress={m.onPress} style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 11, height: 36, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: sel ? c.edge : st.pressed || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
                     {m.icon ? <Icon name={m.icon} size={18} color={m.danger ? c.danger : sel ? c.ink : c.muted2} /> : null}
                     <T size={15} weight={sel ? "bold" : "semi"} asis lines={1} color={m.danger ? c.danger : c.ink} style={{ flex: 1 }}>{m.label}</T>
                     {m.n ? <View style={{ minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, backgroundColor: c.alert, alignItems: "center", justifyContent: "center" }}><T size={11} weight="black" color={fx.cream} style={{ lineHeight: 13 }}>{m.n > 99 ? "99+" : m.n}</T></View> : m.out ? <Icon name="open" size={14} color={c.muted} /> : null}
                   </Pressable>
-                  {sel && subs && subs.length > 1 ? <View style={{ marginTop: 3, marginBottom: 8, gap: 1 }}>{subs.map((x) => (
-                    <Pressable key={x.key} accessibilityRole="tab" accessibilityState={{ selected: x.on }} onPress={x.onPress} style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 32, paddingLeft: 41, paddingRight: 12, borderRadius: rad.md, outlineStyle: "none", backgroundColor: !x.on && (st.pressed || (st as { hovered?: boolean }).hovered || (st as { focused?: boolean }).focused) ? c.soft : "transparent" } as object)}>
-                      <T size={14.5} weight={x.on ? "bold" : "semi"} asis lines={1} color={x.on ? c.ink : c.muted2} style={{ flex: 1 }}>{x.label}</T>{x.n ? <T size={12} weight="black" color={c.alert}>{x.n}</T> : null}
-                    </Pressable>))}</View> : null}
                 </View>
                 );
               })}
@@ -74,14 +70,16 @@ export function SideMenu({ groups, on, children, parts, at, head, foot, max = 90
         </ScrollView>
       </View></Shade>
       <View style={{ flex: 1, minWidth: 0 }}>
+        {/* what's on this page, along its top: the one you're at is lit as you scroll. (they used to hang under the name in the list) */}
+        {list.length > 1 ? <View style={{ paddingHorizontal: 34, paddingTop: 16, paddingBottom: 10, paddingRight: 64, borderBottomWidth: 1, borderBottomColor: c.div }}><PageTabs options={list.map((x) => [x.key, x.label, x.n] as const)} value={seen ?? list[0].key} onChange={(k) => jump(k, true)} /></View> : null}
         <ScrollView onScroll={follow} scrollEventThrottle={50} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flex: 1 }} contentContainerStyle={{ width: "100%", maxWidth: max + 76, paddingHorizontal: 38, paddingTop: 22, paddingBottom: list.length > 1 ? 120 : 40, gap: 12 }}>
           <View ref={main as never} style={{ marginBottom: -12 }} />
           {list.map((x, i) => <View key={`${on}/${x.key}`} style={i ? { marginTop: 22, paddingTop: 22, borderTopWidth: 1, borderTopColor: c.div } : null}><Near id={x.key} first={!i}>{() => <><MenuTitle sub={x.sub} right={x.right}>{x.label}</MenuTitle>{x.body()}</>}</Near></View>)}
           {children}
         </ScrollView>
-        <View style={{ position: "absolute", top: 14, right: 14 }}><CloseEsc /></View>
+        {page ? null : <View style={{ position: "absolute", top: 14, right: 14 }}><CloseEsc /></View>}
       </View>
-    </View>
+    </View></SoftTabs.Provider>
   );
 }
 /** the name of what's open, with anything you can do to it at the right */

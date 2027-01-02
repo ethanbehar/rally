@@ -9,6 +9,7 @@ import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
 import { rad, useColors } from "@/lib/theme";
 import { Icon } from "./Icon";
+import { PickButton } from "./PickButton";
 import { MAJORS, SuggestField } from "./Suggest";
 import { Button, Field, Row, T, useToast } from "./ui";
 
@@ -48,17 +49,18 @@ export function ProgramsEditor({ schoolName, major, year, month, grad, onSaved }
       toast("saved");
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
-  const chip = (on: boolean) => ({ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center" as const, ...(on ? polishedInk(c) : polished(c)) });
   const yr = new Date().getFullYear();
+  const terms = (r: api.Program) => { const a = Math.min(yr - 6, r.grad_year ?? yr), z = Math.max(yr + 7, r.grad_year ?? yr), out: [string, string][] = []; for (let y = z; y >= a; y--) out.push([`${y}-12`, `dec '${String(y).slice(2)}`], [`${y}-5`, `may '${String(y).slice(2)}`]); return out; };
   return (
     <View style={{ gap: 10 }}>
-      <T size={13} weight="bold" color={c.muted2}>what you study</T>
       {rows.map((r, i) => {
         const here = r.school_name.trim().toLowerCase() === schoolName.toLowerCase();
         return (
-          <View key={i} style={{ gap: 10, padding: 12, borderRadius: rad.md, borderWidth: 1, borderColor: c.edge, backgroundColor: c.bg }}>
-            <Row gap={6} style={{ flexWrap: "wrap" }}>
-              {api.LEVELS.map(([k, label]) => <Pressable key={k} accessibilityRole="radio" accessibilityState={{ selected: r.level === k }} onPress={() => set(i, { level: k })} style={chip(r.level === k)}><T size={13.5} weight="bold" color={r.level === k ? c.bg : c.ink}>{label}</T></Pressable>)}
+          <View key={i} style={{ gap: 10, ...(i ? { borderTopWidth: 1, borderTopColor: c.div, paddingTop: 14, marginTop: 4 } : null) }}>
+            {/* what it is, when it ends. whether you're in it now follows from that */}
+            <Row gap={8} style={{ flexWrap: "wrap" }}>
+              <PickButton label="degree" options={api.LEVELS} value={r.level} onChange={(k) => set(i, { level: k })} />
+              <PickButton label="finishes" options={terms(r)} value={r.grad_year ? `${r.grad_year}-${r.grad_month}` : ""} onChange={(k) => { const [y, m] = k.split("-").map(Number); set(i, { grad_year: y, grad_month: m === 12 ? 12 : 5, current: new Date(y, m, 1).getTime() > Date.now() }); }} />
               <View style={{ flex: 1 }} />
               {rows.length > 1 ? <Pressable accessibilityLabel="Remove this program" hitSlop={8} onPress={() => setRows(rows.filter((_, k) => k !== i))} style={{ height: 34, justifyContent: "center" }}><T size={12.5} weight="bold" color={c.muted2}>remove</T></Pressable> : null}
             </Row>
@@ -74,7 +76,7 @@ export function ProgramsEditor({ schoolName, major, year, month, grad, onSaved }
             ) : null}
             {r.majors.length < 3 ? (
               <Row gap={8} style={{ alignItems: "flex-end" }}>
-                <View style={{ flex: 1 }}><SuggestField label={r.majors.length ? "add another major" : "major"} value={draft[i] ?? ""} onChange={(v) => { if (MAJORS.includes(v)) addMajor(i, v); else setDraft({ ...draft, [i]: v.slice(0, 60) }); }} options={MAJORS.filter((m) => !r.majors.includes(m))} placeholder={r.majors.length ? "a second or third major" : "start typing · e.g. business analytics"} /></View>
+                <View style={{ flex: 1 }}><SuggestField label="" value={draft[i] ?? ""} onChange={(v) => { if (MAJORS.includes(v)) addMajor(i, v); else setDraft({ ...draft, [i]: v.slice(0, 60) }); }} options={MAJORS.filter((m) => !r.majors.includes(m))} placeholder={r.majors.length ? "add another major" : "start typing · e.g. business analytics"} /></View>
                 {(draft[i] ?? "").trim() ? <Pressable accessibilityLabel="Add this major" onPress={() => addMajor(i)} style={{ height: 42, paddingHorizontal: 14, borderRadius: rad.md, ...pol(c, c.soft), justifyContent: "center" }}><T size={13.5} weight="bold">add</T></Pressable> : null}
               </Row>
             ) : null}
@@ -90,14 +92,6 @@ export function ProgramsEditor({ schoolName, major, year, month, grad, onSaved }
                 <Pressable hitSlop={8} onPress={() => set(i, { school_name: schoolName })}><T size={12.5} weight="bold" color={c.muted2}>it's here at {schoolName}</T></Pressable>
               </View>
             )}
-            {/* when it ends, and whether you're in it now */}
-            <Row gap={6} style={{ flexWrap: "wrap" }}>
-              <Pressable accessibilityLabel="A year earlier" hitSlop={6} onPress={() => set(i, { grad_year: (r.grad_year ?? yr) - 1 })} style={[chip(false), { paddingHorizontal: 10 }]}><Icon name="back" size={13} color={c.ink} /></Pressable>
-              <View style={[chip(false), { minWidth: 62, alignItems: "center" }]}><T size={13.5} weight="black" asis>{r.grad_year ? `'${String(r.grad_year).slice(2)}` : "year"}</T></View>
-              <Pressable accessibilityLabel="A year later" hitSlop={6} onPress={() => set(i, { grad_year: (r.grad_year ?? yr - 1) + 1 })} style={[chip(false), { paddingHorizontal: 10 }]}><Icon name="chevron" size={13} color={c.ink} /></Pressable>
-              {([5, 12] as const).map((m) => <Pressable key={m} accessibilityRole="radio" accessibilityState={{ selected: r.grad_month === m }} onPress={() => set(i, { grad_month: m })} style={chip(r.grad_month === m)}><T size={13.5} weight="bold" color={r.grad_month === m ? c.bg : c.ink}>{m === 5 ? "may" : "dec"}</T></Pressable>)}
-              <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: r.current }} onPress={() => set(i, { current: !r.current })} style={chip(r.current)}><T size={13.5} weight="bold" color={r.current ? c.bg : c.ink}>{r.current ? "in it now" : "finished"}</T></Pressable>
-            </Row>
           </View>
         );
       })}
@@ -105,7 +99,6 @@ export function ProgramsEditor({ schoolName, major, year, month, grad, onSaved }
         {rows.length < 6 ? <Button small kind="outline" icon="plus" label="another degree or school" style={{ flex: 1 }} onPress={() => setRows([...rows, { ...fresh(), level: "masters", grad_year: (rows[rows.length - 1]?.grad_year ?? yr) + 1 }])} /> : null}
         {dirty ? <Button small icon="check" label={busy ? "saving…" : "save"} disabled={busy || final.some((r) => r.school_name.trim().length < 2)} style={{ flex: 1 }} onPress={save} /> : null}
       </Row>
-      <T size={12.5} color={c.muted2}>double major: add both to one program. a bachelor's then a master's, or a degree at another school: add each as its own.</T>
     </View>
   );
 }

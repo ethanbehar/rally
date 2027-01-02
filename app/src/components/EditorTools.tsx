@@ -1,11 +1,15 @@
 // The page editor's tools. On a computer they're a column of shelves like Canva's (templates, style, text, photos…), each
 // opening beside itself; on a phone the same shelves are one list. Also the looks: templates, and everything about one
 // that can be changed after it's picked.
+import { isDark } from "@/lib/isDark";
 import { scrollBox } from "@/lib/scrollDom";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { createContext, createElement, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { Platform, Pressable, ScrollView, TextInput, View } from "react-native";
+import { Animated, Easing, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useDragDown } from "./gestures";
+import { tap } from "@/lib/haptics";
 import { alignOf, CoverName, CoverPhoto } from "./Cover";
 import { Icon, type IconName } from "./Icon";
 import { BlockArt } from "./BlockArt";
@@ -16,7 +20,7 @@ import type { BlockKind, OrgPage, PageSection } from "@/lib/api";
 import { BLOCKS, BOOK_BLOCKS, metaOf } from "@/lib/orgBlocks";
 import { LogoCtx, logoStyle } from "@/lib/logoColors";
 import { publicUrl } from "@/lib/supabase";
-import { fonts, LetterCtx, rad, useColors } from "@/lib/theme";
+import { fonts, LetterCtx, rad, shadow, useColors } from "@/lib/theme";
 import { backOf, BACKS, BODY_FONTS, contrast, EDGES, fitName, fromColor, GROUNDS, PICKS, themeOf, offPhoto, TITLE_FONTS, toneOf, VIBE_GROUPS, VIBE_KEYS, vibeKey, vibeOf, VIBES, type Mood, type PageStyle, type VibeKey, mix, readOn, vibesFor} from "@/lib/vibes";
 import { PageTabs } from "@/components/ui";
 import { useWide } from "@/lib/wide";
@@ -108,17 +112,31 @@ export function AddList({ q, book, here, onPick }: { q: string; book: boolean; h
 }
 
 /** A phone's tools: one row along the bottom, and what they open rises above it while the page stays in view. */
-export function PhoneTray({ head, title, onClose, tools, end, children }: { /** stays over what scrolls */ head?: ReactNode; /** nothing open when it's empty */ title: string; onClose: () => void; tools: ReactNode; /** stays put at the right */ end?: ReactNode; children?: ReactNode }) {
-  const c = useColors();
+export function PhoneTray({ head, title, onClose, tools, end, pill, children }: { /** stays over what scrolls */ head?: ReactNode; /** nothing open when it's empty */ title: string; onClose: () => void; tools: ReactNode; /** stays put at the right */ end?: ReactNode; /** which of how many is lit: the white pill slides to it, like the app's own bar */ pill?: [number, number]; children?: ReactNode }) {
+  const c = useColors(), insets = useSafeAreaInsets(), drag = useDragDown(onClose), up = useRef(new Animated.Value(title ? 1 : 0)).current, [shown, setShown] = useState(!!title), kept = useRef({ head, title, children });
+  const [W, setW] = useState(0), x = useRef(new Animated.Value(pill?.[0] ?? 0)).current, lit = useRef(new Animated.Value(pill && pill[0] >= 0 ? 1 : 0)).current;
+  if (title) kept.current = { head, title, children };
+  useEffect(() => {
+    if (title) { setShown(true); drag.y.setValue(0); Animated.timing(up, { toValue: 1, duration: 320, easing: Easing.bezier(0.16, 1, 0.3, 1), useNativeDriver: false }).start(); }
+    else Animated.timing(up, { toValue: 0, duration: 190, easing: Easing.in(Easing.quad), useNativeDriver: false }).start(() => setShown(false));
+  }, [!!title]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const at = pill?.[0] ?? -1, was = useRef(-1);
+  useEffect(() => { if (at >= 0) { if (was.current < 0) x.setValue(at); else Animated.timing(x, { toValue: at, duration: 300, easing: Easing.bezier(0.2, 0.8, 0.2, 1), useNativeDriver: false }).start(); } Animated.timing(lit, { toValue: at >= 0 ? 1 : 0, duration: 160, useNativeDriver: false }).start(); was.current = at; }, [at]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const now = kept.current, cell = pill && W ? (W - 14) / pill[1] : 0, glass = Platform.OS === "web" ? ({ backdropFilter: "blur(18px) saturate(1.5)", WebkitBackdropFilter: "blur(18px) saturate(1.5)" } as object) : null;
+  // the same bar and the same popups as the rest of the app, floating over the page
   return (
-    <View>
-      {title ? <View style={{ height: "44vh" as `${number}%`, maxHeight: 420, borderTopLeftRadius: 20, borderTopRightRadius: 20, backgroundColor: c.bg, shadowColor: "#1B1208", shadowOpacity: 0.12, shadowRadius: 18, shadowOffset: { width: 0, height: -4 } }}>
-        <View style={{ flexDirection: "row", alignItems: "center", height: 50, paddingLeft: 18, paddingRight: 8 }}><T size={18} weight="display" style={{ flex: 1 }}>{title}</T><Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={16} color={c.muted2} /></Pressable></View>
-        {head}<ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 16, paddingTop: head ? 14 : 2, paddingBottom: 24, gap: 16 }}>{children}</ScrollView>
-      </View> : null}
-      <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: c.bg, borderTopWidth: 1, borderTopColor: c.div }}>
-        <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, alignItems: "center", minHeight: 62, paddingHorizontal: 8 }}>{tools}</ScrollView>
-        {end ? <View style={{ paddingHorizontal: 8 }}>{end}</View> : null}
+    <View pointerEvents="box-none" style={{ gap: 8, paddingBottom: Math.max(10, insets.bottom - 8) }}>
+      {shown ? <Animated.View ref={drag.card} style={{ marginHorizontal: 8, borderRadius: 28, overflow: "hidden", height: "46vh" as `${number}%`, maxHeight: 430, backgroundColor: c.bg, borderWidth: 1, borderColor: c.edge, shadowColor: "#1B1208", shadowOpacity: 0.2, shadowRadius: 28, shadowOffset: { width: 0, height: 10 }, opacity: up.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 1, 1] }), transform: [{ translateY: Animated.add(drag.y, up.interpolate({ inputRange: [0, 1], outputRange: [360, 0] })) }] }}>
+        <View {...drag.handlers} style={{ paddingTop: 10, paddingHorizontal: 18, paddingBottom: 10, gap: 10 }}>
+          <View style={{ alignSelf: "center", width: 40, height: 5, borderRadius: 3, backgroundColor: c.line }} />
+          <T size={22} weight="display">{now.title}</T>
+        </View>
+        {now.head}<ScrollView onScroll={drag.onScroll} scrollEventThrottle={16} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: now.head ? 14 : 2, paddingBottom: 24, gap: 16 }}>{now.children}</ScrollView>
+      </Animated.View> : null}
+      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ marginHorizontal: 14, flexDirection: "row", alignItems: "center", padding: 6, borderRadius: 28, overflow: "hidden", backgroundColor: isDark(c.bg) ? "rgba(48,39,31,0.92)" : "rgba(255,255,255,0.92)", borderWidth: 1, borderColor: c.glassLine, ...shadow.bar, ...glass }}>
+        {cell ? <Animated.View pointerEvents="none" style={{ position: "absolute", left: 6, top: 6, bottom: 6, width: cell, borderRadius: rad.xl, backgroundColor: c.card, ...shadow.pill, opacity: lit, transform: [{ translateX: Animated.multiply(x, cell) }] }} /> : null}
+        {pill ? <View style={{ flex: 1, flexDirection: "row" }}>{tools}</View> : <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, alignItems: "center", minHeight: 46 }}>{tools}</ScrollView>}
+        {end ? <View style={{ paddingLeft: 6 }}>{end}</View> : null}
       </View>
     </View>);
 }
@@ -127,9 +145,9 @@ export function Tools({ phone, open, tool, onTool, book, here, onPick, title, on
   const RAIL: [Tool, IconName, string][] = [["content", "list", "outline"], ["style", "palette", "style"], ...(phone ? [["add", "plus", "add"] as [Tool, IconName, string]] : [["settings", "gear", "settings"] as [Tool, IconName, string]])];
   const [q, setQ] = useState(""), adding = !title && tool === "add", inside = adding ? <AddList q={q} book={book} here={here} onPick={onPick} /> : children, head = adding ? <AddHead q={q} setQ={setQ} book={book} /> : null;
   if (phone) return (
-    <PhoneTray head={head} title={open ? (tool === "content" ? "outline" : tool) : ""} onClose={onBack} tools={RAIL.map(([k, icon, label]) => { const on = !!open && tool === k; return (
-      <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onTool(k)} style={{ flexGrow: 1, width: 84, alignItems: "center", justifyContent: "center", gap: 4, height: 58 }}>
-        <Icon name={icon} size={22} color={on ? c.ink : c.muted2} /><T size={12.5} weight={on ? "black" : "semi"} color={on ? c.ink : c.muted2}>{label}</T>
+    <PhoneTray head={head} title={open ? (tool === "content" ? "outline" : tool) : ""} onClose={onBack} pill={[open ? RAIL.findIndex((x) => x[0] === tool) : -1, RAIL.length]} tools={RAIL.map(([k, icon, label]) => { const on = !!open && tool === k; return (
+      <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onTool(k)} style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 1, height: 48 }}>
+        <Icon name={icon} size={21} color={on ? c.tanInk : c.muted2} /><T size={12} weight="bold" color={on ? c.tanInk : c.muted2} style={{ fontFamily: fonts.displayBold, lineHeight: 15 }}>{label}</T>
       </Pressable>); })}>{inside}</PhoneTray>);
   return (
     <View style={{ flex: 1, minHeight: 0, flexDirection: "row" }}>
