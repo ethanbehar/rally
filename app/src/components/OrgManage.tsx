@@ -5,13 +5,14 @@ import { router } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
-import { BulkInviteCard } from "@/components/BulkInvite";
+import { DashBox, DashHead, DashRow } from "@/components/DashRow";
+import { BulkInviteSheet } from "@/components/BulkInvite";
 import { TeamsCard } from "@/components/Teams";
 import { MoneySetup } from "@/components/compose/MoneySetup";
 import { Alert, Platform, Pressable, Share, View } from "react-native";
 import { ActionList, Avatar, Button, Card, Empty, Field, Loading, Row, Screen, Segmented, Sheet, T, useToast } from "@/components/ui";
 import { useQuery } from "@tanstack/react-query";
-import { useFriends, useMe, useOrg, useOrgs, useOrgAttendance, useOrgDues, useOrgPoints, useOrgRequests } from "@/hooks/data";
+import { useFriends, useMe, useOrg, useOrgs, useOrgAttendance, useOrgDues, useOrgRequests } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { when } from "@/lib/format";
 import { friendlyError } from "@/lib/supabase";
@@ -22,18 +23,14 @@ type Shown = "overview" | Tab;
 type Member = { role: "member" | "officer" | "owner"; title: string | null; user: { id: string; full_name: string; avatar_path: string | null } };
 
 /** Officer tools for one org: requests and roles, dues, attendance, points. Drawn inside the club dashboard, one part at a time. */
-export function OrgManage({ id, part: tab, handoff: handoffOn, onDues }: { id: string; part: Shown; /** opened from the "who runs it next year" reminder */ handoff?: boolean; onDues: () => void }) {
+export function OrgManage({ id, part: tab }: { id: string; part: Shown; onDues?: () => void }) {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
-  const handoffParam = handoffOn ? "1" : undefined;
   const q = useOrg(id);
   const me = useMe();
   const friends = useFriends();
-  const [picked, setPicked] = useState<Member | null>(null);
-  const [titleOpen, setTitleOpen] = useState(false);
-  const [pointsOpen, setPointsOpen] = useState(false);
-  const [inviteOpen, setInviteOpen] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(false), [pasteOpen, setPasteOpen] = useState(false);
   const [duesOpen, setDuesOpen] = useState(false);
   const [openDues, setOpenDues] = useState<string | null>(null);
   const [text, setText] = useState("");
@@ -44,7 +41,6 @@ export function OrgManage({ id, part: tab, handoff: handoffOn, onDues }: { id: s
   const requests = useOrgRequests(id, officer);
   const dues = useOrgDues(id);
   const attendance = useOrgAttendance(id, officer);
-  const points = useOrgPoints(id);
   const fam = useQuery({ queryKey: ["orgFamily", id], queryFn: () => api.orgFamily(id), enabled: officer });
   const [parentOpen, setParentOpen] = useState(false);
   const [find, setFind] = useState("");
@@ -58,12 +54,9 @@ export function OrgManage({ id, part: tab, handoff: handoffOn, onDues }: { id: s
   if (!q.data || !me.data) return <Screen title="manage"><Loading /></Screen>;
   if (!officer) return <Screen title="manage"><Empty quiet title="officers only" sub="ask an officer to give you a role" /></Screen>;
   const o = q.data.org;
-  const pts = new Map((points.data ?? []).map((p) => [p.user_id, p.points]));
   const inOrg = new Set(members.map((m) => m.user.id));
   const invitable = (friends.data ?? []).filter((f) => !inOrg.has(f.id) && !(requests.data ?? []).some((r) => r.user_id === f.id));
 
-  // april and may, or straight from the reminder: an owner in their last year is asked who takes over
-  const handoff = mine?.role === "owner" && (handoffParam === "1" || ((me.data)?.class_year === new Date().getFullYear() && [3, 4].includes(new Date().getMonth())));
   const waitingPay = (charges.data ?? []).filter((x) => x.status === "claimed" || x.status === "pending");
   const agreed = (charges.data ?? []).filter((x) => x.status === "agreed");
   const sent = (charges.data ?? []).some((x) => x.status === "submitted");
@@ -97,93 +90,43 @@ export function OrgManage({ id, part: tab, handoff: handoffOn, onDues }: { id: s
 
       {tab === "people" ? (
         <>
-          {/* the fastest way to fill a club: the email list officers already have */}
-          <BulkInviteCard org={{ id: o.id, name: o.name }} compact={members.length > 8} />
+          {(requests.data ?? []).length ? <><DashHead>waiting</DashHead><DashBox>{(requests.data ?? []).map((q2, i) => (
+            <DashRow key={q2.user_id} first={!i} title={q2.full_name} face={<Avatar name={q2.full_name} path={q2.avatar_path} size={30} />} more={[q2.note ? `"${q2.note}"` : q2.status === "invited" ? "invited" : "asked to join"]}
+              right={q2.status === "requested" ? <Row gap={6}><Button small kind="soft" label="no" onPress={() => run(() => api.reviewRequest(id, q2.user_id, false))} /><Button small label="approve" onPress={() => run(() => api.reviewRequest(id, q2.user_id, true), `${q2.full_name.split(" ")[0]} is in`)} /></Row> : null} />))}</DashBox></> : null}
+          <DashHead>bring people in</DashHead>
+          <DashBox>
+            <DashRow first icon="list" title="paste your email list" right={<Icon name="chevron" size={12} color={c.muted} />} onPress={() => setPasteOpen(true)} />
+            <DashRow icon="addfriend" title="invite friends" right={<Icon name="chevron" size={12} color={c.muted} />} onPress={() => setInviteOpen(true)} />
+            <DashRow icon="download" title="download the member list" onPress={() => {
+              const csv = "name,role,title\n" + members.map((m) => [m.user.full_name, m.role, m.title ?? ""].map((x) => `"${String(x).replace(/"/g, '""')}"`).join(",")).join("\n");
+              if (Platform.OS === "web") { const a = document.createElement("a"); a.href = "data:text/csv;charset=utf-8," + encodeURIComponent(csv); a.download = "members.csv"; document.body.appendChild(a); a.click(); a.remove(); toast("members.csv downloaded"); }
+              else Share.share({ message: csv }).catch(() => {});
+            }} />
+          </DashBox>
+          <BulkInviteSheet org={{ id: o.id, name: o.name }} open={pasteOpen} onClose={() => setPasteOpen(false)} />
           <TeamsCard orgId={o.id} members={members} officer meId={me.data?.id} />
-          {/* the owner is graduating: pass it on before the logins leave with them */}
-          {handoff ? (
-            <Card style={{ gap: 8, borderColor: c.roseInk }}>
-              <T size={15} weight="black">who runs {o.name} next year?</T>
-              <T size={13} color={c.muted2}>you graduate this year. three things to pass on so the club keeps going:</T>
-              <T size={13.5} asis>1. make the next president an officer, then tap them and choose "hand the org over to them"{"\n"}2. write what they need to know in the handoff binder{"\n"}3. check "ways to pay" and "who gets money alerts" on the dues tab</T>
-              <Row gap={8}>
-                <Button small kind="soft" label="handoff binder" style={{ flex: 1 }} onPress={() => router.push(`/org/notes/${o.id}`)} />
-                <Button small kind="soft" label="dues setup" style={{ flex: 1 }} onPress={() => onDues()} />
-              </Row>
-            </Card>
-          ) : null}
-          {(requests.data ?? []).length ? <T size={13} weight="black" color={c.muted2}>waiting</T> : null}
-          {(requests.data ?? []).map((r) => (
-            <Row key={r.user_id}>
-              <Avatar name={r.full_name} path={r.avatar_path} size={38} />
-              <View style={{ flex: 1 }}><T size={15} weight="bold" asis>{r.full_name}</T><T size={12.5} color={c.muted2}>{r.status === "invited" ? "invited" : "asked to join"}</T>{r.note ? <T size={13.5} asis style={{ marginTop: 3 }}>"{r.note}"</T> : null}</View>
-              {r.status === "requested" ? (
-                <Row gap={6}>
-                  <Button small kind="outline" label="decline" onPress={() => run(() => api.reviewRequest(id, r.user_id, false))} />
-                  <Button small label="approve" onPress={() => run(() => api.reviewRequest(id, r.user_id, true), `${r.full_name.split(" ")[0]} is in`)} />
-                </Row>
-              ) : null}
-            </Row>
-          ))}
-          <Row><T size={13} weight="black" color={c.muted2} style={{ flex: 1 }}>{members.length} members</T><Button small kind="outline" label="export" onPress={() => {
-            const csv = "name,role,title\n" + members.map((m) => [m.user.full_name, m.role, (m).title ?? ""].map((x) => `"${String(x).replace(/"/g, '""')}"`).join(",")).join("\n");
-            if (Platform.OS === "web") { const a = document.createElement("a"); a.href = "data:text/csv;charset=utf-8," + encodeURIComponent(csv); a.download = "members.csv"; document.body.appendChild(a); a.click(); a.remove(); toast("members.csv downloaded"); }
-            else Share.share({ message: csv }).catch(() => {});
-          }} /><Button small kind="soft" icon="plus" label="invite" onPress={() => setInviteOpen(true)} /></Row>
-          {members.map((m) => (
-            <Pressable key={m.user.id} onPress={() => setPicked(m)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 46 }}>
-              <Avatar name={m.user.full_name} path={m.user.avatar_path} id={m.user.id} size={38} />
-              <View style={{ flex: 1 }}><T size={15} weight="bold" asis>{m.user.full_name}</T><T size={12.5} color={c.muted2}>{m.title ?? m.role}</T></View>
-              {pts.get(m.user.id) ? <T size={13} weight="black" color={c.muted2}>{pts.get(m.user.id)} pts</T> : null}
-            </Pressable>
-          ))}
         </>
       ) : null}
       {tab === "overview" ? (
         <>
           {(o as any).student_group ? (
-            <Card style={{ gap: 8, marginTop: 0 }}>
-              <T size={15} weight="black">group</T>
-              <T size={13} color={c.muted2}>{o.listed ? "anyone at your school can find this group and ask to join." : "invite-only. it doesn't show up in the orgs list."}</T>
-              <Button small kind="outline" label={o.listed ? "make it invite-only" : "list it in the directory"} onPress={() => run(() => api.setGroupListed(id, !o.listed), o.listed ? "invite-only now" : "listed")} />
-            </Card>
+            <DashBox><DashRow first title={o.listed ? "anyone can find this group" : "invite only"} right={<Button small kind="soft" label={o.listed ? "make it invite only" : "let people find it"} onPress={() => run(() => api.setGroupListed(id, !o.listed), o.listed ? "invite-only now" : "listed")} />} /></DashBox>
           ) : (
             <>
-            <Card style={{ gap: 10, marginTop: 10 }}>
-              <T size={15} weight="black">joining</T>
-              <Segmented options={[["open", "anyone"], ["request", "you approve"], ["invite", "invite only"]]} value={o.join_policy} onChange={(k) => run(() => api.setOrgJoining(id, k, (o).join_question), k === "open" ? "anyone can join now" : k === "request" ? "you'll approve new members" : "invite only now")} />
-              <T size={13} color={c.muted2}>{o.join_policy === "open" ? "anyone at your school can join in a tap. people who only want your events can follow instead." : o.join_policy === "request" ? "people ask to join and you approve them here. ask one question if you like, and their answer comes with the request." : "only people you invite can join. anyone can still get updates from your page."}</T>
+            <DashBox>
+              <Row gap={12} style={{ minHeight: 54, paddingHorizontal: 14 }}><T size={15} weight="bold" style={{ flex: 1 }}>who can join</T>
+                <Segmented options={[["open", "anyone"], ["request", "you approve"], ["invite", "invite only"]]} value={o.join_policy} onChange={(k) => run(() => api.setOrgJoining(id, k, (o).join_question), k === "open" ? "anyone can join now" : k === "request" ? "you'll approve new members" : "invite only now")} /></Row>
               {o.join_policy === "request" ? (
-                <Row gap={8}>
+                <Row gap={8} style={{ paddingHorizontal: 14, paddingBottom: 12 }}>
                   <View style={{ flex: 1 }}><Field value={jq ?? (o).join_question ?? ""} onChangeText={setJq} maxLength={140} placeholder="a question for people asking to join" /></View>
                   {jq !== null && jq !== ((o).join_question ?? "") ? <Button small label="save" onPress={() => run(() => api.setOrgJoining(id, "request", jq), "saved").then((ok) => ok && setJq(null))} /> : null}
                 </Row>
               ) : null}
-            </Card>
-            <Card style={{ gap: 8, marginTop: 10 }}>
-              <T size={15} weight="black">org family</T>
-              {(fam.data?.requests ?? []).map((r) => (
-                <Row key={r.id}>
-                  <View style={{ flex: 1 }}><T size={14.5} weight="bold" asis>{r.name}</T><T size={12.5} color={c.muted2}>wants to be a committee of {o.name}</T></View>
-                  <Row gap={6}>
-                    <Button small kind="outline" label="decline" onPress={() => run(() => api.decideParent(r.id, id, false)).then(() => fam.refetch())} />
-                    <Button small label="approve" onPress={() => run(() => api.decideParent(r.id, id, true), `${r.name} is a committee now`).then(() => fam.refetch())} />
-                  </Row>
-                </Row>
-              ))}
-              {fam.data?.committees.length ? <T size={13} color={c.muted2}>committees: {fam.data.committees.map((k) => k.name).join(", ")}</T> : null}
-              {fam.data?.parent ? (
-                <>
-                  <T size={13} color={c.muted2}>{o.name} is a committee of {fam.data.parent.name}. its officers can help run this page, and its followers see your events.</T>
-                  <Button small kind="outline" label={`leave ${fam.data.parent.name}`} onPress={() => run(() => api.leaveParent(id), "left").then(() => fam.refetch())} />
-                </>
-              ) : !(fam.data?.committees.length) ? (
-                <>
-                  <T size={13} color={c.muted2}>part of a bigger org, like a committee of UPAC? ask to join it. their officers approve it.</T>
-                  <Button small kind="soft" label="join a parent org" onPress={() => { setFind(""); setParentOpen(true); }} />
-                </>
-              ) : null}
-            </Card>
+            </DashBox>
+            {(fam.data?.requests ?? []).length ? <DashBox>{fam.data!.requests.map((q2, i) => <DashRow key={q2.id} first={!i} title={q2.name} more={["wants to be one of your committees"]} right={<Row gap={6}><Button small kind="soft" label="no" onPress={() => run(() => api.decideParent(q2.id, id, false)).then(() => fam.refetch())} /><Button small label="approve" onPress={() => run(() => api.decideParent(q2.id, id, true), `${q2.name} is a committee now`).then(() => fam.refetch())} /></Row>} />)}</DashBox> : null}
+            <DashBox>{fam.data?.parent ? <DashRow first title="part of" more={[fam.data.parent.name]} right={<Button small kind="soft" label="leave" onPress={() => run(() => api.leaveParent(id), "left").then(() => fam.refetch())} />} />
+              : fam.data?.committees.length ? <DashRow first title="committees" more={[fam.data.committees.map((k) => k.name).join(", ")]} />
+              : <DashRow first title="part of a bigger org?" right={<Button small kind="soft" label="ask to join it" onPress={() => { setFind(""); setParentOpen(true); }} />} />}</DashBox>
             </>
           )}
         </>
@@ -191,23 +134,12 @@ export function OrgManage({ id, part: tab, handoff: handoffOn, onDues }: { id: s
 
       {tab === "dues" ? (
         <>
-          {/* how this club takes money: student account, venmo, cash */}
-          <Card onPress={() => setPayOpen(true)}>
-            <Row>
-              <View style={{ flex: 1, gap: 2 }}>
-                <T size={15} weight="black">ways to pay</T>
-                <T size={13} color={c.muted2} asis>{(o.pay_methods ?? []).length ? (o.pay_methods ?? []).map((m) => (m === "account" ? (pay.data?.acct_label ?? "student account") : m === "venmo" ? `venmo @${o.venmo_handle ?? ""}` : m === "link" ? (o.pay_link_label || "school site") : "cash")).join(" · ") : "not set yet · members can't pay from the app until you pick"}</T>
-              </View>
-              <T size={13} weight="bold" color={c.muted2}>{(o.pay_methods ?? []).length ? "change" : "set up"}</T>
-            </Row>
-          </Card>
+          <DashBox><DashRow first title="ways to pay" more={[(o.pay_methods ?? []).length ? (o.pay_methods ?? []).map((m) => (m === "account" ? (pay.data?.acct_label ?? "student account") : m === "venmo" ? `venmo @${o.venmo_handle ?? ""}` : m === "link" ? (o.pay_link_label || "school site") : "cash")).join(", ") : "not set yet"]}
+            right={<Button small kind="soft" label={(o.pay_methods ?? []).length ? "change" : "set up"} onPress={() => setPayOpen(true)} />} /></DashBox>
           {/* who hears about it when a member says they've paid. nobody picked: every officer does */}
           {members.filter((m) => m.role !== "member").length > 1 ? (
             <Card style={{ gap: 8 }}>
-              <View style={{ gap: 2 }}>
-                <T size={15} weight="black">who gets money alerts</T>
-                <T size={13} color={c.muted2}>{(moneyOff.data ?? []).length ? "only the officers you pick hear when someone says they've paid" : "every officer does right now. pick your treasurer to keep it to them"}</T>
-              </View>
+              <T size={15} weight="bold">who hears when somebody pays</T>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
                 {members.filter((m) => m.role !== "member").map((m) => {
                   const on = (moneyOff.data ?? []).includes(m.user.id);
@@ -225,22 +157,8 @@ export function OrgManage({ id, part: tab, handoff: handoffOn, onDues }: { id: s
           ) : null}
           {/* people who say they've paid, or will in person: confirm as the money comes in */}
           {waitingPay.length ? (
-            <Card style={{ gap: 10 }}>
-              <T size={15} weight="black">waiting on you · {waitingPay.length}</T>
-              {waitingPay.map((ch) => (
-                <Row key={ch.id}>
-                  <Avatar name={ch.full_name} path={ch.avatar_path} id={ch.user_id} size={34} />
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <T size={14.5} weight="bold" asis lines={1}>{ch.full_name}</T>
-                    <T size={12.5} color={c.muted2} asis lines={1}>${(ch.amount_cents / 100).toFixed(2)}{ch.seats === 2 ? " for 2" : ""} · {ch.title} · {ch.method === "venmo" ? "venmo" : ch.method === "link" ? "paid online" : "cash"}</T>
-                  </View>
-                  <Row gap={6}>
-                    <Button small kind="outline" label="no" onPress={() => run(() => api.paySettle(ch.id, false)).then(() => { charges.refetch(); dues.refetch(); })} />
-                    <Button small label="got it" onPress={() => run(() => api.paySettle(ch.id, true), `${ch.full_name.split(" ")[0]} is paid`).then(() => { charges.refetch(); dues.refetch(); })} />
-                  </Row>
-                </Row>
-              ))}
-            </Card>
+            <><DashHead>did they pay?</DashHead><DashBox>{waitingPay.map((ch, i) => <DashRow key={ch.id} first={!i} title={ch.full_name} face={<Avatar name={ch.full_name} path={ch.avatar_path} id={ch.user_id} size={30} />} more={[`$${(ch.amount_cents / 100).toFixed(2)}${ch.seats === 2 ? " for 2" : ""} ${ch.method === "venmo" ? "venmo" : ch.method === "link" ? "online" : "cash"}`, ch.title]}
+              right={<Row gap={6}><Button small kind="soft" label="no" onPress={() => run(() => api.paySettle(ch.id, false)).then(() => { charges.refetch(); dues.refetch(); })} /><Button small label="got it" onPress={() => run(() => api.paySettle(ch.id, true), `${ch.full_name.split(" ")[0]} is paid`).then(() => { charges.refetch(); dues.refetch(); })} /></Row>} />)}</DashBox></>
           ) : null}
           {/* everyone who agreed to be charged through the school: one sheet to send in */}
           {(o.pay_methods ?? []).includes("account") ? (
@@ -251,8 +169,8 @@ export function OrgManage({ id, part: tab, handoff: handoffOn, onDues }: { id: s
               {sent ? <Pressable onPress={() => sheet(false)} style={{ alignSelf: "center", paddingVertical: 4 }}><T size={13} weight="bold" color={c.muted2}>download the last sheet again</T></Pressable> : null}
             </Card>
           ) : null}
-          <Button kind="soft" icon="plus" label="new dues" onPress={() => { setText(""); setNum(""); setDuesOpen(true); }} />
-          {!(dues.data ?? []).length ? <Empty quiet title="no dues yet" sub="track who has paid · collect however your org does today" /> : null}
+          <Row style={{ minHeight: 36 }}><View style={{ flex: 1 }}><DashHead>dues</DashHead></View><Button small kind="soft" icon="plus" label="new dues" onPress={() => { setText(""); setNum(""); setDuesOpen(true); }} /></Row>
+          {!(dues.data ?? []).length ? <Empty quiet title="no dues yet" /> : null}
           {(dues.data ?? []).map((d) => {
             const paid = new Set(d.payments.map((p) => p.user_id));
             return (
@@ -277,45 +195,11 @@ export function OrgManage({ id, part: tab, handoff: handoffOn, onDues }: { id: s
 
       {tab === "attendance" ? (
         <>
-          {!(attendance.data ?? []).length ? <Empty quiet title="no events yet" sub="open check-in from an event's page to take attendance" /> : null}
-          {(attendance.data ?? []).map((a) => (
-            <Card key={a.event_id} onPress={() => router.push(`/event/${a.event_id}`)}>
-              <T size={15} weight="black" asis>{a.title}</T>
-              <T size={12.5} color={c.muted2} asis>{when(a.starts_at)} · {a.going} going · {a.checked_in} checked in</T>
-            </Card>
-          ))}
+          {!(attendance.data ?? []).length ? <Empty quiet title="open check-in from an event's page and it shows up here" /> : null}
+          {(attendance.data ?? []).length ? <DashBox>{(attendance.data ?? []).map((a, i) => <DashRow key={a.event_id} first={!i} title={a.title} more={[`${a.checked_in} of ${a.going} came`, when(a.starts_at)]} right={<Icon name="chevron" size={12} color={c.muted} />} onPress={() => router.push(`/event/${a.event_id}`)} />)}</DashBox> : null}
         </>
       ) : null}
 
-      <Sheet open={!!picked && !titleOpen && !pointsOpen} onClose={() => setPicked(null)} title={picked?.user.full_name} sub={picked?.title ?? picked?.role}>
-        <ActionList items={[
-          { label: "profile", onPress: () => { const u = picked!.user.id; setPicked(null); router.push(`/u/${u}`); } },
-          { label: "title", onPress: () => { setText(picked?.title ?? ""); setTitleOpen(true); } },
-          { label: "points", icon: "star", onPress: () => { setText(""); setNum(""); setPointsOpen(true); } },
-          ...(picked?.role === "member"
-            ? [{ label: "make officer", onPress: () => run(() => api.setMember(id, picked!.user.id, "officer"), "officer added").then(() => setPicked(null)) }]
-            : picked?.role === "officer" ? [...(mine?.role === "owner" ? [{ label: "make owner", onPress: () => Alert.alert(`make ${picked!.user.full_name} the owner?`, "you'll stay on as an officer", [{ text: "cancel", style: "cancel" as const }, { text: "hand over", onPress: () => run(() => api.handOverOrg(id, picked!.user.id), "handed over · you're an officer now").then(() => setPicked(null)) }]) }] : []), { label: "make member", onPress: () => run(() => api.setMember(id, picked!.user.id, "member")).then(() => setPicked(null)) }] : []),
-          ...(picked && picked.role !== "owner" && picked.user.id !== me.data.id
-            ? [{ label: "remove", danger: true, onPress: () => Alert.alert(`remove ${picked.user.full_name}?`, undefined, [{ text: "cancel", style: "cancel" }, { text: "remove", style: "destructive", onPress: () => run(() => api.removeMember(id, picked.user.id)).then(() => setPicked(null)) }]) }]
-            : []),
-        ]} />
-        <T size={12} color={c.muted2}>officers need the verified check</T>
-      </Sheet>
-      <Sheet open={titleOpen} onClose={() => setTitleOpen(false)} title="title" sub={picked?.user.full_name}>
-        <Field value={text} onChangeText={setText} placeholder="e.g. treasurer" maxLength={30} />
-        {/* a label, nothing more: it shows next to their name and on the org's page */}
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-          {["president", "vice president", "treasurer", "secretary", "social chair", "project lead", "team lead", "committee member"].map((t) => (
-            <Pressable key={t} onPress={() => setText(t)} style={{ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, ...pk(c, text === t), justifyContent: "center" }}><T size={12.5} weight="bold" color={text === t ? c.bg : c.ink}>{t}</T></Pressable>
-          ))}
-        </View>
-        <Button label={text.trim() ? "save" : "save with no title"} onPress={() => run(() => api.setMemberTitle(id, picked!.user.id, text.trim() || null)).then((ok) => { if (ok) { setTitleOpen(false); setPicked(null); } })} />
-      </Sheet>
-      <Sheet open={pointsOpen} onClose={() => setPointsOpen(false)} title="give points" sub={picked?.user.full_name}>
-        <Field value={num} onChangeText={(v) => setNum(v.replace(/[^0-9-]/g, "").slice(0, 4))} keyboardType="numbers-and-punctuation" placeholder="points (use - to take away)" />
-        <Field value={text} onChangeText={setText} placeholder="what for" maxLength={80} />
-        <Button label="save" disabled={!Number(num) || !text.trim()} onPress={() => run(() => api.givePoints(id, picked!.user.id, Number(num), text.trim()), "points saved").then((ok) => { if (ok) { setPointsOpen(false); setPicked(null); } })} />
-      </Sheet>
       <Sheet open={parentOpen} onClose={() => setParentOpen(false)} title="join a parent org" sub={`${o.name} becomes one of its committees`}>
         <Field value={find} onChangeText={setFind} placeholder="search orgs" autoFocus />
         {(all.data ?? []).filter((x) => x.id !== id && !(x as any).student_group && !(x as any).parent_id && find.trim().length > 1 && x.name.toLowerCase().includes(find.trim().toLowerCase())).slice(0, 8).map((x) => (

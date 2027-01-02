@@ -22,8 +22,10 @@ function Tile({ children, name, mark }: { children: ReactNode; name: string; mar
 }
 const slimRow = { width: "100%", height: 52, flexShrink: 0, flexDirection: "row", alignItems: "center", paddingLeft: 6, borderRadius: rad.sm } as const;
 const STEP = 58;
+/** every tile on the strip has the same corner: spaces, orgs, messages and the + */
+export const CORNER = 14;
 /** a hair smaller on a computer, all of it together. a drag is measured in the rail's own size */
-export const RAIL_ZOOM = 0.88;
+export const RAIL_ZOOM = 0.94;
 const shrunk = () => (Platform.OS === "web" && typeof window !== "undefined" && window.innerWidth >= WIDE_FROM ? RAIL_ZOOM : 1);
 // no grey tap square, text selection or picture callout while holding an icon on a phone
 const NO_TAP = (Platform.OS === "web" ? { WebkitTapHighlightColor: "transparent", WebkitTouchCallout: "none", userSelect: "none", outlineStyle: "none" } : {}) as object;   // one item (50) and the gap (8)
@@ -76,7 +78,7 @@ export function RailItem({ on, n, onPress, onHold, label, children, round }: { o
       onLongPress={onHold ? () => { t.current.held = true; thump(); onHold(); } : undefined} delayLongPress={200} style={(st) => [slim ? { ...slimRow, backgroundColor: on || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" } : { width: 64, height: 50, alignItems: "center", justifyContent: "center" }, NO_TAP]}>
       {slim ? null : <Pill on={on} dot={!!n} />}
       <Animated.View style={slim ? { flexDirection: "row", alignItems: "center" } : { width: 50, height: 50, transform: [{ scale: s }] }}>
-        <Tile name={/^(Messages|Your|Where|Add|Class)\b/.test(label) ? label.toLowerCase() : label} mark={<Count n={n} />}><View style={{ width: 50, height: 50, borderRadius: round ? 25 : 14, ...RAIL_SHADOW }}>{children}</View></Tile>
+        <Tile name={/^(Messages|Your|Where|Add|Class)\b/.test(label) ? label.toLowerCase() : label} mark={<Count n={n} />}><View style={{ width: 50, height: 50, borderRadius: round ? 25 : CORNER, ...RAIL_SHADOW }}>{children}</View></Tile>
       </Animated.View>
     </Pressable>
   );
@@ -237,8 +239,8 @@ function OrgItem({ org, sub, on, n, dot, live, shift, lifted, dragY, epoch, onOp
         <Animated.View style={slim ? { flexDirection: "row", alignItems: "center" } : { width: 50, height: 50, transform: [{ scale: s }] }}>
           <Tile name={org.name} mark={<Count n={n} dot={dot} />}>
           {/* a rounded square, the way orgs look everywhere else in rally (people are the round ones) */}
-          <View style={{ width: 50, height: 50, borderRadius: rad.md, backgroundColor: c.warm, ...RAIL_SHADOW }}>
-            <View style={{ width: 50, height: 50, borderRadius: rad.md, overflow: "hidden" }}><Avatar name={org.name} path={org.logo_path} id={org.id} size={50} bg={org.color} square /></View>
+          <View style={{ width: 50, height: 50, borderRadius: CORNER, backgroundColor: c.warm, ...RAIL_SHADOW }}>
+            <View style={{ width: 50, height: 50, borderRadius: CORNER, overflow: "hidden" }}><Avatar name={org.name} path={org.logo_path} id={org.id} size={50} bg={org.color} square /></View>
           </View>
           {/* an event on now, or starting within the hour: a little calendar at the top corner */}
           {live ? <LiveMark now={live === "now"} /> : null}

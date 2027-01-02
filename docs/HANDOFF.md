@@ -2173,3 +2173,14 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
 - **Sample clubs** (374): the 15 at Rally University have one-page designs, each in its own theme. What they had is in `org_page_old`.
 - **Club log** (375): `org_log`, written by `zz_org_log` triggers; `ws_log(o, kind, before)` for officers. Nothing about elections is logged. The log never blocks the action it describes.
 - Next migration is 376.
+
+## Jan 2, evening: dashboard cleaned up, campus bottom, school form
+
+- **Dashboard rows**: `DashRow.tsx` (`DashBox`, `DashHead`, `DashRow`) is the one list style: name first, the rest on the same line, no descriptions. Tasks are small cards (`TaskCard`/`TaskShelf`), never checkbox rows.
+- **New** (was "add"): a small menu under the button naming what it makes (`PopMenu`), on a phone too.
+- **People**: everyone (title, role, stage, points and removing are all in one person sheet, `MemberSheet`) · invites and teams · rush · elections (the same page as `/org/elections`, wording untouched) · handing over (`ClubPass.tsx` + the binder, `OrgNotes only="handoff"`). `?handoff=1` opens handing over.
+- **Log** under today (`ClubLog.tsx`, `ws_log`).
+- **Org popup**: elections shows only while a vote is open. Before, `closed_at` didn't exist on an election so it always said "vote now".
+- **Campus bottom**: `CampusGlance.tsx`, two columns: the wall, people you may know (`useFiveToday`, shared with friends), opportunities, the interest of yours somebody posted in last.
+- **Left bar**: `RAIL_ZOOM` 0.94, every tile 50 with `CORNER` 14.
+- **School form**: one line each (where, degree, major, after that). `PickBox` shows seven at most from a long list; `clears` lets emptying it mean none.

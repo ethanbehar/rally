@@ -28,10 +28,12 @@ export function GradLine() {
   const end = `${p.grad_end_year ?? y + 2}-${p.grad_end_month === 12 ? 12 : 5}`, away = p.away_until ? new Date(p.away_until + "T12:00:00") : null, back = away ? `${away.getFullYear()}-${away.getMonth() < 6 ? 1 : 8}` : "";
   const word = (t: string) => <T size={14} color={c.muted2}>{t}</T>;
   return (
-    <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-      {word("after that")}
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 14, minHeight: 50, borderTopWidth: 1, borderTopColor: c.div }}>
+      <T size={15} weight="bold" style={{ width: 74 }}>after that</T>
+      <View style={{ flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", gap: 8 }}>
       <PickButton label="after that" options={[["term", "i'm an alum"], ["grad", "grad school here"], ["in", "already in grad school"], ["away", "time off"]] as const} value={kind} onChange={pick} />
       {kind === "grad" ? <>{word("until")}<PickButton label="grad school ends" options={terms(Math.max(now, y), 7)} value={end} onChange={(k) => { const [ey, em] = k.split("-").map(Number); void say({ kind: "grad", started: false, ey, em, y, m }); }} /></> : null}
       {kind === "away" ? <>{word("back in")}<PickButton label="back in" options={Array.from({ length: 4 }, (_, i) => now + i).flatMap((yr) => [[`${yr}-1`, `spring '${String(yr).slice(2)}`], [`${yr}-8`, `fall '${String(yr).slice(2)}`]] as [string, string][])} value={back} onChange={(k) => { const [by, bm] = k.split("-").map(Number); void say({ kind: "away", back_y: by, back_m: bm, y, m }); }} /></> : null}
+      </View>
     </View>);
 }

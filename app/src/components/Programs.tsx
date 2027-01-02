@@ -1,4 +1,3 @@
-import { pol, polished, polishedInk } from "@/lib/frost";
 // What you study, as a list: a double or triple major is several majors on one program; a bachelor's then a master's
 // (or a degree at another school before this one) is several programs. The first program you're in now is what the
 // rest of the app calls your major.
@@ -9,11 +8,12 @@ import { gradAnswer } from "./GradLine";
 import { Pressable, View } from "react-native";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
-import { rad, useColors } from "@/lib/theme";
+import { useColors } from "@/lib/theme";
 import { Icon } from "./Icon";
 import { PickButton } from "./PickButton";
-import { MAJORS, SuggestField } from "./Suggest";
-import { Button, Field, Row, T, useToast } from "./ui";
+import { PickBox } from "./PickBox";
+import { MAJORS } from "./Suggest";
+import { Row, T, useToast } from "./ui";
 
 const same = (a: api.Program[], b: api.Program[]) => JSON.stringify(a.map(strip)) === JSON.stringify(b.map(strip));
 const strip = (p: api.Program) => [p.school_name.trim(), p.level, p.majors, p.grad_year, p.grad_month, p.current];
@@ -24,7 +24,7 @@ export function ProgramsEditor({ schoolName, major, year, month, grad, onSaved, 
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["programs", "me"], queryFn: () => api.programs() });
   const [rows, setRows] = useState<api.Program[] | null>(null);
-  const [draft, setDraft] = useState<Record<number, string>>({});
+  const [adding, setAdding] = useState<number | null>(null);   // the program a second major is being typed for
   const [, setBusy] = useState(false), me = useMe();
   const fresh = (): api.Program => ({ school_name: schoolName, level: "bachelors", majors: [], grad_year: year ?? null, grad_month: 5, current: true });
   // nothing saved yet: start from the major and year already on the profile
@@ -35,10 +35,11 @@ export function ProgramsEditor({ schoolName, major, year, month, grad, onSaved, 
   useEffect(() => { if (!rows || same(rows, saved)) return; const t = setTimeout(() => putRef.current(rows), 600); return () => clearTimeout(t); }, [rows]);   // eslint-disable-line react-hooks/exhaustive-deps
   if (!rows) return null;
   const set = (i: number, patch: Partial<api.Program>) => setRows(rows.map((r, k) => (k === i ? { ...r, ...patch } : r)));
-  const addMajor = (i: number, raw?: string) => {
-    const v = (raw ?? draft[i] ?? "").trim().slice(0, 60);
+  const another = () => setRows([...rows, { ...fresh(), level: "masters", grad_year: (rows[rows.length - 1]?.grad_year ?? new Date().getFullYear()) + 1 }]);
+  const addMajor = (i: number, raw: string) => {
+    const v = raw.trim().slice(0, 60);
     if (!v || rows[i].majors.length >= 3 || rows[i].majors.some((m) => m.toLowerCase() === v.toLowerCase())) return;
-    set(i, { majors: [...rows[i].majors, v] }); setDraft({ ...draft, [i]: "" });
+    set(i, { majors: [...rows[i].majors, v] });
   };
   const put = async (list: api.Program[]) => {
     if (list.some((r) => r.school_name.trim().length < 2)) return;
@@ -56,55 +57,26 @@ export function ProgramsEditor({ schoolName, major, year, month, grad, onSaved, 
   putRef.current = (l) => { void put(l); };
   const yr = new Date().getFullYear();
   const terms = (r: api.Program) => { const a = Math.min(yr - 6, r.grad_year ?? yr), z = Math.max(yr + 7, r.grad_year ?? yr), out: [string, string][] = []; for (let y = z; y >= a; y--) out.push([`${y}-12`, `dec '${String(y).slice(2)}`], [`${y}-5`, `may '${String(y).slice(2)}`]); return out; };
+  // what it is on the left, what it's set to on the right, one line each. nothing is a box until you press it
+  const line = (label: string, kids: React.ReactNode, key?: string) => <View key={key ?? label} style={{ flexDirection: "row", alignItems: "center", gap: 14, minHeight: 50, borderTopWidth: 1, borderTopColor: c.div }}><T size={15} weight="bold" style={{ width: 74 }}>{label}</T><View style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 8 }}>{kids}</View></View>;
+  const wideBox = (kids: React.ReactNode) => <View style={{ flex: 1, minWidth: 0, maxWidth: 340 }}>{kids}</View>;
+  const quiet = (label: string, icon: "plus" | "close", press: () => void, words = true) => <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={8} onPress={press} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 7, minHeight: 32, opacity: pressed ? 0.6 : 1 })}><Icon name={icon} size={11} color={c.muted2} stroke={2.6} />{words ? <T size={14} weight="bold" color={c.muted2}>{label}</T> : null}</Pressable>;
   return (
-    <View style={{ gap: 10 }}>
+    <View>
       {rows.map((r, i) => {
-        const here = r.school_name.trim().toLowerCase() === schoolName.toLowerCase();
+        const more = adding === i || !r.majors.length;
         return (
-          <View key={i} style={{ gap: 10, ...(i ? { borderTopWidth: 1, borderTopColor: c.div, paddingTop: 14, marginTop: 4 } : null) }}>
-            {/* what it is, when it ends. whether you're in it now follows from that */}
-            <Row gap={8} style={{ flexWrap: "wrap" }}>
-              <PickButton label="degree" options={api.LEVELS} value={r.level} onChange={(k) => set(i, { level: k })} />
-              <T size={14} color={c.muted2}>{r.current ? "until" : "finished"}</T>
-              <PickButton label="finishes" options={terms(r)} value={r.grad_year ? `${r.grad_year}-${r.grad_month}` : ""} onChange={(k) => { const [y, m] = k.split("-").map(Number); set(i, { grad_year: y, grad_month: m === 12 ? 12 : 5, current: new Date(y, m, 1).getTime() > Date.now() }); }} />
-              <View style={{ flex: 1 }} />
-              {rows.length > 1 ? <Pressable accessibilityLabel="Remove this program" hitSlop={8} onPress={() => setRows(rows.filter((_, k) => k !== i))} style={{ height: 34, justifyContent: "center" }}><T size={12.5} weight="bold" color={c.muted2}>remove</T></Pressable> : null}
-            </Row>
-            {/* majors: up to three on one program */}
-            {r.majors.length ? (
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-                {r.majors.map((m) => (
-                  <Pressable key={m} accessibilityLabel={`Remove ${m}`} onPress={() => set(i, { majors: r.majors.filter((x) => x !== m) })} style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 32, paddingLeft: 11, paddingRight: 8, borderRadius: rad.sm, ...pol(c, c.soft)}}>
-                    <T size={13.5} weight="bold" asis>{m}</T><Icon name="close" size={11} color={c.muted2} />
-                  </Pressable>
-                ))}
-              </View>
-            ) : null}
-            {r.majors.length < 3 ? (
-              <Row gap={8} style={{ alignItems: "flex-end" }}>
-                <View style={{ flex: 1 }}><SuggestField label="" value={draft[i] ?? ""} onChange={(v) => { if (MAJORS.includes(v)) addMajor(i, v); else setDraft({ ...draft, [i]: v.slice(0, 60) }); }} options={MAJORS.filter((m) => !r.majors.includes(m))} placeholder={r.majors.length ? "add another major" : "start typing · e.g. business analytics"} /></View>
-                {(draft[i] ?? "").trim() ? <Pressable accessibilityLabel="Add this major" onPress={() => addMajor(i)} style={{ height: 40, paddingHorizontal: 14, borderRadius: rad.md, ...pol(c, c.soft), justifyContent: "center" }}><T size={13.5} weight="bold">add</T></Pressable> : null}
-              </Row>
-            ) : null}
-            {/* where: here unless you say otherwise (a degree you did, or are doing, somewhere else) */}
-            {here ? (
-              <Row gap={8}>
-                <Icon name="cap" size={14} color={c.muted2} /><T size={13.5} asis style={{ flex: 1 }} lines={1}>{schoolName}</T>
-                <Pressable hitSlop={8} onPress={() => set(i, { school_name: "" })}><T size={12.5} weight="bold" color={c.muted2}>another school</T></Pressable>
-              </Row>
-            ) : (
-              <View style={{ gap: 4 }}>
-                <Field label="school" value={r.school_name} onChangeText={(v) => set(i, { school_name: v.slice(0, 80) })} placeholder="the school's full name" autoCapitalize="words" />
-                <Pressable hitSlop={8} onPress={() => set(i, { school_name: schoolName })}><T size={12.5} weight="bold" color={c.muted2}>it's here at {schoolName}</T></Pressable>
-              </View>
-            )}
+          <View key={i} style={i ? { marginTop: 18 } : undefined}>
+            {line("where", <>{wideBox(<PickBox options={[[schoolName, schoolName]] as [string, string][]} value={r.school_name === schoolName ? schoolName : ""} own={r.school_name === schoolName ? "" : r.school_name} max={80} placeholder="the school's full name" onChange={(k) => set(i, { school_name: k })} onOwn={(t) => set(i, { school_name: t.slice(0, 80) })} />)}{rows.length > 1 ? quiet("Remove this one", "close", () => setRows(rows.filter((_, k) => k !== i)), false) : null}</>)}
+            {line("degree", <><PickButton label="degree" options={api.LEVELS} value={r.level} onChange={(k) => set(i, { level: k })} /><T size={14} color={c.muted2}>{r.current ? "until" : "finished"}</T><PickButton label="finishes" options={terms(r)} value={r.grad_year ? `${r.grad_year}-${r.grad_month}` : ""} onChange={(k) => { const [y, m] = k.split("-").map(Number); set(i, { grad_year: y, grad_month: m === 12 ? 12 : 5, current: new Date(y, m, 1).getTime() > Date.now() }); }} /></>)}
+            {r.majors.map((m, n) => line(n ? "and" : "major", <><T size={15} asis lines={1} style={{ flexShrink: 1 }}>{m}</T>{quiet(`Remove ${m}`, "close", () => set(i, { majors: r.majors.filter((x) => x !== m) }), false)}</>, `m${m}`))}
+            {more ? line(r.majors.length ? "and" : "major", wideBox(<PickBox key={r.majors.length} options={MAJORS.filter((m) => !r.majors.includes(m)).map((m) => [m, m] as [string, string])} value="" max={60} placeholder="start typing" onChange={(k) => { addMajor(i, k); setAdding(null); }} onOwn={(t) => { addMajor(i, t); setAdding(null); }} />), "more") : null}
             {i === 0 ? after : null}
+            {!more && r.majors.length < 3 ? <View style={{ borderTopWidth: 1, borderTopColor: c.div, paddingTop: 8, flexDirection: "row", gap: 22 }}>{quiet("another major", "plus", () => setAdding(i))}{i === rows.length - 1 && rows.length < 6 ? quiet("another degree or school", "plus", another) : null}</View>
+              : i === rows.length - 1 && rows.length < 6 ? <View style={{ borderTopWidth: 1, borderTopColor: c.div, paddingTop: 8, flexDirection: "row" }}>{quiet("another degree or school", "plus", another)}</View> : null}
           </View>
         );
       })}
-      <Row gap={8}>
-        {rows.length < 6 ? <Button small kind="soft" icon="plus" label="another degree or school" onPress={() => setRows([...rows, { ...fresh(), level: "masters", grad_year: (rows[rows.length - 1]?.grad_year ?? yr) + 1 }])} /> : null}
-      </Row>
     </View>
   );
 }

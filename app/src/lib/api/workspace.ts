@@ -64,3 +64,6 @@ export const toCsv = (rows: Record<string, unknown>[]) => {
   const cols = Object.keys(rows[0]); const esc = (x: unknown) => `"${String(x ?? "").replace(/"/g, '""')}"`;
   return [cols.map(esc).join(","), ...rows.map((r) => cols.map((c) => esc(r[c])).join(","))].join("\n");
 };
+export type WsLog = { id: number; area: string; did: string; what: string | null; at: string; who: string | null; name: string | null; avatar: string | null };
+/** who did what, fifty at a time, newest first */
+export const wsLog = (o: string, kind: string | null, before: number | null) => rpc<WsLog[]>("ws_log", { o, kind, before });

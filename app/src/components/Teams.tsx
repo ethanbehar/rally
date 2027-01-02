@@ -10,6 +10,7 @@ import { Pressable, View } from "react-native";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
 import { useColors, rad } from "@/lib/theme";
+import { DashBox, DashHead, DashRow } from "./DashRow";
 import { Icon } from "./Icon";
 import { Avatar, Button, Card, Faces, Field, Row, Sheet, T, useToast } from "./ui";
 
@@ -80,29 +81,12 @@ export function TeamsCard({ orgId, members, officer, meId }: { orgId: string; me
   const [open, setOpen] = useState(false);
   const list = teams.data ?? [];
   return (
-    <Card style={{ gap: 10 }}>
-      <Row>
-        <View style={{ flex: 1, gap: 2 }}>
-          <T size={15} weight="black">teams</T>
-          <T size={13} color={c.muted2}>{list.length ? "each has a lead and its own chat" : "split the org into groups with a lead and a chat each: committees, project teams, sections"}</T>
-        </View>
-        {officer ? <Button small kind="soft" icon="plus" label="new team" onPress={() => { setEdit(null); setOpen(true); }} /> : null}
-      </Row>
-      {list.map((t) => {
-        const can = officer || t.lead?.id === meId;
-        return (
-          <Pressable key={t.id} disabled={!can} onPress={() => { setEdit(t); setOpen(true); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: rad.md, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <T size={14.5} weight="bold" asis lines={1}>{t.name}</T>
-              <T size={12.5} color={c.muted2} asis lines={1}>{t.lead ? `led by ${t.lead.full_name.split(" ")[0]} · ` : "no lead yet · "}{t.members.length} {t.members.length === 1 ? "person" : "people"}</T>
-            </View>
-            <Faces names={t.members.slice(0, 3).map((m) => m.full_name)} paths={t.members.slice(0, 3).map((m) => m.avatar_path)} size={22} />
-            {can ? <Icon name="chevron" size={12} color={c.muted2} /> : null}
-          </Pressable>
-        );
-      })}
+    <>
+      <Row style={{ minHeight: 36 }}><View style={{ flex: 1 }}><DashHead>teams</DashHead></View>{officer ? <Button small kind="soft" icon="plus" label="new team" onPress={() => { setEdit(null); setOpen(true); }} /> : null}</Row>
+      {list.length ? <DashBox>{list.map((t, i) => { const can = officer || t.lead?.id === meId; return (
+        <DashRow key={t.id} first={!i} title={t.name} more={[t.lead ? `led by ${t.lead.full_name.split(" ")[0]}` : "no lead yet"]} right={<><Faces names={t.members.slice(0, 3).map((m) => m.full_name)} paths={t.members.slice(0, 3).map((m) => m.avatar_path)} size={22} /><T size={14} color={c.muted2}>{t.members.length}</T>{can ? <Icon name="chevron" size={12} color={c.muted2} /> : null}</>} onPress={can ? () => { setEdit(t); setOpen(true); } : undefined} />); })}</DashBox> : <T size={14} color={c.muted2}>a team has a lead and its own chat</T>}
       <TeamSheet orgId={orgId} team={edit} open={open} onClose={() => setOpen(false)} members={members} officer={officer} />
-    </Card>
+    </>
   );
 }
 

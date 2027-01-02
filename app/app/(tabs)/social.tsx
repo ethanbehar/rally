@@ -35,7 +35,7 @@ import { StepBar } from "@/components/StepBar";
 import { OrgPane } from "@/components/OrgPane";
 import { SpacePane, isSpaceKey } from "@/components/SpacePane";
 import { SearchPanel, type SearchSection } from "@/components/SearchPanel";
-import { RAIL_ZOOM, RailItem, RailOrgs, useOrgOrder, SlimRail } from "@/components/Rail";
+import { CORNER, RAIL_ZOOM, RailItem, RailOrgs, useOrgOrder, SlimRail } from "@/components/Rail";
 import { ChannelSheet, type ChannelLite } from "@/components/ChannelSheet";
 import { CategorySheet } from "@/components/CategorySheet";
 import { HoldSheet } from "@/components/HoldSheet";
@@ -484,7 +484,7 @@ const pathNow = usePathname(), lit = !wide || pathNow === "/social";   // nothin
   </>;
   const orgRail = (
     <ScrollView scrollEnabled={!railLock} style={[{ width: wide ? 68 : 64, flexGrow: 0 }, wide ? { borderRightWidth: 1, borderRightColor: c.div } : null, fadeEdge("y", 16)]} alwaysBounceVertical bounces overScrollMode="always" contentContainerStyle={[{ alignItems: "center", gap: 8, paddingTop: 12, paddingBottom: wide ? 24 : 96 }, wide ? ({ zoom: RAIL_ZOOM } as object) : null, BOUNCE]} showsVerticalScrollIndicator={false}>
-      {railItem("msgs", lit && space === null, unreadIn(null), () => { setSpace(null); setQ(""); }, <View style={{ width: 50, height: 50, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={21} color={c.ink} /></View>, "Messages")}
+      {railItem("msgs", lit && space === null, unreadIn(null), () => { setSpace(null); setQ(""); }, <View style={{ width: 50, height: 50, borderRadius: CORNER, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={21} color={c.ink} /></View>, "Messages")}
       {/* a faint line under messages: your chats above, everything you're part of below */}
       <View style={{ width: 34, height: 1, backgroundColor: "rgba(78,68,64,0.12)", marginVertical: 3 }} />
       {/* unread chats with people ride at the top of the strip, like Discord's DMs, then a thin line */}
@@ -537,7 +537,7 @@ const pathNow = usePathname(), lit = !wide || pathNow === "/social";   // nothin
         );
       })()}
       {<RailItem on={false} n={0} label="Add an org or chat" onPress={() => setTimeout(() => setRailAdd(true), 170)}>
-        <View style={{ width: 50, height: 50, borderRadius: rad.md, borderWidth: 1.5, borderColor: c.dimPink, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={20} color={c.ink} stroke={2} /></View>
+        <View style={{ width: 50, height: 50, borderRadius: CORNER, borderWidth: 1.5, borderColor: c.dimPink, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={20} color={c.ink} stroke={2} /></View>
       </RailItem>}
     </ScrollView>
   );

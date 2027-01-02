@@ -8,6 +8,7 @@ import { ContactsFind } from "@/components/ContactsFind";
 import { PhotoHero } from "@/components/PhotoHero";
 import { Icon } from "@/components/Icon";
 import { Avatar, Empty, Loading, Screen, T, useToast, SEARCH_BOX } from "@/components/ui";
+import { useFiveToday, whyYou } from "@/lib/fiveToday";
 import { useFriends, useShareGroups } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
@@ -44,13 +45,9 @@ export function FriendsBody({ page }: { page?: boolean }) {
     </Pressable>
   );
   const list = (friends.data ?? []).filter((f) => match(f.full_name));
-  const pool = ((sugg.data ?? []) as any[]).filter((u) => match(u.full_name)), today = new Date().toDateString();
-  // five a day, people there's a reason for, and adding one doesn't deal you another: it's for spotting who you know, not for adding everybody.
-  // searching finds anyone
-  const [day, setDay] = useState<string[] | null>(null);
-  useEffect(() => { if (day || !sugg.data?.length) return; let had: { day?: string; people?: any[] } = {}; try { had = JSON.parse(localStorage.getItem("rally.maybeToday") || "{}"); } catch { /* fine */ }
-    const ids = had.day === today && had.people?.length ? had.people as string[] : (sugg.data as any[]).filter((u) => u.mutual > 0 || u.joined || u.why).slice(0, 5).map((u) => u.id as string); setDay(ids); try { localStorage.setItem("rally.maybeToday", JSON.stringify({ day: today, people: ids })); } catch { /* fine */ } }, [sugg.data, day, today]);
-  const maybe = q.trim() ? pool.filter((u) => !sent[u.id]).slice(0, 20) : pool.filter((u) => day?.includes(u.id));
+  const pool = ((sugg.data ?? []) as any[]).filter((u) => match(u.full_name));
+  const five = useFiveToday();   // the same five as the bottom of campus. searching finds anyone
+  const maybe = q.trim() ? pool.filter((u) => !sent[u.id]).slice(0, 20) : five as any[];
   const requests = (reqs.data ?? []) as any[];
   const sentList = ((out.data ?? []) as any[]).filter((r) => r.addressee);
   const meetList = (meet.data ?? []).filter((u) => match(u.full_name) && !sent[u.id]);
@@ -93,7 +90,7 @@ export function FriendsBody({ page }: { page?: boolean }) {
           {head("people you may know")}
           {maybe.map((u) => row(u, (
             sent[u.id] ? <T size={13} weight="bold" color={c.muted2}>asked</T> : <Pressable accessibilityLabel={`Add ${u.full_name}`} onPress={() => add(u)} style={pill(true)}><T size={13} weight="bold" color={c.bg}>add</T></Pressable>
-          ), u.why ?? u.major ?? (u.class_year ? `class of '${String(u.class_year).slice(2)}` : undefined)))}
+          ), whyYou(u)))}
         </View>
       ) : null}
       {q.trim() ? null : <ContactsFind />}

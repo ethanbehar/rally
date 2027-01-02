@@ -86,7 +86,10 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
   const pics = (useThreads().data ?? []).find((t) => t.org_id === orgId && t.photos);
   const activity = useQuery({ queryKey: ["orgActivity", orgId], queryFn: () => api.orgActivity(orgId), enabled: about && !!mine });
   const elections = useQuery({ queryKey: ["elections", orgId], queryFn: () => api.elections(orgId), enabled: about && !!mine });
+  const voting = (elections.data ?? []).some((e) => e.open);
   if (!o) return part === "foot" || part === "body" ? null : <View style={{ height: 120 }} />;
+  // a vote only while there is one: running elections is in the dashboard (Jan 2)
+  const things: [string, IconName, string, string][] = [...(voting ? [["elections", "poll", "vote now", `/org/elections/${o.id}`]] : []), ...(mine?.role === "member" ? [["meeting notes", "edit", "", `/org/notes/${o.id}`]] : []), ...(o.kind === "greek" ? [["house calendar", "cal", "", `/org/house/${o.id}`]] : [])] as [string, IconName, string, string][];
   const page = (o.page ?? {}) as api.OrgPage;
   const logo = (n = 44) => <Avatar name={o.name} path={o.logo_path} id={o.id} size={n} square bg={o.color} />;
   const tile = (icon: IconName) => <View style={{ width: 44, height: 44, borderRadius: rad.md, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={20} color={c.ink} /></View>;
@@ -366,9 +369,8 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
             </Pressable>
           ))}
         </Row>
-        {mine ? <View style={{ borderRadius: rad.lg, backgroundColor: c.card, overflow: "hidden" }}>
-          {([["elections", "poll", (elections.data ?? []).some((e: any) => !e.closed_at && (!e.closes_at || new Date(e.closes_at).getTime() > Date.now())) ? "vote now" : "", `/org/elections/${o.id}`],
-            ...(officer ? [] : [["meeting notes", "box", "", `/org/notes/${o.id}`]]), ...(o.kind === "greek" ? [["house calendar", "cal", "", `/org/house/${o.id}`]] : [])] as [string, any, string, string][]).map(([l, icon, right, to], i) => (
+        {mine && things.length ? <View style={{ borderRadius: rad.lg, backgroundColor: c.card, overflow: "hidden" }}>
+          {things.map(([l, icon, right, to], i) => (
             <Pressable key={l} onPress={() => { setAbout(false); router.push(to as never); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 50, paddingHorizontal: 16, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
               <Icon name={icon} size={18} color={c.ink} /><T size={15.5} style={{ flex: 1 }}>{l}</T>{right ? <T size={13.5} color={c.muted2}>{right}</T> : null}<Icon name="chevron" size={13} color={c.muted} />
             </Pressable>))}

@@ -1,4 +1,3 @@
-import { pol, polished, polishedInk } from "@/lib/frost";
 import { ClubBasics } from "@/components/ClubBasics";
 import { LinkInBio } from "@/components/LinkInBio";
 import { OrgInsightsView } from "@/components/OrgInsights";
@@ -6,6 +5,8 @@ import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Alert, Pressable, View } from "react-native";
+import { Chips } from "@/components/Chips";
+import { DashBox, DashHead, DashRow } from "@/components/DashRow";
 import { Icon } from "@/components/Icon";
 import { Avatar, Button, Empty, Field, Loading, Row, Screen, Sheet, T, useToast } from "@/components/ui";
 import { useMe, useOrg } from "@/hooks/data";
@@ -26,7 +27,7 @@ export function OrgDesk({ id, part: tab, onAnnounce }: { id: string; part: "page
   const chans = useQuery({ queryKey: ["orgChannels", id], queryFn: () => api.orgChannels(id), enabled: !!id });
   const [chName, setChName] = useState("");
   const [chOfficers, setChOfficers] = useState(false);
-  const [chForum, setChForum] = useState(false);
+  const [chForum, setChForum] = useState(false), [room, setRoom] = useState(false);
   const [chPick, setChPick] = useState<{ id: string; name: string | null } | null>(null);
   const [chNew, setChNew] = useState("");
   const [rmName, setRmName] = useState("");
@@ -50,76 +51,52 @@ export function OrgDesk({ id, part: tab, onAnnounce }: { id: string; part: "page
             <View style={{ flexGrow: 1, flexBasis: 320, maxWidth: 460 }}><ClubBasics key={o.id} o={o as api.Org} owner={mine.role === "owner"} /></View>
             <View style={{ flexGrow: 1, flexBasis: 320, maxWidth: 480, gap: 14 }}>
               <LinkInBio orgId={String(id)} name={o.name} />
-              <Button icon="edit" label="edit the page" onPress={() => router.push(`/club-edit?id=${id}` as never)} />
+              <Button small icon="edit" label="edit the page" style={{ alignSelf: "flex-start" }} onPress={() => router.push(`/club-edit?id=${id}` as never)} />
             </View>
-          </View>
-          <View>
-            {([
-              // an owner who has gone quiet or won't pass the club on: officers ask, and rally's team can change who runs it
-              ...(mine.role === "officer" ? [["ask for a new owner", "flag", () => Alert.alert("ask for a new owner?", "use this when the owner has left or won't hand the club over. when most officers ask, rally's team steps in. the owner isn't told who asked.", [{ text: "cancel", style: "cancel" as const }, { text: "ask", onPress: async () => { try { const r = await api.orgOwnerRequest(String(id)); toast(r.asked >= r.need ? "sent to rally's team" : `noted · ${r.asked} of ${r.need} officers needed`); } catch (e) { toast(friendlyError(e)); } } }])]] : [])] as [string, any, () => void][]).map(([l, icon, go]) => (
-              <Pressable key={l} accessibilityRole="button" onPress={go} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48, opacity: pressed ? 0.6 : 1 })}><Icon name={icon} size={17} color={c.ink} /><T size={15.5} style={{ flex: 1 }}>{l}</T><Icon name="chevron" size={12} color={c.muted} /></Pressable>))}
           </View>
         </>
       ) : tab === "inbox" ? (
-        inbox.isLoading ? <Loading /> : !(inbox.data ?? []).length ? <Empty quiet title="nothing in the inbox" sub="questions students send from your page land here" /> : (inbox.data ?? []).map((m) => (
-          <View key={m.id} style={{ padding: 14, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 8 }}>
-            <Row gap={8}><Avatar name={m.sender?.full_name ?? "?"} path={m.sender?.avatar_path} id={m.sender?.id} size={28} /><T size={13.5} weight="bold" asis style={{ flex: 1 }}>{m.sender?.full_name}</T><T size={11.5} color={c.faint}>{ago(m.created_at)}</T></Row>
-            <T size={15} asis>{m.body}</T>
-            {m.reply ? <View style={{ padding: 11, borderRadius: rad.md, borderTopRightRadius: 5, backgroundColor: c.soft }}><T size={11.5} weight="black" color={c.muted2}>{o.name} replied</T><T size={14.5} asis>{m.reply}</T></View>
-              : <Button small label={`reply as ${o.name}`} onPress={() => { setReply(""); setPick(m); }} />}
-          </View>
-        ))
+        inbox.isLoading ? <Loading /> : !(inbox.data ?? []).length ? <Empty quiet title="no questions" /> : <DashBox>{(inbox.data ?? []).map((m, i) => (
+          <View key={m.id} style={{ flexDirection: "row", alignItems: "flex-start", gap: 12, paddingHorizontal: 14, paddingVertical: 11, borderTopWidth: i ? 1 : 0, borderTopColor: c.div }}>
+            <Avatar name={m.sender?.full_name ?? "?"} path={m.sender?.avatar_path} id={m.sender?.id} size={30} />
+            <View style={{ flex: 1, minWidth: 0, gap: 4, paddingTop: 4 }}>
+              <T size={15} asis style={{ lineHeight: 21 }}><T size={15} weight="bold" asis>{m.sender?.full_name}</T>  {m.body}</T>
+              {m.reply ? <T size={15} asis color={c.muted2} style={{ lineHeight: 21 }}>you said  {m.reply}</T> : null}
+            </View>
+            {m.reply ? <T size={13} color={c.muted2} style={{ paddingTop: 6 }}>{ago(m.created_at)}</T> : <Button small label="reply" onPress={() => { setReply(""); setPick(m); }} />}
+          </View>))}</DashBox>
       ) : tab === "channels" ? (
         <>
-          <T size={14} color={c.muted2}>channels are the rooms in your org's chat. everyone in the org is in each one unless it's officers only.</T>
-          {(chans.data ?? []).map((ch) => (
-            <Pressable key={ch.id} onPress={() => { setChNew(ch.name ?? ""); setChPick(ch); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 14, borderRadius: rad.lg, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
-              <T size={15.5} weight="black" asis style={{ flex: 1 }}># {ch.name}</T>
-              {ch.officers_only ? <T size={12} weight="bold" color={c.roseInk}>officers only</T> : null}
-              <Icon name="edit" size={15} color={c.muted} />
-            </Pressable>
-          ))}
-          <T size={13} weight="black" color={c.muted2} style={{ marginTop: 6 }}>add a channel</T>
-          <Field value={chName} onChangeText={setChName} maxLength={24} autoCapitalize="none" placeholder="e.g. rides, practice, e-board" />
-          <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: chOfficers }} onPress={() => setChOfficers(!chOfficers)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 40 }}>
-            <View style={{ width: 22, height: 22, borderRadius: rad.sm, ...(chOfficers ? polishedInk(c) : polished(c)), alignItems: "center", justifyContent: "center" }}>{chOfficers ? <Icon name="check" size={13} color={c.bg} stroke={3} /> : null}</View>
-            <T size={14.5} weight="bold">officers only</T>
-          </Pressable>
-          {/* a threads channel: each topic gets a title and its own replies (rides, gear, questions) */}
-          <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: chForum }} onPress={() => { setChForum(!chForum); setChOfficers(false); }} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 40 }}>
-            <View style={{ width: 22, height: 22, borderRadius: rad.sm, ...(chForum ? polishedInk(c) : polished(c)), alignItems: "center", justifyContent: "center" }}>{chForum ? <Icon name="check" size={13} color={c.bg} stroke={3} /> : null}</View>
-            <View style={{ flex: 1 }}><T size={14.5} weight="bold">threads</T><T size={12} color={c.muted2}>each topic gets a title and its own replies · good for rides, gear, questions</T></View>
-          </Pressable>
-          <Button label="add channel" disabled={chName.trim().length < 2} onPress={async () => { try { if (chForum) await api.createForumChannel(id, chName); else await api.createOrgChannel(id, chName, chOfficers); setChName(""); setChOfficers(false); setChForum(false); chans.refetch(); qc.invalidateQueries({ queryKey: ["threads"] }); toast("channel added · it's in social"); } catch (e) { toast(friendlyError(e)); } }} />
-          <T size={13} weight="black" color={c.muted2} style={{ marginTop: 10 }}>or a room for a few people</T>
-          <T size={13} color={c.muted2}>pick who's in it. give it an end date and it clears itself, for a trip or an event crew.</T>
-          <Field value={rmName} onChangeText={setRmName} maxLength={24} autoCapitalize="none" placeholder="room name · e.g. spring-trip" />
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-            {((q.data?.members ?? []) as any[]).filter((m) => m.user.id !== me.data!.id).map((m) => { const on = !!rmWho[m.user.id]; return <Pressable key={m.user.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => setRmWho({ ...rmWho, [m.user.id]: !on })} style={{ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", ...pol(c, on ? c.ink : c.soft)}}><T size={13} weight="bold" color={on ? c.bg : c.ink} asis>{m.user.full_name.split(" ")[0]}</T></Pressable>; })}
-          </View>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-            {([[0, "no end date"], [7, "ends in a week"], [30, "ends in a month"]] as const).map(([d, label]) => <Pressable key={d} accessibilityState={{ selected: rmDays === d }} onPress={() => setRmDays(d)} style={{ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", ...pol(c, rmDays === d ? c.ink : "transparent"), borderWidth: 1, borderColor: rmDays === d ? c.ink : c.line }}><T size={13} weight="bold" color={rmDays === d ? c.bg : c.ink}>{label}</T></Pressable>)}
-          </View>
-          <Button label="make the room" disabled={rmName.trim().length < 2 || !Object.values(rmWho).some(Boolean)} onPress={async () => { try { await api.createOrgRoom(id, rmName, Object.keys(rmWho).filter((k) => rmWho[k]), rmDays ? new Date(Date.now() + rmDays * 864e5).toISOString() : null); setRmName(""); setRmWho({}); setRmDays(0); chans.refetch(); qc.invalidateQueries({ queryKey: ["threads"] }); toast("room made · it's in social for the people you picked"); } catch (e) { toast(friendlyError(e)); } }} />
+          <DashBox>{(chans.data ?? []).map((ch, i) => <DashRow key={ch.id} first={!i} icon={ch.officers_only ? "lock" : "hash"} title={ch.name ?? "no name"} more={[ch.officers_only ? "officers only" : " "]} right={<Icon name="edit" size={14} color={c.muted} />} onPress={() => { setChNew(ch.name ?? ""); setChPick(ch); }} />)}</DashBox>
+          <DashHead>add a channel</DashHead>
+          <Row gap={8} style={{ flexWrap: "wrap" }}>
+            <View style={{ flexGrow: 1, flexBasis: 190 }}><Field value={chName} onChangeText={setChName} maxLength={24} autoCapitalize="none" placeholder="rides, practice, e-board" /></View>
+            <Chips options={[["all", "for everyone"], ["officers", "officers only"], ["threads", "threads, a title each"]] as const} value={chForum ? "threads" : chOfficers ? "officers" : "all"} onChange={(k) => { setChForum(k === "threads"); setChOfficers(k === "officers"); }} />
+            <Button small label="add" disabled={chName.trim().length < 2} onPress={async () => { try { if (chForum) await api.createForumChannel(id, chName); else await api.createOrgChannel(id, chName, chOfficers); setChName(""); setChOfficers(false); setChForum(false); chans.refetch(); qc.invalidateQueries({ queryKey: ["threads"] }); toast("channel added"); } catch (e) { toast(friendlyError(e)); } }} />
+          </Row>
+          <DashBox><DashRow first icon="people" title="a room for a few people" right={<Icon name="chevron" size={12} color={c.muted} />} onPress={() => setRoom(true)} /></DashBox>
+          <Sheet open={room} onClose={() => setRoom(false)} title="a room for a few people" footer={<Button label="make it" disabled={rmName.trim().length < 2 || !Object.values(rmWho).some(Boolean)} onPress={async () => { try { await api.createOrgRoom(id, rmName, Object.keys(rmWho).filter((k) => rmWho[k]), rmDays ? new Date(Date.now() + rmDays * 864e5).toISOString() : null); setRmName(""); setRmWho({}); setRmDays(0); setRoom(false); chans.refetch(); qc.invalidateQueries({ queryKey: ["threads"] }); toast("made · it's in social for the people you picked"); } catch (e) { toast(friendlyError(e)); } }} />}>
+            <Field value={rmName} onChangeText={setRmName} maxLength={24} autoCapitalize="none" placeholder="spring-trip" />
+            <Chips options={[["0", "no end date"], ["7", "ends in a week"], ["30", "ends in a month"]] as const} value={String(rmDays) as "0"} onChange={(k) => setRmDays(Number(k) as 0 | 7 | 30)} />
+            <View>{((q.data?.members ?? []) as any[]).filter((m) => m.user.id !== me.data!.id).map((m) => { const on = !!rmWho[m.user.id]; return <Pressable key={m.user.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => setRmWho({ ...rmWho, [m.user.id]: !on })} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}><Avatar name={m.user.full_name} path={m.user.avatar_path} id={m.user.id} size={28} /><T size={15} weight={on ? "bold" : "body"} asis style={{ flex: 1 }}>{m.user.full_name}</T>{on ? <Icon name="check" size={16} color={c.ink} stroke={2.6} /> : null}</Pressable>; })}</View>
+          </Sheet>
           <Sheet open={!!chPick} onClose={() => setChPick(null)} title={`# ${chPick?.name ?? ""}`}>
             <Field value={chNew} onChangeText={setChNew} maxLength={24} autoCapitalize="none" placeholder="new channel name" />
             <Button label="rename" disabled={chNew.trim().length < 2} onPress={async () => { try { await api.renameOrgChannel(chPick!.id, chNew); setChPick(null); chans.refetch(); qc.invalidateQueries({ queryKey: ["threads"] }); toast("renamed"); } catch (e) { toast(friendlyError(e)); } }} />
-            <Button kind="outline" label="open this channel" onPress={() => { const t = chPick!.id; setChPick(null); router.push(`/chat/${t}`); }} />
-            <Button kind="outline" label="delete channel and its messages" onPress={() => Alert.alert(`delete # ${chPick?.name}?`, "the messages in it go too", [{ text: "cancel", style: "cancel" }, { text: "delete", style: "destructive", onPress: async () => { try { await api.deleteOrgChannel(chPick!.id); setChPick(null); chans.refetch(); qc.invalidateQueries({ queryKey: ["threads"] }); toast("channel deleted"); } catch (e) { toast(friendlyError(e)); } } }])} />
+            <Row gap={8}><Button small kind="soft" icon="chat" label="open it" onPress={() => { const t = chPick!.id; setChPick(null); router.push(`/chat/${t}`); }} />
+            <Button small kind="soft" icon="trash" label="delete it" onPress={() => Alert.alert(`delete # ${chPick?.name}?`, "the messages in it go too", [{ text: "cancel", style: "cancel" }, { text: "delete", style: "destructive", onPress: async () => { try { await api.deleteOrgChannel(chPick!.id); setChPick(null); chans.refetch(); qc.invalidateQueries({ queryKey: ["threads"] }); toast("channel deleted"); } catch (e) { toast(friendlyError(e)); } } }])} /></Row>
           </Sheet>
         </>
       ) : tab === "insights" ? (
         <OrgInsightsView orgId={id} onAnnounce={onAnnounce} />
       ) : (
         <>
-          <T size={14} color={c.muted2}>goes on your board and the campus feed, and every member gets a notification.</T>
-          <Field value={aTitle} onChangeText={setATitle} maxLength={120} placeholder="title · optional" />
-          <Field value={aBody} onChangeText={setABody} maxLength={2000} multiline placeholder="what do members need to know?" />
-          <Button label="send to all members" disabled={!aBody.trim()} loading={busy} onPress={async () => { setBusy(true); try { await api.orgAnnounce(id, aTitle, aBody); setATitle(""); setABody(""); qc.invalidateQueries({ queryKey: ["orgPosts", id] }); toast("sent to every member"); } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); } }} />
-          <Pressable onPress={() => router.push(`/org/news/${id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 54, paddingHorizontal: 14, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.press : c.card })}>
-            <View style={{ flex: 1 }}><T size={15} weight="bold">campus news</T><T size={12.5} color={c.muted2}>{(q.data as any)?.news_cat || (q.data as any)?.kind === "official" ? "post news to the whole campus" : "ask to post news to the whole campus"}</T></View>
-            <Icon name="chevron" size={15} color={c.muted2} />
-          </Pressable>
+          <View style={{ borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, padding: 14, gap: 10 }}>
+            <Field value={aTitle} onChangeText={setATitle} maxLength={120} placeholder="title, if it needs one" />
+            <Field value={aBody} onChangeText={setABody} maxLength={2000} multiline placeholder="what do members need to know?" style={{ minHeight: 110 }} />
+            <Row style={{ justifyContent: "flex-end" }}><Button small icon="send" label="send to every member" disabled={!aBody.trim()} loading={busy} onPress={async () => { setBusy(true); try { await api.orgAnnounce(id, aTitle, aBody); setATitle(""); setABody(""); qc.invalidateQueries({ queryKey: ["orgPosts", id] }); toast("sent to every member"); } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); } }} /></Row>
+          </View>
+          <DashBox><DashRow first icon="megaphone" title="campus news" right={<Icon name="chevron" size={12} color={c.muted} />} onPress={() => router.push(`/org/news/${id}`)} /></DashBox>
         </>
       )}
       <Sheet open={!!pick} onClose={() => setPick(null)} title={`reply as ${o.name}`} sub={pick?.body}>

@@ -66,12 +66,12 @@ export function ClubMonth({ items, right, onOpen }: { right?: React.ReactNode; i
 export function WhoDoes({ officers, tasks, onPick }: { officers: { id: string; full_name: string; avatar_path: string | null; title: string | null }[]; tasks: ws.WsTask[]; onPick: (who: string) => void }) {
   const c = useColors(), open = tasks.filter((t) => !t.done), none = open.filter((t) => !t.owner_id), today = iso(new Date());
   const row = (key: string, face: React.ReactNode, name: string, mine: ws.WsTask[]) => { const late = mine.filter((t) => t.due_on && t.due_on < today).length; return (
-    <Pressable key={key} accessibilityRole="button" accessibilityLabel={`${name}, ${mine.length} to do`} onPress={() => onPick(key)} style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 11, minHeight: 50, borderRadius: rad.sm, backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
-      {face}<View style={{ flex: 1, minWidth: 0 }}><T size={14.5} weight="bold" asis lines={1}>{name}</T><T size={13} color={late ? c.roseInk : c.muted2} asis lines={1}>{mine[0] ? [mine[0].title, near(mine[0].due_on)].filter(Boolean).join(" · ") : "nothing right now"}</T></View>
+    <Pressable key={key} accessibilityRole="button" accessibilityLabel={`${name}, ${mine.length} to do`} onPress={() => onPick(key)} style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 11, minHeight: 42, borderRadius: rad.sm, backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
+      {face}<T size={14.5} weight="bold" asis lines={1} style={{ width: 84 }}>{name.split(" ")[0] === "nobody" ? name : name.split(" ")[0]}</T><T size={14} color={mine[0] ? c.ink : c.muted2} asis lines={1} style={{ flex: 1, minWidth: 0 }}>{mine[0]?.title ?? "nothing right now"}</T>{mine[0]?.due_on ? <T size={13} color={late ? c.roseInk : c.muted2} lines={1}>{near(mine[0].due_on)}</T> : null}
       {mine.length > 1 ? <T size={13} color={c.muted2}>+{mine.length - 1}</T> : null}
     </Pressable>); };
-  return <View>{officers.map((o) => row(o.id, <Avatar name={o.full_name} path={o.avatar_path} id={o.id} size={34} />, o.full_name, open.filter((t) => t.owner_id === o.id)))}
-    {none.length ? row("", <View style={{ width: 34, height: 34, borderRadius: 17, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="person" size={15} color={c.muted2} /></View>, "nobody yet", none) : null}</View>;
+  return <View>{officers.map((o) => row(o.id, <Avatar name={o.full_name} path={o.avatar_path} id={o.id} size={28} />, o.full_name, open.filter((t) => t.owner_id === o.id)))}
+    {none.length ? row("", <View style={{ width: 28, height: 28, borderRadius: 14, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="person" size={15} color={c.muted2} /></View>, "nobody yet", none) : null}</View>;
 }
 
 type Cell = "on_date" | "note" | "category" | "in" | "out";

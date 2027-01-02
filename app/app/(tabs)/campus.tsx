@@ -1,4 +1,5 @@
 import { CAMPUS_COL, CampusMenu } from "@/components/CampusFrame";
+import { CampusGlance } from "@/components/CampusGlance";
 import { openFriends } from "@/lib/friendsPop";
 import { SimButton, SimCard, SimLoop, useCampusSim } from "@/components/CampusSim";
 import { column, useWide } from "@/lib/wide";
@@ -447,14 +448,7 @@ export default function Campus() {
           ) : null}
           <Bento wide={wideWin} rows={[...filled(true), ...filled(false)]} />
           <BareRows rows={[...bare(true), ...bare(false)]} />
-          {/* the slower things, browsed now and then: small chips, not big tiles */}
-          <Appear delay={180}><View style={wideWin ? ({ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", columnGap: 18 } as object) : { borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, paddingHorizontal: 14 }}>
-            {([["opportunities", "cap", () => router.push("/opportunities" as never), (opps.data ?? []).length], ["find people", "addfriend", () => openFriends(), 0], ["the wall", "edit", () => router.push("/wall" as never), 0]] as const).map(([label, icon, go, n]) => (
-              <Pressable key={label} accessibilityRole="button" onPress={go} style={(st) => ({ height: 46, flexDirection: "row", alignItems: "center", gap: 11, borderTopWidth: wideWin || label !== "opportunities" ? 1 : 0, borderTopColor: c.div, opacity: st.pressed || (st as { hovered?: boolean }).hovered ? 0.65 : 1 })}>
-                <Icon name={icon} size={17} color={c.muted2} /><T size={15} weight="bold" style={{ flex: 1 }}>{label}</T>{n ? <T size={13} weight="bold" color={c.muted2}>{n}</T> : null}<Icon name="chevron" size={11} color={c.muted} />
-              </Pressable>
-            ))}
-          </View></Appear>
+          <CampusGlance wide={wideWin} />
           {/* a footer, not a button: quiet, at the very bottom */}
           
           </View>

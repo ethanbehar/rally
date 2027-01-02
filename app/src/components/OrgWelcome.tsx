@@ -2,7 +2,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
-import { Button, Field, Sheet, T, useToast } from "@/components/ui";
+import { Button, Field, Row, Sheet, T, useToast } from "@/components/ui";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
 import { useColors, rad } from "@/lib/theme";
@@ -40,10 +40,9 @@ export function WelcomeNoteField({ orgId }: { orgId: string }) {
   const save = async () => { setBusy(true); try { await api.orgWelcomeSet(orgId, text); toast(text.trim() ? "saved · new members see it once when they join" : "welcome note off"); q.refetch(); } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); } };
   return (
     <View style={{ padding: 12, gap: 8, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
-      <T size={15} weight="black">welcome note for new members</T>
-      <T size={12.5} color={c.muted2}>shown once to each person who joins from now on. new members also get a quiet "joined" line in #general.</T>
+      <T size={15} weight="bold">what new members see first</T>
       <Field value={text} onChangeText={setText} maxLength={500} multiline placeholder="first meeting is thursday at 7 in the union. bring a friend" />
-      {changed ? <Button small label={text.trim() ? "save" : "turn it off"} loading={busy} onPress={save} /> : null}
+      {changed ? <Row><Button small label={text.trim() ? "save" : "turn it off"} loading={busy} onPress={save} /></Row> : null}
     </View>
   );
 }
