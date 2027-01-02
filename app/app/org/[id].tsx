@@ -166,7 +166,7 @@ export default function OrgScreen() {
       {look ? null : (
       <View style={{ height: HEAD, justifyContent: "flex-end", paddingHorizontal: 16, paddingBottom: 18, gap: 8 }}>
         <Row gap={12}>
-          <View style={{ borderRadius: Math.round(56 * 0.28) + 2, borderWidth: 2, borderColor: "rgba(255,253,246,0.85)" }}><Avatar name={o.name} path={o.logo_path} id={o.id} size={56} square bg={o.color} /></View>
+          <View style={{ borderRadius: Math.round(56 * 0.28) + 2, borderWidth: 2, borderColor: "rgba(255,246,232,0.42)", shadowColor: "#140E0A", shadowOpacity: 0.28, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } }}><Avatar name={o.name} path={o.logo_path} id={o.id} size={56} square bg={o.color} /></View>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Row gap={6}><T size={26} weight="display" asis lines={2} color={fx.creamWarm} style={{ flexShrink: 1, lineHeight: 30 }}>{o.name}</T>{o.kind === "official" ? <OfficialTag /> : null}</Row>
             <T size={13.5} weight="bold" color="rgba(255,253,246,0.85)">{o.category}{o.status === "pending" ? " · waiting on review" : ""}</T>

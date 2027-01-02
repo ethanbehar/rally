@@ -54,7 +54,7 @@ export default function Board() {
   useEffect(() => { if (id && (!peek || docked)) markBoardSeen(id); }, [id, !!peek, docked]);
   const close = () => (router.canGoBack() ? router.back() : router.replace("/social"));
   // swipe left again: on to campus, the same as from a chat; right goes back to the org's channels
-  const side = useSideSwipe(() => { router.dismissAll?.(); router.navigate("/campus"); }, close, false, undefined, true);
+  const side = useSideSwipe(() => { router.dismissAll?.(); router.navigate("/campus"); }, close, false, { next: true }, true);
   useEffect(() => { if (via === "swipe") return; slideIn(side.x); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const [step, setStep] = useState<null | "pick" | Kind | "recap">(null);

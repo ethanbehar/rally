@@ -14,7 +14,8 @@ import { ReorderSheet } from "./ReorderSheet";
 import { Icon } from "./Icon";
 import { Avatar, Button, Field, Row, T, useToast } from "./ui";
 
-export function CategorySheet({ org, cat, top, channels, officer, closed, onToggle, onClose, onNewProject }: {
+export function CategorySheet({ org, cat, top, channels, officer, closed, onToggle, onClose, onNewProject, adding }: {
+  /** straight to naming a new channel */ adding?: boolean;
   /** from the top "channels" menu: start a project, the kind of channel that other orgs share */
   onNewProject?: () => void;
   org: { id: string; name: string; logo_path?: string | null; color?: string } | null;
@@ -35,7 +36,7 @@ export function CategorySheet({ org, cat, top, channels, officer, closed, onTogg
   const [sure, setSure] = useState(false);
   const [reorder, setReorder] = useState(false);
   const reorderOrg = useRef<string | null>(null); if (org) reorderOrg.current = org.id;
-  useEffect(() => { if (!open) { setMode(null); setText(""); setForum(false); setLocked(false); setSure(false); } }, [open]);
+  useEffect(() => { if (!open) { setMode(null); setText(""); setForum(false); setLocked(false); setSure(false); } else if (adding) setMode("channel"); }, [open, adding]);
   const done = () => { qc.invalidateQueries({ queryKey: ["threads"] }); qc.invalidateQueries({ queryKey: ["myOrgs"] }); if (org) qc.invalidateQueries({ queryKey: ["org", org.id] }); };
   const act = (fn: () => Promise<unknown>, msg?: string) => async () => { try { await fn(); done(); if (msg) toast(msg); } catch (e) { toast(friendlyError(e)); } };
   const unread = channels.filter((t) => t.unread);

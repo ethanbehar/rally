@@ -18,7 +18,7 @@ import React, { useEffect, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useMe, useMyOrgs, useOrg, useOrgLive, useThreads } from "@/hooks/data";
 import * as api from "@/lib/api";
-import { wsHome } from "@/lib/api/workspace";
+import { wsHome, wsPhotos } from "@/lib/api/workspace";
 import { MyPlace } from "./PageFaces";
 import { when } from "@/lib/format";
 import { OrgBanner } from "./OrgBanner";
@@ -120,7 +120,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
     liveNow ?? (nextUp ? { now: false, next: true, going: 0, event: nextUp } : null);
   const role = mine ? mine.title ?? (mine.role === "owner" ? "president" : mine.role === "officer" ? "officer" : "member") : null;
   // questions nobody's answered, expenses to approve, and my own tasks that are due
-  const alerts = (inbox.data ?? []).filter((m) => !m.reply).length + (home.data ? home.data.today.requests + home.data.tasks.mine.filter((t) => t.due_on && t.due_on <= new Date(Date.now() + 864e5).toLocaleDateString("en-CA")).length : 0);
+  const alerts = (inbox.data ?? []).filter((m) => !m.reply && !m.handled_at).length + (home.data ? home.data.today.requests + home.data.tasks.mine.filter((t) => t.due_on && t.due_on <= new Date(Date.now() + 864e5).toLocaleDateString("en-CA")).length : 0);
   const head = (k: string, title: string, extra: HoldItem[] = []) => {
     const shut = folded.includes(k);
     return (
@@ -142,7 +142,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
           <OrgBanner org={o} banner={page.banner_path} />
           <LinearGradient pointerEvents="none" colors={["rgba(30,20,15,0)", "rgba(30,20,15,0.12)", "rgba(30,20,15,0.72)"]} locations={[0, 0.4, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
           <View style={{ position: "absolute", left: 12, right: 16, bottom: 10, flexDirection: "row", alignItems: "flex-end", gap: 10 }}>
-            <View style={{ borderRadius: Math.round(46 * 0.28) + 2, borderWidth: 2, borderColor: "rgba(255,253,246,0.9)" }}><Avatar name={o.name} path={o.logo_path} id={o.id} size={46} square bg={o.color} /></View>
+            <View style={{ borderRadius: Math.round(46 * 0.28) + 2, borderWidth: 2, borderColor: "rgba(255,246,232,0.42)", shadowColor: "#140E0A", shadowOpacity: 0.28, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } }}><Avatar name={o.name} path={o.logo_path} id={o.id} size={46} square bg={o.color} /></View>
             <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
               <Row gap={5}><T size={19} weight="black" color={fx.cream} asis lines={1} style={{ flexShrink: 1, textShadowColor: "rgba(20,14,10,0.35)", textShadowRadius: 6 }}>{o.name}</T><Icon name="chevron" size={12} color={fx.cream} stroke={2.6} /></Row>
               <Row gap={8}>
@@ -313,7 +313,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
         {boardNew ? <View style={{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: c.alert, alignItems: "center", justifyContent: "center" }}><T size={11.5} weight="black" color={fx.cream}>{boardNew}</T></View> : null}
       </Pressable>}
       {/* every picture from its channels and its event albums, in one place */}
-      {(folded.includes("channels") && !photosOn) || !mine ? null : <Pressable accessibilityRole="button" accessibilityLabel="photos" onPress={() => { if (pics) void api.markRead(pics.id).then(() => qc.invalidateQueries({ queryKey: ["threads"] })).catch(() => {}); if (onPhotos) onPhotos(); else router.push((pics ? `/chat/${pics.id}` : `/org/photos/${o.id}`) as never); }}
+      {(folded.includes("channels") && !photosOn) || !mine || (o as { photos_off?: boolean }).photos_off ? null : <Pressable accessibilityRole="button" accessibilityLabel="photos" delayLongPress={200} onLongPress={officer ? () => setHold({ title: "photos", groups: [[{ label: "take the photos channel away", icon: "close", onPress: async () => { try { await wsPhotos(o.id, false); q.refetch(); toast("gone. bring it back from the dashboard, under channels"); } catch (e) { toast(friendlyError(e)); } } }]] }) : undefined} onPress={() => { if (pics) void api.markRead(pics.id).then(() => qc.invalidateQueries({ queryKey: ["threads"] })).catch(() => {}); if (onPhotos) onPhotos(); else router.push((pics ? `/chat/${pics.id}` : `/org/photos/${o.id}`) as never); }}
         style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, marginHorizontal: 2, paddingHorizontal: 8, borderRadius: rad.sm, backgroundColor: photosOn ? c.card : pressed && !swiping ? c.press : "transparent" })}>
         <ChanIcon name="camera" on={!!pics?.unread || !!photosOn} />
         <T size={16} weight={pics?.unread || photosOn ? "bold" : "semi"} color={pics?.unread || photosOn ? c.ink : c.muted2} style={{ flex: 1 }}>photos</T>
@@ -356,7 +356,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
       <ShareSheet item={shareOrg ? { title: o.name, link: `/org/${o.id}`, outside: clubUrl ?? api.shareLink("o", o, ref) } : null} onClose={() => setShareOrg(false)} />
       <MyPlace kind="org" id={o.id} name={o.name} open={place} onClose={() => setPlace(false)} />
       <Sheet open={about} onClose={() => setAbout(false)} under={<View style={{ height: 112, backgroundColor: c.soft }}><OrgBanner org={o} banner={page.banner_path} /></View>}>
-        <View style={{ marginTop: 48, alignSelf: "flex-start", borderRadius: Math.round(64 * 0.28) + 3, borderWidth: 3, borderColor: c.bg, backgroundColor: c.bg }}>{officer ? <Pressable accessibilityRole="button" accessibilityLabel="Change the picture" disabled={pic.busy} onPress={() => { void pic.change(); }} style={({ pressed }) => ({ opacity: pressed || pic.busy ? 0.7 : 1 })}><Avatar name={o.name} path={o.logo_path} id={o.id} size={64} square bg={o.color} /><View style={{ position: "absolute", right: -6, bottom: -6, width: 26, height: 26, borderRadius: 13, backgroundColor: c.ink, borderWidth: 2, borderColor: c.bg, alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={12} color={c.bg} /></View></Pressable> : <Avatar name={o.name} path={o.logo_path} id={o.id} size={64} square bg={o.color} />}</View>
+        <View style={{ marginTop: 48, alignSelf: "flex-start", borderRadius: Math.round(64 * 0.28) + 2, borderWidth: 2, borderColor: c.bg, backgroundColor: c.bg }}>{officer ? <Pressable accessibilityRole="button" accessibilityLabel="Change the picture" disabled={pic.busy} onPress={() => { void pic.change(); }} style={({ pressed }) => ({ opacity: pressed || pic.busy ? 0.7 : 1 })}><Avatar name={o.name} path={o.logo_path} id={o.id} size={64} square bg={o.color} /><View style={{ position: "absolute", right: -6, bottom: -6, width: 26, height: 26, borderRadius: 13, backgroundColor: c.ink, borderWidth: 2, borderColor: c.bg, alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={12} color={c.bg} /></View></Pressable> : <Avatar name={o.name} path={o.logo_path} id={o.id} size={64} square bg={o.color} />}</View>
         <View style={{ gap: 3, marginTop: -4 }}>
           <T size={24} weight="display" asis>{o.name}</T>
           <Row gap={12}>

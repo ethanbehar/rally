@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Pressable, TextInput, View, type GestureResponderEvent } from "react-native";
 import { Icon, type IconName } from "@/components/Icon";
+import { Star } from "@/components/Stars";
 import { Avatar, T, useToast } from "@/components/ui";
 import * as ws from "@/lib/api/workspace";
 import { friendlyError } from "@/lib/supabase";
@@ -35,7 +36,7 @@ export function TaskDeck({ tasks, onDone, onOpen, onAdd }: { tasks: ws.WsTask[];
           <Animated.View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 12, opacity: up.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateX: x }, { translateY: up.interpolate({ inputRange: [0, 1], outputRange: [0, -46] }) }, { rotate: x.interpolate({ inputRange: [-400, 400], outputRange: ["-4deg", "4deg"] }) }] }}><Pressable accessibilityRole="button" accessibilityLabel={`${t.title}. Open`} onPress={() => onOpen(t)} style={{ flex: 1 }}>{paper(t, true)}</Pressable></Animated.View>
         </> : <Pressable accessibilityRole="button" onPress={onAdd} style={{ flex: 1, borderRadius: rad.md, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center", gap: 8 }}><Icon name="plus" size={20} color={c.muted2} /><T size={15} weight="bold" color={c.muted2}>nothing left. add one</T></Pressable>}
       </View>
-      {t ? <View style={{ flexDirection: "row", justifyContent: "center", gap: 8 }}>{key("The one before", "chevron", () => go(-1), false, n < 2, true)}{key("Done", "check", done, true)}{key("The next one", "chevron", () => go(1), false, n < 2)}</View> : null}
+      {t ? <View style={{ flexDirection: "row", justifyContent: "center", gap: 8 }}>{key("The one before", "chevron", () => go(-1), false, n < 2, true)}{key("Done", "check", done, true)}{key("The next one", "chevron", () => go(1), false, n < 2)}<View style={{ position: "absolute", right: 0, top: 4 }}><Star kind="task" id={t.id} title={t.title} size={34} /></View></View> : null}
     </View>);
 }
 
@@ -48,7 +49,7 @@ export function ClubMonth({ items, right, onOpen }: { right?: React.ReactNode; i
   const arrow = (by: number) => <Pressable accessibilityRole="button" accessibilityLabel={by < 0 ? "The month before" : "The month after"} hitSlop={6} onPress={() => { setM(new Date(m.getFullYear(), m.getMonth() + by, 1)); setDay(null); }} style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}><Icon name={by < 0 ? "back" : "chevron"} size={12} color={c.ink} /></Pressable>;
   return (
     <View style={{ gap: 8 }}>
-      <View style={{ flexDirection: "row", alignItems: "center" }}><T size={16} weight="display">{m.toLocaleDateString("en", { month: "long" }).toLowerCase()}</T><View style={{ width: 6 }} />{arrow(-1)}{arrow(1)}<View style={{ flex: 1 }} />{right}</View>
+      <View {...({ dataSet: { dgrip: "1" } } as object)} style={{ flexDirection: "row", alignItems: "center", cursor: "grab" } as object}><T size={16} weight="display">{m.toLocaleDateString("en", { month: "long" }).toLowerCase()}</T><View style={{ width: 6 }} />{arrow(-1)}{arrow(1)}<View style={{ flex: 1 }} />{right}</View>
       <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
         {Array.from({ length: pad }, (_, i) => <View key={"p" + i} style={{ width: `${100 / 7}%` }} />)}
         {Array.from({ length: n }, (_, i) => { const d = iso(new Date(m.getFullYear(), m.getMonth(), i + 1)), on = d === day, now = d === today, has = [...new Set((by.get(d) ?? []).map((x) => x.kind))]; return (

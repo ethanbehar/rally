@@ -8,9 +8,12 @@ import { Alert, Pressable, View } from "react-native";
 import { Chips } from "@/components/Chips";
 import { DashBox, DashHead, DashRow } from "@/components/DashRow";
 import { Icon } from "@/components/Icon";
-import { Avatar, Button, Empty, Field, Loading, Row, Screen, Sheet, T, useToast } from "@/components/ui";
+import { Avatar, Button, Empty, Field, Loading, Row, Screen, Sheet, T, Toggle, useToast } from "@/components/ui";
 import { useMe, useOrg } from "@/hooks/data";
 import * as api from "@/lib/api";
+import { wsPhotos, wsQuestionHandled } from "@/lib/api/workspace";
+import { Star } from "@/components/Stars";
+import { ReorderSheet } from "@/components/ReorderSheet";
 import { ago } from "@/lib/format";
 import { friendlyError } from "@/lib/supabase";
 import { useColors, rad } from "@/lib/theme";
@@ -24,6 +27,8 @@ export function OrgDesk({ id, part: tab, onAnnounce }: { id: string; part: "page
   const me = useMe();
   const q = useOrg(id);
   const inbox = useQuery({ queryKey: ["orgInbox", id], queryFn: () => api.orgInbox(id), enabled: !!id });
+  const [order, setOrder] = useState(false);
+  const handled = async (q: string, on: boolean) => { try { await wsQuestionHandled(q, on); await inbox.refetch(); } catch (e) { toast(friendlyError(e)); } };
   const chans = useQuery({ queryKey: ["orgChannels", id], queryFn: () => api.orgChannels(id), enabled: !!id });
   const [chName, setChName] = useState("");
   const [chOfficers, setChOfficers] = useState(false);
@@ -63,10 +68,16 @@ export function OrgDesk({ id, part: tab, onAnnounce }: { id: string; part: "page
               <T size={15} asis style={{ lineHeight: 21 }}><T size={15} weight="bold" asis>{m.sender?.full_name}</T>  {m.body}</T>
               {m.reply ? <T size={15} asis color={c.muted2} style={{ lineHeight: 21 }}>you said  {m.reply}</T> : null}
             </View>
-            {m.reply ? <T size={13} color={c.muted2} style={{ paddingTop: 6 }}>{ago(m.created_at)}</T> : <Button small label="reply" onPress={() => { setReply(""); setPick(m); }} />}
+            {m.reply ? <T size={13} color={c.muted2} style={{ paddingTop: 6 }}>{ago(m.created_at)}</T> : m.handled_at ? <T size={14} weight="bold" color={c.muted2} onPress={() => void handled(m.id, false)} style={{ paddingTop: 6 }}>dealt with</T> : <Pressable accessibilityRole="button" accessibilityLabel="Dealt with, no reply needed" {...({ title: "dealt with, no reply needed" } as object)} onPress={() => void handled(m.id, true)} style={({ pressed }) => ({ width: 36, height: 32, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : c.soft })}><Icon name="check" size={14} color={c.ink} stroke={2.6} /></Pressable>}
+            <Star kind="question" id={m.id} title={m.body} />
+            {m.reply || m.handled_at ? null : <Button small label="reply" onPress={() => { setReply(""); setPick(m); }} />}
           </View>))}</DashBox>
       ) : tab === "channels" ? (
         <>
+          {/* the board is always first and photos second, when the club has it. the rest go in whatever order the club likes */}
+          <DashBox><DashRow first icon="save" title="board" more={["always first"]} /><DashRow icon="camera" title="photos" more={["always second"]} right={<Toggle accessibilityLabel="Photos channel" value={!(q.data?.org as { photos_off?: boolean } | undefined)?.photos_off} onValueChange={async (on) => { try { await wsPhotos(id, on); qc.invalidateQueries({ queryKey: ["org", id] }); } catch (e) { toast(friendlyError(e)); } }} />} /></DashBox>
+          {(chans.data ?? []).length > 1 ? <Row style={{ minHeight: 34 }}><View style={{ flex: 1 }}><DashHead>your channels</DashHead></View><Button small kind="soft" icon="list" label="reorder" onPress={() => setOrder(true)} /></Row> : null}
+          <ReorderSheet orgId={order ? id : null} open={order} onClose={() => { setOrder(false); chans.refetch(); }} />
           <DashBox>{(chans.data ?? []).map((ch, i) => <DashRow key={ch.id} first={!i} icon={ch.officers_only ? "lock" : "hash"} title={ch.name ?? "no name"} more={[ch.officers_only ? "officers only" : " "]} right={<Icon name="edit" size={14} color={c.muted} />} onPress={() => { setChNew(ch.name ?? ""); setChPick(ch); }} />)}</DashBox>
           <DashHead>add a channel</DashHead>
           <Row gap={8} style={{ flexWrap: "wrap" }}>

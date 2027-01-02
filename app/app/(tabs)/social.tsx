@@ -420,7 +420,7 @@ export default function Social() {
     return out;
   })();
   const [catFor, setCatFor] = useState<string | null>(null);
-  const [catTop, setCatTop] = useState(false);
+  const [catTop, setCatTop] = useState<boolean | "add">(false);
   const myRole = ((orgs.data ?? []) as any[]).find((m) => m.org?.id === space)?.role as string | undefined;
   const officerHere = !!myRole && myRole !== "member";
   const railItem = (key: string, on: boolean, n: number, onPress: () => void, ...rest: [(() => void) | undefined, React.ReactNode, string] | [React.ReactNode, string]) => {
@@ -571,7 +571,7 @@ const pathNow = usePathname(), lit = !wide || pathNow === "/social";   // nothin
         ]} />
       );
     })()}
-    <CategorySheet org={catFor || catTop ? spaceOrg ?? null : null} cat={catFor} top={catTop} officer={officerHere} onNewProject={space ? () => setProj({ name: "", people: [], orgs: [space] }) : undefined}
+    <CategorySheet adding={catTop === "add"} org={catFor || catTop ? spaceOrg ?? null : null} cat={catFor} top={!!catTop} officer={officerHere} onNewProject={space ? () => setProj({ name: "", people: [], orgs: [space] }) : undefined}
       channels={rows.filter((t) => (catTop ? !t.category : t.category === catFor))}
       closed={catFor ? (shut[space ?? ""] ?? []).includes(catFor) : undefined}
       onToggle={catFor && space ? () => toggleCat(space, catFor) : undefined}
@@ -819,7 +819,7 @@ const pathNow = usePathname(), lit = !wide || pathNow === "/social";   // nothin
           </View>
             ) : null}
           </View>}
-          ListEmptyComponent={threads.isLoading ? <Loading kind="chats" /> : q.trim() || (openFolder && !space) ? <Empty quiet title={q.trim() ? "no chats match" : "nothing in this folder"} /> : (space ? (isSpaceKey(space) ? <View /> /* a class or interest space draws its own channels above; the list under it is meant to be empty */ : <T size={12.5} color={c.muted2} style={{ paddingHorizontal: 12, paddingTop: 8 }}>no chat channels yet{officerHere ? " · add one from the org's tools" : ""}</T>) : (
+          ListEmptyComponent={threads.isLoading ? <Loading kind="chats" /> : q.trim() || (openFolder && !space) ? <Empty quiet title={q.trim() ? "no chats match" : "nothing in this folder"} /> : (space ? (isSpaceKey(space) ? <View /> /* a class or interest space draws its own channels above; the list under it is meant to be empty */ : officerHere ? <Pressable accessibilityRole="button" onPress={() => setCatTop("add")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, marginHorizontal: 10, paddingHorizontal: 8, borderRadius: rad.sm, backgroundColor: pressed ? c.press : "transparent" })}><View style={{ width: 20, alignItems: "center" }}><Icon name="plus" size={14} color={c.muted} /></View><T size={15} color={c.muted2}>new channel</T></Pressable> : <View />) : (
             <View style={{ gap: 10, paddingTop: 18, paddingHorizontal: 6 }}>
               <View style={{ alignItems: "center", gap: 3, marginBottom: 6 }}>
                 <T size={16} weight="bold">no chats yet</T>

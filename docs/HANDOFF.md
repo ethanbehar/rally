@@ -2211,3 +2211,11 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
 - The club popup on social has page, notifications and "you on its page". "dashboard" is a row over the channels with a count: unanswered questions, expenses to approve, my tasks due by tomorrow.
 - `OrgBanner` draws plain `<img decoding="sync">` on the web: expo-image took a few frames, so the popup rose with bare colour where its picture goes.
 - The role is one pill on the club's header and in its popup.
+
+## Jan 2: the dashboard you can work in, channels, swiping off the board
+- Migration 378: `org_tasks.stage` (todo, doing; done is still `done_at`), `ws_task_move` (column + order), `org_stars` with `ws_star`/`ws_stars` (shared by a club's officers), `org_inbox.handled_at` with `ws_question_handled`, `orgs.photos_off` with `ws_photos`.
+- `TaskBoard.tsx`: three columns; words, who and day all change on the card. Used on tasks and inside each event. `lib/boardDrag.ts` does the lifting (mouse moves, finger holds 260ms) for it and for `DashPanels.tsx`, the today page's boxes, whose order and which are hidden is kept per device. `carrying.on` keeps a drag from counting as a page swipe.
+- `Stars.tsx`: `StarHost` wraps the dashboard, `Star` goes on any row. Starred things are gathered on today.
+- Events, meeting notes and posts to make can be edited where they are.
+- Channels: board is always first, photos second when the club has it (dashboard > settings > channels, or hold the row), then the club's own in its order. An empty list ends cleanly for members; officers get "new channel".
+- Swiping left on a board carries campus in beside it, the way a chat already did (`useSideSwipe` needs `{ next: true }` for that).

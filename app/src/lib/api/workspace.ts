@@ -2,7 +2,10 @@
 import { supabase } from "../supabase";
 import { check } from "./core";
 
-export type WsTask = { id: string; org_id: string; title: string; due_on: string | null; done: boolean; owner_id: string | null; owner: string | null; owner_path: string | null; event_id: string | null; event: string | null; note_id: string | null; mine: boolean; club?: string };
+export type WsTask = { id: string; org_id: string; title: string; due_on: string | null; done: boolean; owner_id: string | null; owner: string | null; owner_path: string | null; event_id: string | null; event: string | null; note_id: string | null; mine: boolean; club?: string; /** which column it's in */ stage: WsTaskStage; done_at?: string | null };
+export type WsTaskStage = "todo" | "doing" | "done";
+export type WsStarKind = "task" | "question" | "event" | "member" | "money" | "note" | "content";
+export type WsStar = { kind: WsStarKind; id: string; title: string; sub: string };
 export type WsHome = {
   org: { id: string; name: string; logo_path: string | null; color: string | null; initials: string; pinned_post_id: string | null }; role: "owner" | "officer"; members_total: number;
   today: { tasks_due: number; unpaid: number; requests: number; content_due: number; rsvp_closes: { title: string; at: string } | null };
@@ -35,6 +38,13 @@ export const wsMine = () => rpc<WsMine>("ws_mine");
 export const wsTasks = (o: string) => rpc<WsTask[]>("ws_tasks", { o });
 export const wsTaskSave = (o: string, patch: Record<string, unknown>) => rpc<WsTask>("ws_task_save", { o, patch });
 export const wsTaskDone = (task: string, done: boolean) => rpc<void>("ws_task_done", { task, done });
+/** into a column, and that column in this order */
+export const wsTaskMove = (o: string, task: string, stage: WsTaskStage, ids?: string[]) => rpc<void>("ws_task_move", { o, task, to_stage: stage, ids: ids ?? null });
+export const wsStars = (o: string) => rpc<WsStar[]>("ws_stars", { o });
+export const wsStar = (o: string, k: WsStarKind, x: string, on: boolean) => rpc<void>("ws_star", { o, k, x, is_on: on });
+/** whether the club has a photos channel */
+export const wsPhotos = (o: string, on: boolean) => rpc<void>("ws_photos", { o, is_on: on });
+export const wsQuestionHandled = (q: string, on: boolean) => rpc<void>("ws_question_handled", { q, is_on: on });
 export const wsTaskRemove = (task: string) => rpc<void>("ws_task_remove", { task });
 export const wsTemplates = (o: string) => rpc<WsTemplate[]>("ws_templates", { o });
 export const wsTemplateSave = (o: string, name: string, items: { t: string; d: number }[]) => rpc<string>("ws_template_save", { o, name, items });

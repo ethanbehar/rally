@@ -1,4 +1,5 @@
 // The prototype's hand-feel: pull a page down for new stuff, drag a sheet away, slide a knob along a line.
+import { carrying } from "@/lib/boardDrag";
 import { holdState } from "@/lib/holdState";
 import { markSwipeOpen } from "@/lib/peek";
 import { pagerBegin, pagerEnd, pagerMove } from "@/lib/nav";
@@ -189,8 +190,9 @@ export function useSwipe(on: { left?: () => void; right?: () => void; down?: () 
   const ref = useRef(on);
   ref.current = on;
   return useMemo(() => PanResponder.create({
-    onMoveShouldSetPanResponder: (_, g) => (Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.3) || (!!ref.current.down && g.dy > 14 && g.dy > Math.abs(g.dx) * 1.3),
+    onMoveShouldSetPanResponder: (_, g) => !carrying.on && ((Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.3) || (!!ref.current.down && g.dy > 14 && g.dy > Math.abs(g.dx) * 1.3)),
     onPanResponderRelease: (_, g) => {
+      if (carrying.on) return;
       if (Math.abs(g.dx) > Math.abs(g.dy)) { if (g.dx < -36) ref.current.left?.(); else if (g.dx > 36) ref.current.right?.(); }
       else if (g.dy > 60) ref.current.down?.();
     },
