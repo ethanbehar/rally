@@ -15,7 +15,7 @@ import { currentSpot } from "@/lib/location";
 import { Avatar, Button, Empty, Field, Loading, Row, Screen, Segmented, Sheet, T, VerifiedBadge, useToast, useCanModerate, ModOnly } from "@/components/ui";
 import { useListings, useMe } from "@/hooks/data";
 import * as api from "@/lib/api";
-import { ago } from "@/lib/format";
+import { agoSaid } from "@/lib/format";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
 import { useColors, rad, fx } from "@/lib/theme";
 import { BorrowList } from "./borrow";
@@ -146,7 +146,7 @@ export default function Market() {
           </View>
         ) : null}
       </Sheet>
-      <Sheet open={!!open} onClose={() => setOpen(null)} title={open?.title} sub={open ? `${money(open.price_cents, open.kind, open.trade_for)} · ${open.category} · ${ago(open.created_at)} ago` : undefined}>
+      <Sheet open={!!open} onClose={() => setOpen(null)} title={open?.title} sub={open ? `${money(open.price_cents, open.kind, open.trade_for)} · ${open.category} · ${agoSaid(open.created_at)}` : undefined}>
         {open ? (
           <>
             {open.photo_paths[0] ? <Image source={{ uri: publicUrl("media", open.photo_paths[0])! }} style={{ width: "100%", aspectRatio: 4 / 3, borderRadius: rad.md }} contentFit="cover" /> : null}

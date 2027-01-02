@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Alert, Pressable, View } from "react-native";
 import { Button, Empty, Field, Loading, Screen, Segmented, Sheet, T, useToast } from "@/components/ui";
 import * as api from "@/lib/api";
-import { ago } from "@/lib/format";
+import { agoSaid } from "@/lib/format";
 import { friendlyError } from "@/lib/supabase";
 import { useColors, rad } from "@/lib/theme";
 
@@ -23,7 +23,7 @@ export default function Guide() {
       <Segmented look="tabs" options={[["open", "waiting"], ["answered", "answered"]]} value={tab} onChange={(v) => setTab(v as "open" | "answered")} />
       {q.isLoading ? <Loading /> : !rows.length ? <Empty title={tab === "open" ? "no questions waiting" : "nothing answered yet"} sub={tab === "open" ? "new ones show up here" : undefined} /> : rows.map((r) => (
         <View key={r.id} style={{ padding: 14, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, gap: 8 }}>
-          <T size={11.5} weight="bold" color={c.faint} asis>{r.asker_name ?? "a visitor"} · {ago(r.created_at)} ago</T>
+          <T size={11.5} weight="bold" color={c.faint} asis>{r.asker_name ?? "a visitor"} · {agoSaid(r.created_at)}</T>
           <T size={16} weight="bold" asis>{r.body}</T>
           {r.answer ? (
             <View style={{ padding: 11, borderRadius: rad.md, borderTopLeftRadius: 5, backgroundColor: c.soft }}><T size={11.5} weight="black" color={c.muted2} asis>{r.answerer?.full_name?.split(" ")[0] ?? "a student"} answered</T><T size={14.5} asis>{r.answer}</T></View>

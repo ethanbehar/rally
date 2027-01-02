@@ -11,7 +11,7 @@ import { interestIcon } from "@/lib/interestIcons";
 import { useClosedTasks } from "@/lib/taskClosed";
 import { gooseKind } from "@/components/GooseNote";
 import { keyboardNow } from "@/lib/keyboardNow";
-import { tight, chanName } from "@/lib/format";
+import { tight, chanName, agoSaid } from "@/lib/format";
 import { patchCache } from "@/lib/queryClient";
 import { found } from "@/lib/fold";
 import { polished, pol, polishedInk, picked as pk, fadeEdge } from "@/lib/frost";
@@ -975,7 +975,7 @@ const pathNow = usePathname(), lit = !wide || pathNow === "/social";   // nothin
             <Pressable onPress={() => { setOutOpen(false); router.push(`/u/${l.user_id}`); }}><Avatar name={l.user?.full_name ?? ""} path={l.user?.avatar_path} id={l.user?.id} size={46} /></Pressable>
             <View style={{ flex: 1 }}>
               <T size={15} weight="bold" asis lines={1}>{l.user?.full_name}</T>
-              <T size={12.5} color={c.muted2} asis lines={1}>{whereText(l)} · {ago(l.updated_at)} ago</T>
+              <T size={12.5} color={c.muted2} asis lines={1}>{whereText(l)} · {agoSaid(l.updated_at)}</T>
             </View>
             <Pressable accessibilityLabel={`Wave at ${l.user?.full_name}`} disabled={!!waved[l.user_id]} onPress={async () => { setWaved({ ...waved, [l.user_id]: true }); try { await api.sendMessage(await api.startDm(l.user_id), "waved at you"); toast("waved"); } catch (e) { toast(friendlyError(e)); } }} style={{ height: 34, paddingHorizontal: 13, borderRadius: rad.sm, justifyContent: "center", ...pol(c, waved[l.user_id] ? c.soft : c.pink)}}><T size={13} weight="bold" color={waved[l.user_id] ? c.muted2 : c.pinkInk}>{waved[l.user_id] ? "waved" : "wave"}</T></Pressable>
             <Pressable accessibilityLabel={`Message ${l.user?.full_name}`} onPress={async () => { try { const t = await api.startDm(l.user_id); setOutOpen(false); openChat(t); } catch (e) { toast(friendlyError(e)); } }} style={{ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", ...pol(c, c.soft)}}><Icon name="dm" size={16} color={c.ink} /></Pressable>

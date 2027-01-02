@@ -2193,3 +2193,5 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
 
 - **Campus on a phone**: everything about twice as tall (`Bento` 316/208, quest 264, the wall 380), with bigger words and the faces shown on every card. A computer is unchanged.
 - **Icons**: `bug` is rally's own bug and ideas button; `flag` is only for reporting people, clubs and what they post.
+- **Fade at the top of scrolled pages** (`statusStrip.ts` `under`): the fade is now put right after the scroller in the page itself, so a floating logo or button is always in front of it. It used to sit over the whole app and wash them out.
+- `agoSaid()` for sentences ("just now", "5m ago"), `ago()` for the short form.

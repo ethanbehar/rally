@@ -25,7 +25,7 @@ import { useLive, whereText } from "@/lib/live";
 import { useFeed, useFriendLocations, useMe, usePins, useShareGroups, useThreads, useCloseness, useCampus, useSchool } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { useRecents } from "@/lib/recents";
-import { ago, firstName } from "@/lib/format";
+import { ago, firstName, agoSaid } from "@/lib/format";
 import { askForLocation, currentSpot, locationLevel, stopSharing, type LocLevel } from "@/lib/location";
 import { PIN_STOPS } from "@/lib/pins";
 import { friendlyError, publicUrl } from "@/lib/supabase";
@@ -774,7 +774,7 @@ export function MapPane({ embedded, open = true, times = true, reveal, onClose, 
             </>
           ) : selectedPin ? (
             <>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><View style={{ flex: 1 }}><T size={19} weight="display" asis>{selectedPin.body}</T><T size={13} color={c.muted2} asis>{selectedPin.location_name ?? "nearby"} · {ago(selectedPin.created_at)} ago</T></View></View>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><View style={{ flex: 1 }}><T size={19} weight="display" asis>{selectedPin.body}</T><T size={13} color={c.muted2} asis>{selectedPin.location_name ?? "nearby"} · {agoSaid(selectedPin.created_at)}</T></View></View>
               <View style={{ flexDirection: "row", gap: 8 }}>
                 <Button label="thanks!" kind="soft" style={{ flex: 1 }} onPress={async () => { try { await api.thankPin(selectedPin.id); toast("sent"); clear(); } catch (er) { toast(friendlyError(er)); } }} />
                 <Button label={canMod ? "remove · mods" : "report"} kind="outline" style={{ flex: 1 }} onPress={async () => { try { if (canMod) { await api.modRemove("pin", selectedPin.id); toast("removed"); pins.refetch(); } else { await api.report("pin", selectedPin.id, "other"); toast("reported"); } clear(); } catch (er) { toast(friendlyError(er)); } }} />

@@ -6,7 +6,7 @@ import { Modal, Pressable, ScrollView, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useMe, useStories } from "@/hooks/data";
 import * as api from "@/lib/api";
-import { ago, firstName } from "@/lib/format";
+import { firstName, agoSaid } from "@/lib/format";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
 import { fonts, rad, fx } from "@/lib/theme";
 import { useSwipe } from "./gestures";
@@ -86,7 +86,7 @@ export function StoryStrip() {
               {curUser ? <Avatar name={curUser.full_name} path={curUser.avatar_path} id={curUser.id} size={34} /> : null}
               <View style={{ flex: 1 }}>
                 <T size={15} weight="black" color={CREAM} asis>{curUser?.full_name}</T>
-                {cur ? <T size={12} color={CREAM} asis>{ago(cur.created_at)} ago{cur.place_name ? " · " + cur.place_name : ""}</T> : null}
+                {cur ? <T size={12} color={CREAM} asis>{agoSaid(cur.created_at)}{cur.place_name ? " · " + cur.place_name : ""}</T> : null}
               </View>
               {cur && cur.user_id === me.data?.id ? <Pressable accessibilityLabel="Delete this story" hitSlop={10} onPress={async () => { try { await api.deleteStory(cur.id); setAt(null); refresh(); } catch (e) { toast(friendlyError(e)); } }}><Icon name="trash" size={20} color={CREAM} /></Pressable> : null}
               {cur && cur.user_id === me.data?.id ? <Pressable accessibilityLabel="Add another" hitSlop={10} onPress={() => { setAt(null); pick(true); }}><Icon name="plus" size={22} color={CREAM} /></Pressable> : null}

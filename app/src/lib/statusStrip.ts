@@ -104,7 +104,7 @@ function melt(el: HTMLElement | undefined, raw: RGB | undefined) {
  *  when that's solid. It's laid out the same whether or not the page runs up behind the clock. */
 let fade: HTMLElement | null = null;
 function under(photo: boolean, col: string) {
-  let at = -1, ink = col, over = false;
+  let at = -1, ink = col, by: Element | null = null;
   const mid = window.innerWidth / 2, wide = window.innerWidth * 0.9, scrolls = (p: Element) => p.scrollTop > 6 && p.scrollHeight > p.clientHeight + 6 && /auto|scroll/.test(getComputedStyle(p).overflowY);
   const paper = (x: Element) => { const c = parse(getComputedStyle(x).backgroundColor); return c && c[3] > 0.9 ? c : null; };
   if (!photo) for (const y of [14, 100]) {
@@ -112,21 +112,25 @@ function under(photo: boolean, col: string) {
     let p: Element | null = null; for (const x of pile) { for (p = x; p && p !== document.body && !scrolls(p); ) p = p.parentElement; if (p && p !== document.body) break; p = null; if (y > 50 && paper(x)) break; }
     if (!p) continue;
     const box = p.getBoundingClientRect(); if (box.width < wide || box.left > 3 || box.top > inset + 130) break;   // (not a popup: its top is its own)
-    at = Math.max(0, box.top); over = !p.closest("#root");
-    // a title bar lying over the scroller: the fade goes under it if it's solid, and a see-through one looks after itself
+    at = Math.max(0, box.top); by = p;
+    // a solid title bar lying over the scroller: the fade starts at its bottom edge. one you can see through keeps its logo and buttons
+    // in front of the fade, which is drawn right on top of the scroller and under everything that floats over it
     if (box.top < inset + 14) for (const x of (document.elementsFromPoint(mid, 14 + inset) as HTMLElement[])) {
       if (p.contains(x)) break; if (x.id === ID || x === fade || solid(x) < 0.1) continue;
       if (x.offsetWidth >= wide && paper(x)) { const r = x.getBoundingClientRect(); at = r.height > 160 ? -1 : r.bottom; break; }
       if (x.children.length === 0 && x.textContent?.trim()) {
         let bar: Element = x; while (bar.parentElement && !bar.parentElement.contains(p)) bar = bar.parentElement;
-        const full = [bar, ...Array.from(bar.querySelectorAll("*"))].some((e) => (e as HTMLElement).offsetWidth >= wide && paper(e) && solid(e) > 0.6), r = bar.getBoundingClientRect(); at = full && r.height < 160 ? r.bottom : -1; break;
+        const full = [bar, ...Array.from(bar.querySelectorAll("*"))].some((e) => (e as HTMLElement).offsetWidth >= wide && paper(e) && solid(e) > 0.6), r = bar.getBoundingClientRect(); if (full && r.height < 160) at = r.bottom; break;
       }
     }
     if (at > inset + 2) for (let b: Element | null = p; b; b = b.parentElement) { const c = paper(b); if (c) { ink = `${c[0]},${c[1]},${c[2]}`; break; } }
     break;
   }
-  if (!fade) { if (at < 0) return; fade = document.createElement("div"); fade.id = "rl-stripfade"; fade.setAttribute("aria-hidden", "true"); document.body.appendChild(fade); }
-  if (at >= 0) { fade.style.zIndex = over ? "10001" : "9000"; fade.style.setProperty("--melt", ink); fade.style.top = `${at > inset + 2 ? at : 0}px`; fade.style.setProperty("--clock", at > inset + 2 ? "0px" : `${inset}px`); } fade.style.opacity = at >= 0 ? "1" : "0";
+  if (!fade) { if (at < 0) return; fade = document.createElement("div"); fade.id = "rl-stripfade"; fade.setAttribute("aria-hidden", "true"); }
+  if (at < 0 || !by?.parentElement) { fade.style.opacity = "0"; return; }
+  if (fade.previousElementSibling !== by) { fade.style.opacity = "0"; by.after(fade); void fade.offsetHeight; }
+  const low = at > inset + 2, from = (fade.offsetParent ?? document.body).getBoundingClientRect().top;
+  fade.style.setProperty("--melt", ink); fade.style.top = `${(low ? at : 0) - from}px`; fade.style.setProperty("--clock", low ? "0px" : `${inset}px`); fade.style.opacity = "1";
 }
 function paint() {
   if (document.hidden) return;

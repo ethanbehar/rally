@@ -28,6 +28,8 @@ export function when(iso: string, now = new Date()): string {
   return `${DAYS[d.getDay()].slice(0, 3)}, ${MONTHS[d.getMonth()]} ${d.getDate()}`;
 }
 
+/** for a sentence: "just now", "5m ago", "dec 20" */
+export const agoSaid = (iso: string) => { const a = ago(iso); return a === "now" ? "just now" : /^\d+[mhd]$/.test(a) ? `${a} ago` : a; };
 export function ago(iso: string, now = new Date()): string {
   const s = Math.max(0, (now.getTime() - new Date(iso).getTime()) / 1000);
   if (s < 60) return "now";
