@@ -2079,3 +2079,10 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
 - Past events takes your own (`items`), with photos. Socials in the add popup is one folder (`LinkFolder`).
 - Pressing away from a block only lets go of it; it never opens "add" (`letGo`).
 - Admin parts are a pill across the top, not a list under the name.
+
+## Jan 2 2027, 12:45am: moving photos, the club page's buttons, every card
+- `Pix.tsx`: a picture's place is kept on its path (`…#at=across,down,zoom`). The whole picture goes up; "move or zoom" (`framePhoto`) opens it in the shape it's shown in, any time. Use `Pix` wherever a page draws a picture.
+- The header has one photo button; with a photo on it opens change, move or zoom, take it off. Video the same.
+- Toasts on a computer sit low in the middle of the page (or the editor's canvas), not the window.
+- A club's page has one row of buttons: join, follow, then message, share and edit as pictures.
+- Migration 364 puts one of every club card in the African Students Association's draft (RPI). It isn't published. The draft from before is inside it under `_was`.

@@ -47,6 +47,7 @@ if (Platform.OS !== "web") {
 export function publicUrl(bucket: "avatars" | "media", path?: string | null): string | null {
   if (!path) return null;
   if (/^https?:/.test(path)) return path;
+  if (path.startsWith("/")) return typeof window !== "undefined" ? path : "https://rallyu.app" + path;   // one that comes with the app
   return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
 }
 

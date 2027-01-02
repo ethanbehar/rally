@@ -22,6 +22,7 @@ export const I = {
   person: "M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 21v-1a7 7 0 0 1 14 0v1",
   social: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a6 6 0 0 1 12 0v1M16 3.5a4 4 0 0 1 0 7.5M22 21v-1a6 6 0 0 0-4-5.6",
   compass: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.5 8.5l-2 5-5 2 2-5z",
+  crop: "M7 2.500v14.500h14.500M2.500 7H17v14.500",
   expand: "M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7",
   // a box with an arrow leaving its corner: this opens somewhere outside rally
   external: "M14 4h6v6M20 4l-9 9M18 13.500V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4.500",

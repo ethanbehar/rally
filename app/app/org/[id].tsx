@@ -18,7 +18,7 @@ import { track } from "@/lib/track";
 import { Alert, Animated, Pressable, ScrollView, View, Linking, useWindowDimensions } from "react-native";
 import { OrgBanner } from "@/components/OrgBanner";
 import { AskClub } from "@/components/AskClub";
-import { Icon } from "@/components/Icon";
+import { Icon, type IconName } from "@/components/Icon";
 import { ReportSheet } from "@/components/ReportSheet";
 import { FollowButton } from "@/components/Engage";
 import { MembersList } from "@/components/MembersList";
@@ -189,22 +189,22 @@ export default function OrgScreen() {
       <Body cover={look ? { page: pg, name: o.name, line: o.tagline, photo: firstPic, nav: navs.map((n) => ({ id: n.id, title: n.title, on: n.id === (pageTab ?? navs[0].id), go: () => setPageTab(n.id) })),
         button: cta ? { label: cta.a, onPress: () => { api.logOrgClick(o.id, cta.a); Linking.openURL(linkFor(cta.b)!).catch(() => {}); } } : null,
         meta: (o as { unclaimed?: boolean }).unclaimed ? <T size={12.5} asis color={offPhoto(look) ? undefined : "rgba(255,253,246,0.85)"} onPress={() => setMineOpen(true)}>managed by rally · i run this club</T> : null } : null} tall={tall}>
-      {mine ? null : cy ? (
-        <Button label={applied ? (applied.status === "accepted" ? "you're in" : "your application") : cy.state === "open" ? "apply" : "applications closed"} kind={applied ? "soft" : "ink"} disabled={!applied && cy.state !== "open"} onPress={() => router.push(`/apply/${cy.id}` as never)} />
-      ) : <Button label={status.data === "invited" ? "accept invite" : status.data === "requested" ? "request sent" : o.join_policy === "request" ? "ask to join" : o.join_policy === "invite" ? "invite only" : "join"} kind="ink" loading={busy} disabled={status.data === "requested" || (o.join_policy === "invite" && status.data !== "invited")} onPress={join} />}
-      <Row gap={8}>
-        {mine ? <Button small kind="ink" icon="check" label="member" style={{ flex: 1 }} onPress={() => (((o as any).is_rally || String((o as any).slug ?? "").startsWith("rally-team-")) ? toast("you're in this one because you're on rally's team") : setLeaveAsk(true))} /> : <FollowButton kind="org" id={o.id} />}
-        <Button small kind="ink" icon="dm" label="message" style={{ flex: 1 }} onPress={() => setAskOpen(true)} />
-        <Button small kind="ink" icon="share" label="share" style={{ flex: 1 }} onPress={async () => {
+      {/* one row: the thing to do, then small ones */}
+      <Row gap={8} style={{ flexWrap: "wrap" }}>
+        {mine ? <Button kind="soft" icon="check" label="member" onPress={() => (((o as any).is_rally || String((o as any).slug ?? "").startsWith("rally-team-")) ? toast("you're in this one because you're on rally's team") : setLeaveAsk(true))} /> : cy ? (
+          <Button label={applied ? (applied.status === "accepted" ? "you're in" : "your application") : cy.state === "open" ? "apply" : "applications closed"} kind={applied ? "soft" : "ink"} disabled={!applied && cy.state !== "open"} onPress={() => router.push(`/apply/${cy.id}` as never)} style={roomy ? { minWidth: 150 } : { flex: 1 }} />
+        ) : <Button label={status.data === "invited" ? "accept invite" : status.data === "requested" ? "request sent" : o.join_policy === "request" ? "ask to join" : o.join_policy === "invite" ? "invite only" : "join"} kind="ink" loading={busy} disabled={status.data === "requested" || (o.join_policy === "invite" && status.data !== "invited")} onPress={join} style={roomy ? { minWidth: 150 } : { flex: 1 }} />}
+        {mine ? null : <FollowButton kind="org" id={o.id} />}
+        {mine ? null : <SmallTool icon="dm" label="Message" onPress={() => setAskOpen(true)} />}
+        <SmallTool icon="share" label="Share" onPress={async () => {
           trackItem(`org:${o.id}`, "share");
           // just the link: it pastes cleanly into a browser, a bio or a chat (the preview card shows the name)
           shareUrl(await api.clubShareUrl(o, (me.data)?.ref_code));
         }} />
-        {mine ? <Pressable accessibilityLabel="More" onPress={() => setMoreOpen(true)} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: rad.sm, ...pol(c, paintOf(pg)?.ink ?? (pressed ? fx.inkDeep : c.ink)), alignItems: "center", justifyContent: "center" })}><Icon name="more" size={18} color={paintOf(pg)?.bg ?? c.bg} /></Pressable> : null}
+        {(mine && mine.role !== "member") || (teamRole.data === "admin" && (o as { unclaimed?: boolean }).unclaimed) ? <SmallTool icon="edit" label="Edit page" onPress={() => router.push(`/club-edit?id=${o.id}` as never)} /> : null}
+        {mine && mine.role !== "member" ? <SmallTool icon="orgGear" label={`${orgWord(o)} dashboard`} onPress={() => router.push(`/org/workspace/${o.id}` as never)} /> : null}
+        {mine ? <SmallTool icon="more" label="More" onPress={() => setMoreOpen(true)} /> : null}
       </Row>
-      {(mine && mine.role !== "member") || (teamRole.data === "admin" && (o as { unclaimed?: boolean }).unclaimed) ? <Button small kind="soft" icon="edit" label="edit page" onPress={() => router.push(`/club-edit?id=${o.id}` as never)} /> : null}
-      {mine && mine.role !== "member" ? <Button small kind="soft" icon="orgGear" label={`${orgWord(o)} dashboard`} onPress={() => router.push(`/org/workspace/${o.id}` as never)} /> : null}
-      {mine ? null : <T size={12.5} color={c.muted2} style={{ marginTop: -6 }}>join to be a member. follow just puts their events and news in your feed.</T>}
       <TopFacts page={pg} events={(q.data?.events ?? []) as never} onLink={(l) => api.logOrgClick(o.id, l)} />
       {o.about ? <View style={{ gap: 4 }}><T size={13} weight="black" color={paintOf(pg)?.muted2 ?? c.muted2}>about</T><T size={15} asis>{o.about}</T></View> : null}
       {/* the club's own page: blocks (and sub-pages) its officers build right here */}
@@ -411,4 +411,9 @@ function PinnedTabs({ at, children }: { at: number | null; children: React.React
       {children}
     </Animated.View>
   );
+}
+/** one of the quiet ones beside "join": just its picture, in the page's own colors */
+function SmallTool({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+  const c = useColors();
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} {...({ title: label.toLowerCase() } as object)} onPress={onPress} style={(st) => ({ width: 46, height: 46, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: c.card, borderWidth: 1, borderColor: c.edge, opacity: st.pressed || (st as { hovered?: boolean }).hovered ? 0.75 : 1 })}><Icon name={icon} size={19} color={c.ink} /></Pressable>;
 }

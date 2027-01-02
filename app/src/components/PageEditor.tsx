@@ -2,6 +2,10 @@
 // page. You change things right where they are: the top and the about are typed on, a block opens in place on a phone, and
 // on a computer it's laid out like Canva. Changes save as a draft as you go; publishing makes them live.
 import { PageSettings } from "@/components/PageSettings";
+import { atOf, withAt } from "@/components/Pix";
+import type { HeadPic } from "@/components/OrgBlocks";
+import { framePhoto } from "@/lib/pickPhoto";
+import { publicUrl } from "@/lib/supabase";
 import { RichBox } from "@/components/Runs";
 import { fontOf, headLook, moveParts, pending, step as doing, withHead } from "@/lib/textLook";
 import { isDark } from "@/lib/isDark";
@@ -185,9 +189,13 @@ function Editor({ kind, acts, face, title, above, org, page, onSave, events = []
   const manyUp = v?.spot === "scatter" || v?.spot === "pair";
   const headPics = () => run("banner", async () => { const list = (await pickMedia(v?.spot === "pair" ? 2 : 6)).filter((x) => !x.video); if (!list.length) return; const up: string[] = []; for (const a of list) up.push(await uploadImage("media", a.uri, "org-banner")); await savePage({ ...latest.current, banner_path: up[0], banners: up.slice(1) }); });
   // on a computer these are on the top itself, once it's picked
-  const pics: [string, IconName, () => void][] = [[busy === "banner" ? "saving…" : manyUp ? "photos" : "photo", "image", () => (manyUp ? void headPics() : picture("banner", [16, 9], "media", "org-banner", (path) => savePage({ ...latest.current, banner_path: path })))],
-    ...(shown.banner_path ? [["no photo", "close", () => run("nobanner", () => savePage({ ...latest.current, banner_path: undefined, banners: undefined }))] as [string, IconName, () => void]] : []),
-    ...(v ? [[busy === "clip" ? "saving…" : shown.cover_clip ? "no video" : "video", "film", () => { if (shown.cover_clip) void run("clip", () => savePage({ ...latest.current, cover_clip: undefined })); else void clip(); }] as [string, IconName, () => void]] : [])];
+  const shape = () => { const r = document.querySelector("[data-top]")?.firstElementChild?.getBoundingClientRect(); return r && r.height > 40 ? r.width / r.height : 16 / 9; };
+  const reframe = async (path?: string) => { const img = path ?? latest.current.banner_path; if (!img || Platform.OS !== "web") return; const at = await framePhoto(publicUrl("media", withAt(img, null))!, shape(), atOf(img)); if (at) await savePage({ ...latest.current, banner_path: withAt(img, at) }); };
+  // the whole picture goes up, and then you move it behind the header's own shape. it can be moved again any time
+  const headPic = () => run("banner", async () => { const [a] = (await pickMedia(1)).filter((x) => !x.video); if (!a) return; const path = await uploadImage("media", a.uri, "org-banner"); await savePage({ ...latest.current, banner_path: path }); setTimeout(() => { void reframe(path); }, 150); });
+  const takeClip = () => run("clip", () => savePage({ ...latest.current, cover_clip: undefined }));
+  const pics: HeadPic[] = [[busy === "banner" ? "saving…" : manyUp ? "photos" : "photo", "image", () => { void (manyUp ? headPics() : headPic()); }, shown.banner_path ? [["change it", "image", () => { void (manyUp ? headPics() : headPic()); }], ...(manyUp ? [] : [["move or zoom", "crop", () => { void reframe(); }] as [string, IconName, () => void]]), ["take it off", "trash", () => { void run("nobanner", () => savePage({ ...latest.current, banner_path: undefined, banners: undefined })); }]] : undefined],
+    ...(v ? [[busy === "clip" ? "saving…" : "video", "film", () => { void clip(); }, shown.cover_clip ? [["change it", "film", () => { void clip(); }], ["take it off", "trash", () => { void takeClip(); }]] : undefined] as HeadPic] : [])];
   const gut = wide && device === "computer" ? Math.max(24, Math.round((Math.min(1180, area.w - 48) - 820) / 2)) : 18;
   const topEdit = v ? (
     <View style={{ marginHorizontal: wide ? -gut : -16, marginTop: wide ? -24 : -18 }}>

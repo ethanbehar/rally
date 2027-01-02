@@ -1025,8 +1025,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const op = useRef(new Animated.Value(0)).current;
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const hide = useCallback(() => Animated.timing(op, { toValue: 0, duration: 220, useNativeDriver: native }).start(() => setAct(null)), [op]);
+  const [seat, setSeat] = useState({ left: 0, right: 0, bottom: 104 });
   // a toast can carry one link ("posted · open"); it stays up a little longer so there's time to tap it
   const show = useCallback((m: string, a?: ToastAction, o?: ToastOpts) => {
+    // on a phone it clears the tab bar. on a computer it's low in the middle of the page itself, not of the whole window
+    if (Platform.OS === "web" && window.innerWidth >= 900) { const r = (document.querySelector("[data-canvas]")?.parentElement ?? document.querySelector("main"))?.getBoundingClientRect(); setSeat(r && r.width > 200 ? { left: r.left, right: window.innerWidth - r.right, bottom: 28 } : { left: 76, right: 0, bottom: 28 }); } else setSeat({ left: 0, right: 0, bottom: 104 });
     setMsg(m); setAct(a ?? null); setDuck(o?.duck ?? null);
     clearTimeout(timer.current);
     Animated.timing(op, { toValue: 1, duration: 180, useNativeDriver: native }).start();
@@ -1037,7 +1040,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastCtx.Provider value={show}>
       {children}
       <ToastLayer>
-      <Animated.View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: 104, alignItems: "center", opacity: op, transform: [{ translateY: op.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }}>
+      <Animated.View pointerEvents="box-none" style={{ position: "absolute", left: seat.left, right: seat.right, bottom: seat.bottom, alignItems: "center", opacity: op, transform: [{ translateY: op.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }}>
         {/* plain words on a dark rounded bar, the way Instagram and iOS do it (Dec 21: it was a frosted cream pill with a
             coloured icon circle, which read as decoration). the duck version keeps its picture */}
         <View pointerEvents={act ? "auto" : "none"} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: duck ? 8 : 16, paddingRight: act ? 8 : 16, paddingVertical: duck ? 6 : 11, borderRadius: 14, maxWidth: "88%", backgroundColor: "rgba(52,38,31,0.95)", ...shadow.toast }}>

@@ -1,5 +1,6 @@
 // What draws a page's vibe (lib/vibes.ts): the wrapper that repaints everything inside it, and the parts only these
 // pages have: photos laid out like a mess on a table, a film strip, edge to edge, moving words, stickers, "right now".
+import { Pix } from "@/components/Pix";
 import { Image } from "expo-image";
 import * as Font from "expo-font";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
@@ -94,7 +95,7 @@ function Raw({ path }: { path: string }) {
   if (ownClip(path)) return <Over raw><View style={{ width: "100%" }}><LoopClip uri={url(path)} raw /></View></Over>;
   return <Over raw><Image source={{ uri: url(path) }} style={{ width: "100%", aspectRatio: r }} contentFit="cover" onLoad={(e) => { const { width, height } = e.source; if (width && height) setR(Math.max(0.45, Math.min(2.4, width / height))); }} /></Over>;
 }
-const Fill = ({ path }: { path: string }) => <Over>{ownClip(path) ? <LoopClip uri={url(path)} /> : <Image source={{ uri: url(path) }} style={{ flex: 1 }} contentFit="cover" />}</Over>;
+const Fill = ({ path }: { path: string }) => <Over>{ownClip(path) ? <LoopClip uri={url(path)} /> : <Pix path={path} style={{ flex: 1 }} />}</Over>;
 
 /** One photo, framed the way the vibe frames things. */
 function Framed({ i, n, w, h, seed, onPress, tilt, small }: { i: BlockItem; n: number; w: number; h: number; seed: string; onPress: () => void; tilt: number; small?: boolean }) {

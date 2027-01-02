@@ -1,11 +1,11 @@
 // The top of a page with a look: the photo (or a clip) filling the screen, the name set big on it, the places it links
 // to as small marks, and one button. The same cover in the app, on the website and in the editor, where the name and
 // the line are typed right on it.
-import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useState, type ReactNode } from "react";
 import { Linking, Pressable, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
+import { Pix } from "@/components/Pix";
 import { Icon } from "@/components/Icon";
 import { LoopClip, useFace } from "@/components/Vibe";
 import { EDGE, edgeMask, PhotoFx } from "@/components/PhotoFx";
@@ -65,7 +65,7 @@ export function CoverPhoto({ page, photo, children }: { page: OrgPage; /** inste
         {/* no photo yet: the look's own colours, so it's still a cover */}
         {src || page.cover_clip ? null : <LinearGradient colors={blank(v, t)} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={ALL} />}
         <View style={[ALL, t.mix ? ({ filter: "grayscale(1) contrast(1.12)" } as object) : null]}>
-          {src ? <Image source={{ uri: urlOf(src) }} style={[ALL, isFace(src) && !offPhoto(v) ? { transform: [{ scale: 1.5 }] } : null]} blurRadius={isFace(src) && !offPhoto(v) ? 24 : 0} contentFit="cover" contentPosition={isFace(src) ? "center" : "top"} transition={200} /> : null}
+          {src ? <Pix path={src} uri={urlOf(src)} style={[ALL, isFace(src) && !offPhoto(v) ? { transform: [{ scale: 1.5 }] } : null]} blur={isFace(src) && !offPhoto(v) ? 24 : 0} from={isFace(src) ? "center" : "top"} fade={200} /> : null}
           {page.cover_clip ? <View style={ALL}><LoopClip uri={publicUrl("media", page.cover_clip)!} /></View> : null}
         </View>
         {t.wash && (src || page.cover_clip) ? <View style={[ALL, { backgroundColor: t.wash[0], opacity: t.wash[1] }, t.mix ? ({ mixBlendMode: t.mix } as object) : null]} /> : null}
@@ -106,7 +106,7 @@ function Marks({ page, color, size = 21 }: { page: OrgPage; color: string; size?
 /** every picture the page has, its big one first: for covers that show a few */
 const picsOf = (page: OrgPage, photo?: string | null) => [...new Set([page.banner_path ?? photo, ...(page.banners ?? []), ...(page.sections ?? []).filter((b) => b.kind === "photos").flatMap((b) => (b.items ?? []).map((i) => i.img))].filter((x): x is string => !!x && !/\.(mp4|mov|webm)$/i.test(x)))];
 /** one of them, with the page's effects, or the page's colours until there is one */
-const Shot = ({ path, v, t, n }: { path?: string; v: Vibe; t: Tone; n: number }) => <PhotoFx fx={path ? v.fx : null} by={v.fxBy} hot={t.hot} paper={t.paper}>{path ? <Image source={{ uri: urlOf(path) }} style={ALL} contentFit="cover" /> : <LinearGradient colors={n % 2 ? [mix(t.paper, t.ink, 0.3), t.rim ?? t.card] : [t.rim ?? t.hot, mix(t.paper, t.ink, 0.22)]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={ALL} />}</PhotoFx>;
+const Shot = ({ path, v, t, n }: { path?: string; v: Vibe; t: Tone; n: number }) => <PhotoFx fx={path ? v.fx : null} by={v.fxBy} hot={t.hot} paper={t.paper}>{path ? <Pix path={path} uri={urlOf(path)} style={ALL} /> : <LinearGradient colors={n % 2 ? [mix(t.paper, t.ink, 0.3), t.rim ?? t.card] : [t.rim ?? t.hot, mix(t.paper, t.ink, 0.22)]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={ALL} />}</PhotoFx>;
 /** a photo as a little computer window, or a print with tape on it */
 function Loose({ path, v, t, n, name }: { path?: string; v: Vibe; t: Tone; n: number; name: string }) {
   const shadow = { shadowColor: "#1B1208", shadowOpacity: 0.24, shadowRadius: 16, shadowOffset: { width: 0, height: 8 } };
