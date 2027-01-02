@@ -9,9 +9,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, View, Platform } from "react-native";
+import { Pressable, ScrollView, View, Platform, useWindowDimensions } from "react-native";
+import { useWide } from "@/lib/wide";
 import { Icon, type IconName } from "./Icon";
-import { T } from "./ui";
+import { Button, Segmented, T } from "./ui";
 import * as api from "@/lib/api";
 import { rad, shadow, useColors, fx } from "@/lib/theme";
 
@@ -35,20 +36,25 @@ export function useCampusCats(placesTitle = "around town"): CampusCat[] {
   ];
 }
 
+/** The campus tab, on a part of it, with whatever was open over it gone. Closing those pages and then moving was two steps,
+ *  and when the second ran before the first had finished nothing happened: the back arrow that worked half the time. */
+export function toCampus(params: Record<string, string>) {
+  const to = { pathname: "/campus", params: { ...params, t: String(Date.now()) } } as never;
+  // opened straight from a link or after a refresh there's nothing under this page to go back to: campus takes its place
+  if (router.canDismiss?.()) router.dismissTo(to); else router.replace(to);
+}
 /** Open a category. From a category page that is its own screen, that screen is swapped rather than stacked, so
  *  backing out always lands on the campus page. */
 export function goCat(cat: CampusCat, fromPage: boolean) {
   if (cat.seg) {
-    if (fromPage) router.dismissAll?.();
-    router.navigate({ pathname: "/campus", params: { seg: cat.seg, t: String(Date.now()) } } as never);
+    toCampus({ seg: cat.seg });
   } else if (fromPage) router.replace(cat.path as never);
   else router.push(cat.path as never);
 }
 export const nextCat = (cats: CampusCat[], key: string) => cats[(Math.max(0, cats.findIndex((c) => c.key === key)) + 1) % cats.length];
 /** Out of the categories, back to the campus page itself. */
 export function exitCats() {
-  router.dismissAll?.();
-  router.navigate({ pathname: "/campus", params: { seg: "home", t: String(Date.now()) } } as never);
+  toCampus({ seg: "home" });
 }
 
 export function CatMenu({ cats, current, onPick, style }: { cats: CampusCat[]; current: string; onPick: (c: CampusCat) => void; style?: object }) {
@@ -107,7 +113,19 @@ export function CatBanner<K extends string>({ current, sub: _sub, photo, stats, 
   const cur = cats.find((x) => x.key === current);
   const w = WASHES[current] ?? WASHES.events;
   const pic = photo;   // no stock photo fallback (Dec 11): the category colour shows until something real has a picture
-  const glass = "rgba(255,253,246,0.9)";
+  const glass = "rgba(255,253,246,0.9)", wide = useWide(), menu = useWindowDimensions().width >= 1080;
+  if (wide) return (
+    <View style={{ zIndex: 10, paddingHorizontal: 16, paddingTop: 16, gap: 12 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <Pressable accessibilityLabel="Back to campus" onPress={onBack} style={(st) => ({ width: 36, height: 36, marginLeft: -8, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}><Icon name="back" size={18} color={c.ink} /></Pressable>
+        <Pressable disabled={menu} accessibilityRole={menu ? "header" : "button"} accessibilityLabel={menu ? cur?.title ?? current : `${cur?.title ?? current}, switch category`} onPress={() => setOpen((o) => !o)} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><T size={28} weight="display">{cur?.title ?? current}</T>{menu ? null : <View style={{ transform: [{ rotate: open ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={12} color={c.muted2} stroke={2.6} /></View>}</Pressable>
+        <T size={14} color={c.muted2} style={{ flex: 1, paddingTop: 7 }}>{stats.join(" · ")}</T>
+        {action ? <Button small icon={action.icon ?? "plus"} label={action.label} onPress={action.onPress} /> : null}
+      </View>
+      {tools}
+      {tabs ? <Segmented look="tabs" options={tabs.options} value={tabs.value} onChange={tabs.onChange} /> : null}
+      {open ? <CatMenu cats={cats} current={current} style={{ top: 58, left: 40 }} onPick={(k) => { setOpen(false); if (k.key === current) return; if (onPick) onPick(k); else goCat(k, true); }} /> : null}
+    </View>);
   return (
     <View style={{ zIndex: 10 }}>
       {/* edge to edge and up under the status bar, like the top of a website */}
@@ -133,9 +151,7 @@ export function CatBanner<K extends string>({ current, sub: _sub, photo, stats, 
               <View style={{ width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,253,246,0.25)", transform: [{ rotate: open ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={10} color="#FFFDF6" stroke={2.8} /></View>
             </Pressable>
             {stats.length ? (
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 5 }}>
-                {stats.map((s) => <View key={s} style={{ height: 22, paddingHorizontal: 8, borderRadius: 6, justifyContent: "center", backgroundColor: "rgba(255,253,246,0.22)" }}><T size={11.5} weight="black" color="#FFFDF6">{s}</T></View>)}
-              </View>
+              <T size={13} weight="bold" color="rgba(255,253,246,0.88)">{stats.join(" · ")}</T>
             ) : null}
           </View>
         </View>

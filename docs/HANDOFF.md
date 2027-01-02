@@ -2033,3 +2033,9 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
 - **Migration 360** `page_people`: who a page is for (people or emails). Named people only can claim; a club's link lets the other named people in as officers after the first. Nobody named = the old rule, one claim per link. `react_post` takes any emoji.
 - Board's right side is `BoardSide` (dates, polls, liked). Questions show as a mail button by the club's search only while some wait.
 - `/your-page` on the site. New public paths go in Splash.tsx SITE, _layout PUBLIC, +html BOOT, sitemap.xml.
+
+## Jan 1 2027, late: campus on a computer, back arrow, admin
+- Admin has no "everything else" page. Each rare panel is a section in the left bar under what it belongs to (inbox, pages, home, people, schools, stats). Rule from Ethan: never lay pages out as pills or boxes of buttons.
+- Campus on a computer: `CampusFrame.tsx` has `CampusMenu` (categories down the left, via `Screen beside` or the campus tab) and `Deck` (a grid on a computer, one column on a phone). `CatBanner` on a computer is a plain title, quiet numbers, one button and word tabs.
+- Back from a category is one move: `toCampus()` uses `dismissTo`, or `replace` when the page was opened from a link or refreshed. The old `dismissAll` + `navigate` pair left you where you were.
+- Campus home's extra pages are plain rows.

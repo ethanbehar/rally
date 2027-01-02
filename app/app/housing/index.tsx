@@ -1,3 +1,4 @@
+import { CAMPUS_COL, CampusMenu, Deck } from "@/components/CampusFrame";
 import { Tag } from "@/components/Tag";
 // Housing, its own part of rally: places (every address students live at, rated), landlords (scored from the places
 // they run), and sublets. Places come first because that's the question people ask: "is this place okay?"
@@ -36,7 +37,7 @@ export default function Housing() {
   const pinned = (places.data ?? []).filter((p) => p.lat != null && p.lng != null);
 
   return (
-    <Screen next={() => goCat(nextCat(cats, "housing"), true)} onLeave={exitCats} hero={<CatBanner current="housing" sub="places rated by students, landlords, roommates, sublets" onBack={exitCats}
+    <Screen width={CAMPUS_COL} beside={<CampusMenu current="housing" />} next={() => goCat(nextCat(cats, "housing"), true)} onLeave={exitCats} hero={<CatBanner current="housing" sub="places rated by students, landlords, roommates, sublets" onBack={exitCats}
         stats={[`${(places.data ?? []).length} places`, `${(places.data ?? []).reduce((a, p) => a + p.stats.n, 0)} reviews`, ...(sublets.data?.length ? [`${sublets.data.length} sublets`] : [])]}
         action={{ label: "add a place", onPress: () => setAdding(true) }}
         tabs={{ options: [["places", "places"], ["landlords", "landlords"], ["roommates", "roommates"], ["sublets", `sublets${sublets.data?.length ? ` · ${sublets.data.length}` : ""}`]] as [Tab, string][], value: tab, onChange: setTab }} />}>
@@ -79,7 +80,7 @@ export default function Housing() {
             ) : <Empty quiet title="no places on the map yet" sub="places show here once they have a spot" />
           ) : places.isLoading ? <Loading /> : !(places.data ?? []).length ? (
             <Empty title={q ? `nothing matches "${q}"` : "no places yet"} sub="lived somewhere near campus? add it and rate it. it helps the next person." action="add a place" onAction={() => setAdding(true)} />
-          ) : (places.data ?? []).map((p) => <PlaceRow key={p.id} p={p} />)}
+          ) : <Deck min={320}>{(places.data ?? []).map((p) => <PlaceRow key={p.id} p={p} />)}</Deck>}
         </>
       ) : tab === "roommates" ? (
         <RoommatesTab />
@@ -87,7 +88,7 @@ export default function Housing() {
         lords.isLoading ? <Loading /> : !(lords.data ?? []).length ? <Empty title="no landlords yet" sub="they show up as people add places" /> : (
           <>
             <T size={12.5} color={c.muted2}>scored from every review of every place they rent out</T>
-            {(lords.data ?? []).map((l) => (
+            <Deck min={320}>{(lords.data ?? []).map((l) => (
               <Pressable key={l.id} accessibilityRole="button" onPress={() => router.push(`/housing/landlord/${l.id}` as never)}
                 style={({ pressed }) => ({ flexDirection: "row", gap: 12, padding: 14, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
                 <Score n={l.stats.overall} />
@@ -98,7 +99,7 @@ export default function Housing() {
                   <Tags tags={l.stats.tags} max={3} />
                 </View>
               </Pressable>
-            ))}
+            ))}</Deck>
           </>
         )
       ) : (

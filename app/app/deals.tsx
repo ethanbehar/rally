@@ -1,3 +1,5 @@
+import { useWide } from "@/lib/wide";
+import { CAMPUS_COL, CampusMenu, Deck } from "@/components/CampusFrame";
 import { Tag } from "@/components/Tag";
 import { Image } from "expo-image";
 import { polished, pol, picked as pk } from "@/lib/frost";
@@ -9,10 +11,10 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Alert, Linking, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { Icon } from "@/components/Icon";
-import { Button, Empty, Field, Loading, Row, Screen, Sheet, T, useToast, ModOnly } from "@/components/ui";
+import { Button, Empty, Field, Loading, Row, Screen, Segmented, Sheet, T, useToast, ModOnly } from "@/components/ui";
 import { useDeals, useIsAdmin, useSchool } from "@/hooks/data";
 import { DealCheckCard, useDealCheck } from "@/components/DealCheck";
-import { CatBanner, TOWN_TABS, exitCats, goCat, nextCat, useCampusCats } from "@/components/CampusCats";
+import { toCampus, CatBanner, TOWN_TABS, exitCats, goCat, nextCat, useCampusCats } from "@/components/CampusCats";
 import * as api from "@/lib/api";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
 import { useColors, rad } from "@/lib/theme";
@@ -30,7 +32,7 @@ export default function Deals() {
   const check = useDealCheck();
   const admin = useIsAdmin();
   const school = useSchool();
-  const { width } = useWindowDimensions();
+  const { width } = useWindowDimensions(), wide = useWide();
   const [open, setOpen] = useState(false);
   const [cat, setCat] = useState<"all" | api.DealCat>("all");
   const [sel, setSel] = useState<api.Deal | null>(null);
@@ -59,9 +61,9 @@ export default function Deals() {
   const usedLine = (d: api.Deal) => (d.uses ? `used ${d.uses} time${d.uses === 1 ? "" : "s"}` : "new");
 
   return (
-    <Screen next={() => goCat(nextCat(campusCats, "places"), true)} onLeave={exitCats} hero={<CatBanner current="places" places={"around " + (school.data?.city ?? "town").split(",")[0].toLowerCase()} sub="student discounts near campus" onBack={exitCats}
+    <Screen width={CAMPUS_COL} beside={<CampusMenu current="places" places={"around " + (school.data?.city ?? "town").split(",")[0].toLowerCase()} />} next={() => goCat(nextCat(campusCats, "places"), true)} onLeave={exitCats} hero={<CatBanner current="places" places={"around " + (school.data?.city ?? "town").split(",")[0].toLowerCase()} sub="student discounts near campus" onBack={exitCats}
         // deals are a page of around town now: its tabs sit on this banner too
-        tabs={{ options: TOWN_TABS, value: "deals", onChange: (v) => { if (v !== "deals") { router.dismissAll?.(); router.navigate({ pathname: "/campus", params: { seg: "places", town: v, t: String(Date.now()) } } as never); } } }}
+        tabs={{ options: TOWN_TABS, value: "deals", onChange: (v) => { if (v !== "deals") { toCampus({ seg: "places", town: v }); } } }}
         stats={[`${all.length} deals`, ...(all.filter((d) => new Date(d.created_at).getTime() > Date.now() - 30 * 864e5).length ? [`${all.filter((d) => new Date(d.created_at).getTime() > Date.now() - 30 * 864e5).length} new this month`] : [])]}
         action={{ label: admin.data ? "add one · team" : "add one", onPress: () => (admin.data ? setOpen(true) : router.push("/compose?kind=list&what=deal" as never)) }} />}>
             <Row gap={6} style={{ justifyContent: "flex-end", marginTop: -4 }}>
@@ -98,13 +100,11 @@ export default function Deals() {
           {check.data ? <DealCheckCard deal={check.data} onDone={() => { qc.setQueryData(["dealToCheck"], null); refresh(); }} /> : null}
           <T size={15} weight="black" style={{ paddingTop: 14, borderTopWidth: 1, borderTopColor: c.div }}>all deals</T>
           {cats.length > 2 ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 6 }}>
-              {cats.map((k) => <Pressable key={k} accessibilityState={{ selected: cat === k }} onPress={() => setCat(k)} style={{ height: 32, paddingHorizontal: 12, borderRadius: rad.sm, borderWidth: 1, borderColor: cat === k ? c.ink : c.line, ...pol(c, cat === k ? c.ink : "transparent"), justifyContent: "center" }}><T size={13} weight="bold" color={cat === k ? c.bg : c.ink}>{k}</T></Pressable>)}
-            </ScrollView>
+            <Segmented look="tabs" options={cats.map((k) => [k, k] as [string, string])} value={cat} onChange={(k) => setCat(k as typeof cat)} />
           ) : null}
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginHorizontal: -4 }}>
             {list.map((d) => (
-              <Pressable key={d.id} onPress={() => setSel(d)} style={({ pressed }) => ({ width: (Math.min(width, 520) - 24 - 8) / 2, minHeight: 132, padding: 12, paddingTop: d.image_path ? 104 : 12, gap: 14, overflow: "hidden", justifyContent: "space-between", borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.press : c.card })}>
+              <Pressable key={d.id} onPress={() => setSel(d)} style={({ pressed }) => ({ width: wide ? 226 : (Math.min(width, 520) - 24 - 8) / 2, minHeight: 132, padding: 12, paddingTop: d.image_path ? 104 : 12, gap: 14, overflow: "hidden", justifyContent: "space-between", borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.press : c.card })}>
                 {publicUrl("media", d.image_path) ? <Image source={{ uri: publicUrl("media", d.image_path)! }} style={{ position: "absolute", top: 0, left: 0, right: 0, height: 92 }} contentFit="cover" transition={200} /> : null}
                 <Row style={{ justifyContent: "space-between" }}>
                   <View style={{ paddingVertical: 3, paddingHorizontal: 9, borderRadius: rad.sm, ...pol(c, c.soft)}}><T size={11} weight="black">{d.category ?? "food"}</T></View>

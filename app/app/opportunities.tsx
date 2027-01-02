@@ -1,3 +1,4 @@
+import { CAMPUS_COL, CampusMenu, Deck } from "@/components/CampusFrame";
 import { pol } from "@/lib/frost";
 import * as Linking from "expo-linking";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -52,7 +53,7 @@ export default function Opportunities() {
   };
 
   return (
-    <Screen next={() => goCat(nextCat(cats, "opportunities"), true)} onLeave={exitCats} hero={<CatBanner current="opportunities" sub="campus jobs, research, internships" onBack={exitCats}
+    <Screen width={CAMPUS_COL} beside={<CampusMenu current="opportunities" />} next={() => goCat(nextCat(cats, "opportunities"), true)} onLeave={exitCats} hero={<CatBanner current="opportunities" sub="campus jobs, research, internships" onBack={exitCats}
         stats={[`${(q.data ?? []).length} open`, ...((q.data ?? []).filter((o) => o.saved).length ? [`${(q.data ?? []).filter((o) => o.saved).length} saved`] : [])]}
         action={canPost ? { label: "post one", onPress: () => { setF({ ...f, who: officerOrgs[0]?.name ?? "", org: admin.data ? null : officerOrgs[0]?.id ?? null }); setAdd(true); } } : { label: "suggest one", onPress: () => setSuggest(true) }}
         tabs={{ options: [["all", "all"], ["job", "jobs"], ["research", "research"], ["volunteer", "volunteer"], ["saved", "saved"]] as [Filter, string][], value: (["all", "job", "research", "volunteer", "saved"] as Filter[]).includes(filter) ? filter : "all", onChange: setFilter }} />}>
@@ -70,7 +71,7 @@ export default function Opportunities() {
           <T size={12} color={c.faint} asis>{p.author?.full_name ?? "someone"}</T>
         </Card>
       )) : null}
-      {q.isLoading ? <Loading /> : !list.length && !(filter === "all" && (tagged.data ?? []).length) ? <Empty title={filter === "saved" ? "nothing saved yet" : "nothing posted yet"} sub={filter === "saved" ? undefined : "campus jobs, research and volunteering will show up here"} /> : list.map((o) => (
+      {q.isLoading ? <Loading /> : !list.length && !(filter === "all" && (tagged.data ?? []).length) ? <Empty title={filter === "saved" ? "nothing saved yet" : "nothing posted yet"} sub={filter === "saved" ? undefined : "campus jobs, research and volunteering will show up here"} /> : <Deck min={330}>{list.map((o) => (
         <Card key={o.id} onPress={() => setOpen(open === o.id ? null : o.id)}>
           <Row style={{ alignItems: "flex-start" }}>
             <View style={{ flex: 1, gap: 2 }}>
@@ -93,7 +94,7 @@ export default function Opportunities() {
             </>
           ) : o.description ? <T size={13.5} color={c.muted2} asis lines={2}>{o.description}</T> : null}
         </Card>
-      ))}
+      ))}</Deck>}
       <Sheet open={add} onClose={() => setAdd(false)} title="post an opportunity" sub="everyone at your school can see it">
         <Segmented options={[["job", "job"], ["research", "research"], ["internship", "intern"], ["volunteer", "volunteer"], ["other", "other"]]} value={f.kind} onChange={(v) => setF({ ...f, kind: v })} />
         {officerOrgs.length ? (

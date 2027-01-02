@@ -1,3 +1,4 @@
+import { CAMPUS_COL, CampusMenu } from "@/components/CampusFrame";
 import { openFriends } from "@/lib/friendsPop";
 import { SimButton, SimCard, SimLoop, useCampusSim } from "@/components/CampusSim";
 import { column, useWide } from "@/lib/wide";
@@ -294,6 +295,8 @@ export default function Campus() {
     { title: "services", n: helpSv.length, fresh: newer(helpSv as any), all: () => router.push("/services" as never), none: "tutoring, haircuts, tech help from students", pics: helpSv.slice(0, 3).map((x: any) => ({ id: x.id, name: x.title, sub: `${short(x.provider?.full_name)}${x.price_cents ? ` · ${dollars(x.price_cents)}` : ""}`, img: media(x.photo_paths?.[0]), face: { path: x.provider?.avatar_path, name: x.provider?.full_name }, go: () => router.push(`/service/${x.id}` as never) })) },
     ...(talent.length ? [{ title: "creators", n: talent.length, all: () => router.push("/talent" as never), none: "", pics: talent.slice(0, 3).map((x) => ({ id: x.id, name: short(x.full_name), sub: api.creatorKindLabel(x.kind), img: x.cover ? talentPic(x.cover) : null, face: { path: x.avatar_path, name: x.full_name }, go: () => router.push(`/c/${x.handle}` as never) })) }] : []),
   ];
+  // a computer shows them side by side: each in its own equal space, and the last row isn't stretched
+  const cols = !wideWin ? 1 : listSeg === "tasks" ? 2 : 3, cell = (node: React.ReactElement) => (cols > 1 ? <View style={{ width: `calc((100% - ${14 * (cols - 1)}px) / ${cols})` as unknown as number }}>{node}</View> : node);
   const sim = useCampusSim();
   const titleBlock = (
     <Row gap={10}>
@@ -307,7 +310,7 @@ export default function Campus() {
 
   /** "trending this week": big cards across the top of every category, the same as on deals */
   // small cards: a glance at what's hot, two and a bit on screen, so the full list starts right under it
-  const TREND_W = Math.round(Math.min(winW, 560) * 0.42);
+  const TREND_W = wideWin ? 236 : Math.round(Math.min(winW, 560) * 0.42);
   const trendRow = (<View style={{ gap: 10, marginBottom: 4 }}>
             <Row gap={6}><Icon name="star" size={14} color={c.roseInk} /><T size={15} weight="black">trending this week</T></Row>
             <ScrollView ref={hotRef} key={listSeg} horizontal showsHorizontalScrollIndicator={false} snapToInterval={TREND_W + 10} decelerationRate="fast" onLayout={() => { if (hotStart) setTimeout(() => hotRef.current?.scrollTo({ x: hotStart * (TREND_W + 10), animated: false }), 0); }} contentOffset={{ x: hotStart * (TREND_W + 10), y: 0 }} style={{ marginHorizontal: -12 }} contentContainerStyle={{ paddingHorizontal: 12, gap: 10 }}>
@@ -348,34 +351,22 @@ export default function Campus() {
   const SORTS: [typeof orgSort, string][] = [["active", "for you"], ["big", "biggest"], ["az", "a–z"], ["new", "newest"]];
   // the org catalog's search and pickers live in the banner, frosted over its picture
   const orgTools = (
-    <View style={{ gap: 8, paddingBottom: 4 }}>
-      <View style={{ marginHorizontal: 12, flexDirection: "row", gap: 8 }}>
+    <View style={{ paddingBottom: wideWin ? 0 : 6 }}>
+      <View style={{ marginHorizontal: wideWin ? 0 : 12, flexDirection: "row", gap: 8 }}>
         <View style={{ flex: 1, height: 42, borderRadius: rad.md, backgroundColor: "rgba(255,253,246,0.94)", flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, ...shadow.card }}>
           <Icon name="search" size={16} color={c.ink} />
           <TextInput value={orgQ} onChangeText={setOrgQ} placeholder={`search ${(orgs.data ?? []).length} orgs`} placeholderTextColor="#8A7F74" accessibilityLabel="Search orgs" style={{ flex: 1, minWidth: 0, height: 42, fontSize: 15, color: "#2A211B" }} />
           {orgQ ? <Pressable accessibilityLabel="Clear" hitSlop={8} onPress={() => setOrgQ("")} style={{ width: 20, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(42,33,27,0.12)" }}><Icon name="close" size={10} color="#2A211B" stroke={2.6} /></Pressable> : null}
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel={`Order: ${SORTS.find((x) => x[0] === orgSort)?.[1]}`} onPress={() => setSortOpen((o) => !o)}
-          style={({ pressed }) => ({ height: 42, paddingHorizontal: 13, borderRadius: 21, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: sortOpen ? "#FFFDF6" : "rgba(255,253,246,0.24)", borderWidth: 1, borderColor: "rgba(255,253,246,0.5)", opacity: pressed ? 0.8 : 1 })}>
-          <Icon name="list" size={13} color={sortOpen ? "#2A211B" : fx.cream} /><T size={13} weight="bold" color={sortOpen ? "#2A211B" : fx.cream}>{SORTS.find((x) => x[0] === orgSort)?.[1]}</T>
+          style={({ pressed }) => ({ height: 42, paddingHorizontal: 13, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: wideWin ? c.card : sortOpen ? "#FFFDF6" : "rgba(255,253,246,0.24)", borderWidth: 1, borderColor: wideWin ? c.edge : "rgba(255,253,246,0.5)", opacity: pressed ? 0.8 : 1 })}>
+          <Icon name="list" size={13} color={wideWin ? c.ink : sortOpen ? "#2A211B" : fx.cream} /><T size={13} weight="bold" color={wideWin ? c.ink : sortOpen ? "#2A211B" : fx.cream}>{SORTS.find((x) => x[0] === orgSort)?.[1]}</T>
         </Pressable>
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 12, gap: 6 }}>
-        {/* this month's board, once a school has enough orgs for one */}
-        {boardOn.data ? <Pressable accessibilityRole="button" accessibilityLabel="Most active orgs this month" onPress={() => router.push("/org-board" as never)} style={{ height: 30, paddingHorizontal: 11, borderRadius: 15, flexDirection: "row", alignItems: "center", gap: 5, ...cardFill(c) }}><Icon name="star" size={12} color={c.butterInk} /><T size={12.5} weight="bold" color={c.butterInk}>most active</T></Pressable> : null}
-        {["all", ...(hasGroups ? ["groups"] : []), ...(greekIds.size ? ["greek"] : []), ...orgCats.filter((k) => k !== "greek")].map((k) => {
-          const on = orgCat === k;
-          return (
-            <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setOrgCat(k)} style={{ height: 30, paddingHorizontal: 12, borderRadius: 15, justifyContent: "center", backgroundColor: on ? "#FFFDF6" : "rgba(255,253,246,0.18)", borderWidth: 1, borderColor: on ? "#FFFDF6" : "rgba(255,253,246,0.35)" }}>
-              <T size={12.5} weight={on ? "black" : "bold"} color={on ? "#2A211B" : fx.cream}>{k}</T>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
     </View>
   );
   const sortMenu = sortOpen ? (
-    <View style={{ position: "absolute", zIndex: 30, right: 12, top: insets.top + 116 + 54, width: 170, padding: 6, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, ...shadow.lift }}>
+    <View style={{ position: "absolute", zIndex: 30, right: wideWin ? 16 : 12, top: wideWin ? 112 : insets.top + 116 + 54, width: 170, padding: 6, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, ...shadow.lift }}>
       {SORTS.map(([k, label]) => (
         <Pressable key={k} onPress={() => { setOrgSort(k); setSortOpen(false); }} style={({ pressed }) => ({ height: 38, paddingHorizontal: 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: pressed ? c.press : "transparent" })}>
           <T size={14} weight={orgSort === k ? "black" : "semi"}>{label}</T>{orgSort === k ? <Icon name="check" size={14} color={c.ink} stroke={2.6} /> : null}
@@ -464,12 +455,10 @@ export default function Campus() {
             {rows.map((r) => <PicRow key={r.title} wide={wideWin} height={wideWin ? 216 : 168} row={r} head={headN(r.title, r.n, true, undefined, undefined, r.fresh)} />)}
           </View>
           {/* the slower things, browsed now and then: small chips, not big tiles */}
-          <Appear delay={180}><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+          <Appear delay={180}><View style={wideWin ? ({ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", columnGap: 18 } as object) : { borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, paddingHorizontal: 14 }}>
             {([["opportunities", "cap", () => router.push("/opportunities" as never), (opps.data ?? []).length], ["find people", "addfriend", () => openFriends(), 0], ["the wall", "edit", () => router.push("/wall" as never), 0], ["photo albums", "camera", () => router.push("/albums" as never), 0], ["campus wishlist", "megaphone", () => router.push("/wishlist" as never), (wishTop.data?.wishes ?? []).length]] as const).map(([label, icon, go, n]) => (
-              <Pressable key={label} accessibilityRole="button" onPress={go} style={({ pressed }) => ({ height: 40, paddingHorizontal: 13, borderRadius: 20, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
-                <Icon name={icon} size={14} color={c.ink} />
-                <T size={13.5} weight="bold">{label}</T>
-                {n ? <T size={12.5} weight="bold" color={c.muted2}>{n}</T> : null}
+              <Pressable key={label} accessibilityRole="button" onPress={go} style={(st) => ({ height: 46, flexDirection: "row", alignItems: "center", gap: 11, borderTopWidth: wideWin || label !== "opportunities" ? 1 : 0, borderTopColor: c.div, opacity: st.pressed || (st as { hovered?: boolean }).hovered ? 0.65 : 1 })}>
+                <Icon name={icon} size={17} color={c.muted2} /><T size={15} weight="bold" style={{ flex: 1 }}>{label}</T>{n ? <T size={13} weight="bold" color={c.muted2}>{n}</T> : null}<Icon name="chevron" size={11} color={c.muted} />
               </Pressable>
             ))}
           </View></Appear>
@@ -484,7 +473,8 @@ export default function Campus() {
       {showHome ? null : (
       <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.bg, shadowColor: fx.shadow, shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 }, opacity: (pageX as (Animated.Value & { fade?: Animated.Value }) | null)?.fade ?? 1, transform: [{ translateX: pageX ?? 0 }] }}>
       {/* a plain page like deals: back, the title (tap to switch category), its action. the search bar only while searching */}
-      <View style={[{ flex: 1, backgroundColor: c.bg }, column(wideWin)]}>
+      <View style={{ flex: 1, flexDirection: "row", backgroundColor: c.bg }}>{wideWin ? <CampusMenu inTab current={listSeg === "activities" ? "places" : listSeg} places={CAT_PLACES(school.data?.city)} /> : null}<View style={{ flex: 1, minWidth: 0 }}>
+      <View style={[{ flex: 1, minWidth: 0, backgroundColor: c.bg }, column(wideWin, CAMPUS_COL)]}>
       <View style={{ zIndex: 5 }}>
         {(() => {
           // the banner: the top thing in this category as its picture, and a few live numbers
@@ -501,8 +491,9 @@ export default function Campus() {
               // around town's three pages sit on the banner like a website's nav
               tabs={listSeg === "places" || listSeg === "activities" ? { options: (campusOn ? TOWN_TABS : TOWN_TABS.filter((t) => t[0] !== "traditions")) as typeof TOWN_TABS,
                 value: townView === "traditions" ? "traditions" : listSeg === "activities" || townView === "things" ? "things" : townView === "all" ? "all" : "places",
-                onChange: (v) => { if (v === "deals") { router.push("/deals" as never); return; } setTownView(v as typeof townView); if (listSeg === "activities") setSeg("places"); } } : undefined}
-              tools={listSeg === "orgs" && !q.trim() ? orgTools : undefined} toolsH={listSeg === "orgs" && !q.trim() ? 92 : 0} />
+                onChange: (v) => { if (v === "deals") { router.push("/deals" as never); return; } setTownView(v as typeof townView); if (listSeg === "activities") setSeg("places"); } }
+                : listSeg === "orgs" && !q.trim() ? { options: [["all", "all"], ...[...(hasGroups ? ["groups"] : []), ...(greekIds.size ? ["greek"] : []), ...orgCats.filter((k) => k !== "greek" && k !== "all")].map((k) => [k, k] as [string, string]), ...(boardOn.data ? [["#board", "most active"] as [string, string]] : [])], value: orgCat, onChange: (v: string) => { if (v === "#board") router.push("/org-board" as never); else setOrgCat(v); } } as never : undefined}
+              tools={listSeg === "orgs" && !q.trim() ? orgTools : undefined} toolsH={listSeg === "orgs" && !q.trim() ? 50 : 0} />
           );
         })()}
         {q.trim() ? <View style={{ marginTop: 10, paddingHorizontal: 12 }}>{searchBar}</View> : null}
@@ -527,10 +518,11 @@ export default function Campus() {
         </View>
       ) : (
       <FlatList
+        key={listSeg + cols} numColumns={cols} columnWrapperStyle={cols > 1 ? { gap: 14 } : undefined}
         data={(listSeg === "events" && evDay !== null ? (data as any[]).filter((e) => sameDay(e.starts_at, evDay))
           : listSeg === "orgs" ? [...(orgList(data as any[]).length ? orgList(data as any[]) : [{ id: "__none" }])] : data) as any[]}
         keyExtractor={(x) => x.id}
-        contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 120 }}
+        contentContainerStyle={{ padding: wideWin ? 16 : 12, gap: wideWin ? 14 : 10, paddingBottom: 120 }}
         onScrollBeginDrag={() => { setMenu(false); setSortOpen(false); }}
         ListHeaderComponent={listSeg === "events" ? (
           // "what's on thursday night?": the coming week, a day at a time
@@ -555,35 +547,25 @@ export default function Campus() {
         ListEmptyComponent={listSeg === "events" && evDay !== null
           ? <Empty title={`nothing on ${evDay === 0 ? "today" : new Date(Date.now() + evDay * 864e5).toLocaleDateString("en", { weekday: "long" }).toLowerCase()} yet`} duck={evDay === 0 ? "bed" : "plain"} says={evDay === 0 ? LINES.noEventsTonight : undefined} sub="be the one who makes the plan" action="post an event" icon="plus" onAction={() => router.push("/compose?kind=event" as never)} />
           : <Empty duck="flat" says={LINES.emptyFeed} title="nothing here yet" />}
-        renderItem={({ item }) =>
+        renderItem={({ item }) => cell(
           listSeg === "tasks" ? <TaskCard task={item} bigOK={false} /> :
           listSeg === "events" ? (
-            <Pressable onPress={() => router.push(`/event/${item.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: rad.md, backgroundColor: c.card }}>
-              <View style={{ width: 46, height: 50, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...polished(c) }}>
-                <T size={11} weight="black" color={c.roseInk}>{new Date(item.starts_at).toLocaleString("en", { month: "short" })}</T>
-                <T size={18} weight="display">{new Date(item.starts_at).getDate()}</T>
-              </View>
-              <View style={{ flex: 1 }}>
-                <T size={15} weight="black" asis lines={1}>{item.title}</T>
-                <T size={12.5} color={c.muted2} asis lines={1}>{when(item.starts_at)}{item.location_name ? " · " + item.location_name : ""}</T>
-              </View>
-              <Icon name="chevron" size={14} color={c.muted} />
-            </Pressable>
+            <EventTile e={item} tile={cols > 1} />
           ) : listSeg === "orgs" ? (
             item.id === "__none" ? <T size={14} color={c.muted2} center style={{ paddingVertical: 30 }}>{orgQ ? `no org matches "${orgQ}"` : "nothing in this one yet"}</T> : <OrgListCard org={item} friends={friendsIn.data?.[item.id]} mine={myOrgIds.has(item.id)} />
           ) : (
-            <Pressable onPress={() => router.push(`/u/${item.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: rad.md, backgroundColor: c.card }}>
+            <Pressable onPress={() => router.push(`/u/${item.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}>
               <Avatar name={item.full_name} path={item.avatar_path} id={item.id} size={44} />
               <View style={{ flex: 1 }}>
                 <T size={15} weight="black" asis>{item.full_name}</T>
                 <T size={12.5} color={c.muted2}>{[item.class_year ? `class of '${String(item.class_year).slice(2)}` : null, item.major].filter(Boolean).join(" · ")}</T>
               </View>
             </Pressable>
-          )
+          ))
         }
       />
       )}
-      </View>
+      </View></View></View>
       </Animated.View>
       )}
       <FreshSheet items={fresh} at={freshAt} onClose={() => setFreshAt(null)} />
@@ -602,6 +584,23 @@ export default function Campus() {
 const Tiles = ({ wide, children }: { wide: boolean; children: React.ReactNode }) => (wide ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 18 }}>{children}</View> : <>{children}</>);
 const Pair = ({ wide, delay, children }: { wide: boolean; delay: number; children: React.ReactNode }) => (wide ? <>{children}</> : <Appear delay={delay}><Row gap={12} style={{ alignItems: "stretch", marginTop: -2 }}>{children}</Row></Appear>);
 
+/** an event among others: its picture first. a card on a computer, a row on a phone */
+function EventTile({ e, tile }: { e: any; tile: boolean }) {
+  const c = useColors(), pic = publicUrl("media", e.cover_path), d = new Date(e.starts_at), where = e.location_name ? " · " + e.location_name : "";
+  const date = (light: boolean, big: number) => <View style={{ alignItems: "center" }}><T size={big * 0.62} weight="black" color={light ? cream : c.roseInk} style={light ? SH : undefined}>{d.toLocaleString("en", { month: "short" })}</T><T size={big} weight="display" color={light ? cream : c.ink} style={{ lineHeight: big * 1.05, ...(light ? SH : null) }}>{d.getDate()}</T></View>;
+  return (
+    <Pressable accessibilityRole="button" onPress={() => router.push(`/event/${e.id}`)} style={(st) => ({ flexDirection: tile ? "column" : "row", alignItems: tile ? "stretch" : "center", gap: tile ? 0 : 12, padding: tile ? 0 : 8, overflow: "hidden", borderRadius: rad.lg, backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? c.soft : c.card, borderWidth: 1, borderColor: c.div })}>
+      <View style={{ width: tile ? "100%" : 64, height: tile ? 150 : 64, borderRadius: tile ? 0 : rad.md, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: c.soft }}>
+        {pic ? <Image source={{ uri: pic }} style={FILL} contentFit="cover" transition={200} /> : tile ? <LinearGradient colors={WASH[d.getDate() % 4]} start={{ x: 0, y: 0 }} end={{ x: 0.7, y: 1 }} style={FILL} /> : null}
+        {tile ? pic ? null : date(true, 40) : pic ? <><View style={[FILL, { backgroundColor: "rgba(20,14,10,0.28)" }]} />{date(true, 21)}</> : date(false, 21)}
+      </View>
+      <View style={tile ? { padding: 12, gap: 2 } : { flex: 1, minWidth: 0, gap: 1 }}>
+        <T size={15.5} weight="black" asis lines={1}>{e.title}</T>
+        <T size={13} color={c.muted2} asis lines={1}>{when(e.starts_at)}{where}</T>
+        {tile && e.org?.name ? <T size={13} color={c.muted2} asis lines={1}>{e.org.name}</T> : null}
+      </View>
+    </Pressable>);
+}
 type Pic3 = { id: string; name: string; sub: string; img?: string | null; /** with no picture: a number or a price, large */ big?: string; /** or whose it is */ face?: { path?: string | null; name?: string; square?: boolean; bg?: string }; icon?: IconName; tint?: string; go: () => void };
 type Row3 = { title: string; n: number; fresh?: number; all: () => void; none: string; pics: Pic3[] };
 /** One category on the campus page: up to three of what's in it, as pictures with their names on them. */

@@ -6,7 +6,7 @@ import type { MenuItem } from "@/components/SideMenu";
 import { markSwipeOpen } from "@/lib/peek";
 
 /** admin's pages: key, name, icon, and the panel each opens on (for an admin, and for a campus mod) */
-const ADMIN: [string, string, IconName, string, string][] = [["todo", "inbox", "bell", "todo", "todo"], ["fill", "pages", "plus", "import", "import"], ["see", "home", "image", "look", "look"], ["people", "people", "people", "join", "people"], ["numbers", "stats", "chart", "usage", "usage"], ["more", "everything else", "more", "more", "more"]];
+const ADMIN: [string, string, IconName, string, string][] = [["todo", "inbox", "bell", "todo", "todo"], ["fill", "pages", "plus", "import", "import"], ["see", "home", "image", "look", "look"], ["people", "people", "people", "join", "people"], ["campus", "schools", "cap", "tools", "tools"], ["numbers", "stats", "chart", "usage", "usage"]];
 /** how many are waiting on each, as of the last time admin was open */
 export const hubWaits: Record<string, number> = {};
 /** swaps the page under the bar without it sliding in again */

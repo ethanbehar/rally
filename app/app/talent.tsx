@@ -1,3 +1,4 @@
+import { CAMPUS_COL, CampusMenu, Deck } from "@/components/CampusFrame";
 import { isHelp, MAKER_KINDS, shows } from "@/lib/bookKinds";
 // "talent": the students who make things — DJs, photographers, videographers, designers, artists — shown by their
 // work. People browse this just to see what's being made on campus, so it's picture first: big cards of real work,
@@ -33,13 +34,13 @@ export default function Talent() {
   const slots = (sv.data ?? []).filter((s) => (s.category === "photo" || s.category === "music") && !(s.provider?.id && has.has(s.provider.id)) && (!kind || (CAT[kind] ?? []).includes(s.category)));
   const pic = (path: string) => <Image source={{ uri: mediaUrl(path) }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={200} />;
   return (
-    <Screen next={() => goCat(nextCat(cats, "talent"), true)} onLeave={exitCats} hero={<CatBanner current="talent" sub="students who DJ, shoot, design and make things" onBack={exitCats}
+    <Screen width={CAMPUS_COL} beside={<CampusMenu current="talent" />} next={() => goCat(nextCat(cats, "talent"), true)} onLeave={exitCats} hero={<CatBanner current="talent" sub="students who DJ, shoot, design and make things" onBack={exitCats}
         stats={all.length ? [`${all.length} ${all.length === 1 ? "person" : "people"}`] : []}
         action={{ label: mine.data ? "my page" : "make my page", onPress: () => router.push("/creator" as never) }}
         tabs={{ options: [["all", "everyone"], ...MAKER_KINDS.map(([k, l]) => [k, k === "dj" ? "DJs" : k === "other" ? "other" : l + "s"] as [string, string])], value: kind ?? "all", onChange: (v) => setKind(v === "all" ? null : (v as api.CreatorKind)) }} />}>
       {q.isLoading ? <Loading /> : !list.length && !slots.length ? (
         <Empty title="nobody yet" action="make my page" onAction={() => router.push("/creator" as never)} says={["i'd dj. nobody asked.", "empty. i only know one song."]} />
-      ) : list.map((p) => {
+      ) : <Deck min={320}>{list.map((p) => {
         const work = (p.work?.length ? p.work : p.cover ? [p.cover] : []).slice(0, 3);
         const open = () => router.push(`/c/${p.handle}` as never);
         return (
@@ -65,7 +66,7 @@ export default function Talent() {
             </Row>
           </Pressable>
         );
-      })}
+      })}</Deck>}
       {slots.length ? (
         <View style={{ gap: 8 }}>
           <T size={13} weight="black" color={c.muted2}>by the hour</T>

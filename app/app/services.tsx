@@ -1,3 +1,4 @@
+import { CAMPUS_COL, CampusMenu, Deck } from "@/components/CampusFrame";
 import { HELP, isHelp } from "@/lib/bookKinds";
 import { useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
@@ -42,7 +43,7 @@ export default function Services() {
     .filter((p) => finds(find, p.full_name, api.creatorKindLabel(p.kind), HELP[p.kind], p.proof, p.price));
 
   return (
-    <Screen next={() => goCat(nextCat(cats, "services"), true)} onLeave={exitCats} hero={<CatBanner current="services" sub="tutoring, haircuts, tech, moving and more, from students" onBack={exitCats}
+    <Screen width={CAMPUS_COL} beside={<CampusMenu current="services" />} next={() => goCat(nextCat(cats, "services"), true)} onLeave={exitCats} hero={<CatBanner current="services" sub="tutoring, haircuts, tech, moving and more, from students" onBack={exitCats}
         stats={[`${mine_.length + (people_.data ?? []).filter((p) => isHelp(p.kind)).length} offered`, ...(new Set(mine_.map((x) => x.category)).size > 1 ? [`${new Set(mine_.map((x) => x.category)).size} kinds`] : [])]}
         action={{ label: "offer a service", onPress: () => router.push("/compose?kind=list&what=service" as never) }}
         tabs={{ options: [["all", "all"], ...api.SERVICE_CATEGORIES.filter((k) => k !== "photo" && k !== "music").map((k) => [k, k] as [string, string])], value: cat as string, onChange: (v) => setCat(v as api.ServiceCategory | "all") }} />}>
