@@ -71,7 +71,7 @@ export function CoverPhoto({ page, photo, children }: { page: OrgPage; /** inste
   const t: Tone = toneOf(v, page.tone), src: string | null | undefined = page.banner_path ?? photo;
   const shade: [string, string, string] = offPhoto(v) || t.mix === "multiply" ? ["rgba(10,8,6,0)", "rgba(10,8,6,0)", "rgba(10,8,6,0)"] : v.spot === "top" || v.spot === "side" ? ["rgba(10,8,6,0.42)", "rgba(10,8,6,0.04)", "rgba(10,8,6,0.4)"] : v.spot === "middle" ? ["rgba(10,8,6,0.22)", "rgba(10,8,6,0.16)", "rgba(10,8,6,0.3)"] : ["rgba(10,8,6,0.34)", "rgba(10,8,6,0.04)", "rgba(10,8,6,0.72)"];
   return (
-    <View style={[ALL, { padding: v.frame ? 14 : 0 }, v.frame ? { backgroundColor: t.paper } : null, offPhoto(v) ? null : edgeMask(v.edge)] as object[]}>
+    <View {...({ dataSet: { sq: "1", flat: "1" } } as object)} style={[ALL, { padding: v.frame ? 14 : 0 }, v.frame ? { backgroundColor: t.paper } : null, offPhoto(v) ? null : edgeMask(v.edge)] as object[]}>
       <PhotoFx fx={src || page.cover_clip ? v.fx : v.fx?.filter((k) => k !== "mono" && k !== "duo")} by={v.fxBy} hot={t.hot} paper={t.paper}><View style={{ flex: 1, overflow: "hidden", backgroundColor: src || page.cover_clip ? t.paper : t.hot, isolation: "isolate" } as object}>
         {/* no photo yet: the look's own colours, so it's still a cover */}
         {src || page.cover_clip ? null : <LinearGradient colors={blank(v, t)} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={ALL} />}

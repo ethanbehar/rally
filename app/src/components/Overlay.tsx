@@ -9,7 +9,7 @@ import { useVisibleArea } from "@/lib/keyboard";
 import { useColors } from "@/lib/theme";
 import { RAIL_W, useRailUp, useWide } from "@/lib/wide";
 
-export function Overlay({ children, onClose, full }: { /** covers the strip of pages too: an editor. "pop": a big popup in the middle with the app dimmed behind it (settings, admin, a club's dashboard) */ full?: boolean | "pop"; children: ReactNode; onClose: () => void }) {
+export function Overlay({ children, onClose, full, still }: { /** the keyboard comes up over this page instead of squeezing it: what's along the bottom stays there, behind it */ still?: boolean; /** covers the strip of pages too: an editor. "pop": a big popup in the middle with the app dimmed behind it (settings, admin, a club's dashboard) */ full?: boolean | "pop"; children: ReactNode; onClose: () => void }) {
   const seen = useVisibleArea();
   const c = useColors();
   const wideNow = useWide();
@@ -22,7 +22,7 @@ export function Overlay({ children, onClose, full }: { /** covers the strip of p
       {/* with the keyboard up, anything the page doesn't cover (while the keyboard is still settling, or the bar iOS
           puts on top of it) shows this page's own background, never the page underneath */}
       {seen ? <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: c.bg }} /> : null}
-      <View style={seen ? { position: "absolute", left: 0, right: 0, top: seen.top, height: seen.height } : { position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }}>{children}</View>
+      <View style={seen ? { position: "absolute", left: 0, right: 0, top: seen.top, height: still ? window.innerHeight : seen.height } : { position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }}>{children}</View>
     </Modal>
   );
 }

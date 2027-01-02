@@ -360,7 +360,7 @@ if (web && typeof document !== "undefined") {
 // isn't enough: a page sliding sideways could still drift up and down. So the list under the finger is frozen
 // outright (its overflow switched off) for as long as the sideways slide lasts, then put back.
 let frozen: { el: HTMLElement; was: string }[] = [];
-function holdScroll(e?: GestureResponderEvent) {
+export function holdScroll(e?: GestureResponderEvent) {
   sideLock = true;
   if (!web || typeof window === "undefined" || frozen.length) return;
   let el = ((e?.nativeEvent)?.target ?? null) as HTMLElement | null;
@@ -369,10 +369,10 @@ function holdScroll(e?: GestureResponderEvent) {
     if ((st.overflowY === "auto" || st.overflowY === "scroll") && el.scrollHeight > el.clientHeight + 2) { frozen.push({ el, was: el.style.overflowY }); el.style.overflowY = "hidden"; }
   }
 }
-function freeScroll() { sideLock = false; for (const f of frozen) f.el.style.overflowY = f.was; frozen = []; }
+export function freeScroll() { sideLock = false; for (const f of frozen) f.el.style.overflowY = f.was; frozen = []; }
 /** A sideways swipe ends with the finger lifting over whatever is under it; the browser would read that as a tap
  *  and open it (a chat, an org) behind the page change. Eat the click that follows. */
-function swallowTap() {
+export function swallowTap() {
   if (!web || typeof window === "undefined") return;
   const kill = (ev: Event) => { ev.stopPropagation(); ev.preventDefault(); };
   window.addEventListener("click", kill, true);

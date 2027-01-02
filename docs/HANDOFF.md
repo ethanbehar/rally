@@ -2097,3 +2097,8 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
 ## Jan 2 2027, 1am: campus as cards again
 - `Bento`: categories in threes, one big card on half and two on the other, sides swapping each time. Each shows its top thing (`why`: trending, most liked, pays the most). The card opens the category, the words open that thing. Empty ones are one line under them.
 - Migration 365 adds January events, tasks and services from the sample accounts, since the older ones had passed.
+
+## Jan 2 2027: the page editor on a phone
+- The page fills the screen edge to edge and runs under the status bar (`Screen bleed`). The top row has no bar: back, the four tools and publish each float on their own glass.
+- `still` on Screen/SideFrame/Overlay: the keyboard covers the bottom of the page instead of lifting it, so the tools stay put. The keyboard guard keeps the box you're in between the floating buttons (`data-clear`) and the keys.
+- `useTurn`: a swipe goes to the page's next or previous page. Right from the first one closes the editor, as on any other screen; the draft is already saved.

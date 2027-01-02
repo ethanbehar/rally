@@ -346,7 +346,7 @@ export const VIBE_CSS = `
 [data-vibe] svg:not([data-round]):not([data-toolpill] *),[data-vibe] svg *:not([data-round]):not([data-toolpill] *),[data-vibe] [data-flat]:not([data-round]):not([data-toolpill] *){border-radius:0!important}
 [data-vibe] [data-btn][data-btn][data-btn][data-btn]{border-radius:var(--vb,var(--vr,2px))!important}
 [data-vibe] [data-disc] *:not([data-round]){border-radius:50%!important}
-[data-vibe] [data-sq] *{border-radius:0!important}
+[data-vibe] [data-sq][data-sq][data-sq] *{border-radius:0!important}
 [data-snap]{transition:transform 190ms cubic-bezier(.2,1.5,.4,1)}
 [data-blk] [data-in]{animation:none!important}
 @media (hover:hover){[data-snap]:not([data-blk] *):hover{transform:rotate(0deg) scale(1.035)!important;z-index:5}}

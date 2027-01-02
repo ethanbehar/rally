@@ -36,10 +36,12 @@ function settle() {
 }
 function release() { padded.forEach((was, el) => { el.style.paddingBottom = was; }); padded.clear(); }
 
+/** how much of the top is taken by buttons floating over the page (the page editor says so) */
+const over0 = (el: HTMLElement) => Number(el.closest<HTMLElement>("[data-clear]")?.dataset.clear) || 8;
 /** Move a box up into the space the keyboard will leave, in one step, before the keyboard is there. */
 function clear(el: HTMLElement, kb: number, smooth: boolean) {
   const r = el.getBoundingClientRect();
-  const bottom = window.innerHeight - kb - 18, top = 8;
+  const bottom = window.innerHeight - kb - 18, top = over0(el);
   const over = r.bottom - bottom;
   if (over <= 0 && r.top >= top) return;
   const s = scrollerOf(el);
@@ -63,7 +65,7 @@ function reveal() {
   // instead, in one step. that slide, and then us sliding it back in a few smooth steps, was the jumpy open
   if (window.scrollY > 0 && !document.documentElement.classList.contains("site")) { window.scrollTo(0, 0); clear(el, kb, false); return; }
   const r = el.getBoundingClientRect();
-  const top = v.offsetTop + 8, bottom = v.offsetTop + v.height - 18;
+  const top = v.offsetTop + over0(el), bottom = v.offsetTop + v.height - 18;
   const over = r.bottom - bottom;
   if (over <= 0 && r.top >= top) return;
   const s = scrollerOf(el);
@@ -98,7 +100,7 @@ export function installKeyboardGuard() {
     if ((el as HTMLInputElement).disabled || (el as HTMLInputElement).readOnly) return;
     if (el.closest("[data-keyboard='own']") || document.documentElement.classList.contains("site")) return;
     const r = el.getBoundingClientRect();
-    if (r.bottom <= window.innerHeight - guessKb() - 18 && r.top >= 8) return;   // already clear: let the tap be a tap
+    if (r.bottom <= window.innerHeight - guessKb() - 18 && r.top >= over0(el)) return;   // already clear: let the tap be a tap
     e.preventDefault();
     clear(el, guessKb(), false);
     el.focus({ preventScroll: true });
