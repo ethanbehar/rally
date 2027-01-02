@@ -308,7 +308,7 @@ export default function OrgScreen() {
       <Sheet open={moreOpen} onClose={() => setMoreOpen(false)} title={o.name}>
         <ActionList items={[
           ...(mine && mine.role !== "member" ? [
-            { label: "settings", icon: "gear" as const, onPress: () => { setMoreOpen(false); router.push(`/org/manage/${o.id}`); } },
+            { label: "settings", icon: "orgGear" as const, onPress: () => { setMoreOpen(false); router.push(`/org/manage/${o.id}`); } },
             { label: `notifications · ${({ now: "as it happens", daily: "daily summary", all: "everything" } as const)[((mine)?.notify_mode ?? "now") as api.NotifyMode]}`, icon: "bell" as const, onPress: () => { setMoreOpen(false); setNotifyOpen(true); } },
           ] : []),
           { label: "elections", icon: "poll" as const, onPress: () => { setMoreOpen(false); router.push(`/org/elections/${o.id}`); } },

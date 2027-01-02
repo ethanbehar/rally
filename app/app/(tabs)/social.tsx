@@ -986,7 +986,7 @@ const pathNow = usePathname(), lit = !wide || pathNow === "/social";   // nothin
                 <Pressable onPress={() => go(`/org/workspace/${m.org.id}`)} style={tile}><Icon name="layers" size={17} color={c.ink} /><T size={11} weight="bold">workspace</T></Pressable>
                 <Pressable onPress={() => go(`/org/tools/${m.org.id}?tab=announce`)} style={tile}><Icon name="megaphone" size={17} color={c.ink} /><T size={11} weight="bold">announce</T></Pressable>
                 <Pressable onPress={() => go(`/org/manage/${m.org.id}?tab=attendance`)} style={tile}><Icon name="qr" size={17} color={c.ink} /><T size={11} weight="bold">check-in</T></Pressable>
-                <Pressable onPress={() => go(`/org/tools/${m.org.id}`)} style={tile}><Icon name="gear" size={17} color={c.ink} /><T size={11} weight="bold">settings</T></Pressable>
+                <Pressable onPress={() => go(`/org/tools/${m.org.id}`)} style={tile}><Icon name="orgGear" size={17} color={c.ink} /><T size={11} weight="bold">settings</T></Pressable>
                 <Pressable onPress={() => go(`/org/manage/${m.org.id}`)} style={tile}><Icon name="people" size={17} color={c.ink} /><T size={11} weight="bold">people</T></Pressable>
               </Row>
             </View>

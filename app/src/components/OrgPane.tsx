@@ -102,7 +102,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
     [{ label: "mark all read", icon: "eye", onPress: async () => {
       try { const ts = ((qcAll.getQueryData(["threads"]) ?? []) as api.ThreadRow[]).filter((t) => t.org_id === o.id && t.unread); await Promise.all(ts.map((t) => api.markRead(t.id))); await markBoardSeen(o.id); qcAll.invalidateQueries({ queryKey: ["threads"] }); toast("all caught up"); } catch (e) { toast(friendlyError(e)); }
     } }],
-    [{ label: `about the ${orgWord(o)}`, icon: "layers", onPress: () => setAbout(true) }, { label: `${orgWord(o)} page`, icon: "list", onPress: () => router.push(`/org/${o.id}`) }, ...(officer ? [{ label: "org settings", icon: "gear", onPress: () => router.push(`/org/manage/${o.id}` as never) } as HoldItem] : [])],
+    [{ label: `about the ${orgWord(o)}`, icon: "layers", onPress: () => setAbout(true) }, { label: `${orgWord(o)} page`, icon: "list", onPress: () => router.push(`/org/${o.id}`) }, ...(officer ? [{ label: "org settings", icon: "orgGear", onPress: () => router.push(`/org/manage/${o.id}` as never) } as HoldItem] : [])],
     // rally's own account isn't one you leave: being on the team is what puts you in it
     ...(mine && mine.role !== "owner" && !((o as any).is_rally || String((o as any).slug ?? "").startsWith("rally-team-")) ? [[{ label: "leave the org", icon: "close", danger: true, onPress: () => Alert.alert(`leave ${o.name}?`, mine.role === "officer" ? "you're an officer here. leaving drops that too, and someone would have to add you back." : "you'll leave its chats. you can join again later.", [{ text: "stay", style: "cancel" as const }, { text: "leave", style: "destructive" as const, onPress: async () => { try { await api.leaveOrg(o.id); qcAll.invalidateQueries({ queryKey: ["myOrgs"] }); qcAll.invalidateQueries({ queryKey: ["threads"] }); qcAll.invalidateQueries({ queryKey: ["org", o.id] }); toast(`you left ${o.name}`); } catch (e) { toast(friendlyError(e)); } } }]) } as HoldItem]] : []),
   ] });
@@ -245,7 +245,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
           <T size={16} weight="bold" style={{ flex: 1 }}>club dashboard</T>
           <T size={12.5} color={c.muted2}>tasks, events, money</T>
         </Pressable>
-        <Pressable accessibilityLabel="Org inbox" onPress={() => router.push(`/org/tools/${o.id}`)} onLongPress={() => setHold({ title: "org inbox", sub: waiting ? `${waiting} waiting for an answer` : "all answered", pic: tile("mail"), groups: [[{ label: "open the inbox", icon: "mail", onPress: () => router.push(`/org/tools/${o.id}`) }], [{ label: "org settings", icon: "gear", onPress: () => router.push(`/org/manage/${o.id}` as never) }]] })} delayLongPress={200} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, marginHorizontal: 4, marginTop: 8, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
+        <Pressable accessibilityLabel="Org inbox" onPress={() => router.push(`/org/tools/${o.id}`)} onLongPress={() => setHold({ title: "org inbox", sub: waiting ? `${waiting} waiting for an answer` : "all answered", pic: tile("mail"), groups: [[{ label: "open the inbox", icon: "mail", onPress: () => router.push(`/org/tools/${o.id}`) }], [{ label: "org settings", icon: "orgGear", onPress: () => router.push(`/org/manage/${o.id}` as never) }]] })} delayLongPress={200} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, marginHorizontal: 4, marginTop: 8, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
           <View style={{ width: 20, alignItems: "center" }}><Icon name="mail" size={17} color={waiting ? c.ink : c.muted} /></View>
           <T size={16} weight={waiting ? "bold" : "semi"} color={waiting ? c.ink : c.muted2} style={{ flex: 1 }}>org inbox</T>
           {waiting ? <View style={{ minWidth: 17, height: 17, borderRadius: 9, paddingHorizontal: 5, backgroundColor: c.alert, alignItems: "center", justifyContent: "center" }}><T size={10.5} weight="black" color={fx.cream} style={{ lineHeight: 13 }}>{waiting}</T></View> : null}
@@ -368,7 +368,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
           {([["page", "globe", () => { setAbout(false); router.push(`/org/${o.id}`); }],
             ["invite", "addfriend", invite],
             ["notifications", "bell", () => { setAbout(false); router.push("/settings"); }],
-            ...(officer ? [["settings", "gear", () => { setAbout(false); router.push(`/org/manage/${o.id}` as never); }]] : [])] as [string, any, () => void][]).map(([l, icon, go]) => (
+            ...(officer ? [["settings", "orgGear", () => { setAbout(false); router.push(`/org/manage/${o.id}` as never); }]] : [])] as [string, any, () => void][]).map(([l, icon, go]) => (
             <Pressable key={l} onPress={go} style={{ flex: 1, alignItems: "center", gap: 6 }}>
               {({ pressed }) => (<>
                 <View style={{ alignSelf: "stretch", height: 54, borderRadius: rad.lg, alignItems: "center", justifyContent: "center", backgroundColor: pressed && !swiping ? c.press : c.card }}><Icon name={icon} size={20} color={c.ink} /></View>
