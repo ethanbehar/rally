@@ -2093,3 +2093,7 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
 - A club's page: the role is a glass tag by the name, buttons sit on the banner on a computer and under it on a phone, "open" goes to its chats. Fundraiser and leave are in the dots.
 - Campus tiles have the logo and words on the picture, and a club with no photo gets its own gradient.
 - The search over messages stays put; it only steps aside inside an org.
+
+## Jan 2 2027, 1am: campus as cards again
+- `Bento`: categories in threes, one big card on half and two on the other, sides swapping each time. Each shows its top thing (`why`: trending, most liked, pays the most). The card opens the category, the words open that thing. Empty ones are one line under them.
+- Migration 365 adds January events, tasks and services from the sample accounts, since the older ones had passed.

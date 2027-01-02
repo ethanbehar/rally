@@ -280,6 +280,9 @@ export default function Campus() {
     { title: "services", n: helpSv.length, fresh: newer(helpSv as any), all: () => router.push("/services" as never), post: () => router.push("/compose?kind=list&what=service" as never), none: "none yet", pics: helpSv.slice(0, 8).map((x: any) => ({ id: x.id, name: x.title, sub: `${short(x.provider?.full_name)}${x.price_cents ? ` · ${dollars(x.price_cents)}` : ""}`, img: media(x.photo_paths?.[0]), face: { path: x.provider?.avatar_path, name: x.provider?.full_name }, go: () => router.push(`/service/${x.id}` as never) })) },
     ...(talent.length ? [{ title: "creators", n: talent.length, all: () => router.push("/talent" as never), none: "", pics: talent.slice(0, 8).map((x) => ({ id: x.id, name: short(x.full_name), sub: api.doesLabel(x), img: x.cover ? talentPic(x.cover) : null, face: { path: x.avatar_path, name: x.full_name }, go: () => router.push(`/c/${x.handle}` as never) })) }] : []),
   ];
+  const topEv = hotFor("events")[0]?.id, eventsRow = rows[0]; if (topEv) eventsRow.pics.sort((a, b) => Number(b.id === topEv) - Number(a.id === topEv));
+  const WHY: Record<string, string> = { events: "trending", orgs: "trending", [townName]: "most liked", tasks: "pays the most" };
+  for (const r of rows) r.why = WHY[r.title];
   const filled = (live: boolean) => rows.filter((r) => !!r.live === live && r.pics.length), bare = (live: boolean) => rows.filter((r) => !!r.live === live && !r.pics.length);
   const sim = useCampusSim();
   const bannerArt = (
@@ -445,10 +448,8 @@ export default function Campus() {
               <Icon name="chevron" size={13} color={c.ink} />
             </Pressable></Appear>
           ) : null}
-          {filled(true).map((r) => <PicRow key={r.title} wide={wideWin} row={r} />)}
-          <BareRows rows={bare(true)} />
-          {filled(false).map((r) => <PicRow key={r.title} wide={wideWin} row={r} />)}
-          <BareRows rows={bare(false)} />
+          <Bento wide={wideWin} rows={[...filled(true), ...filled(false)]} />
+          <BareRows rows={[...bare(true), ...bare(false)]} />
           {/* the slower things, browsed now and then: small chips, not big tiles */}
           <Appear delay={180}><View style={wideWin ? ({ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", columnGap: 18 } as object) : { borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, paddingHorizontal: 14 }}>
             {([["opportunities", "cap", () => router.push("/opportunities" as never), (opps.data ?? []).length], ["find people", "addfriend", () => openFriends(), 0], ["the wall", "edit", () => router.push("/wall" as never), 0], ["photo albums", "camera", () => router.push("/albums" as never), 0], ["campus wishlist", "megaphone", () => router.push("/wishlist" as never), (wishTop.data?.wishes ?? []).length]] as const).map(([label, icon, go, n]) => (
@@ -597,37 +598,35 @@ function EventTile({ e, tile }: { e: any; tile: boolean }) {
     </Pressable>);
 }
 type Pic3 = { id: string; name: string; sub: string; img?: string | null; /** with no picture: a number or a price, large */ big?: string; /** or whose it is */ face?: { path?: string | null; name?: string; square?: boolean; bg?: string }; icon?: IconName; tint?: string; /** drawn behind it when there's no picture */ back?: React.ReactNode; go: () => void };
-type Row3 = { title: string; n: number; fresh?: number; /** it's happening now, so it goes above the things to browse */ live?: boolean; all: () => void; post?: () => void; none: string; pics: Pic3[] };
-/** One category on the campus page, the full width: its name, then what's in it side by side with the words under each picture. */
-function PicRow({ row, wide }: { row: Row3; wide: boolean }) {
-  const c = useColors();
-  const tiles = row.pics.slice(0, wide ? 5 : 8).map((p, i) => (
-    <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={`${p.name}, ${p.sub}`} onPress={p.go} style={(st) => ({ width: wide ? undefined : 150, minWidth: 0, gap: 7, opacity: st.pressed || (st as { hovered?: boolean }).hovered ? 0.86 : 1 })}>
-      <View style={{ height: wide ? 172 : 128, borderRadius: rad.md, overflow: "hidden", backgroundColor: p.tint ?? c.wheatSoft }}>
-        {p.img ? <Image source={{ uri: p.img }} style={FILL} contentFit="cover" transition={250} /> : p.back ? <View style={FILL}>{p.back}</View> : p.tint ? null : <LinearGradient colors={WASH[i % 4]} start={{ x: 0, y: 0 }} end={{ x: 0.7, y: 1 }} style={FILL} />}
-        {!p.img && (p.big || (p.icon && !p.face)) ? <View style={[FILL, { bottom: 34, alignItems: "center", justifyContent: "center" }]}>{p.big ? <T size={wide ? 40 : 30} weight="display" color={cream} asis style={SH}>{p.big}</T> : <Icon name={p.icon!} size={28} color={cream} />}</View> : null}
-        <LinearGradient pointerEvents="none" colors={["rgba(24,16,11,0)", "rgba(24,16,11,0.72)"]} locations={[0.36, 1]} style={FILL} />
-        {/* whose it is and what it is, on the picture */}
-        <View style={{ position: "absolute", left: 9, right: 9, bottom: 9, flexDirection: "row", alignItems: "center", gap: 8 }}>
-          {p.face ? <Avatar name={p.face.name ?? p.name} path={p.face.path} id={p.id} size={wide ? 34 : 28} square={p.face.square} bg={p.face.bg} /> : null}
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <T size={wide ? 14.5 : 13.5} weight="bold" asis lines={1} color={cream} style={SH}>{p.name}</T>
-            {p.sub ? <T size={12} asis lines={1} color={cream} style={{ opacity: 0.88, ...SH }}>{p.sub}</T> : null}
-          </View>
-        </View>
-      </View>
-    </Pressable>));
+type Row3 = { title: string; n: number; fresh?: number; /** it's happening now, so it goes above the things to browse */ live?: boolean; all: () => void; post?: () => void; /** why the one on its card is the one on its card */ why?: string; none: string; pics: Pic3[] };
+/** A category as one card: the top thing in it, as its picture. The card opens the category; the words at the bottom open that one. */
+function CatCard({ row, big, wide }: { row: Row3; big?: boolean; wide: boolean }) {
+  const c = useColors(), p = row.pics[0], n = row.title.length, nameSize = big ? (wide ? 24 : 17) : wide ? 17 : 14.5;
   return (
-    <View style={{ gap: 9, paddingTop: 4 }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`All ${row.title}`} onPress={row.all} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 30, opacity: pressed ? 0.7 : 1 })}>
-        <T size={18} weight="black" lines={1}>{row.title}</T>
-        {row.n ? <T size={14} weight="semi" color={c.muted2}>{row.n}</T> : null}
-        <View style={{ flex: 1 }} />
-        <T size={13.5} weight="bold" color={c.muted2}>all</T><Icon name="chevron" size={11} color={c.muted2} />
+    <View style={{ flex: 1, minWidth: 0, borderRadius: rad.lg, overflow: "hidden", backgroundColor: p.tint ?? c.wheatSoft }}>
+      {p.img ? <Image source={{ uri: p.img }} style={FILL} contentFit="cover" transition={250} /> : p.back ? <View style={FILL}>{p.back}</View> : p.tint ? null : <LinearGradient colors={WASH[n % 4]} start={{ x: 0, y: 0 }} end={{ x: 0.7, y: 1 }} style={FILL} />}
+      {!p.img && !p.back && (p.big || p.icon) ? <View pointerEvents="none" style={[FILL, { alignItems: "center", justifyContent: "center" }]}>{p.big ? <T size={big ? 64 : wide ? 44 : 28} weight="display" color={cream} asis style={SH}>{p.big}</T> : <Icon name={p.icon!} size={big ? 52 : 30} color={cream} />}</View> : null}
+      {/* a photo needs more shade behind the words than a plain color does */}
+      <LinearGradient pointerEvents="none" colors={p.img ? ["rgba(24,16,11,0.5)", "rgba(24,16,11,0.02)", "rgba(24,16,11,0.74)"] : ["rgba(24,16,11,0.16)", "rgba(24,16,11,0.12)", "rgba(24,16,11,0.5)"]} locations={[0, 0.42, 1]} style={FILL} />
+      <Pressable accessibilityRole="button" accessibilityLabel={`All ${row.title}`} onPress={row.all} style={(st) => [FILL, { padding: wide ? 16 : 11, backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? "rgba(255,253,246,0.07)" : "transparent" }]}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}><T size={big ? (wide ? 22 : 18) : wide ? 18 : 15.5} weight="black" color={cream} lines={1} style={{ flexShrink: 1, ...SH }}>{row.title}</T><T size={wide ? 14 : 12.5} weight="semi" color={cream} style={{ opacity: 0.85, ...SH }}>{row.n || ""}</T><View style={{ flex: 1 }} /><Icon name="chevron" size={11} color={cream} stroke={2.6} /></View>
       </Pressable>
-      {wide ? <View style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 16 } as object}>{tiles}</View>
-        : <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -14 }} contentContainerStyle={{ gap: 11, paddingHorizontal: 14 }}>{tiles}</ScrollView>}
+      <Pressable accessibilityRole="button" accessibilityLabel={`${p.name}, ${p.sub}`} onPress={p.go} style={({ pressed }) => ({ position: "absolute", left: 0, right: 0, bottom: 0, padding: wide ? 16 : 11, flexDirection: "row", alignItems: "center", gap: wide ? 11 : 8, opacity: pressed ? 0.8 : 1 })}>
+        {p.face && (big || wide) ? <Avatar name={p.face.name ?? p.name} path={p.face.path} id={p.id} size={big ? (wide ? 48 : 32) : 36} square={p.face.square} bg={p.face.bg} /> : null}
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <T size={nameSize} weight="bold" asis lines={big ? 2 : 1} color={cream} style={{ lineHeight: Math.round(nameSize * 1.2), ...SH }}>{p.name}</T>
+          <T size={big && wide ? 14.5 : 12.5} asis lines={1} color={cream} style={{ opacity: 0.9, ...SH }}>{[row.why, p.sub].filter(Boolean).join(" · ")}</T>
+        </View>
+      </Pressable>
     </View>);
+}
+/** In threes: one big card on half, two on the other half, and the next three the other way round. */
+function Bento({ rows, wide }: { rows: Row3[]; wide: boolean }) {
+  const gap = wide ? 16 : 10, tall = wide ? 360 : 250, sets = Array.from({ length: Math.ceil(rows.length / 3) }, (_, i) => rows.slice(i * 3, i * 3 + 3));
+  return <View style={{ gap }}>{sets.map((g, i) => {
+    if (g.length < 3) return <View key={i} style={{ flexDirection: "row", gap, height: wide ? 200 : 140 }}>{g.map((r) => <CatCard key={r.title} row={r} wide={wide} />)}</View>;
+    const one = <CatCard key="one" row={g[0]} big wide={wide} />, two = <View key="two" style={{ flex: 1, minWidth: 0, gap }}>{g.slice(1).map((r) => <CatCard key={r.title} row={r} wide={wide} />)}</View>;
+    return <View key={i} style={{ flexDirection: "row", gap, height: tall }}>{i % 2 ? [two, one] : [one, two]}</View>; })}</View>;
 }
 /** Categories with nothing in them: one line each, with the way to add the first. */
 function BareRows({ rows }: { rows: Row3[] }) {
