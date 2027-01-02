@@ -60,7 +60,9 @@ export const useVibe = () => useContext(VibeCtx);
 export function VibePage({ page, id, children, style, flat }: { page: OrgPage; id: string; children: ReactNode; style?: StyleProp<ViewStyle>; /** only the colours and lettering, no paper (it's already on paper) */ flat?: boolean }) {
   const v = vibeOf(page), up = useVibe();
   useFace(v?.font ?? "", v?.say ? "Yellowtail_400Regular" : "", v?.letters.body ?? "", v?.letters.bold ?? "");
-  if (!v) return style ? <View style={style}>{children}</View> : <>{children}</>;
+  const was = { paint: useContext(PaintCtx), letter: useContext(LetterCtx) };
+  // laid out the same with and without a look: giving a page its first one used to rebuild everything inside, which shut the editor's panel
+  if (!v) return <PaintCtx.Provider value={was.paint}><LetterCtx.Provider value={was.letter}><VibeCtx.Provider value={up}>{style ? <View style={style}>{null}{children}</View> : children}</VibeCtx.Provider></LetterCtx.Provider></PaintCtx.Provider>;
   const c = paintOf(page)!, paper = !flat && up?.page.vibe !== page.vibe;
   return (
     <PaintCtx.Provider value={c}><LetterCtx.Provider value={v.letters}><VibeCtx.Provider value={{ v, page, seed: `${id}${page.seed ?? 0}`, hot: hotOf(page)!, on: onHotOf(page)! }}>
@@ -89,14 +91,14 @@ export function LoopClip({ uri, raw }: { uri: string; /** keep its own shape */ 
 }
 /** what the block these photos are in lays over them */
 const FxCtx = createContext<Pick<PageSection, "fx" | "fxBy"> | null>(null);
-const Over = ({ children, raw }: { children: ReactNode; raw?: boolean }) => { const f = useContext(FxCtx), me = useVibe(), c = useColors(); return f ? <PhotoFx fx={f.fx} by={f.fxBy} hot={me?.hot ?? c.roseInk} paper={c.bg} style={raw ? { flexGrow: 0, flexShrink: 0, flexBasis: "auto", width: "100%" } : undefined}>{children}</PhotoFx> : <>{children}</>; };
+const Over = ({ children, raw, photo }: { children: ReactNode; raw?: boolean; photo?: { path: string; src: string; raw?: boolean } }) => { const f = useContext(FxCtx), me = useVibe(), c = useColors(); return f ? <PhotoFx photo={photo} fx={f.fx} by={f.fxBy} hot={me?.hot ?? c.roseInk} paper={c.bg} style={raw ? { flexGrow: 0, flexShrink: 0, flexBasis: "auto", width: "100%" } : undefined}>{children}</PhotoFx> : <>{children}</>; };
 /** A photo in its own shape, never cropped. */
 function Raw({ path }: { path: string }) {
   const [r, setR] = useState(0.8);
   if (ownClip(path)) return <Over raw><View style={{ width: "100%" }}><LoopClip uri={url(path)} raw /></View></Over>;
-  return <Over raw><Image source={{ uri: url(path) }} style={{ width: "100%", aspectRatio: r }} contentFit="cover" onLoad={(e) => { const { width, height } = e.source; if (width && height) setR(Math.max(0.45, Math.min(2.4, width / height))); }} /></Over>;
+  return <Over raw photo={{ path, src: url(path).replace(/#at=.*$/, ""), raw: true }}><Image source={{ uri: url(path) }} style={{ width: "100%", aspectRatio: r }} contentFit="cover" onLoad={(e) => { const { width, height } = e.source; if (width && height) setR(Math.max(0.45, Math.min(2.4, width / height))); }} /></Over>;
 }
-const Fill = ({ path }: { path: string }) => <Over>{ownClip(path) ? <LoopClip uri={url(path)} /> : <Pix path={path} style={{ flex: 1 }} />}</Over>;
+const Fill = ({ path }: { path: string }) => <Over photo={ownClip(path) ? undefined : { path, src: url(path).replace(/#at=.*$/, "") }}>{ownClip(path) ? <LoopClip uri={url(path)} /> : <Pix path={path} style={{ flex: 1 }} />}</Over>;
 
 /** One photo, framed the way the vibe frames things. */
 function Framed({ shot, i, n, w, h, seed, onPress, tilt, small }: { i: BlockItem; n: number; w: number; h: number; seed: string; onPress: () => void; tilt: number; small?: boolean; /** which of the card's things it is, for moving it about in the editor */ shot?: string }) {

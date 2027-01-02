@@ -293,7 +293,7 @@ export function OrgPageBlocks({ rev, settle, org, page, events, editable, onSave
   };
   const live: PageSection[] = !editing || !edit ? shown : shown.some((x) => x.id === edit.id) ? shown.map((x) => (x.id === edit.id ? edit : x))
     : (() => { const l = [...shown]; l.splice(Math.min((edit as Placed)._at ?? l.length, l.length), 0, edit); return l; })();
-  const asked = useRef(0);
+  const asked = useRef(0), [trying, setTrying] = useState<OrgPage | null>(null);
   useEffect(() => { if (builder?.ask) { asked.current = builder.ask; closeBlock(); setSide("style"); setTopOn(true); setTray(true); } }, [builder?.ask]);   // eslint-disable-line react-hooks/exhaustive-deps
   const form = edit ? <BlockForm key={edit.id} slim={!!builder} officers={officers} block={edit} tabs={inner ? [...tabs, inner] : tabs} accent={accent} onChange={change} onDone={closeBlock} /> : null;
   const [moreOpen, setMoreOpen] = useState(false), [basicsOpen, setBasicsOpen] = useState(false);
@@ -364,8 +364,14 @@ export function OrgPageBlocks({ rev, settle, org, page, events, editable, onSave
     const order = on.filter((x) => x.id !== id); order.splice(to, 0, it); let n = 0;
     void save({ ...d, sections: (d.sections ?? []).map((x) => (on.some((y) => y.id === x.id) ? order[n++] : x)) });
   };
+  // a theme you press goes on the page so you can see it, and another one takes its place. it's yours once you say so; until then the old
+  // look is kept to put back (Jan 2)
+  const tryOn = (k: Parameters<typeof wear>[1], st?: Parameters<typeof wear>[2]) => { if (!trying) setTrying(newest.current); void save(wear(newest.current, k, st)); const el = document.querySelector("[data-canvas]"); if (el) scrollBox(el, 0, true); };
   // what the left side (or a phone's tray) has open
-  const styles = (top: boolean) => <StylePanel who={book ? (bookIn?.help ? "services" : "creator") : "club"} key={(top ? "top" : "style" + partN) + builder!.ask} top={top} start={top ? (builder!.ask && asked.current === builder!.ask ? "page" : undefined) : part} photo={coverPhoto} page={draft} name={org.name} onSave={save} onPick={(k, st) => { void save(wear(newest.current, k, st)); }} about={top && phone ? builder!.basics : undefined} />;
+  const styles = (top: boolean) => <StylePanel who={book ? (bookIn?.help ? "services" : "creator") : "club"} key={(top ? "top" : "style" + partN) + builder!.ask} top={top} start={top ? (builder!.ask && asked.current === builder!.ask ? "page" : undefined) : part} photo={coverPhoto} page={draft} name={org.name} onSave={save} onPick={tryOn} about={top && phone ? builder!.basics : undefined} onHeader={phone && !top ? () => setTopOn(true) : undefined} />;
+  const tryBar = trying ? <View style={{ flexDirection: "row", gap: 8, padding: 8, ...(phone ? { marginHorizontal: 14, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge } : { padding: 12, borderTopWidth: 1, borderTopColor: c.div }) }}>
+    <Button small kind="soft" label="put it back" style={{ flex: 1 }} onPress={() => { const was = trying; setTrying(null); void save({ ...newest.current, vibe: was.vibe, style: was.style, tone: was.tone }); }} />
+    <Button small label="use this theme" style={{ flex: 1.3 }} onPress={() => { setTrying(null); setTray(false); setPart(undefined); setPartN((n) => n + 1); }} /></View> : null;
   const panel = !builder ? null : side === "content" ? <ContentList list={live} on={edit?.id ?? (topOn ? "top" : undefined)} book={book} topSays={org.name} topPic={draft.banner_path ?? coverPhoto}
       onTop={() => { closeBlock(); setTopOn(true); const el = document.querySelector("[data-canvas]"); if (el) scrollBox(el, 0, true); }}
       onPick={(b) => { pickBlock(b); added.current = true; }} onMove={moveTo} onAdd={() => { closeBlock(); setHeld(here.length); openAdd(); }} />
@@ -503,11 +509,11 @@ export function OrgPageBlocks({ rev, settle, org, page, events, editable, onSave
           <BlockPill flat grip={null} onUp={at > 0 ? () => move(edit, -1) : undefined} onDown={at < live.length - 1 ? () => move(edit, 1) : undefined} onCopy={BLOCKS[edit.kind].once ? undefined : () => copyBlock(edit)} onRemove={() => remove(edit)} />
           <BlockBar flat key={edit.id} block={edit} set={change} tabs={inner ? [...tabs, inner] : tabs} accent={accent} /></>} end={<Pressable accessibilityRole="button" accessibilityLabel="Done with this" onPress={closeBlock} style={{ width: 46, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: c.ink }}><Icon name="check" size={18} color={c.bg} stroke={2.6} /></Pressable>}>
           {fxOpen ? <FxPicker fx={edit.fx ?? vibe?.blockFx} by={edit.fxBy ?? vibe?.fxBy ?? 0.6} src={(edit.items ?? []).find((i) => i.img && !ownClip(i.img))?.img} hot={accent} paper={paint?.bg ?? c.bg} onChange={(f, n) => change({ ...edit, fx: f, fxBy: n })} /> : moreOpen ? form : null}
-        </PhoneTray> : <Tools phone open={tray} tool={side} onTool={(k) => { if (tray && side === k) { setTray(false); return; } setSide(k); setTray(true); }} book={book} here={live.map((x) => x.kind)} onPick={place} onBack={() => setTray(false)}>
+        </PhoneTray> : <Tools phone foot={tryBar} open={tray} tool={side} onTool={(k) => { const wasTop = topOn; setTopOn(false); if (tray && side === k && !(k === "style" && wasTop)) { setTray(false); return; } setSide(k); setTray(true); }} book={book} here={live.map((x) => x.kind)} onPick={place} onBack={() => setTray(false)}>
           {panel}
         </Tools>;
       })()}</AimCtx.Provider></Plain>, builder.left) : builder?.left ? createPortal(
-        <Plain><Shade depth="panel"><AimCtx.Provider value={aiming}><Tools tool={side} onTool={(k) => { if (k !== "content") { closeBlock(); setTopOn(false); } setPart(undefined); setPartN((n) => n + 1); setSide(k); }} book={book} here={live.map((x) => x.kind)} onPick={place} onBack={() => {}}>
+        <Plain><Shade depth="panel"><AimCtx.Provider value={aiming}><Tools foot={tryBar} tool={side} onTool={(k) => { if (k !== "content") { closeBlock(); setTopOn(false); } setPart(undefined); setPartN((n) => n + 1); setSide(k); }} book={book} here={live.map((x) => x.kind)} onPick={place} onBack={() => {}}>
           {panel}
         </Tools></AimCtx.Provider></Shade></Plain>, builder.left) : null}
       {ghost && typeof document !== "undefined" ? createPortal(<Plain><View pointerEvents="none" style={{ position: "fixed" as "absolute", left: ghost.x + 10, top: ghost.y + 8, zIndex: 999, height: 34, paddingHorizontal: 13, borderRadius: rad.md, justifyContent: "center", backgroundColor: c.ink, shadowColor: "#1B1208", shadowOpacity: 0.3, shadowRadius: 16, shadowOffset: { width: 0, height: 8 } }}><T size={13.5} weight="bold" color={c.bg}>{ghost.name}</T></View></Plain>, document.body) : null}

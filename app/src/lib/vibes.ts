@@ -227,11 +227,22 @@ export type Mood = "light" | "dark" | "bold" | `#${string}`;
 export const GROUNDS = ["#FFFFFF", "#FAF4EA", "#15110F"];
 export const PICKS = ["#C8102E", "#E4572E", "#E9A21F", "#5B7A3A", "#1F7A4D", "#1C7C8C", "#2F6BD8", "#1B2A5E", "#6B3FD4", "#D63384", "#7A4A2B", "#1A1A1A"];
 /** a whole set of colours out of that one, for a given template. words always read on their background */
+/** The same colour, darker, without going muddy the way mixing in black does. */
+const deeper = (h: string, by: number) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255), hi = Math.max(r, g, b), lo = Math.min(r, g, b), d = hi - lo, l = (hi + lo) / 2;
+  const s0 = d ? d / (1 - Math.abs(2 * l - 1)) : 0, hue = !d ? 0 : hi === r ? ((g - b) / d + 6) % 6 : hi === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  const L = Math.max(0, l - by), s = s0 < 0.08 ? s0 : Math.min(0.92, s0 + by * 0.4), C = (1 - Math.abs(2 * L - 1)) * s, X = C * (1 - Math.abs((hue % 2) - 1)), m = L - C / 2, q = [[C, X, 0], [X, C, 0], [0, C, X], [0, X, C], [X, 0, C], [C, 0, X]][Math.floor(hue) % 6];
+  return "#" + q.map((n) => Math.round((n + m) * 255).toString(16).padStart(2, "0")).join("");
+};
+const WHITE_PAGE = "#ffffff";
+/** white behind everything: a breath of their own colour in it, so white cards sit on it, and words that are nearly black. plain white with
+ *  white cards and grey-brown words looked washed out (Jan 2) */
+const onWhite = (hit: string) => ({ paper: mix("#FFFFFF", hit, 0.042), ink: mix("#120D0B", hit, 0.1) });
 export const fromColor = (x: string, mood: Mood, k: VibeKey): PageStyle => {
-  const push = (h: string, to: string, on: string, want: number) => { let y = h; for (let i = 0; i < 14 && contrast(y, on) < want; i++) y = mix(y, to, 0.12); return y; };
-  const two = mood.startsWith("#"), hit = two ? mood : x;
-  const paper = two ? x : mood === "bold" ? push(x, isDark(x) ? "#000000" : "#FFFFFF", isDark(x) ? "#FFFDF6" : "#1E1611", 5) : mood === "dark" ? mix("#0E0B0B", x, 0.2) : mix("#FFFFFF", x, 0.13);
-  const dark = isDark(paper), ink = dark ? mix("#FFFFFF", x, 0.07) : push(mix("#140E0B", x, 0.3), "#000000", paper, 7);
+  const push = (h: string, to: string, on: string, want: number) => { let y = h; for (let i = 0; i < 14 && contrast(y, on) < want; i++) y = to === "#000000" ? deeper(y, 0.045) : mix(y, to, 0.12); return y; };
+  const two = mood.startsWith("#"), hit = two ? mood : x, white = two && x.toLowerCase() === WHITE_PAGE ? onWhite(hit) : null;
+  const paper = white ? white.paper : two ? x : mood === "bold" ? push(x, isDark(x) ? "#000000" : "#FFFFFF", isDark(x) ? "#FFFDF6" : "#1E1611", 5) : mood === "dark" ? mix("#0E0B0B", x, 0.2) : mix("#FFFFFF", x, 0.085);
+  const dark = isDark(paper), ink = dark ? mix("#FFFFFF", x, 0.07) : white ? white.ink : push(mix("#140E0B", two ? hit : x, 0.16), "#000000", paper, 7);
   const hot = mood === "bold" ? ink : push(hit, dark ? "#FFFFFF" : "#000000", paper, 3.2), v = VIBES[k];
   return { theme: `${x}:${mood}`, paper, ink, hot, name: offPhoto(v) ? (mood === "light" || two ? push(hot, dark ? "#FFFFFF" : "#000000", paper, 4.5) : ink) : v.tones[0].mix === "multiply" ? ink : dark && mood !== "bold" && v.tones[0].name !== "#FFFFFF" ? hot : "#FFFDF6", ...(v.tones[0].wash?.[1] ? { tint: v.tones[0].mix === "multiply" ? paper : mix(x, "#0E0B0B", v.tones[0].mix ? 0.15 : 0.55) } : null) };
 };
@@ -252,11 +263,13 @@ export const vibeOf = (p?: { vibe?: string; style?: PageStyle } | null): Vibe | 
   const key = k + JSON.stringify(s), had = own.get(key); if (had) return had;
   const f = s.font ? TITLE_FONTS.find((x) => x.key === s.font) : undefined, bd = s.body ? BODY_FONTS.find((x) => x.key === s.body) : undefined, grow = Math.min(3, Math.max(0.3, s.size ?? 1));
   const letters: Lettering = { ...(f ? { ...f.letters, body: base.letters.body, bold: base.letters.bold } : base.letters), ...(bd ? { body: bd.body, bold: bd.bold } : null), ...(s.upper !== undefined ? { upper: s.upper } : null) };
-  const paper = hex(s.paper), ink = hex(s.ink), hot = hex(s.hot), name = /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(s.name ?? "") ? s.name : undefined, tint = hex(s.tint);
+  // pages turned white before that was fixed get it too
+  const OLD_INK = mix("#140E0B", "#FFFFFF", 0.3), th = themeOf(s), fix = th && th[0].toLowerCase() === WHITE_PAGE && th[1].startsWith("#") && s.paper?.toLowerCase() === WHITE_PAGE ? onWhite(th[1]) : null;
+  const paper = fix?.paper ?? hex(s.paper), ink = (fix && s.ink?.toLowerCase() === OLD_INK ? fix.ink : undefined) ?? hex(s.ink), hot = hex(s.hot), name = /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(s.name ?? "") ? s.name : undefined, tint = hex(s.tint);
   // the top laid out another way: words that were on the page may now be on the photo, or the other way round
   const spot = s.spot && s.spot !== base.spot ? s.spot : undefined, toPhoto = !!spot && offPhoto(base) && !offPhoto({ spot }), toPage = !!spot && !offPhoto(base) && offPhoto({ spot });
   const v: Vibe = { ...base, ...(spot ? { spot, align: undefined, frame: undefined, warp: undefined, scatter: base.scatter ?? "print" } : null), ...(s.align ? { align: s.align } : null), ...(s.line ? { lineLook: s.line } : null), font: f?.letters.display ?? base.font, letters, em: (f?.em ?? base.em) * (s.upper === false && (f?.letters.upper ?? base.letters.upper) ? 0.9 : 1), by: grow, nameLook: s.title, button: s.button ?? base.button, btnRound: s.btnRound, fx: s.fx ?? base.fx, fxBy: s.fxBy ?? base.fxBy, edge: s.edge ?? base.edge, say: s.say ? (s.say === "script" ? "script" : undefined) : base.say, back: s.back ?? base.back, round: s.round ?? base.round, warp: !spot && base.warp && (!f || f.letters.display === base.font),
-    tones: base.tones.map((t) => { const pp = paper ?? t.paper, ii = ink ?? t.ink, hh = hot ?? t.hot; return { ...t, paper: pp, ink: ii, hot: hh, onHot: hot ? readOn(hh) : t.onHot, card: paper || ink ? (isDark(pp) ? mix(pp, "#FFFFFF", 0.07) : mix(pp, "#FFFFFF", 0.5)) : t.card, dark: isDark(pp), name: name ?? (toPhoto ? "#FFFDF6" : toPage && contrast(pp, t.name) < 3 ? (contrast(pp, hh) >= 3 ? hh : ii) : t.name),
+    tones: base.tones.map((t) => { const pp = paper ?? t.paper, ii = ink ?? t.ink, hh = hot ?? t.hot; return { ...t, paper: pp, ink: ii, hot: hh, onHot: hot ? readOn(hh) : t.onHot, card: paper || ink ? (isDark(pp) ? mix(pp, "#FFFFFF", 0.07) : mix(pp, "#FFFFFF", 0.88)) : t.card, dark: isDark(pp), name: name ?? (toPhoto ? "#FFFDF6" : toPage && contrast(pp, t.name) < 3 ? (contrast(pp, hh) >= 3 ? hh : ii) : t.name),
       ...(tint ? { wash: [tint, s.tintBy ?? t.wash?.[1] ?? 0.4] as [string, number] } : s.tintBy !== undefined && t.wash ? { wash: [t.wash[0], s.tintBy] as [string, number] } : null) }; }) };
   if (own.size > 300) own.clear();
   own.set(key, v); return v;
@@ -316,18 +329,18 @@ export const shapeOf = (url: string | undefined, n: number): Shape => { const k 
 
 /** A page's background as the web draws it, made from its own colours so it follows whatever they pick. */
 export const backOf = (v: Vibe, t: Tone): object => {
-  const line = mix(t.paper, t.ink, 0.13), soft = mix(t.paper, t.ink, 0.055);
+  const pale = !t.dark && contrast(t.paper, "#FFFFFF") < 1.2, line = mix(t.paper, t.ink, pale ? 0.08 : 0.13), soft = mix(t.paper, pale ? t.hot : t.ink, pale ? 0.07 : 0.055);
   switch (v.back) {
     case "dots": return { backgroundImage: `radial-gradient(${mix(t.paper, t.ink, 0.2)} 1.3px, transparent 1.6px)`, backgroundSize: "20px 20px" };
     case "grid": return { backgroundImage: `linear-gradient(${line} 1px, transparent 1px), linear-gradient(90deg, ${line} 1px, transparent 1px)`, backgroundSize: "26px 26px" };
     case "lines": return { backgroundImage: `linear-gradient(transparent 31px, ${mix(t.paper, t.ink, 0.16)} 31px)`, backgroundSize: "100% 32px" };
     case "stripes": return { backgroundImage: `repeating-linear-gradient(90deg, ${soft} 0 46px, transparent 46px 92px)` };
-    case "check": return { backgroundImage: `conic-gradient(${mix(t.paper, t.ink, 0.07)} 25%, transparent 0 50%, ${mix(t.paper, t.ink, 0.07)} 0 75%, transparent 0)`, backgroundSize: "56px 56px" };
-    case "glow": return { backgroundImage: `radial-gradient(120% 620px at 15% 0%, ${mix(t.paper, t.hot, 0.42)}, transparent 70%), radial-gradient(110% 760px at 100% 320px, ${mix(t.paper, t.wash?.[0] ?? "#FFFFFF", 0.5)}, transparent 72%)` };
-    case "deep": return { backgroundImage: `linear-gradient(180deg, ${t.paper}, ${mix(t.paper, t.dark ? "#000000" : t.hot, t.dark ? 0.48 : 0.22)} 1500px)` };
+    case "check": return { backgroundImage: `conic-gradient(${soft} 25%, transparent 0 50%, ${soft} 0 75%, transparent 0)`, backgroundSize: "56px 56px" };
+    case "glow": return { backgroundImage: `radial-gradient(120% 620px at 15% 0%, ${mix(t.paper, t.hot, pale ? 0.24 : 0.42)}, transparent 70%), radial-gradient(110% 760px at 100% 320px, ${mix(t.paper, t.wash?.[0] ?? "#FFFFFF", 0.5)}, transparent 72%)` };
+    case "deep": return { backgroundImage: `linear-gradient(180deg, ${t.paper}, ${mix(t.paper, t.dark ? "#000000" : t.hot, t.dark ? 0.48 : pale ? 0.1 : 0.22)} 1500px)` };
     case "graph": return { backgroundImage: `linear-gradient(${mix(t.paper, t.dark ? "#9CC4E4" : "#6FB3D6", 0.42)} 1px, transparent 1px), linear-gradient(90deg, ${mix(t.paper, t.dark ? "#9CC4E4" : "#6FB3D6", 0.42)} 1px, transparent 1px)`, backgroundSize: "34px 34px" };
     case "bigdots": return { backgroundImage: `radial-gradient(${mix(t.paper, t.rim ?? t.hot, 0.24)} 9px, transparent 9.6px), radial-gradient(${mix(t.paper, t.rim ?? t.hot, 0.24)} 9px, transparent 9.6px)`, backgroundSize: "64px 64px", backgroundPosition: "0 0, 32px 32px" };
-    case "kraft": return { backgroundImage: `${FIBRE}, ${grain(0.2)}` };
+    case "kraft": return { backgroundImage: pale ? grain(0.1) : `${FIBRE}, ${grain(0.2)}` };
     case "clouds": { const w = mix(t.paper, "#FFFFFF", t.dark ? 0.16 : 0.82); return { backgroundImage: [[16, 8, 34, 9], [34, 13, 26, 7], [86, 22, 30, 10], [70, 27, 22, 6], [8, 48, 26, 8], [52, 55, 40, 9], [30, 60, 22, 6], [92, 74, 26, 9], [22, 86, 36, 8]].map(([x, y, a, b]) => `radial-gradient(${a}% ${b}% at ${x}% ${y}%, ${w}, ${w}88 42%, transparent 74%)`).join(","), backgroundSize: "100% 980px" }; }
     case "stars": return { backgroundImage: [[18, 24, 1.2], [122, 88, 0.9], [64, 150, 1.5], [170, 30, 0.8], [200, 176, 1.1]].map(([x, y, r]) => `radial-gradient(circle at ${x}px ${y}px, ${mix(t.paper, t.ink, 0.6)} ${r}px, transparent ${r + 0.6}px)`).join(","), backgroundSize: "220px 210px" };
     case "grain": return { backgroundImage: grain(0.16) };

@@ -2195,3 +2195,11 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
 - **Icons**: `bug` is rally's own bug and ideas button; `flag` is only for reporting people, clubs and what they post.
 - **Fade at the top of scrolled pages** (`statusStrip.ts` `under`): the fade is now put right after the scroller in the page itself, so a floating logo or button is always in front of it. It used to sit over the whole app and wash them out.
 - `agoSaid()` for sentences ("just now", "5m ago"), `ago()` for the short form.
+
+## Jan 2: editor swipe, trying themes, one corners control, campus full width, photo looks, light pages
+- `EDGE` in `+html.tsx` holds the screen's edges over text boxes too while `[data-canvas]` is open: a swipe in from the edge closed the page editor.
+- Pressing a theme only tries it on (`tryOn`/`trying` in `OrgBlocks`). "use this theme" keeps it, "put it back" restores the look from before. The style list is always the first thing on a phone, with the header as one row in it.
+- One "corners" slider. It sets cards and buttons together; `btnRound` still reads from old pages but is cleared the next time corners move.
+- Campus on a phone: every category is one full-width card.
+- `BakedPhoto.web.tsx` paints a photo's look (film, grain, two inks…) into it once. Filters and blends left purple squares in a scrolling strip on an iPhone. `PhotoFx` takes `photo` for a single still; clips and headers still use CSS. If a photo can't be painted (no CORS) it falls back to CSS.
+- Light pages (`onWhite` in `vibes.ts`): paper is white with a breath of the page's colour, cards are white, words are nearly black, accents deepen without going muddy (`deeper`), patterns are quieter. Pages already turned white get it when read.

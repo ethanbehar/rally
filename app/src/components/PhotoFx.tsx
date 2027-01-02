@@ -4,6 +4,7 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import type { ReactNode } from "react";
 import { Platform, Pressable, View } from "react-native";
+import { BakedPhoto, BAKES } from "./BakedPhoto";
 import { Icon } from "./Icon";
 import { Segmented, T } from "./ui";
 import { publicUrl } from "@/lib/supabase";
@@ -16,14 +17,16 @@ const a = (hex: string, o: number) => `${hex}${Math.round(Math.max(0, Math.min(1
 const svg = (s: string) => `url("data:image/svg+xml,${encodeURIComponent(s)}")`;
 const SPECKLE = svg("<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='1.9 0 0 0 -.45 1.9 0 0 0 -.45 1.9 0 0 0 -.45 0 0 0 0 1'/></filter><rect width='200' height='200' filter='url(#n)'/></svg>");
 
-const SCRATCH = svg(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 600' preserveAspectRatio='xMidYMid slice'><g stroke='white' fill='none' stroke-linecap='round'>${Array.from({ length: 9 }, (_, i) => { const x = Math.round(rnd("sx", i) * 600), y = Math.round(rnd("sy", i) * 420), l = 50 + rnd("sl", i) * 240; return `<path stroke-width='${(0.5 + rnd("sw", i) * 0.9).toFixed(1)}' opacity='${(0.3 + rnd("so", i) * 0.5).toFixed(2)}' d='M${x} ${y}q${Math.round(rnd("sq", i) * 14 - 7)} ${Math.round(l / 2)} ${Math.round(rnd("se", i) * 10 - 5)} ${Math.round(l)}'/>`; }).join("")}</g><g fill='white'>${Array.from({ length: 70 }, (_, i) => `<circle cx='${Math.round(rnd("dx", i) * 600)}' cy='${Math.round(rnd("dy", i) * 600)}' r='${(0.5 + rnd("dr", i) * 1.5).toFixed(1)}' opacity='${(0.3 + rnd("do", i) * 0.6).toFixed(2)}'/>`).join("")}</g></svg>`);
+const SCRATCH = svg(`<svg xmlns='http://www.w3.org/2000/svg' width='600' height='600' viewBox='0 0 600 600' preserveAspectRatio='xMidYMid slice'><g stroke='white' fill='none' stroke-linecap='round'>${Array.from({ length: 9 }, (_, i) => { const x = Math.round(rnd("sx", i) * 600), y = Math.round(rnd("sy", i) * 420), l = 50 + rnd("sl", i) * 240; return `<path stroke-width='${(0.5 + rnd("sw", i) * 0.9).toFixed(1)}' opacity='${(0.3 + rnd("so", i) * 0.5).toFixed(2)}' d='M${x} ${y}q${Math.round(rnd("sq", i) * 14 - 7)} ${Math.round(l / 2)} ${Math.round(rnd("se", i) * 10 - 5)} ${Math.round(l)}'/>`; }).join("")}</g><g fill='white'>${Array.from({ length: 70 }, (_, i) => `<circle cx='${Math.round(rnd("dx", i) * 600)}' cy='${Math.round(rnd("dy", i) * 600)}' r='${(0.5 + rnd("dr", i) * 1.5).toFixed(1)}' opacity='${(0.3 + rnd("do", i) * 0.6).toFixed(2)}'/>`).join("")}</g></svg>`);
 
 /** A photo with its effects on. `by` is how strong, 0 to 1. */
-export function PhotoFx({ fx, by = 0.6, hot, paper, children, style }: { fx?: Fx[] | null; by?: number; hot: string; paper: string; children: ReactNode; style?: object }) {
+export function PhotoFx({ fx, by = 0.6, hot, paper, children, style, photo }: { /** one still photo of ours: its look is painted into it, so it scrolls like any other photo */ photo?: { path: string; src: string; raw?: boolean }; fx?: Fx[] | null; by?: number; hot: string; paper: string; children: ReactNode; style?: object }) {
   if (!fx?.length || Platform.OS !== "web") return <View style={[{ flex: 1 }, style]}>{children}</View>;
   const on = (k: Fx) => fx.includes(k), filters = [on("film") ? `sepia(${(0.12 + by * 0.2).toFixed(2)}) saturate(${(1 + by * 0.3).toFixed(2)}) contrast(${(1 - by * 0.1).toFixed(2)}) brightness(${(1 + by * 0.08).toFixed(2)})` : "", on("sepia") ? `sepia(${(0.45 + by * 0.5).toFixed(2)}) contrast(.94) brightness(1.06)` : "", on("xerox") ? `grayscale(1) brightness(1.3) contrast(${(1.5 + by * 1.1).toFixed(2)})` : on("duo") ? `grayscale(1) brightness(${(1.25 + by * 0.35).toFixed(2)}) contrast(1.15)` : on("mono") ? `grayscale(1) contrast(${(1 + by * 0.25).toFixed(2)})` : ""].filter(Boolean).join(" ");
   const [light, dark] = isDark(paper) ? [hot, paper] : [paper, hot];
   const masks = [...(on("fade") ? [`linear-gradient(#000 ${Math.round(82 - by * 34)}%, transparent 99%)`] : []), ...(on("soft") ? [`linear-gradient(90deg, transparent, #000 ${Math.round(6 + by * 18)}% ${Math.round(94 - by * 18)}%, transparent)`, `linear-gradient(transparent, #000 ${Math.round(6 + by * 18)}% ${Math.round(94 - by * 18)}%, transparent)`] : [])];
+  if (photo && !masks.length) { const rest = fx.filter((k) => !BAKES.includes(k)), plain = <PhotoFx fx={fx} by={by} hot={hot} paper={paper} style={style}>{children}</PhotoFx>, painted = rest.length < fx.length ? <BakedPhoto path={photo.path} src={photo.src} raw={photo.raw} look={{ fx, by, light, dark, hot, paper, grain: SPECKLE.slice(5, -2), dust: SCRATCH.slice(5, -2) }}>{plain}</BakedPhoto> : null;
+    if (painted) return rest.length ? <PhotoFx fx={rest} by={by} hot={hot} paper={paper} style={style}>{painted}</PhotoFx> : <View style={[{ flex: 1, overflow: "hidden" }, style]}>{painted}</View>; }
   const over = (css: object, k: string) => <View key={k} pointerEvents="none" style={[FILL, css] as object[]} />;
   return (
     <View style={[{ flex: 1, overflow: "hidden", isolation: "isolate", ...(masks.length ? { maskImage: masks.join(", "), WebkitMaskImage: masks.join(", "), maskComposite: "intersect", WebkitMaskComposite: "source-in" } : null) }, style] as object[]}>

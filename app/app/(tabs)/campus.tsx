@@ -602,19 +602,21 @@ function CatCard({ row, big, wide }: { row: Row3; big?: boolean; wide: boolean }
       <Pressable accessibilityRole="button" accessibilityLabel={`All ${row.title}`} onPress={row.all} style={(st) => [FILL, { padding: wide ? 16 : 14, backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? "rgba(255,253,246,0.07)" : "transparent" }]}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}><T size={big ? (wide ? 22 : 20) : 18} weight="black" color={cream} lines={1} style={{ flexShrink: 1, ...SH }}>{row.title}</T><T size={wide ? 14 : 12.5} weight="semi" color={cream} style={{ opacity: 0.85, ...SH }}>{row.n || ""}</T><View style={{ flex: 1 }} /><Icon name="chevron" size={11} color={cream} stroke={2.6} /></View>
       </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${p.name}, ${p.sub}`} onPress={p.go} style={({ pressed }) => ({ position: "absolute", left: 0, right: 0, bottom: 0, padding: wide ? 16 : 14, flexDirection: wide ? "row" : "column", alignItems: wide ? "center" : "stretch", gap: wide ? 11 : 9, opacity: pressed ? 0.8 : 1 })}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${p.name}, ${p.sub}`} onPress={p.go} style={({ pressed }) => ({ position: "absolute", left: 0, right: 0, bottom: 0, padding: wide ? 16 : 14, flexDirection: "row", alignItems: "center", gap: 11, opacity: pressed ? 0.8 : 1 })}>
         {p.face ? <Avatar name={p.face.name ?? p.name} path={p.face.path} id={p.id} size={big ? 48 : 36} square={p.face.square} bg={p.face.bg} /> : null}
-        <View style={{ flex: wide ? 1 : undefined, minWidth: 0 }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
           <T size={nameSize} weight="bold" asis lines={big || !wide ? 2 : 1} color={cream} style={{ lineHeight: Math.round(nameSize * 1.2), ...SH }}>{p.name}</T>
           <T size={big && wide ? 14.5 : wide ? 12.5 : 13.5} asis lines={1} color={cream} style={{ opacity: 0.9, ...SH }}>{[row.why, p.sub].filter(Boolean).join(" · ")}</T>
         </View>
       </Pressable>
     </View>);
 }
-/** Every category keeps its spot. In each pair, one over the other, whichever has more going on (something new, something a lot of
- *  people are into) is the tall one; with nothing between them they take turns, so the columns never line up. */
+/** Every category keeps its spot. On a phone they're one under another, each the whole width. On a computer they're in pairs, one over the
+ *  other, and whichever has more going on (something new, something a lot of people are into) is the tall one; with nothing between them
+ *  they take turns, so the columns never line up. */
 function Bento({ rows, wide }: { rows: Row3[]; wide: boolean }) {
-  const gap = wide ? 16 : 10, tall = wide ? 224 : 316, low = wide ? 132 : 208, per = wide ? 3 : 2;
+  const gap = wide ? 16 : 12, tall = 224, low = 132, per = 3;
+  if (!wide) return <View style={{ gap }}>{rows.map((r) => <View key={r.title} style={{ height: 236, flexDirection: "row" }}><CatCard row={r} big wide={false} /></View>)}</View>;
   const pairs: Row3[][] = []; for (let i = 0; i < rows.length; i += 2) pairs.push(rows.slice(i, i + 2));
   const lines: Row3[][][] = []; for (let i = 0; i < pairs.length; i += per) lines.push(pairs.slice(i, i + per));
   return <View style={{ gap }}>{lines.map((line, l) => <View key={l} style={{ flexDirection: "row", gap }}>{line.map((pair, n) => {
