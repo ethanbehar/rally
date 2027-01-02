@@ -7,14 +7,15 @@ import { lineFor } from "@/lib/duck";
 import { polished, pol } from "@/lib/frost";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { SuggestSheet } from "@/components/SuggestSheet";
-import { Pane, SideMenu } from "@/components/SideMenu";
+import { MenuTitle, Pane, SideMenu } from "@/components/SideMenu";
+import { settingsGroups } from "@/components/SettingsMenu";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Animated, Easing, Modal, Pressable, View, useWindowDimensions } from "react-native";
 import { BringRallySheet } from "@/components/BringRally";
 import { Icon, type IconName } from "@/components/Icon";
-import { Avatar, Button, Field, Loading, Logo, Row, Screen, Segmented, Sheet, T, useToast, Toggle as Switch } from "@/components/ui";
+import { Embedded, Avatar, Button, Field, Loading, Logo, Row, Screen, Segmented, Sheet, T, useToast, Toggle as Switch } from "@/components/ui";
 import { useMe, useIsAdmin } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { stopSharing } from "@/lib/location";
@@ -58,12 +59,14 @@ function Group({ label, rows }: { label?: string; rows: (RowT | null | false | u
   );
 }
 
+const Money = lazy(() => import("./money")), History = lazy(() => import("./history")), CreatorPage = lazy(() => import("./creator"));
+
 export default function Settings() {
   const c = useColors();
   const themePref = useThemePref();
   const toast = useToast();
   const qc = useQueryClient();
-  const { edit } = useLocalSearchParams<{ edit?: string }>();
+  const { edit, open: openIn } = useLocalSearchParams<{ edit?: string; /** opens on this part */ open?: string }>();
   const me = useMe();
   const roleQ = useQuery({ queryKey: ["myRole"], queryFn: api.myRole });
   const adminQ = useIsAdmin();
@@ -74,9 +77,9 @@ export default function Settings() {
   const role = { data: raw === "admin_2fa" ? "admin" : raw === "mod_2fa" ? "mod" : raw };
   const blocks = useQuery({ queryKey: ["blocks"], queryFn: api.myBlocks });
   const wide = useWide();
-  const [picked, setOpen] = useState<"" | "notif" | "privacy" | "look" | "hidden" | "delete" | "out">("");
-  const [bring, setBring] = useState(false);
-  const [suggest, setSuggest] = useState(false);
+  const [picked, setOpen] = useState<"" | "notif" | "privacy" | "look" | "hidden" | "delete" | "out" | "money" | "history" | "book">(["notif", "privacy", "look", "delete", "out", "money", "history", "book"].includes(openIn ?? "") ? (openIn as "notif") : "");
+  const [bring, setBring] = useState(openIn === "invite");
+  const [suggest, setSuggest] = useState(openIn === "bug");
   const [busy, setBusy] = useState(false);
   const [typed, setTyped] = useState("");
   // tap the goose at the bottom: it flies across the screen, then tells you about itself
@@ -200,36 +203,17 @@ export default function Settings() {
     </>
   );
   return (
-    <Screen title={wide ? undefined : "settings"} width={wide ? 0 : undefined} scroll={!wide}>
+    <Screen full title={wide ? undefined : "settings"} width={wide ? 0 : undefined} scroll={!wide}>
       {wide ? (
-        <SideMenu title="settings" on={open === "hidden" ? "privacy" : open} max={620} foot={<View style={{ paddingTop: 14, gap: 10 }}>
+        <SideMenu on={open === "hidden" ? "privacy" : open} max={620} foot={<View style={{ paddingTop: 14, gap: 10 }}>
           <Row gap={14} style={{ paddingHorizontal: 10 }}>{([["support", "/support"], ["privacy", "/privacy"], ["terms", "/terms"]] as const).map(([label, to]) => <T key={label} size={13} weight="bold" color={c.muted2} onPress={() => outside(to)}>{label}</T>)}</Row>
           {duck}
         </View>}
-          groups={[
-            ...(role.data ? [{ items: [
-              { key: "admin", label: role.data === "admin" ? "admin" : "campus mod", icon: "shield" as const, out: true, onPress: () => router.push("/admin") },
-              ...(role.data === "admin" && !needsCode ? [{ key: "mod", label: "mod view", icon: "eye" as const, out: true, onPress: () => router.push("/admin?as=mod" as never) }, { key: "wrapped", label: "your semester", icon: "rocket" as const, out: true, onPress: () => router.push("/wrapped" as never) }] : []),
-            ] }] : []),
-            { label: "settings", items: [
-              { key: "notif", label: "notifications", icon: "bell", onPress: () => setOpen("notif") },
-              { key: "privacy", label: "privacy", icon: "eye", onPress: () => setOpen("privacy") },
-              { key: "look", label: "appearance", icon: "smile", onPress: () => setOpen("look") },
-            ] },
-            { label: "yours", items: [
-              { key: "book", label: "creator page", icon: "cal", out: true, onPress: () => router.push("/creator" as never) },
-              { key: "money", label: "money", icon: "dollar", out: true, onPress: () => router.push("/money") },
-              { key: "history", label: "history", icon: "clock", out: true, onPress: () => router.push("/history") },
-            ] },
-            { label: "rally", items: [
-              { key: "invite", label: "invite friends", icon: "send", onPress: () => setBring(true) },
-              { key: "bug", label: "send feedback", icon: "flag", onPress: () => setSuggest(true) },
-            ] },
-            { items: [
-              { key: "out", label: "sign out", icon: "signout" as const, onPress: () => setOpen("out") },
-              { key: "delete", label: "delete account", icon: "trash" as const, danger: true, onPress: () => { setTyped(""); setOpen("delete"); } },
-            ] },
-          ]}>{panes}</SideMenu>
+          groups={settingsGroups({ role: role.data, code: needsCode, here: (k) => (k === "invite" ? setBring(true) : k === "bug" ? setSuggest(true) : (setTyped(""), setOpen(k as "notif"))) })}>
+          {panes}
+          {/* whole pages of their own on a phone; here they open beside the bar */}
+          {open === "money" || open === "history" || open === "book" ? <><MenuTitle sub={open === "history" ? "only you can see this" : undefined}>{{ money: "money", history: "history", book: "creator page" }[open]}</MenuTitle><Embedded.Provider value><Suspense fallback={<Loading />}>{open === "money" ? <Money /> : open === "history" ? <History /> : <CreatorPage />}</Suspense></Embedded.Provider></> : null}
+        </SideMenu>
       ) : <>
       {/* the team's way in sits first and looks different, so it's never mistaken for an ordinary setting */}
       {role.data ? (

@@ -1,4 +1,5 @@
-import { SideMenu } from "@/components/SideMenu";
+import { MenuTitle, SideMenu } from "@/components/SideMenu";
+import { hubWaits, settingsGroups } from "@/components/SettingsMenu";
 import { useWide } from "@/lib/wide";
 import ClubBuilder from "../../app/club-builder";
 import CreatorBuilder from "../../app/creator-builder";
@@ -120,7 +121,7 @@ export default function Admin() {
   const asks = useQuery({ queryKey: ["clubAsks"], queryFn: adminClubAsks, enabled: full });
   const proofs = useQuery({ queryKey: ["orgProofs"], queryFn: api.modOrgProofs, enabled: !!orgs.data?.length });
   const simQ = useQuery({ queryKey: ["campusSim"], queryFn: api.campusSim, staleTime: 600_000 });
-  if (admin.isLoading || role.isLoading) return <Screen title="admin"><Loading /></Screen>;
+  if (admin.isLoading || role.isLoading) return <Screen full title="admin"><Loading /></Screen>;
   if (!role.data) return <Screen title="admin"><Empty quiet title="admins and moderators only" /></Screen>;
   // on the team, but this session hasn't done the second step yet
   if (role.data === "admin_2fa" || role.data === "mod_2fa") return <Screen title={role.data === "admin_2fa" ? "admin" : "campus mod"}><TwoStep role={role.data === "admin_2fa" ? "admin" : "mod"} /></Screen>;
@@ -182,6 +183,7 @@ export default function Admin() {
   const waitingN = Object.values(waitsIn).reduce((n, x) => n + (x ?? 0), 0);
   const waits = (ts: HubTab[]) => ts.reduce((n, t) => n + panelsOf(t).reduce((m, x) => m + (x === "todo" ? 0 : waitsIn[x] ?? 0), 0), 0);
   const hubN = (h: { k: string; tabs: HubTab[] }) => (h.k === "todo" ? waitingN : waits(h.tabs));
+  for (const h of hubs) hubWaits[h.k] = hubN(h);
   const hub = hubs.find((h) => h.tabs.some((t) => t[1].includes(tab))) ?? null;
   const hubTab = hub?.tabs.find((t) => t[1].includes(tab)) ?? null;
   const count = (n: number) => (n ? <View style={{ minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: 11, backgroundColor: c.alert, alignItems: "center", justifyContent: "center" }}><T size={12} weight="black" color={fx.cream} style={{ lineHeight: 14 }}>{n > 99 ? "99+" : n}</T></View> : null);
@@ -417,8 +419,8 @@ export default function Admin() {
 
   const schoolChip = school.data ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 10, borderRadius: rad.sm, ...polished(c), marginRight: 8 }}><Icon name="cap" size={13} color={c.muted2} /><T size={12.5} weight="bold" asis>{school.data.short_name}</T></View> : undefined;
   return (
-    <Screen width={wide ? 0 : undefined} scroll={!wide} title={wide ? undefined : hub && tab !== "home" ? hub.title : isMod ? "campus mod" : "admin"} right={wide ? undefined : schoolChip}>
-      {previewMod ? (
+    <Screen full width={wide ? 0 : undefined} scroll={!wide} title={wide ? undefined : hub && tab !== "home" ? hub.title : isMod ? "campus mod" : "admin"} right={wide ? undefined : schoolChip}>
+      {previewMod && !wide ? (
         <Pressable onPress={() => router.replace("/admin" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: rad.md, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
           <Icon name="eye" size={16} color={c.ink} />
           <T size={13.5} weight="bold" style={{ flex: 1 }}>you're seeing what a campus mod sees</T>
@@ -431,8 +433,8 @@ export default function Admin() {
         <Button label="save" onPress={async () => { try { await api.setPotwTheme(theme); setThemeOpen(false); qc.invalidateQueries({ queryKey: ["school"] }); toast(theme.trim() ? "theme set" : "back to anything on campus"); } catch (e) { toast(friendlyError(e)); } }} />
       </Sheet>
       {wide ? (
-        <SideMenu title={isMod ? "campus mod" : "admin"} right={schoolChip} on={(hub ?? hubs[0]).k} max={900} groups={[{ items: hubs.map((h) => ({ key: h.k, icon: h.icon, label: h.short, n: hubN(h), onPress: () => router.setParams({ tab: panelsOf(h.tabs[0])[0] } as never) })) }]}>
-          <T size={24} weight="display">{(hub ?? hubs[0]).short}</T>
+        <SideMenu on={`h:${(hub ?? hubs[0]).k}`} max={900} groups={settingsGroups({ role: role.data, asMod: previewMod })}>
+          <MenuTitle right={schoolChip}>{(hub ?? hubs[0]).short}</MenuTitle>
           {hubBar()}
           {panelsOf(shownTab).map(panel)}
         </SideMenu>

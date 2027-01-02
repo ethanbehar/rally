@@ -9,14 +9,14 @@ import { useVisibleArea } from "@/lib/keyboard";
 import { useColors } from "@/lib/theme";
 import { RAIL_W, useRailUp, useWide } from "@/lib/wide";
 
-export function Overlay({ children, onClose }: { children: ReactNode; onClose: () => void }) {
+export function Overlay({ children, onClose, full }: { /** covers the strip of pages too: settings, admin, a club's dashboard */ full?: boolean; children: ReactNode; onClose: () => void }) {
   const seen = useVisibleArea();
   const c = useColors();
   const wideNow = useWide();
   const rail = useRailUp();
   if (Platform.OS !== "web") return <View style={{ flex: 1 }}>{children}</View>;
   // the same layer with or without the strip: swapping layers as it came up redrew the page halfway through arriving
-  if (wideNow) return <Beside left={rail ? RAIL_W : 0} onClose={onClose}>{children}</Beside>;
+  if (wideNow) return <Beside left={rail && !full ? RAIL_W : 0} onClose={onClose}>{children}</Beside>;
   return (
     <Modal visible transparent animationType="none" onRequestClose={onClose}>
       {/* with the keyboard up, anything the page doesn't cover (while the keyboard is still settling, or the bar iOS

@@ -111,12 +111,12 @@ export function useUnsaved(dirty: boolean) {
 }
 /** `next`: a swipe with the finger moving left goes there (the campus categories loop this way). `onLeave`: where a
  *  swipe right or the back arrow goes instead of back. */
-export function SideFrame({ children, canClose = true, next, onLeave, width }: { children: ReactNode; canClose?: boolean; next?: () => void; onLeave?: () => void; /** how wide the page may get on a computer; 0 = it lays itself out */ width?: number }) {
+export function SideFrame({ children, canClose = true, next, onLeave, width, full }: { /** a computer: over everything, the strip of pages too */ full?: boolean; children: ReactNode; canClose?: boolean; next?: () => void; onLeave?: () => void; /** how wide the page may get on a computer; 0 = it lays itself out */ width?: number }) {
   const peek = usePeek();
   if (peek) return <View style={{ flex: 1, backgroundColor: useColors().bg }}>{children}</View>;   // drawn inside a swipe preview
-  return <SideFrameReal canClose={canClose} next={next} onLeave={onLeave} width={width}>{children}</SideFrameReal>;
+  return <SideFrameReal canClose={canClose} next={next} onLeave={onLeave} width={width} full={full}>{children}</SideFrameReal>;
 }
-function SideFrameReal({ children, canClose = true, next, onLeave, width }: { children: ReactNode; canClose?: boolean; next?: () => void; onLeave?: () => void; width?: number }) {
+function SideFrameReal({ children, canClose = true, next, onLeave, width, full }: { full?: boolean; children: ReactNode; canClose?: boolean; next?: () => void; onLeave?: () => void; width?: number }) {
   const c = useColors();
   const wide = useWide();
   const [asking, setAsking] = useState(false);
@@ -138,7 +138,7 @@ function SideFrameReal({ children, canClose = true, next, onLeave, width }: { ch
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <SideCtx.Provider value={ctx.current}>
-      <Overlay onClose={close}>
+      <Overlay onClose={close} full={full}>
         <Animated.View {...side.handlers} style={{ flex: 1, backgroundColor: c.bg, shadowColor: fx.shadow, shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 }, transform: [{ translateX: side.x }] }}><View style={[{ flex: 1 }, width === 0 ? null : column(wide, width)]}>{children}</View>
           {/* pulled left it gives a little: page colour runs on past the right edge so nothing behind shows */}
           <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: "100%", width: 80, backgroundColor: c.bg }} />
@@ -153,6 +153,14 @@ function SideFrameReal({ children, canClose = true, next, onLeave, width }: { ch
     </SideCtx.Provider>
   );
 }
+/** the way out of a page that fills the screen: an x, and the key that does the same */
+export function CloseEsc() {
+  const ctx = useContext(SideCtx), c = useColors();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => (ctx ? ctx.close() : router.canGoBack() ? router.back() : router.replace("/"))} style={{ alignItems: "center", gap: 6 }}>
+      {(st) => <><View style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1.5, borderColor: (st as { hovered?: boolean }).hovered ? c.ink : c.grey1, alignItems: "center", justifyContent: "center", backgroundColor: st.pressed ? c.press : "transparent" }}><Icon name="close" size={15} color={c.ink} /></View><T size={12} weight="bold" color={c.muted2}>esc</T></>}
+    </Pressable>);
+}
 export function BackArrow() {
   const ctx = useContext(SideCtx);
   return <IconButton name="back" onPress={() => (ctx ? ctx.close() : router.canGoBack() ? router.back() : router.replace("/"))} label="Back" />;
@@ -163,13 +171,13 @@ export function withSide<P extends object>(Page: (p: P) => ReactNode) {
 
 /** A whole page shown inside another one (an admin tool under its tab): just its contents, no frame, no title. */
 export const Embedded = createContext(false);
-export function Screen({ width, children, title, titleNode, next, onLeave, hero, back = true, right, scroll = true, pad = true, shiftY, floating }: { /** how wide the page may get on a computer */ width?: number; children: ReactNode; /** drawn over the page and not scrolled with it (a box that floats at the bottom) */ floating?: ReactNode; title?: string; /** drawn in place of the title (a switcher) */ titleNode?: ReactNode; next?: () => void; onLeave?: () => void; /** a full-width banner at the very top (under the status bar) that scrolls away with the page, like a website */ hero?: ReactNode; back?: boolean; right?: ReactNode; scroll?: boolean; pad?: boolean; shiftY?: Animated.Value }) {
+export function Screen({ full, width, children, title, titleNode, next, onLeave, hero, back = true, right, scroll = true, pad = true, shiftY, floating }: { /** a computer: covers the strip of pages too */ full?: boolean; /** how wide the page may get on a computer */ width?: number; children: ReactNode; /** drawn over the page and not scrolled with it (a box that floats at the bottom) */ floating?: ReactNode; title?: string; /** drawn in place of the title (a switcher) */ titleNode?: ReactNode; next?: () => void; onLeave?: () => void; /** a full-width banner at the very top (under the status bar) that scrolls away with the page, like a website */ hero?: ReactNode; back?: boolean; right?: ReactNode; scroll?: boolean; pad?: boolean; shiftY?: Animated.Value }) {
   const c = useColors();
   if (useContext(Embedded)) return <View style={{ gap: 14 }}>{right ? <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>{right}</View> : null}{children}</View>;
   const wide = useWide(), col = width === 0 ? null : column(wide, width);
   const body = <View style={[{ padding: pad ? 16 : 0, gap: 14, paddingBottom: 56 }, col]}>{children}</View>;
   return (
-    <InPage.Provider value><SideFrame canClose={back} next={next} onLeave={onLeave} width={0}>
+    <InPage.Provider value><SideFrame canClose={back} next={next} onLeave={onLeave} width={0} full={full}>
       <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={hero ? [] : ["top"]}>
       <Animated.View style={{ flex: 1, backgroundColor: c.bg, transform: [{ translateY: shiftY ?? 0 }] }}>
       {(title !== undefined || titleNode) && (

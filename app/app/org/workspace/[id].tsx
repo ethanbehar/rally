@@ -4,10 +4,13 @@
 // `/org/workspace/all` is every club you're an officer of, together.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Platform, Pressable, ScrollView, Share, View } from "react-native";
 import { Image } from "expo-image";
 import { Icon, type IconName } from "@/components/Icon";
+import { MenuTitle, SideMenu, type MenuItem } from "@/components/SideMenu";
+import { markSwipeOpen } from "@/lib/peek";
+import { useWide } from "@/lib/wide";
 import { OrgDesk } from "@/components/OrgDesk";
 import { OrgManage } from "@/components/OrgManage";
 import { Avatar, Button, Embedded, Empty, Field, Loading, Row, Screen, Segmented, Sheet, T, useToast } from "@/components/ui";
@@ -23,7 +26,8 @@ import { rad, useColors } from "@/lib/theme";
 export const WS_TABS = ["home", "events", "tasks", "members", "money", "inbox", "calendar", "notes"] as const;
 export type WsTab = (typeof WS_TABS)[number] | "settings";
 /** the second row, for the tabs with more than one thing in them. the first of each is where it opens */
-const SUBS: Partial<Record<WsTab, [string, string][]>> = { home: [["", "today"], ["insights", "insights"]], events: [["", "planning"], ["attendance", "attendance"]], members: [["", "everyone"], ["roles", "roles and invites"]], money: [["", "budget"], ["dues", "dues"]], inbox: [["", "questions"], ["announce", "announce"]] };
+const SUBS: Partial<Record<WsTab, [string, string][]>> = { home: [["", "today"], ["insights", "insights"]], events: [["", "planning"], ["attendance", "attendance"]], members: [["", "everyone"], ["roles", "roles and invites"]], money: [["", "budget"], ["dues", "dues"]], inbox: [["", "questions"], ["announce", "announce"]], notes: [["", "notes"], ["albums", "photo albums"], ["binder", "handoff binder"]] };
+const Applications = lazy(() => import("../apps/[id]")), Albums = lazy(() => import("../albums/[id]")), Binder = lazy(() => import("../notes/[id]"));
 type Add = "event" | "task" | "announcement" | "poll" | "expense" | "note" | "content";
 const usd = (c: number) => `$${(c / 100).toFixed(c % 100 ? 2 : 0)}`;
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -62,6 +66,7 @@ export default function Workspace() {
   useEffect(() => { if (p.add && !all) setAdd(p.add as Add); }, [p.add, all]);
   const go = (t: WsTab, s = "") => { setTab(t); setSub(s); };
   const step = (d: number) => { if (tab === "settings") { if (d < 0) go("home"); return; } const i = WS_TABS.indexOf(tab) + d; if (i >= 0 && i < WS_TABS.length) go(WS_TABS[i]); };
+  const wide = useWide();
   const swipe = useSwipe({ left: () => step(1), right: () => step(-1) });
   const again = () => { qc.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith("ws") }); };
   const open = (a: Add, f?: { event_id?: string }) => { setAddFor(f ?? null); setAdd(a); };
@@ -74,7 +79,9 @@ export default function Workspace() {
   const subs: [string, string][] = [...(SUBS[tab] ?? []), ...(tab === "members" && (greek || sub === "rush") ? [["rush", "rush"] as [string, string]] : [])];
   // the parts that came from the old settings and tools pages
   const at = `${tab}/${sub}`;
-  const desk = ({ "inbox/": "inbox", "inbox/announce": "announce", "home/insights": "insights", "settings/page": "page", "settings/channels": "channels" } as const)[at as "inbox/"];
+  const desk = ({ "inbox/": "inbox", "inbox/announce": "announce", "home/insights": "insights", "settings/page": "page", ...(wide ? { "settings/": "page" } : null), "settings/channels": "channels" } as const)[at as "inbox/"];
+  // pages of their own anywhere else, drawn in here
+  const whole = at === "settings/apps" ? <Applications /> : at === "notes/albums" ? <Albums /> : at === "notes/binder" ? <Binder /> : null;
   const manage = ({ "members/roles": "people", "members/rush": "rush", "money/dues": "dues", "events/attendance": "attendance", "settings/welcome": "overview" } as const)[at as "members/roles"];
 
   const head = (
@@ -95,15 +102,10 @@ export default function Workspace() {
   );
 
   if (denied) return <Screen title="club dashboard">{/officer|allowed|permission/i.test(String((home.error as Error)?.message)) ? <Empty title="officers only" sub="the dashboard is for this club's e-board" /> : <Empty title="the dashboard didn't load" sub={friendlyError(home.error)} action="try again" onAction={() => { void home.refetch(); }} />}</Screen>;
-  return (
-    <Screen titleNode={head} right={right}>
-      {all ? <AllClubs data={mine.data} loading={mine.isLoading} again={again} /> : (
-        <>
-          <TabRow tab={tab} onPick={(t) => go(t)} dot={waiting ? "inbox" : undefined} />
-          {subs.length > 1 ? <Segmented look="tabs" options={subs.map(([k, l]) => [k, k === "" && tab === "inbox" && waiting ? `${l} · ${waiting}` : l] as [string, string])} value={sub} onChange={setSub} /> : null}
-          {tab === "settings" ? (sub ? <Pressable accessibilityRole="button" accessibilityLabel="Back to settings" hitSlop={8} onPress={() => setSub("")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", height: 30, opacity: pressed ? 0.6 : 1 })}><Icon name="back" size={15} color={c.muted2} /><T size={14} weight="bold" color={c.muted2}>settings</T><T size={14} weight="bold">· {sub === "welcome" ? "welcome note" : sub}</T></Pressable> : <T size={19} weight="display">settings</T>) : null}
+  const section = (
           <View {...swipe} style={{ gap: 14, minHeight: 420 }}>
-            {desk ? <Embedded.Provider value><OrgDesk id={id} part={desk} onAnnounce={() => go("inbox", "announce")} /></Embedded.Provider>
+            {whole ? <Embedded.Provider value><Suspense fallback={<Loading />}>{whole}</Suspense></Embedded.Provider>
+              : desk ? <Embedded.Provider value><OrgDesk id={id} part={desk} onAnnounce={() => go("inbox", "announce")} /></Embedded.Provider>
               : manage ? <Embedded.Provider value><OrgManage id={id} part={manage} handoff={p.handoff === "1"} onDues={() => go("money", "dues")} /></Embedded.Provider>
               : tab === "settings" ? <Settings o={id} word={orgWord(full.data?.org)} pick={setSub} />
               : tab === "home" ? <Home waiting={waiting} o={id} d={home.data} loading={home.isLoading} go={go} open={open} again={again} />
@@ -114,8 +116,8 @@ export default function Workspace() {
               : tab === "notes" ? <Notes o={id} open={open} />
               : <Calendar o={id} open={open} again={again} />}
           </View>
-        </>
-      )}
+  );
+  const sheets = (<>
       <Sheet open={switcher} onClose={() => setSwitcher(false)} title="your clubs">
         <View style={{ gap: 2 }}>
           {clubs.length > 1 ? <Line icon="layers" title="all my clubs" sub="every task, event and announcement" on={all} onPress={() => { setSwitcher(false); router.replace("/org/workspace/all" as never); }} /> : null}
@@ -138,6 +140,39 @@ export default function Workspace() {
       </Sheet>
       {!all ? <AddSheets o={id} add={add === "menu" ? null : add} seed={addFor} onClose={() => setAdd(null)} done={(msg) => { setAdd(null); again(); toast(msg); }} /> : null}
       {!all ? <Search o={id} open={find} onClose={() => setFind(false)} go={(t) => { setFind(false); setTab(t); }} /> : null}
+  </>);
+  // a computer: everything in one list down the left, and it stays there whatever you open
+  if (wide) {
+    const row = (key: string, label: string, icon: IconName, n?: number) => { const [t, s = ""] = key.split("/") as [WsTab, string?]; return { key, label, icon, n, onPress: () => go(t, s) }; };
+    const groups: { label?: string; items: MenuItem[] }[] = all ? [{ label: "clubs", items: [{ key: "all", label: "all my clubs", icon: "layers" as const, onPress: () => {} }, ...clubs.map((k) => ({ key: k.id, label: k.name, n: k.needs ? 1 : 0, onPress: () => { markSwipeOpen(); router.replace(`/org/workspace/${k.id}` as never); } }))] }] : [
+      { items: [row("home/", "today", "home"), row("home/insights", "insights", "chart"), row("tasks/", "tasks", "check"), row("inbox/", "questions", "mail", waiting), row("inbox/announce", "announce", "megaphone")] },
+      { label: "events", items: [row("events/", "planning", "cal"), row("events/attendance", "attendance", "qr"), row("calendar/", "posts to make", "image")] },
+      { label: "people", items: [row("members/", "everyone", "people"), row("members/roles", "roles and invites", "addfriend"), ...(greek ? [row("members/rush", "rush", "handshake")] : [])] },
+      { label: "money", items: [row("money/", "budget", "chart"), row("money/dues", "dues", "dollar")] },
+      { label: "files", items: [row("notes/", "notes", "edit"), row("notes/albums", "photo albums", "camera"), row("notes/binder", "handoff binder", "book")] },
+      { label: "settings", items: [row("settings/page", "page", "globe"), row("settings/channels", "channels", "hash"), row("settings/welcome", "welcome note", "smile"), row("settings/apps", "applications", "layers"), { key: "challenge", label: `${orgWord(full.data?.org)} challenge`, icon: "flag" as const, out: true, onPress: () => router.push(`/challenge/new?org=${id}` as never) }] },
+    ];
+    const on = all ? "all" : at === "settings/" ? "settings/page" : at, name = groups.flatMap((g) => g.items).find((x) => x.key === on)?.label ?? "";
+    return (
+      <Screen full scroll={false} width={0}>
+        <SideMenu on={on} max={820} head={head} groups={groups}>
+          <MenuTitle right={all ? undefined : <Row gap={8}><Button small kind="soft" icon="search" label="search" onPress={() => setFind(true)} /><Button small icon="plus" label="add" onPress={quick} /></Row>}>{name}</MenuTitle>
+          {all ? <AllClubs data={mine.data} loading={mine.isLoading} again={again} /> : section}
+        </SideMenu>
+        {sheets}
+      </Screen>);
+  }
+  return (
+    <Screen titleNode={head} right={right}>
+      {all ? <AllClubs data={mine.data} loading={mine.isLoading} again={again} /> : (
+        <>
+          <TabRow tab={tab} onPick={(t) => go(t)} dot={waiting ? "inbox" : undefined} />
+          {subs.length > 1 ? <Segmented look="tabs" options={subs.map(([k, l]) => [k, k === "" && tab === "inbox" && waiting ? `${l} · ${waiting}` : l] as [string, string])} value={sub} onChange={setSub} /> : null}
+          {tab === "settings" ? (sub ? <Pressable accessibilityRole="button" accessibilityLabel="Back to settings" hitSlop={8} onPress={() => setSub("")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", height: 30, opacity: pressed ? 0.6 : 1 })}><Icon name="back" size={15} color={c.muted2} /><T size={14} weight="bold" color={c.muted2}>settings</T><T size={14} weight="bold">· {sub === "welcome" ? "welcome note" : sub === "apps" ? "applications" : sub}</T></Pressable> : <T size={19} weight="display">settings</T>) : null}
+          {section}
+        </>
+      )}
+      {sheets}
     </Screen>
   );
 }
@@ -150,7 +185,7 @@ function Settings({ o, word, pick }: { o: string; word: string; pick: (sub: stri
     ["page", "globe", "edit it, link in bio, goal", () => pick("page")],
     ["channels", "hash", "add, rename, rooms", () => pick("channels")],
     ["welcome note", "edit", "what new members see first", () => pick("welcome")],
-    ["applications", "layers", "rounds and who applied", () => router.push(`/org/apps/${o}` as never)],
+    ["applications", "layers", "rounds and who applied", () => pick("apps")],
     [`${word} challenge`, "flag", "start one for members", () => router.push(`/challenge/new?org=${o}` as never)],
   ];
   return <Box>{rows.map(([t, icon, sub, go], i) => <View key={t} style={{ paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.div }}><Line icon={icon} title={t} sub={sub} onPress={go} right={<Icon name="chevron" size={13} color={c.muted} />} /></View>)}</Box>;
@@ -605,8 +640,6 @@ function Notes({ o, open }: { o: string; open: (a: Add) => void }) {
       <Box>
         <View style={{ paddingHorizontal: 12 }}>
           <Line icon="link" title="drive, constitution, links" sub="in the page editor" onPress={() => router.push(`/club-edit?id=${o}` as never)} />
-          <Line icon="image" title="photo albums" onPress={() => router.push(`/org/albums/${o}` as never)} />
-          <Line icon="edit" title="handoff binder" sub="what the next e-board needs to know" onPress={() => router.push(`/org/notes/${o}` as never)} />
         </View>
       </Box>
     </>

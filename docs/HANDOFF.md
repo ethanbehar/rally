@@ -1998,3 +1998,8 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
 - First tap picks a block, second tap types. The cursor isn't put in by code on a phone, because an iPhone won't open the keyboard for that.
 - The phone/computer switch on a computer is one button, bottom right.
 - `/calendar` shows what home's small month has dots for (yours, clubs' weekly hours, campus). Home's side columns hold still until the feed covers the banner.
+
+## Jan 1, late: menus fill the screen on a computer
+- `Screen full` covers the strip of pages (settings, admin, club dashboard), with an x and Escape to leave. `SideMenu` is the bar plus what's beside it.
+- Settings and admin share one bar (`SettingsMenu.tsx`); moving between them swaps the page without a slide. Money, history and the creator page open beside it.
+- The club dashboard on a computer lists every part down the left (`groups` in `org/workspace/[id].tsx`). Applications, albums and the binder are drawn inside it with `Embedded`.
