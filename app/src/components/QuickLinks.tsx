@@ -26,18 +26,6 @@ const made = (net: string, pre: string | undefined, typed: string) => {
   if (/^(www\.)?[\w-]+\.(com|gg|me|be|link)\/\S+$/i.test(v)) return "https://" + v;
   return pre && /^@?[\w.-]+$/.test(v) ? pre + v.replace(/^@/, "") : null;
 };
-/** All of them behind one tile, like a folder: four show on it, and pressing it opens the rest. */
-export function LinkFolder({ onAdd }: { onAdd: (link: string, net: string) => void }) {
-  const c = useColors(), [open, setOpen] = useState(false);
-  return (
-    <View style={{ borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Socials: your other places" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={(st) => ({ minHeight: 72, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 12, backgroundColor: (st as { hovered?: boolean }).hovered || st.pressed ? c.press : "transparent" })}>
-        <View style={{ width: 48, height: 48, borderRadius: rad.sm, backgroundColor: c.soft, flexDirection: "row", flexWrap: "wrap", padding: 5 }}>{NETS.slice(0, 4).map(([k]) => <View key={k} style={{ width: "50%", height: "50%", alignItems: "center", justifyContent: "center" }}><NetMark net={k} size={13} color={c.ink} /></View>)}</View>
-        <T size={15.5} weight="bold" style={{ flex: 1 }}>socials</T><T size={13.5} color={c.muted2}>{NETS.length}</T><View style={{ transform: [{ rotate: open ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={12} color={c.muted2} /></View>
-      </Pressable>
-      {open ? <View style={{ padding: 12, paddingTop: 4 }}><QuickLinks onAdd={onAdd} /></View> : null}
-    </View>);
-}
 export function QuickLinks({ onAdd, title }: { onAdd: (link: string, net: string) => void; title?: string }) {
   const c = useColors(), [on, setOn] = useState<string | null>(null), [v, setV] = useState(""), n = NETS.find((x) => x[0] === on), link = n ? made(n[0], n[3], v) : null;
   const add = () => { if (!n || !link) return; onAdd(link, n[1]); setOn(null); setV(""); };

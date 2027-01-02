@@ -10,6 +10,7 @@ import QuestAdmin from "../../app/quest-admin";
 import EggAdmin from "../../app/egg-admin";
 import { adminClubAsks } from "@/lib/api/claims";
 import { ProofLine } from "@/components/ProofLine";
+import { Group } from "@/components/RowGroup";
 import { Toggle } from "@/components/ui";
 import { Tag } from "@/components/Tag";
 import { FoundingAdmin } from "@/components/Founding";
@@ -158,21 +159,12 @@ export default function Admin() {
   const count = (n: number) => (n ? <View style={{ minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: 11, backgroundColor: c.alert, alignItems: "center", justifyContent: "center" }}><T size={12} weight="black" color={fx.cream} style={{ lineHeight: 14 }}>{n > 99 ? "99+" : n}</T></View> : null);
   // the front page: five pages, each the full width. the first is everything waiting on you, as one number
   const homeView = () => (
-    <View style={{ gap: 10 }}>
-      {hubs.map((h) => (
-        <Pressable key={h.k} accessibilityRole="button" onPress={() => setTab(panelsOf(h.tabs[0])[0])} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, minHeight: 68, paddingHorizontal: 16, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.press : c.card })}>
-          <View style={{ width: 42, height: 42, borderRadius: rad.md, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name={h.icon} size={20} color={c.ink} /></View>
-          <T size={16.5} weight="black" style={{ flex: 1, lineHeight: 21 }}>{h.title}</T>
-          {count(hubN(h))}
-          <Icon name="chevron" size={14} color={c.muted} />
-        </Pressable>
-      ))}
-    </View>
+    <Group rows={hubs.map((h) => ({ icon: h.icon, title: h.title, n: hubN(h), onPress: () => setTab(panelsOf(h.tabs[0])[0]) }))} />
   );
   // the tabs across the top of one of the five. switching stays on the page, so back still goes to the front page
   const shownTab = hubTab ?? hubs[0].tabs[0];   // a computer never shows the list of pages: it opens on the first
   const hubBar = () => { const h = hub, now = hubTab ?? h?.tabs[0]; return h && h.tabs.length > 1 ? (
-    <PageTabs options={h.tabs.map((t) => [t[0], t[0], waits([t])] as const)} value={(now ?? h.tabs[0])[0]} onChange={(k) => router.setParams({ tab: panelsOf(h.tabs.find((t) => t[0] === k)!)[0] } as never)} />
+    <PageTabs key={h.k} options={h.tabs.map((t) => [t[0], t[0], waits([t])] as const)} value={(now ?? h.tabs[0])[0]} onChange={(k) => router.setParams({ tab: panelsOf(h.tabs.find((t) => t[0] === k)!)[0] } as never)} />
   ) : null; };
   const panel = (k: Tab, i: number, all: Tab[]) => (
     <View key={k} style={{ gap: 10, marginTop: i ? 22 : 0 }}>
@@ -391,7 +383,7 @@ export default function Admin() {
         <Button label="save" onPress={async () => { try { await api.setPotwTheme(theme); setThemeOpen(false); qc.invalidateQueries({ queryKey: ["school"] }); toast(theme.trim() ? "theme set" : "back to anything on campus"); } catch (e) { toast(friendlyError(e)); } }} />
       </Sheet>
       {wide ? (
-        <SideMenu on={`h:${(hub ?? hubs[0]).k}`} groups={settingsGroups({ role: role.data, asMod: previewMod })}>{(() => { const h = hub ?? hubs[0], at = hubTab && h.tabs.includes(hubTab) ? hubTab : h.tabs[0]; return <><Row gap={12} style={{ minHeight: 40, paddingRight: 36 }}><View style={{ flex: 1, minWidth: 0 }}>{h.tabs.length > 1 ? <PageTabs options={h.tabs.map((t) => [t[0], t[0], waits([t])] as const)} value={at[0]} onChange={(k) => setTab(panelsOf(h.tabs.find((t) => t[0] === k)!)[0])} /> : <T size={22} weight="display">{h.title}</T>}</View>{h.k === "fill" ? null : schoolChip}</Row>{panelsOf(at).map(panel)}</>; })()}</SideMenu>
+        <SideMenu on={`h:${(hub ?? hubs[0]).k}`} groups={settingsGroups({ role: role.data, asMod: previewMod })}>{(() => { const h = hub ?? hubs[0], at = hubTab && h.tabs.includes(hubTab) ? hubTab : h.tabs[0]; return <><Row gap={12} style={{ minHeight: 40, paddingRight: 36 }}><View style={{ flex: 1, minWidth: 0 }}>{h.tabs.length > 1 ? <PageTabs key={h.k} options={h.tabs.map((t) => [t[0], t[0], waits([t])] as const)} value={at[0]} onChange={(k) => setTab(panelsOf(h.tabs.find((t) => t[0] === k)!)[0])} /> : <T size={22} weight="display">{h.title}</T>}</View>{h.k === "fill" ? null : schoolChip}</Row>{panelsOf(at).map(panel)}</>; })()}</SideMenu>
       ) : tab === "home" || !hubTab ? homeView() : <>
         {hubBar()}
         {panelsOf(hubTab).map(panel)}

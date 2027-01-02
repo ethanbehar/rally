@@ -18,6 +18,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Animated, Easing, Modal, Pressable, View, useWindowDimensions } from "react-native";
 import { BringRallySheet } from "@/components/BringRally";
+import { Group } from "@/components/RowGroup";
 import { Icon, type IconName } from "@/components/Icon";
 import { Embedded, Avatar, Button, Field, Loading, Logo, Row, Screen, Segmented, Sheet, T, useToast, Toggle as Switch } from "@/components/ui";
 import { useMe, useIsAdmin } from "@/hooks/data";
@@ -41,26 +42,6 @@ const NOTIFY: [string, string][] = [
 /** Policies and help live on the website; open them there, outside the app. */
 const outside = openOutside;
 
-type RowT = { icon?: IconName; thumb?: React.ReactNode; title: string; /** what it's set to, at the right */ now?: string; onPress: () => void; danger?: boolean; out?: boolean; plain?: boolean };
-function Group({ label, rows }: { label?: string; rows: (RowT | null | false | undefined)[] }) {
-  const c = useColors();
-  const list = rows.filter(Boolean) as RowT[];
-  if (!list.length) return null;
-  return (
-    <View style={{ gap: 6 }}>
-      {label ? <T size={12.5} weight="black" color={c.muted2} style={{ paddingHorizontal: 4 }}>{label}</T> : null}
-      <View style={{ borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
-        {list.map((r, i) => (
-          <Pressable key={r.title} accessibilityRole="button" onPress={r.onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48, paddingHorizontal: 14, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
-            {r.plain ? null : r.thumb ?? <Icon name={r.icon ?? "chevron"} size={18} color={r.danger ? c.danger : c.ink} />}
-            <View style={{ flex: 1, alignItems: r.plain ? "center" : undefined }}><T size={15} weight="bold" lines={1} color={r.danger ? c.danger : c.ink}>{r.title}</T></View>{r.now ? <T size={14} color={c.muted2} lines={1}>{r.now}</T> : null}
-            {r.plain ? null : <Icon name={r.out ? "external" : "chevron"} size={r.out ? 14 : 13} color={c.muted} />}
-          </Pressable>
-        ))}
-      </View>
-    </View>
-  );
-}
 
 const Money = lazy(() => import("./money")), History = lazy(() => import("./history")), Profile = lazy(() => import("./account"));
 

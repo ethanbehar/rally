@@ -1,20 +1,25 @@
 import { BookingPage } from "@/components/BookingPage";
 // A private claim link: rallyu.app/claim/<code>. The rally team built this club's page (or this creator's) and sent the
 // link to them. They see the page, one button, and after signing in with their school email it's theirs. Works once.
-import { ClubsHere } from "@/components/ClubsHere";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { ScrollView, View } from "react-native";
+import { ScrollView, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Icon } from "@/components/Icon";
 import { Avatar, Button, Loading, T, useToast } from "@/components/ui";
 import * as claims from "@/lib/api/claims";
-import { when } from "@/lib/format";
 import { rememberNext } from "@/lib/nextPage";
 import { friendlyError, publicUrl, supabase } from "@/lib/supabase";
-import { rad, useColors } from "@/lib/theme";
+import { useColors } from "@/lib/theme";
+import { CoverPage, faceOf } from "@/components/Cover";
+import { OrgPageBlocks } from "@/components/OrgBlocks";
+import { MonthCal } from "@/components/MonthCal";
+import { OrgBanner } from "@/components/OrgBanner";
+import { PageTop } from "@/components/PageEditor";
+import { VibePage } from "@/components/Vibe";
+import { accentOf, liftLegacy, navTabs, ownClip } from "@/lib/orgBlocks";
+import { vibeOf } from "@/lib/vibes";
 
 export default function Claim() {
   const c = useColors();
@@ -59,64 +64,43 @@ export default function Claim() {
     try { const to = await take(); await qc.refetchQueries({ queryKey: ["access"] }).catch(() => {}); qc.invalidateQueries(); toast(`${name} is yours`); router.replace(to as never); }
     catch (e) { toast(friendlyError(e)); q.refetch(); } finally { setBusy(false); }
   };
+  // one bar: whose it is and the button. under it, the page itself, exactly as people will see it
+  const bar = (name: string, school: string, take: () => Promise<string>, done?: React.ReactNode) => (
+    <View style={{ paddingTop: insets.top + 10, paddingBottom: 10, paddingHorizontal: 16, backgroundColor: c.bg, borderBottomWidth: 1, borderBottomColor: c.div }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12, width: "100%", maxWidth: 860, alignSelf: "center" }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <T size={16} weight="black" asis lines={1}>made for {name}</T>
+          <T size={12.5} color={c.muted2} asis lines={1}>{p.not_you ? "sign in with the email it was made for" : signedIn && p.same_school ? `works once, until ${new Date(p.expires_at).toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase()}` : `sign in with your ${school} email`}</T>
+        </View>
+        {p.not_you ? null : done ?? <Button label="claim it" loading={busy} onPress={() => claim(name, take)} />}
+      </View>
+    </View>);
+  const whole = (top: React.ReactNode, page: React.ReactNode) => <View style={{ flex: 1, backgroundColor: c.bg }}>{top}<ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>{page}</ScrollView></View>;
   if (p.type === "creator") {
     const k = p.creator;
-    return wrap(
-      <>
-        <View style={{ gap: 12, padding: 16, borderRadius: rad.lg, backgroundColor: c.soft }}>
-          <T size={17} weight="black" asis style={{ lineHeight: 23 }}>this page was made for {k.name}. only you can see it until you claim it.</T>
-          {p.not_you ? <T size={15}>it was made for somebody else's email. if that's you, sign in with that one.</T> : p.has_page ? <Button label="open your page" kind="soft" onPress={() => router.replace("/creator" as never)} />
-            : <Button label={`claim ${k.name}`} loading={busy} onPress={() => claim(k.name, async () => { await claims.claimCreator(String(code)); return "/creator"; })} />}
-          <T size={12.5} color={c.muted2} asis>{p.not_you ? "" : p.has_page ? "you already have a page." : signedIn ? (p.same_school ? "everything on it is yours to change." : `you'll need to be signed in with your ${k.school} email.`) : `sign up or log in with your ${k.school} email first. you'll land back here.`}</T>
-        </View>
-        {/* their page as it stands */}
-        <View style={{ marginHorizontal: -16, gap: 12 }}>
-          <BookingPage b={{ ...k, id: k.handle }} />
-          <T size={13} color={c.muted2} asis style={{ paddingHorizontal: 16 }}>rallyu.app/@{k.handle}</T>
-        </View>
-        <T size={12.5} color={c.muted2} asis>this link works once and stops working on {new Date(p.expires_at).toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase()}. not you, or don't want a page? tell whoever sent it and it's deleted.</T>
-      </>
-    );
+    return whole(bar(k.name, k.school, async () => { await claims.claimCreator(String(code)); return "/creator"; }, p.has_page ? <Button label="open your page" kind="soft" onPress={() => router.replace("/creator" as never)} /> : undefined),
+      <BookingPage b={{ ...k, id: k.handle }} />);
   }
   const o = p.org;
-  const go = () => claim(o.name, async () => `/org/${await claims.claimClub(String(code))}`);
-  return wrap(
-    <>
-      {/* the banner: gone the moment it's claimed */}
-      <View style={{ gap: 12, padding: 16, borderRadius: rad.lg, backgroundColor: c.soft }}>
-        <T size={17} weight="black" asis style={{ lineHeight: 23 }}>this page was made for {o.name}. claim it to make it yours.</T>
-        {p.not_you ? <T size={15}>it was made for somebody else's email. if that's you, sign in with that one.</T> : <Button label={`claim ${o.name}`} loading={busy} onPress={go} />}
-        <T size={12.5} color={c.muted2} asis>{signedIn ? (p.same_school ? "you'll be its owner, with full edit access." : `you'll need to be signed in with your ${o.school} email.`) : `sign up or log in with your ${o.school} email first. you'll land back here.`}</T>
-      </View>
-      {/* they aren't the first: the clubs at this school that already have an owner */}
-      <ClubsHere schoolId={o.school_id} school={o.school} skip={o.id} />
-      {/* the page as it stands */}
-      <View style={{ borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, padding: 16, gap: 12 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-          <Avatar name={o.name} path={o.logo_path} size={56} square bg={o.color ?? undefined} />
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <T size={20} weight="display" asis lines={2}>{o.name}</T>
-            <T size={13} color={c.muted2} asis lines={1}>{o.tagline ? `${o.tagline} · ${o.school}` : o.school}</T>
-          </View>
-        </View>
-        {o.about ? <T size={15} asis style={{ lineHeight: 22 }}>{o.about}</T> : null}
-        {p.events.length ? (
-          <View style={{ gap: 2 }}>
-            <T size={12.5} weight="black" color={c.muted2}>coming up</T>
-            {p.events.map((e, i) => (
-              <View key={e.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 9, borderTopWidth: i ? 1 : 0, borderTopColor: c.div }}>
-                {e.cover_path ? <Image source={{ uri: publicUrl("media", e.cover_path)! }} style={{ width: 44, height: 44, borderRadius: rad.sm }} contentFit="cover" /> : <View style={{ width: 44, height: 44, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="cal" size={17} color={c.ink} /></View>}
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <T size={15} weight="bold" asis lines={1}>{e.title}</T>
-                  <T size={12.5} color={c.muted2} asis lines={1}>{when(e.starts_at)}{e.location_name ? ` · ${e.location_name}` : ""}</T>
-                </View>
-              </View>
-            ))}
-          </View>
-        ) : null}
-        <T size={12} color={c.muted2}>managed by rally</T>
-      </View>
-      <T size={12.5} color={c.muted2} asis>this link works once and stops working on {new Date(p.expires_at).toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase()}. not your club? just close this page.</T>
-    </>
-  );
+  return whole(bar(o.name, o.school, async () => `/org/${await claims.claimClub(String(code))}`), <ClubLook o={o} events={p.events} />);
+}
+
+/** The club's page, drawn by the same code as the real one. */
+function ClubLook({ o, events }: { o: Extract<claims.ClaimPreview, { state: "ok"; type?: "club" }>["org"]; events: { id: string; title: string; starts_at: string }[] }) {
+  const c = useColors(), { height } = useWindowDimensions(), [tab, setTab] = useState<string | undefined>(undefined);
+  const page = liftLegacy(o.page), navs = navTabs(page), look = vibeOf(page), now = tab ?? navs[0].id;
+  const photo = page.sections?.find((s) => s.kind === "photos")?.items?.find((i) => i.img && !ownClip(i.img))?.img ?? faceOf(o.logo_path);
+  const rest = <>
+    {o.about ? <T size={look ? 18 : 15.5} asis style={{ lineHeight: look ? 27 : 23 }}>{o.about}</T> : null}
+    <View {...({ dataSet: { pageblocks: "1" } } as object)}><OrgPageBlocks org={{ id: o.id, name: o.name }} page={page} tab={now} onTab={setTab} events={events as never} editable={false} onSave={async () => {}} /></View>
+    {/* a page without its own "coming up" still shows what's next */}
+    {events.length && !page.sections?.some((s) => s.kind === "events") ? <MonthCal events={events as never} accent={accentOf(page.accent)} /> : null}
+  </>;
+  if (look) return <VibePage page={page} id={o.id} style={{ flexGrow: 1 }}><CoverPage page={page} name={o.name} line={o.tagline} photo={photo} logo={o.logo_path} tall={height - 70} nav={navs.map((n) => ({ id: n.id, title: n.title, on: n.id === now, go: () => setTab(n.id) }))}>{rest}</CoverPage></VibePage>;
+  return (
+    <View style={{ width: "100%", maxWidth: 860, alignSelf: "center" }}>
+      <PageTop height={240} name={o.name} line={o.tagline} sub={`${o.category} · ${o.school}`} avatar={<Avatar name={o.name} path={o.logo_path} size={60} square bg={o.color ?? undefined} />}
+        banner={page.banner_path ? <Image source={{ uri: publicUrl("media", page.banner_path)! }} style={{ flex: 1 }} contentFit="cover" /> : <OrgBanner org={o} banner={null} />} />
+      <View style={{ gap: 18, padding: 16, paddingBottom: 56, backgroundColor: c.bg }}>{rest}</View>
+    </View>);
 }

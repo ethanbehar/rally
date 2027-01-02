@@ -180,7 +180,7 @@ function Editor({ kind, acts, face, title, above, org, page, onSave, events = []
   const wide = useWide();
   const [looking, setLooking] = useState(false), [device, setDevice] = useState<"phone" | "computer">("computer"), [more, setMore] = useState(false), [gear, setGear] = useState(false), [saidOpen, setSaidOpen] = useState(false), top = topOf(at0), banner = bannerOf(at0);
   const [area, setArea] = useState({ w: 0, h: 0 }), [seenTab, setSeenTab] = useState<string | null>(null);
-  const [busy, setBusy] = useState("");
+  const [busy, setBusy] = useState(""), [mediaOpen, setMediaOpen] = useState(false);
   const [ask, setAsk] = useState(0), [left, setLeft] = useState<HTMLElement | null>(null), [foot, setFoot] = useState<HTMLElement | null>(null);
   // one save at a time, in order, so two quick changes can't undo each other. the big photo is kept apart from the
   // blocks: whichever saves, the other's newest goes with it
@@ -209,30 +209,37 @@ function Editor({ kind, acts, face, title, above, org, page, onSave, events = []
   );
   const n = at("name"), l = at("line"), v = vibeOf(shown), ink = paintOf(shown) ?? c, body = v?.letters.body ?? fonts.body;
   const firstPic = (shown.sections ?? []).find((b) => b.kind === "photos")?.items?.find((i) => i.img && !ownClip(i.img))?.img ?? faceOf(face);
-  const clip = () => run("clip", async () => { const [a] = (await pickMedia(1)).filter((x) => x.video); if (!a) { toast("pick a video"); return; } await savePage({ ...latest.current, cover_clip: await uploadVideo(a.uri, "org-page", a.mime) }); });
+
   // a phone: the top row sits under the status bar, as high as it can. a header whose photo fills the top starts behind it;
   // anything else, and the page's other pages, leave it room
   const navs = navTabs(shown), onPage = Math.max(0, navs.findIndex((t) => t.id === (pageOn ?? navs[0].id)));
-  const insets = useSafeAreaInsets(), barTop = Math.max(insets.top - 8, 8), behind = !!v && onPage === 0 && ["low", "middle", "corner", "long", "reel"].includes(v.spot), headRoom = behind ? 0 : barTop + (v && onPage === 0 ? 24 : 50);
-  const tools = <Row gap={6} style={{ position: "absolute", top: behind ? barTop + 54 : v?.frame ? 24 : 12, right: v?.frame ? 24 : 12, left: 12, justifyContent: "flex-end", flexWrap: "wrap" }}>
-    {overPhoto(shown.banner_path ? "change photo" : "add a photo", "banner", () => picture("banner", wide ? [16, 9] : [4, 5], "media", "org-banner", (path) => savePage({ ...latest.current, banner_path: path })))}
-    {v ? overPhoto(shown.cover_clip ? "take the video off" : "add a video", "clip", () => { if (shown.cover_clip) void run("clip", () => savePage({ ...latest.current, cover_clip: undefined })); else void clip(); }) : null}
-    {v ? overPhoto("effects", "fx", () => setAsk(ask + 1)) : null}
-  </Row>;
+  const insets = useSafeAreaInsets(), barTop = Math.max(insets.top - 8, 8), behind = !!v && ["low", "middle", "corner", "long", "reel"].includes(v.spot), headRoom = behind ? 0 : barTop + (v ? 24 : 50);
   // a header with several pictures takes several at once: the first is the big one, the rest sit round it
   const many = v ? MANY[v.spot] : undefined, manyUp = !!many, bare = !!v && bareTop(v);
-  const headPics = () => run("banner", async () => { const list = (await pickMedia(many ?? 6)).filter((x) => !x.video); if (!list.length) return; const up: string[] = []; for (const a of list) up.push(await uploadImage("media", a.uri, "org-banner")); await savePage({ ...latest.current, banner_path: up[0], banners: up.slice(1) }); });
+  const has = !!(shown.banner_path || (v && shown.cover_clip));
+  // one button for photos and videos. a video plays over the photo, which stays as its still; a new photo takes the video's place
+  const media = () => run("banner", async () => {
+    const got = await pickMedia(many ?? 1), pics = got.filter((x) => !x.video), film = v ? got.find((x) => x.video) : undefined; if (!got.length) return;
+    if (!pics.length && !film) { toast("this header takes a photo"); return; }
+    const up: string[] = []; for (const a of pics) up.push(await uploadImage("media", a.uri, "org-banner"));
+    const clip = film ? await uploadVideo(film.uri, "org-page", film.mime) : undefined;
+    // the whole picture goes up, and then you move it behind the header's own shape. it can be moved again any time
+    await savePage({ ...latest.current, cover_clip: clip, ...(up.length ? { banner_path: up[0], ...(manyUp ? { banners: up.slice(1) } : null) } : null) });
+    if (up.length === 1 && !clip && !manyUp && wide) setTimeout(() => { void reframe(up[0]); }, 150);
+  });
+  const offMedia = () => run("banner", () => savePage(v && latest.current.cover_clip && latest.current.banner_path ? { ...latest.current, cover_clip: undefined } : { ...latest.current, cover_clip: undefined, banner_path: undefined, banners: undefined }));
+  const mediaDo: [string, IconName, () => void][] = [["change it", "image", () => { void media(); }], ...(shown.banner_path && !manyUp && !(v && shown.cover_clip) ? [["move or zoom", "crop", () => { void reframe(); }] as [string, IconName, () => void]] : []), [v && shown.cover_clip && shown.banner_path ? "take the video off" : "take it off", "trash", () => { void offMedia(); }]];
   // on a computer these are on the top itself, once it's picked
   const shape = () => { const r = document.querySelector("[data-top]")?.firstElementChild?.getBoundingClientRect(); return r && r.height > 40 ? r.width / r.height : 16 / 9; };
   const reframe = async (path?: string) => { const img = path ?? latest.current.banner_path; if (!img || Platform.OS !== "web") return; const at = await framePhoto(publicUrl("media", withAt(img, null))!, shape(), atOf(img)); if (at) await savePage({ ...latest.current, banner_path: withAt(img, at) }); };
-  // the whole picture goes up, and then you move it behind the header's own shape. it can be moved again any time
-  const headPic = () => run("banner", async () => { const [a] = (await pickMedia(1)).filter((x) => !x.video); if (!a) return; const path = await uploadImage("media", a.uri, "org-banner"); await savePage({ ...latest.current, banner_path: path }); setTimeout(() => { void reframe(path); }, 150); });
-  const takeClip = () => run("clip", () => savePage({ ...latest.current, cover_clip: undefined }));
-  const pics: HeadPic[] = bare ? [] : [[busy === "banner" ? "saving…" : manyUp ? "photos" : "photo", "image", () => { void (manyUp ? headPics() : headPic()); }, shown.banner_path ? [["change it", "image", () => { void (manyUp ? headPics() : headPic()); }], ...(manyUp ? [] : [["move or zoom", "crop", () => { void reframe(); }] as [string, IconName, () => void]]), ["take it off", "trash", () => { void run("nobanner", () => savePage({ ...latest.current, banner_path: undefined, banners: undefined })); }]] : undefined],
-    ...(v ? [[busy === "clip" ? "saving…" : "video", "film", () => { void clip(); }, shown.cover_clip ? [["change it", "film", () => { void clip(); }], ["take it off", "trash", () => { void takeClip(); }]] : undefined] as HeadPic] : [])];
+  const pics: HeadPic[] = bare ? [] : [[busy === "banner" ? "saving…" : has ? "edit media" : "add media", "image", () => { void media(); }, has ? mediaDo : undefined]];
+  const tools = <Row gap={6} style={{ position: "absolute", top: behind ? barTop + 54 : v?.frame ? 24 : 12, right: v?.frame ? 24 : 12, left: 12, justifyContent: "flex-end", flexWrap: "wrap" }}>
+    {bare ? null : overPhoto(has ? "edit media" : "add media", "banner", () => { if (has) setMediaOpen(true); else void media(); })}
+    {v ? overPhoto("background", "fx", () => setAsk(ask + 1)) : null}
+  </Row>;
   const gut = wide && device === "computer" ? Math.max(24, Math.round((Math.min(1180, area.w - 48) - 820) / 2)) : 18;
   const topEdit = v ? (
-    <View style={{ marginHorizontal: wide ? -gut : -16, marginTop: wide ? -24 : -18 }}>
+    <View style={{ marginHorizontal: wide ? -gut : -16, marginTop: wide ? -42 : -18 }}>
       <Cover page={shown} name={n ? values[n.key] || name : name} line={l ? values[l.key] : null} photo={firstPic} logo={face} height={wide ? 580 : 620} edit={{
         name: (px, look, color) => { const al = alignOf(look); return n ? typed(n, px, look.font, { color, textAlign: al, lineHeight: Math.round(px * look.letters.line), letterSpacing: (look.spot === "sleeve" ? 0.42 : look.letters.track) * px }) : <CoverName page={shown} name={name} px={px} align={al} />; },
         line: (color, al, px, script) => (l ? typed(l, px ?? 16, fontOf(v?.lineLook?.font)?.family ?? (script ? SCRIPT.display : fonts.bodyBold), { color, textAlign: al, ...(script ? { lineHeight: Math.round((px ?? 16) * SCRIPT.line) } : null) }) : null) }} />
@@ -243,8 +250,7 @@ function Editor({ kind, acts, face, title, above, org, page, onSave, events = []
       <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>{banner}</View>
       <LinearGradient pointerEvents="none" colors={["rgba(30,20,15,0.12)", "rgba(30,20,15,0.08)", "rgba(30,20,15,0.78)"]} locations={[0, 0.4, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
       {wide ? null : <Row gap={6} style={{ position: "absolute", top: 10, right: 10 }}>
-        {overPhoto(page.banner_path ? "change photo" : "add a photo", "banner", () => picture("banner", [16, 9], "media", "org-banner", (path) => savePage({ ...latest.current, banner_path: path })))}
-        {page.banner_path ? overPhoto("remove", "nobanner", () => run("nobanner", () => savePage({ ...latest.current, banner_path: undefined }))) : null}
+        {overPhoto(has ? "edit media" : "add media", "banner", () => { if (has) setMediaOpen(true); else void media(); })}
       </Row>}
       <View style={{ padding: 16, gap: 8 }}>
         <Row gap={14}>
@@ -344,6 +350,7 @@ function Editor({ kind, acts, face, title, above, org, page, onSave, events = []
         <View ref={setLeft as never} style={{ flexGrow: 0, flexShrink: 0, paddingBottom: "env(safe-area-inset-bottom)" as unknown as number, backgroundColor: c.bg, ...(looking ? { display: "none" as const } : null) }} />
       </View>
       {settings}
+      <Sheet open={mediaOpen} onClose={() => setMediaOpen(false)} title="media"><ActionList items={mediaDo.map(([label, icon, go]) => ({ label, icon, danger: icon === "trash", onPress: () => { setMediaOpen(false); go(); } }))} /></Sheet>
       <Sheet open={more} onClose={() => setMore(false)} title={title} sub={dirty ? "draft is auto saved" : "live"}>
         <ActionList items={[{ label: "page settings", icon: "gear" as const, onPress: () => { setMore(false); setGear(true); } }, ...(onShare ? [{ label: "share its link", icon: "share" as const, onPress: () => { setMore(false); onShare(); } }] : []), ...(dirty ? [{ label: "throw this draft away", icon: "trash" as const, danger: true, onPress: () => { setMore(false); Alert.alert("throw this draft away?", "the page goes back to what's live now", [{ text: "keep it", style: "cancel" }, { text: "throw it away", style: "destructive", onPress: onDrop }]); } }] : [])]} />
       </Sheet>

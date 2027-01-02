@@ -29,7 +29,7 @@ import { Tag } from "@/components/Tag";
 import { ActionList, Avatar, Button, Card, Empty, Faces, Field, Sheet, Row, T, useToast, SheetScreen, SheetLoading, OfficialTag, SheetScroll, useFirstDuck } from "@/components/ui";
 import { useFriends, useIsAdmin, useMe, useOrg, useKnown } from "@/hooks/data";
 import * as api from "@/lib/api";
-import { when, orgWord } from "@/lib/format";
+import { when, orgWord, shortName } from "@/lib/format";
 import { friendlyError } from "@/lib/supabase";
 import { useColors, rad, fx } from "@/lib/theme";
 import { VibePage } from "@/components/Vibe";
@@ -119,6 +119,9 @@ export default function OrgScreen() {
   const leave = () => (((o as any)?.is_rally || String((o as any)?.slug ?? "").startsWith("rally-team-")) ? toast("you're in this one because you're on rally's team") : setLeaveAsk(true));
   const cta = (pg.sections ?? []).find((b) => b.kind === "buttons")?.items?.find((i) => i.a.trim() && linkFor(i.b)), firstPic = (pg.sections ?? []).find((b) => b.kind === "photos")?.items?.find((i) => i.img && !ownClip(i.img))?.img ?? faceOf(o?.logo_path);
   const officer = !!mine && mine.role !== "member";
+  // who runs it, by name: the owner, and how many officers there are besides. opens the people list
+  const boss = members.find((m) => m.role === "owner"), helpers = members.filter((m) => m.role === "officer").length;
+  const runBy = boss?.user ? `run by ${boss.user.id === me.data?.id ? "you" : shortName(boss.user.full_name)}${helpers ? ` and ${helpers} ${helpers === 1 ? "officer" : "officers"}` : ""}` : helpers ? `${helpers} ${helpers === 1 ? "officer" : "officers"}` : null;
   const hidden = (k: "calendar" | "board") => (pg.hide ?? []).includes(k);
   const toggleHide = async (k: "calendar" | "board") => {
     const hide = hidden(k) ? (pg.hide ?? []).filter((x) => x !== k) : [...(pg.hide ?? []), k];
@@ -141,19 +144,18 @@ export default function OrgScreen() {
 
   // the thing to do, then the small ones. on a computer with the plain banner they sit on it, at the right, level with the name's
   // last line; under a themed header they follow the side its words are on; on a phone they fill the width under it
-  const onPic = roomy && !look, sideOf = look ? alignOf(look) : "left", grow = roomy ? { minWidth: 130 } : { flex: 1 }, join_ = status.data === "invited" ? "accept invite" : status.data === "requested" ? "request sent" : o?.join_policy === "request" ? "ask to join" : o?.join_policy === "invite" ? "invite only" : "join";
+  const onPic = roomy && !look, sideOf = look ? alignOf(look) : "left", grow = roomy ? { minWidth: 130 } : { flexGrow: 1, flexShrink: 0, minWidth: 112 }, join_ = status.data === "invited" ? "accept invite" : status.data === "requested" ? "request sent" : o?.join_policy === "request" ? "ask to join" : o?.join_policy === "invite" ? "invite only" : "join";
   const actions = o ? (
     <Row gap={8} style={{ flexWrap: "wrap", justifyContent: onPic ? "flex-end" : sideOf === "center" ? "center" : sideOf === "right" ? "flex-end" : "flex-start" }}>
       {/* in it already: the way into its chats comes first */}
       {mine ? <Act main photo={onPic} icon="chat" text="open" onPress={() => { openSpace(o.id); router.dismissAll?.(); router.navigate("/social"); }} style={grow} /> : null}
-      {officer ? <><Act photo={onPic} icon="edit" label="Edit page" onPress={() => router.push(`/club-edit?id=${o.id}` as never)} /><Act photo={onPic} icon="orgGear" label={`${orgWord(o)} dashboard`} onPress={() => router.push(`/org/workspace/${o.id}` as never)} /></>
+      {officer ? <><Act photo={onPic} icon="orgGear" label={`${orgWord(o)} dashboard`} onPress={() => router.push(`/org/workspace/${o.id}` as never)} /></>
         : mine ? null
         : cy ? <Act main={!applied} photo={onPic} off={!applied && cy.state !== "open"} text={applied ? (applied.status === "accepted" ? "you're in" : "your application") : cy.state === "open" ? "apply" : "applications closed"} onPress={() => router.push(`/apply/${cy.id}` as never)} style={grow} />
         : <Act main photo={onPic} off={busy || status.data === "requested" || (o.join_policy === "invite" && status.data !== "invited")} text={join_} onPress={join} style={grow} />}
       {mine ? null : <FollowButton kind="org" id={o.id} h={roomy ? 40 : 44} photo={onPic} />}
       {mine ? null : <Act photo={onPic} icon="dm" label="Message" onPress={() => setAskOpen(true)} />}
       <Act photo={onPic} icon="share" label="Share" onPress={async () => { trackItem(`org:${o.id}`, "share"); void shareUrl(await api.clubShareUrl(o, (me.data)?.ref_code), o.name); }} />
-      {!officer && teamRole.data === "admin" && (o as { unclaimed?: boolean }).unclaimed ? <Act photo={onPic} icon="edit" label="Edit page" onPress={() => router.push(`/club-edit?id=${o.id}` as never)} /> : null}
       {mine ? <Act photo={onPic} icon="more" label="More" onPress={() => setMoreOpen(true)} /> : null}
     </Row>) : null;
   return (
@@ -179,7 +181,9 @@ export default function OrgScreen() {
     } over={
         <Row style={{ position: "absolute", top: 18, left: 14, right: 14, justifyContent: "space-between" }}>
           <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/campus"))} style={{ width: 40, height: 40, borderRadius: 20, ...glassBtn, ...(look && offPhoto(look) ? { backgroundColor: "rgba(20,14,10,0.5)" } : null), alignItems: "center", justifyContent: "center" }}><Icon name="back" size={19} color={fx.creamWarm} /></Pressable>
-          <Pressable accessibilityLabel="Report" onPress={() => setRep(true)} style={{ width: 40, height: 40, borderRadius: 20, ...glassBtn, ...(look && offPhoto(look) ? { backgroundColor: "rgba(20,14,10,0.5)" } : null), alignItems: "center", justifyContent: "center" }}><Icon name="flag" size={17} color={fx.creamWarm} /></Pressable>
+          {/* yours to run (or the team's to keep up): edit sits here. nobody reports their own page */}
+          {officer || (teamRole.data === "admin" && (o as { unclaimed?: boolean }).unclaimed) ? <Pressable accessibilityLabel="Edit page" onPress={() => router.push(`/club-edit?id=${o.id}` as never)} style={{ width: 40, height: 40, borderRadius: 20, ...glassBtn, ...(look && offPhoto(look) ? { backgroundColor: "rgba(20,14,10,0.5)" } : null), alignItems: "center", justifyContent: "center" }}><Icon name="edit" size={17} color={fx.creamWarm} /></Pressable>
+            : <Pressable accessibilityLabel="Report" onPress={() => setRep(true)} style={{ width: 40, height: 40, borderRadius: 20, ...glassBtn, ...(look && offPhoto(look) ? { backgroundColor: "rgba(20,14,10,0.5)" } : null), alignItems: "center", justifyContent: "center" }}><Icon name="flag" size={17} color={fx.creamWarm} /></Pressable>}
         </Row>
     }>
       {/* like an event card: the org's name in cream right on its banner (or its colour), shaded from below */}
@@ -203,6 +207,7 @@ export default function OrgScreen() {
           <T size={13} weight="bold" asis color="rgba(255,253,246,0.9)">{total} member{total === 1 ? "" : "s"}{friendMembers.length ? ` · ${friendMembers[0].user.full_name.split(" ")[0]}${friendMembers.length > 1 ? ` +${friendMembers.length - 1}` : ""}` : ""}</T>
           <Icon name="chevron" size={10} color="rgba(255,253,246,0.7)" />
         </Pressable>
+        {runBy ? <T size={13} asis color="rgba(255,253,246,0.9)" onPress={() => setPeopleOpen(true)} style={{ paddingTop: 3 }}>{runBy}</T> : null}
         </View>{onPic ? actions : null}</View>
       </View>
       )}
@@ -211,10 +216,11 @@ export default function OrgScreen() {
         button: cta ? { label: cta.a, onPress: () => { api.logOrgClick(o.id, cta.a); Linking.openURL(linkFor(cta.b)!).catch(() => {}); } } : null,
         meta: mine ? <View style={{ flexDirection: "row" }}>{offPhoto(look) ? <Tag>{mine.title ?? mine.role}</Tag> : <Tag tone="glass">{mine.title ?? (mine.role === "owner" ? "owner" : mine.role === "officer" ? "officer" : "member")}</Tag>}</View> : (o as { unclaimed?: boolean }).unclaimed ? <T size={12.5} asis color={offPhoto(look) ? undefined : "rgba(255,253,246,0.85)"} onPress={() => setMineOpen(true)}>managed by rally · i run this club</T> : null } : null} tall={tall}>
       {onPic ? null : actions}
+      {look && runBy ? <T size={14} asis color={paintOf(pg)?.muted2 ?? c.muted2} onPress={() => setPeopleOpen(true)}>{runBy}</T> : null}
       <TopFacts page={pg} events={(q.data?.events ?? []) as never} onLink={(l) => api.logOrgClick(o.id, l)} />
       {o.about ? <View style={{ gap: 4 }}><T size={13} weight="black" color={paintOf(pg)?.muted2 ?? c.muted2}>about</T><T size={15} asis>{o.about}</T></View> : null}
       {/* the club's own page: blocks (and sub-pages) its officers build right here */}
-      <View onLayout={(e) => setBlocksAt(e.nativeEvent.layout.y)}>
+      <View {...({ dataSet: { pageblocks: "1" } } as object)} style={{ scrollMarginTop: 100 } as object} onLayout={(e) => setBlocksAt(e.nativeEvent.layout.y)}>
       <OrgPageBlocks officers={(members as any[]).filter((m) => m.user && (m.role !== "member" || m.title)).sort((a, b) => (a.role === "owner" ? 0 : a.role === "officer" ? 1 : 2) - (b.role === "owner" ? 0 : b.role === "officer" ? 1 : 2)).map((m) => ({ id: m.user.id, full_name: m.user.full_name, avatar_path: m.user.avatar_path, title: m.title ?? (m.role === "owner" ? "president" : m.role === "officer" ? "officer" : null) }))} onTabsAt={setTabsAt} tab={pageTab} onTab={setPageTab} org={o} page={pg} events={events} editable={!!mine && mine.role !== "member"} onEdit={() => router.push(`/club-edit?id=${o.id}` as never)} onJoin={mine ? undefined : cy ? () => router.push(`/apply/${cy.id}` as never) : join}
         onSave={async (next) => { await api.updateOrgPage(o.id, o.tagline ?? "", o.about ?? "", next); qc.invalidateQueries({ queryKey: ["org", o.id] }); }} />
       </View>

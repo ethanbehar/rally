@@ -28,7 +28,7 @@ export function useVisibleArea(): Seen {
         if (short && !grace) { grace = now + 220; setTimeout(read, 240); return; }
         if (short && now < grace) return;
         grace = 0;
-        setSeen((s) => (s ? null : s)); if (window.scrollY) window.scrollTo(0, 0); return;
+        setSeen((s) => (s ? null : s)); if (window.scrollY && !document.documentElement.classList.contains("site")) window.scrollTo(0, 0); return;
       }
       grace = 0;
       const top = Math.max(0, Math.round(v.offsetTop)), height = Math.round(v.height);

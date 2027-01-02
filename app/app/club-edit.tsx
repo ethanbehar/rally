@@ -38,7 +38,7 @@ export default function ClubEdit() {
   if (admin.isLoading || !me.data || (q.isLoading && !q.data)) return <Screen title="edit page"><Loading /></Screen>;
   if (!o) return <Screen title="edit page"><Empty title="this page didn't open" sub={friendlyError(q.error)} action="try again" onAction={() => q.refetch()} /></Screen>;
   const officer = (q.data?.members ?? []).some((m) => m.user?.id === me.data!.id && m.role !== "member");
-  const team = !!admin.data && !!o.unclaimed;
+  const team = !!admin.data && !!o.unclaimed, renames = team || (q.data?.members ?? []).some((m) => m.user?.id === me.data!.id && m.role === "owner");   // officers can't change the name, its owner can
   if (!officer && !team) return <Screen title={o.name}><Empty title={admin.data ? `${o.name} has an owner now` : "officers only"} sub="the page is theirs to edit" action="open page" onAction={() => router.replace(`/org/${id}` as never)} /></Screen>;
   const again = async () => { await qc.invalidateQueries({ queryKey: ["org", o.id] }); qc.invalidateQueries({ queryKey: ["adminClubs"] }); };
   const save = async (patch: Partial<{ page: api.OrgPage; tagline: string; about: string }>) => {
@@ -52,8 +52,8 @@ export default function ClubEdit() {
       <PageEditor acts={{ events: ["event", () => (team ? setAddEvent(true) : router.push(`/compose?kind=event&org=${o.id}` as never))] }} face={o.logo_path} kind="org" title={o.name} org={o} page={page} events={q.data?.events ?? []} onSave={(p) => save({ page: p })} name={o.name} avatar={face}
         onSee={() => router.push(`/org/${o.id}` as never)} onShare={async () => { const r = await shareUrl(await api.clubShareUrl(o, me.data?.ref_code), o.name); if (r === "copied") toast("link copied"); }}
         top={(x) => <PageTop banner={<OrgBanner org={o} banner={x.page.banner_path} />} avatar={face} name={x.values.name ?? o.name} sub={kind} line={x.values.tagline} />} banner={(x) => <OrgBanner org={o} banner={x.page.banner_path} />} sub={kind}
-        fields={[...(team ? [{ key: "name", label: "name", ph: "chess club", max: 60, on: "name" as const }] : []), { key: "tagline", label: "one line", ph: "casual and tournament chess", max: 40, on: "line" }]}
-        values={{ ...(team ? { name: o.name } : {}), tagline: o.tagline ?? "" }}
+        fields={[...(renames ? [{ key: "name", label: "name", ph: "chess club", max: 60, on: "name" as const }] : []), { key: "tagline", label: "one line", ph: "casual and tournament chess", max: 40, on: "line" }]}
+        values={{ ...(renames ? { name: o.name } : {}), tagline: o.tagline ?? "" }}
         extra={<View style={{ gap: 14 }}><ClubLink id={o.id} /><View style={{ gap: 6 }}><T size={13} weight="black" color={c.muted2}>kind of club</T><PickBox options={CLUB_CATS} value={cat} onChange={(k) => { setCat(k); api.orgTopSave(o.id, { category: k }).then(again).catch((e) => { setCat(o.category); toast(friendlyError(e)); }); }} /></View></View>}
         onTop={async (v) => { const { tagline, ...rest } = v; if (tagline !== undefined) await save({ tagline }); if (Object.keys(rest).length) { await api.orgTopSave(o.id, rest); await again(); } }}
         onLogo={async (path) => { await api.orgTopSave(o.id, { logo_path: path }); await again(); }}

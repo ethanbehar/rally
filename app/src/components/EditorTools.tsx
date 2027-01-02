@@ -18,6 +18,7 @@ import { publicUrl } from "@/lib/supabase";
 import { fonts, LetterCtx, rad, useColors } from "@/lib/theme";
 import { backOf, BACKS, BODY_FONTS, contrast, EDGES, fitName, fromColor, GROUNDS, PICKS, themeOf, offPhoto, TITLE_FONTS, toneOf, VIBE_GROUPS, VIBE_KEYS, vibeKey, vibeOf, VIBES, type Mood, type PageStyle, type VibeKey, mix, readOn, vibesFor} from "@/lib/vibes";
 import { PageTabs } from "@/components/ui";
+import { useWide } from "@/lib/wide";
 import { Slide } from "@/components/SidePanel";
 import { bareTop, type ButtonLook, type Tone } from "@/lib/vibes";
 
@@ -26,7 +27,7 @@ export type Shelf = "text" | "photos" | "links" | "events" | "people" | "extras"
 /** four things, the same on a phone and a computer: what's on the page, its top, how it looks, and adding to it */
 export type Tool = "content" | "style" | "add" | "settings";
 const SHELVES: { key: Shelf; icon: IconName; label: string; kinds: BlockKind[] }[] = [
-  { key: "text", icon: "type", label: "text", kinds: ["text", "faq", "quotes", "stats", "now", "ticker", "stickers"] },
+  { key: "text", icon: "type", label: "text", kinds: ["text", "faq", "quotes", "stats", "now", "stickers"] },
   { key: "photos", icon: "camera", label: "photos", kinds: ["photos", "video", "past"] },
   { key: "links", icon: "link", label: "links", kinds: ["buttons", "socials", "listen"] },
   { key: "events", icon: "cal", label: "events", kinds: ["events", "shows", "hours", "meetings", "dates", "prices", "trips", "countdown", "apply"] },
@@ -53,27 +54,41 @@ const hoverOf = (st: unknown) => !!(st as { hovered?: boolean }).hovered;
 /** one thing you can add: a small drawing of it, and its name. they're all this */
 type Card = { key: string; name: string; find: string; art: ReactNode; go: () => void; taken?: boolean };
 function Tile({ name, find, art, go, taken }: Card) {
-  const c = useColors(), aim = useAim(name, go);
+  const c = useColors(), aim = useAim(name, go), wide = useWide();
   return (
-    <Pressable {...(taken ? {} : aim)} accessibilityLabel={`${name}: ${find}${taken ? ", already on this page" : ""}`} accessibilityState={{ disabled: !!taken }} disabled={taken} onPress={go} style={{ width: "48.5%", gap: 5, opacity: taken ? 0.4 : 1 }}>
+    <Pressable {...(taken ? {} : aim)} accessibilityLabel={`${name}: ${find}${taken ? ", already on this page" : ""}`} accessibilityState={{ disabled: !!taken }} disabled={taken} onPress={go} style={{ width: wide ? "31.3%" : "48.5%", gap: 6, opacity: taken ? 0.4 : 1 }}>
       {(st) => <>
         <View style={{ width: "100%", height: 72, borderRadius: rad.md, borderWidth: 1, borderColor: hoverOf(st) || st.pressed ? c.ink : c.div, backgroundColor: c.card, paddingHorizontal: 11, justifyContent: "center", overflow: "hidden" }}><View pointerEvents="none">{art}</View>{taken ? <View style={{ position: "absolute", top: 6, right: 6 }}><Icon name="check" size={12} color={c.ink} stroke={3} /></View> : null}</View>
-        <T size={12.5} weight="semi" center lines={1}>{name}</T>
+        <T size={14} weight="bold" center lines={1}>{name}</T>
       </>}
     </Pressable>);
 }
 const Grid = ({ children }: { children: ReactNode }) => <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: "3%" as unknown as number, rowGap: 12 }}>{children}</View>;
+/** what else people call it, for the search */
+const ALSO: Partial<Record<BlockKind, string>> = { socials: "instagram tiktok discord youtube spotify facebook linkedin email groupme social media", buttons: "link links linktree sign up form website tickets", team: "officers eboard e-board president leaders members people", subteams: "committees divisions teams", faq: "faq q&a questions answers", quotes: "testimonials reviews", stats: "numbers members since", meetings: "when where schedule room practice time", hours: "office hours open", events: "calendar what's on", past: "photos recap history", plans: "dues fees cost price membership", join: "sign up recruit new members", apply: "application recruit tryouts auditions", goal: "donate fundraiser money", sponsors: "logos companies", timeline: "history steps roadmap", official: "constitution bylaws documents advisor", video: "youtube tiktok reel", trips: "travel", pages: "projects programs", now: "status news announcement", stickers: "badges stamps" };
 function cardsOf(shelf: Shelf, book: boolean, here: string[], onPick: Pick): Card[] {
   const words = (key: string, name: string, more: Partial<PageSection> | undefined, art: ReactNode): Card => ({ key, name, find: "words text", art, go: () => onPick("text", more) });
-  return SHELVES.find((s) => s.key === shelf)!.kinds.filter(fitsOn(book)).filter((k) => k !== "socials").flatMap((k): Card[] =>
-    k === "text" ? [words("big", "huge words", { layout: "big", title: "" }, <T size={20} weight="display" center lines={1}>big words</T>), words("head", "heading and text", undefined, <View style={{ gap: 2 }}><T size={14} weight="bold" lines={1}>a heading</T><T size={11.5} lines={1}>and a few lines</T></View>), words("text", "text", { title: "" }, <T size={12} lines={2}>a few lines, on their own</T>)]
-      : k === "photos" ? PHOTO_LAYOUTS.map(([l, label]) => ({ key: "p" + l, name: label, find: "photos pictures", art: <LayoutArt k={l} height={52} />, go: () => onPick("photos", { layout: l }) }))
-        : [{ key: k, name: metaOf(k, book).add, find: metaOf(k, book).hint, art: <BlockArt k={k} />, go: () => onPick(k), taken: !!metaOf(k, book).once && here.includes(k) }]);
+  return SHELVES.find((s) => s.key === shelf)!.kinds.filter(fitsOn(book)).flatMap((k): Card[] =>
+    k === "text" ? [words("text", "text", undefined, <View style={{ gap: 2 }}><T size={14} weight="bold" lines={1}>a heading</T><T size={11.5} lines={1}>and a few lines</T></View>), words("big", "big words", { layout: "big", title: "" }, <T size={20} weight="display" center lines={1}>big words</T>)]
+      : k === "photos" ? [{ key: "photos", name: "photos", find: "photos pictures gallery carousel film strip grid collage videos", art: <LayoutArt k="two" height={52} />, go: () => onPick("photos") }]
+        : [{ key: k, name: metaOf(k, book).add, find: `${metaOf(k, book).hint} ${ALSO[k] ?? ""}`, art: <BlockArt k={k} />, go: () => onPick(k), taken: !!metaOf(k, book).once && here.includes(k) }]);
 }
 /** stays put over the list: type to find one, or press a kind to jump to it */
 function AddHead({ q, setQ, book }: { q: string; setQ: (t: string) => void; book: boolean }) {
-  const c = useColors(), [at, setAt] = useState<Shelf>("links");
-  const jump = (k: Shelf) => { setAt(k); if (Platform.OS === "web") document.querySelector(`[data-shelf="${k}"]`)?.scrollIntoView({ block: "start", behavior: "smooth" }); };
+  const c = useColors(), [at, setAt] = useState<Shelf>("links"), held = useRef(0);
+  // the kind that's lit follows the list as it scrolls (not while a press is still carrying it somewhere)
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    const see = (e: Event) => {
+      const box = e.target as HTMLElement; if (Date.now() < held.current || !box.querySelectorAll) return;
+      const all = Array.from(box.querySelectorAll<HTMLElement>("[data-shelf]")); if (!all.length) return;
+      const top = box.getBoundingClientRect().top, end = box.scrollTop + box.clientHeight >= box.scrollHeight - 4, now = end ? all[all.length - 1] : [...all].reverse().find((x) => x.getBoundingClientRect().top <= top + 90) ?? all[0];
+      setAt(now.dataset.shelf as Shelf);
+    };
+    document.addEventListener("scroll", see, { capture: true, passive: true }); return () => document.removeEventListener("scroll", see, { capture: true });
+  }, []);
+  useEffect(() => { if (Platform.OS === "web") { const el = document.querySelector<HTMLElement>(`[data-pickshelf="${at}"]`), row = el?.parentElement?.parentElement; if (el && row) row.scrollTo({ left: el.offsetLeft - row.clientWidth / 2 + el.offsetWidth / 2, behavior: "smooth" }); } }, [at]);
+  const jump = (k: Shelf) => { setAt(k); held.current = Date.now() + 700; if (Platform.OS === "web") document.querySelector(`[data-shelf="${k}"]`)?.scrollIntoView({ block: "start", behavior: "smooth" }); };
   return (
     <View style={{ gap: 8, paddingHorizontal: 16, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: c.div }}>
       <View style={{ height: 38, borderRadius: rad.md, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, flexDirection: "row", alignItems: "center", gap: 9, paddingHorizontal: 11 }}>
@@ -81,14 +96,14 @@ function AddHead({ q, setQ, book }: { q: string; setQ: (t: string) => void; book
         <TextInput value={q} onChangeText={setQ} placeholder="search" placeholderTextColor={c.ph} autoCapitalize="none" accessibilityLabel="Find something to add" style={{ flex: 1, minWidth: 0, height: 36, fontSize: 16, fontFamily: fonts.body, color: c.ink, outlineStyle: "none" } as object} />
         {q ? <Pressable accessibilityLabel="Clear" hitSlop={8} onPress={() => setQ("")}><Icon name="close" size={12} color={c.muted2} /></Pressable> : null}
       </View>
-      {q.trim() ? null : <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 12 }}>{ORDER.filter((k) => SHELVES.find((s) => s.key === k)!.kinds.some(fitsOn(book))).map((k) => <PickWord key={k} label={k} on={at === k} onPress={() => jump(k)} />)}</ScrollView>}
+      {q.trim() ? null : <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 12 }}>{ORDER.filter((k) => SHELVES.find((s) => s.key === k)!.kinds.some(fitsOn(book))).map((k) => <View key={k} {...({ dataSet: { pickshelf: k } } as object)}><PickWord label={k} on={at === k} onPress={() => jump(k)} /></View>)}</ScrollView>}
     </View>);
 }
 const ORDER: Shelf[] = ["links", "text", "photos", "events", "people", "extras"];
-export function AddList({ q, quick, book, here, onPick }: { q: string; quick?: ReactNode; book: boolean; here: string[]; onPick: Pick }) {
+export function AddList({ q, book, here, onPick }: { q: string; book: boolean; here: string[]; onPick: Pick }) {
   const c = useColors(), t = q.trim().toLowerCase(), shelves = ORDER.map((k) => [k, cardsOf(k, book, here, onPick)] as const).filter(([, l]) => l.length);
   if (t) { const hit = shelves.flatMap(([k, l]) => l.filter((x) => `${x.name} ${x.find} ${k}`.toLowerCase().includes(t))); return hit.length ? <Grid>{hit.map((x) => <Tile {...x} key={x.key} />)}</Grid> : <T size={14} color={c.muted2} center style={{ paddingVertical: 20 }}>nothing called that</T>; }
-  return <View style={{ gap: 22 }}>{shelves.map(([k, l]) => <View key={k} {...({ dataSet: { shelf: k } } as object)} style={{ gap: 10, scrollMarginTop: 14 } as object}><T size={15} weight="bold">{k}</T>{k === "links" ? quick : null}<Grid>{l.map((x) => <Tile {...x} key={x.key} />)}</Grid></View>)}</View>;
+  return <View style={{ gap: 22 }}>{shelves.map(([k, l]) => <View key={k} {...({ dataSet: { shelf: k } } as object)} style={{ gap: 10, scrollMarginTop: 14 } as object}><T size={15} weight="bold">{k}</T><Grid>{l.map((x) => <Tile {...x} key={x.key} />)}</Grid></View>)}</View>;
 }
 
 /** A phone's tools: one row along the bottom, and what they open rises above it while the page stays in view. */
@@ -106,10 +121,10 @@ export function PhoneTray({ head, title, onClose, tools, end, children }: { /** 
       </View>
     </View>);
 }
-export function Tools({ quick, phone, open, tool, onTool, book, here, onPick, title, onBack, children }: { /** links, added by the place they go to: first in "add" */ quick?: ReactNode; /** along the bottom of a phone; `open`: its panel is up */ phone?: boolean; open?: boolean; tool: Tool; onTool: (k: Tool) => void; book: boolean; here: string[]; onPick: Pick; /** a block is open: its name, and the way back */ title?: string; onBack: () => void; /** what's open, when it isn't a shelf */ children?: ReactNode }) {
+export function Tools({ phone, open, tool, onTool, book, here, onPick, title, onBack, children }: { /** along the bottom of a phone; `open`: its panel is up */ phone?: boolean; open?: boolean; tool: Tool; onTool: (k: Tool) => void; book: boolean; here: string[]; onPick: Pick; /** a block is open: its name, and the way back */ title?: string; onBack: () => void; /** what's open, when it isn't a shelf */ children?: ReactNode }) {
   const c = useColors();
   const RAIL: [Tool, IconName, string][] = [["content", "list", "outline"], ["style", "palette", "style"], ...(phone ? [["add", "plus", "add"] as [Tool, IconName, string]] : [["settings", "gear", "settings"] as [Tool, IconName, string]])];
-  const [q, setQ] = useState(""), adding = !title && tool === "add", inside = adding ? <AddList q={q} quick={quick} book={book} here={here} onPick={onPick} /> : children, head = adding ? <AddHead q={q} setQ={setQ} book={book} /> : null;
+  const [q, setQ] = useState(""), adding = !title && tool === "add", inside = adding ? <AddList q={q} book={book} here={here} onPick={onPick} /> : children, head = adding ? <AddHead q={q} setQ={setQ} book={book} /> : null;
   if (phone) return (
     <PhoneTray head={head} title={open ? (tool === "content" ? "outline" : tool) : ""} onClose={onBack} tools={RAIL.map(([k, icon, label]) => { const on = !!open && tool === k; return (
       <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onTool(k)} style={{ flexGrow: 1, width: 84, alignItems: "center", justifyContent: "center", gap: 4, height: 58 }}>
@@ -170,10 +185,10 @@ export function ContentList({ list, on, book, topSays, topPic, onTop, onPick, on
     </View>);
 }
 /** Everything there is to put on a page, in a popup. */
-export function AddPop({ open, onClose, book, here, quick, onPick }: { open: boolean; onClose: () => void; book: boolean; here: string[]; quick?: ReactNode; onPick: Pick }) {
+export function AddPop({ open, onClose, book, here, onPick }: { open: boolean; onClose: () => void; book: boolean; here: string[]; onPick: Pick }) {
   const [q, setQ] = useState("");
   useEffect(() => { if (open) setQ(""); }, [open]);
-  return <Sheet open={open} onClose={onClose} title="add to the page" head={<View style={{ marginHorizontal: -20, paddingTop: 12 }}><AddHead q={q} setQ={setQ} book={book} /></View>}><View style={{ gap: 14, paddingTop: 14 }}><AddList q={q} quick={quick} book={book} here={here} onPick={(k, more) => { onClose(); onPick(k, more); }} /></View></Sheet>;
+  return <Sheet open={open} onClose={onClose} title="add to the page" head={<View style={{ marginHorizontal: -20, paddingTop: 12 }}><AddHead q={q} setQ={setQ} book={book} /></View>}><View style={{ gap: 14, paddingTop: 14 }}><AddList q={q} book={book} here={here} onPick={(k, more) => { onClose(); onPick(k, more); }} /></View></Sheet>;
 }
 // ---------- its top ----------
 type Spot = NonNullable<PageStyle["spot"]>;
@@ -184,14 +199,17 @@ const TOPS: [Spot, string, [number, number, number, number, number?][], [number,
   ["split", "side by side", [[52, 10, 40, 80, 6]], [8, 40, 38]], ["pair", "two photos", [[8, 40, 40, 50, 4], [52, 40, 40, 50, 4]], [8, 14, 72]], ["card", "framed", [[12, 12, 76, 50, 6]], [20, 72, 60]], ["badge", "round photo", [[34, 14, 32, 42, 99]], [26, 74, 48]],
   ["logo", "just the logo", [[38, 18, 24, 32, 8]], [24, 66, 52]], ["plain", "just the name", [], [18, 44, 64]], ["plainleft", "name at the left", [], [10, 62, 60]],
 ];
-/** the photo on top: its look, and what goes over it */
-export function TopEffects({ page, photo, onSave }: { page: OrgPage; photo?: string | null; onSave: (p: OrgPage) => void }) { const v = vibeOf(page); if (!v) return null; const t = toneOf(v, page.tone); return <FxPicker fx={v.fx} by={v.fxBy} src={page.banner_path ?? photo} hot={t.hot} paper={t.paper} onChange={(fx, fxBy) => onSave({ ...page, style: { ...(page.style ?? {}), fx, fxBy } })} />; }
 /** what's behind the page and the color that stands out on it, and a texture over that */
-export function TopColors({ page, onSave }: { page: OrgPage; onSave: (p: OrgPage) => void }) {
+function TopColors({ page, onSave }: { page: OrgPage; onSave: (p: OrgPage) => void }) {
   const c = useColors(), v = vibeOf(page); if (!v) return null;
   const t = toneOf(v, page.tone), now = v.back ?? "plain";
   return <View style={{ gap: 16 }}><ColorFirst page={page} onSave={onSave} />
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{BACKS.filter(([k]) => ["plain", "grain", "kraft", "dots", "grid", "lines", "glow", "stars"].includes(k)).map(([k, label]) => <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: now === k }} accessibilityLabel={label} onPress={() => onSave({ ...page, style: { ...(page.style ?? {}), back: k } })} style={{ width: "22.5%", gap: 4 }}><View style={{ height: 44, borderRadius: rad.sm, borderWidth: 2, borderColor: now === k ? c.ink : c.div, backgroundColor: t.paper, ...(Platform.OS === "web" ? backOf({ ...v, back: k }, t) : null) } as object} /><T size={12} center lines={1}>{label}</T></Pressable>)}</View></View>;
+}
+/** everything behind the words: the color and texture of the page, and the effects on its photo, in one place */
+export function TopBackground({ page, photo, onSave }: { page: OrgPage; photo?: string | null; onSave: (p: OrgPage) => void }) {
+  const c = useColors(), v = vibeOf(page); if (!v) return null; const t = toneOf(v, page.tone);
+  return <View style={{ gap: 20 }}><TopColors page={page} onSave={onSave} /><View style={{ gap: 12, paddingTop: 18, borderTopWidth: 1, borderTopColor: c.div }}><T size={15} weight="bold">on the photo</T><FxPicker fx={v.fx} by={v.fxBy} src={page.banner_path ?? photo} hot={t.hot} paper={t.paper} onChange={(fx, fxBy) => onSave({ ...page, style: { ...(page.style ?? {}), fx, fxBy } })} /></View></View>;
 }
 export function TopLayouts({ page, onSave }: { page: OrgPage; onSave: (p: OrgPage) => void }) {
   const c = useColors(), v = vibeOf(page); if (!v) return null;
@@ -290,13 +308,13 @@ const BTN = { solid: "filled", line: "outline", soft: "soft", hard: "shadow" } a
 /** a button the way the page draws it */
 export const btnArt = (k: ButtonLook, t: Tone) => (k === "line" ? { borderWidth: 1.5, borderColor: t.ink } : k === "soft" ? { backgroundColor: mix(t.paper, t.ink, 0.1) } : { backgroundColor: t.hot, ...(k === "hard" ? { borderWidth: 1.5, borderColor: t.ink, boxShadow: `3px 3px 0 ${t.ink}` } : null) });
 /** Colours, lettering and the page itself. The template filled these in; anything changed here stays changed. */
-export function StylePanel({ who, page, name, photo, start, top, onSave, onPick, about }: { /** whose page it is, which decides the themes shown first */ who?: "club" | "creator" | "services"; photo?: string | null; /** open on this part */ start?: "photo" | "templates" | "colors" | "fonts" | "page" | "shapes"; /** the page's top rather than its look: how it's laid out, its photo, and `about` */ top?: boolean; /** what the page is: its kind, handle, small picture */ about?: ReactNode; page: OrgPage; name: string; onSave: (p: OrgPage) => void; onPick: (key: VibeKey | null, style?: PageStyle) => void }) {
-  const c = useColors(), v = vibeOf(page), [part, setPart] = useState<"" | "templates" | "colors" | "fonts" | "page" | "photo" | "shapes">(start ?? (!top && !v ? "templates" : ""));
+export function StylePanel({ who, page, name, photo, start, top, onSave, onPick, about }: { /** whose page it is, which decides the themes shown first */ who?: "club" | "creator" | "services"; photo?: string | null; /** open on this part */ start?: "templates" | "colors" | "fonts" | "page" | "shapes"; /** the page's top rather than its look: how it's laid out, its photo, and `about` */ top?: boolean; /** what the page is: its kind, handle, small picture */ about?: ReactNode; page: OrgPage; name: string; onSave: (p: OrgPage) => void; onPick: (key: VibeKey | null, style?: PageStyle) => void }) {
+  const c = useColors(), v = vibeOf(page), [part, setPart] = useState<"" | "templates" | "colors" | "fonts" | "page" | "shapes">(start ?? (!top && !v ? "templates" : ""));
   const [which, setWhich] = useState<"title" | "words">("title");
   useFace(...(part === "fonts" ? [...TITLE_FONTS.map((f) => f.letters.display), ...BODY_FONTS.map((f) => f.body ?? "")] : [""]));
-  const OWN: Record<string, (keyof PageStyle)[]> = { colors: ["theme", "paper", "ink", "hot", "name"], fonts: ["font", "body", "upper", "size", "say"], page: ["back"], shapes: ["round", "button", "btnRound"], photo: ["fx", "fxBy", "tint", "tintBy", "edge"] };
+  const OWN: Record<string, (keyof PageStyle)[]> = { colors: ["theme", "paper", "ink", "hot", "name"], fonts: ["font", "body", "upper", "size", "say"], page: ["back", "fx", "fxBy", "tint", "tintBy", "edge"], shapes: ["round", "button", "btnRound"] };
   const mine = (OWN[part] ?? []).filter((k) => page.style?.[k] !== undefined), reset = () => { const st = { ...page.style }; for (const k of mine) delete st[k]; onSave({ ...page, ...(part === "colors" ? { tone: 0 } : null), style: Object.keys(st).length ? st : undefined }); };
-  const bar = <Row gap={8} style={{ justifyContent: "space-between" }}><Pressable accessibilityRole="button" accessibilityLabel={`Back to ${top ? "top" : "style"}`} hitSlop={6} onPress={() => setPart("")} style={{ flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start", minHeight: 30 }}><Icon name="back" size={15} color={c.muted2} /><T size={15.5} weight="bold">{{ templates: "theme", colors: "colors", fonts: "fonts", page: "background", shapes: "corners and buttons", photo: "photo effects", "": "" }[part]}</T></Pressable>{mine.length ? <Pressable accessibilityRole="button" accessibilityLabel="Reset to the template" hitSlop={8} onPress={reset} style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 9, borderRadius: rad.sm, backgroundColor: hoverOf(st) || st.pressed ? c.edge : "transparent" })}><Icon name="undo" size={14} color={c.ink} /><T size={13.5} weight="bold">reset</T></Pressable> : null}</Row>;
+  const bar = <Row gap={8} style={{ justifyContent: "space-between" }}><Pressable accessibilityRole="button" accessibilityLabel={`Back to ${top ? "top" : "style"}`} hitSlop={6} onPress={() => setPart("")} style={{ flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start", minHeight: 30 }}><Icon name="back" size={15} color={c.muted2} /><T size={15.5} weight="bold">{{ templates: "theme", colors: "colors", fonts: "fonts", page: "background", shapes: "corners and buttons", "": "" }[part]}</T></Pressable>{mine.length ? <Pressable accessibilityRole="button" accessibilityLabel="Reset to the template" hitSlop={8} onPress={reset} style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 9, borderRadius: rad.sm, backgroundColor: hoverOf(st) || st.pressed ? c.edge : "transparent" })}><Icon name="undo" size={14} color={c.ink} /><T size={13.5} weight="bold">reset</T></Pressable> : null}</Row>;
   // the front of it: each thing you can change, drawn as it is now
   const open = (key: typeof part, label: string, now: string, thumb: ReactNode) => (
     <Pressable key={key} accessibilityRole="button" onPress={() => setPart(key)} style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 54, paddingHorizontal: 9, borderRadius: rad.md, borderWidth: 1, borderColor: c.edge, backgroundColor: hoverOf(st) ? c.press : c.card })}>
@@ -305,7 +323,7 @@ export function StylePanel({ who, page, name, photo, start, top, onSave, onPick,
     </Pressable>);
   if (!part) {
     const t = v ? toneOf(v, page.tone) : null, st = page.style ?? {}, key = vibeKey(page);
-    const fx = v && t ? open("photo", "photo effects", v.fx?.length ? "on" : "none", <Icon name="star" size={18} color={c.ink} />) : null;
+    const fx = v && t ? open("page", "background", v.fx?.length ? "effects on" : "", <View style={{ width: 46, height: 46, backgroundColor: t.paper, ...(Platform.OS === "web" ? backOf(v, t) : null) } as object} />) : null;
     if (top) return <View style={{ gap: 22 }}>
       {v ? <View style={{ gap: 12 }}><T size={14} weight="bold" color={c.muted2}>layout</T><TopLayouts page={page} onSave={onSave} /></View> : <T size={14.5} color={c.muted2} style={{ lineHeight: 21 }}>pick a theme in style to choose how the top is laid out.</T>}
       {fx}
@@ -348,13 +366,6 @@ export function StylePanel({ who, page, name, photo, start, top, onSave, onPick,
           <Swatch label="buttons" value={t.hot} onChange={(x) => set({ hot: x })} />
           <Swatch label="title" value={t.name} onChange={(x) => set({ name: x })} />
         </View>
-      </> : part === "photo" ? <>
-        <FxPicker fx={v.fx} by={v.fxBy} src={page.banner_path ?? photo} hot={t.hot} paper={t.paper} onChange={(fx, fxBy) => set({ fx, fxBy })} />
-        <View>
-          <Swatch label="tint" value={t.wash?.[0] ?? "#1e1611"} onChange={(x) => set({ tint: x, tintBy: t.wash?.[1] || 0.4 })} />
-          {t.wash ? <View style={{ paddingLeft: 46 }}><Segmented look="row" options={[["0", "none"], ["0.3", "a little"], ["0.6", "more"], ["0.9", "a lot"]]} value={String([0, 0.3, 0.6, 0.9].reduce((a, b) => (Math.abs(b - t.wash![1]) < Math.abs(a - t.wash![1]) ? b : a)))} onChange={(x) => set({ tintBy: Number(x) })} /></View> : null}
-        </View>
-        {offPhoto(v) || v.spot === "side" ? null : <Segmented look="row" options={EDGES} value={v.edge ?? "straight"} onChange={(x) => set({ edge: x })} />}
       </> : part === "shapes" ? <>
         <Slide label="corners" value={v.round ?? 2} min={0} max={36} say={(n) => (n < 1 ? "square" : `${n}`)} onChange={(n) => set({ round: n })} />
         <View style={{ gap: 10, paddingTop: 8 }}><T size={15} weight="bold">buttons</T>
@@ -372,6 +383,15 @@ export function StylePanel({ who, page, name, photo, start, top, onSave, onPick,
       </> : <>
         <Grid>{BACKS.map(([k, label]) => { const on = (v.back ?? "plain") === k; return (
           <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={label} onPress={() => set({ back: k })} style={{ width: "31.3%", gap: 5 }}><View style={{ height: 62, borderRadius: rad.md, borderWidth: 2, borderColor: on ? c.ink : c.div, backgroundColor: t.paper, ...(Platform.OS === "web" ? backOf({ ...v, back: k }, t) : null) } as object} /><T size={12.5} weight="semi" center>{label}</T></Pressable>); })}</Grid>
+        <Swatch label="color" value={t.paper} onChange={(x) => set({ paper: x })} />
+        <View style={{ gap: 14, paddingTop: 18, borderTopWidth: 1, borderTopColor: c.div }}><T size={15} weight="bold">on the photo</T>
+        <FxPicker fx={v.fx} by={v.fxBy} src={page.banner_path ?? photo} hot={t.hot} paper={t.paper} onChange={(fx, fxBy) => set({ fx, fxBy })} />
+        <View>
+          <Swatch label="tint" value={t.wash?.[0] ?? "#1e1611"} onChange={(x) => set({ tint: x, tintBy: t.wash?.[1] || 0.4 })} />
+          {t.wash ? <View style={{ paddingLeft: 46 }}><Segmented look="row" options={[["0", "none"], ["0.3", "a little"], ["0.6", "more"], ["0.9", "a lot"]]} value={String([0, 0.3, 0.6, 0.9].reduce((a, b) => (Math.abs(b - t.wash![1]) < Math.abs(a - t.wash![1]) ? b : a)))} onChange={(x) => set({ tintBy: Number(x) })} /></View> : null}
+        </View>
+        {offPhoto(v) || v.spot === "side" ? null : <Segmented look="row" options={EDGES} value={v.edge ?? "straight"} onChange={(x) => set({ edge: x })} />}
+        </View>
       </>}
     </View>
   );

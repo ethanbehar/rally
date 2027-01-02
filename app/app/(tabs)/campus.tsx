@@ -280,9 +280,17 @@ export default function Campus() {
     { title: "services", n: helpSv.length, fresh: newer(helpSv as any), all: () => router.push("/services" as never), post: () => router.push("/compose?kind=list&what=service" as never), none: "none yet", pics: helpSv.slice(0, 8).map((x: any) => ({ id: x.id, name: x.title, sub: `${short(x.provider?.full_name)}${x.price_cents ? ` · ${dollars(x.price_cents)}` : ""}`, img: media(x.photo_paths?.[0]), face: { path: x.provider?.avatar_path, name: x.provider?.full_name }, go: () => router.push(`/service/${x.id}` as never) })) },
     ...(talent.length ? [{ title: "creators", n: talent.length, all: () => router.push("/talent" as never), none: "", pics: talent.slice(0, 8).map((x) => ({ id: x.id, name: short(x.full_name), sub: api.doesLabel(x), img: x.cover ? talentPic(x.cover) : null, face: { path: x.avatar_path, name: x.full_name }, go: () => router.push(`/c/${x.handle}` as never) })) }] : []),
   ];
-  const topEv = hotFor("events")[0]?.id, eventsRow = rows[0]; if (topEv) eventsRow.pics.sort((a, b) => Number(b.id === topEv) - Number(a.id === topEv));
+  // what's on each card: something just posted or the one people like most, whichever is ahead. being new is worth a few people and
+  // wears off over four days, so a card moves on by itself and a real hit still holds its place
   const WHY: Record<string, string> = { events: "trending", orgs: "trending", [townName]: "most liked", tasks: "pays the most" };
-  for (const r of rows) r.why = WHY[r.title];
+  const going = Object.fromEntries(items.filter((i: any) => i.type === "event").map((i: any) => [i.event.id, (i.total ?? 0) + (i.trending ? 4 : 0)])), byId = (l: any[] | undefined) => Object.fromEntries((l ?? []).map((x) => [x.id, x]));
+  const SCORE: Record<string, [Record<string, any>, (x: any) => number]> = { events: [byId(upcoming), (e) => going[e.id] ?? 0], orgs: [byId(orgs.data), (o) => Number(o.members?.[0]?.count ?? 0) / 4 + (friendsIn.data?.[o.id]?.length ?? 0)], tasks: [byId(tasks), (t) => t.pay_cents / 1000], housing: [byId(sublets.data), () => 0], services: [byId(helpSv), () => 0] };
+  for (const r of rows) {
+    r.why = WHY[r.title]; const s = SCORE[r.title]; if (!s || !r.pics.length) continue;
+    const isNew = (x: any) => (x?.created_at ? 6 * Math.max(0, 1 - (Date.now() - new Date(x.created_at).getTime()) / (4 * 864e5)) : 0), worth = (p: { id: string }) => { const x = s[0][p.id]; return x ? s[1](x) + isNew(x) : -1; };
+    const top = [...r.pics].sort((a, b) => worth(b) - worth(a))[0], x = s[0][top.id]; r.pics = [top, ...r.pics.filter((p) => p.id !== top.id)];
+    if (x && isNew(x) > s[1](x)) r.why = "new"; else if (r.title === "tasks" && top.id !== [...tasks].sort((a: any, b: any) => b.pay_cents - a.pay_cents)[0]?.id) r.why = undefined;
+  }
   const filled = (live: boolean) => rows.filter((r) => !!r.live === live && r.pics.length), bare = (live: boolean) => rows.filter((r) => !!r.live === live && !r.pics.length);
   const sim = useCampusSim();
   const bannerArt = (
@@ -291,14 +299,6 @@ export default function Campus() {
             {sim ? <SimLoop small /> : <Image source={publicUrl("media", banner) ? { uri: publicUrl("media", banner)! } : BANNERS.campus} style={FILL} contentFit="cover" />}
             <LinearGradient colors={["rgba(30,20,15,0.34)", "rgba(250,246,238,0)", c.bg]} locations={[0, 0.4, 0.8]} style={FILL} />
     </>);
-  const jumps: [string, IconName, () => void][] = [["events", "cal", () => setSeg("events")], ["orgs", "people", () => setSeg("orgs")], ["places", "pin", () => setSeg("places")], ["tasks", "compass", () => setSeg("tasks")], ["services", "tool", () => router.push("/services" as never)], ["housing", "home", () => router.push("/housing" as never)]];
-  const jumpRow = (
-    <View accessibilityRole="menu" style={{ flexDirection: "row", justifyContent: wideWin ? "flex-start" : "space-between", gap: wideWin ? 30 : 0 }}>
-      {jumps.map(([label, icon, go]) => (
-        <Pressable key={label} accessibilityRole="menuitem" accessibilityLabel={`Go to ${label}`} onPress={go} style={(st) => ({ flexDirection: wideWin ? "row" : "column", alignItems: "center", justifyContent: "center", gap: wideWin ? 8 : 5, minWidth: wideWin ? 0 : 52, minHeight: wideWin ? 36 : 48, opacity: st.pressed || (st as { hovered?: boolean }).hovered ? 0.6 : 1 })}>
-          <Icon name={icon} size={wideWin ? 17 : 21} color={c.ink} /><T size={wideWin ? 15 : 12} weight="bold" lines={1}>{label}</T>
-        </Pressable>))}
-    </View>);
   // a computer shows them side by side: each in its own equal space, and the last row isn't stretched
   const cols = !wideWin ? 1 : listSeg === "tasks" ? 2 : 3, cell = (node: React.ReactElement) => (cols > 1 ? <View style={{ width: `calc((100% - ${14 * (cols - 1)}px) / ${cols})` as unknown as number }}>{node}</View> : node);
   const titleBlock = (
@@ -433,7 +433,6 @@ export default function Campus() {
               <View {...({ dataSet: { fold: "1" } } as object)} style={{ flex: 1 }}><QuestBanner style={{ height: 156 }} /></View>
             </Row>
           ) : null}
-          {jumpRow}
           <WentNudge style={{ marginBottom: 2 }} />
           {wideWin ? null : <QuestBanner />}
           {wideWin ? null : <SimCard />}

@@ -15,17 +15,19 @@ export type ClaimPreview =
   | { state: "ok"; type: "creator"; expires_at: string; same_school: boolean; signed_in: boolean; /** it was made for somebody else */ not_you?: boolean; has_page: boolean; creator: DraftCreator & { school: string; school_id: string } }
   | { state: "gone" } | { state: "expired"; name: string } | { state: "used"; type?: "club"; name: string; org_id: string; mine: boolean; /** it names you too: come in as an officer */ join?: boolean; signed_in?: boolean }
   | { state: "ok"; type?: "club"; expires_at: string; same_school: boolean; signed_in: boolean; /** it was made for somebody else */ not_you?: boolean;
-      org: { id: string; name: string; slug: string; tagline: string | null; about: string | null; logo_path: string | null; color: string | null; initials: string; category: string; school: string; school_id: string };
+      org: { id: string; name: string; slug: string; tagline: string | null; about: string | null; logo_path: string | null; color: string | null; initials: string; category: string; page?: OrgPage | null; school: string; school_id: string };
       events: { id: string; title: string; starts_at: string; location_name: string | null; cover_path: string | null }[] };
 
 const rpc = async <T,>(fn: string, args: Record<string, unknown> = {}) => check(await supabase.rpc(fn, args)) as T;
 export const claimPreview = (code: string) => rpc<ClaimPreview>("claim_preview", { code });
 export const claimClub = (code: string) => rpc<string>("claim_club", { code });
 /** "i run this club": asks the rally team for the link. signed in, the name and email come from the account */
-export const clubAsk = (club: { id?: string | null; name?: string; school?: string }, v: { name?: string; role: string; email?: string; proof: string }) =>
-  rpc<boolean>("club_ask", { org: club.id ?? null, club: club.name ?? null, short: club.school ?? null, name_: v.name ?? null, role_: v.role, email_: v.email ?? null, proof_: v.proof });
-export type ClubAsk = { id: string; org_id: string | null; club: string; /** false: a club we don't have yet; saying yes makes its page */ listed: boolean; logo_path: string | null; school: string; name: string; role: string; email: string; at: string; proof: string };
+export const clubAsk = (club: { id?: string | null; name?: string; school?: string }, v: { name?: string; role: string; email?: string; proof: string; /** a screenshot in their own private folder */ photo?: string | null }) =>
+  rpc<boolean>("club_ask", { org: club.id ?? null, club: club.name ?? null, short: club.school ?? null, name_: v.name ?? null, role_: v.role, email_: v.email ?? null, proof_: v.proof, photo_: v.photo ?? null });
+export type ClubAsk = { id: string; org_id: string | null; club: string; /** false: a club we don't have yet; saying yes makes its page */ listed: boolean; logo_path: string | null; school: string; name: string; role: string; email: string; at: string; /** they asked from inside the app */ account: boolean; proof_path: string | null; proof: string };
 export const adminClubAsks = () => rpc<ClubAsk[]>("admin_club_asks", {});
+/** yes, in the app: it's theirs on the spot. only for somebody with an account (the rest are emailed a link) */
+export const adminClubAskApprove = (ask: string) => rpc<string>("admin_club_ask_approve", { ask });
 export const adminClubAskNo = (ask: string) => rpc<void>("admin_club_ask_no", { ask });
 /** makes the link and emails it to them. `sent` false: the email couldn't go, send the link by hand */
 export async function adminClubAskYes(ask: string) {

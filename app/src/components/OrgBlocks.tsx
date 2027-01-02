@@ -4,9 +4,9 @@
 import { CreatorCalendar } from "@/components/CreatorCalendar";
 import { dayDefault, type DayState } from "@/lib/api/creators";
 import { scrollBox } from "@/lib/scrollDom";
-import { NetMark, LinkFolder } from "@/components/QuickLinks";
+import { NetMark } from "@/components/QuickLinks";
 import { TextBar } from "./TextBar";
-import { AddPop, TopColors, TopEffects, TopLayouts, ContentList, PhoneTray } from "@/components/EditorTools";
+import { AddPop, TopBackground, TopLayouts, ContentList, PhoneTray } from "@/components/EditorTools";
 import { Shade } from "@/lib/shade";
 import { Image, ImageBackground } from "expo-image";
 import { router } from "expo-router";
@@ -270,10 +270,12 @@ export function OrgPageBlocks({ rev, settle, org, page, events, editable, onSave
     const t = setTimeout(() => {
       const on = document.querySelector<HTMLElement>("[data-blk=on]"); if (!on) return;
       if (isNew || !builder) on.scrollIntoView({ block: builder ? "center" : "start", behavior: "smooth" });
-      const boxes = Array.from(on.querySelectorAll<HTMLTextAreaElement>("[data-words]")); if (!boxes.length || (!builder && !isNew) || builder?.phone) return;
+      const boxes = Array.from(on.querySelectorAll<HTMLTextAreaElement>("[data-words]")); if ((!builder && !isNew) || builder?.phone) return;
+      // a card made of rows (socials, buttons): straight into its first one
+      if (!boxes.length) { if (isNew) on.querySelector<HTMLElement>("textarea,input:not([type=file])")?.focus({ preventScroll: true }); return; }
       const hit = at ? boxes.find((x) => { const r = x.getBoundingClientRect(); return at.x >= r.left - 4 && at.x <= r.right + 4 && at.y >= r.top - 3 && at.y <= r.bottom + 3; }) : isNew ? boxes[0] : undefined;
       if (hit) { hit.focus({ preventScroll: true }); if (hit.isContentEditable) { const n = hit.textContent?.length ?? 0; pick(hit, n, n); } else { const n = hit.value.length; hit.setSelectionRange(n, n); } }
-    }, isNew ? 60 : 0);
+    }, isNew ? 120 : 0);
     return () => clearTimeout(t);
   }, [editId]);   // eslint-disable-line react-hooks/exhaustive-deps
   const remove = (b: PageSection) => {
@@ -346,13 +348,7 @@ export function OrgPageBlocks({ rev, settle, org, page, events, editable, onSave
     void save({ ...d, sections: (d.sections ?? []).map((x) => (on.some((y) => y.id === x.id) ? order[n++] : x)) });
   };
   // what the left side (or a phone's tray) has open
-  const addLink = (link: string, net: string) => {
-    flush(); const all = newest.current.sections ?? [], has = blocksOn(newest.current, tab).find((x) => x.kind === "socials") ?? all.find((x) => x.kind === "socials"), item = { a: link };
-    if (has) { if ((has.items ?? []).some((i) => i.a === link)) { toast("that's already on the page"); return; } const b = { ...has, items: [...(has.items ?? []).filter((i) => i.a.trim()), item] }; if (edit?.id === has.id) setEdit(b); void putBlock(b); }
-    else void putBlock({ ...newBlock("socials", tabs.length > 1 || inner ? tab : undefined), title: "", items: [item] }, 0);
-    toast(`${net} added`);
-  };
-  const styles = (top: boolean) => <StylePanel who={book ? (bookIn?.help ? "services" : "creator") : "club"} key={(top ? "top" : "style" + partN) + builder!.ask} top={top} start={top ? (builder!.ask && asked.current === builder!.ask ? "photo" : undefined) : part} photo={coverPhoto} page={draft} name={org.name} onSave={save} onPick={(k, st) => { void save(wear(newest.current, k, st)); }} about={top && phone ? builder!.basics : undefined} />;
+  const styles = (top: boolean) => <StylePanel who={book ? (bookIn?.help ? "services" : "creator") : "club"} key={(top ? "top" : "style" + partN) + builder!.ask} top={top} start={top ? (builder!.ask && asked.current === builder!.ask ? "page" : undefined) : part} photo={coverPhoto} page={draft} name={org.name} onSave={save} onPick={(k, st) => { void save(wear(newest.current, k, st)); }} about={top && phone ? builder!.basics : undefined} />;
   const panel = !builder ? null : side === "content" ? <ContentList list={live} on={edit?.id ?? (topOn ? "top" : undefined)} book={book} topSays={org.name} topPic={draft.banner_path ?? coverPhoto}
       onTop={() => { closeBlock(); setTopOn(true); const el = document.querySelector("[data-canvas]"); if (el) scrollBox(el, 0, true); }}
       onPick={(b) => { pickBlock(b); added.current = true; }} onMove={moveTo} onPage={phone && tabs.length < 2 ? () => setTabsOpen(true) : undefined} onAdd={() => { closeBlock(); setHeld(here.length); openAdd(); }} />
@@ -419,8 +415,8 @@ export function OrgPageBlocks({ rev, settle, org, page, events, editable, onSave
         </Row></Plain>
       ) : null}
 
-      {/* what every page has, edited in place: no frame round it, and nothing to move */}
-      {!inner && tab === tabs[0].id && fixed ? builder && !phone && editing ? <View>{fixed(editing)}{topOn ? <Plain><TopTools slim={!!builder.slim} gut={builder.gut ?? 0} pics={builder.pics ?? []} page={draft} photo={coverPhoto} onSave={(p) => { void save(p); }} /></Plain> : null}</View> : fixed(editing) : null}
+      {/* what every page has, edited in place: no frame round it, and nothing to move. it stays as you go from page to page */}
+      {!inner && fixed ? builder && !phone && editing ? <View>{fixed(editing)}{topOn ? <Plain><TopTools slim={!!builder.slim} gut={builder.gut ?? 0} pics={builder.pics ?? []} page={draft} photo={coverPhoto} onSave={(p) => { void save(p); }} /></Plain> : null}</View> : fixed(editing) : null}
       {/* inside a section's own page (an activity, a project): the way back, and its name */}
       {inner ? (
         <View style={{ gap: 6 }}>
@@ -457,7 +453,7 @@ export function OrgPageBlocks({ rev, settle, org, page, events, editable, onSave
         const on = edit?.id === b.id, auto = !!BLOCKS[b.kind].auto;
         const name = metaOf(b.kind, book).add + (b.title && b.title !== metaOf(b.kind, book).add ? ` · ${b.title}` : "");
         const open = () => { if (!on && !dragged.current) pickBlock(b); };
-        const grip = Platform.OS === "web" && live.length > 1 && here.some((x) => x.id === b.id) ? <View accessibilityLabel={`Drag ${name}`} onPointerDown={grab(b) as never} style={{ width: 36, height: 38, alignItems: "center", justifyContent: "center", gap: 4, cursor: "grab", touchAction: "none" } as object}>{[0, 1].map((r) => <View key={r} style={{ width: 15, height: 2, borderRadius: 1, backgroundColor: c.ink }} />)}</View> : null;
+        const grip = Platform.OS === "web" && live.length > 1 && here.some((x) => x.id === b.id) ? <View accessibilityLabel={`Drag ${name}`} onPointerDown={grab(b) as never} style={{ width: 36, height: 38, alignItems: "center", justifyContent: "center", gap: 4, cursor: "grab", touchAction: "none" } as object}>{[0, 1].map((r) => <View key={r} style={{ width: 15, height: 2, borderRadius: 1, backgroundColor: builder && !phone && edit?.id !== b.id ? "#FFF8EA" : c.ink }} />)}</View> : null;
         const view = <BlockView b={b} officers={officers} accent={accent} events={events} orgName={org.name} orgId={org.id} canEdit={editable} onJoin={onJoin} empty={editing && !on && b.kind !== "dates" && (!hasContent(b) || bare(b))} go={pickBlock} act={builder?.acts?.[b.kind]?.[0]} onOpenPage={setTab} />;
         return (
           <View key={b.id} {...({ dataSet: editing ? { bid: b.id } : {}, ...(editing && builder ? { onContext: (x: number, y: number) => { if (!on) pickBlock(b); openMenu(x, y, [
@@ -475,7 +471,8 @@ export function OrgPageBlocks({ rev, settle, org, page, events, editable, onSave
                 {on && builder ? <InBlock block={b} book={book} phone={phone} act={builder.acts?.[b.kind]} onPhotos={() => { void fill(b); }} onAdd={() => { const n = (b.items ?? []).length; change({ ...b, items: [...(b.items ?? []), { a: "" }] }); setNear(n); setTimeout(() => { const all = document.querySelectorAll<HTMLElement>(`[data-blk=on] [data-words][data-nth="${n}"]`); const el = all[0] ?? null; el?.focus({ preventScroll: true }); }, 60); }} onDetails={() => setPopIn(true)} /> : null}
                 {on && builder && !phone ? <Plain><BlockTools block={b} set={change} tabs={inner ? [...tabs, inner] : tabs} accent={accent} head={head} onHead={() => setHead(true)} pic={pic} onPic={setPic} onSwap={(n) => { void swap(n); }} onMovePic={(n) => { void reframe(n); }} fx={fxOpen} onFx={() => setFxOpen(!fxOpen)} fxPanel={b.kind === "photos" && (b.items ?? []).some((i) => i.img) ? <FxPicker fx={b.fx ?? vibe?.blockFx} by={b.fxBy ?? vibe?.fxBy ?? 0.6} src={(b.items ?? []).find((i) => i.img && !ownClip(i.img))?.img} hot={accent} paper={paint?.bg ?? c.bg} onChange={(f, n) => change({ ...b, fx: f, fxBy: n })} /> : undefined} onUp={i > 0 ? () => move(b, -1) : undefined} onDown={i < live.length - 1 ? () => move(b, 1) : undefined} onCopy={BLOCKS[b.kind].once ? undefined : () => copyBlock(b)} onRemove={() => remove(b)} /></Plain> : null}
                 {on || (auto && book) ? null : <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${name}`} onPress={open} {...({ onPointerDown: grab(b, true) } as object)} style={{ cursor: "pointer", position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 5 }} />}
-                {builder && !phone && grip && !on ? <Plain><View {...({ dataSet: { blkbar: "1" } } as object)} style={{ position: "absolute", zIndex: 6, top: 4, right: 4, flexDirection: "row", borderRadius: rad.sm, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge }}>{grip}</View></Plain> : null}
+                {/* on the card itself, in line with its heading and the same distance in: part of the page, not a button stuck on it */}
+                {builder && !phone && grip && !on ? <View {...({ dataSet: { blkbar: "1", round: "1" } } as object)} style={{ position: "absolute", zIndex: 6, top: 14, right: 14, width: 32, height: 32, borderRadius: 9, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: "rgba(20,14,10,0.5)", backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)" } as object}>{grip}</View> : null}
               </View>
             )}
             {on && editing && !builder ? <Plain><Strip block={b} set={change} grip={grip} onRemove={() => remove(b)} onDone={closeBlock} more={moreOpen} onMore={builder ? undefined : () => setMoreOpen(!moreOpen)} />{!builder && moreOpen ? <View style={{ borderRadius: rad.md, backgroundColor: c.bg, padding: 14 }}>{form}</View> : null}</Plain> : null}
@@ -492,18 +489,18 @@ export function OrgPageBlocks({ rev, settle, org, page, events, editable, onSave
           <BlockPill flat grip={null} onUp={at > 0 ? () => move(edit, -1) : undefined} onDown={at < live.length - 1 ? () => move(edit, 1) : undefined} onCopy={BLOCKS[edit.kind].once ? undefined : () => copyBlock(edit)} onRemove={() => remove(edit)} />
           <BlockBar flat key={edit.id} block={edit} set={change} tabs={inner ? [...tabs, inner] : tabs} accent={accent} /></>} end={<Pressable accessibilityRole="button" accessibilityLabel="Done with this" onPress={closeBlock} style={{ width: 48, height: 44, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: c.ink }}><Icon name="check" size={18} color={c.bg} stroke={2.6} /></Pressable>}>
           {fxOpen ? <FxPicker fx={edit.fx ?? vibe?.blockFx} by={edit.fxBy ?? vibe?.fxBy ?? 0.6} src={(edit.items ?? []).find((i) => i.img && !ownClip(i.img))?.img} hot={accent} paper={paint?.bg ?? c.bg} onChange={(f, n) => change({ ...edit, fx: f, fxBy: n })} /> : moreOpen ? form : null}
-        </PhoneTray> : <Tools phone open={tray} tool={side} onTool={(k) => { if (tray && side === k) { setTray(false); return; } setSide(k); setTray(true); }} book={book} here={live.map((x) => x.kind)} onPick={place} quick={<LinkFolder onAdd={addLink} />} onBack={() => setTray(false)}>
+        </PhoneTray> : <Tools phone open={tray} tool={side} onTool={(k) => { if (tray && side === k) { setTray(false); return; } setSide(k); setTray(true); }} book={book} here={live.map((x) => x.kind)} onPick={place} onBack={() => setTray(false)}>
           {panel}
         </Tools>;
       })()}</AimCtx.Provider></Plain>, builder.left) : builder?.left ? createPortal(
-        <Plain><Shade depth="panel"><AimCtx.Provider value={aiming}><Tools tool={side} onTool={(k) => { if (k !== "content") { closeBlock(); setTopOn(false); } setPart(undefined); setPartN((n) => n + 1); setSide(k); }} book={book} here={live.map((x) => x.kind)} onPick={place} quick={<LinkFolder onAdd={addLink} />} onBack={() => {}}>
+        <Plain><Shade depth="panel"><AimCtx.Provider value={aiming}><Tools tool={side} onTool={(k) => { if (k !== "content") { closeBlock(); setTopOn(false); } setPart(undefined); setPartN((n) => n + 1); setSide(k); }} book={book} here={live.map((x) => x.kind)} onPick={place} onBack={() => {}}>
           {panel}
         </Tools></AimCtx.Provider></Shade></Plain>, builder.left) : null}
       {ghost && typeof document !== "undefined" ? createPortal(<Plain><View pointerEvents="none" style={{ position: "fixed" as "absolute", left: ghost.x + 10, top: ghost.y + 8, zIndex: 999, height: 34, paddingHorizontal: 13, borderRadius: rad.md, justifyContent: "center", backgroundColor: c.ink, shadowColor: "#1B1208", shadowOpacity: 0.3, shadowRadius: 16, shadowOffset: { width: 0, height: 8 } }}><T size={13.5} weight="bold" color={c.bg}>{ghost.name}</T></View></Plain>, document.body) : null}
       {builder && !phone ? <Plain>
-        <TextBar inks={paint ? [paint.ink, accent, paint.bg, ...(draft.style?.name ? [draft.style.name] : [])] : [c.ink, accent]} look={(id) => { const [x, role, n] = id.split("/"); if (!role) return headLook(newest.current.style, id); const b = edit?.id === x ? edit : (newest.current.sections ?? []).find((y) => y.id === x); return b ? lookAt(b, role as Role, n ? Number(n) : undefined) ?? {} : {}; }}
+        <TextBar onStyle={() => { setPart("fonts"); setPartN((n) => n + 1); setSide("style"); }} inks={paint ? [paint.ink, accent, paint.bg, ...(draft.style?.name ? [draft.style.name] : [])] : [c.ink, accent]} look={(id) => { const [x, role, n] = id.split("/"); if (!role) return headLook(newest.current.style, id); const b = edit?.id === x ? edit : (newest.current.sections ?? []).find((y) => y.id === x); return b ? lookAt(b, role as Role, n ? Number(n) : undefined) ?? {} : {}; }}
           onChange={(id, x) => { const [bid, role, n] = id.split("/"), d = newest.current; if (!role) { void save({ ...d, style: withHead(d.style, id, x) }); return; } if (edit?.id === bid) change(giveLook(edit, role as Role, n ? Number(n) : undefined, x)); }} />
-        <AddPop open={addPop} onClose={() => setAddPop(false)} book={book} here={live.map((x) => x.kind)} onPick={place} quick={<LinkFolder onAdd={(l, n) => { setAddPop(false); addLink(l, n); }} />} />
+        <AddPop open={addPop} onClose={() => setAddPop(false)} book={book} here={live.map((x) => x.kind)} onPick={place} />
         <Sheet open={popIn && !!edit} onClose={() => setPopIn(false)} title={edit ? metaOf(edit.kind, book).add : ""}>{form}</Sheet>
       </Plain> : null}
       {builder?.foot && !(phone && (edit || tray)) ? createPortal(<Plain><PageBar bare={!phone} page={draft} tab={tab} onTab={setTab} onSave={save} /></Plain>, builder.foot) : null}
@@ -1176,7 +1173,6 @@ function BlockForm({ slim, block, tabs, accent, onChange, onDone, officers = [] 
   const all = !slim || ONLY_MORE.has(b.kind), words = slim ? (b.kind === "video" ? more : null) : head;
   return (
     <View style={{ gap: 12 }}>
-      {b.kind === "socials" ? <LinkFolder onAdd={(link) => { if (!items.some((i) => i.a === link)) setB({ ...b, items: [...items.filter((i) => i.a.trim()), { a: link }] }); }} /> : null}
       {slim ? (words ? <View style={group}>{words}</View> : null) : words}
       {b.kind === "photos" && !slim && items.some((i) => i.img) ? <View style={{ gap: 10 }}>
         <T size={12.5} weight="black" color={c.muted2}>on top of the photos</T>
@@ -1344,8 +1340,8 @@ function TopTools({ slim, gut, pics, page, photo, onSave }: { slim: boolean; gut
   const c = useColors(), [open, setOpen] = useState<string>(""), look = !!vibeOf(page), menu = pics.find((x) => x[1] === open)?.[3];
   const btn = (label: string, icon: IconName, go: () => void, on?: boolean) => <Pressable key={icon} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded: !!on }} onPress={go} style={barBtn(c, on)}><Icon name={icon} size={16} color={c.ink} />{slim ? null : <T size={13.5} weight="bold">{label}</T>}</Pressable>;
   const fill = look ? toneOf(vibeOf(page)!, page.tone).paper : c.card;
-  const inside = open === "colors" ? <TopColors page={page} onSave={onSave} /> : open === "layout" ? <TopLayouts page={page} onSave={onSave} /> : open === "effects" ? <TopEffects page={page} photo={photo} onSave={onSave} /> : null;
-  return <><ToolPill out={gut} panel={menu ? menu.map(([l, i, g]) => <Pressable key={l} accessibilityRole="menuitem" onPress={() => { setOpen(""); g(); }} style={(st) => ({ ...barBtn(c)(st), height: 38, justifyContent: "flex-start", gap: 10 })}><Icon name={i} size={15} color={c.ink} /><T size={14} weight="bold">{l}</T></Pressable>) : null}>{pics.map(([l, i, g, m]) => btn(l, i, m ? () => setOpen(open === i ? "" : i) : g, open === i))}{look ? <>{btn("layout", "layers", () => setOpen(open === "layout" ? "" : "layout"), open === "layout")}{btn("effects", "palette", () => setOpen(open === "effects" ? "" : "effects"), open === "effects")}<Pressable accessibilityRole="button" accessibilityLabel="Colors and texture" accessibilityState={{ expanded: open === "colors" }} onPress={() => setOpen(open === "colors" ? "" : "colors")} style={barBtn(c, open === "colors")}><View style={{ width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: c.grey1, backgroundColor: fill }} /></Pressable></> : null}</ToolPill>{inside ? <SidePanel title={open === "colors" ? "background" : open === "layout" ? "layout" : "photo effects"} onClose={() => setOpen("")}>{inside}</SidePanel> : null}</>;
+  const inside = open === "background" ? <TopBackground page={page} photo={photo} onSave={onSave} /> : open === "layout" ? <TopLayouts page={page} onSave={onSave} /> : null;
+  return <><ToolPill out={gut} panel={menu ? menu.map(([l, i, g]) => <Pressable key={l} accessibilityRole="menuitem" onPress={() => { setOpen(""); g(); }} style={(st) => ({ ...barBtn(c)(st), height: 38, justifyContent: "flex-start", gap: 10 })}><Icon name={i} size={15} color={c.ink} /><T size={14} weight="bold">{l}</T></Pressable>) : null}>{pics.map(([l, i, g, m]) => btn(l, i, m ? () => setOpen(open === i ? "" : i) : g, open === i))}{look ? <>{btn("layout", "layers", () => setOpen(open === "layout" ? "" : "layout"), open === "layout")}<Pressable accessibilityRole="button" accessibilityLabel="Background" accessibilityState={{ expanded: open === "background" }} onPress={() => setOpen(open === "background" ? "" : "background")} style={barBtn(c, open === "background")}><View style={{ width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: c.grey1, backgroundColor: fill }} />{slim ? null : <T size={13.5} weight="bold">background</T>}</Pressable></> : null}</ToolPill>{inside ? <SidePanel title={open === "background" ? "background" : "layout"} onClose={() => setOpen("")}>{inside}</SidePanel> : null}</>;
 }
 /** On the block you're on: its look behind one dot, up, down, and off the page. */
 function BlockTools({ block: b, set, tabs, accent, head, onHead, pic, onPic, onSwap, onMovePic, fxPanel, fx, onFx, onUp, onDown, onCopy, onRemove }: { block: PageSection; set: (b: PageSection) => void; tabs: { id: string; title: string }[]; accent: string; head: boolean; onHead: () => void; pic: number | null; onPic: (n: number | null) => void; onSwap: (n: number) => void; /** move it in its frame */ onMovePic: (n: number) => void; /** the photo effects, when this block has photos */ fxPanel?: ReactNode; fx: boolean; onFx: () => void; onUp?: () => void; onDown?: () => void; onCopy?: () => void; onRemove: () => void }) {

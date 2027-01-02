@@ -9,7 +9,7 @@ import { Avatar, T } from "@/components/ui";
 import type { BlockKind, OrgPage, PageSection } from "@/lib/api";
 import { doesLabel, type CreatorKind, type CreatorMedia } from "@/lib/api/creators";
 import { DOES, isHelp, plays, shows as showsKind } from "@/lib/bookKinds";
-import { BLOCKS, metaOf, ownClip } from "@/lib/orgBlocks";
+import { BLOCKS, metaOf, noStrip, ownClip } from "@/lib/orgBlocks";
 import { publicUrl } from "@/lib/supabase";
 import { VibePage } from "@/components/Vibe";
 import { CoverPage, faceOf } from "@/components/Cover";
@@ -24,7 +24,7 @@ export type BookSlots = Partial<Record<BlockKind, ReactNode>> & { /** these are 
 /** A page nobody has arranged yet is laid out for them, from what they've added: their music or work first, then
  *  dates and prices. The moment they change a block it's theirs. */
 export const bookPage = (b: Booking): OrgPage => {
-  if (b.page?.sections) return b.page;
+  if (b.page?.sections) return noStrip(b.page);
   const s: PageSection[] = [];
   const put = (kind: BlockKind, more: Partial<PageSection> = {}) => s.push({ id: `start-${kind}${s.filter((x) => x.kind === kind).length || ""}`, kind, title: metaOf(kind, true).title, look: "plain", ...more });
   const audio = b.media.filter((m) => m.kind === "audio"), photos = b.media.filter((m) => m.kind === "photo"), clips = b.media.filter((m) => m.kind === "video");

@@ -18,7 +18,7 @@ import { openCheckIn, openTownPost, useScope } from "@/lib/scope";
 import { InvitePrompt } from "@/components/InvitePrompt";
 import { Tabs, router, usePathname } from "expo-router";
 import { Fragment, useEffect, useRef, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as api from "@/lib/api";
 import { Animated, Dimensions, Easing, Platform, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -172,6 +172,7 @@ export function Rail({ index, go, unread, me, onTab }: { index: number; go: (nam
   useEffect(() => { onTabPicked(setPicked); return () => onTabPicked(null); }, []);
   useEffect(() => { setPicked(null); tabNow.index = index; onTab?.(TABS[index]?.name ?? "index"); }, [index]);   // eslint-disable-line react-hooks/exhaustive-deps
   const shown = picked ?? index, path = usePathname(), bell = useBellCount(), notes = useBellDrawer();
+  const team = useQuery({ queryKey: ["myRole"], queryFn: api.myRole, staleTime: 600_000 }).data;
   const side = (label: string, icon: IconName, to: string, n = 0, dot = false) => { const isBell = to === "/notifications", on = path === to || (isBell && notes); return (
     <Pressable accessibilityRole="link" accessibilityLabel={n ? `${label}, ${n} waiting on you` : label} onPress={() => { if (isBell && path !== to) bellDrawer.set(!notes); else if (!on) router.push(to as never); }}
       style={(st) => ({ height: 52, borderRadius: rad.md, overflow: "hidden", flexDirection: "row", alignItems: "center", backgroundColor: on || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
@@ -211,6 +212,8 @@ export function Rail({ index, go, unread, me, onTab }: { index: number; go: (nam
           );
         })}
         <View style={{ flex: 1 }} />
+        {/* the rally team and campus mods: their tools sit right above settings */}
+        {team ? side(team.startsWith("mod") ? "campus mod" : "admin", "shield", "/admin") : null}
         {side("settings", "gear", "/settings")}
       </View>
     </View>, document.body)}<BellDrawer /></View>

@@ -11,7 +11,7 @@ import { router } from "expo-router";
 import { useContext, useEffect, useState } from "react";
 import { Linking, Platform, Pressable, ScrollView, View } from "react-native";
 import { Icon } from "@/components/Icon";
-import { ProofLine } from "@/components/ProofLine";
+import { ProofLine, ProofShot } from "@/components/ProofLine";
 import { PagePeople } from "@/components/PagePeople";
 import { PickButton } from "@/components/PickButton";
 import { Avatar, Button, Embedded, Empty, Field, Loading, Row, Screen, Sheet, T, useToast } from "@/components/ui";
@@ -49,6 +49,7 @@ export default function ClubBuilder() {
   const copy = async (code: string) => { try { await Clipboard.setStringAsync(claims.claimUrl(code)); toast("link copied"); } catch { toast("link made · press copy"); } };
   const asks = useQuery({ queryKey: ["clubAsks"], queryFn: claims.adminClubAsks, enabled: !!admin.data });
   const yes = (a: claims.ClubAsk) => run("yes" + a.id, async () => {
+    if (a.account) { await claims.adminClubAskApprove(a.id); await qc.invalidateQueries({ queryKey: ["clubAsks"] }); toast(`${a.club} is ${a.name.split(" ")[0]}'s`); return; }
     const r = await claims.adminClubAskYes(a.id);
     await qc.invalidateQueries({ queryKey: ["clubAsks"] });
     if (r.sent) { toast(`link emailed to ${r.email}`); return; }
@@ -79,9 +80,9 @@ export default function ClubBuilder() {
                   {!a.listed ? <T size={12.5} color={c.roseInk}>not listed yet · saying yes makes its page</T> : null}
                 </View>
               </Row>
-              <ProofLine proof={a.proof} />
+              {a.proof_path ? <ProofShot path={a.proof_path} /> : null}{a.proof ? <ProofLine proof={a.proof} /> : null}
               <Row gap={8} style={{ flexWrap: "wrap" }}>
-                <Button small label="send the link" loading={busy === "yes" + a.id} onPress={() => yes(a)} />
+                <Button small label={a.account ? "approve" : "email them the link"} loading={busy === "yes" + a.id} onPress={() => yes(a)} />
                 <Button small kind="soft" label="no" loading={busy === "no" + a.id} onPress={() => { if (sure(`turn down ${a.name}? the request is deleted.`)) run("no" + a.id, async () => { await claims.adminClubAskNo(a.id); await qc.invalidateQueries({ queryKey: ["clubAsks"] }); }); }} />
               </Row>
             </View>

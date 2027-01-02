@@ -1,6 +1,7 @@
 // A small bar over the words you're typing in on a page. It goes by what has the cursor, so it's the same for the name on the
 // header and any words in a block. With some of the words picked out it changes only those; with none, the whole box.
-// Lettering, color and effects open in the panel at the left; size and side are little popups on the bar.
+// Fonts and colors belong to the page: the style tab sets them once, and words only pick from the page's own colors (Jan 2).
+// Effects are for the name on the header. They open in the panel at the left; the rest are little popups on the bar.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Pressable, View } from "react-native";
@@ -14,13 +15,12 @@ import { flushWords, fontOf, FX, TEX, paintAll, paintPart, runsOf, step, wordCss
 import { BODY_FONTS, TITLE_FONTS } from "@/lib/vibes";
 import { rad, useColors } from "@/lib/theme";
 
-type Open = "" | "color" | "font" | "fx" | "size" | "side";
-const PANELS: Open[] = ["color", "font", "fx"];
+type Open = "" | "color" | "fx" | "size" | "side";
+const PANELS: Open[] = ["fx"];
 /** `id`: what has the cursor, from data-fmt: "name" or "line" on the header, or "<block>/<which words>/<which one>" */
-export function TextBar({ look, inks, onChange }: { look: (id: string) => TextLook; /** the page's own colors, first */ inks: string[]; onChange: (id: string, x: TextLook) => void }) {
+export function TextBar({ look, inks, onChange, onStyle }: { /** opens the page's own fonts and colors */ onStyle: () => void; look: (id: string) => TextLook; /** the page's own colors, first */ inks: string[]; onChange: (id: string, x: TextLook) => void }) {
   const c = useColors(), [at, setAt] = useState<{ id: string; x: number; y: number } | null>(null), [open, setOpen] = useState<Open>(""), [sel, setSel] = useState<[number, number] | null>(null), el = useRef<HTMLElement | null>(null), bar = useRef<HTMLElement | null>(null);
-  useFace(...(open === "font" ? [...TITLE_FONTS.map((f) => f.letters.display), ...BODY_FONTS.map((f) => f.body ?? "")] : [""]));
-  const W = 424;
+  const W = 356;
   useEffect(() => {
     let raf = 0; const ours = (n: Node | null) => !!n && (!!bar.current?.contains(n) || !!(n as HTMLElement).closest?.("[data-sidepanel]"));
     const shut = () => { el.current = null; setAt(null); setOpen(""); setSel(null); document.querySelector("[data-canvas]")?.removeAttribute("data-texting"); };
@@ -48,32 +48,31 @@ export function TextBar({ look, inks, onChange }: { look: (id: string) => TextLo
   const btn = (label: string, kids: ReactNode, go: () => void, on?: boolean, w = 32) => <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: !!on }} {...({ title: label.toLowerCase() } as object)} onPress={go} style={(st) => ({ minWidth: w, height: 32, paddingHorizontal: w > 32 ? 9 : 0, borderRadius: rad.sm, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.edge : st.pressed || (st as { hovered?: boolean }).hovered ? c.press : "transparent" })}>{kids}</Pressable>;
   const lines = (side: "left" | "center" | "right") => <View style={{ width: 16, gap: 3, alignItems: side === "left" ? "flex-start" : side === "right" ? "flex-end" : "center" }}>{[16, 10, 14].map((w, i) => <View key={i} style={{ width: w, height: 2, borderRadius: 1, backgroundColor: c.ink }} />)}</View>;
   const side = now.align ?? (at.id.includes("/") ? "left" : ((typeof getComputedStyle !== "undefined" && el.current ? getComputedStyle(el.current).textAlign : "center") as "center")), rule = <View style={{ width: 1, height: 20, marginHorizontal: 4, backgroundColor: c.div }} />;
-  const card = { backgroundColor: c.card, borderWidth: 1, borderColor: c.edge, borderRadius: rad.md, boxShadow: "0 6px 20px rgba(30,20,15,0.18)" } as const, size = Math.round((now.size ?? 1) * 100), face = [...TITLE_FONTS.map((f) => [f.key, f.name] as const), ...BODY_FONTS.map((f) => ["b:" + f.key, f.name] as const)].find((f) => f[0] === now.font)?.[1] ?? "font";
+  const card = { backgroundColor: c.card, borderWidth: 1, borderColor: c.edge, borderRadius: rad.md, boxShadow: "0 6px 20px rgba(30,20,15,0.18)" } as const, size = Math.round((now.size ?? 1) * 100);
   const letter = (k: string, label: string, style: object) => <T size={15} weight="bold" asis style={style as never}>{label}</T>;
-  const fontRow = (key: string | undefined, name: string, family?: string, up?: boolean) => <Pressable key={key ?? "own"} accessibilityRole="radio" accessibilityState={{ checked: now.font === key }} onPress={() => set({ font: key }, "font")} style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 50, marginHorizontal: -10, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: now.font === key ? c.edge : (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}><T size={22} asis lines={1} style={{ flex: 1, fontFamily: family, lineHeight: 34, textTransform: up ? "uppercase" : "none" }}>{(sel ? words.slice(sel[0], sel[1]) : words).slice(0, 24) || "your words"}</T><T size={12.5} color={c.muted2}>{name}</T></Pressable>;
+  // the page's colors, once each
+  const page = [...new Set(inks.map((x) => x.slice(0, 7).toUpperCase()))], isHead = at.id === "name";
+  const inkRow = (value: string | undefined, own: string | undefined, go: (x?: string) => void) => <View style={{ flexDirection: "row", gap: 6 }}>{page.map((x) => { const on = (value ?? own)?.slice(0, 7).toUpperCase() === x; return <Pressable key={x} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`Color ${x}`} onPress={() => go(own && x === own.slice(0, 7).toUpperCase() ? undefined : x)} style={{ width: 34, height: 34, borderRadius: 17, borderWidth: 2, borderColor: on ? c.ink : "transparent", alignItems: "center", justifyContent: "center" }}><View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 1, borderColor: c.edge, backgroundColor: x }} /></Pressable>; })}</View>;
   return <>
     {createPortal(
       <View ref={bar as never} {...keep} {...({ dataSet: { textbar: "1" } } as object)} style={{ position: "fixed", left: at.x, top: at.y, zIndex: 9998 } as object}>
         <View accessibilityRole="toolbar" style={{ ...card, height: 42, flexDirection: "row", alignItems: "center", gap: 1, paddingHorizontal: 5 } as object}>
-          {btn("Font", <><T size={13.5} weight="bold" asis lines={1} style={{ maxWidth: 76 }}>{face}</T><View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={9} color={c.muted2} stroke={2.6} /></View></>, () => to("font"), open === "font", 64)}
           {btn("Size", <><T size={13.5} weight="bold">{size}</T><View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={9} color={c.muted2} stroke={2.6} /></View></>, () => to("size"), open === "size", 54)}{rule}
           {btn("Color", <View style={{ alignItems: "center", gap: 2 }}><T size={14} weight="bold" asis style={{ lineHeight: 15 }}>A</T><View style={{ width: 16, height: 4, borderRadius: 2, borderWidth: 1, borderColor: c.edge, backgroundColor: now.color ?? inks[0] }} /></View>, () => to("color"), open === "color")}
           {btn("Bold", letter("b", "B", { fontWeight: "900" }), () => flip("bold"), !!now.bold)}{btn("Italic", letter("i", "I", { fontStyle: "italic" }), () => flip("italic"), !!now.italic)}{btn("Underline", letter("u", "U", { textDecorationLine: "underline" }), () => flip("under"), !!now.under)}{btn("Crossed out", letter("s", "S", { textDecorationLine: "line-through" }), () => flip("strike"), !!now.strike)}{btn("All capitals", <T size={12.5} weight="bold" asis>AA</T>, () => flip("upper"), !!now.upper)}{rule}
           {btn("Which side", lines(side === "right" ? "right" : side === "center" ? "center" : "left"), () => to("side"), open === "side")}
-          {btn("Effects", <T size={13.5} weight="bold">effects</T>, () => to("fx"), open === "fx" || !!now.fx || !!now.back || !!now.tex, 60)}
+          {isHead ? btn("Effects", <T size={13.5} weight="bold">effects</T>, () => to("fx"), open === "fx" || !!now.fx || !!now.back || !!now.tex, 60) : null}
+          {rule}{btn("The page's fonts and colors", <><Icon name="palette" size={15} color={c.ink} /><T size={13.5} weight="bold">style</T></>, () => { setOpen(""); onStyle(); }, false, 60)}
         </View>
-        {open === "size" ? <View style={{ ...card, position: "absolute", top: 48, left: 40, width: 220, paddingHorizontal: 14, paddingVertical: 10 } as object}><Slide label="size" value={size} min={40} max={300} step={5} say={(n) => `${n}%`} onChange={(n) => set({ size: n === 100 ? undefined : n / 100 }, "size")} /></View>
+        {open === "size" ? <View style={{ ...card, position: "absolute", top: 48, left: 0, width: 220, paddingHorizontal: 14, paddingVertical: 10 } as object}><Slide label="size" value={size} min={40} max={300} step={5} say={(n) => `${n}%`} onChange={(n) => set({ size: n === 100 ? undefined : n / 100 }, "size")} /></View>
+          : open === "color" ? <View style={{ ...card, position: "absolute", top: 48, left: 30, padding: 6 } as object}>{inkRow(now.color, inks[0], (x) => set({ color: x }, "color"))}</View>
           : open === "side" ? <View style={{ ...card, position: "absolute", top: 48, right: 40, flexDirection: "row", padding: 4, gap: 2 } as object}>{(["left", "center", "right"] as const).map((k) => btn(k === "center" ? "In the middle" : `To the ${k}`, lines(k), () => { set({ align: k }, "align"); setOpen(""); }, side === k))}</View> : null}
       </View>, document.body)}
-    {PANELS.includes(open) ? <SidePanel title={open === "color" ? "text color" : open === "font" ? "font" : "text effects"} onClose={() => setOpen("")}>
-      {open === "color" ? <InkPick key={at.id} value={now.color} own={inks[0]} page={inks} onChange={(x) => set({ color: x }, "color")} />
-        : open === "font" ? <View style={{ gap: 2 }}>{fontRow(undefined, "the theme's")}{TITLE_FONTS.map((f) => fontRow(f.key, f.name, f.letters.display, f.letters.upper))}{BODY_FONTS.map((f) => fontRow("b:" + f.key, f.name, fontOf("b:" + f.key)?.family))}</View>
-          : <>
+    {PANELS.includes(open) && isHead ? <SidePanel title="text effects" onClose={() => setOpen("")}>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>{([[undefined, "none"], ...FX] as [TextLook["fx"], string][]).map(([k, name]) => { const on = now.fx === k; return <Pressable key={name} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={name} onPress={() => set({ fx: k, ...(k ? null : { fxBy: undefined, fxColor: undefined }) }, "fx")} style={{ width: "30.6%", gap: 5 }}><View style={{ height: 62, borderRadius: rad.md, borderWidth: 2, borderColor: on ? c.ink : c.div, backgroundColor: c.card, alignItems: "center", justifyContent: "center" }}><T size={30} weight="display" asis color={k === "outline" ? "#FFFFFF" : c.ink} style={{ lineHeight: 38, ...wordCss({ fx: k }) } as never}>Aa</T></View><T size={12.5} weight={on ? "bold" : "semi"} center>{name}</T></Pressable>; })}</View>
-            {now.fx ? <><Slide label="how much" value={Math.round((now.fxBy ?? 0.5) * 100)} min={0} max={100} step={5} say={(n) => `${n}%`} onChange={(n) => set({ fxBy: n / 100 }, "fxBy")} />{now.fx === "hollow" ? null : <View style={{ gap: 12 }}><T size={15} weight="bold">{now.fx === "outline" ? "outline color" : now.fx === "glow" ? "glow color" : "shadow color"}</T><InkPick key={"f" + at.id} value={now.fxColor} own="#1A120C" page={inks} onChange={(x) => set({ fxColor: x }, "fxColor")} /></View>}</> : null}
+            {now.fx ? <><Slide label="how much" value={Math.round((now.fxBy ?? 0.5) * 100)} min={0} max={100} step={5} say={(n) => `${n}%`} onChange={(n) => set({ fxBy: n / 100 }, "fxBy")} />{now.fx === "hollow" ? null : <View style={{ gap: 12 }}><T size={15} weight="bold">{now.fx === "outline" ? "outline color" : now.fx === "glow" ? "glow color" : "shadow color"}</T>{inkRow(now.fxColor, undefined, (x) => set({ fxColor: x }, "fxColor"))}</View>}</> : null}
             <View style={{ gap: 12, paddingTop: 18, borderTopWidth: 1, borderTopColor: c.div }}><T size={15} weight="bold">texture</T><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>{([[undefined, "none"], ...TEX] as [TextLook["tex"], string][]).map(([k, name]) => { const on = now.tex === k; return <Pressable key={name} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${name} texture`} onPress={() => set({ tex: k }, "tex")} style={{ width: "30.6%", gap: 5 }}><View style={{ height: 62, borderRadius: rad.md, borderWidth: 2, borderColor: on ? c.ink : c.div, backgroundColor: c.card, alignItems: "center", justifyContent: "center" }}><T size={34} weight="display" asis color={now.color ?? "#C8102E"} style={{ lineHeight: 42, ...wordCss({ tex: k }) } as never}>Aa</T></View><T size={12.5} weight={on ? "bold" : "semi"} center>{name}</T></Pressable>; })}</View></View>
-            <View style={{ gap: 12, paddingTop: 18, borderTopWidth: 1, borderTopColor: c.div }}><Pressable accessibilityRole="switch" accessibilityState={{ checked: !!now.back }} onPress={() => set({ back: now.back ? undefined : "#F6E39A" }, "back")} style={{ flexDirection: "row", alignItems: "center", minHeight: 34 }}><T size={15} weight="bold" style={{ flex: 1 }}>highlight</T><View style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: 4, backgroundColor: now.back ?? c.soft }}><T size={14} weight="bold" color={now.back ? "#1A120C" : c.muted2}>{now.back ? "on" : "off"}</T></View></Pressable>{now.back ? <InkPick key={"h" + at.id} value={now.back} page={inks} onChange={(x) => set({ back: x }, "backColor")} /> : null}</View>
-          </>}
+
     </SidePanel> : null}
   </>;
 }

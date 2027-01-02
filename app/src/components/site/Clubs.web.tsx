@@ -6,7 +6,7 @@ import { Button, T } from "@/components/ui";
 import { vibeOf } from "@/lib/vibes";
 import { router } from "expo-router";
 import { schoolKey } from "@/lib/schoolKey";
-import { accentOf, navTabs, linkFor, ownClip } from "@/lib/orgBlocks";
+import { accentOf, navTabs, linkFor, noStrip, ownClip } from "@/lib/orgBlocks";
 // The public club directory for a school, and each club's own page, on the website. Every page is prebuilt from the
 // data fetched at build time (so search engines see the names), then refreshed live in the browser.
 import { fold, found } from "@/lib/fold";
@@ -338,7 +338,7 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
   };
   if (gone && !b) return <SiteShell head={<header className="pagehead small"><h1>club not found</h1><p>it may have moved. see <Go to={`/clubs/${k}`}>every club at {short}</Go>.</p></header>}><div /></SiteShell>;
   // a page with a look of its own is the whole page here too: its cover, then what it says
-  const pg = c?.page as OrgPage | undefined, look = vibeOf(pg);
+  const pg = c?.page ? noStrip(c.page as OrgPage) : undefined, look = vibeOf(pg);
   const navs = pg ? navTabs(pg) : [], join = sharer ? `/join?r=${sharer}` : "/join";
   const cta = (pg?.sections ?? []).find((x) => x.kind === "buttons")?.items?.find((i) => i.a.trim() && linkFor(i.b)), firstPic = (pg?.sections ?? []).find((x) => x.kind === "photos")?.items?.find((i) => i.img && !ownClip(i.img))?.img ?? faceOf(c?.logo_path);
   return (
@@ -366,7 +366,7 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
                 <Button small kind="ink" icon="share" label={copied ? "link copied" : "share"} onPress={share} />
               </View>
               {about ? <T size={18} asis style={{ lineHeight: 27 }}>{about}</T> : null}
-              <OrgPageBlocks org={{ id: c.id, name }} page={pg} tab={pageTab ?? navs[0].id} onTab={setPageTab} events={((c.events ?? []) as WebEv[]).filter((e) => new Date(e.starts_at).getTime() > Date.now() - 108e5) as never} editable={false} onSave={async () => {}} onJoin={() => { location.href = join; }} />
+              <View {...({ dataSet: { pageblocks: "1" } } as object)} style={{ scrollMarginTop: 90 } as object}><OrgPageBlocks org={{ id: c.id, name }} page={pg} tab={pageTab ?? navs[0].id} onTab={setPageTab} events={((c.events ?? []) as WebEv[]).filter((e) => new Date(e.starts_at).getTime() > Date.now() - 108e5) as never} editable={false} onSave={async () => {}} onJoin={() => { location.href = join; }} /></View>
               {c.unclaimed ? <Plain><View style={{ backgroundColor: "#FFFDF6", padding: 16, alignSelf: "flex-start", maxWidth: 420, width: "100%" }}><p style={{ fontSize: 13, margin: "0 0 8px", color: fx.inkSoft }}>managed by rally</p><ClubForm club={c} school={c.school} label="i run this club" /></View></Plain> : null}
             </CoverPage>
           </VibePage>
@@ -386,7 +386,7 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
               {vid ? <div className="club-sec"><iframe title={`${name} video`} src={vid} style={{ width: "100%", aspectRatio: "16 / 9", border: 0, borderRadius: rad.lg }} allow="encrypted-media; picture-in-picture" allowFullScreen /></div>
                 : c?.page?.video_path ? <div className="club-sec"><video src={publicUrl("media", c.page.video_path)!} controls playsInline style={{ width: "100%", borderRadius: rad.lg }} /></div> : null}
               {/* the page the club built in the app: its blocks, and its sub-pages as tabs */}
-              {c?.page ? <div className="club-sec"><ClubBlocks page={c.page as OrgPage} name={name} eventsCount={(c as any)?.events_count ?? 0} joinHref={sharer ? `/join?r=${sharer}` : "/join"} hours={hours} orgId={c.id} events={(c?.events ?? []) as WebEv[]} /></div> : null}
+              {c?.page ? <div className="club-sec"><ClubBlocks page={noStrip(c.page as OrgPage)} name={name} eventsCount={(c as any)?.events_count ?? 0} joinHref={sharer ? `/join?r=${sharer}` : "/join"} hours={hours} orgId={c.id} events={(c?.events ?? []) as WebEv[]} /></div> : null}
               {/* weekly hours, when the page has no block for them */}
               {hours.length && !((c?.page as OrgPage)?.sections ?? []).some((x) => x.kind === "hours") ? <div className="club-sec blk" style={{ ["--acc" as any]: accentOf((c?.page as OrgPage)?.accent) }}><style dangerouslySetInnerHTML={{ __html: BLOCK_CSS }} /><h2>every week</h2><HoursList hours={hours} /></div> : null}
               {/* a calendar of what the club's been up to and what's next, unless its page already has one */}

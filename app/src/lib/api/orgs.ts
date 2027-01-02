@@ -28,7 +28,7 @@ export async function org(id: string) {
   if (!check(o)) {
     const { data } = await supabase.rpc("admin_club_page", { o: id });
     if (!data) throw new Error("this club isn't at your school, or its page is gone");
-    return { org: (data as { org: Org }).org, members: [] as any[], events: (data as { events: EventRow[] }).events };
+    return { org: (data as { org: Org }).org, members: ((data as { members?: any[] }).members ?? []) as any[], events: (data as { events: EventRow[] }).events };
   }
   return { org: check(o) as Org, members: (check(members) as any[]).filter((m) => m.user), events: check(events) as EventRow[] };
 }

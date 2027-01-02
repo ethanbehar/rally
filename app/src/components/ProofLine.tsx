@@ -1,7 +1,10 @@
 // What someone gave to show a club is theirs, for whoever checks it. Links and @handles open.
-import { Linking, View } from "react-native";
+import { useQuery } from "@tanstack/react-query";
+import { Image } from "expo-image";
+import { Linking, Pressable, View } from "react-native";
 import { T } from "@/components/ui";
-import { useColors } from "@/lib/theme";
+import { signedUrl } from "@/lib/supabase";
+import { rad, useColors } from "@/lib/theme";
 
 const href = (w: string) => {
   const x = w.replace(/[),.;]+$/, "");
@@ -17,4 +20,9 @@ export function ProofLine({ who, proof }: { who?: string; proof: string }) {
       <T size={14} asis style={{ lineHeight: 20 }}>{proof.split(/(\s+)/).map((w, i) => { const to = href(w); return to ? <T key={i} size={14} weight="bold" color={c.roseInk} asis onPress={() => void Linking.openURL(to)}>{w}</T> : w; })}</T>
     </View>
   );
+}
+/** the screenshot they sent, from the private folder only the team can open. tap it to see it full size */
+export function ProofShot({ path, height = 220 }: { path: string; height?: number }) {
+  const c = useColors(), u = useQuery({ queryKey: ["proofShot", path], queryFn: () => signedUrl(path, "verify"), staleTime: 50 * 60e3 }).data;
+  return <Pressable accessibilityRole="button" accessibilityLabel="Open the screenshot" disabled={!u} onPress={() => u && void Linking.openURL(u)} style={{ height, borderRadius: rad.md, overflow: "hidden", backgroundColor: c.soft }}>{u ? <Image source={{ uri: u }} style={{ flex: 1 }} contentFit="contain" /> : null}</Pressable>;
 }

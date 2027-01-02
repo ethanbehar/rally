@@ -259,7 +259,10 @@ export function Cover({ page, name, line, photo, logo, button, meta, nav, edit, 
 /** A page with a look, whole: the cover, then everything else. On a computer the "side" looks keep the cover down the left
  *  while the rest scrolls beside it. `tall` is how much of the window there is to fill. */
 export function CoverPage({ tall, children, ...cover }: Words & { tall: number; children: ReactNode }) {
-  const wide = useWide(), v: Vibe = vibeOf(cover.page)!, t = toneOf(v, cover.page.tone);
+  const wide = useWide(), v: Vibe = vibeOf(cover.page)!, t = toneOf(v, cover.page.tone), rest = useRef<React.ComponentRef<typeof View>>(null);
+  // the cover fills the screen, so a page picked on it changed something you couldn't see: bring it up, with the header still showing above it
+  const show = () => setTimeout(() => { const el = rest.current as unknown as HTMLElement | null; if (!el?.getBoundingClientRect) return; if (el.getBoundingClientRect().top > window.innerHeight * 0.45) { const to = el.querySelector<HTMLElement>("[data-pageblocks]") ?? el; to.style.scrollMarginTop = "42vh"; to.scrollIntoView({ behavior: "smooth", block: "start" }); } }, 160);
+  cover = { ...cover, nav: cover.nav?.map((n) => ({ ...n, go: () => { n.go(); show(); } })) };
   const body = { width: "100%", maxWidth: 860, alignSelf: "center", paddingHorizontal: 16, paddingTop: 24, paddingBottom: 56, gap: 20 } as const;
   if (wide && v.spot === "side") return (
     <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
@@ -269,5 +272,5 @@ export function CoverPage({ tall, children, ...cover }: Words & { tall: number; 
         <View style={[body, { paddingHorizontal: 34 }]}>{children}</View>
       </View>
     </View>);
-  return <View><Cover {...cover} height={Math.round(Math.max(440, Math.min(tall * (wide ? 0.84 : 0.8), 900)))} /><View style={v.edge === "overlap" && !offPhoto(v) ? [body, { marginTop: -84, paddingTop: 34, paddingHorizontal: wide ? 44 : 20, maxWidth: wide ? 980 : undefined, width: wide ? "100%" : "92%", backgroundColor: t.paper }] : body}>{children}</View></View>;
+  return <View><Cover {...cover} height={Math.round(Math.max(440, Math.min(tall * (wide ? 0.84 : 0.8), 900)))} /><View ref={rest} style={v.edge === "overlap" && !offPhoto(v) ? [body, { marginTop: -84, paddingTop: 34, paddingHorizontal: wide ? 44 : 20, maxWidth: wide ? 980 : undefined, width: wide ? "100%" : "92%", backgroundColor: t.paper }] : body}>{children}</View></View>;
 }

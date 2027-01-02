@@ -37,11 +37,10 @@ export function moveParts(was: string, now: string, parts: TextPart[] = []): Tex
 export const paintAll = (look: TextLook, x: TextLook): TextLook => clean({ ...look, ...x, parts: look.parts?.map(([a, b, l]) => [a, b, Object.fromEntries(Object.entries(l).filter(([k]) => !(k in x)))] as TextPart).filter((p) => Object.keys(p[2]).length) });
 
 export const FX = [["shadow", "shadow"], ["lift", "lifted"], ["block", "block"], ["outline", "outline"], ["hollow", "hollow"], ["glow", "glow"], ["echo", "echo"]] as const;
-export const TEX = [["fade", "fade"], ["foil", "foil"], ["grain", "grain"], ["worn", "worn"], ["dots", "dots"], ["stripes", "stripes"], ["check", "check"]] as const;
+export const TEX = [["fade", "gradient"], ["grain", "grain"], ["worn", "worn"], ["dots", "dots"], ["stripes", "stripes"], ["check", "check"]] as const;
 const noise = (freq: string, row: string) => `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='${freq}' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='${row}'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E")`;
 const FILL: Record<string, [string, string?]> = {
-  fade: ["linear-gradient(180deg, rgba(255,255,255,0.62), rgba(255,255,255,0) 52%, rgba(0,0,0,0.42))"],
-  foil: ["linear-gradient(112deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.75) 18%, rgba(0,0,0,0.22) 36%, rgba(255,255,255,0.55) 52%, rgba(0,0,0,0.3) 70%, rgba(255,255,255,0.6) 86%, rgba(0,0,0,0.12) 100%)"],
+  fade: ["linear-gradient(180deg, rgba(255,255,255,0.14), rgba(255,255,255,0) 50%, rgba(0,0,0,0.13))"],   // one gradient, made from the words' own color and barely there: no picking colors for it
   grain: [noise(".8", "0 0 0 0 0.06 0 0 0 0 0.04 0 0 0 0 0.03 0 0 0 2.6 -1.15"), "150px 150px"],
   dots: ["radial-gradient(rgba(0,0,0,0.34) 26%, transparent 30%)", "0.13em 0.13em"],
   stripes: ["repeating-linear-gradient(135deg, rgba(255,255,255,0.42) 0 0.045em, rgba(255,255,255,0) 0.045em 0.11em)"],
@@ -65,9 +64,9 @@ export function wordCss(l: Look, part?: boolean): Record<string, string | number
   if (l.fx === "glow") { const g = l.fxColor ?? "#FF6FB1"; s.textShadow = [0.06, 0.16, 0.36].map((r) => `0 0 ${em(r * (0.5 + by * 1.4))} ${g}`).join(","); }
   if (l.fx === "echo") s.textShadow = [1, 2, 3].map((n) => `${em(n * (0.02 + 0.06 * by))} ${em(n * (0.02 + 0.06 * by))} 0 ${see(l.fxColor ?? "#C8102E", 0.75 - n * 0.2)}`).join(",");
   if (l.tex === "worn") { const m = noise(".09 .13", "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -9 0 0 6"); s.maskImage = m; s.WebkitMaskImage = m; }
-  else if (l.tex && FILL[l.tex]) {
+  else if (l.tex && FILL[l.tex === "foil" ? "fade" : l.tex]) {
     // the letters are a window onto the texture. a shadow has to go behind that, so it's cast by the letters as a whole
-    const [img, size] = FILL[l.tex]; s.backgroundColor = "currentcolor"; s.backgroundImage = img; if (size) s.backgroundSize = size; s.backgroundClip = "text"; s.WebkitBackgroundClip = "text"; s.WebkitTextFillColor = "transparent"; delete s.borderRadius;
+    const [img, size] = FILL[l.tex === "foil" ? "fade" : l.tex]; s.backgroundColor = "currentcolor"; s.backgroundImage = img; if (size) s.backgroundSize = size; s.backgroundClip = "text"; s.WebkitBackgroundClip = "text"; s.WebkitTextFillColor = "transparent"; delete s.borderRadius;
     const cast = s.textShadow && s.textShadow !== "none" ? String(s.textShadow).split(/,(?![^(]*\))/).map((x) => x.trim().split(" ")).map((x) => (x[2] === "0" || /em$/.test(x[2]) ? `drop-shadow(${x[0]} ${x[1]} ${x[2] === "0" ? "0" : `calc(${x[2]} * 0.5)`} ${x[3]})` : "")).filter(Boolean).slice(0, 2).join(" ") : ""; s.textShadow = "none"; if (cast) { s.filter = cast; }
   }
   return s;
