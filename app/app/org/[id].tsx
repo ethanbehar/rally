@@ -1,6 +1,7 @@
 import { liftLegacy, linkFor, ownClip } from "@/lib/orgBlocks";
 import { glassBtn, pol, polished } from "@/lib/frost";
 import { shareUrl } from "@/lib/shareUrl";
+import { PopMenu } from "@/components/PopMenu";
 import { OrgRoles, RenewBanner } from "@/components/OrgExtras";
 import { OrgFunds } from "@/components/FundBoostCard";
 import { MonthCal } from "@/components/MonthCal";
@@ -65,7 +66,7 @@ export default function OrgScreen() {
   const known = useKnown(id);
   const me = useMe();
   const friends = useFriends();
-  const [rep, setRep] = useState(report === "1");
+  const [rep, setRep] = useState(report === "1"), [more, setMore] = useState<{ x: number; y: number } | null>(null), teamRole = useQuery({ queryKey: ["myRole"], queryFn: api.myRole, staleTime: 600_000 });
   const [busy, setBusy] = useState(false);
   const status = useQuery({ queryKey: ["org", id, "myStatus"], queryFn: () => api.myOrgStatus(id) });
   const rush = useQuery({ queryKey: ["org", id, "myRush"], queryFn: () => api.myRush(id) });
@@ -157,8 +158,9 @@ export default function OrgScreen() {
     } over={
         <Row style={{ position: "absolute", top: 18, left: 14, right: 14, justifyContent: "space-between" }}>
           <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/campus"))} style={{ width: 40, height: 40, borderRadius: 20, ...glassBtn, ...(look && offPhoto(look) ? { backgroundColor: "rgba(20,14,10,0.5)" } : null), alignItems: "center", justifyContent: "center" }}><Icon name="back" size={19} color={fx.creamWarm} /></Pressable>
-          {/* this is the page people see, so nothing for running it is on it: that's in the club's dashboard, and a member's things are in its popup on social */}
-          {officer ? null : <Pressable accessibilityLabel="Report this club" onPress={() => setRep(true)} style={{ width: 40, height: 40, borderRadius: 20, ...glassBtn, ...(look && offPhoto(look) ? { backgroundColor: "rgba(20,14,10,0.5)" } : null), alignItems: "center", justifyContent: "center" }}><Icon name="flag" size={16} color={fx.creamWarm} /></Pressable>}
+          {/* one way in to change it, for whoever can (Jan 2). the rest of running it is in the dashboard, and a member's things are in its popup on social */}
+          {(() => { const edit = officer || (teamRole.data === "admin" && !!(o as { unclaimed?: boolean }).unclaimed); return (
+            <Pressable accessibilityLabel={edit ? "Edit page" : "More"} onPress={(e) => edit ? router.push(`/club-edit?id=${o.id}` as never) : setMore({ x: e.nativeEvent.pageX, y: e.nativeEvent.pageY })} style={{ width: 40, height: 40, borderRadius: 20, ...glassBtn, ...(look && offPhoto(look) ? { backgroundColor: "rgba(20,14,10,0.5)" } : null), alignItems: "center", justifyContent: "center" }}><Icon name={edit ? "edit" : "more"} size={edit ? 17 : 19} color={fx.creamWarm} /></Pressable>); })()}
         </Row>
     }>
       {/* like an event card: the org's name in cream right on its banner (or its colour), shaded from below */}
@@ -273,6 +275,9 @@ export default function OrgScreen() {
       </Sheet>
       </Body>
       </VibePage>
+      <PopMenu at={more} onClose={() => setMore(null)} items={[
+        ...((o as { unclaimed?: boolean }).unclaimed ? [{ label: "i run this club", icon: "briefcase" as const, onPress: () => setMineOpen(true) }] : []),
+        { label: "report", icon: "flag", danger: true, onPress: () => setRep(true) }]} />
       <ReportSheet target={rep ? { type: "org", id: o.id, name: o.name } : null} onClose={() => setRep(false)} />
       <Sheet open={peopleOpen} onClose={() => setPeopleOpen(false)} title={`${total} member${total === 1 ? "" : "s"}`}>
         <MembersList members={members} total={total} isMember={!!mine} isOfficer={!!mine && mine.role !== "member"} onGo={() => setPeopleOpen(false)} />

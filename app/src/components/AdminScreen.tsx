@@ -102,7 +102,7 @@ export default function Admin() {
   const tab: Tab = tabIn && ["later", "todo", "clubs", "booking", "services", "biz", "quests", "eggs", "join", "founding", "people", "life", "look", "drawing", "tips", "milestones", "import", "groups", "news", "orgs", "usage", "schools", "ras", "errors", "potw", "drop", "content", "tools", "team", "incoming", "log", "automod", "errors", "ideas", "quotes"].includes(tabIn) ? (tabIn as Tab) : "home";
   // one further down a shared page: go to it
   useEffect(() => { if (Platform.OS !== "web") return; const t = setTimeout(() => { const el = document.getElementById(`adm-${tab}`); if (el && el.previousElementSibling?.id?.startsWith("adm-")) el.scrollIntoView({ block: "start", behavior: "smooth" }); }, 450); return () => clearTimeout(t); }, [tab]);
-  const setTab = (t: Tab) => host.go ? host.go({ tab: t, as: asIn }) : router.setParams({ tab: t } as never);
+  const setTab = (t: Tab) => host.go ? host.go({ tab: t, as: asIn }) : router.push({ pathname: "/admin", params: { tab: t, ...(asIn ? { as: asIn } : {}) } } as never);
   const ras = useQuery({ queryKey: ["raRequests"], queryFn: api.raRequests, enabled: !!role.data });
   const [picked, setPicked] = useState<api.ModReport | null>(null);
   const news = useQuery({ queryKey: ["modNews"], queryFn: api.modNews });
@@ -172,7 +172,7 @@ export default function Admin() {
   // the tabs across the top of one of the five. switching stays on the page, so back still goes to the front page
   const shownTab = hubTab ?? hubs[0].tabs[0];   // a computer never shows the list of pages: it opens on the first
   const hubBar = () => { const h = hub, now = hubTab ?? h?.tabs[0]; return h && h.tabs.length > 1 ? (
-    <PageTabs key={h.k} options={h.tabs.map((t) => [t[0], t[0], waits([t])] as const)} value={(now ?? h.tabs[0])[0]} onChange={(k) => router.setParams({ tab: panelsOf(h.tabs.find((t) => t[0] === k)!)[0] } as never)} />
+    <PageTabs key={h.k} options={h.tabs.map((t) => [t[0], t[0], waits([t])] as const)} value={(now ?? h.tabs[0])[0]} onChange={(k) => { const t = panelsOf(h.tabs.find((x) => x[0] === k)!)[0]; if (host.go) host.go({ tab: t, as: asIn }); else router.setParams({ tab: t } as never); }} />
   ) : null; };
   const panel = (k: Tab, i: number, all: Tab[]) => (
     <View key={k} nativeID={`adm-${k}`} style={{ gap: 10, marginTop: i ? 26 : 0 }}>

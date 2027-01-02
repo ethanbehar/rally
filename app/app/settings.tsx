@@ -42,9 +42,9 @@ const NOTIFY: [string, string][] = [
 const outside = openOutside;
 
 
-const Money = lazy(() => import("./money")), History = lazy(() => import("./history")), Profile = lazy(() => import("./account"));
+const Money = lazy(() => import("./money")), History = lazy(() => import("./history")), Profile = lazy(() => import("./account")), Pages = lazy(() => import("./pages"));
 
-export default function Settings() { const wide = useWide(), { edit, open } = useLocalSearchParams<{ edit?: string; open?: string }>(); return wide ? <SettingsHost start={{ open: "profile" }} /> : edit === "1" ? <Redirect href="/account" /> : open && ["profile", "money", "history"].includes(open) ? <Redirect href={(open === "profile" ? "/account" : `/${open}`) as never} /> : <SettingsIn />; }
+export default function Settings() { const wide = useWide(), { edit, open } = useLocalSearchParams<{ edit?: string; open?: string }>(); return wide ? <SettingsHost start={{ open: "profile" }} /> : edit === "1" ? <Redirect href="/account" /> : open && ["profile", "money", "history", "pages"].includes(open) ? <Redirect href={(open === "profile" ? "/account" : `/${open}`) as never} /> : <SettingsIn />; }
 export function SettingsIn() {
   const c = useColors();
   const themePref = useThemePref();
@@ -61,7 +61,7 @@ export function SettingsIn() {
   const role = { data: raw === "admin_2fa" ? "admin" : raw === "mod_2fa" ? "mod" : raw };
   const blocks = useQuery({ queryKey: ["blocks"], queryFn: api.myBlocks });
   const wide = useWide();
-  const [picked, setOpen] = useState<"" | "profile" | "account" | "notif" | "privacy" | "hidden" | "money" | "history">(["profile", "account", "notif", "privacy", "money", "history"].includes(openIn ?? "") ? (openIn as "notif") : openIn === "look" ? "account" : "");
+  const [picked, setOpen] = useState<"" | "profile" | "account" | "notif" | "privacy" | "hidden" | "money" | "history" | "pages">(["profile", "account", "notif", "privacy", "money", "history", "pages"].includes(openIn ?? "") ? (openIn as "notif") : openIn === "look" ? "account" : "");
   const [out, setOut] = useState(openIn === "out");
   const [bring, setBring] = useState(openIn === "invite");
   const [suggest, setSuggest] = useState(openIn === "bug");
@@ -175,7 +175,7 @@ export function SettingsIn() {
           groups={settingsGroups({ outside, here: (k) => (k === "invite" ? setBring(true) : k === "bug" ? setSuggest(true) : k === "out" ? setOut(true) : setOpen(k as "notif")) })}>
           {panes}
           {/* whole pages of their own on a phone; here they open beside the bar */}
-          {open === "money" || open === "history" || open === "profile" ? <>{open === "profile" ? null : <MenuTitle >{open}</MenuTitle>}<Embedded.Provider value><Suspense fallback={<Loading />}>{open === "money" ? <Money /> : open === "history" ? <History /> : <Profile />}</Suspense></Embedded.Provider></> : null}
+          {open === "money" || open === "history" || open === "pages" || open === "profile" ? <>{open === "profile" ? null : <MenuTitle>{open === "pages" ? "your pages" : open}</MenuTitle>}<Embedded.Provider value><Suspense fallback={<Loading />}>{open === "money" ? <Money /> : open === "history" ? <History /> : open === "pages" ? <Pages /> : <Profile />}</Suspense></Embedded.Provider></> : null}
         </SideMenu>
       ) : <>
       {/* the team's way in sits first and looks different, so it's never mistaken for an ordinary setting */}
@@ -199,7 +199,7 @@ export function SettingsIn() {
       ]} />
 
       <Group label="yours" rows={[
-        { icon: "cal", title: "my creator page", onPress: () => router.push("/creator" as never) },
+        { icon: "layers", title: "your pages", onPress: () => router.push("/pages" as never) },
         { icon: "dollar", title: "your money", onPress: () => router.push("/money") },
         { icon: "clock", title: "history", onPress: () => router.push("/history") },
       ]} />

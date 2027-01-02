@@ -1366,8 +1366,10 @@ function Under({ flat, dock, block: b, set, book, head, onHead, pic, onPic, onSw
 }
 /** A small bar that rides the top edge of what's picked, and stays in view while you scroll down a tall one. */
 function ToolPill({ out, tall, children, panel }: { /** what it opened can be long: it scrolls inside */ tall?: boolean; /** the header: on the page's own edge, this far outside the column */ out?: number; children: ReactNode; /** what one of its buttons opened */ panel?: ReactNode }) {
-  const c = useColors();
-  return <View {...({ dataSet: { toolpill: "1" } } as object)} pointerEvents="box-none" style={{ position: "absolute", top: out !== undefined ? -42 : -19, bottom: 0, left: 0, right: out !== undefined ? -out : 0, zIndex: 30, alignItems: "flex-end" }}><View style={{ position: "sticky", top: 8, marginRight: 12, alignItems: "flex-end" } as object}>
+  const c = useColors(), me = useRef<HTMLElement | null>(null), [clear, setClear] = useState(8);
+  // under the buttons that float along the top of the page, never behind them
+  useEffect(() => { setClear(8 + (Number(me.current?.closest<HTMLElement>("[data-canvas]")?.dataset.clear) || 0)); });
+  return <View ref={me as never} {...({ dataSet: { toolpill: "1" } } as object)} pointerEvents="box-none" style={{ position: "absolute", top: out !== undefined ? -42 : -19, bottom: 0, left: 0, right: out !== undefined ? -out : 0, zIndex: 30, alignItems: "flex-end" }}><View style={{ position: "sticky", top: clear, marginRight: 12, alignItems: "flex-end" } as object}>
     <View style={[FLOAT(c), { height: 36, paddingHorizontal: 3 }]}>{children}</View>
     {panel ? <View {...({ dataSet: { rise: "1" } } as object)} style={[FLOAT(c), { position: "absolute", top: 41, right: 0, width: tall ? 320 : 268, flexDirection: "column", alignItems: "stretch", padding: tall ? 0 : 8, gap: 2 }]}>{tall ? <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 440 }} contentContainerStyle={{ padding: 12 }}>{panel}</ScrollView> : panel}</View> : null}
   </View></View>;

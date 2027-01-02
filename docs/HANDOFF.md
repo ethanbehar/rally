@@ -2163,3 +2163,13 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
 - "Orgs you run" is gone from social. The flag to report a bug is beside settings on your page.
 - On a computer the left icons are 23, org pictures are 12% smaller (`RAIL_ZOOM`), and orgs drag with a mouse.
 - Admin's tabs change what's shown in place (`setParams`), never `push` or `replace` to `/admin` from inside it.
+
+## Jan 2, later: admin pages, one edit button, your pages, sample pages, club log
+
+- **Admin popup** (`app/admin.tsx`): on a computer it holds its own place (`SpotCtx` + `host.go`), so going between its pages turns the one popup. `router.setParams` changed the address but never redrew it. A phone pushes an address per page, so back works.
+- **Public club page**: whoever can change it (its officers; rally admins while it's unclaimed) gets one pencil top right. Everyone else gets 3 dots: report, and "i run this club" while it's unclaimed.
+- **Page editor**: the text bar and the header/card bars stay below the floating undo/publish buttons. They read `data-clear` off the canvas.
+- **Your pages** (`app/pages.tsx`, settings › pages): creator page and ones you're on, services, clubs you run, and "add another". One creator page per person still (`creators.user_id` is the key).
+- **Sample clubs** (374): the 15 at Rally University have one-page designs, each in its own theme. What they had is in `org_page_old`.
+- **Club log** (375): `org_log`, written by `zz_org_log` triggers; `ws_log(o, kind, before)` for officers. Nothing about elections is logged. The log never blocks the action it describes.
+- Next migration is 376.

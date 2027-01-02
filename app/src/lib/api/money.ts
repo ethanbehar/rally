@@ -95,6 +95,8 @@ export type Service = {
 export async function services() {
   return check(await supabase.from("services").select(`*, provider:profiles!services_provider_id_fkey(${card}, verified), slots:service_slots(id, starts_at, booked_by), reviews:service_reviews(stars)`).eq("active", true).order("created_at", { ascending: false })) as Service[];
 }
+/** everything you offer, paused ones too */
+export const myServices = async (u: string) => (check(await supabase.from("services").select("id, title, price_cents, active").eq("provider_id", u).order("created_at", { ascending: false })) ?? []) as { id: string; title: string; price_cents: number; active: boolean }[];
 export async function service(id: string) {
   return check(await supabase.from("services").select(`*, provider:profiles!services_provider_id_fkey(${card}, verified), slots:service_slots(id, service_id, starts_at, booked_by, note, paid_cents, released_at, booker:profiles(${card}))`).eq("id", id).single()) as Service;
 }

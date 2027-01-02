@@ -24,8 +24,10 @@ export function TextBar({ look, inks, onChange, onStyle }: { /** opens the page'
   useEffect(() => {
     let raf = 0; const ours = (n: Node | null) => !!n && (!!bar.current?.contains(n) || !!(n as HTMLElement).closest?.("[data-sidepanel]"));
     const shut = () => { el.current = null; setAt(null); setOpen(""); setSel(null); document.querySelector("[data-canvas]")?.removeAttribute("data-texting"); };
-    const put = () => { const e = el.current; if (!e) return; if (!e.isConnected) { shut(); return; } const r = e.getBoundingClientRect(), box = e.closest("[data-canvas]")?.getBoundingClientRect(); if (!box) return;
-      const x = Math.max(box.left + 8, Math.min(r.left + r.width / 2 - W / 2, box.right - W - 8)), y = Math.max(box.top + 6, Math.min(r.top - 52 < box.top + 6 ? r.bottom + 10 : r.top - 52, box.bottom - 52)); setAt({ id: e.dataset.fmt!, x, y }); };
+    const put = () => { const e = el.current; if (!e) return; if (!e.isConnected) { shut(); return; } const r = e.getBoundingClientRect(), cv = e.closest<HTMLElement>("[data-canvas]"), box = cv?.getBoundingClientRect(); if (!cv || !box) return;
+      // never over the buttons that float along the top of the page
+      const min = box.top + 6 + (Number(cv.dataset.clear) || 0);
+      const x = Math.max(box.left + 8, Math.min(r.left + r.width / 2 - W / 2, box.right - W - 8)), y = Math.max(min, Math.min(r.top - 52 < min ? r.bottom + 10 : r.top - 52, box.bottom - 52)); setAt({ id: e.dataset.fmt!, x, y }); };
     const soon = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(put); };
     const inn = (e: FocusEvent) => { const t = (e.target as HTMLElement).closest<HTMLElement>("[data-canvas] [data-fmt]"); if (t) { if (t !== el.current) { setSel(null); setOpen((o) => (o === "size" || o === "side" ? "" : o)); } el.current = t; t.closest("[data-canvas]")?.setAttribute("data-texting", "1"); setTimeout(put, 20); } };
     // it stays while you're in its panel, and goes when you press anything else
