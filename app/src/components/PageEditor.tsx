@@ -5,13 +5,13 @@ import { isDark } from "@/lib/isDark";
 import { Shade, shaded } from "@/lib/shade";
 import { LinearGradient } from "expo-linear-gradient";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Alert, Pressable, ScrollView, TextInput, View } from "react-native";
+import { Alert, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
 import { Icon, type IconName } from "@/components/Icon";
 import { OrgPageBlocks } from "@/components/OrgBlocks";
 import { VibePage } from "@/components/Vibe";
 import { alignOf, Cover, CoverName, CoverPage, SCRIPT } from "@/components/Cover";
 import { paintOf, vibeOf } from "@/lib/vibes";
-import { Field, Loading, Row, Screen, T, useToast } from "@/components/ui";
+import { ActionList, Field, Loading, Row, Screen, Sheet, T, useToast } from "@/components/ui";
 import * as api from "@/lib/api";
 import type { OrgPage } from "@/lib/api";
 import { pickPhoto } from "@/lib/pickPhoto";
@@ -123,14 +123,13 @@ export function PageEditor(p: EditorProps) {
     onDrop={() => { past.current = [...past.current, now.current]; next.current = []; now.current = {}; setDraft({}); void send(); toast("back to what's live"); }} />;
 }
 
-/** phone or computer, as two small screens with a thumb that slides between them */
+/** one button that flips the page between a phone and a computer. it shows the one you're looking at */
 function Devices({ value, onChange }: { value: "phone" | "computer"; onChange: (v: "phone" | "computer") => void }) {
-  const c = useColors();
+  const c = useColors(), to = value === "phone" ? "computer" : "phone";
   return (
-    <View accessibilityRole="radiogroup" style={{ flexDirection: "row", padding: 3, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge, shadowColor: fx.shadow, shadowOpacity: 0.1, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } }}>
-      <View pointerEvents="none" style={{ position: "absolute", top: 3, bottom: 3, left: 3, width: 40, borderRadius: rad.sm, backgroundColor: c.ink, transform: [{ translateX: value === "phone" ? 0 : 40 }], transitionProperty: "transform", transitionDuration: "180ms", transitionTimingFunction: "cubic-bezier(.3,.9,.3,1)" } as object} />
-      {(["phone", "computer"] as const).map((k) => <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: value === k }} accessibilityLabel={k === "phone" ? "On a phone" : "On a computer"} onPress={() => onChange(k)} style={{ width: 40, height: 36, alignItems: "center", justifyContent: "center" }}><Icon name={k === "phone" ? "mobile" : "laptop"} size={19} color={value === k ? c.bg : c.muted} /></Pressable>)}
-    </View>);
+    <Pressable accessibilityRole="button" accessibilityLabel={`On a ${value}. See it on a ${to}`} onPress={() => onChange(to)} style={(st) => ({ height: 46, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 8, borderRadius: rad.md, backgroundColor: (st as { hovered?: boolean }).hovered || st.pressed ? c.press : c.card, borderWidth: 1, borderColor: c.edge, shadowColor: fx.shadow, shadowOpacity: 0.13, shadowRadius: 14, shadowOffset: { width: 0, height: 4 } })}>
+      <Icon name={value === "phone" ? "mobile" : "laptop"} size={18} color={c.ink} /><T size={14} weight="bold">{value}</T>
+    </Pressable>);
 }
 
 function Editor({ title, above, org, page, onSave, events = [], top: topOf, banner: bannerOf, name, sub, avatar, fields, values, extra, onTop, onLogo, about, aboutPh, aboutMax, onAbout, onShare, onSee, seen: at0, dirty, state, onPublish, onKeep, onDrop, undo, redo, rev, settle }: EditorProps & { undo?: () => void; redo?: () => void; /** goes up each undo or redo */ rev: number; settle: { current: () => void }; seen: Seen; dirty: boolean; state: "saved" | "saving" | "publishing"; onPublish: () => void; onKeep: () => void; onDrop: () => void }) {
@@ -171,7 +170,7 @@ function Editor({ title, above, org, page, onSave, events = [], top: topOf, bann
   const tools = <Row gap={6} style={{ position: "absolute", top: v?.frame ? 24 : 12, right: v?.frame ? 24 : 12, left: 12, justifyContent: "flex-end", flexWrap: "wrap" }}>
     {overPhoto(shown.banner_path ? "change photo" : "add a photo", "banner", () => picture("banner", wide ? [16, 9] : [4, 5], "media", "org-banner", (path) => savePage({ ...latest.current, banner_path: path })))}
     {v ? overPhoto(shown.cover_clip ? "take the video off" : "add a video", "clip", () => { if (shown.cover_clip) void run("clip", () => savePage({ ...latest.current, cover_clip: undefined })); else void clip(); }) : null}
-    {v && wide ? overPhoto("effects", "fx", () => setAsk(ask + 1)) : null}
+    {v ? overPhoto("effects", "fx", () => setAsk(ask + 1)) : null}
   </Row>;
   const topEdit = v ? (
     <View style={{ marginHorizontal: wide ? -24 : -16, marginTop: wide ? -24 : -18 }}>
@@ -224,22 +223,21 @@ function Editor({ title, above, org, page, onSave, events = [], top: topOf, bann
   );
   const blocks = (
     <OrgPageBlocks org={org} page={page} events={events} editable startEditing rev={rev} settle={settle} onSave={(p) => savePage({ ...p, banner_path: latest.current.banner_path })}
-      builder={wide ? { left, bar, basics, ask, foot } : undefined}
+      builder={wide || Platform.OS === "web" ? { phone: !wide, left, bar, basics, ask, foot } : undefined}
       basics={basics}
       fixed={(editing) => editing ? <View style={{ gap: 14 }}>{topEdit}{aboutEdit}</View> : <View style={{ gap: 14 }}>{top}{about.trim() ? <View style={{ borderRadius: rad.lg, padding: 16, backgroundColor: ink.card }}><T size={15.5} asis style={{ lineHeight: 23 }}>{about}</T></View> : null}</View>} />
   );
   const said = state === "saving" ? "saving…" : state === "publishing" ? "publishing…" : dirty ? "draft saved · not live yet" : "live";
   const hb = (label: string, icon: IconName, go: () => void, on?: boolean) => <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={go} style={(st) => ({ height: 40, paddingHorizontal: 13, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 7, borderWidth: 1, borderColor: on ? c.ink : c.edge, backgroundColor: on ? c.soft : (st as { hovered?: boolean }).hovered || st.pressed ? c.press : c.card })}><Icon name={icon} size={16} color={c.ink} /><T size={14.5} weight="bold">{label}</T></Pressable>;
   const go = <Pressable accessibilityRole="button" accessibilityState={{ disabled: !dirty }} disabled={!dirty || state === "publishing"} onPress={onPublish} style={({ pressed }) => ({ height: wide ? 40 : 36, paddingHorizontal: wide ? 18 : 14, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: c.ink, opacity: !dirty ? 0.4 : pressed ? 0.85 : 1 })}><T size={14.5} weight="bold" color={c.bg}>{state === "publishing" ? "publishing…" : dirty ? "publish" : "published"}</T></Pressable>;
-  if (!wide) return <Screen titleNode={<View style={{ flex: 1, minWidth: 0 }}><T size={19} weight="display" asis lines={1}>{title}</T><T size={12} color={c.muted2}>{said}</T></View>} right={<Row gap={6} style={{ paddingRight: 8 }}>{undo || redo ? ([["Undo", "undo", undo], ["Redo", "redo", redo]] as [string, IconName, (() => void) | undefined][]).map(([label, icon, go]) => <Pressable key={label} accessibilityLabel={label} disabled={!go} onPress={go} style={{ width: 32, height: 36, alignItems: "center", justifyContent: "center", opacity: go ? 1 : 0.3 }}><Icon name={icon} size={18} color={c.ink} /></Pressable>) : null}{onShare ? <Pressable accessibilityLabel="Share its link" hitSlop={6} onPress={onShare} style={{ width: 36, height: 36, alignItems: "center", justifyContent: "center" }}><Icon name="share" size={18} color={c.ink} /></Pressable> : null}{go}</Row>}>{blocks}</Screen>;
   // the page as people get it, on a phone or a computer. a computer's is drawn at its real size and shrunk to fit
   const seen = (on: "phone" | "computer") => {
-    const pc = on === "computer", W = pc ? 1180 : 390, k = pc ? Math.min(1, Math.max(0.3, (area.w - 48) / W)) : 1, H = Math.max(420, area.h - 92) / k;
+    const pc = on === "computer", own = !wide, W = pc ? 1180 : own ? area.w : 390, k = pc ? Math.min(1, Math.max(0.3, (area.w - 48) / W)) : 1, H = own ? area.h : Math.max(420, area.h - 92) / k;   // `own`: on a phone the preview is the phone
     const nav = navTabs(shown), tab = nav.some((t) => t.id === seenTab) ? seenTab! : nav[0].id, go = (i?: { a: string; b?: string }) => (i && linkFor(i.b) ? { label: i.a, onPress: () => {} } : null);
     const inside = <><OrgPageBlocks org={org} page={shown} events={events} editable={false} tab={tab} onTab={setSeenTab} onSave={async () => {}} /></>;
     const words = about.trim() ? <T size={v ? 18 : 15.5} asis style={{ lineHeight: v ? 27 : 23 }}>{about}</T> : null;
     return (
-      <View style={{ width: W * k, height: H * k, borderRadius: pc ? rad.md : 30, overflow: "hidden", borderWidth: pc ? 1 : 6, borderColor: pc ? c.div : "#2B211B", boxSizing: "content-box", backgroundColor: c.bg } as object}>
+      <View style={{ width: W * k, height: H * k, borderRadius: own ? 0 : pc ? rad.md : 30, overflow: "hidden", borderWidth: own ? 0 : pc ? 1 : 6, borderColor: pc ? c.div : "#2B211B", boxSizing: "content-box", backgroundColor: c.bg } as object}>
         <View style={{ width: W, height: H, transform: [{ scale: k }], transformOrigin: "0 0" } as object}>
           <PreviewWide.Provider value={pc}>
             <ScrollView showsVerticalScrollIndicator={false}>
@@ -251,6 +249,28 @@ function Editor({ title, above, org, page, onSave, events = [], top: topOf, bann
         </View>
       </View>);
   };
+  const onlyIcon = (label: string, icon: IconName, go?: () => void) => <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} disabled={!go} onPress={go} style={({ pressed }) => ({ width: 42, height: 44, alignItems: "center", justifyContent: "center", borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent", opacity: go ? 1 : 0.28 })}><Icon name={icon} size={20} color={c.ink} /></Pressable>;
+  // a phone, the way Canva's app is: the page on a plain canvas, one row of tools at the bottom that turns into the tools
+  // for whatever you tap, and nothing floating over the page
+  if (!wide && Platform.OS === "web") return (
+    <Screen titleNode={<T size={12.5} color={c.muted2} lines={2} style={{ flex: 1 }}>{looking ? "preview" : state === "saved" && dirty ? "draft" : said}</T>} scroll={false} pad={false} width={0}
+      right={<Row gap={0} style={{ paddingRight: 6 }}>{looking ? null : <>{onlyIcon("Undo", "undo", undo)}{onlyIcon("Redo", "redo", redo)}</>}{onlyIcon(looking ? "Keep editing" : "Preview", looking ? "edit" : "eye", () => setLooking(!looking))}{dirty || onShare ? onlyIcon("More", "more", () => setMore(true)) : null}<View style={{ width: 4 }} />{go}</Row>}>
+      <View style={{ flex: 1, minHeight: 0 }}>
+        <View onLayout={(e) => setArea({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} style={{ flex: 1, minHeight: 0, backgroundColor: isDark(c.bg) ? "#1B1B1C" : "#ECECEB" }}>
+          {looking && area.w ? seen("phone") : null}
+          <ScrollView {...({ dataSet: { canvas: "1" } } as object)} showsVerticalScrollIndicator={false} style={{ flex: 1, ...(looking ? { display: "none" as const } : null) }} contentContainerStyle={{ padding: 10, paddingBottom: 70 }} keyboardShouldPersistTaps="handled">
+            <VibePage page={shown} id={org.id} style={{ width: "100%", ...(v ? null : { backgroundColor: c.bg }), borderRadius: rad.lg, paddingHorizontal: 16, paddingVertical: 18, minHeight: 500, overflow: "hidden" }}>{blocks}</VibePage>
+          </ScrollView>
+          <View pointerEvents="box-none" style={{ position: "absolute", bottom: 10, left: 10, right: 10, alignItems: "center", zIndex: 20 }}><View ref={setFoot as never} style={looking ? { display: "none" } : { maxWidth: "100%" }} /></View>
+        </View>
+        <View ref={setLeft as never} style={{ flexGrow: 0, flexShrink: 0, paddingBottom: "env(safe-area-inset-bottom)" as unknown as number, backgroundColor: c.bg, ...(looking ? { display: "none" as const } : null) }} />
+      </View>
+      <Sheet open={more} onClose={() => setMore(false)} title={title}>
+        <ActionList items={[...(onShare ? [{ label: "share its link", icon: "share" as const, onPress: () => { setMore(false); onShare(); } }] : []), ...(dirty ? [{ label: "throw this draft away", icon: "trash" as const, danger: true, onPress: () => { setMore(false); Alert.alert("throw this draft away?", "the page goes back to what's live now", [{ text: "keep it", style: "cancel" }, { text: "throw it away", style: "destructive", onPress: onDrop }]); } }] : [])]} />
+      </Sheet>
+    </Screen>
+  );
+  if (!wide) return <Screen titleNode={<View style={{ flex: 1, minWidth: 0 }}><T size={19} weight="display" asis lines={1}>{title}</T><T size={12} color={c.muted2}>{said}</T></View>} right={<Row gap={6} style={{ paddingRight: 8 }}>{undo || redo ? ([["Undo", "undo", undo], ["Redo", "redo", redo]] as [string, IconName, (() => void) | undefined][]).map(([label, icon, go]) => <Pressable key={label} accessibilityLabel={label} disabled={!go} onPress={go} style={{ width: 32, height: 36, alignItems: "center", justifyContent: "center", opacity: go ? 1 : 0.3 }}><Icon name={icon} size={18} color={c.ink} /></Pressable>) : null}{onShare ? <Pressable accessibilityLabel="Share its link" hitSlop={6} onPress={onShare} style={{ width: 36, height: 36, alignItems: "center", justifyContent: "center" }}><Icon name="share" size={18} color={c.ink} /></Pressable> : null}{go}</Row>}>{blocks}</Screen>;
   // a computer, like Canva: tools down the left with what they open beside them, and the page with all the rest of the room
   const col = { flexGrow: 0, flexShrink: 0 } as const;
   return (
@@ -265,10 +285,11 @@ function Editor({ title, above, org, page, onSave, events = [], top: topOf, bann
         <Shade depth="panel"><View ref={setLeft as never} style={[col, { width: 392, minHeight: 0, backgroundColor: isDark(c.bg) ? shaded(c, "panel").bg : "#FAFAF9" }]} /></Shade>
         <View onLayout={(e) => setArea({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} style={{ flex: 1, minWidth: 0, backgroundColor: isDark(c.bg) ? "#1B1B1C" : "#ECECEB" }}>
         {/* over the page: the bar for the block you're on, and which screen it's for in the corner */}
-        <View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, right: 0, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingTop: 12, height: 62, zIndex: 20 }}><View pointerEvents="box-none" style={{ flex: 1, minWidth: 0, alignItems: "flex-start" }}><View ref={setBar as never} style={looking ? { display: "none" } : { maxWidth: "100%" }} /></View><Devices value={device} onChange={setDevice} /></View>
+        <View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, right: 0, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingTop: 12, height: 62, zIndex: 20 }}><View pointerEvents="box-none" style={{ flex: 1, minWidth: 0, alignItems: "flex-start" }}><View ref={setBar as never} style={looking ? { display: "none" } : { maxWidth: "100%" }} /></View></View>
         {/* the page's pages, out of the way at the bottom */}
         <View pointerEvents="box-none" style={{ position: "absolute", bottom: 16, left: 16, right: 16, alignItems: "center", zIndex: 20 }}><View ref={setFoot as never} style={looking ? { display: "none" } : { maxWidth: "100%" }} /></View>
-        {looking ? <View style={{ flex: 1, alignItems: "center", paddingTop: 68 }}>{area.w ? seen(device) : null}</View> : null}
+        <View style={{ position: "absolute", bottom: 16, right: 16, zIndex: 21 }}><Devices value={device} onChange={setDevice} /></View>
+        {looking ? <View style={{ flex: 1, alignItems: "center", paddingTop: 20 }}>{area.w ? seen(device) : null}</View> : null}
         {/* kept as it was while you look, so you come back to the block you were on */}
         <ScrollView {...({ dataSet: { canvas: "1" } } as object)} showsVerticalScrollIndicator={false} style={{ flex: 1, ...(looking ? { display: "none" as const } : null) }} contentContainerStyle={{ padding: 24, paddingTop: 68, paddingBottom: 120, alignItems: "center" }} keyboardShouldPersistTaps="handled">
           <VibePage page={shown} id={org.id} style={{ width: "100%", maxWidth: device === "phone" ? 430 : 820, ...(v ? null : { backgroundColor: c.bg }), borderRadius: rad.lg, padding: 24, minHeight: 600 }}>{blocks}</VibePage>

@@ -29,10 +29,10 @@ export function HomeTint({ y, after }: { y: Animated.Value; /** how far down the
   useEffect(() => { const id = y.addListener(({ value }) => { const past = value - after.current; setN(past < 0 ? 0 : 1 + Math.floor(past / 1700)); }); return () => y.removeListener(id); }, [y, after]);
   return <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: n ? mix(c.bg, TINTS[(n - 1) % TINTS.length], 0.17) : c.bg, transitionProperty: "background-color", transitionDuration: "1100ms" } as object} />;
 }
-/** They're part of the page: they scroll away with the top of the feed. */
-export function HomeSides({ room, events }: { room: number; events: Soon[] }) {
+/** They stay put while the feed slides up over the banner, and then go with it. */
+export function HomeSides({ room, events, y, hold }: { room: number; events: Soon[]; /** how far the page has scrolled */ y: Animated.Value; /** how far it goes before the feed has covered the banner */ hold: number }) {
   const side = (at: "left" | "right", kids: ReactNode) => (
-    <View pointerEvents="box-none" style={{ position: "absolute", top: 20, [at]: -(30 + room), width: room, zIndex: 4, gap: 26 }}>{kids}</View>
+    <Animated.View pointerEvents="box-none" style={{ position: "absolute", top: 20, [at]: -(30 + room), width: room, zIndex: 4, gap: 26, transform: [{ translateY: y.interpolate({ inputRange: [0, hold], outputRange: [0, hold], extrapolateLeft: "clamp", extrapolateRight: "clamp" }) }] }}>{kids}</Animated.View>
   );
   return <>{side("left", <><Month events={events} /><SoonNote events={events} /></>)}{side("right", <><NewNote /><PeopleNote /></>)}</>;
 }

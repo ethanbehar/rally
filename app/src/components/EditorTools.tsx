@@ -114,9 +114,30 @@ export function AddList({ book, here, onPick }: { book: boolean; here: string[];
 }
 
 /** The column itself. */
-export function Tools({ tool, onTool, book, here, onPick, title, onBack, children }: { tool: Tool; onTool: (k: Tool) => void; book: boolean; here: string[]; onPick: Pick; /** a block is open: its name, and the way back */ title?: string; onBack: () => void; /** what's open, when it isn't a shelf */ children?: ReactNode }) {
+/** A phone's tools: one row along the bottom, and what they open rises above it while the page stays in view. */
+export function PhoneTray({ title, onClose, tools, end, children }: { /** nothing open when it's empty */ title: string; onClose: () => void; tools: ReactNode; /** stays put at the right */ end?: ReactNode; children?: ReactNode }) {
+  const c = useColors();
+  return (
+    <View>
+      {title ? <View style={{ height: "44vh" as `${number}%`, maxHeight: 420, borderTopLeftRadius: 20, borderTopRightRadius: 20, backgroundColor: c.bg, shadowColor: "#1B1208", shadowOpacity: 0.12, shadowRadius: 18, shadowOffset: { width: 0, height: -4 } }}>
+        <View style={{ flexDirection: "row", alignItems: "center", height: 50, paddingLeft: 18, paddingRight: 8 }}><T size={18} weight="display" style={{ flex: 1 }}>{title}</T><Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={16} color={c.muted2} /></Pressable></View>
+        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 16, paddingTop: 2, paddingBottom: 24, gap: 16 }}>{children}</ScrollView>
+      </View> : null}
+      <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: c.bg, borderTopWidth: 1, borderTopColor: c.div }}>
+        <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ alignItems: "center", minHeight: 62, paddingHorizontal: 8 }}>{tools}</ScrollView>
+        {end ? <View style={{ paddingHorizontal: 8 }}>{end}</View> : null}
+      </View>
+    </View>);
+}
+export function Tools({ phone, open, tool, onTool, book, here, onPick, title, onBack, children }: { /** along the bottom of a phone; `open`: its panel is up */ phone?: boolean; open?: boolean; tool: Tool; onTool: (k: Tool) => void; book: boolean; here: string[]; onPick: Pick; /** a block is open: its name, and the way back */ title?: string; onBack: () => void; /** what's open, when it isn't a shelf */ children?: ReactNode }) {
   const c = useColors(), [q, setQ] = useState(""), shelf = SHELVES.find((s) => s.key === tool);
   const RAIL: [Tool, IconName, string][] = [["style", "palette", "style"], ...SHELVES.filter((s) => s.kinds.some(fitsOn(book))).map((s) => [s.key, s.icon, s.label] as [Tool, IconName, string])];
+  const inside = title ? children : shelf ? (q.trim() ? (hitsFor(q, book).length ? <Grid>{hitsFor(q, book).map((k) => <Tile key={k} k={k} book={book} here={here} onPick={onPick} />)}</Grid> : <T size={14} color={c.muted2}>nothing by that name</T>) : <ShelfBody shelf={shelf.key} book={book} here={here} onPick={onPick} />) : children;
+  if (phone) return (
+    <PhoneTray title={open ? tool : ""} onClose={onBack} tools={RAIL.map(([k, icon, label]) => { const on = !!open && tool === k; return (
+      <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => { setQ(""); onTool(k); }} style={{ width: 70, alignItems: "center", justifyContent: "center", gap: 4, height: 58 }}>
+        <Icon name={icon} size={22} color={on ? c.ink : c.muted2} /><T size={12.5} weight={on ? "black" : "semi"} color={on ? c.ink : c.muted2}>{label}</T>
+      </Pressable>); })}>{inside}</PhoneTray>);
   return (
     <View style={{ flex: 1, minHeight: 0, flexDirection: "row" }}>
       <ScrollView showsVerticalScrollIndicator={false} style={{ width: 82, flexGrow: 0, flexShrink: 0, borderRightWidth: 1, borderRightColor: c.div }} contentContainerStyle={{ paddingVertical: 8, gap: 1 }}>
@@ -128,7 +149,7 @@ export function Tools({ tool, onTool, book, here, onPick, title, onBack, childre
       <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 70, gap: 16 }}>
         {title ? <Pressable accessibilityRole="button" accessibilityLabel="Back to the tools" onPress={onBack} style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 28 }}><T size={18} weight="display" style={{ flex: 1 }}>{title}</T><Icon name="close" size={15} color={c.muted2} /></Pressable>
           : shelf ? <Find q={q} setQ={setQ} /> : <T size={18} weight="display">{tool}</T>}
-        {title ? children : shelf ? (q.trim() ? (hitsFor(q, book).length ? <Grid>{hitsFor(q, book).map((k) => <Tile key={k} k={k} book={book} here={here} onPick={onPick} />)}</Grid> : <T size={14} color={c.muted2}>nothing by that name</T>) : <ShelfBody shelf={shelf.key} book={book} here={here} onPick={onPick} />) : children}
+        {inside}
       </ScrollView>
     </View>
   );

@@ -10,7 +10,7 @@ import { useMyWeek } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { useColors } from "@/lib/theme";
 
-const hrefOf = (i: api.WeekItem) => i.kind === "task" ? `/task/${i.id}` : i.kind === "plan" ? `/plan/${i.id}` : i.kind === "hours" ? null : `/event/${i.id}`;
+const hrefOf = (i: api.WeekItem) => i.kind === "task" ? `/task/${i.id}` : i.kind === "plan" ? `/plan/${i.id}` : i.kind === "hours" ? `/org/${i.id}` : `/event/${i.id}`;
 
 export default function Calendar() {
   const c = useColors();
@@ -18,6 +18,10 @@ export default function Calendar() {
   const week = useMyWeek();
   // from a multi-date post: that event's dates on the big calendar, each one opening as its own event
   const ev = useQuery({ queryKey: ["event", event], queryFn: () => api.event(event!), enabled: !!event });
+  // the same things home's little month has dots for: yours, your clubs' weekly hours, and what's on around campus
+  const campus = useQuery({ queryKey: ["upcomingLite"], queryFn: api.upcomingLite, staleTime: 300_000, enabled: !event });
+  const mine = (week.data ?? []) as api.WeekItem[], have = new Set(mine.map((i) => i.id));
+  const items = [...mine, ...((campus.data ?? []) as { id: string; title: string; starts_at: string; cover_path: string | null }[]).filter((e) => !have.has(e.id)).map((e) => ({ key: "c" + e.id, kind: "event" as const, id: e.id, title: e.title, at: e.starts_at, where: null, cover: e.cover_path }))];
   if (event) {
     const e = ev.data;
     const dates = e ? api.sortedDates(e).filter((d) => api.dateShown(d)) : [];
@@ -31,10 +35,9 @@ export default function Calendar() {
       </Screen>
     );
   }
-  const items = ((week.data ?? []) as api.WeekItem[]).filter((i) => i.kind !== "hours");
   return (
     <Screen title="your calendar">
-      {week.isLoading ? <Loading /> : !items.length ? <Empty title="nothing on your calendar yet" sub="events you save or say you're going to, plans and tasks show up here" /> : (
+      {week.isLoading ? <Loading /> : !items.length ? <Empty title="nothing on your calendar yet" sub="events, plans and tasks show up here" /> : (
         <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
           <View style={{ marginTop: 4 }}>
             <MonthCal big startDay={day} accent={c.denim}

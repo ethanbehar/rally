@@ -58,7 +58,7 @@ export function MonthCal({ events, accent, onColor, startDay, big }: { events: E
             if (!d) return <View key={i} style={{ width: `${100 / 7}%`, height: 42 }} />;
             const k = key(d), n = byDay.get(k)?.length ?? 0, sel = pick === k, past = d < today, now = +d === +today;
             return (
-              <Pressable key={i} accessibilityLabel={`${d.toDateString()}${n ? `, ${n} on` : ""}`} disabled={!n} onPress={() => setPick(sel ? null : k)} style={{ width: `${100 / 7}%`, height: 42, alignItems: "center", justifyContent: "center" }}>
+              <Pressable key={i} accessibilityLabel={`${d.toDateString()}${n ? `, ${n} on` : ""}`} onPress={() => setPick(sel ? null : k)} style={{ width: `${100 / 7}%`, height: 42, alignItems: "center", justifyContent: "center" }}>
                 <View style={{ width: big ? 42 : 34, height: big ? 42 : 34, borderRadius: big ? 21 : 17, alignItems: "center", justifyContent: "center", backgroundColor: sel ? dot : n && !past ? (onColor ? "rgba(255,253,246,0.24)" : dot + "26") : "transparent", borderWidth: now && !sel ? 1.5 : 0, borderColor: ink }}>
                   <T size={14} weight={n ? "black" : "semi"} color={sel ? "#FFFDF6" : ink} style={{ opacity: past && !sel ? 0.4 : 1 }}>{d.getDate()}</T>
                 </View>
@@ -67,6 +67,7 @@ export function MonthCal({ events, accent, onColor, startDay, big }: { events: E
           })}
         </View>
       </View>
+      {pick && !byDay.get(pick) ? <T size={14} color={c.muted2} style={{ paddingHorizontal: 4 }}>{`nothing on ${new Date(...(pick.split("-").map(Number) as [number, number, number])).toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase()}${inMonth.length ? ". the rest of the month:" : ""}`}</T> : null}
       {shown.map((e) => (
         <Pressable key={e.id} onPress={() => router.push((e.href ?? `/event/${e.id}`) as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: rad.md, ...cardFill(c), opacity: pressed ? 0.8 : new Date(e.starts_at) < today ? 0.55 : 1})}>
           <View style={{ width: 54, height: 54, borderRadius: rad.sm, overflow: "hidden", backgroundColor: c.pink, alignItems: "center", justifyContent: "center" }}>

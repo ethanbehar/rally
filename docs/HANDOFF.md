@@ -1992,3 +1992,9 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
 - The photos channel (`threads.photos`) opens as a chat: `ChatView photos` draws pictures large and swaps the plus for a photos button. `/org/photos/:id?all=1` is the grid behind "all".
 - `SideFrameReal` slides in before the first paint and once per route (`slid`), so a lazy page's loading stand-in and the page itself don't both slide.
 - Admin's five pages are inbox, pages, home, people, stats. `gear` is redrawn.
+
+## Jan 1, night: editing a page from a phone
+- `PageEditor` on a phone now uses the same editor as a computer with `builder.phone`: the page on a gray canvas and one row at the bottom (`PhoneTray`). Nothing picked: the tool shelves. Something picked: that block's tools, and a check to let go. Panels rise above the row and the page stays in view. Nothing floats over the page.
+- First tap picks a block, second tap types. The cursor isn't put in by code on a phone, because an iPhone won't open the keyboard for that.
+- The phone/computer switch on a computer is one button, bottom right.
+- `/calendar` shows what home's small month has dots for (yours, clubs' weekly hours, campus). Home's side columns hold still until the feed covers the banner.
