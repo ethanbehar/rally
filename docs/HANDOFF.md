@@ -2203,3 +2203,11 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
 - Campus on a phone: every category is one full-width card.
 - `BakedPhoto.web.tsx` paints a photo's look (film, grain, two inks…) into it once. Filters and blends left purple squares in a scrolling strip on an iPhone. `PhotoFx` takes `photo` for a single still; clips and headers still use CSS. If a photo can't be painted (no CORS) it falls back to CSS.
 - Light pages (`onWhite` in `vibes.ts`): paper is white with a breath of the page's colour, cards are white, words are nearly black, accents deepen without going muddy (`deeper`), patterns are quieter. Pages already turned white get it when read.
+
+## Jan 2: people on pages, dashboard row, club header
+- Migration 377 (`page_faces`): per page, a person's own choice to be shown (`listed`), whoever runs it leaving them off (`page_off`), order, and a blurb and contact for that page alone. `page_people_of(kind, id)` is the only way to read it; people who are hidden only come back to editors and themselves. Triggers strip a hidden person's card from a page's own "team" block on every save and put it back when they show themselves again. (`page_people` is an older, different table: builders before launch.)
+- `PageFaces.tsx`: `ByLine` (one person on a creator page), `FaceRow` (officers on clubs; "members" for bands, "team" otherwise; six then "see all"), the person's card (side on a computer, bottom on a phone), `MyPlace` (your own toggle and words). "run by" is gone.
+- Making someone an officer tells them, with `/org/<id>?me=1` opening their own settings for the page.
+- The club popup on social has page, notifications and "you on its page". "dashboard" is a row over the channels with a count: unanswered questions, expenses to approve, my tasks due by tomorrow.
+- `OrgBanner` draws plain `<img decoding="sync">` on the web: expo-image took a few frames, so the popup rose with bare colour where its picture goes.
+- The role is one pill on the club's header and in its popup.

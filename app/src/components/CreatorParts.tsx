@@ -9,27 +9,13 @@ import { Pressable, View } from "react-native";
 import { pickPhotos } from "@/components/compose/shared";
 import { Icon } from "@/components/Icon";
 import { Avatar, Button, Field, Row, Sheet, T, Toggle, useToast } from "@/components/ui";
+import { MyPlace, usePeopleAgain } from "@/components/PageFaces";
+import { PopMenu } from "@/components/PopMenu";
 import * as api from "@/lib/api";
 import { shows } from "@/lib/bookKinds";
 import { ago } from "@/lib/format";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
 import { rad, useColors } from "@/lib/theme";
-
-/** The people behind it, each opening their own profile. */
-export function BehindIt({ people }: { people: api.CreatorPerson[] }) {
-  const c = useColors(), list = people.filter((p) => !p.waiting);
-  if (!list.length) return null;
-  return (
-    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-      {list.map((p) => (
-        <Pressable key={p.id} accessibilityRole="link" accessibilityLabel={p.full_name} onPress={() => router.push(`/u/${p.id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, paddingLeft: 6, paddingRight: 13, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.card })}>
-          <Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={32} />
-          <View><T size={14} weight="bold" asis>{p.full_name}</T>{p.role ? <T size={12} color={c.muted2} asis>{p.role}</T> : null}</View>
-        </Pressable>
-      ))}
-    </View>
-  );
-}
 
 /** What it's posted lately. */
 export function PagePosts({ posts }: { posts: api.CreatorPost[] }) {
@@ -68,13 +54,14 @@ export function CreatorActs({ p, ask, align, signedIn, onShare, onJoin }: { p: a
 }
 /** You've been put on it: say yes or no. And how many follow it. */
 export function PageAsked({ p }: { p: api.CreatorPage }) {
-  const c = useColors(), { busy, run } = useAgain(), n = p.followers ?? 0;
+  const c = useColors(), { busy, run } = useAgain(), n = p.followers ?? 0, [show, setShow] = useState(true);
   return <>
     {p.asked ? (
       <View style={{ padding: 14, gap: 10, borderRadius: rad.md, backgroundColor: c.card }}>
         <T size={16} weight="bold" asis>are you part of {p.full_name}?</T>
-        <T size={13.5} color={c.muted2}>say yes and your name goes on this page. you can change it and post as it, and you can leave whenever.</T>
-        <Row gap={8}><Button small label="yes, that's me" disabled={busy} onPress={() => run(() => api.creatorPeopleAnswer(p.id, true), "you're on it")} /><Button small kind="soft" label="no" disabled={busy} onPress={() => run(() => api.creatorPeopleAnswer(p.id, false))} /></Row>
+        <T size={13.5} color={c.muted2}>say yes and you can change this page and post as it. you can leave whenever.</T>
+        <Row gap={10} style={{ minHeight: 40 }}><T size={15} weight="bold" style={{ flex: 1 }}>show me on the page</T><Toggle value={show} onValueChange={setShow} accessibilityLabel="Show me on the page" /></Row>
+        <Row gap={8}><Button small label="yes, that's me" disabled={busy} onPress={() => run(() => api.creatorPeopleAnswer(p.id, true, show), "you're on it")} /><Button small kind="soft" label="no" disabled={busy} onPress={() => run(() => api.creatorPeopleAnswer(p.id, false))} /></Row>
       </View>
     ) : null}
     {n ? <T size={13} color={c.muted2}>{n} {n === 1 ? "person follows" : "people follow"} this</T> : null}
@@ -108,32 +95,40 @@ export function PostSheet({ open, name, photo, owner, followers, onClose, onSent
   );
 }
 
-/** Who's on your page: everyone here is shown on it and can change it, once they've said yes. Only whoever made the page
- *  adds and removes people. */
-export function PeopleOnIt({ page, showOwner, onShowOwner }: { page: api.CreatorPage; showOwner: boolean; onShowOwner: (on: boolean) => void }) {
-  const c = useColors(), toast = useToast(), qc = useQueryClient();
-  const [adding, setAdding] = useState(false), [q, setQ] = useState(""), [role, setRole] = useState("");
+/** Who's on your page. You add people, say what they do and in what order, and can leave someone off it; whether they're shown is theirs to
+ *  turn off. Someone who isn't on rally goes in a "meet the team" block as a card you type. */
+export function PeopleOnIt({ page, name }: { page: api.CreatorPage; name: string }) {
+  const c = useColors(), toast = useToast(), again = usePeopleAgain();
+  const [adding, setAdding] = useState(false), [q, setQ] = useState(""), [role, setRole] = useState(""), [mine, setMine] = useState(false), [at, setAt] = useState<{ x: number; y: number; p: api.PagePerson } | null>(null), [does, setDoes] = useState<api.PagePerson | null>(null), [job, setJob] = useState("");
   const found = useQuery({ queryKey: ["findPeople", q.trim()], queryFn: () => api.findPeople(q.trim()), enabled: adding && q.trim().length > 1 });
-  const people = page.people ?? [], run = async (f: () => Promise<void>, said?: string) => { try { await f(); await qc.invalidateQueries({ queryKey: ["creator"] }); if (said) toast(said); } catch (e) { toast(friendlyError(e)); } };
+  const people = page.people ?? [], run = async (f: () => Promise<void>, said?: string) => { try { await f(); again("creator", page.id); if (said) toast(said); } catch (e) { toast(friendlyError(e)); } };
+  const up = (p: api.PagePerson) => { const ids = people.filter((x) => !x.waiting).map((x) => x.id), n = ids.indexOf(p.id); if (n > 0) { [ids[n - 1], ids[n]] = [ids[n], ids[n - 1]]; void run(() => api.pagePeopleOrder("creator", page.id, ids)); } };
   return (
     <View style={{ gap: 4 }}>
-      <Row style={{ minHeight: 40 }}><T size={15.5} weight="bold" style={{ flex: 1 }}>who's behind it</T><T size={14} weight="bold" color={c.roseInk} onPress={() => setAdding(true)}>+ add someone</T></Row>
-      {people.map((p) => (
-        <Row key={p.id} gap={10} style={{ minHeight: 46 }}>
+      <Row style={{ minHeight: 40 }}><T size={15.5} weight="bold" style={{ flex: 1 }}>{page.kind === "band" ? "members" : "team"}</T><T size={14} weight="bold" color={c.roseInk} onPress={() => setAdding(true)}>+ add someone</T></Row>
+      {people.map((p, n) => (
+        <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={p.full_name} onPress={(e) => (p.mine ? setMine(true) : setAt({ x: e.nativeEvent.pageX, y: e.nativeEvent.pageY, p }))} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, opacity: pressed ? 0.7 : 1 })}>
           <Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={32} />
-          <View style={{ flex: 1, minWidth: 0 }}><T size={14.5} weight="bold" asis lines={1}>{p.owner ? "you" : p.full_name}</T><T size={12.5} color={c.muted2} asis lines={1}>{p.owner ? (showOwner ? "named on the page" : "not named on the page") : p.waiting ? "hasn't said yes yet" : [p.role, "can edit and post"].filter(Boolean).join(" · ")}</T></View>
-          {p.owner ? <Toggle value={showOwner} onValueChange={onShowOwner} accessibilityLabel="Show my name on the page" /> : <Pressable accessibilityLabel={`Remove ${p.full_name}`} hitSlop={8} onPress={() => run(() => api.creatorPeopleRemove(p.id))} style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={14} color={c.muted2} /></Pressable>}
-        </Row>
+          <View style={{ flex: 1, minWidth: 0 }}><T size={14.5} weight="bold" asis lines={1}>{p.mine ? "you" : p.full_name}</T>{p.waiting || p.role || p.hidden ? <T size={12.5} color={c.muted2} asis lines={1}>{p.waiting ? "hasn't said yes yet" : [p.role, p.off ? "left off the page" : p.hidden ? "chose not to be shown" : null].filter(Boolean).join(" · ")}</T> : null}</View>
+          {n && !p.waiting && people.length > 1 ? <Pressable accessibilityRole="button" accessibilityLabel={`Move ${p.full_name} up`} hitSlop={8} onPress={() => up(p)} style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center", transform: [{ rotate: "-90deg" }] }}><Icon name="chevron" size={13} color={c.muted2} /></Pressable> : null}
+          <Icon name={p.mine ? "edit" : "more"} size={15} color={c.muted2} />
+        </Pressable>
       ))}
+      <PopMenu at={at} onClose={() => setAt(null)} items={at ? [
+        { label: "what they do", icon: "edit", onPress: () => { setJob(at.p.role ?? ""); setDoes(at.p); } },
+        ...(at.p.waiting ? [] : [{ label: at.p.off ? "put them on the page" : "leave them off the page", icon: "eye" as const, onPress: () => { void run(() => api.pagePersonSet("creator", page.id, at.p.id, { off: !at.p.off })); } }]),
+        { label: "remove", icon: "trash", danger: true, onPress: () => { void run(() => api.creatorPeopleRemove(at.p.id)); } }] : []} />
+      <Sheet open={!!does} onClose={() => setDoes(null)} title={does ? `what ${does.full_name.split(" ")[0]} does` : ""} footer={<Button label="save" onPress={() => { const p = does!; setDoes(null); void run(() => api.pagePersonSet("creator", page.id, p.id, { role: job })); }} />}><Field value={job} onChangeText={setJob} maxLength={40} placeholder="drums, lights, editing" /></Sheet>
+      <MyPlace kind="creator" id={page.id} name={name} open={mine} onClose={() => setMine(false)} />
       <Sheet open={adding} onClose={() => setAdding(false)} title="add someone">
         <View style={{ gap: 12 }}>
-          <T size={14} color={c.muted2}>they get asked first. once they say yes they're named on the page and can change it and post as it.</T>
+          <T size={14} color={c.muted2}>they get asked first. once they say yes they can change the page and post as it.</T>
           <Field value={role} onChangeText={setRole} maxLength={40} placeholder="what they do (drums, lights), optional" />
           <Field value={q} onChangeText={setQ} placeholder="search by name" autoCapitalize="none" />
           {(found.data ?? []).filter((u) => !people.some((p) => p.id === u.id)).slice(0, 6).map((u) => (
             <Row key={u.id} gap={10} style={{ minHeight: 48 }}><Avatar name={u.full_name} path={u.avatar_path} id={u.id} size={36} /><T size={15} weight="bold" asis lines={1} style={{ flex: 1 }}>{u.full_name}</T><Button small kind="soft" label="ask" onPress={() => run(async () => { await api.creatorPeopleAdd(u.id, role.trim() || undefined); setQ(""); setRole(""); setAdding(false); }, `asked ${u.full_name.split(" ")[0]}`)} /></Row>
           ))}
-          {found.isSuccess && q.trim().length > 1 && !found.data.length ? <T size={14} color={c.muted2}>nobody by that name on rally</T> : null}
+          {found.isSuccess && q.trim().length > 1 && !found.data.length ? <T size={14} color={c.muted2}>nobody by that name on rally. a "meet the team" block takes a name and photo you type in</T> : null}
         </View>
       </Sheet>
     </View>

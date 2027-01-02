@@ -2,7 +2,8 @@ import { alignOf } from "@/components/Cover";
 import { BookingPage } from "@/components/BookingPage";
 import { useBookingSlots } from "@/components/BookingSlots";
 import { plays, shows } from "@/lib/bookKinds";
-import { BehindIt, CreatorActs, PageAsked, PagePosts } from "@/components/CreatorParts";
+import {  CreatorActs, PageAsked, PagePosts } from "@/components/CreatorParts";
+import { ByLine, FaceRow, onPage, PeopleHost } from "@/components/PageFaces";
 import { vibeOf } from "@/lib/vibes";
 // A creator's booking page: rallyu.app/@handle (the short link sends people here). It works signed out, so a DJ can
 // put it in her Instagram bio in place of the dates graphic: photo, name, type, price range, where they work, a few
@@ -80,6 +81,8 @@ export default function CreatorPage() {
       <TextInput value={ask?.[k] ?? ""} onChangeText={(t) => ask && setAsk({ ...ask, [k]: t })} placeholder={ph} placeholderTextColor={c.ph} maxLength={k === "location" ? 80 : 40} style={box} />
     </View>
   );
+  // one person is a line under the words; two or more are faces. a page with its own "meet the team" has said it already
+  const who = (p.page?.sections ?? []).some((x) => x.kind === "team") ? [] : onPage(p.people);
   const look = vibeOf(p.page), act = shows(p.kind) ? "message" : "ask for a date";
   const share = async () => { const r = await shareUrl(`https://rallyu.app/@${p.handle}`, `@${p.handle}`); if (r === "copied") toast("link copied"); };
   const dot = (label: string, icon: IconName, go: () => void, over: boolean) => <Pressable accessibilityLabel={label} hitSlop={6} onPress={go} style={over ? { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(20,14,10,0.45)", alignItems: "center", justifyContent: "center" } : undefined}><Icon name={icon} size={over ? 17 : 19} color={over ? "#FFFDF6" : c.ink} /></Pressable>;
@@ -94,9 +97,11 @@ export default function CreatorPage() {
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView bounces={!look} {...(look ? ({ dataSet: { nobounce: "1" } } as object) : null)} contentContainerStyle={look ? { paddingBottom: insets.bottom + 40 } : { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 40, gap: 18, maxWidth: 640, width: "100%", alignSelf: "center" }}>
         {look ? null : bar(false)}
+        <PeopleHost kind="creator" id={p.id} name={p.full_name} people={p.people}>
         <BookingPage b={{ ...p, name: p.full_name, photo_path: p.avatar_path }} slots={slots}
           actions={<CreatorActs p={p} ask={{ label: act, onPress: () => open(null) }} align={look ? alignOf(look) : "left"} signedIn={signedIn} onShare={share} onJoin={() => { rememberNext(`/c/${p.handle}`); router.push("/join" as never); }} />}
-          under={<><PageAsked p={p} /><BehindIt people={p.people ?? []} /><PagePosts posts={p.posts ?? []} /></>} />
+          under={<><PageAsked p={p} /><PagePosts posts={p.posts ?? []} /></>} by={who.length === 1 ? <ByLine p={who[0]} /> : null} end={who.length > 1 ? <FaceRow people={who} word={p.kind === "band" ? "members" : "team"} /> : null} />
+        </PeopleHost>
       </ScrollView>
       {/* a page with a look fills the window; its bar floats over the photo */}
       {look ? <View pointerEvents="box-none" style={{ position: "absolute", top: insets.top + 14, left: 0, right: 0 }}>{bar(true)}</View> : null}

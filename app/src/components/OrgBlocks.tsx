@@ -8,6 +8,7 @@ import { NetMark } from "@/components/QuickLinks";
 import { TextBar } from "./TextBar";
 import { Sideways } from "@/components/Sideways";
 import { dragItem, reordered, slotBox } from "@/lib/itemDrag";
+import { PersonCtx } from "@/components/PageFaces";
 import { SideDrawer } from "@/components/SideDrawer";
 import { AddPop, TopBackground, TopLayouts, ContentList, PhoneTray } from "@/components/EditorTools";
 import { Shade } from "@/lib/shade";
@@ -723,7 +724,7 @@ type ListRow = { icon?: IconName; thumb?: React.ReactNode; lead?: boolean; over?
 
 function Kind({ officers, fill, b, items, ink, sub, accent, onColor, events, orgName, orgId, onJoin, w, onOpenPage, blank, wrap }: { /** all of it, in rows */ wrap?: boolean; /** what's behind a filled-in card */ fill: string; officers: Officer[]; /** being edited with nothing in it */ blank?: boolean; b: PageSection; items: BlockItem[]; ink: string; sub: string; accent: string; onColor: boolean; events: Ev[]; orgName: string; orgId: string; onJoin?: () => void; w: number; onOpenPage?: (id: string) => void }) {
   // a tap on one of the page's links: officers see which ones get tapped (org tools › page)
-  const book = useContext(BookCtx);
+  const book = useContext(BookCtx), openOne = useContext(PersonCtx);
   const me = useVibe();
   const tap = (label: string, link?: string | null) => { if (!book) logOrgClick(orgId, label); go(link); };
   const c = useColors();
@@ -869,7 +870,7 @@ function Kind({ officers, fill, b, items, ink, sub, accent, onColor, events, org
           {ed && ed.near === n ? <><NameHits q={i.uid ? null : i.a} officers={officers} here={items.map((x) => x.uid).filter(Boolean) as string[]} onPick={(x) => ed.set({ ...ed.b, items: (ed.b.items ?? []).map((y, m) => (m === n ? { ...x, b: y.b || x.b } : y)) })} />
             <Row gap={6} style={{ position: "absolute", top: 8, right: 8 }}>{([["Change the picture", "camera", () => ed.shot?.(n)], ["Remove this one", "close", () => ed.set({ ...ed.b, items: (ed.b.items ?? []).filter((_, m) => m !== n) })]] as [string, IconName, () => void][]).map(([l, ic, go]) => <Pressable key={l} accessibilityRole="button" accessibilityLabel={l} {...({ dataSet: { round: "1" } } as object)} onPress={go} style={({ pressed }) => ({ width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(20,14,10,0.62)", opacity: pressed ? 0.7 : 1 })}><Icon name={ic} size={13} color="#FFFDF6" stroke={2.4} /></Pressable>)}</Row></> : null}
         </View>);
-        return ed || !i.uid ? <Fragment key={n}>{person}</Fragment> : <Pressable key={n} accessibilityRole="link" accessibilityLabel={i.a} onPress={() => router.push(`/u/${i.uid}` as never)} style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>{person}</Pressable>; });
+        return ed || !(i.uid || i.c || i.url) ? <Fragment key={n}>{person}</Fragment> : <Pressable key={n} accessibilityRole="button" accessibilityLabel={i.a} onPress={() => (openOne ? openOne({ id: i.uid, full_name: i.a, role: i.b, blurb: i.c, contact: i.url, img: src }) : i.uid ? router.push(`/u/${i.uid}` as never) : undefined)} style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>{person}</Pressable>; });
       // one more: the same card, empty
       const more = ed?.more ? <Pressable key="more" accessibilityRole="button" accessibilityLabel="Add a person" {...({ dataSet: { in: "1" } } as object)} onPress={ed.more} style={(st) => [box, { borderWidth: 1.5, borderStyle: "dashed", borderColor: fade(ink, 0.35), alignItems: "center", justifyContent: "center", backgroundColor: fade(ink, (st as { hovered?: boolean }).hovered || st.pressed ? 0.08 : 0) }]}><Icon name="plus" size={24} color={fade(ink, 0.6)} /></Pressable> : null;
       if (wrap) return <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>{cards}</View>;

@@ -25,6 +25,7 @@ import { Avatar, Button, Embedded, Empty, Field, Loading, PageTabs, Row, Screen,
 import { useSwipe } from "@/components/gestures";
 import { useMe, useOrg } from "@/hooks/data";
 import { PickBox } from "@/components/PickBox";
+import { MyPlace, usePagePeople } from "@/components/PageFaces";
 import * as api from "@/lib/api";
 import * as ws from "@/lib/api/workspace";
 import { orgWord, when } from "@/lib/format";
@@ -493,6 +494,7 @@ const TITLES = ["president", "vice president", "treasurer", "secretary", "social
 /** one person: their title, whether they help run it, how far along they are, points. everything about somebody is here (Jan 2) */
 function MemberSheet({ o, owner, m, onClose, again, pass }: { o: string; owner: boolean; m: ws.WsMember | null; onClose: () => void; again: () => void; pass: () => void }) {
   const c = useColors(), toast = useToast(), qc = useQueryClient(), me = useMe(), [now, setNow] = useState<ws.WsMember | null>(null), [pts, setPts] = useState(""), [why, setWhy] = useState(""), [giving, setGiving] = useState(false);
+  const faces = usePagePeople("org", m ? o : undefined), here = faces.data?.find((p) => p.id === m?.id), order = (faces.data ?? []).map((p) => p.id), [words, setWords] = useState(false);
   useEffect(() => { setNow(m); setPts(""); setWhy(""); setGiving(false); }, [m]);
   if (!m || !now) return <Sheet open={false} onClose={onClose}><View /></Sheet>;
   const run = async (f: () => Promise<unknown>, x?: Partial<ws.WsMember>, said?: string) => { try { await f(); if (x) setNow({ ...now, ...x }); again(); qc.invalidateQueries({ queryKey: ["org", o] }); if (said) toast(said); return true; } catch (e) { toast(friendlyError(e)); return false; } };
@@ -503,11 +505,14 @@ function MemberSheet({ o, owner, m, onClose, again, pass }: { o: string; owner: 
       <View style={{ gap: 6 }}>
         {row("title", <View style={{ width: 190 }}><PickBox options={TITLES} value="" own={now.title ?? ""} clears max={30} placeholder="none" onChange={(t) => void run(() => api.setMemberTitle(o, m.id, t), { title: t })} onOwn={(t) => void run(() => api.setMemberTitle(o, m.id, t || null), { title: t || null })} /></View>)}
         {row("helps run it", now.role === "owner" ? <T size={15} color={c.muted2}>owner</T> : <Toggle accessibilityLabel="Helps run it" value={now.role === "officer"} onValueChange={(on) => void run(() => api.setMember(o, m.id, on ? "officer" : "member"), { role: on ? "officer" : "member" }, on ? `${first} is an officer` : `${first} is a member`)} />)}
+        {here ? row("on the club's page", here.hidden && !here.off && !self ? <T size={15} color={c.muted2}>chose not to be shown</T> : <Toggle accessibilityLabel="On the club's page" value={!here.hidden} onValueChange={(on) => void run(() => (self ? api.pagePersonMine("org", o, { listed: on }).then(() => (on && here.off ? api.pagePersonSet("org", o, m.id, { off: false }) : undefined)) : api.pagePersonSet("org", o, m.id, { off: !on }))).then(() => faces.refetch())} />) : null}
+        {here && !here.hidden && order.length > 1 ? row("place on the page", <Row gap={6}><T size={15} color={c.muted2}>{order.indexOf(m.id) + 1} of {order.length}</T>{([["Earlier", -1], ["Later", 1]] as [string, number][]).map(([l, by]) => <Pressable key={l} accessibilityRole="button" accessibilityLabel={l} disabled={order.indexOf(m.id) + by < 0 || order.indexOf(m.id) + by >= order.length} onPress={() => { const ids = [...order], n = ids.indexOf(m.id); [ids[n], ids[n + by]] = [ids[n + by], ids[n]]; void run(() => api.pagePeopleOrder("org", o, ids)).then(() => faces.refetch()); }} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: rad.sm, backgroundColor: pressed ? c.press : c.soft, alignItems: "center", justifyContent: "center", transform: [{ rotate: by < 0 ? "-90deg" : "90deg" }] })}><Icon name="chevron" size={12} color={c.ink} /></Pressable>)}</Row>) : null}
         {row("how far along", <Chips options={[...STAGES, ["auto", "work it out for me"]] as [ws.WsStage | "auto", string][]} value={now.stage} onChange={(k) => void run(() => ws.wsSetStage(o, m.id, k === "auto" ? "" : k), k === "auto" ? { stage_manual: false } : { stage: k, stage_manual: true })} />)}
         {row("been to", <T size={15} color={c.muted2}>{now.attended} {now.attended === 1 ? "event" : "events"}</T>)}
         {giving ? <Row gap={8}><View style={{ width: 84 }}><Field value={pts} onChangeText={(v) => setPts(v.replace(/[^0-9-]/g, "").slice(0, 4))} placeholder="5" keyboardType="numbers-and-punctuation" /></View><View style={{ flex: 1 }}><Field value={why} onChangeText={setWhy} placeholder="what for" maxLength={80} /></View><Button small label="give" disabled={!Number(pts) || !why.trim()} onPress={() => void run(() => api.givePoints(o, m.id, Number(pts), why.trim()), undefined, "points saved").then((ok) => { if (ok) { setGiving(false); qc.invalidateQueries({ queryKey: ["orgPoints", o] }); } })} /></Row>
-          : <Row gap={8} style={{ paddingTop: 4 }}><Button small kind="soft" icon="star" label="give points" onPress={() => setGiving(true)} />{owner && now.role === "officer" ? <Button small kind="soft" label="hand the club to them" onPress={pass} /> : null}</Row>}
+          : <Row gap={8} style={{ paddingTop: 4 }}><Button small kind="soft" icon="star" label="give points" onPress={() => setGiving(true)} />{self && here ? <Button small kind="soft" icon="edit" label="your words on the page" onPress={() => setWords(true)} /> : null}{owner && now.role === "officer" ? <Button small kind="soft" label="hand the club to them" onPress={pass} /> : null}</Row>}
       </View>
+      <MyPlace kind="org" id={o} name="the club" open={words} onClose={() => setWords(false)} />
     </Sheet>
   );
 }

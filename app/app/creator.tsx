@@ -11,6 +11,7 @@ import { isHelp, MAKER_KINDS, shows } from "@/lib/bookKinds";
 import { PickBox } from "@/components/PickBox";
 import { useMe } from "@/hooks/data";
 import { Avatar, Button, Loading, Row, Screen, T, Toggle, useToast } from "@/components/ui";
+import { MyPlace } from "@/components/PageFaces";
 import * as api from "@/lib/api";
 import { shareUrl } from "@/lib/shareUrl";
 import { friendlyError } from "@/lib/supabase";
@@ -31,7 +32,7 @@ function PageSettings({ as }: { as?: string }) {
   const row = (q.data ?? []).find((x) => (as ? x.user_id === as : x.owner)) ?? null, mine = !as || row?.owner === true, other = (q.data ?? []).filter((x) => x.user_id !== row?.user_id);
   const owner = mine ? undefined : as;
   const page = useQuery({ queryKey: ["creator", "u", row?.user_id], queryFn: () => api.creatorPage({ u: row!.user_id }), enabled: !!row });
-  const [v, setV] = useState<api.CreatorRow | null>(null);
+  const [v, setV] = useState<api.CreatorRow | null>(null), [place, setPlace] = useState(false);
   const [days, setDays] = useState<Record<string, api.DayState>>({});
   const [busy, setBusy] = useState(false);
   const [tapping, setTapping] = useState<string | null>(null);
@@ -84,8 +85,8 @@ function PageSettings({ as }: { as?: string }) {
           <Row gap={10} style={{ minHeight: 52 }}><T size={15.5} weight="bold" style={{ flex: 1 }}>show this page</T><Toggle value={v.active} onValueChange={(on) => save({ active: on }).catch((e) => toast(friendlyError(e)))} accessibilityLabel="Show this page" /></Row>
           {/* only for a page with a calendar on it */}
           {(v.page?.sections ?? []).some((x) => x.kind === "dates") || !shows(v.kind) ? <Row gap={10} style={{ minHeight: 52, borderTopWidth: 1, borderTopColor: c.div }}><T size={15.5} weight="bold" style={{ flex: 1 }}>weekdays are open too</T><Toggle value={v.weekdays_open} onValueChange={(on) => save({ weekdays_open: on })} accessibilityLabel="Show weekdays as open" /></Row> : null}
-          {mine && page.data ? <View style={{ paddingVertical: 8, borderTopWidth: 1, borderTopColor: c.div }}><PeopleOnIt page={page.data} showOwner={v.show_owner !== false} onShowOwner={(on) => save({ show_owner: on }).catch((e) => toast(friendlyError(e)))} /></View> : null}
-          {!mine ? <Row gap={10} style={{ minHeight: 52, borderTopWidth: 1, borderTopColor: c.div }}><T size={14} color={c.muted2} style={{ flex: 1 }}>you're on this page</T><T size={14} weight="bold" color={c.roseInk} onPress={async () => { try { await api.creatorPeopleAnswer(as!, false); for (const k of ["creator", "creatorPagesMine", "creatorPagesOf"]) qc.invalidateQueries({ queryKey: [k] }); router.replace("/creator" as never); } catch (e) { toast(friendlyError(e)); } }}>leave it</T></Row> : null}
+          {mine && page.data ? <View style={{ paddingVertical: 8, borderTopWidth: 1, borderTopColor: c.div }}><PeopleOnIt page={page.data} name={v.name || row?.shown_name || "the page"} /></View> : null}
+          {!mine ? <Row gap={10} style={{ minHeight: 52, borderTopWidth: 1, borderTopColor: c.div }}><T size={14.5} weight="bold" onPress={() => setPlace(true)} style={{ flex: 1 }}>you on this page</T><T size={14} weight="bold" color={c.roseInk} onPress={async () => { try { await api.creatorPeopleAnswer(as!, false); for (const k of ["creator", "creatorPagesMine", "creatorPagesOf"]) qc.invalidateQueries({ queryKey: [k] }); router.replace("/creator" as never); } catch (e) { toast(friendlyError(e)); } }}>leave it</T><MyPlace kind="creator" id={as!} name={row?.shown_name ?? "the page"} open={place} onClose={() => setPlace(false)} /></Row> : null}
           <Row gap={8} style={{ paddingVertical: 12, borderTopWidth: 1, borderTopColor: c.div }}>
             <Button small kind="soft" icon="link" asis label={`rallyu.app/@${v.handle}`} style={{ flex: 1.6 }} onPress={async () => { const r = await shareUrl(url); if (r === "copied") toast("link copied · put it in your bio"); }} />
             {mine ? <Button small kind="soft" icon="list" label="my gigs" style={{ flex: 1 }} onPress={() => router.push("/gigs" as never)} /> : null}

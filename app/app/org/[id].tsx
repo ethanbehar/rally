@@ -24,6 +24,7 @@ import { ReportSheet } from "@/components/ReportSheet";
 import { OrgFollow as Follow } from "@/components/Engage";
 import { Act, ActRow } from "@/components/PageActs";
 import { MembersList } from "@/components/MembersList";
+import { FaceRow, onPage, PeopleHost, usePagePeople } from "@/components/PageFaces";
 import { OrgChart } from "@/components/Teams";
 import { JoinSheet } from "@/components/JoinSheet";
 import { accentOf } from "@/lib/orgBlocks";
@@ -57,7 +58,8 @@ export default function OrgScreen() {
   const [askBody, setAskBody] = useState("");
   
   const [bBody, setBBody] = useState("");
-  const { id, report, join: joinParam } = useLocalSearchParams<{ id: string; report?: string; join?: string; peek?: string }>();
+  const { id, report, join: joinParam, me: meParam } = useLocalSearchParams<{ id: string; report?: string; join?: string; peek?: string; me?: string }>();
+  const faces = usePagePeople("org", id);
   const [joinOpen, setJoinOpen] = useState(false);
   const cameToJoin = useRef(joinParam === "1");
   const [peopleOpen, setPeopleOpen] = useState(false); const [mineOpen, setMineOpen] = useState(false);
@@ -106,9 +108,6 @@ export default function OrgScreen() {
   const look = vibeOf(pg), HEAD = HEAD_PLAIN, tall = winH - (roomy ? 88 : 60);
   const firstPic = (pg.sections ?? []).find((b) => b.kind === "photos")?.items?.find((i) => i.img && !ownClip(i.img))?.img ?? faceOf(o?.logo_path);
   const officer = !!mine && mine.role !== "member";
-  // who runs it, by name: the owner, and how many officers there are besides. opens the people list
-  const boss = members.find((m) => m.role === "owner"), helpers = members.filter((m) => m.role === "officer").length;
-  const runBy = boss?.user ? `run by ${boss.user.id === me.data?.id ? "you" : shortName(boss.user.full_name)}${helpers ? ` and ${helpers} ${helpers === 1 ? "officer" : "officers"}` : ""}` : helpers ? `${helpers} ${helpers === 1 ? "officer" : "officers"}` : null;
   const hidden = (k: "calendar") => (pg.hide ?? []).includes(k);
   // taking applications: "join" becomes "apply" (or where you are, once you've applied)
   const cy = cycle.data && cycle.data.state !== "draft" ? cycle.data : null;
@@ -184,21 +183,20 @@ export default function OrgScreen() {
           <T size={13} weight="bold" asis color="rgba(255,253,246,0.9)">{total} member{total === 1 ? "" : "s"}{friendMembers.length ? ` · ${friendMembers[0].user.full_name.split(" ")[0]}${friendMembers.length > 1 ? ` +${friendMembers.length - 1}` : ""}` : ""}</T>
           <Icon name="chevron" size={10} color="rgba(255,253,246,0.7)" />
         </Pressable>
-        {runBy ? <T size={13} asis color="rgba(255,253,246,0.9)" onPress={() => setPeopleOpen(true)} style={{ paddingTop: 3 }}>{runBy}</T> : null}
         </View>{onPic ? actions : null}</View>
       </View>
       )}
       <VibePage page={pg} id={o.id} style={{ ...(pg.vibe ? null : { backgroundColor: c.bg, paddingBottom: 56 }), flexGrow: 1 }}>
+      <PeopleHost kind="org" id={o.id} name={o.name} people={faces.data} start={meParam === "1"}>
       <Body cover={look ? { page: pg, name: o.name, line: o.tagline, photo: firstPic, logo: o.logo_path,
         actions,
         meta: mine ? null : (o as { unclaimed?: boolean }).unclaimed ? <T size={12.5} asis color={offPhoto(look) ? undefined : "rgba(255,253,246,0.85)"} onPress={() => setMineOpen(true)}>managed by rally · i run this club</T> : null } : null} tall={tall}>
       {onPic || look ? null : actions}
-      {look && runBy ? <T size={14} asis color={paintOf(pg)?.muted2 ?? c.muted2} onPress={() => setPeopleOpen(true)}>{runBy}</T> : null}
       <TopFacts events={(q.data?.events ?? []) as never} />
       {o.about ? <View style={{ gap: 4 }}><T size={13} weight="black" color={paintOf(pg)?.muted2 ?? c.muted2}>about</T><T size={15} asis>{o.about}</T></View> : null}
       {/* the club's own page: blocks (and sub-pages) its officers build right here */}
       <View {...({ dataSet: { pageblocks: "1" } } as object)} style={{ scrollMarginTop: 100 } as object}>
-      <OrgPageBlocks officers={(members as any[]).filter((m) => m.user && (m.role !== "member" || m.title)).sort((a, b) => (a.role === "owner" ? 0 : a.role === "officer" ? 1 : 2) - (b.role === "owner" ? 0 : b.role === "officer" ? 1 : 2)).map((m) => ({ id: m.user.id, full_name: m.user.full_name, avatar_path: m.user.avatar_path, title: m.title ?? (m.role === "owner" ? "president" : m.role === "officer" ? "officer" : null) }))} org={o} page={pg} events={events} editable={false} onEdit={() => router.push(`/club-edit?id=${o.id}` as never)} onJoin={mine ? undefined : cy ? () => router.push(`/apply/${cy.id}` as never) : join}
+      <OrgPageBlocks officers={onPage(faces.data).map((p) => ({ id: p.id, full_name: p.full_name, avatar_path: p.avatar_path, title: p.role }))} org={o} page={pg} events={events} editable={false} onEdit={() => router.push(`/club-edit?id=${o.id}` as never)} onJoin={mine ? undefined : cy ? () => router.push(`/apply/${cy.id}` as never) : join}
         onSave={async (next) => { await api.updateOrgPage(o.id, o.tagline ?? "", o.about ?? "", next); qc.invalidateQueries({ queryKey: ["org", o.id] }); }} />
       </View>
       {/* below the club's own page: the live stuff (what's next, who runs it). the board isn't here: it's for the people in it, in the club's channels */}
@@ -267,13 +265,16 @@ export default function OrgScreen() {
           )}
         </Card>
       ) : null}
-      <OrgChart orgId={o.id} members={members} meId={me.data?.id} noLeaders={(pg.sections ?? []).some((x) => x.kind === "team")} />
+      {/* a page with its own "meet the team" doesn't list them twice */}
+      {(pg.sections ?? []).some((x) => x.kind === "team") ? null : <FaceRow people={onPage(faces.data)} word="officers" />}
+      <OrgChart orgId={o.id} members={members} meId={me.data?.id} />
       </>
       <Sheet open={askOpen} onClose={() => setAskOpen(false)} title={`message ${o.name}`} sub="goes to the officers' inbox · their reply comes back as a notification">
         <Field value={askBody} onChangeText={setAskBody} maxLength={600} multiline placeholder="ask about joining, events, anything" />
         <Button label="send" disabled={askBody.trim().length < 2} onPress={async () => { try { await api.writeToOrg(o.id, askBody); setAskBody(""); setAskOpen(false); toast("sent to the officers"); } catch (e) { toast(friendlyError(e)); } }} />
       </Sheet>
       </Body>
+      </PeopleHost>
       </VibePage>
       <PopMenu at={more} onClose={() => setMore(null)} items={[
         ...((o as { unclaimed?: boolean }).unclaimed ? [{ label: "i run this club", icon: "briefcase" as const, onPress: () => setMineOpen(true) }] : []),

@@ -30,14 +30,22 @@ export const creatorSave = async (patch: Record<string, unknown>, owner?: string
 export const creatorSetDate = async (day: string, owner?: string) => check(await supabase.rpc("creator_set_date", { day, owner: owner ?? null })) as DayState;
 
 // ----- the people behind a page, the people who follow it, and what it posts (355, 356) -----
-export type CreatorPerson = { id: string; full_name: string; avatar_path: string | null; role: string | null; owner: boolean; /** asked, hasn't said yes */ waiting: boolean };
+export type CreatorPerson = PagePerson;
+/** Someone named on a page, a club's or a creator's. What they wrote and how to reach them is for that page alone. */
+export type PagePerson = { id: string; full_name: string; avatar_path: string | null; role: string | null; owner: boolean; /** asked, hasn't said yes */ waiting: boolean;
+  blurb?: string; contact?: string; year?: number | string; major?: string; /** not on the page. only the people who can change it (and they themselves) are told */ hidden?: boolean; /** and it's whoever runs the page who left them off */ off?: boolean; mine?: boolean };
+export type PageKind = "org" | "creator";
+export const pagePeople = async (k: PageKind, x: string) => (check(await supabase.rpc("page_people_of", { k, x })) ?? []) as PagePerson[];
+export const pagePersonMine = async (k: PageKind, x: string, patch: { listed?: boolean; blurb?: string; contact?: string }) => { check(await supabase.rpc("page_person_mine", { k, x, patch })); };
+export const pagePersonSet = async (k: PageKind, x: string, u: string, patch: { off?: boolean; role?: string }) => { check(await supabase.rpc("page_person_set", { k, x, u, patch })); };
+export const pagePeopleOrder = async (k: PageKind, x: string, ids: string[]) => { check(await supabase.rpc("page_people_order", { k, x, ids })); };
 export type CreatorPost = { id: string; title: string | null; body: string | null; image_paths: string[] | null; created_at: string };
 export type MyCreatorPage = CreatorRow & { owner: boolean; shown_name: string; shown_photo: string | null };
 /** every page you can change: yours and the ones you said yes to */
 export const creatorPagesMine = async () => (check(await supabase.rpc("creator_pages_mine")) ?? []) as MyCreatorPage[];
 export const creatorPagesOf = async (u: string) => (check(await supabase.rpc("creator_pages_of", { u })) ?? []) as { does?: string | null; id: string; handle: string; kind: CreatorKind; name: string; photo: string | null; role: string | null }[];
 export const creatorPeopleAdd = async (u: string, role?: string) => { check(await supabase.rpc("creator_people_add", { u, role: role ?? null })); };
-export const creatorPeopleAnswer = async (owner: string, yes: boolean) => { check(await supabase.rpc("creator_people_answer", { owner, yes })); };
+export const creatorPeopleAnswer = async (owner: string, yes: boolean, show = true) => { check(await supabase.rpc("creator_people_answer", { owner, yes, show_me: show })); };
 export const creatorPeopleRemove = async (u: string) => { check(await supabase.rpc("creator_people_remove", { u })); };
 export const creatorFollow = async (owner: string, yes: boolean) => { check(await supabase.rpc("creator_follow", { owner, yes })); };
 export const creatorPost = async (owner: string, body: string, images: string[] = []) => check(await supabase.rpc("creator_post", { owner, body, images })) as string;

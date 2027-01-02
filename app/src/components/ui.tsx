@@ -518,6 +518,8 @@ export function Card({ children, style, onPress, onLongPress }: { children: Reac
 
 /** On / off, drawn our way: a pill that fills dark when it's on, with a cream knob that slides across and shows a
  *  tick. Used everywhere a setting is switched on or off (it takes the same props as the system switch). */
+/** keeps its own shape on a club's page, whatever that page's corners are */
+const ROUND = { dataSet: { round: "1" } } as object;
 export function Toggle({ value, onValueChange, disabled, accessibilityLabel }: { value: boolean; onValueChange?: (v: boolean) => void; disabled?: boolean; accessibilityLabel?: string; trackColor?: unknown }) {
   const c = useColors();
   const k = useWide(), x = useRef(new Animated.Value(value ? 1 : 0)).current;
@@ -525,8 +527,8 @@ export function Toggle({ value, onValueChange, disabled, accessibilityLabel }: {
   return (
     <Pressable accessibilityRole="switch" accessibilityLabel={accessibilityLabel} accessibilityState={{ checked: value, disabled: !!disabled }} disabled={disabled} hitSlop={8}
       onPress={() => { tap(); onValueChange?.(!value); }} style={{ opacity: disabled ? 0.45 : 1 }}>
-      <Animated.View style={{ width: k ? 42 : 50, height: k ? 25 : 30, borderRadius: 15, padding: 3, borderWidth: 1.5, borderColor: x.interpolate({ inputRange: [0, 1], outputRange: [c.line, c.ink] }), backgroundColor: x.interpolate({ inputRange: [0, 1], outputRange: [c.soft, c.ink] }) }}>
-        <Animated.View style={{ width: k ? 16 : 21, height: k ? 16 : 21, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: x.interpolate({ inputRange: [0, 1], outputRange: [c.muted, fx.cream] }), transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [0, k ? 17 : 20] }) }] }}>
+      <Animated.View {...ROUND} style={{ width: k ? 42 : 50, height: k ? 25 : 30, borderRadius: 15, padding: 3, borderWidth: 1.5, borderColor: x.interpolate({ inputRange: [0, 1], outputRange: [c.line, c.ink] }), backgroundColor: x.interpolate({ inputRange: [0, 1], outputRange: [c.soft, c.ink] }) }}>
+        <Animated.View {...ROUND} style={{ width: k ? 16 : 21, height: k ? 16 : 21, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: x.interpolate({ inputRange: [0, 1], outputRange: [c.muted, fx.cream] }), transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [0, k ? 17 : 20] }) }] }}>
           <Animated.View style={{ opacity: x }}><Icon name="check" size={k ? 9 : 11} color={fx.ink} stroke={3.2} /></Animated.View>
         </Animated.View>
       </Animated.View>

@@ -1,6 +1,6 @@
 // Teams inside an org: a named set of members with a lead and its own chat ("mechanical", "software", "outreach").
 // TeamsCard is what officers (and a team's lead) use to make and change them. OrgChart is what everyone sees on the
-// org's page: who runs it, by title, then each team with its lead.
+// org's page: each team with its lead.
 import { found } from "@/lib/fold";
 import { polished } from "@/lib/frost";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -90,16 +90,14 @@ export function TeamsCard({ orgId, members, officer, meId }: { orgId: string; me
   );
 }
 
-/** On the org's page: who runs it, and its teams. Built from titles and teams, so a new member can see who does what. */
-export function OrgChart({ orgId, members, meId, noLeaders }: { orgId: string; members: Member[]; meId?: string; /** the page has its own "meet the team": don't list them twice */ noLeaders?: boolean }) {
+/** On the org's page: its teams, each with its lead. Its officers are FaceRow's. */
+export function OrgChart({ orgId, members, meId }: { orgId: string; members: Member[]; meId?: string }) {
   const c = useColors();
   const teams = useTeams(orgId);
   const [team, setTeam] = useState<api.OrgTeam | null>(null);
   const [mineTeam, setMineTeam] = useState<api.OrgTeam | null>(null);   // a team i lead, open for changing
-  const rank = (m: Member) => (m.role === "owner" ? 0 : m.role === "officer" ? 1 : 2);
-  const leaders = noLeaders ? [] : members.filter((m) => m.user && (m.role !== "member" || m.title)).sort((a, b) => rank(a) - rank(b));
   const list = teams.data ?? [];
-  if (!leaders.length && !list.length) return null;
+  if (!list.length) return null;
   const person = (p: Person, line: string, onGo?: () => void) => (
     <Pressable key={p.id + line} onPress={() => { onGo?.(); router.push(`/u/${p.id}`); }} style={({ pressed }) => ({ width: "48.5%", flexDirection: "row", alignItems: "center", gap: 8, padding: 8, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
       <Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={32} />
@@ -108,15 +106,9 @@ export function OrgChart({ orgId, members, meId, noLeaders }: { orgId: string; m
   );
   return (
     <View style={{ gap: 8 }}>
-      {leaders.length ? (
-        <>
-          <T size={19} weight="display" style={{ marginTop: 10 }}>who runs it</T>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 8 }}>{leaders.slice(0, 12).map((m) => person(m.user, m.title ?? m.role))}</View>
-        </>
-      ) : null}
       {list.length ? (
         <>
-          <T size={19} weight="display" style={{ marginTop: leaders.length ? 14 : 10 }}>teams</T>
+          <T size={19} weight="display" style={{ marginTop: 10 }}>teams</T>
           {list.map((t) => (
             <Pressable key={t.id} onPress={() => setTeam(t)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.card, borderWidth: 1, borderColor: c.div })}>
               <View style={{ flex: 1, minWidth: 0 }}>
