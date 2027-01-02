@@ -1,10 +1,12 @@
-// An org's photos, all in one place: every picture shared in its channels, newest first and grouped by who sent them,
+// The photos channel is a chat: opening it goes there (beside the list on a computer, its own page on a phone). With ?all=1
+// this is the grid behind its "all" button: an org's photos, all in one place: every picture shared in its channels, newest first and grouped by who sent them,
 // with its event albums along the top. Anyone in the org can add some; they land in the org's own photos channel.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
-import { router, useLocalSearchParams } from "expo-router";
-import { usePeek } from "@/lib/peek";
-import { useState, type ReactNode } from "react";
+import { Redirect, router, useLocalSearchParams } from "expo-router";
+import ChatPage from "../../chat/[id]";
+import { PeekCtx, usePeek } from "@/lib/peek";
+import { useMemo, useState, type ReactNode } from "react";
 import { Alert, Pressable, ScrollView, View } from "react-native";
 import { AlbumTile } from "@/components/AlbumTile";
 import { pickPhotos } from "@/components/compose/shared";
@@ -31,7 +33,7 @@ const sets = (list: api.OrgPhoto[]) => {
 
 export default function OrgPhotos() {
   const c = useColors(), toast = useToast(), qc = useQueryClient(), me = useMe();
-  const here = useLocalSearchParams<{ id: string }>(), peek = usePeek(), id = (peek?.params?.id ?? here.id) as string;   // beside the channels on a computer, or its own page
+  const here = useLocalSearchParams<{ id: string; all?: string }>(), peek = usePeek(), id = (peek?.params?.id ?? here.id) as string;   // beside the channels on a computer, or its own page
   const org = useOrg(id), o = org.data?.org;
   const mine = ((org.data?.members ?? []) as { user?: { id: string } }[]).some((m) => m.user?.id === me.data?.id);
   const q = useQuery({ queryKey: ["orgPhotos", id], queryFn: async () => { const list = await api.orgPhotos(id); const urls = await api.albumUrls(list.map((p) => p.image_path)); return list.filter((p) => urls[p.image_path]).map((p) => ({ ...p, url: urls[p.image_path] })); }, enabled: !!id, staleTime: 60_000 });
@@ -51,14 +53,20 @@ export default function OrgPhotos() {
     toast(failed ? `some didn't go up: ${failed}` : got.length === 1 ? "added" : `${got.length} added`);
   };
   const talk = async () => { try { router.push(`/chat/${await api.orgPhotosChannel(id)}` as never); } catch (e) { toast(friendlyError(e)); } };
+  const grid = !peek?.docked && here.all === "1";
+  const room = useQuery({ queryKey: ["orgPhotosRoom", id], queryFn: () => api.orgPhotosChannel(id), enabled: !!id && mine && !grid, staleTime: Infinity });
+  const inChat = useMemo(() => ({ docked: true, params: { id: room.data ?? "", via: "swipe" } }), [room.data]);
+  if (!grid && mine && room.data) return peek ? <PeekCtx.Provider value={inChat}><ChatPage /></PeekCtx.Provider> : <Redirect href={`/chat/${room.data}` as never} />;
+  // on its way to the chat: nothing to look at yet, rather than the grid for a moment
+  if (!grid && !room.isError && (!org.data || !me.data || mine)) return <Frame docked={!!peek?.docked} title="photos"><Loading /></Frame>;
   const list = q.data ?? [], urls = list.map((p) => p.url), nothing = q.isSuccess && !list.length && !(albums.data ?? []).length && !gallery.length;
   const GAP = 4, third = (w - GAP * 2) / 3, half = (w - GAP) / 2;
   return (
-    <Frame docked={!!peek?.docked} title="photos" right={o ? <T size={14} color={c.muted2} asis lines={1} style={{ maxWidth: 170 }}>{o.name}</T> : undefined}>
+    <Frame docked={!!peek?.docked} title={grid ? "all photos" : "photos"} right={o ? <T size={14} color={c.muted2} asis lines={1} style={{ maxWidth: 170 }}>{o.name}</T> : undefined}>
       {mine ? (
         <Row gap={8}>
           <Button icon="camera" label={sent ? `adding ${Math.min(sent[0] + 1, sent[1])} of ${sent[1]}` : "add photos"} disabled={!!sent} onPress={add} style={{ flex: 1 }} />
-          <Button kind="soft" icon="chat" label="talk" onPress={talk} />
+          <Button kind="soft" icon="chat" label="chat" onPress={talk} />
         </Row>
       ) : null}
       {(albums.data ?? []).length ? (

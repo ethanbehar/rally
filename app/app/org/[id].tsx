@@ -28,7 +28,7 @@ import { accentOf, navTabs } from "@/lib/orgBlocks";
 import { ActionList, Avatar, Button, Card, Empty, Faces, Field, Sheet, Row, T, useToast, SheetScreen, SheetLoading, OfficialTag, SheetScroll, useFirstDuck } from "@/components/ui";
 import { useFriends, useIsAdmin, useMe, useOrg, useKnown } from "@/hooks/data";
 import * as api from "@/lib/api";
-import { when } from "@/lib/format";
+import { when, orgWord } from "@/lib/format";
 import { friendlyError } from "@/lib/supabase";
 import { useColors, rad, fx } from "@/lib/theme";
 import { VibePage } from "@/components/Vibe";
@@ -202,7 +202,7 @@ export default function OrgScreen() {
         }} />
         {mine ? <Pressable accessibilityLabel="More" onPress={() => setMoreOpen(true)} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: rad.sm, ...pol(c, paintOf(pg)?.ink ?? (pressed ? fx.inkDeep : c.ink)), alignItems: "center", justifyContent: "center" })}><Icon name="more" size={18} color={paintOf(pg)?.bg ?? c.bg} /></Pressable> : null}
       </Row>
-      {mine && mine.role !== "member" ? <Button small kind="soft" icon="layers" label="club dashboard" onPress={() => router.push(`/org/workspace/${o.id}` as never)} /> : null}
+      {mine && mine.role !== "member" ? <Button small kind="soft" icon="orgGear" label={`${orgWord(o)} dashboard`} onPress={() => router.push(`/org/workspace/${o.id}` as never)} /> : null}
       {mine ? null : <T size={12.5} color={c.muted2} style={{ marginTop: -6 }}>join to be a member. follow just puts their events and news in your feed.</T>}
       <TopFacts page={pg} events={(q.data?.events ?? []) as never} onLink={(l) => api.logOrgClick(o.id, l)} />
       {o.about ? <View style={{ gap: 4 }}><T size={13} weight="black" color={paintOf(pg)?.muted2 ?? c.muted2}>about</T><T size={15} asis>{o.about}</T></View> : null}
@@ -308,7 +308,7 @@ export default function OrgScreen() {
       <Sheet open={moreOpen} onClose={() => setMoreOpen(false)} title={o.name}>
         <ActionList items={[
           ...(mine && mine.role !== "member" ? [
-            { label: "settings", icon: "orgGear" as const, onPress: () => { setMoreOpen(false); router.push(`/org/manage/${o.id}`); } },
+            { label: "settings", icon: "orgGear" as const, onPress: () => { setMoreOpen(false); router.push(`/org/workspace/${o.id}?tab=settings` as never); } },
             { label: `notifications · ${({ now: "as it happens", daily: "daily summary", all: "everything" } as const)[((mine)?.notify_mode ?? "now") as api.NotifyMode]}`, icon: "bell" as const, onPress: () => { setMoreOpen(false); setNotifyOpen(true); } },
           ] : []),
           { label: "elections", icon: "poll" as const, onPress: () => { setMoreOpen(false); router.push(`/org/elections/${o.id}`); } },

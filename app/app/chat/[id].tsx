@@ -10,7 +10,7 @@ import { justSwipedOpen, usePeek } from "@/lib/peek";
 import { Image } from "expo-image";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { Alert, Animated, Platform, Pressable, ScrollView, Share, View } from "react-native";
 import { useSideSwipe } from "@/components/gestures";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -53,7 +53,7 @@ export default function Chat() {
   const about = useQuery({ queryKey: ["task", aboutId], queryFn: () => api.task(aboutId!), enabled: !!aboutId });
   // the chat slides in from the right when it opens (it used to just appear). swiped in, your finger already
   // brought it across, so it's simply there
-  useEffect(() => { if (via === "swipe" || peek || justSwipedOpen()) return; slideIn(side.x); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { if (via === "swipe" || peek || justSwipedOpen()) return; slideIn(side.x); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const [menu, setMenu] = useState(false);
   const [planning, setPlanning] = useState(false);
   const [chan, setChan] = useState(false);
@@ -148,7 +148,7 @@ export default function Chat() {
           {t.kind === "org_channel" ? null : group && others.length > 1 ? <GroupAvatar people={others} size={36} /> : <Avatar name={title} path={dm?.avatar_path} size={36} />}
           <View style={{ flex: 1, minWidth: 0 }}>
             <Row gap={4}>
-              {(t).forum ? <Icon name="chat" size={17} color={c.muted} /> : t.kind === "org_channel" ? <Icon name="hash" size={18} stroke={2} color={c.muted} /> : null}
+              {(t).forum ? <Icon name="chat" size={17} color={c.muted} /> : t.photos ? <Icon name="camera" size={18} color={c.muted} /> : t.kind === "org_channel" ? <Icon name="hash" size={18} stroke={2} color={c.muted} /> : null}
               <T size={t.kind === "org_channel" ? 17 : 16} weight="black" asis lines={1} style={{ flexShrink: 1 }}>{t.kind === "org_channel" ? chanName(t.name) : title}</T>
               {(t).officers_only ? <Icon name="lock" size={12} color={c.muted} /> : null}
               <View style={canSwitch ? { transform: [{ rotate: sw ? "-90deg" : "90deg" }] } : undefined}><Icon name="chevron" size={11} color={c.muted} stroke={2.6} /></View>
@@ -161,7 +161,7 @@ export default function Chat() {
             <Icon name="save" size={12} color={fx.cream} solid /><T size={13} weight="black" color={fx.cream}>{boardNew} new</T>
           </Pressable>
         ) : null}
-        <Pressable accessibilityLabel="Events in this chat" onPress={() => setEvents(true)} hitSlop={4} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="cal" size={20} color={c.ink} /></Pressable>
+        {t.photos && t.org_id ? <Pressable accessibilityLabel="See every photo" onPress={() => router.push(`/org/photos/${t.org_id}?all=1` as never)} hitSlop={4} style={({ pressed }) => ({ height: 36, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: pressed ? c.press : c.soft })}><Icon name="grid" size={15} color={c.ink} /><T size={13.5} weight="bold">all</T></Pressable> : <Pressable accessibilityLabel="Events in this chat" onPress={() => setEvents(true)} hitSlop={4} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="cal" size={20} color={c.ink} /></Pressable>}
         <Pressable accessibilityLabel="Chat details" onPress={() => (isChannel ? setChan(true) : setMenu(true))} hitSlop={4} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : "transparent" })}><Icon name="more" size={20} color={c.ink} /></Pressable>
       </Row>
       {liveHere && !preview ? (
@@ -174,7 +174,7 @@ export default function Chat() {
           <Icon name="chevron" size={11} color={c.muted2} />
         </Pressable>
       ) : null}
-      {(t).forum ? <ForumView threadId={t.id} openPost={forumPost} startNew={forumNew === "1"} myId={me.data.id} canModerate={roles.has(me.data.id)} /> : <ChatView bubbles={t.kind === "dm" || (group && people.length <= 12)} canGame={!preview && !t.org_id && !homeId && !(t).class_year} planChat={(plansQ.data ?? []).some((p) => p.thread_id === t.id)} canAsk={!preview && (group || (t.kind === "org_channel" && roles.has(me.data.id)) || (t.kind === "group" && !(t).class_year && !homeId))} since={peek ? null : since} replyStart={replyStart ?? null} canRemove={iModerate} boardOf={t.org_id} roles={roles} pinsTick={pinsTick} threadId={t.id} people={people} ras={raSet} tags={guideTags} locked={locked}
+      {(t).forum ? <ForumView threadId={t.id} openPost={forumPost} startNew={forumNew === "1"} myId={me.data.id} canModerate={roles.has(me.data.id)} /> : <ChatView photos={!!t.photos} bubbles={t.kind === "dm" || (group && people.length <= 12)} canGame={!preview && !t.org_id && !homeId && !(t).class_year} planChat={(plansQ.data ?? []).some((p) => p.thread_id === t.id)} canAsk={!preview && (group || (t.kind === "org_channel" && roles.has(me.data.id)) || (t.kind === "group" && !(t).class_year && !homeId))} since={peek ? null : since} replyStart={replyStart ?? null} canRemove={iModerate} boardOf={t.org_id} roles={roles} pinsTick={pinsTick} threadId={t.id} people={people} ras={raSet} tags={guideTags} locked={locked}
         intro={
           // Discord-style: an empty chat says who it's with and that this is the start, instead of a blank page
           <View style={{ gap: 6, paddingBottom: 18 }}>

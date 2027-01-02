@@ -983,11 +983,10 @@ const pathNow = usePathname(), lit = !wide || pathNow === "/social";   // nothin
                 <Icon name="chevron" size={14} color={c.muted} />
               </Pressable>
               <Row gap={6}>
-                <Pressable onPress={() => go(`/org/workspace/${m.org.id}`)} style={tile}><Icon name="layers" size={17} color={c.ink} /><T size={11} weight="bold">workspace</T></Pressable>
-                <Pressable onPress={() => go(`/org/tools/${m.org.id}?tab=announce`)} style={tile}><Icon name="megaphone" size={17} color={c.ink} /><T size={11} weight="bold">announce</T></Pressable>
-                <Pressable onPress={() => go(`/org/manage/${m.org.id}?tab=attendance`)} style={tile}><Icon name="qr" size={17} color={c.ink} /><T size={11} weight="bold">check-in</T></Pressable>
-                <Pressable onPress={() => go(`/org/tools/${m.org.id}`)} style={tile}><Icon name="orgGear" size={17} color={c.ink} /><T size={11} weight="bold">settings</T></Pressable>
-                <Pressable onPress={() => go(`/org/manage/${m.org.id}`)} style={tile}><Icon name="people" size={17} color={c.ink} /><T size={11} weight="bold">people</T></Pressable>
+                <Pressable onPress={() => go(`/org/workspace/${m.org.id}`)} style={tile}><Icon name="orgGear" size={18} color={c.ink} /><T size={11} weight="bold">dashboard</T></Pressable>
+                <Pressable onPress={() => go(`/org/workspace/${m.org.id}?tab=inbox&sub=announce`)} style={tile}><Icon name="megaphone" size={17} color={c.ink} /><T size={11} weight="bold">announce</T></Pressable>
+                <Pressable onPress={() => go(`/org/workspace/${m.org.id}?tab=events&sub=attendance`)} style={tile}><Icon name="qr" size={17} color={c.ink} /><T size={11} weight="bold">check-in</T></Pressable>
+                <Pressable onPress={() => go(`/org/workspace/${m.org.id}?tab=members`)} style={tile}><Icon name="people" size={17} color={c.ink} /><T size={11} weight="bold">people</T></Pressable>
               </Row>
             </View>
           );

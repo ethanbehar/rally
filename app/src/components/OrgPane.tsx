@@ -102,7 +102,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
     [{ label: "mark all read", icon: "eye", onPress: async () => {
       try { const ts = ((qcAll.getQueryData(["threads"]) ?? []) as api.ThreadRow[]).filter((t) => t.org_id === o.id && t.unread); await Promise.all(ts.map((t) => api.markRead(t.id))); await markBoardSeen(o.id); qcAll.invalidateQueries({ queryKey: ["threads"] }); toast("all caught up"); } catch (e) { toast(friendlyError(e)); }
     } }],
-    [{ label: `about the ${orgWord(o)}`, icon: "layers", onPress: () => setAbout(true) }, { label: `${orgWord(o)} page`, icon: "list", onPress: () => router.push(`/org/${o.id}`) }, ...(officer ? [{ label: "org settings", icon: "orgGear", onPress: () => router.push(`/org/manage/${o.id}` as never) } as HoldItem] : [])],
+    [{ label: `about the ${orgWord(o)}`, icon: "layers", onPress: () => setAbout(true) }, { label: `${orgWord(o)} page`, icon: "list", onPress: () => router.push(`/org/${o.id}`) }, ...(officer ? [{ label: "org settings", icon: "orgGear", onPress: () => router.push(`/org/workspace/${o.id}?tab=settings` as never) } as HoldItem] : [])],
     // rally's own account isn't one you leave: being on the team is what puts you in it
     ...(mine && mine.role !== "owner" && !((o as any).is_rally || String((o as any).slug ?? "").startsWith("rally-team-")) ? [[{ label: "leave the org", icon: "close", danger: true, onPress: () => Alert.alert(`leave ${o.name}?`, mine.role === "officer" ? "you're an officer here. leaving drops that too, and someone would have to add you back." : "you'll leave its chats. you can join again later.", [{ text: "stay", style: "cancel" as const }, { text: "leave", style: "destructive" as const, onPress: async () => { try { await api.leaveOrg(o.id); qcAll.invalidateQueries({ queryKey: ["myOrgs"] }); qcAll.invalidateQueries({ queryKey: ["threads"] }); qcAll.invalidateQueries({ queryKey: ["org", o.id] }); toast(`you left ${o.name}`); } catch (e) { toast(friendlyError(e)); } } }]) } as HoldItem]] : []),
   ] });
@@ -241,14 +241,9 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
       {officer ? (
         <>
         <Pressable accessibilityLabel="Club dashboard" onPress={() => router.push(`/org/workspace/${o.id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, marginHorizontal: 4, marginTop: 8, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
-          <View style={{ width: 20, alignItems: "center" }}><Icon name="layers" size={17} color={c.ink} /></View>
-          <T size={16} weight="bold" style={{ flex: 1 }}>club dashboard</T>
-          <T size={12.5} color={c.muted2}>tasks, events, money</T>
-        </Pressable>
-        <Pressable accessibilityLabel="Org inbox" onPress={() => router.push(`/org/tools/${o.id}`)} onLongPress={() => setHold({ title: "org inbox", sub: waiting ? `${waiting} waiting for an answer` : "all answered", pic: tile("mail"), groups: [[{ label: "open the inbox", icon: "mail", onPress: () => router.push(`/org/tools/${o.id}`) }], [{ label: "org settings", icon: "orgGear", onPress: () => router.push(`/org/manage/${o.id}` as never) }]] })} delayLongPress={200} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 40, marginHorizontal: 4, marginTop: 8, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
-          <View style={{ width: 20, alignItems: "center" }}><Icon name="mail" size={17} color={waiting ? c.ink : c.muted} /></View>
-          <T size={16} weight={waiting ? "bold" : "semi"} color={waiting ? c.ink : c.muted2} style={{ flex: 1 }}>org inbox</T>
-          {waiting ? <View style={{ minWidth: 17, height: 17, borderRadius: 9, paddingHorizontal: 5, backgroundColor: c.alert, alignItems: "center", justifyContent: "center" }}><T size={10.5} weight="black" color={fx.cream} style={{ lineHeight: 13 }}>{waiting}</T></View> : null}
+          <View style={{ width: 20, alignItems: "center" }}><Icon name="orgGear" size={19} color={c.ink} /></View>
+          <T size={16} weight="bold" style={{ flex: 1 }}>{orgWord(o)} dashboard</T>
+          {waiting ? <View accessibilityLabel={`${waiting} waiting for an answer`} style={{ minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, backgroundColor: c.alert, alignItems: "center", justifyContent: "center" }}><T size={11.5} weight="black" color={fx.cream} style={{ lineHeight: 14 }}>{waiting}</T></View> : <Icon name="chevron" size={12} color={c.muted2} />}
         </Pressable>
         </>
       ) : null}
@@ -305,14 +300,14 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
           { label: follow.data?.mine ? "stop showing it in my feed" : "show it in my feed", icon: "eye", onPress: toggleUpdates },
           { label: "copy link", icon: "link", onPress: () => copy(`${site}/board/${o.id}`) }],
         // mods only: who posts and what's pinned live in the org's tools
-        ...(officer ? [[{ label: "manage the board", icon: "gear", onPress: () => router.push(`/org/tools/${o.id}` as never) } as HoldItem]] : []),
+        ...(officer ? [[{ label: "write an announcement", icon: "megaphone", onPress: () => router.push(`/org/workspace/${o.id}?tab=inbox&sub=announce` as never) } as HoldItem]] : []),
       ] })} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, marginHorizontal: 2, paddingHorizontal: 8, borderRadius: rad.sm, backgroundColor: boardOn ? c.card : pressed && !swiping ? c.press : "transparent" })}>
         <ChanIcon name="board" on={!!boardNew || !!boardOn} />
         <T size={16} weight={boardNew || boardOn ? "bold" : "semi"} color={boardNew || boardOn ? c.ink : c.muted2} style={{ flex: 1 }}>board</T>
         {boardNew ? <View style={{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: c.alert, alignItems: "center", justifyContent: "center" }}><T size={11.5} weight="black" color={fx.cream}>{boardNew}</T></View> : null}
       </Pressable>}
       {/* every picture from its channels and its event albums, in one place */}
-      {(folded.includes("channels") && !photosOn) || !mine ? null : <Pressable accessibilityRole="button" accessibilityLabel="photos" onPress={() => { if (pics) void api.markRead(pics.id).then(() => qc.invalidateQueries({ queryKey: ["threads"] })).catch(() => {}); if (onPhotos) onPhotos(); else router.push(`/org/photos/${o.id}` as never); }}
+      {(folded.includes("channels") && !photosOn) || !mine ? null : <Pressable accessibilityRole="button" accessibilityLabel="photos" onPress={() => { if (pics) void api.markRead(pics.id).then(() => qc.invalidateQueries({ queryKey: ["threads"] })).catch(() => {}); if (onPhotos) onPhotos(); else router.push((pics ? `/chat/${pics.id}` : `/org/photos/${o.id}`) as never); }}
         style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 40, marginHorizontal: 2, paddingHorizontal: 8, borderRadius: rad.sm, backgroundColor: photosOn ? c.card : pressed && !swiping ? c.press : "transparent" })}>
         <ChanIcon name="camera" on={!!pics?.unread || !!photosOn} />
         <T size={16} weight={pics?.unread || photosOn ? "bold" : "semi"} color={pics?.unread || photosOn ? c.ink : c.muted2} style={{ flex: 1 }}>photos</T>
@@ -366,9 +361,8 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
         </View>
         <Row gap={8}>
           {([["page", "globe", () => { setAbout(false); router.push(`/org/${o.id}`); }],
-            ["invite", "addfriend", invite],
             ["notifications", "bell", () => { setAbout(false); router.push("/settings"); }],
-            ...(officer ? [["settings", "orgGear", () => { setAbout(false); router.push(`/org/manage/${o.id}` as never); }]] : [])] as [string, any, () => void][]).map(([l, icon, go]) => (
+            ...(officer ? [["dashboard", "orgGear", () => { setAbout(false); router.push(`/org/workspace/${o.id}` as never); }]] : [])] as [string, any, () => void][]).map(([l, icon, go]) => (
             <Pressable key={l} onPress={go} style={{ flex: 1, alignItems: "center", gap: 6 }}>
               {({ pressed }) => (<>
                 <View style={{ alignSelf: "stretch", height: 54, borderRadius: rad.lg, alignItems: "center", justifyContent: "center", backgroundColor: pressed && !swiping ? c.press : c.card }}><Icon name={icon} size={20} color={c.ink} /></View>
@@ -380,10 +374,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
         <View style={{ borderRadius: rad.lg, backgroundColor: c.card, overflow: "hidden" }}>
           {([
             ...((elections.data ?? []).some((e: any) => !e.closed_at && (!e.closes_at || new Date(e.closes_at).getTime() > Date.now())) ? [["elections", "check", "vote now", () => router.push(`/org/elections/${o.id}` as never)]] : []),
-            ["people", "people", String(members.length), () => router.push(`/org/${o.id}`)],
-            ["events", "cal", events.length ? `${events.length} coming up` : "", () => router.push(`/org/${o.id}`)],
-            ...(officer ? [["dues", "dollar", o.money_on ? "on" : "set up", () => router.push(`/org/dues/${o.id}` as never)]] : []),
-            ...(officer ? [["insights", "poll", "", () => router.push(`/org/tools/${o.id}?tab=insights` as never)]] : []),
+            ["people", "people", String(members.length), () => setPeople(true)],
           ] as [string, any, string, () => void][]).map(([l, icon, right, go], i) => (
             <Pressable key={l} onPress={() => { setAbout(false); go(); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 54, paddingHorizontal: 16, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
               <Icon name={icon} size={18} color={c.ink} /><T size={15.5} style={{ flex: 1 }}>{l}</T>{right ? <T size={13.5} color={c.muted2}>{right}</T> : null}<Icon name="chevron" size={13} color={c.muted} />

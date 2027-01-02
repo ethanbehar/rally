@@ -1985,3 +1985,10 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
 - Keys: ctrl+z, shift+z, y, c, v, d, delete, arrows; pasting a picture adds it. History starts at the first click so the automatic look isn't an undo step. Escape is also swallowed on keyup, because the react-native-web Modal closes on keyup.
 
 - Org settings uses its own icon, `orgGear` (a clipboard with a gear); your own settings keep `gear`.
+
+## Jan 1, evening: one place to run a club, photos as a chat, pages slide in once
+- Everything officers do is in `/org/workspace/:id`. `tab` and `sub` in the address pick the part (`SUBS`); settings is the clipboard button in the header. `OrgManage` and `OrgDesk` are the old settings and tools pages, drawn one part at a time inside it. `/org/manage/:id` and `/org/tools/:id` only redirect, so old links and notifications still work.
+- The club's sidebar has one officer row (with how many questions are waiting). The popup under its name is for everyone: page, notifications, people. Nothing in it repeats the buttons above the channels.
+- The photos channel (`threads.photos`) opens as a chat: `ChatView photos` draws pictures large and swaps the plus for a photos button. `/org/photos/:id?all=1` is the grid behind "all".
+- `SideFrameReal` slides in before the first paint and once per route (`slid`), so a lazy page's loading stand-in and the page itself don't both slide.
+- Admin's five pages are inbox, pages, home, people, stats. `gear` is redrawn.

@@ -62,8 +62,9 @@ export function useWheelAnywhere() {
 }
 
 /** a page arriving over the one before: in from the side on a phone, a short shift on a computer */
-export function slideIn(x: Animated.Value) {
+export function slideIn(x: Animated.Value, done = 0) {
   const w = Dimensions.get("window").width, wide = Platform.OS === "web" && w >= WIDE_FROM;
-  x.setValue(wide ? 24 : w);
-  Animated.timing(x, { toValue: 0, duration: wide ? 160 : 260, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+  const ms = wide ? 160 : 260; if (done >= ms) return;   // `done`: how much of it has already played
+  x.setValue((wide ? 24 : w) * (1 - done / ms) ** 3);
+  Animated.timing(x, { toValue: 0, duration: ms - done, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
 }

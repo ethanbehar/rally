@@ -14,8 +14,8 @@ import { thump } from "@/lib/haptics";
 import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState, type ReactNode, memo } from "react";
-import { Alert, Animated, Easing, FlatList, KeyboardAvoidingView, PanResponder, Linking, Modal, Platform, Pressable, Share, Text, TextInput, View, ScrollView } from "react-native";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode, memo } from "react";
+import { Alert, Animated, Easing, FlatList, KeyboardAvoidingView, PanResponder, Linking, Modal, Platform, Pressable, Share, Text, TextInput, View, ScrollView, useWindowDimensions } from "react-native";
 import { useChecklist, useEvent, useFriendLocations, useFriends, useMe, useMessages, useTyping, useOrgLive, usePoll, useTask } from "@/hooks/data";
 import { costBits, urgency } from "@/lib/eventFacts";
 import { LiftMenu } from "@/components/LiftMenu";
@@ -69,11 +69,13 @@ let PHOTO_PATHS: string[] = [];
 const MAX_BOX = 140;   // about six lines, then the box scrolls
 /** Photos sent together: two side by side, three as one tall and two small, four or more as a 2x2 with "+n" on the
  *  last. Each opens large on a tap. */
+/** pictures drawn large: the photos channel */
+const BigPics = createContext(false);
 function PhotoStack({ paths }: { paths: string[] }) {
   const c = useColors();
   const [uris, setUris] = useState<(string | null)[]>([]);
   useEffect(() => { let on = true; Promise.all(paths.map((p) => signedUrl(p))).then((u) => { if (on) setUris(u); }); return () => { on = false; }; }, [paths.join("|")]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const W = 232, G = 3, n = paths.length, shown = Math.min(n, 4);
+  const room = useWindowDimensions().width, W = useContext(BigPics) ? Math.min(340, room - 84) : 232, G = 3, n = paths.length, shown = Math.min(n, 4);
   const cell = (i: number, w: number, h: number) => (
     <Pressable key={i} accessibilityLabel={`Photo ${i + 1} of ${n}`} onPress={() => uris[i] && openPhoto(uris.filter(Boolean) as string[], uris.slice(0, i).filter(Boolean).length)} style={{ width: w, height: h, backgroundColor: c.soft }}>
       {uris[i] ? <Image source={{ uri: uris[i]! }} style={{ flex: 1 }} contentFit="cover" /> : null}
@@ -83,8 +85,8 @@ function PhotoStack({ paths }: { paths: string[] }) {
   const half = (W - G) / 2;
   return (
     <View style={{ width: W, maxWidth: "100%", borderRadius: 16, overflow: "hidden", flexDirection: "row", flexWrap: "wrap", gap: G }}>
-      {shown === 2 ? [cell(0, half, 150), cell(1, half, 150)]
-        : shown === 3 ? [cell(0, half, 200 + G), <View key="r" style={{ gap: G }}>{cell(1, half, 100)}{cell(2, half, 100)}</View>]
+      {shown === 2 ? [cell(0, half, half * 1.3), cell(1, half, half * 1.3)]
+        : shown === 3 ? [cell(0, half, half * 1.75 + G), <View key="r" style={{ gap: G }}>{cell(1, half, half * 0.875)}{cell(2, half, half * 0.875)}</View>]
         : [0, 1, 2, 3].map((i) => cell(i, half, half))}
     </View>
   );
@@ -125,7 +127,7 @@ function TimerNote({ body, live, mine, onSend }: { body: string; live: boolean; 
   );
 }
 function PhotoMsg({ path, caption }: { path: string; caption?: string }) {
-  const c = useColors();
+  const c = useColors(), big = useContext(BigPics);
   const [uri, setUri] = useState<string | null>(null);
   useEffect(() => { signedUrl(path).then(setUri); }, [path]);
   // full screen, and you can swipe to the chat's other photos (ten either side of this one)
@@ -139,7 +141,7 @@ function PhotoMsg({ path, caption }: { path: string; caption?: string }) {
   };
   return (
     <View style={{ gap: 4 }}>
-      <Pressable accessibilityLabel="View photo" onPress={open} style={{ width: 200, maxWidth: "100%", height: 200, borderRadius: 16, overflow: "hidden", backgroundColor: c.soft }}>
+      <Pressable accessibilityLabel="View photo" onPress={open} style={{ width: big ? 340 : 200, maxWidth: "100%", ...(big ? { aspectRatio: 1 } : { height: 200 }), borderRadius: 16, overflow: "hidden", backgroundColor: c.soft }}>
         {uri ? <Image source={{ uri }} style={{ flex: 1 }} contentFit="cover" /> : null}
       </Pressable>
       {caption ? <T size={11} weight="bold" color={c.faint}>{caption}</T> : null}
@@ -349,7 +351,7 @@ let cameByPull = false;
 const HOLD_MS = 190;
 /** minutes of quiet before the same person's next message starts a new run, and before the time is shown again */
 const RUN_GAP_MIN = 15, TIME_GAP_MIN = 30;
-export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart, canRemove, boardOf, roles, pinsTick = 0, threadId, people, top, bottom, placeholder, canPhoto = true, canPoll = true, onPullNext, pullLabel, ras, tags, locked, intro }: { /** DMs and small groups: messages as bubbles, yours on the right */ bubbles?: boolean; /** games can be started here */ canGame?: boolean; /** this is a plan's chat (the duck race) */ planChat?: boolean; /** people here can turn their messages into asks */ canAsk?: boolean; /** when i last read this chat, before opening it now: for the "catch me up" line */ since?: string | null; /** opened from an ask's "reply" on home: start a reply to this message */ replyStart?: string | null; /** a moderator of this space's chat: can take down other people's messages */ canRemove?: boolean; /** the org whose board "posted to the board" lines open */ boardOf?: string | null; /** an org title (president) shown beside a name */ roles?: Map<string, string>; pinsTick?: number; /** shown in a chat with nothing in it yet: who it's with and that this is the start */ intro?: ReactNode; ras?: Set<string>; tags?: Map<string, string>; locked?: string | null; onPullNext?: (() => void) | null; pullLabel?: string; threadId: string; people: Person[]; top?: ReactNode; bottom?: ReactNode; placeholder: string; canPhoto?: boolean; canPoll?: boolean }) {
+export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart, canRemove, boardOf, roles, pinsTick = 0, threadId, people, top, bottom, placeholder, canPhoto = true, canPoll = true, onPullNext, pullLabel, ras, tags, locked, intro, photos }: { /** an org's photos channel: a chat where the pictures are the point. big ones, and adding them is the first button */ photos?: boolean; /** DMs and small groups: messages as bubbles, yours on the right */ bubbles?: boolean; /** games can be started here */ canGame?: boolean; /** this is a plan's chat (the duck race) */ planChat?: boolean; /** people here can turn their messages into asks */ canAsk?: boolean; /** when i last read this chat, before opening it now: for the "catch me up" line */ since?: string | null; /** opened from an ask's "reply" on home: start a reply to this message */ replyStart?: string | null; /** a moderator of this space's chat: can take down other people's messages */ canRemove?: boolean; /** the org whose board "posted to the board" lines open */ boardOf?: string | null; /** an org title (president) shown beside a name */ roles?: Map<string, string>; pinsTick?: number; /** shown in a chat with nothing in it yet: who it's with and that this is the start */ intro?: ReactNode; ras?: Set<string>; tags?: Map<string, string>; locked?: string | null; onPullNext?: (() => void) | null; pullLabel?: string; threadId: string; people: Person[]; top?: ReactNode; bottom?: ReactNode; placeholder: string; canPhoto?: boolean; canPoll?: boolean }) {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
@@ -582,8 +584,9 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
     const uris = r.assets.map((x) => x.uri);
     // nothing is sent yet: the photos go into the message box, where each can be opened or taken out
     const sendAll = async () => {
-      setStaged((old) => [...old, ...uris].slice(0, 10));
-      if (staged.length + uris.length > 10) toast("10 at a time · make an album for more");
+      const most = photos ? 30 : 10;
+      setStaged((old) => [...old, ...uris].slice(0, most));
+      if (staged.length + uris.length > most) toast(`${most} at a time`);
     };
     const asAlbum = async () => {
       try {
@@ -594,7 +597,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
         qc.invalidateQueries({ queryKey: ["chatAlbums"] });
       } catch (e) { toast(friendlyError(e)); }
     };
-    if (uris.length >= 4) Alert.alert(`${uris.length} photos`, "send them into the chat, or make them an album everyone here can add to?", [{ text: "make an album", onPress: () => void asAlbum() }, { text: uris.length > 10 ? "send the first 10" : "send them", onPress: () => void sendAll() }, { text: "cancel", style: "cancel" }]);
+    if (!photos && uris.length >= 4) Alert.alert(`${uris.length} photos`, "send them into the chat, or make them an album everyone here can add to?", [{ text: "make an album", onPress: () => void asAlbum() }, { text: uris.length > 10 ? "send the first 10" : "send them", onPress: () => void sendAll() }, { text: "cancel", style: "cancel" }]);
     else await sendAll();
   };
   const makePoll = async () => {
@@ -617,6 +620,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
                { label: "report", icon: "flag" as IconName, danger: true, onPress: () => { setRep(picked); setPicked(null); } }]),
         ] : [];
   return (
+    <BigPics.Provider value={!!photos}>
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={8}>
       {onPullNext ? (
         <Animated.View pointerEvents="none" style={{ position: "absolute", top: 10, left: 0, right: 0, zIndex: 0, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6,
@@ -842,14 +846,15 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 10, paddingTop: 10, paddingBottom: 2 }}>
             {staged.map((u, i) => (
               <View key={u + i}>
-                <Pressable accessibilityLabel={`Photo ${i + 1}, not sent yet. Open`} onPress={() => setPeek(u)}><Image source={{ uri: u }} style={{ width: 64, height: 64, borderRadius: 12 }} contentFit="cover" /></Pressable>
+                <Pressable accessibilityLabel={`Photo ${i + 1}, not sent yet. Open`} onPress={() => setPeek(u)}><Image source={{ uri: u }} style={{ width: photos ? 104 : 64, height: photos ? 104 : 64, borderRadius: 12 }} contentFit="cover" /></Pressable>
                 <Pressable hitSlop={8} accessibilityLabel={`Remove photo ${i + 1}`} onPress={() => setStaged(staged.filter((_, k) => k !== i))} style={{ position: "absolute", right: -5, top: -5, width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: c.card, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={8} color={c.bg} stroke={3} /></Pressable>
               </View>
             ))}
           </ScrollView>
         ) : null}
         <Row gap={4} style={{ minHeight: 54, paddingVertical: 7, paddingLeft: 8, paddingRight: 8, alignItems: "flex-end" }}>
-          {canPhoto ? <Pressable accessibilityLabel="Stickers, photos and more" hitSlop={8} onPress={() => { if (!add && Platform.OS === "web") (document.activeElement as HTMLElement | null)?.blur?.(); setAdd(!add); setStick(false); }} style={({ pressed }) => ({ width: 38, height: 40, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] })}><View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: add ? c.ink : "transparent", alignItems: "center", justifyContent: "center", transform: [{ rotate: add ? "45deg" : "0deg" }], ...(Platform.OS === "web" ? ({ transitionProperty: "transform, background-color", transitionDuration: "180ms" } as object) : null) }}><Icon name="plus" size={add ? 16 : 22} color={add ? c.bg : c.ink} stroke={2.6} /></View></Pressable> : null}
+          {photos ? <Pressable accessibilityLabel="Add photos" hitSlop={6} onPress={() => void photo()} style={({ pressed }) => ({ height: 40, paddingHorizontal: 13, marginRight: 4, flexDirection: "row", alignItems: "center", gap: 7, borderRadius: 12, backgroundColor: c.ink, opacity: pressed ? 0.85 : 1 })}><Icon name="camera" size={19} color={c.bg} />{draft ? null : <T size={15} weight="bold" color={c.bg}>{staged.length ? "more" : "photos"}</T>}</Pressable> : null}
+          {canPhoto && !photos ? <Pressable accessibilityLabel="Stickers, photos and more" hitSlop={8} onPress={() => { if (!add && Platform.OS === "web") (document.activeElement as HTMLElement | null)?.blur?.(); setAdd(!add); setStick(false); }} style={({ pressed }) => ({ width: 38, height: 40, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] })}><View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: add ? c.ink : "transparent", alignItems: "center", justifyContent: "center", transform: [{ rotate: add ? "45deg" : "0deg" }], ...(Platform.OS === "web" ? ({ transitionProperty: "transform, background-color", transitionDuration: "180ms" } as object) : null) }}><Icon name="plus" size={add ? 16 : 22} color={add ? c.bg : c.ink} stroke={2.6} /></View></Pressable> : null}
           <View style={{ flex: 1 }} onLayout={(e) => setBoxW(e.nativeEvent.layout.width)}>
             {linkCard ? (
               <View style={{ alignSelf: "flex-start", maxWidth: 232, marginTop: 6, marginLeft: 4, marginRight: 10 }}>
@@ -861,7 +866,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
             <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width: boxW || undefined, opacity: 0 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
               <Text maxFontSizeMultiplier={1.3} onLayout={(e) => setBoxH(Math.min(MAX_BOX, Math.max(40, Math.ceil(e.nativeEvent.layout.height))))} style={{ paddingHorizontal: 6, paddingTop: 10, paddingBottom: 10, fontSize: 16, lineHeight: 20, fontFamily: fonts.body }}>{draft + "\u200b"}</Text>
             </View>
-            <TextInput maxFontSizeMultiplier={1.3} ref={box} {...(enterSends as object)} value={draft} onChangeText={onType} maxLength={4000} placeholder={placeholder} placeholderTextColor={c.ph} multiline {...({ rows: 1 } as object)} style={[{ height: boxH, minHeight: 40, maxHeight: MAX_BOX, paddingHorizontal: 6, paddingTop: 10, paddingBottom: 10, fontSize: 16, lineHeight: 20, color: c.ink, fontFamily: fonts.body }, Platform.OS === "web" ? ({ outlineStyle: "none", resize: "none" } as object) : null]} />
+            <TextInput maxFontSizeMultiplier={1.3} ref={box} {...(enterSends as object)} value={draft} onChangeText={onType} maxLength={4000} placeholder={photos ? (staged.length ? "add a caption" : "or say something") : placeholder} placeholderTextColor={c.ph} multiline {...({ rows: 1 } as object)} style={[{ height: boxH, minHeight: 40, maxHeight: MAX_BOX, paddingHorizontal: 6, paddingTop: 10, paddingBottom: 10, fontSize: 16, lineHeight: 20, color: c.ink, fontFamily: fonts.body }, Platform.OS === "web" ? ({ outlineStyle: "none", resize: "none" } as object) : null]} />
           </View>
           {/* the arrow fills in, a warm brown, once there's something to send */}
           <Pressable accessibilityLabel="Send message" hitSlop={12} onPress={send} style={({ pressed }) => ({ width: 34, height: 34, marginRight: 3, marginBottom: 3, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: draft.trim() || linkCard || staged.length ? c.ink : "transparent", transform: [{ rotate: "-90deg" }, { scale: pressed && draft.trim() ? 0.9 : 1 }] })}>
@@ -989,6 +994,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
       <PersonSheet person={person} onClose={() => setPerson(null)} />
       </Animated.View>
     </KeyboardAvoidingView>
+    </BigPics.Provider>
   );
 }
 

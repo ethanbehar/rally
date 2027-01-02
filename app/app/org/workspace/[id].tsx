@@ -8,17 +8,22 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Platform, Pressable, ScrollView, Share, View } from "react-native";
 import { Image } from "expo-image";
 import { Icon, type IconName } from "@/components/Icon";
-import { Avatar, Button, Empty, Field, Loading, Row, Screen, Sheet, T, useToast } from "@/components/ui";
+import { OrgDesk } from "@/components/OrgDesk";
+import { OrgManage } from "@/components/OrgManage";
+import { Avatar, Button, Embedded, Empty, Field, Loading, Row, Screen, Segmented, Sheet, T, useToast } from "@/components/ui";
 import { useSwipe } from "@/components/gestures";
+import { useOrg } from "@/hooks/data";
 import * as api from "@/lib/api";
 import * as ws from "@/lib/api/workspace";
-import { when } from "@/lib/format";
+import { orgWord, when } from "@/lib/format";
 import { pickPhoto } from "@/lib/pickPhoto";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
 import { rad, useColors } from "@/lib/theme";
 
-export const WS_TABS = ["home", "events", "tasks", "members", "money", "notes", "calendar"] as const;
-export type WsTab = (typeof WS_TABS)[number];
+export const WS_TABS = ["home", "events", "tasks", "members", "money", "inbox", "calendar", "notes"] as const;
+export type WsTab = (typeof WS_TABS)[number] | "settings";
+/** the second row, for the tabs with more than one thing in them. the first of each is where it opens */
+const SUBS: Partial<Record<WsTab, [string, string][]>> = { home: [["", "today"], ["insights", "insights"]], events: [["", "planning"], ["attendance", "attendance"]], members: [["", "everyone"], ["roles", "roles and invites"]], money: [["", "budget"], ["dues", "dues"]], inbox: [["", "questions"], ["announce", "announce"]] };
 type Add = "event" | "task" | "announcement" | "poll" | "expense" | "note" | "content";
 const usd = (c: number) => `$${(c / 100).toFixed(c % 100 ? 2 : 0)}`;
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -39,10 +44,15 @@ export default function Workspace() {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
-  const p = useLocalSearchParams<{ id: string; tab?: string; add?: string }>();
+  const p = useLocalSearchParams<{ id: string; tab?: string; add?: string; sub?: string; handoff?: string }>();
   const id = String(p.id);
   const all = id === "all";
-  const [tab, setTab] = useState<WsTab>((WS_TABS as readonly string[]).includes(p.tab ?? "") ? (p.tab as WsTab) : "home");
+  const [tab, setTab] = useState<WsTab>(p.tab === "settings" || (WS_TABS as readonly string[]).includes(p.tab ?? "") ? (p.tab as WsTab) : "home");
+  const [sub, setSub] = useState(p.sub ?? "");
+  // a link to another part of the dashboard while it's already open
+  useEffect(() => { if (p.tab === "settings" || (WS_TABS as readonly string[]).includes(p.tab ?? "")) { setTab(p.tab as WsTab); setSub(p.sub ?? ""); } }, [p.tab, p.sub]);
+  const inbox = useQuery({ queryKey: ["orgInbox", id], queryFn: () => api.orgInbox(id), enabled: !all });
+  const waiting = (inbox.data ?? []).filter((m) => !m.reply).length;
   const [add, setAdd] = useState<Add | "menu" | null>(null);
   const [addFor, setAddFor] = useState<{ event_id?: string } | null>(null);
   const [switcher, setSwitcher] = useState(false);
@@ -50,19 +60,25 @@ export default function Workspace() {
   const mine = useQuery({ queryKey: ["wsMine"], queryFn: ws.wsMine, staleTime: 30_000 });
   const home = useQuery({ queryKey: ["wsHome", id], queryFn: () => ws.wsHome(id), enabled: !all, retry: false });
   useEffect(() => { if (p.add && !all) setAdd(p.add as Add); }, [p.add, all]);
-  const go = (t: WsTab) => setTab(t);
-  const step = (d: number) => { const i = WS_TABS.indexOf(tab) + d; if (i >= 0 && i < WS_TABS.length) setTab(WS_TABS[i]); };
+  const go = (t: WsTab, s = "") => { setTab(t); setSub(s); };
+  const step = (d: number) => { if (tab === "settings") { if (d < 0) go("home"); return; } const i = WS_TABS.indexOf(tab) + d; if (i >= 0 && i < WS_TABS.length) go(WS_TABS[i]); };
   const swipe = useSwipe({ left: () => step(1), right: () => step(-1) });
   const again = () => { qc.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith("ws") }); };
   const open = (a: Add, f?: { event_id?: string }) => { setAddFor(f ?? null); setAdd(a); };
   // the + opens the thing that belongs to the tab you're on; on home it asks
-  const quick = () => (tab === "tasks" ? open("task") : tab === "events" ? open("event") : tab === "money" ? open("expense") : tab === "notes" ? open("note") : tab === "calendar" ? open("content") : setAdd("menu"));
+  const quick = () => (tab === "tasks" ? open("task") : tab === "events" ? open("event") : tab === "money" ? open("expense") : tab === "notes" ? open("note") : tab === "calendar" ? open("content") : tab === "inbox" ? open("announcement") : setAdd("menu"));
   const clubs = mine.data?.clubs ?? [];
   const org = home.data?.org;
   const denied = !all && home.isError;
+  const full = useOrg(all ? "" : id), greek = full.data?.org?.kind === "greek";
+  const subs: [string, string][] = [...(SUBS[tab] ?? []), ...(tab === "members" && (greek || sub === "rush") ? [["rush", "rush"] as [string, string]] : [])];
+  // the parts that came from the old settings and tools pages
+  const at = `${tab}/${sub}`;
+  const desk = ({ "inbox/": "inbox", "inbox/announce": "announce", "home/insights": "insights", "settings/page": "page", "settings/channels": "channels" } as const)[at as "inbox/"];
+  const manage = ({ "members/roles": "people", "members/rush": "rush", "money/dues": "dues", "events/attendance": "attendance", "settings/welcome": "overview" } as const)[at as "members/roles"];
 
   const head = (
-    <Pressable accessibilityRole="button" accessibilityLabel="Switch club" onPress={() => setSwitcher(true)} style={{ flexDirection: "row", alignItems: "center", gap: 8, maxWidth: 230 }}>
+    <Pressable accessibilityRole="button" accessibilityLabel="Switch club" onPress={() => setSwitcher(true)} style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1, minWidth: 0 }}>
       {all ? <View style={{ width: 28, height: 28, borderRadius: rad.sm, backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="layers" size={15} color={c.ink} /></View>
         : <Avatar name={org?.name ?? ""} path={org?.logo_path} size={28} square bg={org?.color ?? undefined} />}
       <T size={16} weight="black" asis lines={1} style={{ flexShrink: 1 }}>{all ? "all my clubs" : org?.name ?? ""}</T>
@@ -74,6 +90,7 @@ export default function Workspace() {
     <Row gap={14}>
       <Pressable accessibilityLabel="Search this club" hitSlop={8} onPress={() => setFind(true)}><Icon name="search" size={20} color={c.ink} /></Pressable>
       <Pressable accessibilityLabel="Add" hitSlop={8} onPress={quick}><Icon name="plus" size={22} color={c.ink} stroke={2.4} /></Pressable>
+      <Pressable accessibilityLabel="Club settings" accessibilityState={{ selected: tab === "settings" }} hitSlop={8} onPress={() => (tab === "settings" ? go("home") : go("settings"))} style={{ padding: 5, marginRight: 4, borderRadius: rad.sm, backgroundColor: tab === "settings" ? c.soft : "transparent" }}><Icon name="orgGear" size={22} color={c.ink} /></Pressable>
     </Row>
   );
 
@@ -82,13 +99,18 @@ export default function Workspace() {
     <Screen titleNode={head} right={right}>
       {all ? <AllClubs data={mine.data} loading={mine.isLoading} again={again} /> : (
         <>
-          <TabRow tab={tab} onPick={go} />
+          <TabRow tab={tab} onPick={(t) => go(t)} dot={waiting ? "inbox" : undefined} />
+          {subs.length > 1 ? <Segmented look="tabs" options={subs.map(([k, l]) => [k, k === "" && tab === "inbox" && waiting ? `${l} · ${waiting}` : l] as [string, string])} value={sub} onChange={setSub} /> : null}
+          {tab === "settings" ? (sub ? <Pressable accessibilityRole="button" accessibilityLabel="Back to settings" hitSlop={8} onPress={() => setSub("")} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", height: 30, opacity: pressed ? 0.6 : 1 })}><Icon name="back" size={15} color={c.muted2} /><T size={14} weight="bold" color={c.muted2}>settings</T><T size={14} weight="bold">· {sub === "welcome" ? "welcome note" : sub}</T></Pressable> : <T size={19} weight="display">settings</T>) : null}
           <View {...swipe} style={{ gap: 14, minHeight: 420 }}>
-            {tab === "home" ? <Home o={id} d={home.data} loading={home.isLoading} go={go} open={open} again={again} />
+            {desk ? <Embedded.Provider value><OrgDesk id={id} part={desk} onAnnounce={() => go("inbox", "announce")} /></Embedded.Provider>
+              : manage ? <Embedded.Provider value><OrgManage id={id} part={manage} handoff={p.handoff === "1"} onDues={() => go("money", "dues")} /></Embedded.Provider>
+              : tab === "settings" ? <Settings o={id} word={orgWord(full.data?.org)} pick={setSub} />
+              : tab === "home" ? <Home waiting={waiting} o={id} d={home.data} loading={home.isLoading} go={go} open={open} again={again} />
               : tab === "events" ? <Events o={id} open={open} again={again} />
               : tab === "tasks" ? <Tasks o={id} again={again} />
-              : tab === "members" ? <Members o={id} role={home.data?.role} again={again} />
-              : tab === "money" ? <Money o={id} open={open} again={again} />
+              : tab === "members" ? <Members o={id} go={go} role={home.data?.role} again={again} />
+              : tab === "money" ? <Money o={id} go={go} open={open} again={again} />
               : tab === "notes" ? <Notes o={id} open={open} />
               : <Calendar o={id} open={open} again={again} />}
           </View>
@@ -121,16 +143,29 @@ export default function Workspace() {
 }
 
 // ---------- small shared pieces ----------
-function TabRow({ tab, onPick }: { tab: WsTab; onPick: (t: WsTab) => void }) {
+/** everything that's set once and left alone. what you do every week is in the tabs */
+function Settings({ o, word, pick }: { o: string; word: string; pick: (sub: string) => void }) {
+  const c = useColors();
+  const rows: [string, IconName, string, () => void][] = [
+    ["page", "globe", "edit it, link in bio, goal", () => pick("page")],
+    ["channels", "hash", "add, rename, rooms", () => pick("channels")],
+    ["welcome note", "edit", "what new members see first", () => pick("welcome")],
+    ["applications", "layers", "rounds and who applied", () => router.push(`/org/apps/${o}` as never)],
+    [`${word} challenge`, "flag", "start one for members", () => router.push(`/challenge/new?org=${o}` as never)],
+  ];
+  return <Box>{rows.map(([t, icon, sub, go], i) => <View key={t} style={{ paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.div }}><Line icon={icon} title={t} sub={sub} onPress={go} right={<Icon name="chevron" size={13} color={c.muted} />} /></View>)}</Box>;
+}
+function TabRow({ tab, onPick, dot }: { tab: WsTab; onPick: (t: WsTab) => void; /** a tab with something waiting */ dot?: WsTab }) {
   const c = useColors();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const ref = useRef<any>(null);
-  useEffect(() => { ref.current?.scrollTo({ x: Math.max(0, WS_TABS.indexOf(tab) * 78 - 110), animated: true }); }, [tab]);
+  useEffect(() => { ref.current?.scrollTo({ x: tab === "settings" ? 0 : Math.max(0, WS_TABS.indexOf(tab) * 78 - 110), animated: true }); }, [tab]);
   return (
     <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, flexGrow: 0, borderBottomWidth: 1, borderBottomColor: c.div }} contentContainerStyle={{ paddingHorizontal: 10 }}>
       {WS_TABS.map((t) => (
-        <Pressable key={t} accessibilityRole="tab" accessibilityState={{ selected: tab === t }} onPress={() => onPick(t)} style={{ height: 42, paddingHorizontal: 12, justifyContent: "center", borderBottomWidth: 2, borderBottomColor: tab === t ? c.ink : "transparent", marginBottom: -1 }}>
+        <Pressable key={t} accessibilityRole="tab" accessibilityState={{ selected: tab === t }} onPress={() => onPick(t)} style={{ height: 42, paddingHorizontal: 12, flexDirection: "row", gap: 5, alignItems: "center", justifyContent: "center", borderBottomWidth: 2, borderBottomColor: tab === t ? c.ink : "transparent", marginBottom: -1 }}>
           <T size={14.5} weight={tab === t ? "black" : "bold"} color={tab === t ? c.ink : c.muted2}>{t}</T>
+          {dot === t ? <View accessibilityLabel="something waiting" style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: c.rose }} /> : null}
         </Pressable>
       ))}
     </ScrollView>
@@ -235,14 +270,14 @@ function TaskRow({ t, onToggle, onPress, first, showClub }: { t: ws.WsTask; onTo
 }
 
 // ---------- home: the dashboard ----------
-function Home({ o, d, loading, go, open, again }: { o: string; d?: ws.WsHome; loading: boolean; go: (t: WsTab) => void; open: (a: Add, f?: { event_id?: string }) => void; again: () => void }) {
+function Home({ o, d, loading, go, open, again, waiting }: { waiting: number; o: string; d?: ws.WsHome; loading: boolean; go: (t: WsTab, sub?: string) => void; open: (a: Add, f?: { event_id?: string }) => void; again: () => void }) {
   const c = useColors();
   const toast = useToast();
   const [busy, setBusy] = useState("");
   if (loading || !d) return <Loading />;
   const t = d.today;
   const today = [t.tasks_due ? `${t.tasks_due} ${t.tasks_due === 1 ? "task" : "tasks"} due` : null, t.rsvp_closes ? `${t.rsvp_closes.title} RSVP closes ${when(t.rsvp_closes.at).split(" ")[0]}` : null,
-    t.unpaid ? `${t.unpaid} unpaid dues` : null, t.requests ? `${t.requests} to approve` : null, t.content_due ? `${t.content_due} to post` : null].filter(Boolean);
+    t.unpaid ? `${t.unpaid} unpaid dues` : null, t.requests ? `${t.requests} to approve` : null, t.content_due ? `${t.content_due} to post` : null, waiting ? `${waiting} ${waiting === 1 ? "question" : "questions"} to answer` : null].filter(Boolean);
   const run = async (key: string, f: () => Promise<unknown>, said: string) => { setBusy(key); try { await f(); toast(said); again(); } catch (e) { toast(friendlyError(e)); } finally { setBusy(""); } };
   const ev = d.event, m = d.money, a = d.announcement, s = d.stats;
   return (
@@ -253,7 +288,7 @@ function Home({ o, d, loading, go, open, again }: { o: string; d?: ws.WsHome; lo
         action={ev ? (ev.check_total ? "open checklist" : "add checklist") : "new event"} onAction={() => (ev ? go("events") : open("event"))} onPress={() => go("events")} />
       <Tile label="your tasks" big={String(d.tasks.mine_n)} line={d.tasks.mine[0] ? `${d.tasks.mine[0].title} · ${dayWord(d.tasks.mine[0].due_on)}` : `${d.tasks.open_n} open for the e-board`}
         action="add task" onAction={() => open("task")} onPress={() => go("tasks")} />
-      <Tile label="members" big={String(d.members.total)} line={`${d.members.new_week} new this week · ${d.members.inactive} inactive`} action="invite" onAction={() => router.push(`/org/manage/${o}` as never)} onPress={() => go("members")} />
+      <Tile label="members" big={String(d.members.total)} line={`${d.members.new_week} new this week · ${d.members.inactive} inactive`} action="invite" onAction={() => go("members", "roles")} onPress={() => go("members")} />
       <Tile label="money" big={m.dues ? `${m.dues.paid} of ${m.dues.paid + m.dues.unpaid} paid` : usd(m.left)} line={m.dues ? `${usd(m.left)} left this semester` : "left this semester"}
         action={m.dues && m.dues.unpaid ? "remind unpaid" : "add expense"} loading={busy === "dues"}
         onAction={() => (m.dues && m.dues.unpaid ? run("dues", () => api.duesRemind(m.dues!.id), "reminded") : open("expense"))} onPress={() => go("money")} />
@@ -400,7 +435,7 @@ function TaskSheet({ o, task, seed, open, onClose, done }: { o: string; task?: w
 
 // ---------- members ----------
 const STAGES: [ws.WsStage, string][] = [["interested", "interested"], ["once", "came once"], ["regular", "regular"], ["officer", "officer"]];
-function Members({ o, role, again }: { o: string; role?: string; again: () => void }) {
+function Members({ o, role, again, go }: { go: (t: WsTab, sub?: string) => void; o: string; role?: string; again: () => void }) {
   const c = useColors();
   const toast = useToast();
   const q = useQuery({ queryKey: ["wsMembers", o], queryFn: () => ws.wsMembers(o) });
@@ -428,7 +463,7 @@ function Members({ o, role, again }: { o: string; role?: string; again: () => vo
       <Chips options={[["all", `all ${all.length}`], ["active", "active"], ["inactive", "inactive 30+ days"], ["unpaid", "unpaid dues"], ["new", "new this month"]] as const} value={(["all", "active", "inactive", "unpaid", "new"] as string[]).includes(f) ? (f as "all") : ("all" as const)} onChange={(k) => setF(k)} />
       <Row gap={8} style={{ flexWrap: "wrap" }}>
         <Button small kind="soft" icon="send" label={`message ${f === "all" ? "everyone" : `these ${list.length}`}`} disabled={!list.length} onPress={() => { setBody(""); setMsg(true); }} />
-        <Button small kind="soft" icon="plus" label="invite or import" onPress={() => router.push(`/org/manage/${o}` as never)} />
+        <Button small kind="soft" icon="plus" label="invite or import" onPress={() => go("members", "roles")} />
       </Row>
       {!list.length ? <Empty quiet title="nobody here" /> : (
         <Box>
@@ -458,7 +493,7 @@ function Members({ o, role, again }: { o: string; role?: string; again: () => vo
             </View>
             <Row gap={8} style={{ flexWrap: "wrap" }}>
               <Button small kind="soft" label="profile" onPress={() => { setOne(null); router.push(`/u/${one.id}` as never); }} />
-              <Button small kind="soft" label="role and title" onPress={() => { setOne(null); router.push(`/org/manage/${o}` as never); }} />
+              <Button small kind="soft" label="role and title" onPress={() => { setOne(null); go("members", "roles"); }} />
               {role === "owner" && one.role !== "owner" ? <Button small kind="outline" label="pass the club on" onPress={() => {
                 const ok = Platform.OS === "web" ? window.confirm(`make ${one.full_name} president? you stay on as an officer, and everything stays with the club.`) : true;
                 if (ok) ws.wsPassOn(o, one.id).then(() => { setOne(null); toast(`${one.full_name.split(" ")[0]} is president now`); again(); }).catch((e) => toast(friendlyError(e)));
@@ -472,7 +507,7 @@ function Members({ o, role, again }: { o: string; role?: string; again: () => vo
 }
 
 // ---------- money ----------
-function Money({ o, open, again }: { o: string; open: (a: Add) => void; again: () => void }) {
+function Money({ o, open, again, go }: { go: (t: WsTab, sub?: string) => void; o: string; open: (a: Add) => void; again: () => void }) {
   const c = useColors();
   const toast = useToast();
   const q = useQuery({ queryKey: ["wsMoney", o], queryFn: () => ws.wsMoney(o) });
@@ -490,8 +525,8 @@ function Money({ o, open, again }: { o: string; open: (a: Add) => void; again: (
           ))}
         </Row>
       </Box>
-      <Head right={<T size={13} weight="bold" color={c.roseInk} onPress={() => router.push(`/org/manage/${o}` as never)}>set up</T>}>dues</Head>
-      {!d.dues.length ? <Empty quiet title="no dues set" action="set dues" onAction={() => router.push(`/org/manage/${o}` as never)} /> : (
+      <Head right={<T size={13} weight="bold" color={c.roseInk} onPress={() => go("money", "dues")}>set up</T>}>dues</Head>
+      {!d.dues.length ? <Empty quiet title="no dues set" action="set dues" onAction={() => go("money", "dues")} /> : (
         <Box>
           {d.dues.map((x, i) => (
             <Row key={x.id} gap={10} style={{ padding: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div }}>
@@ -569,7 +604,7 @@ function Notes({ o, open }: { o: string; open: (a: Add) => void }) {
       <Head>links and files</Head>
       <Box>
         <View style={{ paddingHorizontal: 12 }}>
-          <Line icon="link" title="drive, constitution, links" sub="shown on the club's page editor" onPress={() => router.push(`/org/tools/${o}` as never)} />
+          <Line icon="link" title="drive, constitution, links" sub="in the page editor" onPress={() => router.push(`/club-edit?id=${o}` as never)} />
           <Line icon="image" title="photo albums" onPress={() => router.push(`/org/albums/${o}` as never)} />
           <Line icon="edit" title="handoff binder" sub="what the next e-board needs to know" onPress={() => router.push(`/org/notes/${o}` as never)} />
         </View>

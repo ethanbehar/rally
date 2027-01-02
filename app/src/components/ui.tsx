@@ -5,7 +5,8 @@ import { useFriendPic } from "@/lib/friendPics";
 import { Image } from "expo-image";
 import { cardFill, polished, polishedTone, polishedInk, pol, matte } from "@/lib/frost";
 import { router, usePathname } from "expo-router";
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode, memo } from "react";
+import { NavigationRouteContext } from "expo-router/build/react-navigation/core/NavigationProvider";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, memo } from "react";
 import {
   ActivityIndicator, Animated, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView,
   Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
@@ -103,6 +104,7 @@ export const Name = ({ children, bold = true }: { children: ReactNode; bold?: bo
 // the page calling useUnsaved sits outside its own Screen, so the flag is shared: only the top page can be dirty
 const SideCtx = createContext<{ close: () => void } | null>(null);
 const unsaved = { dirty: false };
+const slid = new Map<string, number>();   // when each open page began sliding in, by its route
 /** Ask before leaving this side page while `dirty`. */
 export function useUnsaved(dirty: boolean) {
   useEffect(() => { unsaved.dirty = dirty; return () => { unsaved.dirty = false; }; }, [dirty]);
@@ -125,9 +127,14 @@ function SideFrameReal({ children, canClose = true, next, onLeave, width }: { ch
     leave();
   };
   const ctx = useRef({ close }); ctx.current.close = close;
-  useEffect(() => {
-    if (Platform.OS !== "web" || justSwipedOpen()) return;   // swiped in: your finger already brought it across
-    slideIn(side.x);
+  // before the first paint, or the page shows for a moment and then slides in, which looks like it arrives twice. and once
+  // per page: the "loading" stand-in and the page that replaces it are two frames, so the second carries on from the first
+  const at = (useContext(NavigationRouteContext) as { key?: string } | undefined)?.key, nested = !!useContext(SideCtx);
+  useLayoutEffect(() => {
+    if (Platform.OS !== "web" || nested || justSwipedOpen()) return;   // swiped in: your finger already brought it across
+    const began = at ? slid.get(at) : undefined;
+    if (at && !began) { slid.set(at, Date.now()); if (slid.size > 40) slid.delete(slid.keys().next().value as string); }
+    slideIn(side.x, began ? Date.now() - began : 0);
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <SideCtx.Provider value={ctx.current}>
