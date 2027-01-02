@@ -289,6 +289,7 @@ export default function Campus() {
     r.why = WHY[r.title]; const s = SCORE[r.title]; if (!s || !r.pics.length) continue;
     const isNew = (x: any) => (x?.created_at ? 6 * Math.max(0, 1 - (Date.now() - new Date(x.created_at).getTime()) / (4 * 864e5)) : 0), worth = (p: { id: string }) => { const x = s[0][p.id]; return x ? s[1](x) + isNew(x) : -1; };
     const top = [...r.pics].sort((a, b) => worth(b) - worth(a))[0], x = s[0][top.id]; r.pics = [top, ...r.pics.filter((p) => p.id !== top.id)];
+    r.heat = Math.min(12, worth(top)) + Math.min(6, r.pics.filter((p) => isNew(s[0][p.id]) > 0).length);
     if (x && isNew(x) > s[1](x)) r.why = "new"; else if (r.title === "tasks" && top.id !== [...tasks].sort((a: any, b: any) => b.pay_cents - a.pay_cents)[0]?.id) r.why = undefined;
   }
   const filled = (live: boolean) => rows.filter((r) => !!r.live === live && r.pics.length), bare = (live: boolean) => rows.filter((r) => !!r.live === live && !r.pics.length);
@@ -597,14 +598,14 @@ function EventTile({ e, tile }: { e: any; tile: boolean }) {
     </Pressable>);
 }
 type Pic3 = { id: string; name: string; sub: string; img?: string | null; /** with no picture: a number or a price, large */ big?: string; /** or whose it is */ face?: { path?: string | null; name?: string; square?: boolean; bg?: string }; icon?: IconName; tint?: string; /** drawn behind it when there's no picture */ back?: React.ReactNode; go: () => void };
-type Row3 = { title: string; n: number; fresh?: number; /** it's happening now, so it goes above the things to browse */ live?: boolean; all: () => void; post?: () => void; /** why the one on its card is the one on its card */ why?: string; none: string; pics: Pic3[] };
+type Row3 = { title: string; n: number; fresh?: number; /** it's happening now, so it goes above the things to browse */ live?: boolean; all: () => void; post?: () => void; /** why the one on its card is the one on its card */ why?: string; /** how much is going on in it: what its card leads with, and what's been added this week */ heat?: number; none: string; pics: Pic3[] };
 /** A category as one card: the top thing in it, as its picture. The card opens the category; the words at the bottom open that one. */
 function CatCard({ row, big, wide }: { row: Row3; big?: boolean; wide: boolean }) {
   const c = useColors(), p = row.pics[0], n = row.title.length, nameSize = big ? (wide ? 24 : 17) : wide ? 17 : 14.5;
   return (
     <View style={{ flex: 1, minWidth: 0, borderRadius: rad.lg, overflow: "hidden", backgroundColor: p.tint ?? c.wheatSoft }}>
       {p.img ? <Image source={{ uri: p.img }} style={FILL} contentFit="cover" transition={250} /> : p.back ? <View style={FILL}>{p.back}</View> : p.tint ? null : <LinearGradient colors={WASH[n % 4]} start={{ x: 0, y: 0 }} end={{ x: 0.7, y: 1 }} style={FILL} />}
-      {!p.img && !p.back && (p.big || p.icon) ? <View pointerEvents="none" style={[FILL, { alignItems: "center", justifyContent: "center" }]}>{p.big ? <T size={big ? 64 : wide ? 44 : 28} weight="display" color={cream} asis style={SH}>{p.big}</T> : <Icon name={p.icon!} size={big ? 52 : 30} color={cream} />}</View> : null}
+      {!p.img && !p.back && (p.big || p.icon) ? <View pointerEvents="none" style={[FILL, big ? { alignItems: "center", justifyContent: "center" } : { alignItems: "flex-end", paddingTop: wide ? 34 : 30, paddingRight: wide ? 16 : 11 }]}>{p.big ? <T size={big ? 64 : wide ? 34 : 24} weight="display" color={cream} asis style={SH}>{p.big}</T> : <Icon name={p.icon!} size={big ? 52 : 24} color={cream} />}</View> : null}
       {/* a photo needs more shade behind the words than a plain color does */}
       <LinearGradient pointerEvents="none" colors={p.img ? ["rgba(24,16,11,0.5)", "rgba(24,16,11,0.02)", "rgba(24,16,11,0.74)"] : ["rgba(24,16,11,0.16)", "rgba(24,16,11,0.12)", "rgba(24,16,11,0.5)"]} locations={[0, 0.42, 1]} style={FILL} />
       <Pressable accessibilityRole="button" accessibilityLabel={`All ${row.title}`} onPress={row.all} style={(st) => [FILL, { padding: wide ? 16 : 11, backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? "rgba(255,253,246,0.07)" : "transparent" }]}>
@@ -619,13 +620,15 @@ function CatCard({ row, big, wide }: { row: Row3; big?: boolean; wide: boolean }
       </Pressable>
     </View>);
 }
-/** In threes: one big card on half, two on the other half, and the next three the other way round. */
+/** Every category keeps its spot. In each pair, one over the other, whichever has more going on (something new, something a lot of
+ *  people are into) is the tall one; with nothing between them they take turns, so the columns never line up. */
 function Bento({ rows, wide }: { rows: Row3[]; wide: boolean }) {
-  const gap = wide ? 16 : 10, tall = wide ? 360 : 250, sets = Array.from({ length: Math.ceil(rows.length / 3) }, (_, i) => rows.slice(i * 3, i * 3 + 3));
-  return <View style={{ gap }}>{sets.map((g, i) => {
-    if (g.length < 3) return <View key={i} style={{ flexDirection: "row", gap, height: wide ? 200 : 140 }}>{g.map((r) => <CatCard key={r.title} row={r} wide={wide} />)}</View>;
-    const one = <CatCard key="one" row={g[0]} big wide={wide} />, two = <View key="two" style={{ flex: 1, minWidth: 0, gap }}>{g.slice(1).map((r) => <CatCard key={r.title} row={r} wide={wide} />)}</View>;
-    return <View key={i} style={{ flexDirection: "row", gap, height: tall }}>{i % 2 ? [two, one] : [one, two]}</View>; })}</View>;
+  const gap = wide ? 16 : 10, tall = wide ? 224 : 158, low = wide ? 132 : 104, per = wide ? 3 : 2;
+  const pairs: Row3[][] = []; for (let i = 0; i < rows.length; i += 2) pairs.push(rows.slice(i, i + 2));
+  const lines: Row3[][][] = []; for (let i = 0; i < pairs.length; i += per) lines.push(pairs.slice(i, i + per));
+  return <View style={{ gap }}>{lines.map((line, l) => <View key={l} style={{ flexDirection: "row", gap }}>{line.map((pair, n) => {
+    const d = pair.length > 1 ? (pair[0].heat ?? 0) - (pair[1].heat ?? 0) : 0, first = Math.abs(d) > 1 ? d > 0 : (n + l) % 2 === 0;
+    return <View key={pair[0].title} style={{ flex: 1, minWidth: 0, gap }}>{pair.map((r, k) => { const big = pair.length === 1 || (k === 0) === first; return <View key={r.title} style={{ height: pair.length === 1 ? (line.length > 1 ? tall + low + gap : low + 30) : big ? tall : low, flexDirection: "row" }}><CatCard row={r} big={big} wide={wide} /></View>; })}</View>; })}</View>)}</View>;
 }
 /** Categories with nothing in them: one line each, with the way to add the first. */
 function BareRows({ rows }: { rows: Row3[] }) {

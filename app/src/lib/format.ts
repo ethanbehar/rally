@@ -45,6 +45,18 @@ export function initials(name: string): string {
   return (w.length > 1 ? w[0][0] + w[1][0] : w[0].slice(0, 2)).toUpperCase();
 }
 
+/** The letters a club goes by, for when it has no logo. Its real initials, all of them (ASA, UPAC), since that's what people call it:
+ *  small words skipped, four at most. Letters it gives itself win: "Women's Club Basketball (WCBB)", "WRPI", "RPI TV". */
+export function clubInitials(name: string): string {
+  const n = String(name ?? "").trim(), given = /\(([A-Z]{2,5})\)/.exec(n)?.[1]; if (given) return given;
+  const w = n.replace(/\([^)]*\)/g, " ").split(/[\s/&+-]+/).map((x) => x.replace(/[^\p{L}\p{N}]/gu, "")).filter((x) => x && !/^(of|the|and|at|for|a|an|in|on|to)$/i.test(x));
+  if (!w.length) return initials(n);
+  const caps = (x: string) => /^[A-Z]{2,5}$/.test(x);
+  if (w.length === 1) return caps(w[0]) ? w[0] : w[0].slice(0, 2).toUpperCase();
+  if (w.length === 2 && w.every(caps) && w.join("").length <= 5) return w.join("");
+  return w.slice(0, 4).map((x) => x[0]).join("").toUpperCase();
+}
+
 export const firstName = (n?: string | null) => (n || "").split(" ")[0];
 /** Does this search find this thing? Built on how people actually look things up (Dec 22): half a name ("ski"),
  *  words in any order ("club ski"), the letters a club goes by ("upac" finds "Union Programs & Activities Committee"),

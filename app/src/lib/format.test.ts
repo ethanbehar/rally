@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { when, initials, proofLine, clock, finds, nameAmong } from "./format.ts";
+import { when, initials, clubInitials, proofLine, clock, finds, nameAmong } from "./format.ts";
 
 test("when() reads like the app", () => {
   const now = new Date(2026, 10, 30, 12, 0);
@@ -12,6 +12,9 @@ test("when() reads like the app", () => {
   assert.equal(clock(new Date(2026, 0, 1, 0, 5)), "12:05am");
 });
 
+test("a club goes by all its letters", () => {
+  for (const [n, want] of [["African Students Association", "ASA"], ["Union Programs and Activities Committee", "UPAC"], ["RPI TV", "RPITV"], ["WRPI", "WRPI"], ["Women's Club Basketball (WCBB)", "WCBB"], ["Chess Club", "CC"], ["Climbing", "CL"], ["American Society of Heating, Refrigerating and Air-Conditioning Engineers", "ASHR"]]) assert.equal(clubInitials(n), want);
+});
 test("initials skip small words", () => {
   assert.equal(initials("Office of Housing"), "OH");
   assert.equal(initials("Union Programs"), "UP");

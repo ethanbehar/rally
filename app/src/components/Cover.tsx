@@ -111,7 +111,10 @@ type Words = {
 function Marks({ page, color, size = 21 }: { page: OrgPage; color: string; size?: number }) {
   const marks = marksOf(page);
   return marks.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4, marginHorizontal: -9 }}>{marks.map(([net, to]) => (
-    <Pressable key={net} accessibilityRole="link" accessibilityLabel={net} onPress={() => { Linking.openURL(to).catch(() => {}); }} style={({ pressed }) => ({ width: size + 19, height: 40, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}>{BRAND[net] ? <Svg width={size} height={size} viewBox="0 0 24 24"><Path d={BRAND[net]} fill={color} /></Svg> : <Icon name="mail" size={size + 1} color={color} />}</Pressable>))}</View> : null;
+    <Pressable key={net} accessibilityRole="link" accessibilityLabel={net} onPress={(e) => {
+      // while it's being made, pressing one is how you change it, not a way off the page
+      if (typeof window !== "undefined" && (e?.target as unknown as HTMLElement | null)?.closest?.("[data-canvas]")) { e.stopPropagation?.(); window.dispatchEvent(new Event("rally-links")); return; }
+      Linking.openURL(to).catch(() => {}); }} style={({ pressed }) => ({ width: size + 19, height: 40, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}>{BRAND[net] ? <Svg width={size} height={size} viewBox="0 0 24 24"><Path d={BRAND[net]} fill={color} /></Svg> : <Icon name="mail" size={size + 1} color={color} />}</Pressable>))}</View> : null;
 }
 
 /** every picture the page has, its big one first: for covers that show a few */

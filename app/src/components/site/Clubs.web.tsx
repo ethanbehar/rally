@@ -6,6 +6,7 @@ import { Button, T } from "@/components/ui";
 import { vibeOf } from "@/lib/vibes";
 import { router } from "expo-router";
 import { schoolKey } from "@/lib/schoolKey";
+import { clubInitials } from "@/lib/format";
 import { accentOf, navTabs, linkFor, noStrip, ownClip } from "@/lib/orgBlocks";
 // The public club directory for a school, and each club's own page, on the website. Every page is prebuilt from the
 // data fetched at build time (so search engines see the names), then refreshed live in the browser.
@@ -36,7 +37,7 @@ const shortWhen = (iso: string) => new Date(iso).toLocaleDateString("en", { week
 const SORORITIES = /\b(alpha chi omega|alpha delta pi|alpha gamma delta|alpha omicron pi|alpha phi|alpha sigma alpha|alpha sigma tau|alpha xi delta|chi omega|delta delta delta|delta gamma|delta phi epsilon|delta zeta|gamma phi beta|kappa alpha theta|kappa delta|kappa kappa gamma|phi mu|phi sigma sigma|pi beta phi|sigma delta tau|sigma kappa|sigma sigma sigma|theta phi alpha|zeta tau alpha|alpha omega epsilon|alpha kappa alpha|delta sigma theta|zeta phi beta|sigma gamma rho|lambda theta alpha|sigma lambda gamma|alpha nu delta)\b|sorority|sisterhood|women/i;
 const isSorority = (c: { name: string; tagline: string | null }) => SORORITIES.test(`${c.name} ${c.tagline ?? ""}`);
 const isGreek = (c: { category: string; kind?: string }) => c.category === "greek" || c.kind === "greek";
-const initials = (n: string) => n.replace(/[^A-Za-z0-9 ]/g, "").split(/\s+/).filter((w) => !/^(of|the|and|at|for|rpi|rensselaer)$/i.test(w)).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || n[0];
+const initials = clubInitials;
 
 const CSS = `
 .rs .dirtools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 26px; }

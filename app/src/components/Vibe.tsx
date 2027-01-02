@@ -162,12 +162,14 @@ function Spread({ b, pics, w, open }: { b: PageSection; pics: BlockItem[]; w: nu
         })}
       </View>);
   }
-  // a mess on the table: pairs of different sizes that overlap, and now and then one on its own, wide
-  const rows: number[][] = []; for (let n = 0, k = 0; n < pics.length; k++) { const one = pics.length - n === 1 || (pics.length > 2 && rnd(seed, k + 300) > 0.68); rows.push(one ? [n] : [n, n + 1]); n += one ? 1 : 2; }
-  return <View style={{ paddingVertical: 8 }}>{rows.map((r, k) => {
-    const left = rnd(seed, k + 60) > 0.5, big = 0.56 + rnd(seed, k + 90) * 0.08;
-    if (r.length === 1) return <View key={k} style={{ alignItems: left ? "flex-start" : "flex-end", marginTop: !k ? 0 : rows[k - 1].some((n) => pics[n].a) ? 12 : -14, zIndex: k % 2 }}><Framed i={pics[r[0]]} n={r[0]} w={Math.round(W * (pics.length === 1 ? 1 : 0.84))} h={Math.round(W * 0.62)} seed={seed} tilt={tilt} onPress={() => open(r[0])} /></View>;
-    return <View key={k} style={{ flexDirection: "row", marginTop: !k ? 0 : rows[k - 1].some((n) => pics[n].a) ? 12 : -12, zIndex: k % 2 }}>{r.map((n, s) => { const isBig = left ? s === 0 : s === 1, cw = Math.round(W * (isBig ? big : 1.05 - big)); return <View key={n} style={{ marginLeft: s ? -Math.round(W * 0.05) : 0, marginTop: isBig ? 0 : Math.round(W * (0.06 + rnd(seed, n + 130) * 0.1)), zIndex: isBig ? 0 : 2 }}><Framed i={pics[n]} n={n} w={cw} h={Math.round(cw * (isBig ? 1.2 : 1.05))} seed={seed} tilt={tilt * 1.3} onPress={() => open(n)} /></View>; })}</View>;
+  // a collage: one wide, then two side by side at the same height, one broader than the other, swapping sides as it goes. nothing
+  // overlaps and both edges line up (the overlapping one looked like a mistake: Jan 2)
+  const g = me?.v.photo === "tape" || me?.v.photo === "ink" ? 16 : 10, rows: number[][] = [];
+  for (let n = 0, k = 0; n < pics.length; k++) { const one = pics.length - n === 1 || (pics.length % 2 === 1 && k === 0); rows.push(one ? [n] : [n, n + 1]); n += one ? 1 : 2; }
+  return <View style={{ gap: g }}>{rows.map((r, k) => {
+    if (r.length === 1) return <Framed key={k} i={pics[r[0]]} n={r[0]} w={W} h={Math.round(W * 0.56)} seed={seed} tilt={tilt * 0.5} onPress={() => open(r[0])} />;
+    const broad = Math.round((W - g) * 0.58), h = Math.round(W * 0.5);
+    return <View key={k} style={{ flexDirection: "row", gap: g }}>{r.map((n, s) => <Framed key={n} i={pics[n]} n={n} w={(s === 0) === (k % 2 === 0) ? broad : W - g - broad} h={h} seed={seed} tilt={tilt} onPress={() => open(n)} />)}</View>;
   })}</View>;
 }
 

@@ -27,7 +27,7 @@ export type Shelf = "text" | "photos" | "links" | "events" | "people" | "extras"
 /** four things, the same on a phone and a computer: what's on the page, its top, how it looks, and adding to it */
 export type Tool = "content" | "style" | "add" | "settings";
 const SHELVES: { key: Shelf; icon: IconName; label: string; kinds: BlockKind[] }[] = [
-  { key: "text", icon: "type", label: "text", kinds: ["text", "faq", "quotes", "stats", "now", "stickers"] },
+  { key: "text", icon: "type", label: "text", kinds: ["text", "faq", "quotes", "stats", "now"] },
   { key: "photos", icon: "camera", label: "photos", kinds: ["photos", "video", "past"] },
   { key: "links", icon: "link", label: "links", kinds: ["buttons", "socials", "listen"] },
   { key: "events", icon: "cal", label: "events", kinds: ["events", "shows", "hours", "meetings", "dates", "prices", "trips", "countdown", "apply"] },
@@ -35,7 +35,7 @@ const SHELVES: { key: Shelf; icon: IconName; label: string; kinds: BlockKind[] }
   { key: "extras", icon: "box", label: "extras", kinds: ["pages", "timeline", "plans", "goal", "official", "played", "goodfor"] },
 ];
 export const PHOTO_LAYOUTS: [NonNullable<PageSection["layout"]>, string, [number, number, number, number, number?][]][] = [
-  ["mess", "messy", [[6, 8, 50, 70, -7], [46, 24, 46, 62, 8], [22, 48, 40, 50, 3]]], ["full", "edge to edge", [[0, 0, 100, 58], [0, 60, 100, 40]]], ["strip", "film strip", [[-8, 18, 34, 64], [29, 18, 42, 64], [74, 18, 34, 64]]],
+  ["mess", "collage", [[6, 4, 88, 44], [6, 54, 50, 42], [60, 54, 34, 42]]], ["full", "edge to edge", [[0, 0, 100, 58], [0, 60, 100, 40]]], ["strip", "film strip", [[-8, 18, 34, 64], [29, 18, 42, 64], [74, 18, 34, 64]]],
   ["tall", "uncropped", [[4, 0, 44, 46], [4, 50, 44, 50], [52, 0, 44, 66], [52, 70, 44, 30]]], ["carousel", "one at a time", [[4, 8, 78, 84], [86, 8, 30, 84]]], ["two", "two across", [[6, 14, 42, 72], [52, 14, 42, 72]]], ["grid", "three across", [[4, 24, 29, 52], [36, 24, 29, 52], [68, 24, 29, 52]]],
   ["steps", "on display", [[10, 14, 24, 34], [40, 4, 24, 34], [70, 18, 22, 32], [4, 56, 28, 36], [37, 48, 28, 40], [70, 58, 26, 36]]],
 ];
@@ -132,21 +132,21 @@ export function Tools({ phone, open, tool, onTool, book, here, onPick, title, on
       </Pressable>); })}>{inside}</PhoneTray>);
   return (
     <View style={{ flex: 1, minHeight: 0, flexDirection: "row" }}>
-      <View accessibilityRole="tablist" style={{ width: 72, flexShrink: 0, borderRightWidth: 1, borderRightColor: c.div, paddingTop: 10, gap: 4 }}>
+      <View accessibilityRole="tablist" style={{ width: 62, flexShrink: 0, borderRightWidth: 1, borderRightColor: c.div, paddingTop: 10, gap: 4 }}>
         {RAIL.map(([k, icon, label]) => { const on = tool === k; return (
           <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onTool(k)} style={{ alignItems: "center", gap: 3, paddingVertical: 6 }}>
-            {(st) => <><View style={{ width: 42, height: 36, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.edge : hoverOf(st) ? c.soft : "transparent" }}><Icon name={icon} size={20} color={on ? c.ink : c.muted2} /></View><T size={12} weight={on ? "bold" : "semi"} color={on ? c.ink : c.muted2}>{label}</T></>}
+            {(st) => <><View style={{ width: 36, height: 30, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.edge : hoverOf(st) ? c.soft : "transparent" }}><Icon name={icon} size={17} color={on ? c.ink : c.muted2} /></View><T size={11.5} weight={on ? "bold" : "semi"} color={on ? c.ink : c.muted2}>{label}</T></>}
           </Pressable>); })}
       </View>
       <View {...({ dataSet: { sidespot: "1" } } as object)} style={{ flex: 1, minWidth: 0 }}>
-        <ScrollView key={tool} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 70, gap: 14 }}>{tool === "settings" || tool === "style" ? <T size={20} weight="display">{tool}</T> : null}{inside}</ScrollView>
+        <ScrollView key={tool} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 12, paddingBottom: 60, gap: 12 }}>{tool === "settings" || tool === "style" ? <T size={20} weight="display">{tool}</T> : null}{inside}</ScrollView>
       </View>
     </View>
   );
 }
 
 // ---------- what's on the page ----------
-const ROW = 44;
+const ROW = 36;
 /** Everything on this page in order, its top first. Press one to go to it; drag its handle to move it. Nothing opens here:
  *  what's in a block is changed on the page. */
 /** what sort of thing it is: every link block has the link, every photo one the picture */
@@ -164,16 +164,16 @@ export function ContentList({ list, on, book, topSays, topPic, onTop, onPick, on
   };
   const row = (key: string, name: string, icon: IconName, sel: boolean, go: () => void, handle?: ReactNode) => (
     <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: sel }} onPress={go} style={(st) => ({ height: ROW - 2, flexDirection: "row", alignItems: "center", gap: 11, paddingLeft: 12, borderRadius: rad.md, backgroundColor: sel ? c.edge : hoverOf(st) || st.pressed ? c.soft : "transparent" })}>
-      <Icon name={icon} size={16} color={sel ? c.ink : c.muted2} /><T size={15} weight={sel ? "bold" : "semi"} asis lines={1} style={{ flex: 1 }}>{name}</T>{handle}
+      <Icon name={icon} size={16} color={sel ? c.ink : c.muted2} /><T size={14} weight={sel ? "bold" : "semi"} asis lines={1} style={{ flex: 1 }}>{name}</T>{handle}
     </Pressable>);
   return (
     <View>
       {/* the header is its own thing: its picture and the name, over everything else */}
-      <Pressable accessibilityRole="button" accessibilityLabel="Work on the header" accessibilityState={{ selected: on === "top" }} onPress={onTop} style={(st) => ({ height: 76, flexDirection: "row", alignItems: "center", gap: 13, paddingHorizontal: 10, borderRadius: rad.md, backgroundColor: on === "top" ? c.edge : hoverOf(st) || st.pressed ? c.soft : c.card, borderWidth: 1, borderColor: on === "top" ? c.edge : c.div })}>
-        <View style={{ width: 56, height: 56, borderRadius: rad.sm, overflow: "hidden", backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}>{topPic && !/\.(mp4|mov|webm)$/i.test(topPic) ? <Image source={{ uri: publicUrl("media", topPic)! }} style={{ width: 56, height: 56 }} contentFit="cover" /> : <Icon name="image" size={20} color={c.muted2} />}</View>
-        <T size={19} weight="display" asis lines={1} style={{ flex: 1 }}>{topSays || "header"}</T>
+      <Pressable accessibilityRole="button" accessibilityLabel="Work on the header" accessibilityState={{ selected: on === "top" }} onPress={onTop} style={(st) => ({ height: 52, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 8, borderRadius: rad.md, backgroundColor: on === "top" ? c.edge : hoverOf(st) || st.pressed ? c.soft : c.card, borderWidth: 1, borderColor: on === "top" ? c.edge : c.div })}>
+        <View style={{ width: 36, height: 36, borderRadius: rad.sm, overflow: "hidden", backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}>{topPic && !/\.(mp4|mov|webm)$/i.test(topPic) ? <Image source={{ uri: publicUrl("media", topPic)! }} style={{ width: 36, height: 36 }} contentFit="cover" /> : <Icon name="image" size={20} color={c.muted2} />}</View>
+        <T size={15} weight="display" asis lines={1} style={{ flex: 1 }}>{topSays || "header"}</T>
       </Pressable>
-      <Pressable accessibilityRole="button" onPress={onAdd} style={({ pressed }) => ({ height: 40, marginTop: 12, marginBottom: 12, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: c.ink, opacity: pressed ? 0.85 : 1 })}><Icon name="plus" size={14} color={c.bg} stroke={2.8} /><T size={15} weight="bold" color={c.bg}>add</T></Pressable>
+      <Pressable accessibilityRole="button" onPress={onAdd} style={({ pressed }) => ({ height: 32, marginTop: 8, marginBottom: 8, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: c.ink, opacity: pressed ? 0.85 : 1 })}><Icon name="plus" size={12} color={c.bg} stroke={2.8} /><T size={13.5} weight="bold" color={c.bg}>add</T></Pressable>
       {list.map((b, i) => {
         const m = metaOf(b.kind, book), name = (b.title || m.add).replace(/\s+/g, " ").trim(), me = drag?.from === i, off = !drag || me ? 0 : i > drag.from && i <= to ? -ROW : i < drag.from && i >= to ? ROW : 0;
         return (
@@ -317,9 +317,9 @@ export function StylePanel({ who, page, name, photo, start, top, onSave, onPick,
   const bar = <Row gap={8} style={{ justifyContent: "space-between" }}><Pressable accessibilityRole="button" accessibilityLabel={`Back to ${top ? "top" : "style"}`} hitSlop={6} onPress={() => setPart("")} style={{ flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start", minHeight: 30 }}><Icon name="back" size={15} color={c.muted2} /><T size={15.5} weight="bold">{{ templates: "theme", colors: "colors", fonts: "fonts", page: "background", shapes: "corners and buttons", "": "" }[part]}</T></Pressable>{mine.length ? <Pressable accessibilityRole="button" accessibilityLabel="Reset to the template" hitSlop={8} onPress={reset} style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 30, paddingHorizontal: 9, borderRadius: rad.sm, backgroundColor: hoverOf(st) || st.pressed ? c.edge : "transparent" })}><Icon name="undo" size={14} color={c.ink} /><T size={13.5} weight="bold">reset</T></Pressable> : null}</Row>;
   // the front of it: each thing you can change, drawn as it is now
   const open = (key: typeof part, label: string, now: string, thumb: ReactNode) => (
-    <Pressable key={key} accessibilityRole="button" onPress={() => setPart(key)} style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 54, paddingHorizontal: 9, borderRadius: rad.md, borderWidth: 1, borderColor: c.edge, backgroundColor: hoverOf(st) ? c.press : c.card })}>
-      <View style={{ width: 36, height: 36, borderRadius: rad.sm, overflow: "hidden", borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center", backgroundColor: c.bg }}>{thumb}</View>
-      <T size={15.5} weight="bold" style={{ flex: 1 }}>{label}</T><T size={13.5} color={c.muted2} lines={1} style={{ maxWidth: 120 }}>{now}</T><Icon name="chevron" size={12} color={c.muted} />
+    <Pressable key={key} accessibilityRole="button" onPress={() => setPart(key)} style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 46, paddingHorizontal: 7, borderRadius: rad.md, borderWidth: 1, borderColor: c.edge, backgroundColor: hoverOf(st) ? c.press : c.card })}>
+      <View style={{ width: 30, height: 30, borderRadius: rad.sm, overflow: "hidden", borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center", backgroundColor: c.bg }}>{thumb}</View>
+      <T size={14} weight="bold" style={{ flex: 1 }}>{label}</T><T size={13} color={c.muted2} lines={1} style={{ maxWidth: 120 }}>{now}</T><Icon name="chevron" size={12} color={c.muted} />
     </Pressable>);
   if (!part) {
     const t = v ? toneOf(v, page.tone) : null, st = page.style ?? {}, key = vibeKey(page);

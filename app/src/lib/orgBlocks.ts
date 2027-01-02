@@ -54,7 +54,7 @@ export const BLOCKS: Record<BlockKind, BlockMeta> = {
   quotes:   { group: "people", add: "what members say", hint: "a line or two from people in the club", title: "what members say", icon: "heart", fields: ["what they said", "who (e.g. maya, sophomore)"], max: 8 },
   // pictures & video
   ticker:   { group: "pictures", legacy: true, add: "moving words", hint: "a line that runs across the page: new singles, tryouts friday", title: "", icon: "megaphone", fields: ["a few words (e.g. tryouts this friday)"], max: 6 },
-  stickers: { group: "pictures", add: "stickers", hint: "little stamps stuck on your page: est. 1998, we have snacks", title: "", icon: "star", fields: ["a word or two (e.g. est. 1998)"], max: 5 },
+  stickers: { group: "pictures", legacy: true, add: "stickers", hint: "little stamps stuck on your page: est. 1998, we have snacks", title: "", icon: "star", fields: ["a word or two (e.g. est. 1998)"], max: 5 },
   now:      { once: true, group: "about", add: "right now", hint: "currently: looking for a drummer", title: "", icon: "clock", fields: ["currently…", "what (e.g. looking for a drummer)"], max: 4 },
   past:     { once: true, group: "pictures", add: "past events", hint: "what you've done, with everyone's photos · fills itself, and you can add your own", title: "what we've done", icon: "folder", auto: true, fields: ["what it was (e.g. spring show)", "when (e.g. april 2026)"], itemImg: "photo", max: 24 },
   photos:   { group: "pictures", add: "photos & videos", hint: "pick as many as you like at once · large, or small in threes", title: "photos", icon: "camera", itemImg: "photo", fields: ["a caption (optional)"], max: 30 },
@@ -74,7 +74,7 @@ export const BLOCKS: Record<BlockKind, BlockMeta> = {
   spaces:   { group: "when", legacy: true, add: "our spaces", hint: "", title: "where to find us", icon: "pin", fields: ["the place", "where it is, and when it's open"] },
 };
 /** the blocks a booking page can use, and the words that change when it's a person and not a club */
-export const BOOK_BLOCKS: BlockKind[] = ["listen", "photos", "video", "stickers", "now", "text", "buttons", "socials", "faq", "stats", "played", "goodfor", "timeline", "sponsors", "shows", "dates", "prices", "quotes", "reviews"];
+export const BOOK_BLOCKS: BlockKind[] = ["listen", "photos", "video", "now", "text", "buttons", "socials", "faq", "stats", "played", "goodfor", "timeline", "sponsors", "shows", "dates", "prices", "quotes", "reviews"];
 const BOOK_WORDS: Partial<Record<BlockKind, Partial<BlockMeta>>> = {
   text: { hint: "what you do and how you do it", title: "" }, buttons: { hint: "photos for a flyer, your site, a playlist · the first stands out", fields: ["what it says (e.g. photos for your flyer)", "the link"] },
   faq: { hint: "what do you need from us? do you travel?" }, stats: { hint: "2,500 people · 40 shows · 3 years", fields: ["the number (e.g. 2,500)", "what it counts (e.g. people)"] },
@@ -104,7 +104,7 @@ export const parentOf = (p: OrgPage | null | undefined, pageId: string) => {
 /** The blocks on one sub-page, in order. A block whose tab was deleted shows on the first page. */
 export const blocksOn = (p: OrgPage | null | undefined, tab: string) => {
   const tabs = tabsOf(p), first = navTabs(p)[0].id;
-  return (p?.sections ?? []).filter((s) => s.kind !== "ticker" && (tabs.some((t) => t.id === s.tab) ? s.tab : first) === tab);
+  return (p?.sections ?? []).filter((s) => s.kind !== "ticker" && s.kind !== "stickers" && (tabs.some((t) => t.id === s.tab) ? s.tab : first) === tab);
 };
 /** Does a block have anything to show? (empty ones stay hidden from everyone but officers) */
 export const hasContent = (s: PageSection) =>
@@ -138,7 +138,7 @@ export const newBlock = (kind: BlockKind, tab?: string, title?: string): PageSec
 });
 export const cleanBlock = (s: PageSection): PageSection => ({
   ...s, title: s.title.trim(), body: s.body?.trim() || undefined, by: s.by?.trim() || undefined, url: s.url?.trim() || undefined,
-  items: s.items?.filter((i) => i.a.trim() || i.img).map((i): BlockItem => ({ a: i.a.trim(), b: i.b?.trim() || undefined, c: i.c?.trim() || undefined, img: i.img || undefined, url: i.url?.trim() || undefined })),
+  items: s.items?.filter((i) => i.a.trim() || i.img).map((i): BlockItem => ({ a: i.a.trim(), b: i.b?.trim() || undefined, c: i.c?.trim() || undefined, img: i.img || undefined, url: i.url?.trim() || undefined, ...(i.uid ? { uid: i.uid } : null), ...(i.face ? { face: i.face } : null), ...(i.fmt ? { fmt: i.fmt } : null) })),
 });
 
 /** A typed link, email or @handle → something you can open. */
@@ -170,8 +170,9 @@ export const trackPlayer = (url?: string | null): { src: string; height: number 
 };
 /** A club's page used to keep its main button, video, instagram and gallery in fields of their own, fixed in place.
  *  They're blocks like everything else now: this turns the old fields into blocks, and the next save keeps them so. */
-/** the strip of moving words is gone (Jan 2): a page that had one is drawn without it */
-export const noStrip = (p: OrgPage): OrgPage => (p.sections?.some((s) => s.kind === "ticker") ? { ...p, sections: p.sections.filter((s) => s.kind !== "ticker") } : p);
+/** the strip of moving words and the stickers are gone (Jan 2): a page that had them is drawn without */
+const GONE: BlockKind[] = ["ticker", "stickers"];
+export const noStrip = (p: OrgPage): OrgPage => (p.sections?.some((s) => GONE.includes(s.kind)) ? { ...p, sections: p.sections.filter((s) => !GONE.includes(s.kind)) } : p);
 export const liftLegacy = (was?: OrgPage | null): OrgPage => {
   if (!was) return {};
   const p = noStrip(was);

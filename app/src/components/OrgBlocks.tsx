@@ -10,7 +10,7 @@ import { AddPop, TopBackground, TopLayouts, ContentList, PhoneTray } from "@/com
 import { Shade } from "@/lib/shade";
 import { Image, ImageBackground } from "expo-image";
 import { router } from "expo-router";
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, createElement, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Clip } from "./Clip";
 import { LoopClip, PhotoSpread, Plain, RightNow, Sticker, Stickers, Ticker, useFace, useVibe, VibePage } from "./Vibe";
 import { underCover } from "./Cover";
@@ -34,7 +34,7 @@ import { Player } from "./Player";
 import { Avatar, Button, Field, Row, Segmented, Sheet, T, typeStyle, useToast } from "./ui";
 import { OrgHoursSection } from "./OrgHours";
 import type { BlockItem, BlockKind, OrgPage, PageSection } from "@/lib/api";
-import { logOrgClick, orgAlbums, orgCycle, orgHours } from "@/lib/api";
+import { findPeople, logOrgClick, orgAlbums, orgCycle, orgHours, profile } from "@/lib/api";
 import { RoundSteps, dueLine } from "./Rounds";
 import { createPortal, flushSync } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -278,6 +278,9 @@ export function OrgPageBlocks({ rev, settle, org, page, events, editable, onSave
     }, isNew ? 120 : 0);
     return () => clearTimeout(t);
   }, [editId]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // the little marks on the header are the socials card's links: pressing one opens that card, wherever it is
+  const links = useRef(() => {}); links.current = () => { const at = (newest.current.sections ?? []).find((b) => b.kind === "socials"); if (!at) { start("socials", here.length); return; } const on = allTabs.some((t) => t.id === at.tab) ? at.tab! : tabs[0].id; if (on !== tab) setTab(on); setTimeout(() => { pickBlock(at); added.current = true; }, on !== tab ? 120 : 0); };
+  useEffect(() => { if (!editing || !builder || typeof window === "undefined") return; const go = () => links.current(); window.addEventListener("rally-links", go); return () => window.removeEventListener("rally-links", go); }, [editing, !!builder]);   // eslint-disable-line react-hooks/exhaustive-deps
   const remove = (b: PageSection) => {
     if (pending.current?.t) clearTimeout(pending.current.t); pending.current = null; setEdit(null);
     if (!all.some((x) => x.id === b.id)) return;
@@ -645,7 +648,7 @@ function BlockView({ b, accent, events, orgName, orgId, canEdit, onJoin, empty, 
       {(ed ? ed.head : b.title) && (b.title || ed) && !(ed && ["ticker", "stickers", "zz"].includes(b.kind)) ? <W at="title" ph="heading" size={me ? (w > 560 ? 30 : 24) : 19} weight="display" asis color={ink}>{b.title}</W> : null}
       {(b.body?.trim() || (ed && BLOCKS[b.kind].body && ["text", "join"].includes(b.kind))) && b.kind !== "note" && !(b.kind === "text" && b.by) ? (b.layout === "big" ? <W at="body" ph="text" size={me ? 28 : 34} weight="display" asis color={ink} style={me ? undefined : { lineHeight: 39 }}>{b.body}</W> : <W at="body" ph="text" size={me ? 16.5 : 15} asis color={ink} style={{ lineHeight: me ? 26 : 22, maxWidth: me ? 680 : undefined }}>{b.body}</W>) : null}
       {empty ? <Pressable accessibilityRole="button" onPress={() => go?.(b)} style={(st) => ({ minHeight: 76, borderRadius: rad.lg, flexDirection: "row", gap: 12, alignItems: "center", paddingHorizontal: 18, ...(boxed ? { backgroundColor: ink + (st.pressed || (st as { hovered?: boolean }).hovered ? "14" : "0B") } : { backgroundColor: c.card, borderWidth: 1, borderColor: fade(c.ink, 0.07), shadowColor: "#1B1208", shadowOpacity: isDark(c.bg) ? 0.2 : 0.06, shadowRadius: 18, shadowOffset: { width: 0, height: 6 } }) })}><View {...({ dataSet: { round: "1" } } as object)} style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: accent }}><Icon name="plus" size={16} color={isDark(accent) ? CREAM : "#1E1611"} stroke={2.6} /></View><T size={16} weight="bold" color={ink}>{EMPTY[b.kind] ?? `add ${/^[aeiou]/.test(act ?? ONE[b.kind] ?? "one") ? "an" : "a"} ${act ?? ONE[b.kind] ?? "one"}`}</T></Pressable> : b.kind === "hours" ? <OrgHoursSection orgId={orgId} canEdit={canEdit} label="" onColor={onColor} /> : b.kind === "past" ? <PastEvents orgId={orgId} ink={ink} sub={sub} items={items} /> : b.kind === "apply" ? <ApplyBlock orgId={orgId} canEdit={canEdit} ink={ink} sub={sub} accent={accent} onColor={onColor} onJoin={onJoin} />
-        : <Kind blank={!!empty || (!!ed && !items.some((i) => i.img))} b={b} items={items} ink={ink} sub={sub} accent={accent} onColor={onColor} events={events} orgName={orgName} orgId={orgId} onJoin={onJoin} w={w} onOpenPage={onOpenPage} />}
+        : <Kind officers={officers} blank={!!empty || (!!ed && !items.some((i) => i.img))} b={b} items={items} ink={ink} sub={sub} accent={accent} onColor={onColor} events={events} orgName={orgName} orgId={orgId} onJoin={onJoin} w={w} onOpenPage={onOpenPage} />}
     </View></FmtCtx.Provider>
   );
   if (b.kind === "ticker" || b.kind === "stickers") return inner;
@@ -692,7 +695,7 @@ const Tap = ({ off, label, go, look, children, btn }: { /** drawn as one of the 
 type ListRow = { icon?: IconName; thumb?: React.ReactNode; lead?: boolean; over?: string; title: string; sub?: string; tag?: string; onPress?: () => void; trail?: "chevron" | "external"; /** which fields its words are, while the block is being changed */ edit?: ["a" | "b" | "c", string][] };
 /** An event with no photo: its date, in the page colour. */
 
-function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJoin, w, onOpenPage, blank }: { /** being edited with nothing in it */ blank?: boolean; b: PageSection; items: BlockItem[]; ink: string; sub: string; accent: string; onColor: boolean; events: Ev[]; orgName: string; orgId: string; onJoin?: () => void; w: number; onOpenPage?: (id: string) => void }) {
+function Kind({ officers, b, items, ink, sub, accent, onColor, events, orgName, orgId, onJoin, w, onOpenPage, blank }: { officers: Officer[]; /** being edited with nothing in it */ blank?: boolean; b: PageSection; items: BlockItem[]; ink: string; sub: string; accent: string; onColor: boolean; events: Ev[]; orgName: string; orgId: string; onJoin?: () => void; w: number; onOpenPage?: (id: string) => void }) {
   // a tap on one of the page's links: officers see which ones get tapped (org tools › page)
   const book = useContext(BookCtx);
   const me = useVibe();
@@ -824,7 +827,7 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
         </Row>
       ))}</View>
     );
-    case "team": return (
+    case "team": return (<View style={{ gap: 14 }}>
       // two to a row, the photo big and square, so you'd know them walking into the room
       <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 14 }}>
         {items.map((i, n) => {
@@ -834,14 +837,16 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
               <View style={{ aspectRatio: 1, borderRadius: rad.lg, overflow: "hidden", ...pol(c, onColor ? tile : c.soft), alignItems: "center", justifyContent: "center" }}>
                 {src ? <Pix path={i.img ?? src} uri={src} style={{ width: "100%", height: "100%" }} /> : <Avatar name={i.a} size={72} />}
               </View>
-              <W at={[n, "a"]} ph={ph(0)} size={15} weight="black" asis lines={1} color={ink} style={{ marginTop: 4 }}>{i.a}</W>
+              {/* somebody on rally: their own little picture beside their name, when the big photo is a different one */}
+              <Row gap={7} style={{ marginTop: 4 }}>{i.uid && i.face && i.face !== i.img ? <Avatar name={i.a} path={i.face.replace(/^avatar:/, "")} size={22} /> : null}<View style={{ flex: 1, minWidth: 0 }}><W at={[n, "a"]} ph={ph(0)} size={15} weight="black" asis lines={1} color={ink}>{i.a}</W></View></Row>
               {i.b || ed ? <W at={[n, "b"]} ph={ph(1)} size={12.5} weight="bold" asis lines={1} color={strong}>{i.b}</W> : null}
-              {i.c || ed ? <W at={[n, "c"]} ph={ph(2)} size={12.5} asis lines={3} color={sub}>{i.c}</W> : null}
+              {i.c || ed ? <W at={[n, "c"]} ph={ph(2)} size={12.5} asis lines={6} color={sub}>{i.c}</W> : null}
             </Pressable>
           );
         })}
       </View>
-    );
+      {ed ? <FindPerson ink={ink} sub={sub} officers={officers} here={items.map((x) => x.uid).filter(Boolean) as string[]} onPick={(x) => ed.set({ ...ed.b, items: [...(ed.b.items ?? []).filter((y) => y.a.trim() || y.img), x] })} /> : null}
+    </View>);
     case "quotes": return (
       <View style={{ gap: me ? 14 : 8, paddingVertical: me ? 12 : 0 }}>
         <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onScroll={(e) => w && setAt(Math.round(e.nativeEvent.contentOffset.x / w))} scrollEventThrottle={32}>
@@ -973,6 +978,11 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
         {items.map((i, n) => {
           const have = Number(String(i.b ?? "").replace(/[^0-9.]/g, "")) || 0, need = Number(String(i.c ?? "").replace(/[^0-9.]/g, "")) || 0;
           const pct = need ? Math.min(1, have / need) : 0;
+          if (ed) return (
+            <View key={n} style={{ gap: 8 }}>
+              {([["b", "raised so far", "$"], ["c", "the goal", "of $"], ["a", "what it's for", "for"]] as const).map(([k, hint, lead]) => <Row key={k} gap={8} style={{ alignItems: "flex-end" }}><T size={k === "b" ? 24 : 15} weight={k === "b" ? "display" : "regular"} asis color={k === "b" ? ink : sub}>{lead}</T><View style={{ flex: 1 }}><W at={[n, k]} ph={hint} size={k === "b" ? 24 : 15} weight={k === "b" ? "display" : "regular"} asis color={k === "b" ? ink : sub} /></View></Row>)}
+              <View style={{ height: 10, borderRadius: 5, backgroundColor: onColor ? "rgba(255,253,246,0.2)" : c.soft, overflow: "hidden" }}><View style={{ height: 10, borderRadius: 5, width: `${Math.max(pct * 100, 2)}%`, backgroundColor: strong }} /></View>
+            </View>);
           const money = (x: number) => "$" + x.toLocaleString("en", { maximumFractionDigits: 0 });
           return (
             <View key={n} style={{ gap: 8 }}>
@@ -989,8 +999,18 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
     );
     case "countdown": {
       const i = items[0]; const d = countdownTo(i?.b);
+      if (!ed && (!i || !d)) return null;
+      const n = d ? daysUntil(d) : 0;
+      // typed on the card: what it is, and its day from a calendar. the number keeps up
+      if (ed) { const day = d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` : ""; return (
+        <Row gap={14}>
+          <View style={{ minWidth: 76, paddingHorizontal: 12, paddingVertical: 10, borderRadius: rad.md, alignItems: "center", backgroundColor: onColor ? tile : accent }}><T size={30} weight="display" color={CREAM} lines={1}>{!d ? "?" : n <= 0 ? "now" : n}</T>{d && n > 0 ? <T size={11.5} weight="bold" color={CREAM2}>{n === 1 ? "day" : "days"}</T> : null}</View>
+          <View style={{ flex: 1, gap: 4 }}>
+            <W at={[0, "a"]} ph="until what" size={17} weight="bold" asis color={ink} />
+            {Platform.OS === "web" ? createElement("input", { type: "date", value: day, "aria-label": "The day", onChange: (e: { target: { value: string } }) => ed.set({ ...ed.b, items: [{ ...(ed.b.items?.[0] ?? { a: "" }), b: e.target.value }] }), style: { alignSelf: "flex-start", border: "none", outline: "none", padding: 0, background: "transparent", color: sub, colorScheme: isDark(ink) ? "light" : "dark", fontFamily: fonts.body, fontSize: 14, cursor: "pointer" } }) : <W at={[0, "b"]} ph="when, like apr 18" size={13} color={sub} />}
+          </View>
+        </Row>); }
       if (!i || !d) return null;
-      const n = daysUntil(d);
       return (
         <Row gap={14}>
           <View style={{ minWidth: 76, paddingHorizontal: 12, paddingVertical: 10, borderRadius: rad.md, alignItems: "center", backgroundColor: onColor ? tile : accent }}>
@@ -1279,7 +1299,7 @@ const withTabs = (page: OrgPage, list: { id: string; title: string }[]): OrgPage
   return { ...page, tabs: tabs.length > 1 || innerTabs.length || tabs[0].title !== "home" ? [...tabs, ...innerTabs] : undefined, sections: (page.sections ?? []).map((s) => (s.tab && !ids.has(s.tab) ? { ...s, tab: tabs[0].id } : s)) };
 };
 const FLOAT = (c: ReturnType<typeof useColors>) => ({ flexDirection: "row", alignItems: "center", borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge, shadowColor: fx.shadow, shadowOpacity: 0.13, shadowRadius: 14, shadowOffset: { width: 0, height: 4 } }) as const;
-const barBtn = (c: ReturnType<typeof useColors>, on?: boolean) => (st: unknown) => ({ minWidth: 34, height: 34, paddingHorizontal: 8, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: on ? c.soft : (st as { hovered?: boolean }).hovered ? c.press : "transparent" }) as const;
+const barBtn = (c: ReturnType<typeof useColors>, on?: boolean) => (st: unknown) => ({ minWidth: 30, height: 30, paddingHorizontal: 7, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: on ? c.soft : (st as { hovered?: boolean }).hovered ? c.press : "transparent" }) as const;
 const tallBtn = (c: ReturnType<typeof useColors>, on?: boolean) => (st: unknown) => ({ ...barBtn(c, on)(st), minWidth: 44, height: 44, paddingHorizontal: 11 }) as const;   // a thumb, not a mouse
 /** Right over the block you're on: move it, copy it, take it off. */
 function BlockPill({ flat, dock, grip, onUp, onDown, onCopy, onRemove }: { /** in a phone's row of tools */ flat?: boolean; /** in the bar over the page */ dock?: boolean; grip: ReactNode; onUp?: () => void; onDown?: () => void; onCopy?: () => void; onRemove: () => void }) {
@@ -1330,9 +1350,9 @@ function Under({ flat, dock, block: b, set, book, head, onHead, pic, onPic, onSw
 /** A small bar that rides the top edge of what's picked, and stays in view while you scroll down a tall one. */
 function ToolPill({ out, tall, children, panel }: { /** what it opened can be long: it scrolls inside */ tall?: boolean; /** the header: on the page's own edge, this far outside the column */ out?: number; children: ReactNode; /** what one of its buttons opened */ panel?: ReactNode }) {
   const c = useColors();
-  return <View {...({ dataSet: { toolpill: "1" } } as object)} pointerEvents="box-none" style={{ position: "absolute", top: out !== undefined ? -45 : -22, bottom: 0, left: 0, right: out !== undefined ? -out : 0, zIndex: 30, alignItems: "flex-end" }}><View style={{ position: "sticky", top: 8, marginRight: 12, alignItems: "flex-end" } as object}>
-    <View style={[FLOAT(c), { height: 42, paddingHorizontal: 4 }]}>{children}</View>
-    {panel ? <View style={[FLOAT(c), { position: "absolute", top: 48, right: 0, width: tall ? 320 : 268, flexDirection: "column", alignItems: "stretch", padding: tall ? 0 : 8, gap: 2 }]}>{tall ? <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 440 }} contentContainerStyle={{ padding: 12 }}>{panel}</ScrollView> : panel}</View> : null}
+  return <View {...({ dataSet: { toolpill: "1" } } as object)} pointerEvents="box-none" style={{ position: "absolute", top: out !== undefined ? -42 : -19, bottom: 0, left: 0, right: out !== undefined ? -out : 0, zIndex: 30, alignItems: "flex-end" }}><View style={{ position: "sticky", top: 8, marginRight: 12, alignItems: "flex-end" } as object}>
+    <View style={[FLOAT(c), { height: 36, paddingHorizontal: 3 }]}>{children}</View>
+    {panel ? <View style={[FLOAT(c), { position: "absolute", top: 41, right: 0, width: tall ? 320 : 268, flexDirection: "column", alignItems: "stretch", padding: tall ? 0 : 8, gap: 2 }]}>{tall ? <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 440 }} contentContainerStyle={{ padding: 12 }}>{panel}</ScrollView> : panel}</View> : null}
   </View></View>;
 }
 /** the same on the page's top: its photo, its clip, how it's laid out and what's over the photo */
@@ -1371,6 +1391,27 @@ function InBlock({ block: b, book, phone, act, onPhotos, onAdd, onDetails }: { b
     more && !only && b.items?.length ? btn(b.kind === "stickers" ? "shapes" : b.kind === "team" || b.kind === "pages" || b.kind === "list" ? "pictures and links" : b.kind === "goodfor" ? "ideas" : "links and pictures", "tune", onDetails) : null].filter(Boolean);
   return list.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, paddingTop: 12 }}>{list}</View> : null;
 }
+/** The team: find somebody on rally and their card fills itself in (photo, name, year, major), all of it yours to change.
+ *  Being on the page doesn't let them edit it. They're told once it goes live. */
+function FindPerson({ ink, sub, officers, here, onPick }: { ink: string; sub: string; officers: Officer[]; here: string[]; onPick: (i: BlockItem) => void }) {
+  const [q, setQ] = useState(""), t = q.trim(), toast = useToast(), found = useQuery({ queryKey: ["findPeople", t], queryFn: () => findPeople(t), enabled: t.length > 1 });
+  const list = (t.length > 1 ? found.data ?? [] : officers).filter((p) => !here.includes(p.id)).slice(0, 6);
+  const pick = async (id: string, role?: string | null) => { try {
+    const p = await profile(id) as { full_name: string; avatar_path: string | null; class_year: number | null; major: string | null };
+    if (p.full_name === "Rally member") { toast("they keep their name private. ask them first"); return; }
+    const face = p.avatar_path ? `avatar:${p.avatar_path}` : undefined;
+    onPick({ a: p.full_name, b: role ?? "", c: [p.class_year ? `class of ${p.class_year}` : "", p.major ?? ""].filter(Boolean).join("\n"), img: face, face, uid: id }); setQ("");
+  } catch (e) { toast(friendlyError(e)); } };
+  return (
+    <View style={{ gap: 4 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 9, height: 38, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: fade(ink, 0.07) }}><Icon name="search" size={14} color={sub} /><TextInput value={q} onChangeText={setQ} placeholder="find someone on rally" placeholderTextColor={sub} accessibilityLabel="Find someone on rally" autoCapitalize="none" autoCorrect={false} style={{ flex: 1, minWidth: 0, height: 36, fontSize: 15, fontFamily: fonts.body, color: ink, outlineStyle: "none" } as object} /></View>
+      {list.map((p) => { const role = (p as Officer).title; return (
+        <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={`Add ${p.full_name}`} onPress={() => { void pick(p.id, role); }} style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 42, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: (st as { hovered?: boolean }).hovered || st.pressed ? fade(ink, 0.07) : "transparent" })}>
+          <Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={28} /><T size={14.5} weight="bold" asis lines={1} color={ink} style={{ flex: 1 }}>{p.full_name}</T>{role ? <T size={13} color={sub} lines={1}>{role}</T> : null}<Icon name="plus" size={13} color={ink} stroke={2.6} />
+        </Pressable>); })}
+      {t.length > 1 && found.isFetched && !list.length ? <T size={13.5} color={sub} style={{ padding: 10 }}>nobody by that name here. add them with "person" below.</T> : null}
+    </View>);
+}
 /** the dates on a page that isn't anyone's yet. they go with it when it's claimed */
 function DraftDates({ b, set }: { b: PageSection; set?: (b: PageSection) => void }) {
   const c = useColors(), days = Object.fromEntries((b.items ?? []).map((i) => [i.a, i.b as DayState]));
@@ -1394,7 +1435,7 @@ function PageBar({ bare, page, tab, onTab, onSave }: { /** in the top bar, by th
     <View style={bare ? { flexDirection: "row", alignItems: "center", marginLeft: 8 } : [FLOAT(c), { paddingHorizontal: 4, height: 42 }]}>
       {bare ? <T size={16} color={c.muted}>/</T> : null}
       {name !== null ? <TextInput autoFocus selectTextOnFocus value={name} onChangeText={setName} onBlur={done} onSubmitEditing={done} maxLength={20} accessibilityLabel="Page name" style={{ width: 130, height: 34, marginLeft: 6, paddingHorizontal: 9, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.ink, fontSize: 15, fontFamily: fonts.bodyBold, color: c.ink, outlineStyle: "none" } as object} />
-        : <Pressable accessibilityRole="button" accessibilityLabel={`On the page ${list[at].title}. See the others, or add one`} accessibilityState={{ expanded: menu }} onPress={() => setMenu(!menu)} style={barBtn(c, menu)}><T size={15} weight="bold" asis>{list[at].title}</T><View style={{ transform: [{ rotate: bare ? "90deg" : "-90deg" }] }}><Icon name="chevron" size={10} color={c.muted2} stroke={2.6} /></View></Pressable>}
+        : <Pressable accessibilityRole="button" accessibilityLabel={`On the page ${list[at].title}. See the others, or add one`} accessibilityState={{ expanded: menu }} onPress={() => setMenu(!menu)} style={barBtn(c, menu)}><T size={bare ? 14 : 15} weight="bold" asis>{list[at].title}</T><View style={{ transform: [{ rotate: bare ? "90deg" : "-90deg" }] }}><Icon name="chevron" size={10} color={c.muted2} stroke={2.6} /></View></Pressable>}
       {menu ? <><Pressable accessibilityLabel="Close" onPress={() => setMenu(false)} style={{ position: "fixed" as "absolute", top: 0, left: 0, right: 0, bottom: 0, cursor: "auto", zIndex: 19 } as object} /><View accessibilityRole="menu" style={[FLOAT(c), { position: "absolute", ...(bare ? { top: 40 } : { bottom: 48 }), left: 8, flexDirection: "column", alignItems: "stretch", padding: 5, width: 210, zIndex: 20 }]}>
         {list.map((t) => row(t.title, null, () => { setMenu(false); onTab(t.id); }, t.id === tab))}
         {list.length < MAX_TABS ? row("add a page", "plus", add) : null}

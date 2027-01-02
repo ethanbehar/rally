@@ -14,7 +14,7 @@ import {
 } from "react-native";
 import { Dimensions } from "react-native";
 import { useSafeAreaInsets, SafeAreaView } from "react-native-safe-area-context";
-import { initials as initialsOf } from "@/lib/format";
+import { clubInitials, initials as initialsOf } from "@/lib/format";
 import { publicUrl } from "@/lib/supabase";
 import { LinearGradient } from "expo-linear-gradient";
 import { quoteFor } from "@/lib/quotes";
@@ -829,9 +829,11 @@ function AvatarImpl({ name, path, size = 38, square = false, uri, bg, id, tile: 
   void bg; void id;
   // a blank name gets the plain soft tile; a name gets pink, sand, dusty blue or beak tint, with that colour's own ink
   const tile = own ?? (colorKey(name) === "?" ? c.soft : pastelFor(colorKey(name), c));
+  // a square is a club or a group: all its letters, smaller the more there are
+  const said = square ? clubInitials(name) : initialsOf(name), px = Math.round(size * ([0.34, 0.34, 0.34, 0.3, 0.25, 0.21][said.length] ?? 0.2));
   return (
     <View style={{ width: size, height: size, borderRadius: r, backgroundColor: tile, borderWidth: size >= 24 ? 1 : 0.5, borderColor: "rgba(78,68,64,0.08)", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-      <Text maxFontSizeMultiplier={1} style={{ fontFamily: fonts.displayBold, fontSize: Math.round(size * 0.34), lineHeight: Math.round(size * 0.34 * 1.4), color: inkOn(tile, c), textAlign: "center", width: size, overflow: "visible" }}>{initialsOf(name)}</Text>
+      <Text maxFontSizeMultiplier={1} style={{ fontFamily: fonts.displayBold, fontSize: px, lineHeight: Math.round(px * 1.4), color: inkOn(tile, c), textAlign: "center", width: size, overflow: "visible" }}>{said}</Text>
     </View>
   );
 }
