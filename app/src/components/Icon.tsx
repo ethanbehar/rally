@@ -69,6 +69,8 @@ export const I = {
   share: "M22 3L10.5 13.5M22 3l-7 19-4.5-8.5L2 9z",
   grid: "M4.5 4.5h6v6h-6zM13.5 4.5h6v6h-6zM4.5 13.5h6v6h-6zM13.5 13.5h6v6h-6z",
   camera: "M4 8h3l2-3h6l2 3h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z",
+  // rally's own bug and ideas button. a flag is only ever reporting a person, a club or something they posted
+  bug: "M7.8 11a4.2 4.2 0 0 1 8.4 0v4.5a4.2 4.2 0 0 1-8.4 0zM10 7.1L8.3 4.5M14 7.1l1.7-2.6M7.8 13.2H4M16.2 13.2H20M8 10L5.2 8M16 10l2.8-2M8 16.8l-2.8 2M16 16.8l2.8 2M12 11.5v8",
   flag: "M5 21V4M5 4.5c3-1.8 6 1.8 9 0s5-1 5-1v9s-2-.8-5 1-6-1.8-9 0",
   bell: "M18 16v-5a6 6 0 0 0-12 0v5l-2 2h16zM10 21h4",
   // settings: nearly a circle, its edge in ten slight waves

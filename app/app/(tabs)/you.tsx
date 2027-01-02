@@ -140,7 +140,7 @@ export default function You() {
       <View style={{ paddingTop: wide && !ink ? 24 : Math.max(insets.top - 12, 6) + 4, paddingHorizontal: wide && !ink ? 34 : 16, paddingBottom: 10, flexDirection: "row", alignItems: "center", gap: 10 }}>
         {/* who you are lives on the card just below; up here is only the page's name and its buttons */}
         <T size={26} weight="display" color={col} style={[{ flex: 1 }, glow]}>you</T>
-        {wide ? null : <Pressable accessibilityRole="button" accessibilityLabel="Report a bug or an idea" hitSlop={4} onPress={bug.show}>{({ pressed }) => <View style={[round, { backgroundColor: c.ink, transform: [{ scale: pressed ? 0.985 : 1 }] }]}><Icon name="flag" size={17} color={c.bg} /></View>}</Pressable>}
+        {wide ? null : <Pressable accessibilityRole="button" accessibilityLabel="Report a bug or an idea" hitSlop={4} onPress={bug.show}>{({ pressed }) => <View style={[round, { backgroundColor: c.ink, transform: [{ scale: pressed ? 0.985 : 1 }] }]}><Icon name="bug" size={17} color={c.bg} /></View>}</Pressable>}
         {/* the touch area runs past the circle to the screen's corner, so a thumb that lands a little off still opens it */}
         {wide ? null : <Pressable accessibilityLabel="Settings" onPress={() => router.push("/settings")} style={{ paddingLeft: 5, paddingRight: 16, paddingVertical: 14, marginLeft: -5, marginRight: -16, marginVertical: -14 }}>
           {({ pressed }) => <View style={[round, { backgroundColor: c.ink, transform: [{ scale: pressed ? 0.985 : 1 }] }]}><Icon name="gear" size={18} color={c.bg} /></View>}

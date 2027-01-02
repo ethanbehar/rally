@@ -209,7 +209,7 @@ export function SettingsIn() {
 
       <Group label="rally" rows={[
         { icon: "send", title: "invite friends", onPress: () => setBring(true) },
-        { icon: "flag", title: "report a bug or suggest something", onPress: () => setSuggest(true) },
+        { icon: "bug", title: "report a bug or suggest something", onPress: () => setSuggest(true) },
         { icon: "ask", title: "support", out: true, onPress: () => outside("/support") },
         { icon: "shield", title: "privacy policy", out: true, onPress: () => outside("/privacy") },
         { icon: "list", title: "terms", out: true, onPress: () => outside("/terms") },

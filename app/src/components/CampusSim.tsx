@@ -26,8 +26,14 @@ export function SimButton() {
     </Pressable>);
 }
 /** on a phone the loop is the page's header, so this is just the way in */
-export function SimCard() {
+export function SimCard({ tall }: { /** campus on a phone: the picture is the card */ tall?: boolean }) {
   const c = useColors(), sim = useCampusSim(); if (!sim) return null;
+  if (tall) return (
+    <Pressable accessibilityRole="button" accessibilityLabel="Explore campus in 3D" onPress={() => router.push("/sim" as never)} style={({ pressed }) => ({ height: 150, borderRadius: rad.lg, overflow: "hidden", justifyContent: "flex-end", padding: 16, opacity: pressed ? 0.9 : 1 })}>
+      <Image source={{ uri: at("rpi.jpg") }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" />
+      <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, ...({ backgroundImage: "linear-gradient(rgba(30,20,15,0.05), rgba(30,20,15,0.72))" } as object) }} />
+      <T size={20} weight="bold" asis lines={1} color="#FFFDF6">explore campus in 3D</T><T size={13.5} color="#FFFDF6" asis lines={1}>{sim.on ? "walk, skate and swing" : "mods only for now"} · by u/guic3</T>
+    </Pressable>);
   return (
     <Pressable accessibilityRole="button" accessibilityLabel="Explore campus in 3D" onPress={() => router.push("/sim" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, paddingRight: 14, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.press : c.card })}>
       <Image source={{ uri: at("rpi.jpg") }} style={{ width: 64, height: 48, borderRadius: rad.sm }} contentFit="cover" />

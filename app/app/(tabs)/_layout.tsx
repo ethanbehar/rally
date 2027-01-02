@@ -188,7 +188,7 @@ export function Rail({ index, go, unread, me, onTab }: { index: number; go: (nam
     </Pressable>); };
   const bugRow = (
     <Pressable accessibilityRole="button" accessibilityLabel="Report a bug or an idea" onPress={bug.show} style={(st) => ({ height: 52, borderRadius: rad.md, overflow: "hidden", flexDirection: "row", alignItems: "center", backgroundColor: (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
-      <View style={{ width: 56, height: 52, alignItems: "center", justifyContent: "center" }}><Icon name="flag" size={21} color={c.muted} /></View>
+      <View style={{ width: 56, height: 52, alignItems: "center", justifyContent: "center" }}><Icon name="bug" size={22} color={c.muted} /></View>
       <View style={{ width: 140, flexShrink: 0, paddingLeft: 8 }}><T size={16} weight="bold">report a bug</T></View>
     </Pressable>);
   return (

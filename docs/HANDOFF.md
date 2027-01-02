@@ -2188,3 +2188,8 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
 - **History**: nine tabs. Comments, drawings and drops (wall mark, weekly drawings, daily drop answers, shoutouts), photos, places, sent to rally and mod actions (mods only) come from `my_history(kind)` (376), which only ever returns the signed-in person's own rows.
 - **Settings on a computer**: notifications and "download my data" live in account; privacy moved up into "you". A phone keeps notifications as its own row. Money is one line for the balance and one-line rows (`DashRow`).
 - Next migration is 377.
+
+## Jan 2, 8am: campus on a phone, bug icon
+
+- **Campus on a phone**: everything about twice as tall (`Bento` 316/208, quest 264, the wall 380), with bigger words and the faces shown on every card. A computer is unchanged.
+- **Icons**: `bug` is rally's own bug and ideas button; `flag` is only for reporting people, clubs and what they post.
