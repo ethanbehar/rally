@@ -58,6 +58,7 @@ function Head({ label, right }: { label: string; right?: React.ReactNode }) {
 }
 
 export function YouPanel({ go }: { go: (to: string) => void }) {
+  const out = useQuery({ queryKey: ["myOut"], queryFn: api.myOut, staleTime: 30_000 });
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
@@ -102,6 +103,7 @@ export function YouPanel({ go }: { go: (to: string) => void }) {
     );
   };
   const requests = (reqs.data ?? []) as any[];
+  const o = out.data, outN = o ? o.tasks.length + o.events.length + o.pins.length + o.posts.length : 0;
   return (
     <View style={{ gap: 6 }}>
       {/* waiting on you: friend requests and anything you need to answer or check */}
@@ -120,8 +122,7 @@ export function YouPanel({ go }: { go: (to: string) => void }) {
           {need.map(row)}
         </>
       ) : null}
-      <Head label="what you have out" right={<T size={12} color={c.muted2}>saved events are on your calendar</T>} />
-      <YourStuffList go={go} />
+      {outN ? <><Head label="what you have out" /><YourStuffList go={go} /></> : null}
       {news.length ? <><Head label="new" />{news.map(row)}</> : null}
       {earlier.length ? (
         <>

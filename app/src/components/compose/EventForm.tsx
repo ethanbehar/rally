@@ -330,7 +330,7 @@ export function EventForm({ frame, report, restore }: FormProps) {
         onChange={(k) => { if (k === "org" && !host) { toast("post as an org to limit it to members"); return; } setSees(k); }}
         options={[{ key: "campus", label: "campus", sub: "everyone at your school" }, { key: "org", label: "members", sub: host ? `only ${hostOrg?.name ?? "your org"}'s members` : "post as an org to use this" }, { key: "invite", label: "invite only", sub: "just the people you invite" }] as const} />} />
       <FormCard>
-        <TitleBox id="rl-event-details" title={title} setTitle={setTitle} body={body} setBody={setBody} ask="what's happening?" detailsPh="add details"
+        <TitleBox id="rl-event-details" title={title} setTitle={setTitle} body={body} setBody={setBody} ask="name your event" detailsPh="add details"
           media={{ uri: cover, onPick: pickMedia, onClear: () => { setCover(null); setCoverIsFlyer(false); }, label: "cover photo", big: true }}
           extra={<Pressable accessibilityRole="button" accessibilityLabel="Flyer: use one you have, or make one" onPress={() => setFlyAsk(true)} style={({ pressed }) => ({ height: 28, paddingHorizontal: 8, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, opacity: pressed ? 0.6 : 1 })}><Icon name="megaphone" size={14} color={c.muted2} /><T size={13} weight="semi" color={c.muted2}>flyer</T></Pressable>} />
       </FormCard>

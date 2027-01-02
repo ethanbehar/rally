@@ -130,7 +130,7 @@ export function TaskForm({ frame, report, restore }: FormProps) {
     {/* the same first row as every tab. a task is always from you and always goes to campus */}
     <HeadRow left={<HostMenu fixed />} right={<Audience label="campus" />} />
     <FormCard>
-      <TitleBox id="rl-task-details" title={title} setTitle={setTitle} body={body} setBody={setBody} ask="what do you need done?" detailsPh="add details"
+      <TitleBox id="rl-task-details" title={title} setTitle={setTitle} body={body} setBody={setBody} ask="ask for a hand" detailsPh="add details"
         media={{ uri: null, onPick: addPhotos, label: "photo" }} />
     </FormCard>
     {/* what it's worth: the usual amounts as one-tap picks, "other" for anything else, or a trade */}

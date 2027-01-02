@@ -590,8 +590,12 @@ export default function Home() {
   );
   // fixed behind the page, which slides up over it. gone by the time the cards (see-through on a computer, so the
   // background's colour shows between them) reach it
+  // it's cut off at the top edge of the page coming up over it, so nothing of it shows between the cards further down
+  const sheetAt = wide ? BAN : BAN - 104 + insets.top, cut = scrollY.interpolate({ inputRange: [0, 40, 4000], outputRange: [0, 340, 4300], extrapolateLeft: "clamp" });
   const fixedHero = (
-    <Animated.View pointerEvents="none" style={[{ position: "absolute", opacity: scrollY.interpolate({ inputRange: wide ? [0, BAN + 20, BAN + 60] : [0, 420, 520], outputRange: [1, 1, 0], extrapolate: "clamp" }) }, wide ? { top: 16, left: "50%", marginLeft: -FEED_W / 2, width: FEED_W, height: BAN, borderRadius: rad.lg, overflow: "hidden" } : { top: 0, left: 0, right: 0 }]}>{heroArt}</Animated.View>
+    <Animated.View pointerEvents="none" style={[{ position: "absolute", height: sheetAt + 328, overflow: "hidden", opacity: scrollY.interpolate({ inputRange: [0, sheetAt + 40, sheetAt + 60], outputRange: [1, 1, 0], extrapolate: "clamp" }), transform: [{ translateY: Animated.multiply(cut, -1) }] }, wide ? { top: 16, left: "50%", marginLeft: -FEED_W / 2, width: FEED_W } : { top: 0, left: 0, right: 0 }]}>
+      <Animated.View style={[{ transform: [{ translateY: cut }] }, wide ? { height: BAN, borderRadius: rad.lg, overflow: "hidden" } : null]}>{heroArt}</Animated.View>
+    </Animated.View>
   );
   // the title bar: fixed at the top, turns to frosted paper once the sheet slides under it, and tucks away with the tab bar
   const frost = scrollY.interpolate({ inputRange: [82, 126], outputRange: [0, 1], extrapolate: "clamp" });

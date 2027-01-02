@@ -199,7 +199,7 @@ export function Rail({ index, go, unread, me, onTab }: { index: number; go: (nam
             <Fragment key={t.name}>
             {/* notifications sit with the pages, just before you; settings at the very bottom */}
             {t.name === "you" ? side("notifications", "bell", "/notifications", bell.need, !bell.need && bell.dot) : null}
-            <Pressable accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }} onPress={() => go(t.name)}
+            <Pressable accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }} onPress={() => { if (notes) { bellDrawer.set(false); if (shown === i) return; } go(t.name); }}
               style={(st) => ({ height: 52, borderRadius: rad.md, overflow: "hidden", flexDirection: "row", alignItems: "center", backgroundColor: on || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
               <View style={{ width: 56, height: 52, alignItems: "center", justifyContent: "center" }}>
                 {t.name === "you" && me ? <View style={{ borderRadius: rad.md, borderWidth: 1, borderColor: "rgba(78,68,64,0.15)" }}><Avatar name={me.full_name} path={me.avatar_path} size={29} /></View> : <Icon name={t.icon} size={25} color={on ? c.tanInk : c.muted} />}

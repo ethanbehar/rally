@@ -19,7 +19,8 @@ import { backOf, BACKS, BODY_FONTS, contrast, EDGES, fitName, fromColor, MOODS, 
 
 const FILL = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
 export type Shelf = "text" | "photos" | "links" | "events" | "people" | "extras";
-export type Tool = "style" | Shelf;
+/** four things, the same on a phone and a computer: what's on the page, its top, how it looks, and adding to it */
+export type Tool = "content" | "top" | "style" | "add";
 const SHELVES: { key: Shelf; icon: IconName; label: string; kinds: BlockKind[] }[] = [
   { key: "text", icon: "type", label: "text", kinds: ["text", "faq", "quotes", "stats", "now", "ticker", "stickers"] },
   { key: "photos", icon: "camera", label: "photos", kinds: ["photos", "video", "past"] },
@@ -113,7 +114,6 @@ export function AddList({ book, here, onPick }: { book: boolean; here: string[];
   );
 }
 
-/** The column itself. */
 /** A phone's tools: one row along the bottom, and what they open rises above it while the page stays in view. */
 export function PhoneTray({ title, onClose, tools, end, children }: { /** nothing open when it's empty */ title: string; onClose: () => void; tools: ReactNode; /** stays put at the right */ end?: ReactNode; children?: ReactNode }) {
   const c = useColors();
@@ -124,35 +124,90 @@ export function PhoneTray({ title, onClose, tools, end, children }: { /** nothin
         <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 16, paddingTop: 2, paddingBottom: 24, gap: 16 }}>{children}</ScrollView>
       </View> : null}
       <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: c.bg, borderTopWidth: 1, borderTopColor: c.div }}>
-        <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ alignItems: "center", minHeight: 62, paddingHorizontal: 8 }}>{tools}</ScrollView>
+        <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, alignItems: "center", minHeight: 62, paddingHorizontal: 8 }}>{tools}</ScrollView>
         {end ? <View style={{ paddingHorizontal: 8 }}>{end}</View> : null}
       </View>
     </View>);
 }
 export function Tools({ phone, open, tool, onTool, book, here, onPick, title, onBack, children }: { /** along the bottom of a phone; `open`: its panel is up */ phone?: boolean; open?: boolean; tool: Tool; onTool: (k: Tool) => void; book: boolean; here: string[]; onPick: Pick; /** a block is open: its name, and the way back */ title?: string; onBack: () => void; /** what's open, when it isn't a shelf */ children?: ReactNode }) {
-  const c = useColors(), [q, setQ] = useState(""), shelf = SHELVES.find((s) => s.key === tool);
-  const RAIL: [Tool, IconName, string][] = [["style", "palette", "style"], ...SHELVES.filter((s) => s.kinds.some(fitsOn(book))).map((s) => [s.key, s.icon, s.label] as [Tool, IconName, string])];
-  const inside = title ? children : shelf ? (q.trim() ? (hitsFor(q, book).length ? <Grid>{hitsFor(q, book).map((k) => <Tile key={k} k={k} book={book} here={here} onPick={onPick} />)}</Grid> : <T size={14} color={c.muted2}>nothing by that name</T>) : <ShelfBody shelf={shelf.key} book={book} here={here} onPick={onPick} />) : children;
+  const c = useColors();
+  const RAIL: [Tool, IconName, string][] = [["content", "list", "content"], ["top", "image", "top"], ["style", "palette", "style"], ["add", "plus", "add"]];
+  const inside = !title && tool === "add" ? <AddList book={book} here={here} onPick={onPick} /> : children;
   if (phone) return (
     <PhoneTray title={open ? tool : ""} onClose={onBack} tools={RAIL.map(([k, icon, label]) => { const on = !!open && tool === k; return (
-      <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => { setQ(""); onTool(k); }} style={{ width: 70, alignItems: "center", justifyContent: "center", gap: 4, height: 58 }}>
+      <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onTool(k)} style={{ flexGrow: 1, width: 84, alignItems: "center", justifyContent: "center", gap: 4, height: 58 }}>
         <Icon name={icon} size={22} color={on ? c.ink : c.muted2} /><T size={12.5} weight={on ? "black" : "semi"} color={on ? c.ink : c.muted2}>{label}</T>
       </Pressable>); })}>{inside}</PhoneTray>);
   return (
     <View style={{ flex: 1, minHeight: 0, flexDirection: "row" }}>
       <ScrollView showsVerticalScrollIndicator={false} style={{ width: 82, flexGrow: 0, flexShrink: 0, borderRightWidth: 1, borderRightColor: c.div }} contentContainerStyle={{ paddingVertical: 8, gap: 1 }}>
         {RAIL.map(([k, icon, label]) => { const on = tool === k; return (
-          <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => { setQ(""); onTool(k); }} style={{ alignItems: "center", gap: 3, paddingVertical: 6 }}>
+          <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onTool(k)} style={{ alignItems: "center", gap: 3, paddingVertical: 6 }}>
             {(st) => <><View style={{ width: 40, height: 34, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.card : hoverOf(st) ? c.soft : "transparent" }}><Icon name={icon} size={19} color={on ? c.ink : c.muted} /></View><T size={12} weight={on ? "bold" : "semi"} color={on ? c.ink : c.muted2}>{label}</T></>}
           </Pressable>); })}
       </ScrollView>
-      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 70, gap: 16 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ padding: 20, paddingBottom: 70, gap: 18 }}>
         {title ? <Pressable accessibilityRole="button" accessibilityLabel="Back to the tools" onPress={onBack} style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 28 }}><T size={18} weight="display" style={{ flex: 1 }}>{title}</T><Icon name="close" size={15} color={c.muted2} /></Pressable>
-          : shelf ? <Find q={q} setQ={setQ} /> : <T size={18} weight="display">{tool}</T>}
+          : <T size={20} weight="display">{tool}</T>}
         {inside}
       </ScrollView>
     </View>
   );
+}
+
+// ---------- what's on the page ----------
+const ROW = 66;
+/** Everything on this page in order. Press one to work on it, drag its handle to move it. */
+export function ContentList({ list, on, book, onPick, onMove, onAdd }: { list: PageSection[]; on?: string; book: boolean; onPick: (b: PageSection) => void; onMove: (id: string, to: number) => void; onAdd: () => void }) {
+  const c = useColors(), [drag, setDrag] = useState<{ from: number; dy: number } | null>(null), n = list.length;
+  const to = drag ? Math.max(0, Math.min(n - 1, drag.from + Math.round(drag.dy / (ROW + 8)))) : -1;
+  const grab = (from: number) => (e0: unknown) => {
+    const e = (e0 as { nativeEvent?: PointerEvent }).nativeEvent ?? (e0 as PointerEvent); if (e.button) return; (e0 as { preventDefault?: () => void }).preventDefault?.();
+    const y0 = e.clientY, id = list[from].id; let dy = 0; setDrag({ from, dy: 0 });
+    const move = (ev: PointerEvent) => { ev.preventDefault(); dy = ev.clientY - y0; setDrag({ from, dy }); };
+    const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); const t = Math.max(0, Math.min(n - 1, from + Math.round(dy / (ROW + 8)))); setDrag(null); if (t !== from) onMove(id, t); };
+    window.addEventListener("pointermove", move, { passive: false }); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
+  };
+  return (
+    <View style={{ gap: 14 }}>
+      <Pressable accessibilityRole="button" onPress={onAdd} style={({ pressed }) => ({ height: 46, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: c.ink, opacity: pressed ? 0.85 : 1 })}><Icon name="plus" size={15} color={c.bg} stroke={2.8} /><T size={15.5} weight="bold" color={c.bg}>add</T></Pressable>
+      <View style={{ gap: 8 }}>
+        {list.map((b, i) => {
+          const m = metaOf(b.kind, book), items = (b.items ?? []).filter((x) => x.a || x.img), says = (b.title || (b.kind === "photos" ? "" : b.body || items[0]?.a) || "").replace(/\s+/g, " ").trim(), many = items.length > 1 ? `${items.length} ${b.kind === "photos" ? "photos" : "things"}` : "";
+          const me = drag?.from === i, off = !drag || me ? 0 : i > drag.from && i <= to ? -(ROW + 8) : i < drag.from && i >= to ? ROW + 8 : 0;
+          return (
+            <View key={b.id} style={{ height: ROW, flexDirection: "row", alignItems: "center", borderRadius: rad.md, borderWidth: 1.5, borderColor: on === b.id ? c.ink : c.edge, backgroundColor: c.card, zIndex: me ? 5 : 0, transform: [{ translateY: me ? drag!.dy : off }], ...(me ? { shadowColor: "#1B1208", shadowOpacity: 0.2, shadowRadius: 16, shadowOffset: { width: 0, height: 8 } } : { transitionProperty: "transform", transitionDuration: drag ? "150ms" : "0ms" }) } as object}>
+              <Pressable accessibilityRole="button" accessibilityLabel={`Work on ${says || m.add}`} onPress={() => onPick(b)} style={{ flex: 1, minWidth: 0, height: "100%", flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 11 }}>
+                <View style={{ width: 42, height: 42, borderRadius: rad.sm, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: c.soft }}>{b.kind === "photos" && items[0]?.img && !/\.(mp4|mov|webm)$/i.test(items[0].img) ? <Image source={{ uri: publicUrl("media", items[0].img)! }} style={{ width: 42, height: 42 }} contentFit="cover" /> : <Icon name={m.icon as IconName} size={18} color={c.ink} />}</View>
+                <View style={{ flex: 1, minWidth: 0 }}><T size={15} weight="bold" asis lines={1}>{says || m.add}</T><T size={12.5} color={c.muted2} asis lines={1}>{[says ? m.add : "", many].filter(Boolean).join(" · ") || "nothing in it yet"}</T></View>
+              </Pressable>
+              {n > 1 ? <View accessibilityLabel={`Move ${says || m.add}`} onPointerDown={grab(i) as never} style={{ width: 46, height: "100%", alignItems: "center", justifyContent: "center", gap: 4, cursor: "grab", touchAction: "none" } as object}>{[0, 1].map((r) => <View key={r} style={{ width: 16, height: 2, borderRadius: 1, backgroundColor: c.muted }} />)}</View> : null}
+            </View>);
+        })}
+      </View>
+      {n ? null : <T size={14.5} color={c.muted2} center style={{ paddingVertical: 8 }}>nothing on this page yet</T>}
+    </View>);
+}
+
+// ---------- its top ----------
+type Spot = NonNullable<PageStyle["spot"]>;
+/** how the top can be laid out. each is drawn small: a photo, and where the name goes [left, top, width, height] */
+const TOPS: [Spot, string, [number, number, number, number, number?][], [number, number, number]][] = [
+  ["badge", "round photo", [[34, 14, 32, 42, 50]], [26, 68, 48]], ["low", "full photo", [[0, 0, 100, 100]], [16, 70, 68]], ["middle", "name in the middle", [[0, 0, 100, 100]], [16, 42, 68]],
+  ["card", "framed photo", [[12, 12, 76, 50, 6]], [20, 72, 60]], ["flyer", "flyer", [[18, 34, 64, 42, 4]], [10, 12, 80]], ["split", "side by side", [[52, 10, 40, 80, 6]], [8, 40, 38]],
+  ["scatter", "scattered", [[6, 10, 28, 30, 4], [66, 8, 28, 30, 4], [8, 62, 28, 30, 4], [64, 60, 28, 30, 4]], [24, 44, 52]], ["pair", "two photos", [[8, 40, 40, 50, 4], [52, 40, 40, 50, 4]], [8, 14, 72]], ["top", "name on top", [[0, 0, 100, 100]], [12, 12, 76]],
+];
+function TopLayouts({ page, onSave }: { page: OrgPage; onSave: (p: OrgPage) => void }) {
+  const c = useColors(), v = vibeOf(page); if (!v) return null;
+  const overIt = (k: Spot) => !offPhoto({ spot: k });
+  return <Grid>{TOPS.map(([k, label, pics, [x, y, w]]) => { const on = v.spot === k; return (
+    <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={label} onPress={() => onSave({ ...page, style: { ...(page.style ?? {}), spot: k } })} style={{ width: "31.3%", gap: 6 }}>
+      <View style={{ height: 78, borderRadius: rad.md, borderWidth: 2, borderColor: on ? c.ink : c.div, backgroundColor: c.card, overflow: "hidden" }}>
+        {pics.map(([a, b, pw, ph, r], n) => <View key={n} style={{ position: "absolute", left: `${a}%`, top: `${b}%`, width: `${pw}%`, height: `${ph}%`, borderRadius: r ?? 0, backgroundColor: c.grey1 }} />)}
+        <View style={{ position: "absolute", left: `${x}%`, top: `${y}%`, width: `${w}%`, height: 8, borderRadius: 3, backgroundColor: overIt(k) ? "#FFFDF6" : c.ink }} />
+      </View>
+      <T size={12.5} weight={on ? "bold" : "semi"} center lines={1}>{label}</T>
+    </Pressable>); })}</Grid>;
 }
 
 // ---------- the look ----------
@@ -226,13 +281,37 @@ function Swatch({ label, value, onChange, hint }: { label: string; value: string
     </View>);
 }
 /** Colours, lettering and the page itself. The template filled these in; anything changed here stays changed. */
-export function StylePanel({ page, name, photo, start, onSave, onPick, about }: { photo?: string | null; /** open on this part */ start?: "photo"; /** what the page is rather than how it looks: its kind, handle, small picture */ about?: ReactNode; page: OrgPage; name: string; onSave: (p: OrgPage) => void; onPick: (key: VibeKey | null) => void }) {
-  const c = useColors(), [part, setPart] = useState<"templates" | "colors" | "fonts" | "page" | "photo" | "info">(start ?? "templates"), v = vibeOf(page);
+export function StylePanel({ page, name, photo, start, top, onSave, onPick, about }: { photo?: string | null; /** open on this part */ start?: "photo"; /** the page's top rather than its look: how it's laid out, its photo, and `about` */ top?: boolean; /** what the page is: its kind, handle, small picture */ about?: ReactNode; page: OrgPage; name: string; onSave: (p: OrgPage) => void; onPick: (key: VibeKey | null) => void }) {
+  const c = useColors(), v = vibeOf(page), [part, setPart] = useState<"" | "templates" | "colors" | "fonts" | "page" | "photo">(start ?? (!top && !v ? "templates" : ""));
   const [which, setWhich] = useState<"title" | "words">("title");
   useFace(...(part === "fonts" ? [...TITLE_FONTS.map((f) => f.letters.display), ...BODY_FONTS.map((f) => f.body ?? "")] : [""]));
-  const bar = <Segmented options={[["templates", "templates"], ["colors", "colors"], ["fonts", "fonts"], ["page", "page"], ["photo", "photo"], ...(about ? [["info", "details"] as ["info", string]] : [])]} value={part} onChange={setPart} />;
+  const bar = <Pressable accessibilityRole="button" accessibilityLabel={`Back to ${top ? "top" : "style"}`} hitSlop={6} onPress={() => setPart("")} style={{ flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start", minHeight: 30 }}><Icon name="back" size={15} color={c.muted2} /><T size={15.5} weight="bold">{{ templates: "template", colors: "colors", fonts: "fonts", page: "background", photo: "photo effects", "": "" }[part]}</T></Pressable>;
+  // the front of it: each thing you can change, drawn as it is now
+  const open = (key: typeof part, label: string, now: string, thumb: ReactNode) => (
+    <Pressable key={key} accessibilityRole="button" onPress={() => setPart(key)} style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 14, height: 68, paddingHorizontal: 12, borderRadius: rad.md, borderWidth: 1, borderColor: c.edge, backgroundColor: hoverOf(st) ? c.press : c.card })}>
+      <View style={{ width: 46, height: 46, borderRadius: rad.sm, overflow: "hidden", borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center", backgroundColor: c.bg }}>{thumb}</View>
+      <T size={15.5} weight="bold" style={{ flex: 1 }}>{label}</T><T size={13.5} color={c.muted2} lines={1} style={{ maxWidth: 120 }}>{now}</T><Icon name="chevron" size={12} color={c.muted} />
+    </Pressable>);
+  if (!part) {
+    const t = v ? toneOf(v, page.tone) : null, st = page.style ?? {}, key = vibeKey(page);
+    const fx = v && t ? open("photo", "photo effects", v.fx?.length ? v.fx.length + " on" : "none", <Icon name="star" size={18} color={c.ink} />) : null;
+    if (top) return <View style={{ gap: 22 }}>
+      {v ? <View style={{ gap: 12 }}><T size={14} weight="bold" color={c.muted2}>layout</T><TopLayouts page={page} onSave={onSave} /></View> : <T size={14.5} color={c.muted2} style={{ lineHeight: 21 }}>pick a template in style to choose how the top is laid out.</T>}
+      {fx}
+      {about ? <View style={{ gap: 14, borderTopWidth: 1, borderTopColor: c.div, paddingTop: 20 }}>{about}</View> : null}
+    </View>;
+    return <View style={{ gap: 10 }}>
+      {open("templates", "template", key ? VIBES[key].name : "rally's own", <View style={{ width: 46, height: 46, backgroundColor: t?.paper ?? c.soft, alignItems: "center", justifyContent: "center" }}>{v ? <LetterCtx.Provider value={{ ...v.letters, size: 1 }}><T size={20} weight="display" asis color={t!.hot}>Aa</T></LetterCtx.Provider> : null}</View>)}
+      {v && t ? <>
+        <T size={14} weight="bold" color={c.muted2} style={{ paddingTop: 12, paddingLeft: 2 }}>make it yours</T>
+        {open("colors", "colors", "", <View style={{ flexDirection: "row", width: 46, height: 46 }}>{[t.paper, t.hot, t.ink].map((h, n) => <View key={n} style={{ flex: 1, backgroundColor: h }} />)}</View>)}
+        {open("fonts", "fonts", TITLE_FONTS.find((f) => (st.font ? f.key === st.font : f.letters.display === v.font))?.name ?? "", <LetterCtx.Provider value={{ ...v.letters, size: 1 }}><T size={20} weight="display" asis>Aa</T></LetterCtx.Provider>)}
+        {open("page", "background", BACKS.find(([k]) => k === (v.back ?? "plain"))?.[1] ?? "", <View style={{ width: 46, height: 46, backgroundColor: t.paper, ...(Platform.OS === "web" ? backOf(v, t) : null) } as object} />)}
+        {fx}
+      </> : null}
+    </View>;
+  }
   if (part === "templates") return <View style={{ gap: 18 }}>{bar}<ColorFirst page={page} onSave={onSave} /><View style={{ gap: 10 }}><T size={14.5} weight="bold">then a template</T><StylePicker page={page} name={name} photo={photo} onPick={onPick} /></View></View>;
-  if (part === "info") return <View style={{ gap: 16 }}>{bar}{about}</View>;
   if (!v) return <View style={{ gap: 14 }}>{bar}<T size={14.5} color={c.muted2} style={{ lineHeight: 21 }}>this page uses rally's own look. pick a template first, then change its colors, fonts and background here.</T><Pressable accessibilityRole="button" onPress={() => setPart("templates")} style={{ height: 44, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: c.ink }}><T size={15} weight="bold" color={c.bg}>see the templates</T></Pressable></View>;
   const s = page.style ?? {}, t = toneOf(v, page.tone), base = VIBES[vibeKey(page)!], set = (x: PageStyle) => onSave({ ...page, style: { ...s, ...x } });
   const hard = contrast(t.paper, t.ink) < 4.5 ? "hard to read on that background" : null;

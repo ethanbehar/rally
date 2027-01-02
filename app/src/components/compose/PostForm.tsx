@@ -121,10 +121,10 @@ export function PostForm({ frame, report, restore, setKind }: FormProps) {
       {/* the same slim "posting as" line as the event and task forms, so all three start the same way (Dec 22) */}
       {/* the same top as an event or a task: who is posting, then a line (Dec 22) */}
       {/* the same first row as every tab: who it's from, and who sees it (the pill opens where it goes) */}
-      <HeadRow left={<HostMenu fixed />} right={<Audience label={dest} icon={listing ? "people" : interest ? "star" : "plus"} title={listing ? "where it goes" : "add an interest"} onPress={() => setWhereOpen(true)} />} />
+      <HeadRow left={<HostMenu fixed />} right={<Audience plain={!listing} label={dest} icon={listing ? "people" : interest ? "star" : "plus"} title={listing ? "where it goes" : "add an interest"} onPress={() => setWhereOpen(true)} />} />
       {/* the words */}
       <View style={{ ...box, overflow: "hidden" }}>
-        <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel={shout ? "Who you're thanking" : "Headline"} value={title} onChangeText={(v) => setTitle(v.slice(0, shout ? 60 : 100))} placeholder={chosen || title || body ? T_.ph : "what's up?"} placeholderTextColor={c.ph}
+        <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel={shout ? "Who you're thanking" : "Headline"} value={title} onChangeText={(v) => setTitle(v.slice(0, shout ? 60 : 100))} placeholder={chosen || title || body ? T_.ph : "say something"} placeholderTextColor={c.ph}
           returnKeyType="next" blurOnSubmit={false} onSubmitEditing={() => bodyRef.current?.focus()}
           style={[{ minHeight: 46, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 2, fontSize: 21, fontFamily: fonts.displayBold, color: c.ink }, NO_RING]} />
         {shout || type === "place" || type === "deal" || type === "sell" || type === "service" ? (

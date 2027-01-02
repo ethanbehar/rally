@@ -118,17 +118,17 @@ export function HeadRow({ left, right }: { left: ReactNode; right?: ReactNode })
 }
 /** The audience pill at the top right. With `options` it opens a short list to pick from; with `onPress` it opens
  *  whatever the tab already has; with neither it only says where the post goes. */
-export function Audience<K extends string>({ label, title = "who sees it", options, value, onChange, onPress, note, icon = "people" }: { /** the small mark before the words: people by default, a plus for "add something" */ icon?: IconName; label: string; title?: string; options?: readonly { key: K; label: string; sub?: string }[]; value?: K; onChange?: (k: K) => void; onPress?: () => void; note?: string }) {
+export function Audience<K extends string>({ label, title = "who sees it", options, value, onChange, onPress, note, icon = "people", plain }: { /** no arrow: it adds something, it isn't a choice to change */ plain?: boolean; /** the small mark before the words: people by default, a plus for "add something" */ icon?: IconName; label: string; title?: string; options?: readonly { key: K; label: string; sub?: string }[]; value?: K; onChange?: (k: K) => void; onPress?: () => void; note?: string }) {
   const c = useColors();
   const [open, setOpen] = useState(false);
   const can = !!options || !!onPress;
   return (
     <>
       <Pressable accessibilityRole="button" accessibilityLabel={`${title}: ${label}`} disabled={!can} onPress={() => (onPress ? onPress() : setOpen(true))}
-        style={({ pressed }) => ({ height: 32, paddingLeft: 10, paddingRight: can ? 8 : 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: c.div, opacity: pressed ? 0.7 : 1 })}>
+        style={({ pressed }) => ({ height: 32, paddingLeft: 10, paddingRight: can && !plain ? 8 : 10, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: c.div, opacity: pressed ? 0.7 : 1 })}>
         <Icon name={icon} size={13} color={c.muted2} stroke={icon === "plus" ? 2.6 : undefined} />
         <T size={13} weight="semi" asis lines={1} style={{ flexShrink: 1 }}>{label}</T>
-        {can ? <View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={9} color={c.muted} stroke={2.6} /></View> : null}
+        {can && !plain ? <View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={9} color={c.muted} stroke={2.6} /></View> : null}
       </Pressable>
       {options ? (
         <Sheet open={open} onClose={() => setOpen(false)} title={title} sub={note}>
@@ -258,14 +258,14 @@ export function VisLine({ idx, labels, onPick }: { idx: number; labels: string[]
 // it. Posts (ask, PSA, shoutout) move through the feed; listings (sell, service, wish, place, deal, opening) stay up on
 // campus too. Place and deal still go to a mod first.
 export const PTYPES: { key: PType; label: string; icon: "ask" | "megaphone" | "heart" | "box" | "tool" | "star" | "pin" | "dollar" | "cap"; ph: string; details: string }[] = [
-  { key: "ask", label: "ask", icon: "ask", ph: "what do you want to know?", details: "add details" },
-  { key: "psa", label: "PSA", icon: "megaphone", ph: "what should people know?", details: "where, when, anything else (optional)" },
-  { key: "shoutout", label: "shoutout", icon: "heart", ph: "who are you thanking? a first name is plenty", details: "what they did" },
-  { key: "sell", label: "sell", icon: "box", ph: "what are you selling?", details: "condition, pickup, anything else (optional)" },
-  { key: "service", label: "service", icon: "tool", ph: "what do you offer? e.g. calc 2 tutoring", details: "what people should know (optional)" },
-  { key: "wish", label: "wish", icon: "star", ph: "what should change on campus?", details: "why it matters (optional) · it goes up without your name" },
-  { key: "place", label: "place", icon: "pin", ph: "what's the place?", details: "what it is, and when it's open" },
-  { key: "deal", label: "deal", icon: "dollar", ph: "what's the deal? e.g. 15% off with a student id", details: "how to get it, and until when" },
-  { key: "opening", label: "opening", icon: "cap", ph: "what's the opening?", details: "who it's for, how to apply, the deadline" },
+  { key: "ask", label: "ask", icon: "ask", ph: "ask something", details: "add details" },
+  { key: "psa", label: "PSA", icon: "megaphone", ph: "tell everyone something", details: "where, when, anything else (optional)" },
+  { key: "shoutout", label: "shoutout", icon: "heart", ph: "thank someone. a first name is plenty", details: "what they did" },
+  { key: "sell", label: "sell", icon: "box", ph: "sell something", details: "condition, pickup, anything else (optional)" },
+  { key: "service", label: "service", icon: "tool", ph: "offer something, e.g. calc 2 tutoring", details: "what people should know (optional)" },
+  { key: "wish", label: "wish", icon: "star", ph: "wish for something on campus", details: "why it matters (optional) · it goes up without your name" },
+  { key: "place", label: "place", icon: "pin", ph: "name a place", details: "what it is, and when it's open" },
+  { key: "deal", label: "deal", icon: "dollar", ph: "share a deal, e.g. 15% off with a student id", details: "how to get it, and until when" },
+  { key: "opening", label: "opening", icon: "cap", ph: "share an opening", details: "who it's for, how to apply, the deadline" },
 ];
 export const SERVICE_GUESS: [RegExp, api.ServiceCategory][] = [[/tutor|calc|chem|physics|essay|class/i, "tutoring"], [/hair|braid|nail|lash|barber/i, "hair"], [/photo|headshot|video/i, "photo"], [/cake|cook|bak(e|ing)|meal|food|empanada|cookie|dozen/i, "food"], [/lift|gym|workout|run(ning)?\b|yoga|train(er|ing)/i, "fitness"], [/fix|laptop|phone|computer|tech/i, "tech"], [/mov(e|ing)|haul/i, "moving"], [/music|guitar|piano|dj/i, "music"]];

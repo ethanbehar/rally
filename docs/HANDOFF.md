@@ -2003,3 +2003,10 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
 - `Screen full` covers the strip of pages (settings, admin, club dashboard), with an x and Escape to leave. `SideMenu` is the bar plus what's beside it.
 - Settings and admin share one bar (`SettingsMenu.tsx`); moving between them swaps the page without a slide. Money, history and the creator page open beside it.
 - The club dashboard on a computer lists every part down the left (`groups` in `org/workspace/[id].tsx`). Applications, albums and the binder are drawn inside it with `Embedded`.
+
+## Jan 1, later still: content / top / style / add, campus as pictures
+- The page editor has four tools on a phone and a computer (`Tool` in `EditorTools.tsx`): content (`ContentList`: everything on the page, press to work on it, drag to move), top (`TopLayouts` sets `style.spot`, photo effects, small picture and kind), style (a list showing what's set; each row opens its own page), add (`AddList`). Typing still happens on the page.
+- `style.spot` lays the top out differently from the template's own. `vibeOf` keeps the name readable when it moves between photo and page.
+- Campus's front page: every category is a `PicRow` (up to three pictures with names on them). A picture opens that thing, the title opens the category.
+- Home: the banner is cut off at the edge of the page sliding over it. Notifications has no "what you have out" when nothing is out. Pressing any page on the strip closes notifications.
+- Posting prompts are invitations ("say something", "ask something", "name your event"), not questions.
