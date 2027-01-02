@@ -215,7 +215,9 @@ export async function deleteOrgNote(id: string) { check(await supabase.from("org
 export type BlockKind = "text" | "note" | "faq" | "list" | "meetings" | "contact" | "spaces" | "photos" | "stats" | "team" | "quotes" | "timeline" | "buttons" | "events" | "video" | "sponsors" | "join" | "pages" | "trips" | "plans" | "hours" | "socials" | "countdown" | "past" | "apply" | "goal" | "subteams" | "official" | "ticker" | "stickers" | "now"
   /* only on booking pages */ | "listen" | "played" | "goodfor" | "shows" | "dates" | "prices" | "reviews";
 export type BlockItem = { a: string; b?: string; c?: string; img?: string; url?: string; /** a person on rally (the team block): tapping them opens their profile */ uid?: string };
-export type PageSection = { id: string; kind: BlockKind; title: string; body?: string; by?: string; items?: BlockItem[];
+/** what somebody changed about some words: theirs over the page's own */
+export type TextLook = { color?: string; align?: "left" | "center" | "right"; size?: number; bold?: boolean; upper?: boolean };
+export type PageSection = { /** by which words: the heading, the text, or the first, second or third line of each thing in it */ fmt?: Partial<Record<"title" | "body" | "by" | "a" | "b" | "c", TextLook>>; id: string; kind: BlockKind; title: string; body?: string; by?: string; items?: BlockItem[];
   /** which sub-page it's on (a tab id); none = the first */ tab?: string;
   look?: "plain" | "card" | "tint" | "color" | "grid" | "dots" | "board" | "photo"; /** the background picture for look "photo" */ img?: string;
   /** photos: a swipeable carousel or a grid */ layout?: "carousel" | "two" | "grid" | "mess" | "strip" | "full" | "tall" | /** each standing on its own block, like a display */ "steps" | /** text: as big as a poster */ "big"; /** photos: each on its own white card with its caption under it, or taped up like prints */ frame?: "card" | "print"; /** video: a YouTube / Vimeo / TikTok link */ url?: string; /** photos: what's laid over them, and how strong */ fx?: import("../vibes").Fx[]; fxBy?: number };

@@ -122,10 +122,10 @@ export function Tools({ quick, phone, open, tool, onTool, book, here, onPick, ti
 }
 
 // ---------- what's on the page ----------
-const ROW = 40;
+const ROW = 44;
 /** Everything on this page in order, its top first. Press one to go to it; drag its handle to move it. Nothing opens here:
  *  what's in a block is changed on the page. */
-export function ContentList({ list, on, book, topSays, topPic, onTop, onPick, onMove, onAdd }: { topSays: string; topPic?: string | null; onTop: () => void; list: PageSection[]; on?: string; book: boolean; onPick: (b: PageSection) => void; onMove: (id: string, to: number) => void; onAdd: () => void }) {
+export function ContentList({ list, on, book, topSays, topPic, onTop, onPick, onMove, onPage, onAdd }: { /** another page, on a phone */ onPage?: () => void; topSays: string; topPic?: string | null; onTop: () => void; list: PageSection[]; on?: string; book: boolean; onPick: (b: PageSection) => void; onMove: (id: string, to: number) => void; onAdd: () => void }) {
   const c = useColors(), [drag, setDrag] = useState<{ from: number; dy: number } | null>(null), n = list.length;
   const to = drag ? Math.max(0, Math.min(n - 1, drag.from + Math.round(drag.dy / ROW))) : -1;
   const grab = (from: number) => (e0: unknown) => {
@@ -136,7 +136,7 @@ export function ContentList({ list, on, book, topSays, topPic, onTop, onPick, on
     window.addEventListener("pointermove", move, { passive: false }); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
   };
   const row = (key: string, name: string, icon: IconName, sel: boolean, go: () => void, handle?: ReactNode) => (
-    <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: sel }} onPress={go} style={(st) => ({ height: ROW - 2, flexDirection: "row", alignItems: "center", gap: 11, paddingLeft: 10, borderRadius: rad.sm, backgroundColor: sel ? c.edge : hoverOf(st) || st.pressed ? c.soft : "transparent" })}>
+    <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: sel }} onPress={go} style={(st) => ({ height: ROW - 2, flexDirection: "row", alignItems: "center", gap: 11, paddingLeft: 12, borderRadius: rad.md, backgroundColor: sel ? c.edge : hoverOf(st) || st.pressed ? c.soft : "transparent" })}>
       <Icon name={icon} size={16} color={sel ? c.ink : c.muted2} /><T size={15} weight={sel ? "bold" : "semi"} asis lines={1} style={{ flex: 1 }}>{name}</T>{handle}
     </Pressable>);
   return (
@@ -154,6 +154,7 @@ export function ContentList({ list, on, book, topSays, topPic, onTop, onPick, on
             {row(b.id, name, m.icon as IconName, on === b.id, () => onPick(b), n > 1 ? <View accessibilityLabel={`Move ${name}`} onPointerDown={grab(i) as never} style={{ width: 32, height: "100%", alignItems: "center", justifyContent: "center", gap: 3, cursor: "grab", touchAction: "none" } as object}>{[0, 1].map((r) => <View key={r} style={{ width: 12, height: 1.5, borderRadius: 1, backgroundColor: c.muted }} />)}</View> : null)}
           </View>);
       })}
+      {onPage ? <Pressable accessibilityRole="button" onPress={onPage} style={{ height: 44, paddingLeft: 12, justifyContent: "center" }}><T size={14.5} weight="bold" color={c.muted2}>add a page</T></Pressable> : null}
     </View>);
 }
 /** Everything there is to put on a page, in a popup. */
@@ -171,6 +172,13 @@ const TOPS: [Spot, string, [number, number, number, number, number?][], [number,
 ];
 /** the photo on top: its look, and what goes over it */
 export function TopEffects({ page, photo, onSave }: { page: OrgPage; photo?: string | null; onSave: (p: OrgPage) => void }) { const v = vibeOf(page); if (!v) return null; const t = toneOf(v, page.tone); return <FxPicker fx={v.fx} by={v.fxBy} src={page.banner_path ?? photo} hot={t.hot} paper={t.paper} onChange={(fx, fxBy) => onSave({ ...page, style: { ...(page.style ?? {}), fx, fxBy } })} />; }
+/** what's behind the page and the color that stands out on it, and a texture over that */
+export function TopColors({ page, onSave }: { page: OrgPage; onSave: (p: OrgPage) => void }) {
+  const c = useColors(), v = vibeOf(page); if (!v) return null;
+  const t = toneOf(v, page.tone), now = v.back ?? "plain";
+  return <View style={{ gap: 16 }}><ColorFirst page={page} onSave={onSave} />
+    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{BACKS.filter(([k]) => ["plain", "grain", "kraft", "dots", "grid", "lines", "glow", "stars"].includes(k)).map(([k, label]) => <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: now === k }} accessibilityLabel={label} onPress={() => onSave({ ...page, style: { ...(page.style ?? {}), back: k } })} style={{ width: "22.5%", gap: 4 }}><View style={{ height: 44, borderRadius: rad.sm, borderWidth: 2, borderColor: now === k ? c.ink : c.div, backgroundColor: t.paper, ...(Platform.OS === "web" ? backOf({ ...v, back: k }, t) : null) } as object} /><T size={12} center lines={1}>{label}</T></Pressable>)}</View></View>;
+}
 export function TopLayouts({ page, onSave }: { page: OrgPage; onSave: (p: OrgPage) => void }) {
   const c = useColors(), v = vibeOf(page); if (!v) return null;
   const overIt = (k: Spot) => !offPhoto({ spot: k });

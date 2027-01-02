@@ -57,7 +57,7 @@ export default function CreatorBuilder({ only }: { /** just one kind (each has i
       {q.isLoading ? <Loading /> : !list.length ? <Empty quiet title={side === "help" ? "no service pages yet" : "no creator pages yet"} action={side === "help" ? "new service page" : "new creator page"} onAction={() => setF({ name: "", kind: side === "help" ? "hair" : "dj" })} /> : (
         <View style={{ borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>
           {list.map((o, i) => (
-            <Pressable key={o.id} accessibilityRole="button" onPress={() => setOpenId(o.id)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 12, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, opacity: pressed ? 0.8 : 1 })}>
+            <Pressable key={o.id} accessibilityRole="button" onPress={() => (o.state === "claimed" ? router.push(`/c/${o.handle}` as never) : see(o.id))} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 12, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, opacity: pressed ? 0.8 : 1 })}>
               <Avatar name={o.name} path={o.photo_path} size={38} />
               <View style={{ flex: 1, minWidth: 0, ...(wide ? { flexDirection: "row", alignItems: "center", gap: 10 } : null) }}>
                 <T size={15} weight="bold" asis lines={1}>{o.name}</T>
@@ -65,12 +65,10 @@ export default function CreatorBuilder({ only }: { /** just one kind (each has i
               </View>
               {wide ? (
                 <Row gap={6}>
-                  {o.state === "claimed" ? <Button small kind="soft" label="open" onPress={() => router.push(`/c/${o.handle}` as never)} /> : <>
-                    <Button small kind="soft" icon="link" label={o.link ? "copy link" : "make link"} loading={busy === "l" + o.id} onPress={() => (o.link ? void copy(o.link.code) : void run("l" + o.id, async () => { const l = await claims.adminCreatorLink(o.id); await copy(l.code); }))} />
-                    <Button small kind="soft" label="open" onPress={() => see(o.id)} />
-                  </>}
+                  <Button small kind="soft" icon={o.state === "claimed" ? "person" : "link"} label={o.state === "claimed" ? "owner" : o.link ? "claim link" : "make claim link"} onPress={() => setOpenId(o.id)} />
+                  <Button small kind="soft" label="open" onPress={() => (o.state === "claimed" ? router.push(`/c/${o.handle}` as never) : see(o.id))} />
                 </Row>
-              ) : <Icon name="chevron" size={13} color={c.muted} />}
+              ) : <Button small kind="soft" label={o.state === "claimed" ? "owner" : "link"} onPress={() => setOpenId(o.id)} />}
             </Pressable>
           ))}
         </View>
@@ -86,7 +84,6 @@ export default function CreatorBuilder({ only }: { /** just one kind (each has i
                   <T size={13} color={c.muted2} asis>{[one.owner?.email, one.owner?.at ? `claimed ${short(one.owner.at)}` : null].filter(Boolean).join(" · ")}</T>
                 </View>
                 <Row gap={8} style={{ flexWrap: "wrap" }}>
-                  <Button small kind="soft" label="open page" onPress={() => { setOpenId(null); router.push(`/c/${one.handle}` as never); }} />
                   <Button small kind="outline" label="wrong person" loading={busy === "undo"} onPress={() => { if (sure(`take ${one.name} back from ${one.owner?.full_name ?? "them"}? their changes are lost and the shows they posted are cancelled.`)) run("undo", () => claims.adminCreatorUndo(one.id), "waiting to be claimed again"); }} />
                 </Row>
               </>
@@ -105,11 +102,7 @@ export default function CreatorBuilder({ only }: { /** just one kind (each has i
                 ) : null}
                 <PagePeople kind="creator" id={one.id} />
                 <Button label={one.link ? "make a new link" : "make claim link"} kind={one.link ? "soft" : "ink"} loading={busy === "link"} onPress={() => run("link", async () => { const l = await claims.adminCreatorLink(one.id); await copy(l.code); })} />
-                <Row gap={8} style={{ flexWrap: "wrap" }}>
-                  <Button small kind="soft" label="open page" onPress={() => see(one.id)} />
-                  <Button small kind="outline" label="delete" loading={busy === "remove"} onPress={() => { if (sure(`delete ${one.name}'s page and its link?`)) run("remove", async () => { await claims.adminCreatorRemove(one.id); setOpenId(null); }, "deleted"); }} />
-                </Row>
-                <T size={12.5} color={c.muted2}>private: only someone with the link can see it until they claim it</T>
+                <Pressable accessibilityRole="button" disabled={busy === "remove"} onPress={() => { if (sure(`delete ${one.name}'s page and its link?`)) run("remove", async () => { await claims.adminCreatorRemove(one.id); setOpenId(null); }, "deleted"); }} style={{ alignSelf: "flex-end", paddingVertical: 4 }}><T size={13.5} weight="semi" color={c.muted2}>delete page</T></Pressable>
               </>
             )}
           </View>

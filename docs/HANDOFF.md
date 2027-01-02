@@ -2054,3 +2054,9 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
 - The row over an org's channels is search, calendar, invite. The dashboard is in the popup behind the club's name (a dot by the name when questions wait). Report and leave are for members only.
 - Profile = what people see (name included). Account = private (emails, where you live, signing in, theme).
 - Themes: filters are feels only, order depends on club/creator/services (`vibesFor`), three circles flip every thumbnail light/bold/dark. What you do is free text (`page.does`).
+
+## Jan 1 2027, 11pm: the editor's bars
+- `ToolPill` sits on the picked thing's top right edge. Header: photo, video, layout, effects, color dot (accent, background, eight textures). Blocks: look dot, heading, photo effects, copy, up, down, trash. Its own corners survive a theme (`[data-toolpill]` is left out of the theme's corner rule).
+- `TextBar.tsx` floats over whatever words have the cursor (`data-fmt`): color, side, size, bold, capitals. Saved as `page.style` for the header (name, align, size, line) and `section.fmt` for blocks; the public site reads `fmt` for headings and text.
+- Pages are a menu by the name in the top bar. Press the cloud to see the draft and discard it. Phone view is the page inside a phone.
+- Admin page rows: press a row or "open" to open it; "make claim link" opens the popup, which only hands the page over.

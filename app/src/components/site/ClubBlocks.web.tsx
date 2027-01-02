@@ -15,6 +15,7 @@ import { vibeOf } from "@/lib/vibes";
 const media = (p?: string | null) => (!p ? "" : p.startsWith("avatar:") ? publicUrl("avatars", p.slice(7))! : publicUrl("media", p)!);
 const safeHref = (v?: string | null) => { const u = linkFor(v); return u && /^(https?:|mailto:)/i.test(u) ? u : null; };
 
+const worn = (f?: import("@/lib/api").TextLook) => (f ? { color: f.color, textAlign: f.align, zoom: f.size, fontWeight: f.bold ? 800 : undefined, textTransform: f.upper ? ("uppercase" as const) : undefined } : undefined);
 export const BLOCK_CSS = `
 .wcal{display:flex;flex-direction:column;gap:10px}
 .wcal-box{background:#fffdf6;border:1px solid #eadfd2;border-radius:18px;padding:14px}
@@ -210,8 +211,8 @@ function Block({ b, name, eventsCount, joinHref, hours, orgId, events }: { b: Pa
   })();
   return (
     <section className={cls} style={style} aria-label={b.title || undefined}>
-      {b.title ? <h2>{b.title}</h2> : null}
-      {b.body?.trim() && b.kind !== "note" ? <p className="bd">{b.body}</p> : null}
+      {b.title ? <h2 style={worn(b.fmt?.title)}>{b.title}</h2> : null}
+      {b.body?.trim() && b.kind !== "note" ? <p className="bd" style={worn(b.fmt?.body)}>{b.body}</p> : null}
       {body}
     </section>
   );

@@ -1,7 +1,6 @@
 import { useWide } from "@/lib/wide";
 import { Chips } from "@/components/Chips";
 import { PickBox } from "@/components/PickBox";
-import { ClubEventSheet } from "@/components/ClubEventSheet";
 import { CLUB_CATS } from "@/lib/clubCats";
 // club pages (the rally team only): build a club's page at any campus before anyone from the club has an account,
 // then make a private one-time claim link and send it to the real officer. Shows where every club's claim stands:
@@ -39,7 +38,6 @@ export default function ClubBuilder() {
   const q = useQuery({ queryKey: ["adminClubs", school, find.trim().toLowerCase(), state], queryFn: () => claims.adminClubs(school, find.trim(), state === "all" ? null : state), enabled: !!school && !!admin.data });
   const [one, setOne] = useState<claims.AdminClub | null>(null);
   const [make, setMake] = useState(false);
-  const [ev, setEv] = useState(false);
   const [f, setF] = useState({ name: "", tagline: "", about: "", category: "interest", logo: null as string | null });
   const [busy, setBusy] = useState("");
   const wide = useWide();
@@ -95,7 +93,7 @@ export default function ClubBuilder() {
       {q.isLoading ? <Loading /> : !list.length ? <Empty quiet title="no clubs here" action="new club page" onAction={() => setMake(true)} /> : (
         <View style={{ borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>
           {list.map((o, i) => (
-            <Pressable key={o.id} accessibilityRole="button" onPress={() => setOne(o)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 12, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, opacity: pressed ? 0.8 : 1 })}>
+            <Pressable key={o.id} accessibilityRole="button" onPress={() => router.push(`/org/${o.id}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 12, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, opacity: pressed ? 0.8 : 1 })}>
               <Avatar name={o.name} path={o.logo_path} size={38} square bg={o.color ?? undefined} />
               <View style={{ flex: 1, minWidth: 0, ...(wide ? { flexDirection: "row", alignItems: "center", gap: 10 } : null) }}>
                 <T size={15} weight="bold" asis lines={1}>{o.name}</T>
@@ -105,10 +103,10 @@ export default function ClubBuilder() {
               </View>
               {wide ? (
                 <Row gap={6}>
-                  {o.state === "claimed" ? null : <Button small kind="soft" icon="link" label={o.link ? "copy link" : "make link"} loading={busy === "l" + o.id} onPress={() => (o.link ? void copy(o.link.code) : void run("l" + o.id, async () => { const l = await claims.adminClaimLink(o.id); await copy(l.code); }))} />}
+                  <Button small kind="soft" icon={o.state === "claimed" ? "person" : "link"} label={o.state === "claimed" ? "owner" : o.link ? "claim link" : "make claim link"} onPress={() => setOne(o)} />
                   <Button small kind="soft" label="open" onPress={() => router.push(`/org/${o.id}` as never)} />
                 </Row>
-              ) : <Icon name="chevron" size={13} color={c.muted} />}
+              ) : <Button small kind="soft" label={o.state === "claimed" ? "owner" : "link"} onPress={() => setOne(o)} />}
             </Pressable>
           ))}
         </View>
@@ -124,7 +122,6 @@ export default function ClubBuilder() {
                   <T size={13} color={c.muted2} asis>{[one.owner?.email, one.owner?.at ? `claimed ${short(one.owner.at)}` : null, one.owner?.by_link ? "with a link" : one.owner ? "started it themselves" : null].filter(Boolean).join(" · ")}</T>
                 </View>
                 <Row gap={8} style={{ flexWrap: "wrap" }}>
-                  <Button small kind="soft" label="open page" onPress={() => { const id = one.id; setOne(null); router.push(`/org/${id}` as never); }} />
                   <Button small kind="outline" label="remove the owner" loading={busy === "undo"} onPress={() => { if (sure(`take ${one.owner?.full_name ?? "the owner"} off ${one.name}? the page stays, and goes back to unclaimed.`)) run("undo", () => claims.adminClaimUndo(one.id), "back to unclaimed"); }} />
                 </Row>
               </>
@@ -143,12 +140,6 @@ export default function ClubBuilder() {
                 <PagePeople kind="club" id={one.id} />
                 <Button label={one.link ? "make a new link" : "make claim link"} kind={one.link ? "soft" : "ink"} loading={busy === "link"}
                   onPress={() => run("link", async () => { const l = await claims.adminClaimLink(one.id); await copy(l.code); })} />
-                <Row gap={8} style={{ flexWrap: "wrap" }}>
-                  <Button small kind="soft" icon="cal" label="add an event" onPress={() => setEv(true)} />
-                  <Button small kind="soft" icon="edit" label="edit page" onPress={() => { const id = one.id; setOne(null); router.push(`/club-edit?id=${id}` as never); }} />
-                  <Button small kind="soft" label="open page" onPress={() => { const id = one.id; setOne(null); router.push(`/org/${id}` as never); }} />
-                </Row>
-                <T size={12.5} color={c.muted2}>{one.events ? `${one.events} upcoming ${one.events === 1 ? "event" : "events"} · ` : ""}shows publicly as "managed by rally" until it's claimed</T>
               </>
             )}
           </View>
@@ -174,7 +165,6 @@ export default function ClubBuilder() {
         </View>
       </Sheet>
 
-      <ClubEventSheet club={one} open={ev} onClose={() => setEv(false)} onAdded={again} />
     </Screen>
   );
 }
