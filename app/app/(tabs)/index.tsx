@@ -633,10 +633,10 @@ export default function Home() {
       {wide ? heldHero : null}
       {/* a window onto the photo of the week behind, with whose it is */}
       <View style={{ height: wide ? BAN + 16 : BAN - 104 + insets.top }} />
-      <HeroSheet glass style={{ paddingHorizontal: 8, ...(wide ? { shadowOpacity: 0, marginTop: 0, paddingTop: 6, backgroundColor: "transparent", backdropFilter: "none", WebkitBackdropFilter: "none" } as object : null) }}>
+      <HeroSheet glass style={{ paddingHorizontal: 8, ...(wide ? { shadowOpacity: 0, backgroundColor: `var(--home, ${c.bg})`, backdropFilter: "none", WebkitBackdropFilter: "none", transitionProperty: "background-color", transitionDuration: "220ms" } as object : null) }}>
         {/* a plain little handle, like every sheet in the app (the frosted capsule read as too polished, the tape as
             too much: Dec 20) */}
-        {wide ? null : <View pointerEvents="none" style={{ alignItems: "center", marginTop: -4, marginBottom: 2 }}><View style={{ width: 38, height: 5, borderRadius: 3, backgroundColor: c.grey1 }} /></View>}
+        <View pointerEvents="none" style={{ alignItems: "center", marginTop: -4, marginBottom: 2 }}><View style={{ width: 38, height: 5, borderRadius: 3, backgroundColor: c.grey1 }} /></View>
         {me.data?.incoming ? (
           <Pressable onPress={() => router.push("/class")} style={({ pressed }) => ({ margin: 6, padding: 16, borderRadius: rad.xl, ...cardFill(c), opacity: pressed ? 0.8 : 1, gap: 6 })}>
             <T size={20} weight="display">welcome to the class of '{String(me.data.class_year ?? "").slice(2)}</T>

@@ -41,11 +41,11 @@ function photoTop(img: HTMLImageElement): RGB | null | undefined {
 }
 /** how solid something looks, counting everything it sits inside */
 const solid = (el: Element) => { let o = 1; for (let p: Element | null = el; p && o > 0.02; p = p.parentElement) o *= Number(getComputedStyle(p).opacity || 1); return o; };
-const known = new WeakMap<Element, { at: number; out: [number, number, number, number][] }>();
+const known = new WeakMap<Element, { at: number; out: [number, number, number, number][]; sure: boolean }>();
 /** the shades lying over a photo (dark at the top, so a white logo can be read), as they are at its very top */
 function shades(pic: Element): [number, number, number, number][] {
   // letting every element on the page answer is slow, and shades don't change by themselves: look again only now and then
-  const had = known.get(pic); if (had && Date.now() - had.at < 20_000) return had.out;
+  const had = known.get(pic); if (had?.sure && Date.now() - had.at < 20_000) return had.out;
   const root = document.documentElement, out: [number, number, number, number][] = [];
   root.setAttribute("data-probe-all", "");
   const hits = document.elementsFromPoint(window.innerWidth / 2, 3);
@@ -59,7 +59,8 @@ function shades(pic: Element): [number, number, number, number][] {
     const down = g.startsWith("linear-gradient") && (!/^linear-gradient\((to|-?[\d.]+deg)/.test(g) || /^linear-gradient\((180deg|to bottom)/.test(g));
     for (const c of [down ? parse(g) : null, parse(st.backgroundColor)]) if (c && c[3] * o > 0.01 && c[3] * o < 0.98) out.push([c[0], c[1], c[2], c[3] * o]);
   }
-  known.set(pic, { at: Date.now(), out });
+  // kept only once two looks in a row agree: the first ones catch the opening screen and photos still fading in
+  known.set(pic, { at: Date.now(), out, sure: !!had && String(had.out) === String(out) });
   return out;
 }
 const mixed = (base: RGB, over: [number, number, number, number][]) => [...over].reverse().reduce<RGB>((b, [r, g, l, a]) => [r, g, l].map((v, i) => Math.round(v * a + b[i] * (1 - a))) as RGB, base);
