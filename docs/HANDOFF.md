@@ -2122,3 +2122,14 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
 - The team card finds people on rally (`FindPerson`): photo, name, year and major fill in from what their profile shows you, all editable; being on it gives no access. `update_org_page` tells anyone new on it once the page is published (367).
 - Stickers are retired like the moving strip. Photos' "mess" is a tidy collage. Pressing a mark on the header while editing opens the socials card.
 - Campus cards keep their spot and grow: in each pair the one with more going on is tall (`heat`).
+
+## Jan 2 (late night): one page per club, the same buttons on every page, colours from the logo
+- **Phone top**: home's logo is gone before the page reaches it and comes back in ink after; no grey smear in between. Anything that scrolls under the clock fades out (`#rl-stripfade`, `lib/statusStrip.ts`), home-screen app only.
+- **One page**: `onePage()` in `lib/orgBlocks.ts` (run by `noStrip`/`liftLegacy`) flattens old tabs in order; `PageBar`, `TabsSheet` and swiping between pages are gone. The header's links are `jumpsOf()` (up to 4, pages with 6+ cards) and scroll to `[data-sec]`. "Sections" cards and "see all N" (`fewOf`) open in `SideDrawer`; long text has "read more". The website does the same (`ClubBlocks.web.tsx`).
+- **Limits**: `maxOf(kind, field)` is the one place for how long words can be.
+- **Buttons**: `PageActs.tsx` (`Act`, `ActRow`, `SampleActs`) is the line on every club and creator page, always rally's look. The cover has no button or social marks of its own. Socials card has list, small, icons, large. Everything else is behind the dots at the top right, report too. Owners see the page as everyone does.
+- **Colours**: `lib/logoColors.ts` reads a picture: black or white behind, the clearest colour as accent, the other as `style.second` (behind filled-in cards). Set when a logo is uploaded unless colours were picked by hand (`fromLogo`).
+- **Short names**: `orgs.short_name` (369), `org_shorts()`, `shortOf`/`tight` in `lib/format.ts`.
+- **Dashboard**: one icon (grid); settings is its last tab. **Admin** is its own dashboard again on a computer, with admin | mod in its header row.
+- Also: albums row as pictures, photo albums off campus, channel names all open the channel menu, hold menus lift only the words, sideways cards have arrows (`Sideways.tsx`), the drag handle sits on a card's edge, board off the club page, words no longer clipped by round corners (`[dir=auto]` in `VIBE_CSS`).
+- 368 makes ASA at Rally U one page, with its logo. Next migration is 370.

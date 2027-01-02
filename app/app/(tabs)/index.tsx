@@ -594,6 +594,8 @@ export default function Home() {
   const fixedHero = (
     <Animated.View pointerEvents="none" style={[{ position: "absolute", height: sheetAt + 328, overflow: "hidden", opacity: scrollY.interpolate({ inputRange: [0, sheetAt + 40, sheetAt + 60], outputRange: [1, 1, 0], extrapolate: "clamp" }), transform: [{ translateY: Animated.multiply(cut, -1) }] }, { top: 0, left: 0, right: 0 }]}>
       <Animated.View style={{ transform: [{ translateY: cut }] }}>{heroArt}</Animated.View>
+      {/* by the time the page reaches the top the photo is paper too: its rounded corners had slivers of photo in them */}
+      <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.bg, opacity: scrollY.interpolate({ inputRange: [sheetAt - 44, sheetAt - 20], outputRange: [0, 1], extrapolate: "clamp" }) }} />
     </Animated.View>
   );
   // on a computer the photo is part of the page instead: it holds still while the page comes up over it, and the browser itself
@@ -604,9 +606,12 @@ export default function Home() {
     </View>
   );
   // the title bar: fixed at the top, turns to frosted paper once the sheet slides under it, and tucks away with the tab bar
-  const frost = scrollY.interpolate({ inputRange: [82, 126], outputRange: [0, 1], extrapolate: "clamp" });
+  // over the photo it's cream. it's gone before the page coming up gets to it, and back in ink once the page has passed: in between
+  // the two used to cross over a strip of photo, as a grey smear
+  const edge = BAN - 104 + insets.top, bare = scrollY.interpolate({ inputRange: [edge - 100, edge - 62], outputRange: [1, 0], extrapolate: "clamp" });
+  const frost = scrollY.interpolate({ inputRange: [edge - 8, edge + 24], outputRange: [0, 1], extrapolate: "clamp" });
   // the title stays while it's still over the photo; it only tucks away with the tab bar once the feed is under it
-  const hideTitle = Animated.multiply(navHide, scrollY.interpolate({ inputRange: [110, 170], outputRange: [0, 1], extrapolate: "clamp" }));
+  const hideTitle = Animated.multiply(navHide, scrollY.interpolate({ inputRange: [edge - 60, edge], outputRange: [0, 1], extrapolate: "clamp" }));
   const titleBar = (
     <Animated.View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, right: 0, zIndex: 6, opacity: hideTitle.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: hideTitle.interpolate({ inputRange: [0, 1], outputRange: [0, -30] }) }] }}>
       {/* once the feed is under the header, a soft cream wash keeps the logo and bell readable over whatever card is passing */}
@@ -614,14 +619,14 @@ export default function Home() {
         <LinearGradient colors={[c.bg, c.bg, "rgba(250,246,238,0)"]} locations={[0, 0.55, 1]} style={{ flex: 1 }} />
       </Animated.View>
       <View pointerEvents="box-none" style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingTop: Math.max(insets.top - 12, 6), paddingHorizontal: 16, paddingBottom: 14 }}>
-        <Pressable accessibilityLabel="Back to top" onPress={() => { toTop(); pocket.tap(); }}><Logo height={42} /></Pressable>
+        <Animated.View style={{ opacity: Animated.add(bare, frost) }}><Pressable accessibilityLabel="Back to top" onPress={() => { toTop(); pocket.tap(); }}><Logo height={42} /></Pressable></Animated.View>
         <Pressable accessibilityLabel="Back to top" onPress={toTop} style={{ flex: 1 }}>
-          <Animated.View style={{ opacity: frost.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}><T size={30} weight="display" color={fx.cream} style={{ textShadowColor: "rgba(60,40,30,0.3)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>rally</T></Animated.View>
+          <Animated.View style={{ opacity: bare }}><T size={30} weight="display" color={fx.cream} style={{ textShadowColor: "rgba(60,40,30,0.3)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>rally</T></Animated.View>
           <Animated.View style={{ position: "absolute", opacity: frost }}><T size={30} weight="display" style={{ textShadowColor: "rgba(255,253,246,0.95)", textShadowRadius: 10, textShadowOffset: { width: 0, height: 0 } }}>rally</T></Animated.View>
         </Pressable>
         {school.data && school.data.home === false ? <View style={{ marginLeft: -4 }}><AdminTag /></View> : null}
         <View>
-          <Animated.View style={{ opacity: frost.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}>{bell(false)}</Animated.View>
+          <Animated.View style={{ opacity: bare }}>{bell(false)}</Animated.View>
           <Animated.View pointerEvents="none" style={{ position: "absolute", opacity: frost }}>{bell(true)}</Animated.View>
         </View>
       </View>
@@ -661,17 +666,17 @@ export default function Home() {
           {town || !swapSoon() || !unlocks.on("tasks") ? null : ([
             { k: "swap" as const, label: "Move-out swap", icon: "box" as const, bg: "transparent", ink: HUES.pink.ink, grad: HUES.pink.grad as readonly string[] | null, ring: null as string | null, wave: false, go: () => router.push("/swap") },
           ]).map((b) => (
-            <Pressable key={b.k} accessibilityLabel={b.label} onPress={() => { seen(b.k); b.go(); }} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, ...softGloss(c), overflow: "hidden", ...(b.ring ? { borderWidth: 3, borderColor: b.ring } : null), alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] })}>
+            <Pressable key={b.k} accessibilityLabel={b.label} onPress={() => { seen(b.k); b.go(); }} style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, ...softGloss(c), ...(b.ring ? { borderWidth: 3, borderColor: b.ring } : null), alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] })}>
               {b.wave ? (
                 // a little blue wave rolling in at the bottom right: the beach, like the swap page's postcard
-                <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: rad.lg, overflow: "hidden" }}>
+                <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: 17, overflow: "hidden" }}>
                   <Svg width={34} height={34} viewBox="0 0 34 34"><Path d="M12 34 C15 28 18 30 21 26 C24 22 27 25 30 20 C32 17 34 18 34 18 L34 34 Z" fill={c.blue} /></Svg>
                 </View>
               ) : null}
-              {b.grad ? <LinearGradient colors={b.grad as unknown as [string, string]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: rad.lg }} /> : null}
+              {b.grad ? <LinearGradient colors={b.grad as unknown as [string, string]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: 17 }} /> : null}
               {/* in its own layer, so the gradient (drawn absolutely) never covers it */}
               <View><Icon name={b.icon} size={b.ring ? 15 : 17} color={b.ink} /></View>
-              {fresh2[b.k] ? <View style={{ position: "absolute", top: -1, right: -1, width: 11, height: 11, borderRadius: 6, backgroundColor: c.rose, borderWidth: 2, borderColor: c.bg }} /> : null}
+              {fresh2[b.k] ? <View style={{ position: "absolute", top: -2, right: -2, zIndex: 2, width: 11, height: 11, borderRadius: 6, backgroundColor: c.rose, borderWidth: 2, borderColor: c.bg }} /> : null}
             </Pressable>
           ))}
           </View>

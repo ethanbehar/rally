@@ -11,7 +11,8 @@ import { Row, Sheet, T } from "./ui";
 
 export type HoldItem = { label: string; icon: IconName; onPress: () => void; danger?: boolean; right?: string; keepOpen?: boolean };
 
-export function HoldSheet({ open, onClose, pic, title, sub, groups, children }: {
+export function HoldSheet({ open, onClose, pic, mark, title, sub, groups, children }: {
+  /** a small sign in front of the words (a channel's #) */ mark?: ReactNode;
   open: boolean; onClose: () => void; pic?: ReactNode; title: string; sub?: string;
   /** cards of actions, top to bottom; empty ones are skipped */
   groups: HoldItem[][];
@@ -22,8 +23,9 @@ export function HoldSheet({ open, onClose, pic, title, sub, groups, children }: 
   const gs = groups.filter((g) => g.length);
   if (!children) {
     return (
-      <LiftMenu open={open} onClose={onClose}
-        preview={(
+      // words (a category, a channel, the board) lift as the words you held, and nothing else. only things with a picture of their own bring it
+      <LiftMenu open={open} onClose={onClose} snug={!pic}
+        preview={!pic ? <View style={{ flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 15, paddingVertical: 11, backgroundColor: c.card }}>{mark}<T size={18} weight="bold" asis lines={2} style={{ flexShrink: 1 }}>{title}</T></View> : (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, backgroundColor: c.card }}>
             {pic}
             <View style={{ flex: 1, minWidth: 0 }}>

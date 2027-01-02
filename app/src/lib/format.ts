@@ -45,9 +45,16 @@ export function initials(name: string): string {
   return (w.length > 1 ? w[0][0] + w[1][0] : w[0].slice(0, 2)).toUpperCase();
 }
 
+/** What people call each club here ("UPAC"), for the ones whose officers set it. Read once when the app opens. */
+const shorts = new Map<string, string>();
+export const setShorts = (list: { name: string; short: string }[]) => { shorts.clear(); for (const x of list) shorts.set(x.name, x.short); };
+export const shortOf = (name?: string | null) => shorts.get(String(name ?? "")) ?? null;
+/** a club's name where there isn't room for a long one */
+export const tight = (name: string) => (name.length > 22 ? shortOf(name) ?? name : name);
 /** The letters a club goes by, for when it has no logo. Its real initials, all of them (ASA, UPAC), since that's what people call it:
  *  small words skipped, four at most. Letters it gives itself win: "Women's Club Basketball (WCBB)", "WRPI", "RPI TV". */
 export function clubInitials(name: string): string {
+  const called = shortOf(name); if (called && called.length <= 5) return called.toUpperCase();
   const n = String(name ?? "").trim(), given = /\(([A-Z]{2,5})\)/.exec(n)?.[1]; if (given) return given;
   const w = n.replace(/\([^)]*\)/g, " ").split(/[\s/&+-]+/).map((x) => x.replace(/[^\p{L}\p{N}]/gu, "")).filter((x) => x && !/^(of|the|and|at|for|a|an|in|on|to)$/i.test(x));
   if (!w.length) return initials(n);
@@ -65,6 +72,7 @@ export function finds(query: string, name: string, ...more: (string | null | und
   const norm = (x: string) => x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim();
   const q = norm(query);
   if (!q) return true;
+  const called = shortOf(name); if (called && norm(called).startsWith(q)) return true;
   const hay = norm([name, ...more].filter(Boolean).join(" "));
   // the letters with and without the small words: "sotw" and "sw" both find "Students of the World"
   const all = norm(name).split(" ").filter(Boolean), big = all.filter((w) => w !== "and" && w !== "of" && w !== "the");

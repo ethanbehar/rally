@@ -1,5 +1,6 @@
 // The social side of a creator page: who's behind it (a band is five people), following it, what it posts, and for the
 // people on it, adding each other and posting as it.
+import { Act, ActRow } from "@/components/PageActs";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { router } from "expo-router";
@@ -47,36 +48,37 @@ export function PagePosts({ posts }: { posts: api.CreatorPost[] }) {
   );
 }
 
-/** Follow, message, share; or, for the people on it, post and add a show. Right under the top of the page. */
-export function PageActions({ p, signedIn, onMessage, onShare, onJoin }: { p: api.CreatorPage; signedIn: boolean | null; /** left out when the cover already has the button */ onMessage?: () => void; onShare: () => void; /** signed out and wants to follow */ onJoin: () => void }) {
-  const c = useColors(), qc = useQueryClient(), toast = useToast();
-  const [posting, setPosting] = useState(false), [busy, setBusy] = useState(false);
-  const again = () => { for (const k of ["creator", "creatorPagesMine", "creatorPagesOf"]) qc.invalidateQueries({ queryKey: [k] }); };
-  const run = async (f: () => Promise<void>, said?: string) => { setBusy(true); try { await f(); again(); if (said) toast(said); } catch (e) { toast(friendlyError(e)); } setBusy(false); };
-  const n = p.followers ?? 0;
+const useAgain = () => { const qc = useQueryClient(), toast = useToast(), [busy, setBusy] = useState(false); const again = () => { for (const k of ["creator", "creatorPagesMine", "creatorPagesOf"]) qc.invalidateQueries({ queryKey: [k] }); }; return { busy, again, run: async (f: () => Promise<void>, said?: string) => { setBusy(true); try { await f(); again(); if (said) toast(said); } catch (e) { toast(friendlyError(e)); } setBusy(false); } }; };
+/** The line of buttons on their page: ask them, follow, share. Theirs: post an update, add a show. */
+export function CreatorActs({ p, ask, align, signedIn, onShare, onJoin }: { p: api.CreatorPage; /** the thing to press */ ask: { label: string; onPress: () => void }; align?: "left" | "center" | "right"; signedIn: boolean | null; onShare: () => void; /** signed out and wants to follow */ onJoin: () => void }) {
+  const { busy, again, run } = useAgain(), [posting, setPosting] = useState(false);
   return (
-    <View style={{ gap: 10 }}>
-      {p.asked ? (
-        <View style={{ padding: 14, gap: 10, borderRadius: rad.md, backgroundColor: c.card }}>
-          <T size={16} weight="bold" asis>are you part of {p.full_name}?</T>
-          <T size={13.5} color={c.muted2}>say yes and your name goes on this page. you can change it and post as it, and you can leave whenever.</T>
-          <Row gap={8}><Button small label="yes, that's me" disabled={busy} onPress={() => run(() => api.creatorPeopleAnswer(p.id, true), "you're on it")} /><Button small kind="soft" label="no" disabled={busy} onPress={() => run(() => api.creatorPeopleAnswer(p.id, false))} /></Row>
-        </View>
-      ) : null}
-      <Row gap={8} style={{ flexWrap: "wrap" }}>
-        {p.can_edit ? <>
-          <Button small kind="ink" icon="edit" label="post an update" onPress={() => setPosting(true)} />
-          <Button small kind="ink" icon="cal" label={shows(p.kind) ? "add a show" : "add an event"} onPress={() => router.push(`/compose?kind=event&creator=${p.id}` as never)} />
-        </> : <>
-          <Button small kind="ink" icon={p.following ? "check" : "plus"} label={p.following ? "following" : "follow"} disabled={busy} onPress={() => (signedIn === false ? onJoin() : run(() => api.creatorFollow(p.id, !p.following), p.following ? undefined : "you'll hear when they post or have a show"))} />
-          {onMessage ? <Button small kind="ink" icon="dm" label="message" onPress={onMessage} /> : null}
-        </>}
-        <Button small kind="ink" icon="share" label="share" onPress={onShare} />
-      </Row>
-      {n ? <T size={13} color={c.muted2}>{n} {n === 1 ? "person follows" : "people follow"} this</T> : null}
-      <PostSheet open={posting} name={p.full_name} photo={p.avatar_path} owner={p.id} followers={n} onClose={() => setPosting(false)} onSent={again} />
-    </View>
+    <ActRow align={align}>
+      {p.can_edit ? <>
+        <Act main icon="edit" text="post an update" onPress={() => setPosting(true)} />
+        <Act icon="cal" text={shows(p.kind) ? "add a show" : "add an event"} onPress={() => router.push(`/compose?kind=event&creator=${p.id}` as never)} />
+      </> : <>
+        <Act main text={ask.label} onPress={ask.onPress} />
+        <Act on={p.following} icon={p.following ? "check" : "plus"} text={p.following ? "following" : "follow"} off={busy} onPress={() => (signedIn === false ? onJoin() : run(() => api.creatorFollow(p.id, !p.following), p.following ? undefined : "you'll hear when they post or have a show"))} />
+      </>}
+      <Act icon="share" label="Share" onPress={onShare} />
+      <PostSheet open={posting} name={p.full_name} photo={p.avatar_path} owner={p.id} followers={p.followers ?? 0} onClose={() => setPosting(false)} onSent={again} />
+    </ActRow>
   );
+}
+/** You've been put on it: say yes or no. And how many follow it. */
+export function PageAsked({ p }: { p: api.CreatorPage }) {
+  const c = useColors(), { busy, run } = useAgain(), n = p.followers ?? 0;
+  return <>
+    {p.asked ? (
+      <View style={{ padding: 14, gap: 10, borderRadius: rad.md, backgroundColor: c.card }}>
+        <T size={16} weight="bold" asis>are you part of {p.full_name}?</T>
+        <T size={13.5} color={c.muted2}>say yes and your name goes on this page. you can change it and post as it, and you can leave whenever.</T>
+        <Row gap={8}><Button small label="yes, that's me" disabled={busy} onPress={() => run(() => api.creatorPeopleAnswer(p.id, true), "you're on it")} /><Button small kind="soft" label="no" disabled={busy} onPress={() => run(() => api.creatorPeopleAnswer(p.id, false))} /></Row>
+      </View>
+    ) : null}
+    {n ? <T size={13} color={c.muted2}>{n} {n === 1 ? "person follows" : "people follow"} this</T> : null}
+  </>;
 }
 
 /** A few words and photos, posted to campus as the page; the people who follow it are told. */

@@ -18,7 +18,7 @@ import { MonthCal } from "@/components/MonthCal";
 import { OrgBanner } from "@/components/OrgBanner";
 import { PageTop } from "@/components/PageEditor";
 import { VibePage } from "@/components/Vibe";
-import { accentOf, liftLegacy, navTabs, ownClip } from "@/lib/orgBlocks";
+import { accentOf, liftLegacy, ownClip } from "@/lib/orgBlocks";
 import { vibeOf } from "@/lib/vibes";
 
 export default function Claim() {
@@ -87,16 +87,16 @@ export default function Claim() {
 
 /** The club's page, drawn by the same code as the real one. */
 function ClubLook({ o, events }: { o: Extract<claims.ClaimPreview, { state: "ok"; type?: "club" }>["org"]; events: { id: string; title: string; starts_at: string }[] }) {
-  const c = useColors(), { height } = useWindowDimensions(), [tab, setTab] = useState<string | undefined>(undefined);
-  const page = liftLegacy(o.page), navs = navTabs(page), look = vibeOf(page), now = tab ?? navs[0].id;
+  const c = useColors(), { height } = useWindowDimensions();
+  const page = liftLegacy(o.page), look = vibeOf(page);
   const photo = page.sections?.find((s) => s.kind === "photos")?.items?.find((i) => i.img && !ownClip(i.img))?.img ?? faceOf(o.logo_path);
   const rest = <>
     {o.about ? <T size={look ? 18 : 15.5} asis style={{ lineHeight: look ? 27 : 23 }}>{o.about}</T> : null}
-    <View {...({ dataSet: { pageblocks: "1" } } as object)}><OrgPageBlocks org={{ id: o.id, name: o.name }} page={page} tab={now} onTab={setTab} events={events as never} editable={false} onSave={async () => {}} /></View>
+    <View {...({ dataSet: { pageblocks: "1" } } as object)}><OrgPageBlocks org={{ id: o.id, name: o.name }} page={page} events={events as never} editable={false} onSave={async () => {}} /></View>
     {/* a page without its own "coming up" still shows what's next */}
     {events.length && !page.sections?.some((s) => s.kind === "events") ? <MonthCal events={events as never} accent={accentOf(page.accent)} /> : null}
   </>;
-  if (look) return <VibePage page={page} id={o.id} style={{ flexGrow: 1 }}><CoverPage page={page} name={o.name} line={o.tagline} photo={photo} logo={o.logo_path} tall={height - 70} nav={navs.map((n) => ({ id: n.id, title: n.title, on: n.id === now, go: () => setTab(n.id) }))}>{rest}</CoverPage></VibePage>;
+  if (look) return <VibePage page={page} id={o.id} style={{ flexGrow: 1 }}><CoverPage page={page} name={o.name} line={o.tagline} photo={photo} logo={o.logo_path} tall={height - 70} skip={events.length ? [] : ["events"]}>{rest}</CoverPage></VibePage>;
   return (
     <View style={{ width: "100%", maxWidth: 860, alignSelf: "center" }}>
       <PageTop height={240} name={o.name} line={o.tagline} sub={`${o.category} · ${o.school}`} avatar={<Avatar name={o.name} path={o.logo_path} size={60} square bg={o.color ?? undefined} />}

@@ -1,6 +1,8 @@
 // The full-screen page editor: a club's page (its officers, or the rally team before anyone claims it) and a booking
 // page. You change things right where they are: the top and the about are typed on, a block opens in place on a phone, and
 // on a computer it's laid out like Canva. Changes save as a draft as you go; publishing makes them live.
+import { LogoCtx, logoStyle, logoTheme, useLogoTheme } from "@/lib/logoColors";
+import { SampleActs } from "@/components/PageActs";
 import { PageSettings } from "@/components/PageSettings";
 import { atOf, withAt } from "@/components/Pix";
 import { PhoneFrame } from "@/components/PhoneFrame";
@@ -20,14 +22,14 @@ import { freeScroll, holdScroll, swallowTap } from "@/components/gestures";
 import { Icon, type IconName } from "@/components/Icon";
 import { OrgPageBlocks } from "@/components/OrgBlocks";
 import { VibePage } from "@/components/Vibe";
-import { alignOf, Cover, CoverName, CoverPage, faceOf, SCRIPT } from "@/components/Cover";
-import { paintOf, vibeOf } from "@/lib/vibes";
+import { alignOf, Cover, CoverName, CoverPage, faceOf, navOf, SCRIPT } from "@/components/Cover";
+import { paintOf, vibeKey, vibeOf } from "@/lib/vibes";
 import { ActionList, BackArrow, Button, Field, Loading, Row, Screen, Sheet, T, useToast } from "@/components/ui";
 import * as api from "@/lib/api";
 import type { BlockKind, OrgPage } from "@/lib/api";
 import { pickPhoto } from "@/lib/pickPhoto";
 import { pickMedia } from "@/lib/pickMedia";
-import { ownClip, linkFor, navTabs } from "@/lib/orgBlocks";
+import { ownClip, linkFor, noStrip } from "@/lib/orgBlocks";
 import { friendlyError, uploadImage, uploadVideo } from "@/lib/supabase";
 import { fonts, fx, rad, useColors } from "@/lib/theme";
 import { useTitle } from "@/lib/title";
@@ -89,7 +91,7 @@ export function PageEditor(p: EditorProps) {
   const [draft, setDraft] = useState<Draft | null>(null), [state, setState] = useState<"saved" | "saving" | "publishing">("saved");
   const past = useRef<Draft[]>([]), next = useRef<Draft[]>([]), step = useRef<{ at: number; k: string }>({ at: 0, k: "" }), [rev, setRev] = useState(0), settle = useRef<() => void>(() => {});
   const now = useRef<Draft>({}), timer = useRef<ReturnType<typeof setTimeout> | null>(null), sends = useRef<Promise<unknown>>(Promise.resolve());
-  useEffect(() => { let on = true; api.pageDraft(p.kind, p.org.id).then((d) => { if (on) { now.current = (d as Draft) ?? {}; setDraft(now.current); } }, () => { if (on) setDraft({}); }); return () => { on = false; }; }, [key]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { let on = true; api.pageDraft(p.kind, p.org.id).then((d) => { if (on) { now.current = (d as Draft) ?? {}; if (now.current.page) now.current = { ...now.current, page: noStrip(now.current.page) }; setDraft(now.current); } }, () => { if (on) setDraft({}); }); return () => { on = false; }; }, [key]);   // eslint-disable-line react-hooks/exhaustive-deps
   const send = () => { if (timer.current) { clearTimeout(timer.current); timer.current = null; } const d = now.current; setState("saving"); const go = () => api.pageDraftSave(p.kind, p.org.id, Object.keys(d).length ? d : null); return (sends.current = sends.current.then(go, go).then(() => { if (now.current === d) setState("saved"); }, (e) => { setState("saved"); toast(friendlyError(e)); })); };
   const later = () => { setState("saving"); if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(() => { void send(); }, 700); };
   const put = (x: Draft) => {
@@ -139,31 +141,6 @@ export function PageEditor(p: EditorProps) {
     onDrop={() => { past.current = [...past.current, now.current]; next.current = []; now.current = {}; setDraft({}); void send(); toast("back to what's live"); }} />;
 }
 
-/** Swiping from one of the page's own pages to the next. With nowhere to go that way the swipe is left to the screen it's on,
- *  which closes when it's dragged right. */
-function useTurn(next: (() => void) | null, prev: (() => void) | null) {
-  const x = useRef(new Animated.Value(0)).current, to = useRef({ next, prev }); to.current = { next, prev };
-  const g = useRef({ x0: 0, y0: 0, dx: 0, t0: 0, on: false, off: false });
-  const at = (e: GestureResponderEvent) => { const p = e.nativeEvent.touches?.[0] ?? e.nativeEvent.changedTouches?.[0] ?? e.nativeEvent; return [p.pageX, p.pageY] as const; };
-  // something in the page that scrolls sideways itself (photos, a strip) keeps its own swipes
-  const sideways = (e: GestureResponderEvent) => { for (let n = (e.nativeEvent as unknown as { target?: HTMLElement }).target ?? null; n && n !== document.body; n = n.parentElement) if (n.scrollWidth > n.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(n).overflowX)) return true; return false; };
-  const end = () => {
-    const s = g.current; if (!s.on) return; s.on = false; freeScroll(); const fast = Math.abs(s.dx) / Math.max(1, Date.now() - s.t0) > 0.45, W = Dimensions.get("window").width, dir = s.dx < 0 ? -1 : 1, go = Math.abs(s.dx) > W * 0.28 || (fast && Math.abs(s.dx) > 30) ? (dir < 0 ? to.current.next : to.current.prev) : null;
-    if (!go) { Animated.spring(x, { toValue: 0, useNativeDriver: false, speed: 22, bounciness: 5 }).start(); return; }
-    swallowTap(); (document.activeElement as HTMLElement | null)?.blur?.();
-    Animated.timing(x, { toValue: dir * W, duration: 150, easing: Easing.out(Easing.quad), useNativeDriver: false }).start(() => { go(); document.querySelector("[data-canvas]")?.scrollTo?.({ top: 0 }); x.setValue(-dir * W); Animated.timing(x, { toValue: 0, duration: 230, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(); });
-  };
-  const touch = {
-    onTouchStart: (e: GestureResponderEvent) => { const [a, b] = at(e); g.current = { x0: a, y0: b, dx: 0, t0: Date.now(), on: false, off: (e.nativeEvent.touches?.length ?? 1) > 1 || sideways(e) }; },
-    onTouchMove: (e: GestureResponderEvent) => {
-      const s = g.current; if (s.off) return; const [a, b] = at(e), dx = a - s.x0, dy = b - s.y0;
-      if (!s.on) { if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { s.off = true; return; } if (Math.abs(dx) < 14 || Math.abs(dx) < Math.abs(dy) * 1.6) { return; } if (!(dx < 0 ? to.current.next : to.current.prev)) { s.off = true; return; } s.on = true; holdScroll(e); }
-      e.stopPropagation(); s.dx = dx; x.setValue((dx < 0 ? to.current.next : to.current.prev) ? dx : 0);
-    },
-    onTouchEnd: end, onTouchCancel: end,
-  };
-  return { x, touch };
-}
 
 /** one button that flips the page between a phone and a computer. it shows the one you're looking at */
 /** how you're looking at it, in one control: on a computer, on a phone, and as everyone else sees it */
@@ -181,21 +158,26 @@ function Editor({ kind, acts, face, title, above, org, page, onSave, events = []
   useTitle(`edit ${name || title}`);
   const wide = useWide();
   const [looking, setLooking] = useState(false), [device, setDevice] = useState<"phone" | "computer">("computer"), [more, setMore] = useState(false), [gear, setGear] = useState(false), [saidOpen, setSaidOpen] = useState(false), top = topOf(at0), banner = bannerOf(at0);
-  const [area, setArea] = useState({ w: 0, h: 0 }), [seenTab, setSeenTab] = useState<string | null>(null);
+  const [area, setArea] = useState({ w: 0, h: 0 });
   const [busy, setBusy] = useState(""), [mediaOpen, setMediaOpen] = useState(false);
-  const [ask, setAsk] = useState(0), [left, setLeft] = useState<HTMLElement | null>(null), [foot, setFoot] = useState<HTMLElement | null>(null);
+  const [ask, setAsk] = useState(0), [left, setLeft] = useState<HTMLElement | null>(null);
   // one save at a time, in order, so two quick changes can't undo each other. the big photo is kept apart from the
   // blocks: whichever saves, the other's newest goes with it
   const line = useRef<Promise<unknown>>(Promise.resolve()), latest = useRef(page), waiting = useRef(0);
   useEffect(() => { if (!waiting.current) latest.current = page; }, [page]);
   const inLine = <X,>(fn: () => Promise<X>): Promise<X> => { waiting.current++; const p = line.current.then(fn, fn); line.current = p.catch(() => {}); return p.finally(() => { waiting.current--; }); };
-  const [pageOn, setPageOn] = useState<string | null>(null);
   const [shown, setShown] = useState(page);   // its look changes the moment you pick it, not when the save comes back
   useEffect(() => { if (!waiting.current) setShown(page); }, [page]);
   const savePage = (p: OrgPage) => { latest.current = p; setShown(p); const k = doing.k; return inLine(() => { doing.k = k; const r = onSave(p); doing.k = ""; return r; }); };
   const run = async (key: string, fn: () => Promise<unknown>) => { setBusy(key); try { await fn(); } catch (e) { toast(friendlyError(e)); } finally { setBusy(""); } };
   const quiet = (fn: () => Promise<unknown>) => { inLine(fn).catch((e) => toast(friendlyError(e))); };
   const picture = (key: string, aspect: [number, number], bucket: "avatars" | "media", folder: string, use: (path: string) => Promise<unknown>) => run(key, async () => { const uri = await pickPhoto(aspect); if (uri) await use(await uploadImage(bucket, uri, folder)); });
+  // their picture, and with it their colours: the page takes them on, unless somebody has picked its colours by hand
+  const logo = () => picture("logo", [1, 1], "avatars", "orgs", async (path) => {
+    await inLine(() => onLogo(path)); const t = await logoTheme(publicUrl("avatars", path)!), p = latest.current, k = vibeKey(p); if (!t || (p.style && (p.style.theme || p.style.paper || p.style.hot) && !p.style.fromLogo)) return;
+    await savePage({ ...p, tone: 0, style: k ? { ...p.style, tint: undefined, tintBy: undefined, ...logoStyle(t, k) } : { theme: `${t[0]}:${t[1]}`, second: t[2], fromLogo: true } });
+  });
+  const mine = useLogoTheme(face ? publicUrl("avatars", face.replace(/^face:/, "")) : null);
   const at = (on: "name" | "line") => fields.find((f) => f.on === on);
   const onPhoto = { color: fx.creamWarm, paddingHorizontal: 8, paddingVertical: 5, marginHorizontal: -8, borderRadius: rad.sm } as const;
   const v0 = vibeOf(shown);
@@ -214,7 +196,6 @@ function Editor({ kind, acts, face, title, above, org, page, onSave, events = []
 
   // a phone: the top row sits under the status bar, as high as it can. a header whose photo fills the top starts behind it;
   // anything else, and the page's other pages, leave it room
-  const navs = navTabs(shown), onPage = Math.max(0, navs.findIndex((t) => t.id === (pageOn ?? navs[0].id)));
   const insets = useSafeAreaInsets(), barTop = Math.max(insets.top - 8, 8), behind = !!v && ["low", "middle", "corner", "long", "reel"].includes(v.spot), headRoom = behind ? 0 : barTop + (v ? 24 : 50);
   // a header with several pictures takes several at once: the first is the big one, the rest sit round it
   const many = v ? MANY[v.spot] : undefined, manyUp = !!many, bare = !!v && bareTop(v);
@@ -242,7 +223,7 @@ function Editor({ kind, acts, face, title, above, org, page, onSave, events = []
   const gut = wide && device === "computer" ? Math.max(24, Math.round((Math.min(1180, area.w - 48) - 820) / 2)) : 18;
   const topEdit = v ? (
     <View style={{ marginHorizontal: wide ? -gut : -16, marginTop: wide ? -42 : -18 }}>
-      <Cover page={shown} name={n ? values[n.key] || name : name} line={l ? values[l.key] : null} photo={firstPic} logo={face} height={wide ? 580 : 620} edit={{
+      <Cover actions={<SampleActs kind={kind} align={alignOf(v)} />} nav={navOf(shown, events.length ? [] : ["events"])} page={shown} name={n ? values[n.key] || name : name} line={l ? values[l.key] : null} photo={firstPic} logo={face} height={wide ? 580 : 620} edit={{
         name: (px, look, color) => { const al = alignOf(look); return n ? typed(n, px, look.font, { color, textAlign: al, lineHeight: Math.round(px * look.letters.line), letterSpacing: (look.spot === "sleeve" ? 0.42 : look.letters.track) * px }) : <CoverName page={shown} name={name} px={px} align={al} />; },
         line: (color, al, px, script) => (l ? typed(l, px ?? 16, fontOf(v?.lineLook?.font)?.family ?? (script ? SCRIPT.display : fonts.bodyBold), { color, textAlign: al, ...(script ? { lineHeight: Math.round((px ?? 16) * SCRIPT.line) } : null) }) : null) }} />
       {wide ? null : tools}
@@ -256,7 +237,7 @@ function Editor({ kind, acts, face, title, above, org, page, onSave, events = []
       </Row>}
       <View style={{ padding: 16, gap: 8 }}>
         <Row gap={14}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Change the picture" onPress={() => picture("logo", [1, 1], "avatars", "orgs", (path) => inLine(() => onLogo(path)))}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Change the picture" onPress={() => logo()}>
             {avatar}
             <View style={{ position: "absolute", right: -5, bottom: -5, width: 24, height: 24, borderRadius: 12, backgroundColor: c.ink, alignItems: "center", justifyContent: "center" }}><Icon name={busy === "logo" ? "clock" : "camera"} size={12} color={c.bg} /></View>
           </Pressable>
@@ -279,7 +260,7 @@ function Editor({ kind, acts, face, title, above, org, page, onSave, events = []
     <View style={{ gap: 14 }}>
       {above}
       {extra}
-      {v ? <Pressable accessibilityRole="button" accessibilityLabel="Change the picture" onPress={() => picture("logo", [1, 1], "avatars", "orgs", (path) => inLine(() => onLogo(path)))} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>{avatar}<T size={15} weight="bold" color={c.roseInk}>{busy === "logo" ? "saving…" : "change the small picture"}</T></Pressable> : null}
+      {v ? <Pressable accessibilityRole="button" accessibilityLabel="Change the picture" onPress={() => logo()} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>{avatar}<T size={15} weight="bold" color={c.roseInk}>{busy === "logo" ? "saving…" : "change the small picture"}</T></Pressable> : null}
       {rest.length ? <View style={{ gap: 12 }}>{rest.map((f) => (
         <Words key={f.key} value={values[f.key] ?? ""} wait={!f.plain} save={(t) => quiet(() => onTop({ [f.key]: t }))}>
           {(v, set, done) => <Field label={f.label} value={v} onChangeText={set} onBlur={done} placeholder={f.ph} maxLength={f.max} autoCapitalize={f.plain ? "none" : undefined} autoCorrect={!f.plain} />}
@@ -291,10 +272,10 @@ function Editor({ kind, acts, face, title, above, org, page, onSave, events = []
   const settingsIn = <PageSettings page={shown} name={(n && values[n.key]) || name} line={(l && values[l.key]) || sub} photo={firstPic && !firstPic.startsWith("avatar:") ? shown.banner_path ?? firstPic : shown.banner_path} book={kind !== "org"} onSave={(p) => { void savePage({ ...latest.current, share: p.share, tell: p.tell }); }}>{basics}</PageSettings>;
   const settings = wide ? null : <Sheet open={gear} onClose={() => setGear(false)} title="page settings">{settingsIn}</Sheet>;
   const blocks = (
-    <OrgPageBlocks org={org} page={page} events={events} editable {...(wide ? {} : { tab: pageOn ?? navTabs(shown)[0].id, onTab: setPageOn })} startEditing rev={rev} settle={settle} onSave={(p) => savePage({ ...p, banner_path: latest.current.banner_path })}
-      builder={wide || Platform.OS === "web" ? { phone: !wide, pics: wide ? pics : undefined, gut: wide ? gut : 0, slim: device === "phone", acts, left, bar: null, settings: wide ? settingsIn : undefined, basics, ask, foot } : undefined}
+    <LogoCtx.Provider value={mine}><OrgPageBlocks org={org} page={page} events={events} editable startEditing rev={rev} settle={settle} onSave={(p) => savePage({ ...p, banner_path: latest.current.banner_path })}
+      builder={wide || Platform.OS === "web" ? { phone: !wide, pics: wide ? pics : undefined, gut: wide ? gut : 0, slim: device === "phone", acts, left, bar: null, settings: wide ? settingsIn : undefined, basics, ask } : undefined}
       basics={basics}
-      fixed={(editing) => editing ? <View {...({ dataSet: { top: "1" } } as object)} style={{ gap: 14 }}>{topEdit}{aboutEdit}</View> : <View style={{ gap: 14 }}>{top}{about.trim() ? <View style={{ borderRadius: rad.lg, padding: 16, backgroundColor: ink.card }}><T size={15.5} asis style={{ lineHeight: 23 }}>{about}</T></View> : null}</View>} />
+      fixed={(editing) => editing ? <View {...({ dataSet: { top: "1" } } as object)} style={{ gap: 14 }}>{topEdit}{aboutEdit}</View> : <View style={{ gap: 14 }}>{top}{about.trim() ? <View style={{ borderRadius: rad.lg, padding: 16, backgroundColor: ink.card }}><T size={15.5} asis style={{ lineHeight: 23 }}>{about}</T></View> : null}</View>} /></LogoCtx.Provider>
   );
   const said = state === "saving" ? "saving…" : state === "publishing" ? "publishing…" : dirty ? "saved as a draft" : "live";
   // saved by itself; press it to see where things stand, and to throw the draft away
@@ -311,8 +292,7 @@ function Editor({ kind, acts, face, title, above, org, page, onSave, events = []
   // the page as people get it, on a phone or a computer. a computer's is drawn at its real size and shrunk to fit
   const seen = (on: "phone" | "computer") => {
     const pc = on === "computer", own = !wide, W = pc ? 1180 : own ? area.w : 390, k = pc ? Math.min(1, Math.max(0.3, (area.w - 48) / W)) : 1, H = own ? area.h : Math.max(420, area.h - 92) / k;   // `own`: on a phone the preview is the phone
-    const nav = navTabs(shown), tab = nav.some((t) => t.id === seenTab) ? seenTab! : nav[0].id, go = (i?: { a: string; b?: string }) => (i && linkFor(i.b) ? { label: i.a, onPress: () => {} } : null);
-    const inside = <><OrgPageBlocks org={org} page={shown} events={events} editable={false} tab={tab} onTab={setSeenTab} onSave={async () => {}} /></>;
+    const inside = <><OrgPageBlocks org={org} page={shown} events={events} editable={false} onSave={async () => {}} /></>;
     const words = about.trim() ? <T size={v ? 18 : 15.5} asis style={{ lineHeight: v ? 27 : 23 }}>{about}</T> : null;
     return (
       <PhoneFrame on={!own && !pc} paper={v ? paintOf(shown)?.bg ?? c.bg : c.bg} height={Math.min(844, Math.max(420, area.h - 60))}><View style={own || pc ? { width: W * k, height: H * k, borderRadius: own ? 0 : rad.md, overflow: "hidden", borderWidth: own ? 0 : 1, borderColor: c.div, boxSizing: "content-box", backgroundColor: c.bg } as object : { flex: 1, minHeight: 0 }}>
@@ -320,7 +300,7 @@ function Editor({ kind, acts, face, title, above, org, page, onSave, events = []
           <PreviewWide.Provider value={pc}>
             <ScrollView showsVerticalScrollIndicator={false} style={{ flex: 1 }}>
               <VibePage page={shown} id={org.id} style={{ minHeight: H }}>{v
-                ? <CoverPage page={shown} name={(n && values[n.key]) || name} line={l ? values[l.key] : null} photo={firstPic} logo={face} tall={H} button={go((shown.sections ?? []).find((b) => b.kind === "buttons")?.items?.find((i) => i.a.trim() && linkFor(i.b)))} nav={nav.map((t) => ({ id: t.id, title: t.title, on: t.id === tab, go: () => setSeenTab(t.id) }))}>{words}{inside}</CoverPage>
+                ? <CoverPage page={shown} name={(n && values[n.key]) || name} line={l ? values[l.key] : null} photo={firstPic} logo={face} tall={H} actions={<SampleActs kind={kind} align={alignOf(v)} />} skip={events.length ? [] : ["events"]}>{words}{inside}</CoverPage>
                 : <View style={{ padding: 16, gap: 18, width: "100%", maxWidth: 760, alignSelf: "center" }}>{top}{words}{inside}</View>}</VibePage>
             </ScrollView>
           </PreviewWide.Provider>
@@ -329,7 +309,6 @@ function Editor({ kind, acts, face, title, above, org, page, onSave, events = []
   };
   const onlyIcon = (label: string, icon: IconName, go?: () => void) => <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} disabled={!go} onPress={go} style={({ pressed }) => ({ width: 42, height: 44, alignItems: "center", justifyContent: "center", borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent", opacity: go ? 1 : 0.28 })}><Icon name={icon} size={20} color={c.ink} /></Pressable>;
   const floaty = { height: 44, alignItems: "center", justifyContent: "center", backgroundColor: isDark(c.bg) ? "rgba(40,36,34,0.72)" : "rgba(255,253,246,0.78)", ...(Platform.OS === "web" ? ({ backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)" } as object) : null) } as const;
-  const turn = useTurn(onPage < navs.length - 1 && !looking ? () => setPageOn(navs[onPage + 1].id) : null, onPage > 0 && !looking ? () => setPageOn(navs[onPage - 1].id) : null);
   // a phone, the way Canva's app is: the page on a plain canvas, one row of tools at the bottom that turns into the tools
   // for whatever you tap, and nothing floating over the page
   if (!wide && Platform.OS === "web") return (
@@ -342,12 +321,11 @@ function Editor({ kind, acts, face, title, above, org, page, onSave, events = []
           <View style={[floaty, { flexDirection: "row", borderRadius: 22, paddingHorizontal: 3 }]}>{looking ? null : <>{onlyIcon("Undo", "undo", undo)}{onlyIcon("Redo", "redo", redo)}</>}{onlyIcon(looking ? "Keep editing" : "Preview", looking ? "edit" : "eye", () => setLooking(!looking))}{onlyIcon("More", "more", () => setMore(true))}</View>
           <Pressable accessibilityRole="button" accessibilityState={{ disabled: !dirty }} disabled={!dirty || state === "publishing"} onPress={onPublish} style={({ pressed }) => ({ height: 44, paddingHorizontal: 17, borderRadius: 22, justifyContent: "center", backgroundColor: c.ink, opacity: pressed ? 0.85 : 1 })}><T size={15} weight="bold" color={c.bg} style={{ opacity: dirty ? 1 : 0.55 }}>{state === "publishing" ? "publishing…" : dirty ? "publish" : "live"}</T></Pressable>
         </View>
-        <View {...turn.touch} onLayout={(e) => setArea({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} style={{ flex: 1, minHeight: 0, overflow: "hidden", backgroundColor: v ? paintOf(shown)?.bg ?? c.bg : c.bg }}>
+        <View onLayout={(e) => setArea({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} style={{ flex: 1, minHeight: 0, overflow: "hidden", backgroundColor: v ? paintOf(shown)?.bg ?? c.bg : c.bg }}>
           {looking && area.w ? seen("phone") : null}
-          <ScrollView {...({ dataSet: { canvas: "1", clear: String(barTop + 54) } } as object)} showsVerticalScrollIndicator={false} style={{ flex: 1, ...(looking ? { display: "none" as const } : null) }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled"><Animated.View style={{ flexGrow: 1, transform: [{ translateX: turn.x }] }}>
-            <VibePage page={shown} id={org.id} style={{ width: "100%", ...(v ? null : { backgroundColor: c.bg }), flexGrow: 1, paddingHorizontal: 16, paddingTop: headRoom, paddingBottom: 90, overflow: "hidden" }}>{blocks}</VibePage></Animated.View>
+          <ScrollView {...({ dataSet: { canvas: "1", clear: String(barTop + 54) } } as object)} showsVerticalScrollIndicator={false} style={{ flex: 1, ...(looking ? { display: "none" as const } : null) }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled"><View style={{ flexGrow: 1 }}>
+            <VibePage page={shown} id={org.id} style={{ width: "100%", ...(v ? null : { backgroundColor: c.bg }), flexGrow: 1, paddingHorizontal: 16, paddingTop: headRoom, paddingBottom: 90, overflow: "hidden" }}>{blocks}</VibePage></View>
           </ScrollView>
-          <View pointerEvents="box-none" style={{ position: "absolute", bottom: 10, left: 10, right: 10, alignItems: "center", zIndex: 20 }}><View ref={setFoot as never} style={looking ? { display: "none" } : { maxWidth: "100%" }} /></View>
         </View>
         <View ref={setLeft as never} style={{ flexGrow: 0, flexShrink: 0, paddingBottom: "env(safe-area-inset-bottom)" as unknown as number, backgroundColor: c.bg, ...(looking ? { display: "none" as const } : null) }} />
       </View>
@@ -367,7 +345,6 @@ function Editor({ kind, acts, face, title, above, org, page, onSave, events = []
       <View style={{ height: 46, flexDirection: "row", alignItems: "center", backgroundColor: c.card, zIndex: 30, paddingRight: 12 }}>
         <View style={{ width: 54, alignItems: "center" }}><BackArrow /></View>
         <T size={15.5} weight="display" asis lines={1} style={{ flexShrink: 1, maxWidth: 260 }}>{title}</T>
-        <View ref={setFoot as never} style={{ display: looking ? "none" : "flex" }} />
         <Views value={device} onChange={setDevice} looking={looking} onLook={() => setLooking(!looking)} />
         <View style={{ flex: 1 }} />
         <Row gap={6}>

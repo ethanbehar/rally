@@ -11,7 +11,7 @@ import { interestIcon } from "@/lib/interestIcons";
 import { useClosedTasks } from "@/lib/taskClosed";
 import { gooseKind } from "@/components/GooseNote";
 import { keyboardNow } from "@/lib/keyboardNow";
-import { chanName } from "@/lib/format";
+import { tight, chanName } from "@/lib/format";
 import { patchCache } from "@/lib/queryClient";
 import { found } from "@/lib/fold";
 import { polished, pol, polishedInk, picked as pk, fadeEdge } from "@/lib/frost";
@@ -608,7 +608,7 @@ const pathNow = usePathname(), lit = !wide || pathNow === "/social";   // nothin
               {isDm ? <Avatar name={name} path={avatarOf(t!)?.avatar_path} size={32} /> : null}
               <View style={{ flex: 1, minWidth: 0 }}>
                 <T size={17} weight="black" asis lines={1}>{isDm || !t?.org_id && d !== "board" ? name : (d === "board" ? "board" : "# " + name)}</T>
-                {org ? <T size={12} color={c.muted2} asis lines={1}>{org.name}</T> : null}
+                {org ? <T size={12} color={c.muted2} asis lines={1}>{tight(org.name)}</T> : null}
               </View>
             </View>
             {/* the latest messages, from the copy already loaded, so the chat is there as it slides in */}
@@ -995,7 +995,7 @@ const pathNow = usePathname(), lit = !wide || pathNow === "/social";   // nothin
                 <Icon name="chevron" size={14} color={c.muted} />
               </Pressable>
               <Row gap={6}>
-                <Pressable onPress={() => go(`/org/workspace/${m.org.id}`)} style={tile}><Icon name="orgGear" size={18} color={c.ink} /><T size={11} weight="bold">dashboard</T></Pressable>
+                <Pressable onPress={() => go(`/org/workspace/${m.org.id}`)} style={tile}><Icon name="grid" size={18} color={c.ink} /><T size={11} weight="bold">dashboard</T></Pressable>
                 <Pressable onPress={() => go(`/org/workspace/${m.org.id}?tab=inbox&sub=announce`)} style={tile}><Icon name="megaphone" size={17} color={c.ink} /><T size={11} weight="bold">announce</T></Pressable>
                 <Pressable onPress={() => go(`/org/workspace/${m.org.id}?tab=events&sub=attendance`)} style={tile}><Icon name="qr" size={17} color={c.ink} /><T size={11} weight="bold">check-in</T></Pressable>
                 <Pressable onPress={() => go(`/org/workspace/${m.org.id}?tab=members`)} style={tile}><Icon name="people" size={17} color={c.ink} /><T size={11} weight="bold">people</T></Pressable>

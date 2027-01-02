@@ -14,6 +14,7 @@ import { PickWord, Row, Segmented, T, Toggle, Sheet } from "./ui";
 import { useFace } from "./Vibe";
 import type { BlockKind, OrgPage, PageSection } from "@/lib/api";
 import { BLOCKS, BOOK_BLOCKS, metaOf } from "@/lib/orgBlocks";
+import { LogoCtx, logoStyle } from "@/lib/logoColors";
 import { publicUrl } from "@/lib/supabase";
 import { fonts, LetterCtx, rad, useColors } from "@/lib/theme";
 import { backOf, BACKS, BODY_FONTS, contrast, EDGES, fitName, fromColor, GROUNDS, PICKS, themeOf, offPhoto, TITLE_FONTS, toneOf, VIBE_GROUPS, VIBE_KEYS, vibeKey, vibeOf, VIBES, type Mood, type PageStyle, type VibeKey, mix, readOn, vibesFor} from "@/lib/vibes";
@@ -152,7 +153,7 @@ const ROW = 36;
 /** what sort of thing it is: every link block has the link, every photo one the picture */
 const GROUP: Partial<Record<Shelf, IconName>> = { photos: "image", links: "link", text: "type", events: "cal", people: "people", extras: "box" };
 const groupIcon = (k: BlockKind, own: IconName): IconName => { const g = SHELVES.find((x) => x.kinds.includes(k))?.key; return (g && GROUP[g]) || own; };
-export function ContentList({ list, on, book, topSays, topPic, onTop, onPick, onMove, onPage, onAdd }: { /** another page, on a phone */ onPage?: () => void; topSays: string; topPic?: string | null; onTop: () => void; list: PageSection[]; on?: string; book: boolean; onPick: (b: PageSection) => void; onMove: (id: string, to: number) => void; onAdd: () => void }) {
+export function ContentList({ list, on, book, topSays, topPic, onTop, onPick, onMove, onAdd }: { topSays: string; topPic?: string | null; onTop: () => void; list: PageSection[]; on?: string; book: boolean; onPick: (b: PageSection) => void; onMove: (id: string, to: number) => void; onAdd: () => void }) {
   const c = useColors(), [drag, setDrag] = useState<{ from: number; dy: number } | null>(null), n = list.length;
   const to = drag ? Math.max(0, Math.min(n - 1, drag.from + Math.round(drag.dy / ROW))) : -1;
   const grab = (from: number) => (e0: unknown) => {
@@ -175,13 +176,12 @@ export function ContentList({ list, on, book, topSays, topPic, onTop, onPick, on
       </Pressable>
       <Pressable accessibilityRole="button" onPress={onAdd} style={({ pressed }) => ({ height: 32, marginTop: 8, marginBottom: 8, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: c.ink, opacity: pressed ? 0.85 : 1 })}><Icon name="plus" size={12} color={c.bg} stroke={2.8} /><T size={13.5} weight="bold" color={c.bg}>add</T></Pressable>
       {list.map((b, i) => {
-        const m = metaOf(b.kind, book), name = (b.title || m.add).replace(/\s+/g, " ").trim(), me = drag?.from === i, off = !drag || me ? 0 : i > drag.from && i <= to ? -ROW : i < drag.from && i >= to ? ROW : 0;
+        const m = metaOf(b.kind, book), name = ((b.kind !== "quotes" && b.title) || m.add).replace(/\s+/g, " ").trim(), me = drag?.from === i, off = !drag || me ? 0 : i > drag.from && i <= to ? -ROW : i < drag.from && i >= to ? ROW : 0;
         return (
           <View key={b.id} {...({ dataSet: { card: b.id } } as object)} style={{ height: ROW, zIndex: me ? 5 : 0, borderRadius: rad.sm, transform: [{ translateY: me ? drag!.dy : off }], ...(me ? { backgroundColor: c.card, boxShadow: "0 8px 20px rgba(27,18,8,0.2)" } : { transitionProperty: "transform", transitionDuration: drag ? "150ms" : "0ms" }) } as object}>
             {row(b.id, name, groupIcon(b.kind, m.icon as IconName), on === b.id, () => onPick(b), n > 1 ? <View accessibilityLabel={`Move ${name}`} onPointerDown={grab(i) as never} style={{ width: 32, height: "100%", alignItems: "center", justifyContent: "center", gap: 3, cursor: "grab", touchAction: "none" } as object}>{[0, 1].map((r) => <View key={r} style={{ width: 12, height: 1.5, borderRadius: 1, backgroundColor: c.muted }} />)}</View> : null)}
           </View>);
       })}
-      {onPage ? <Pressable accessibilityRole="button" onPress={onPage} style={{ height: 44, paddingLeft: 12, justifyContent: "center" }}><T size={14.5} weight="bold" color={c.muted2}>add a page</T></Pressable> : null}
     </View>);
 }
 /** Everything there is to put on a page, in a popup. */
@@ -235,16 +235,16 @@ export const wear = (page: OrgPage, key: VibeKey | null, style?: PageStyle): Org
 };
 /** The first choice: what's behind everything, and the one colour that stands out on it. */
 function ColorFirst({ page, onSave }: { page: OrgPage; onSave: (p: OrgPage) => void }) {
-  const c = useColors(), th = themeOf(page.style), k = vibeKey(page), v = vibeOf(page), t = v ? toneOf(v, page.tone) : null, [which, setWhich] = useState<"background" | "accent">("accent");
+  const c = useColors(), th = themeOf(page.style), k = vibeKey(page), v = vibeOf(page), t = v ? toneOf(v, page.tone) : null, [which, setWhich] = useState<"background" | "accent" | "second">("accent");
   const old = th && !th[1].startsWith("#") ? fromColor(th[0], th[1], k ?? VIBE_KEYS[0]) : null, bg = old?.paper ?? th?.[0] ?? t?.paper ?? "#FAF4EA", hit = old ? th![0] : th?.[1] ?? t?.hot ?? "#C8102E";
-  const set = (b: string, a: string) => { const m = a as Mood; onSave({ ...page, tone: 0, style: k ? { ...page.style, tintBy: undefined, tint: undefined, ...fromColor(b, m, k) } : { theme: `${b}:${m}` } }); };
-  const off = () => { const { theme: _t, paper: _a, ink: _b, hot: _c, name: _d, tint: _e, ...keep } = page.style ?? {}; onSave({ ...page, style: Object.keys(keep).length ? keep : undefined }); };
+  const set = (b: string, a: string) => { const m = a as Mood; onSave({ ...page, tone: 0, style: k ? { ...page.style, fromLogo: undefined, tintBy: undefined, tint: undefined, ...fromColor(b, m, k) } : { theme: `${b}:${m}` } }); };
+  const off = () => { const { fromLogo: _l, second: _s, theme: _t, paper: _a, ink: _b, hot: _c, name: _d, tint: _e, ...keep } = page.style ?? {}; onSave({ ...page, style: Object.keys(keep).length ? keep : undefined }); };
   const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase(), bases = useRef<Record<string, string>>({});
   const shades = (x: string) => [mix(x, "#FFFFFF", 0.82), mix(x, "#FFFFFF", 0.6), mix(x, "#FFFFFF", 0.35), x, mix(x, "#000000", 0.25), mix(x, "#000000", 0.5), mix(x, "#000000", 0.72)];
   const row = (label: string, now: string, list: string[], go: (x: string) => void, picked: boolean) => { const base = bases.current[label] && shades(bases.current[label]).some((x) => same(x, now)) ? bases.current[label] : now, near = shades(base), own = !list.some((x) => same(x, now)) && !near.some((x) => same(x, now)), ring = (on: boolean) => ({ padding: 2, borderRadius: 16, borderWidth: 2, borderColor: on ? c.ink : "transparent" }), dot = { width: 24, height: 24, borderRadius: 12, overflow: "hidden", borderWidth: 1, borderColor: c.edge } as const; return (
     <View key={label} style={{ gap: 8 }}>
       <View style={{ flexDirection: "row", justifyContent: "space-between", marginHorizontal: -3 }}>
-        {list.map((x) => <Pressable key={x} accessibilityRole="radio" accessibilityState={{ checked: same(x, now) }} accessibilityLabel={`${label} ${x}`} onPress={() => { if (picked && same(x, now)) { off(); return; } bases.current[label] = x; go(x); }} style={ring(picked && same(x, now))}><View style={[dot, { backgroundColor: x }]} /></Pressable>)}
+        {list.map((x) => <Pressable key={x} accessibilityRole="radio" accessibilityState={{ checked: same(x, now) }} accessibilityLabel={`${label} ${x}`} onPress={() => { if (picked && same(x, now)) { if (label === "second color") onSave({ ...page, style: { ...page.style, second: undefined } }); else off(); return; } bases.current[label] = x; go(x); }} style={ring(picked && same(x, now))}><View style={[dot, { backgroundColor: x }]} /></Pressable>)}
         {Platform.OS === "web" ? <View style={ring(picked && own)}><View style={[dot, picked && own ? { backgroundColor: now } : ({ backgroundImage: "conic-gradient(#E4572E,#E9A21F,#5B9A3A,#1C7C8C,#2F6BD8,#8A3FD4,#D63384,#E4572E)" } as object)]}>{createElement("input", { type: "color", value: now.toLowerCase(), "aria-label": `Any ${label} color`, onChange: (e: { target: { value: string } }) => { bases.current[label] = e.target.value; go(e.target.value); }, style: { position: "absolute", inset: -8, width: 50, height: 50, opacity: 0, cursor: "pointer" } })}</View></View> : null}
       </View>
       {/* lighter and darker ones of the one you picked */}
@@ -252,15 +252,16 @@ function ColorFirst({ page, onSave }: { page: OrgPage; onSave: (p: OrgPage) => v
   if (!v) return null;   // the theme comes first, then its colors
   const ground = which === "background";
   return <View style={{ gap: 9 }}>
-    <PageTabs size={13} height={28} options={[["accent", "accent"], ["background", "background"]] as const} value={which} onChange={setWhich} />
-    {row(which, ground ? bg : hit, ground ? ["#FFFFFF", "#FAF4EA", "#15110F", "#C8102E", "#E9A21F", "#1F7A4D", "#2F6BD8"] : ["#C8102E", "#E4572E", "#E9A21F", "#1F7A4D", "#2F6BD8", "#6B3FD4", "#D63384"], (x) => (ground ? set(x, hit) : set(bg, x)), !!th)}
+    <PageTabs size={13} height={28} options={[["accent", "accent"], ["second", "second"], ["background", "background"]] as const} value={which} onChange={setWhich} />
+    {which === "second" ? row("second color", page.style?.second ?? hit, ["#15110F", "#C8102E", "#E4572E", "#E9A21F", "#1F7A4D", "#2F6BD8", "#6B3FD4"], (x) => onSave({ ...page, style: { ...page.style, second: x, fromLogo: undefined } }), !!page.style?.second)
+      : row(which, ground ? bg : hit, ground ? ["#FFFFFF", "#FAF4EA", "#15110F", "#C8102E", "#E9A21F", "#1F7A4D", "#2F6BD8"] : ["#C8102E", "#E4572E", "#E9A21F", "#1F7A4D", "#2F6BD8", "#6B3FD4", "#D63384"], (x) => (ground ? set(x, hit) : set(bg, x)), !!th)}
   </View>;
 }
 /** The templates, each shown with your own name and photo. */
 export function StylePicker({ who = "club", page, name, photo, onPick }: { who?: "club" | "creator" | "services"; page: OrgPage; name: string; photo?: string | null; onPick: (key: VibeKey | null, style?: PageStyle) => void }) {
-  const c = useColors(), now = vibeKey(page), th = themeOf(page.style), [W, setW] = useState(0), [kind, setKind] = useState("all"), [mood, setMood] = useState<"" | "light" | "bold" | "dark">("");
+  const c = useColors(), now = vibeKey(page), th = themeOf(page.style), own = useContext(LogoCtx), [W, setW] = useState(0), [kind, setKind] = useState("all"), [mood, setMood] = useState<"" | "light" | "bold" | "dark">("");
   // light, bold or dark turns every one of them over, in the accent they picked or each one's own
-  const hue = th ? (th[1].startsWith("#") ? th[1] : th[0]) : null, flip = (key: VibeKey, m = mood) => m ? fromColor(hue ?? toneOf(VIBES[key], 0).hot, m, key) : undefined;
+  const hue = th ? (th[1].startsWith("#") ? th[1] : th[0]) : own?.[0] ?? null, flip = (key: VibeKey, m = mood) => m ? fromColor(hue ?? toneOf(VIBES[key], 0).hot, m, key) : !th && own ? logoStyle(own, key) : undefined;
   useFace(...VIBE_KEYS.map((k) => VIBES[k].font));
   const tile = (key: VibeKey | null) => {
     const on = now === key, base = key ? VIBES[key] : null, p2 = { ...page, vibe: key ?? undefined, tone: 0, style: key ? flip(key) ?? (th ? fromColor(th[0], th[1], key) : undefined) : undefined, cover_clip: undefined }, x = base ? vibeOf(p2) : null, t = x ? toneOf(x, 0) : null, src = page.banner_path ?? photo;

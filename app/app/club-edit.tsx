@@ -1,5 +1,6 @@
 // A club's whole page, full screen and all blocks (PageEditor): for its officers, and for the rally team while nobody
 // has claimed it. Once it's claimed the page is its officers' alone.
+import { setShorts, shortOf } from "@/lib/format";
 import { ClubLink } from "@/components/PageSettings";
 import { PagePeople } from "@/components/PagePeople";
 import { shareUrl } from "@/lib/shareUrl";
@@ -52,10 +53,10 @@ export default function ClubEdit() {
       <PageEditor acts={{ events: ["event", () => (team ? setAddEvent(true) : router.push(`/compose?kind=event&org=${o.id}` as never))] }} face={o.logo_path} kind="org" title={o.name} org={o} page={page} events={q.data?.events ?? []} onSave={(p) => save({ page: p })} name={o.name} avatar={face}
         onSee={() => router.push(`/org/${o.id}` as never)} onShare={async () => { const r = await shareUrl(await api.clubShareUrl(o, me.data?.ref_code), o.name); if (r === "copied") toast("link copied"); }}
         top={(x) => <PageTop banner={<OrgBanner org={o} banner={x.page.banner_path} />} avatar={face} name={x.values.name ?? o.name} sub={kind} line={x.values.tagline} />} banner={(x) => <OrgBanner org={o} banner={x.page.banner_path} />} sub={kind}
-        fields={[...(renames ? [{ key: "name", label: "name", ph: "chess club", max: 60, on: "name" as const }] : []), { key: "tagline", label: "one line", ph: "casual and tournament chess", max: 40, on: "line" }]}
-        values={{ ...(renames ? { name: o.name } : {}), tagline: o.tagline ?? "" }}
+        fields={[...(renames ? [{ key: "name", label: "name", ph: "chess club", max: 60, on: "name" as const }] : []), { key: "tagline", label: "one line", ph: "casual and tournament chess", max: 40, on: "line" }, { key: "short_name", label: "short name, if people use one", ph: "UPAC", max: 8, plain: true }]}
+        values={{ ...(renames ? { name: o.name } : {}), tagline: o.tagline ?? "", short_name: shortOf(o.name) ?? "" }}
         extra={<View style={{ gap: 14 }}><ClubLink id={o.id} /><View style={{ gap: 6 }}><T size={13} weight="black" color={c.muted2}>kind of club</T><PickBox options={CLUB_CATS} value={cat} onChange={(k) => { setCat(k); api.orgTopSave(o.id, { category: k }).then(again).catch((e) => { setCat(o.category); toast(friendlyError(e)); }); }} /></View></View>}
-        onTop={async (v) => { const { tagline, ...rest } = v; if (tagline !== undefined) await save({ tagline }); if (Object.keys(rest).length) { await api.orgTopSave(o.id, rest); await again(); } }}
+        onTop={async (v) => { const { tagline, ...rest } = v; if (tagline !== undefined) await save({ tagline }); if (Object.keys(rest).length) { await api.orgTopSave(o.id, rest); if ("short_name" in rest) { setShorts(await api.orgShorts()); void qc.invalidateQueries({ queryKey: ["orgShorts"] }); } await again(); } }}
         onLogo={async (path) => { await api.orgTopSave(o.id, { logo_path: path }); await again(); }}
         about={o.about ?? ""} aboutPh="what you do, when you meet, who should join" aboutMax={2000} onAbout={(t) => save({ about: t })}
         above={team ? <View style={{ gap: 14 }}>{officer ? null : <PagePeople kind="club" id={o.id} />}</View> : null} />

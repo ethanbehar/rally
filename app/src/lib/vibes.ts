@@ -238,7 +238,7 @@ export const fromColor = (x: string, mood: Mood, k: VibeKey): PageStyle => {
 export const themeOf = (s?: PageStyle): [string, Mood] | null => { const m = s?.theme?.match(/^(#[0-9a-f]{6}):(light|dark|bold|#[0-9a-f]{6})$/i); return m ? [m[1], m[2] as Mood] : null; };
 /** What someone changed from the template they picked. Everything's optional: what isn't here comes from the template. */
 export type ButtonLook = "solid" | "line" | "soft" | "hard";
-export type PageStyle = { /** how the top is laid out, instead of the template's own */ spot?: Vibe["spot"]; /** the one colour (and how dark) the rest came from */ theme?: string; paper?: string; ink?: string; hot?: string; name?: string; /** laid over the photo, and how much (0 to 1) */ tint?: string; tintBy?: number; font?: string; body?: string; /** title size against the template's */ size?: number; /** which side the top's words sit on */ align?: "left" | "center" | "right"; /** the one line under the name */ line?: TextLook; /** and the rest about the name: its own lettering, effects, pieces of it */ title?: TextLook; upper?: boolean; button?: ButtonLook; /** its buttons' corners, when they aren't the same as the cards' */ btnRound?: number; fx?: Fx[]; fxBy?: number; edge?: Edge; say?: "script" | "plain"; /** the page's background, its corners */ back?: Back; round?: number };
+export type PageStyle = { /** these colours came off their picture, so a new picture changes them */ fromLogo?: boolean; /** how the top is laid out, instead of the template's own */ spot?: Vibe["spot"]; /** the one colour (and how dark) the rest came from */ theme?: string; paper?: string; ink?: string; hot?: string; /** their other colour: behind a card that's filled in */ second?: string; name?: string; /** laid over the photo, and how much (0 to 1) */ tint?: string; tintBy?: number; font?: string; body?: string; /** title size against the template's */ size?: number; /** which side the top's words sit on */ align?: "left" | "center" | "right"; /** the one line under the name */ line?: TextLook; /** and the rest about the name: its own lettering, effects, pieces of it */ title?: TextLook; upper?: boolean; button?: ButtonLook; /** its buttons' corners, when they aren't the same as the cards' */ btnRound?: number; fx?: Fx[]; fxBy?: number; edge?: Edge; say?: "script" | "plain"; /** the page's background, its corners */ back?: Back; round?: number };
 const own = new Map<string, Vibe>();
 const hex = (x?: string) => (x && /^#[0-9a-f]{6}$/i.test(x) ? x : undefined);
 /** black or white words, whichever reads on a colour */
@@ -341,7 +341,7 @@ export const grain = (o: number) => `url("data:image/svg+xml,%3Csvg xmlns='http:
 export const VIBE_CSS = `
 [data-vibe]{position:relative}
 [data-vibe] *{overflow-wrap:break-word}
-[data-vibe] *:not([data-round]):not([data-toolpill] *){border-radius:var(--vr,2px)!important}
+[data-vibe] *:not([data-round]):not([dir=auto]):not([data-toolpill] *){border-radius:var(--vr,2px)!important}
 [data-vibe=typed] [data-in] img{filter:grayscale(1) contrast(1.15);mix-blend-mode:multiply}
 [data-vibe] svg:not([data-round]):not([data-toolpill] *),[data-vibe] svg *:not([data-round]):not([data-toolpill] *),[data-vibe] [data-flat]:not([data-round]):not([data-toolpill] *){border-radius:0!important}
 [data-vibe] [data-btn][data-btn][data-btn][data-btn]{border-radius:var(--vb,var(--vr,2px))!important}

@@ -1,7 +1,8 @@
+import { alignOf } from "@/components/Cover";
 import { BookingPage } from "@/components/BookingPage";
 import { useBookingSlots } from "@/components/BookingSlots";
 import { plays, shows } from "@/lib/bookKinds";
-import { BehindIt, PageActions, PagePosts } from "@/components/CreatorParts";
+import { BehindIt, CreatorActs, PageAsked, PagePosts } from "@/components/CreatorParts";
 import { vibeOf } from "@/lib/vibes";
 // A creator's booking page: rallyu.app/@handle (the short link sends people here). It works signed out, so a DJ can
 // put it in her Instagram bio in place of the dates graphic: photo, name, type, price range, where they work, a few
@@ -91,18 +92,14 @@ export default function CreatorPage() {
     </Row>);
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <ScrollView contentContainerStyle={look ? { paddingBottom: insets.bottom + 40 } : { paddingTop: insets.top + 12, paddingBottom: insets.bottom + (shows(p.kind) ? 40 : 110), gap: 18, maxWidth: 640, width: "100%", alignSelf: "center" }}>
+      <ScrollView bounces={!look} {...(look ? ({ dataSet: { nobounce: "1" } } as object) : null)} contentContainerStyle={look ? { paddingBottom: insets.bottom + 40 } : { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 40, gap: 18, maxWidth: 640, width: "100%", alignSelf: "center" }}>
         {look ? null : bar(false)}
-        <BookingPage b={{ ...p, name: p.full_name, photo_path: p.avatar_path }} slots={slots} button={p.can_edit ? null : { label: act, onPress: () => open(null) }}
-          under={<><PageActions p={p} signedIn={signedIn} onMessage={look ? undefined : () => open(null)} onShare={share} onJoin={() => { rememberNext(`/c/${p.handle}`); router.push("/join" as never); }} /><BehindIt people={p.people ?? []} /><PagePosts posts={p.posts ?? []} /></>} />
+        <BookingPage b={{ ...p, name: p.full_name, photo_path: p.avatar_path }} slots={slots}
+          actions={<CreatorActs p={p} ask={{ label: act, onPress: () => open(null) }} align={look ? alignOf(look) : "left"} signedIn={signedIn} onShare={share} onJoin={() => { rememberNext(`/c/${p.handle}`); router.push("/join" as never); }} />}
+          under={<><PageAsked p={p} /><BehindIt people={p.people ?? []} /><PagePosts posts={p.posts ?? []} /></>} />
       </ScrollView>
       {/* a page with a look fills the window; its bar floats over the photo */}
       {look ? <View pointerEvents="box-none" style={{ position: "absolute", top: insets.top + 14, left: 0, right: 0 }}>{bar(true)}</View> : null}
-      {!p.can_edit && !look && !shows(p.kind) ? (
-        <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingBottom: insets.bottom + 14, paddingTop: 10, alignItems: "center" }} pointerEvents="box-none">
-          <View style={{ width: "100%", maxWidth: 608 }}><Button label={act} onPress={() => open(null)} /></View>
-        </View>
-      ) : null}
 
       <Sheet open={!!ask} onClose={() => setAsk(null)} title={ask?.day ? nice(ask.day) : shows(p.kind) ? `message ${short}` : `ask ${short} for a date`} footer={sent ? <Button label="done" onPress={() => setAsk(null)} /> : <Button label="send" icon="send" loading={busy} disabled={signedIn === false && (guest.name.trim().length < 2 || guest.contact.trim().length < 5)} onPress={send} />}>
         {ask && sent ? (

@@ -174,7 +174,7 @@ export function SettingsIn() {
           <Row gap={14} style={{ paddingHorizontal: 10 }}>{([["support", "/support"], ["privacy", "/privacy"], ["terms", "/terms"]] as const).map(([label, to]) => <T key={label} size={13} weight="bold" color={c.muted2} onPress={() => outside(to)}>{label}</T>)}</Row>
           {duck}
         </View>}
-          groups={settingsGroups({ role: role.data, code: needsCode, here: (k) => (k === "invite" ? setBring(true) : k === "bug" ? setSuggest(true) : k === "out" ? setOut(true) : setOpen(k as "notif")) })}>
+          groups={settingsGroups({ here: (k) => (k === "invite" ? setBring(true) : k === "bug" ? setSuggest(true) : k === "out" ? setOut(true) : setOpen(k as "notif")) })}>
           {panes}
           {/* whole pages of their own on a phone; here they open beside the bar */}
           {open === "money" || open === "history" || open === "profile" ? <>{open === "profile" ? null : <MenuTitle >{open}</MenuTitle>}<Embedded.Provider value><Suspense fallback={<Loading />}>{open === "money" ? <Money /> : open === "history" ? <History /> : <Profile />}</Suspense></Embedded.Provider></> : null}
@@ -186,11 +186,6 @@ export function SettingsIn() {
           <Icon name="shield" size={20} color={c.bg} />
           <View style={{ flex: 1 }}><T size={15.5} weight="black" color={c.bg}>{role.data === "admin" ? "admin" : "campus mod"}</T></View>
           <Icon name="chevron" size={13} color={c.bg} />
-        </Pressable>
-      ) : null}
-      {role.data === "admin" && !needsCode ? (
-        <Pressable accessibilityRole="button" onPress={() => router.push("/admin?as=mod" as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start", height: 32, paddingHorizontal: 12, marginTop: -6, borderRadius: rad.sm, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
-          <Icon name="eye" size={14} color={c.muted2} /><T size={12.5} weight="bold" color={c.muted2}>see the campus mod view</T>
         </Pressable>
       ) : null}
       {/* the semester recap is off for everyone for now (Dec 12); admins can still open it from here to see it */}

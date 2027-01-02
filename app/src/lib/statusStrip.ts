@@ -100,9 +100,18 @@ function melt(el: HTMLElement | undefined, raw: RGB | undefined) {
   if (melted !== el) el.style.setProperty("--melt-y", `${y}px`);
   el.style.setProperty("--melt", raw.join(",")); el.setAttribute("data-stripfade", ""); melted = el;
 }
+/** something's scrolled under the clock: it fades out into the strip instead of being cut off by it */
+let fade: HTMLElement | null = null;
+function under(photo: boolean, col: string) {
+  let on = false;
+  if (!photo && melts) for (let p: Element | null = document.elementFromPoint(window.innerWidth / 2, 12); p && p !== document.body; p = p.parentElement) { if (p.scrollTop > 6 && p.scrollHeight > p.clientHeight + 6 && /auto|scroll/.test(getComputedStyle(p).overflowY)) { on = true; break; } }
+  if (!fade) { if (!on) return; fade = document.createElement("div"); fade.id = "rl-stripfade"; fade.setAttribute("aria-hidden", "true"); document.body.appendChild(fade); }
+  fade.style.setProperty("--melt", col); fade.style.opacity = on ? "1" : "0";
+}
 function paint() {
   if (document.hidden) return;
   const c = look(); if (!c) return;
+  under(!!c.melt, c.col.join(","));
   melt(c.melt, c.raw);
   const col = `rgb(${c.col.join(", ")})`; if (col === now) return;
   now = col;

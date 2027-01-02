@@ -58,7 +58,6 @@ export default function Chat() {
   const [menu, setMenu] = useState(false);
   const [planning, setPlanning] = useState(false);
   const [chan, setChan] = useState(false);
-  const [sw, setSw] = useState(false);
   const [pinsTick, setPinsTick] = useState(0);
   const chanOrgId = (th.data)?.org_id as string | null | undefined;
   const chanOrgQ = useQuery({ queryKey: ["org", chanOrgId], queryFn: () => api.org(chanOrgId!), enabled: !!chanOrgId });
@@ -121,12 +120,9 @@ export default function Chat() {
   const unreadElse = (all.data ?? []).filter((x) => x.unread && x.id !== t.id && x.kind !== "task").length;
   // every channel (an org's, your hall's, your class's) opens the same channel menu; a dm opens the person
   const isChannel = !!t.org_id || !!homeId || !!(t).class_year || t.id === (all.data ?? []).find((x) => (x).class_year)?.id;
-  // in an org or a hall with more than this one place to be, the name is a quick switcher: the board and the other
-  // channels drop down under it, and the channel's own menu (mute, pins, photos) stays behind the dots
-  const siblings = (all.data ?? []).filter((x) => (t.org_id ? x.org_id === t.org_id : homeId ? x.home_id === homeId : false) && x.kind !== "task")
-    .sort((a, b) => (a.position ?? 0) - (b.position ?? 0) || Number(b.name === "general") - Number(a.name === "general") || (a.name ?? "").localeCompare(b.name ?? ""));
-  const canSwitch = !peek && (!!t.org_id || siblings.length > 1);
-  const openInfo = () => (dm ? router.push(`/u/${dm.id}`) : canSwitch ? setSw((v) => !v) : isChannel ? setChan(true) : setMenu(true));
+  // the name does the same thing on every channel there is, and the same as the dots: its own menu. (an org's used to drop a list of
+  // the other channels instead, a hall's sometimes did, and a class's never.) a person's name opens the person
+  const openInfo = () => (dm ? router.push(`/u/${dm.id}`) : isChannel ? setChan(true) : setMenu(true));
   const outNow = ((locs.data ?? []) as any[]).filter((l) => people.some((p) => p.id === l.user_id));
   const inIt = new Set(people.map((p) => p.id));
   const canAdd = (friends.data ?? []).filter((f) => !inIt.has(f.id));
@@ -152,7 +148,7 @@ export default function Chat() {
               {(t).forum ? <Icon name="chat" size={17} color={c.muted} /> : t.photos ? <Icon name="camera" size={18} color={c.muted} /> : t.kind === "org_channel" ? <Icon name="hash" size={18} stroke={2} color={c.muted} /> : null}
               <T size={t.kind === "org_channel" ? 17 : 16} weight="black" asis lines={1} style={{ flexShrink: 1 }}>{t.kind === "org_channel" ? chanName(t.name) : title}</T>
               {(t).officers_only ? <Icon name="lock" size={12} color={c.muted} /> : null}
-              <View style={canSwitch ? { transform: [{ rotate: sw ? "-90deg" : "90deg" }] } : undefined}><Icon name="chevron" size={11} color={c.muted} stroke={2.6} /></View>
+              <Icon name="chevron" size={11} color={c.muted} stroke={2.6} />
             </Row>
             {t.kind === "dm" ? null : <T size={12} color={c.muted2} asis lines={1}>{/* who it is or where it lives, never a head count */}{t.kind === "org_channel" ? (chanOrg?.name ?? "channel") : group ? others.map((o, _i, all) => nameAmong(o, all)).join(", ") : homeId ? "your hall" : (t).class_year ? "your class" : "group chat"}{muted.data ? " · muted" : ""}</T>}
           </View>
@@ -218,36 +214,6 @@ export default function Chat() {
           </View>
         ) : null}</>}
         onPullNext={next ? () => router.replace(`/chat/${next.id}`) : null} pullLabel={next ? nextName : undefined} placeholder={`message ${dm ? dm.full_name.split(" ")[0] : t.name ?? "the group"}`} />}
-      {/* the quick switcher: drops from under the header, over the messages */}
-      {sw && canSwitch ? (
-        <>
-          <Pressable accessibilityLabel="Close" onPress={() => setSw(false)} style={{ position: "absolute", top: insets.top + 56, left: 0, right: 0, bottom: 0, backgroundColor: c.scrimSoft }} />
-          <View style={[{ position: "absolute", top: insets.top + 60, left: 10, right: 10, maxHeight: 420, padding: 6, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, shadowColor: fx.shadowDeep, shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 10 } }, Platform.OS === "web" ? ({ animationName: "rl-fadein", animationDuration: "160ms" } as object) : null]}>
-            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-              {t.org_id ? (
-                <Pressable accessibilityRole="button" onPress={() => { setSw(false); router.replace(`/board/${t.org_id}` as never); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 46, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent" })}>
-                  <Icon name="save" size={16} color={c.muted} /><T size={15.5} weight="semi" style={{ flex: 1 }}>board</T>
-                  {boardNew ? <Tag bg={c.alert} fg={fx.cream}>{boardNew > 9 ? "9+" : boardNew}</Tag> : null}
-                </Pressable>
-              ) : null}
-              {siblings.map((x) => {
-                const on = x.id === t.id;
-                return (
-                  <Pressable key={x.id} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { setSw(false); if (!on) router.replace(`/chat/${x.id}` as never); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 46, paddingHorizontal: 12, borderRadius: rad.md, ...pol(c, on ? c.soft : pressed ? c.press : "transparent")})}>
-                    {(x).officers_only ? <Icon name="lock" size={15} color={c.muted} /> : (x).forum ? <Icon name="chat" size={15} color={c.muted} /> : <Icon name="hash" size={15} stroke={2} color={c.muted} />}
-                    <T size={15.5} weight={x.unread && !on ? "black" : "semi"} asis lines={1} style={{ flex: 1 }}>{chanName(x.name)}</T>
-                    {x.unread && !on ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.alert }} /> : null}
-                  </Pressable>
-                );
-              })}
-              <View style={{ height: 1, backgroundColor: c.div, marginVertical: 5, marginHorizontal: 8 }} />
-              <Pressable accessibilityRole="button" onPress={() => { setSw(false); setChan(true); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 44, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent" })}>
-                <Icon name="gear" size={15} color={c.muted} /><T size={14.5} weight="semi" color={c.muted2}>channel settings</T>
-              </Pressable>
-            </ScrollView>
-          </View>
-        </>
-      ) : null}
       </Animated.View>
 
       <Sheet open={events} onClose={() => setEvents(false)} title="events in this chat" sub="everything that's been shared here">

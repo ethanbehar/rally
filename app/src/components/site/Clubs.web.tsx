@@ -1,5 +1,6 @@
+import { Act, ActRow } from "@/components/PageActs";
 import { useWindowDimensions, View } from "react-native";
-import { CoverPage, faceOf } from "@/components/Cover";
+import { alignOf, CoverPage, faceOf } from "@/components/Cover";
 import { OrgPageBlocks } from "@/components/OrgBlocks";
 import { Plain, VibePage } from "@/components/Vibe";
 import { Button, T } from "@/components/ui";
@@ -7,7 +8,7 @@ import { vibeOf } from "@/lib/vibes";
 import { router } from "expo-router";
 import { schoolKey } from "@/lib/schoolKey";
 import { clubInitials } from "@/lib/format";
-import { accentOf, navTabs, linkFor, noStrip, ownClip } from "@/lib/orgBlocks";
+import { accentOf, linkFor, noStrip, ownClip } from "@/lib/orgBlocks";
 // The public club directory for a school, and each club's own page, on the website. Every page is prebuilt from the
 // data fetched at build time (so search engines see the names), then refreshed live in the browser.
 import { fold, found } from "@/lib/fold";
@@ -122,7 +123,7 @@ type DirClub = { id?: string; slug: string; name: string; tagline: string | null
 function Row({ c, k, on }: { c: DirClub; k: string; on: boolean }) {
   return (
     <Go to={`/clubs/${k}/${c.slug}`} className={`clubrow${on ? " live" : ""}`}>
-      <span className="badge" style={{ background: c.color || fx.pink }}>{c.logo_path ? <img src={publicUrl("media", c.logo_path)!} alt="" loading="lazy" /> : initials(c.name)}</span>
+      <span className="badge" style={{ background: c.color || fx.pink }}>{c.logo_path ? <img src={publicUrl("avatars", c.logo_path)!} alt="" loading="lazy" /> : initials(c.name)}</span>
       <span><span className="cn">{c.name}</span><span className="cm">{c.tagline || (c.parent ? `part of ${c.parent}` : "")}</span></span>
       <span className="cr">{on ? <><i className="dot" />{c.members ? `${c.members} on rally` : "on rally"}</> : null}</span>
       <Chev />
@@ -142,7 +143,7 @@ function Card({ c, k }: { c: DirClub; k: string }) {
   return (
     <Go to={`/clubs/${k}/${c.slug}`} className="card" label={`${c.name}${c.tagline ? ", " + c.tagline : ""}`}>
       <span className="bnr" style={{ background: banner ? `url(${banner}) center / cover` : `linear-gradient(135deg, ${c.color || fx.pink}, #f1e8da)` }} />
-      <span className="lg" style={{ background: c.color || fx.pink }}>{c.logo_path ? <img src={publicUrl("media", c.logo_path)!} alt="" loading="lazy" /> : initials(c.name)}</span>
+      <span className="lg" style={{ background: c.color || fx.pink }}>{c.logo_path ? <img src={publicUrl("avatars", c.logo_path)!} alt="" loading="lazy" /> : initials(c.name)}</span>
       <span className="bd">
         <span className="nm">{c.name}{c.is_new ? <span className="newtag">new</span> : null}</span>
         <span className="tg">{c.tagline || catLabel(c.category)}</span>
@@ -308,7 +309,7 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
   const [c, setC] = useState<Club | null>(null);
   const [gone, setGone] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [pageTab, setPageTab] = useState<string | undefined>(undefined), winH = useWindowDimensions().height;
+  const winH = useWindowDimensions().height;
   useEffect(() => { supabase.rpc("public_club", { short: school, club: slug }).then(({ data }) => { if (data) setC(data as Club); else setGone(true); }, () => {}); }, [school, slug]);
   // came in on the club's short link and already signed in: straight into the club in the app
   useEffect(() => { if (!c?.id || typeof location === "undefined" || !/[?&]via=short/.test(location.search)) return;
@@ -340,8 +341,8 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
   if (gone && !b) return <SiteShell head={<header className="pagehead small"><h1>club not found</h1><p>it may have moved. see <Go to={`/clubs/${k}`}>every club at {short}</Go>.</p></header>}><div /></SiteShell>;
   // a page with a look of its own is the whole page here too: its cover, then what it says
   const pg = c?.page ? noStrip(c.page as OrgPage) : undefined, look = vibeOf(pg);
-  const navs = pg ? navTabs(pg) : [], join = sharer ? `/join?r=${sharer}` : "/join";
-  const cta = (pg?.sections ?? []).find((x) => x.kind === "buttons")?.items?.find((i) => i.a.trim() && linkFor(i.b)), firstPic = (pg?.sections ?? []).find((x) => x.kind === "photos")?.items?.find((i) => i.img && !ownClip(i.img))?.img ?? faceOf(c?.logo_path);
+  const join = sharer ? `/join?r=${sharer}` : "/join";
+  const firstPic = (pg?.sections ?? []).find((x) => x.kind === "photos")?.items?.find((i) => i.img && !ownClip(i.img))?.img ?? faceOf(c?.logo_path);
   return (
     <>
       <Head>
@@ -353,21 +354,17 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
         <meta property="og:url" content={url} />
         <meta property="og:image" content={banner ?? "https://rallyu.app/site/og.jpg"} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "Organization", name, description: desc, url,
-          parentOrganization: { "@type": "CollegeOrUniversity", name: built?.name ?? short }, ...(c?.logo_path ? { logo: publicUrl("media", c.logo_path) } : {}) }) }} />
+          parentOrganization: { "@type": "CollegeOrUniversity", name: built?.name ?? short }, ...(c?.logo_path ? { logo: publicUrl("avatars", c.logo_path) } : {}) }) }} />
       </Head>
       <SiteShell bare tone="kraft" head={<p style={{ padding: "0 0 22px", fontFamily: "Figtree_700Bold, Figtree, sans-serif" }}><Go to={`/clubs/${k}`}>{short} clubs</Go></p>}>
         <style dangerouslySetInnerHTML={{ __html: CSS }} />
         {look && c && pg ? (
           <VibePage page={pg} id={c.id}>
-            <CoverPage page={pg} name={name} line={tagline} photo={firstPic} logo={c.logo_path} tall={winH} nav={navs.map((n) => ({ id: n.id, title: n.title, on: n.id === (pageTab ?? navs[0].id), go: () => setPageTab(n.id) }))}
-              button={cta ? { label: cta.a, onPress: () => { logOrgClick(c.id, cta.a, "web"); window.open(linkFor(cta.b)!, "_blank", "noopener"); } } : { label: "join on rally", onPress: () => { location.href = join; } }}>
+            <CoverPage page={pg} name={name} line={tagline} photo={firstPic} logo={c.logo_path} tall={winH} skip={(c.events ?? []).some((e) => new Date(e.starts_at).getTime() > Date.now() - 108e5) ? [] : ["events"]}
+              actions={<ActRow align={alignOf(look)}><Act main text="join on rally" onPress={() => { location.href = join; }} /><Act icon="share" text={copied ? "link copied" : "share"} onPress={share} /></ActRow>}>
               {sharedBy ? <p className="sharedby">{sharedBy.avatar_path ? <img src={publicUrl("avatars", sharedBy.avatar_path)!} alt="" /> : null}<span><b>{sharedBy.first}</b> shared this with you</span></p> : null}
-              <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
-                <Button small kind="ink" label="join on rally" onPress={() => { location.href = join; }} />
-                <Button small kind="ink" icon="share" label={copied ? "link copied" : "share"} onPress={share} />
-              </View>
               {about ? <T size={18} asis style={{ lineHeight: 27 }}>{about}</T> : null}
-              <View {...({ dataSet: { pageblocks: "1" } } as object)} style={{ scrollMarginTop: 90 } as object}><OrgPageBlocks org={{ id: c.id, name }} page={pg} tab={pageTab ?? navs[0].id} onTab={setPageTab} events={((c.events ?? []) as WebEv[]).filter((e) => new Date(e.starts_at).getTime() > Date.now() - 108e5) as never} editable={false} onSave={async () => {}} onJoin={() => { location.href = join; }} /></View>
+              <View {...({ dataSet: { pageblocks: "1" } } as object)} style={{ scrollMarginTop: 90 } as object}><OrgPageBlocks org={{ id: c.id, name }} page={pg} events={((c.events ?? []) as WebEv[]).filter((e) => new Date(e.starts_at).getTime() > Date.now() - 108e5) as never} editable={false} onSave={async () => {}} onJoin={() => { location.href = join; }} /></View>
               {c.unclaimed ? <Plain><View style={{ backgroundColor: "#FFFDF6", padding: 16, alignSelf: "flex-start", maxWidth: 420, width: "100%" }}><p style={{ fontSize: 13, margin: "0 0 8px", color: fx.inkSoft }}>managed by rally</p><ClubForm club={c} school={c.school} label="i run this club" /></View></Plain> : null}
             </CoverPage>
           </VibePage>
@@ -376,7 +373,7 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
           <div className="club-hero" style={{ background: heroWash(name) }}>
             {c?.page?.banner_path ? <HeroBanners paths={[c.page.banner_path, ...(((c.page as OrgPage).banners) ?? [])]} /> : null}
             <div className="in">
-              <span className="badge" style={{ background: c?.color || fx.pink }}>{c?.logo_path ? <img src={publicUrl("media", c.logo_path)!} alt="" /> : initials(name)}</span>
+              <span className="badge" style={{ background: c?.color || fx.pink }}>{c?.logo_path ? <img src={publicUrl("avatars", c.logo_path)!} alt="" /> : initials(name)}</span>
               <div><h1>{name}</h1><p style={{ marginTop: 8, fontSize: 18 }}>{[tagline || catLabel(category), short].filter(Boolean).join(" · ")}</p>{c?.parent ? <p style={{ marginTop: 6, fontSize: 16 }}>a committee of <Go to={`/clubs/${k}/${c.parent.slug}`}>{c.parent.name}</Go></p> : null}</div>
             </div>
           </div>

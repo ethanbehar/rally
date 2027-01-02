@@ -67,7 +67,7 @@ export default function Workspace() {
   const home = useQuery({ queryKey: ["wsHome", id], queryFn: () => ws.wsHome(id), enabled: !all, retry: false });
   useEffect(() => { if (p.add && !all) setAdd(p.add as Add); }, [p.add, all]);
   const go = (t: WsTab, s = "") => { setTab(t); setSub(s); };
-  const step = (d: number) => { if (tab === "settings") { if (d < 0) go("home"); return; } const i = WS_TABS.indexOf(tab) + d; if (i >= 0 && i < WS_TABS.length) go(WS_TABS[i]); };
+  const step = (d: number) => { const all: WsTab[] = [...WS_TABS, "settings"], i = all.indexOf(tab) + d; if (i >= 0 && i < all.length) go(all[i]); };
   const wide = useWide();
   const swipe = useSwipe({ left: () => step(1), right: () => step(-1) });
   const again = () => { qc.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith("ws") }); };
@@ -99,7 +99,6 @@ export default function Workspace() {
     <Row gap={14}>
       <Pressable accessibilityLabel="Search this club" hitSlop={8} onPress={() => setFind(true)}><Icon name="search" size={20} color={c.ink} /></Pressable>
       <Pressable accessibilityLabel="Add" hitSlop={8} onPress={quick}><Icon name="plus" size={22} color={c.ink} stroke={2.4} /></Pressable>
-      <Pressable accessibilityLabel="Club settings" accessibilityState={{ selected: tab === "settings" }} hitSlop={8} onPress={() => (tab === "settings" ? go("home") : go("settings"))} style={{ padding: 5, marginRight: 4, borderRadius: rad.sm, backgroundColor: tab === "settings" ? c.soft : "transparent" }}><Icon name="orgGear" size={22} color={c.ink} /></Pressable>
     </Row>
   );
 
@@ -151,7 +150,7 @@ export default function Workspace() {
       ["people", "people", "people", [["members/", "everyone"], ["members/roles", "roles and invites"], ...(greek ? [["members/rush", "rush"] as [string, string]] : [])]],
       ["money", "money", "dollar", [["money/", "budget"], ["money/dues", "dues"]]],
       ["files", "files", "folder", [["notes/", "notes"], ["notes/albums", "photo albums"], ["notes/binder", "handoff"]]],
-      ["settings", "settings", "orgGear", [["settings/page", "page settings"], ["settings/channels", "channels"], ["settings/welcome", "welcome note"], ["settings/apps", "applications"]]]];
+      ["settings", "settings", "orgGear", [["settings/page", "page"], ["settings/channels", "channels"], ["settings/welcome", "welcome note"], ["settings/apps", "applications"]]]];
     const here = at === "settings/" ? "settings/page" : at, place = places.find((x) => x[3].some((y) => y[0] === here)) ?? places[0], to = (key: string) => { const [t, x = ""] = key.split("/") as [WsTab, string?]; go(t, x); };
     const groups: { label?: string; items: MenuItem[] }[] = all ? [{ label: "clubs", items: [{ key: "all", label: "all my clubs", icon: "layers" as const, onPress: () => {} }, ...clubs.map((k) => ({ key: k.id, label: k.name, n: k.needs ? 1 : 0, onPress: () => { markSwipeOpen(); router.replace(`/org/workspace/${k.id}` as never); } }))] }]
       : [{ items: places.map(([key, label, icon, parts]) => ({ key, label, icon, n: key === "home" ? waiting : undefined, onPress: () => to(parts[0][0]) })) }];
@@ -183,7 +182,7 @@ export default function Workspace() {
 }
 
 // ---------- small shared pieces ----------
-/** everything that's set once and left alone. what you do every week is in the tabs */
+/** everything that's set once and left alone: the last part of the dashboard, not a place of its own. what you do every week is in the other tabs */
 function Settings({ o, word, pick }: { o: string; word: string; pick: (sub: string) => void }) {
   const c = useColors();
   const rows: [string, IconName, string, () => void][] = [
@@ -196,7 +195,7 @@ function Settings({ o, word, pick }: { o: string; word: string; pick: (sub: stri
   return <Box>{rows.map(([t, icon, sub, go], i) => <View key={t} style={{ paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.div }}><Line icon={icon} title={t} sub={sub} onPress={go} right={<Icon name="chevron" size={13} color={c.muted} />} /></View>)}</Box>;
 }
 function TabRow({ tab, onPick, waiting }: { tab: WsTab; onPick: (t: WsTab) => void; waiting: number }) {
-  return <PageTabs options={WS_TABS.map((t) => [t, t, t === "inbox" ? waiting : 0] as const)} value={tab} onChange={onPick} />;
+  return <PageTabs options={([...WS_TABS, "settings"] as WsTab[]).map((t) => [t, t, t === "inbox" ? waiting : 0] as const)} value={tab} onChange={onPick} />;
 }
 function Line({ icon, title, sub, onPress, on, right }: { icon?: IconName; title: string; sub?: string; onPress?: () => void; on?: boolean; right?: React.ReactNode }) {
   const c = useColors();

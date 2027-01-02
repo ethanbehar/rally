@@ -46,12 +46,12 @@ export const BLOCKS: Record<BlockKind, BlockMeta> = {
   apply:    { once: true, group: "top", add: "applications", hint: "open or closed, the deadline, the rounds and an apply button · fills itself", title: "", icon: "idcard", auto: true },
   events:   { once: true, group: "when", add: "upcoming events", hint: "fills itself from your events in rally", title: "coming up", icon: "cal", auto: true },
   hours:    { once: true, group: "when", add: "weekly hours", hint: "tuning hours, the gear room · with \"open now\"", title: "every week", icon: "clock", auto: true },
-  meetings: { group: "when", add: "when & where", hint: "meetings, practices, your room or field", title: "when we meet", icon: "pin", fields: ["what (e.g. general meeting)", "when (e.g. tuesdays 7 pm)", "where"] },
+  meetings: { group: "when", add: "when & where", hint: "meetings, practices, your room or field", title: "when we meet", icon: "pin", fields: ["what (e.g. general meeting)", "when (e.g. tuesdays 7 pm)", "where, and how to find it"] },
   trips:    { group: "when", add: "trips", hint: "where, when, the cost, a sign-up link", title: "trips", icon: "map", fields: ["where (e.g. Killington)", "when (e.g. sat, dec 18)", "cost and details (e.g. $35, bus + lift)"], itemImg: "photo", max: 30 },
   countdown: { once: true, group: "when", add: "countdown", hint: "days until the show, the trip, demo day", title: "", icon: "clock", fields: ["what (e.g. spring show)", "when (e.g. apr 18)"], max: 1 },
   // people
-  team:     { group: "people", add: "the team", hint: "officers and leads, with a photo and a line", title: "meet the team", icon: "people", fields: ["their name", "their role", "a line about them (optional)"], itemImg: "face", max: 24 },
-  quotes:   { group: "people", add: "what members say", hint: "a line or two from people in the club", title: "what members say", icon: "heart", fields: ["what they said", "who (e.g. maya, sophomore)"], max: 8 },
+  team:     { group: "people", add: "the team", hint: "officers and leads, with a photo and a line", title: "meet the team", icon: "people", fields: ["their name", "their role", "class and major, or a line (optional)"], itemImg: "face", max: 24 },
+  quotes:   { group: "people", add: "what members say", hint: "a line or two from people in the club", title: "", icon: "heart", fields: ["what they said", "who (e.g. maya, sophomore)"], max: 8 },
   // pictures & video
   ticker:   { group: "pictures", legacy: true, add: "moving words", hint: "a line that runs across the page: new singles, tryouts friday", title: "", icon: "megaphone", fields: ["a few words (e.g. tryouts this friday)"], max: 6 },
   stickers: { group: "pictures", legacy: true, add: "stickers", hint: "little stamps stuck on your page: est. 1998, we have snacks", title: "", icon: "star", fields: ["a word or two (e.g. est. 1998)"], max: 5 },
@@ -79,7 +79,7 @@ const BOOK_WORDS: Partial<Record<BlockKind, Partial<BlockMeta>>> = {
   text: { hint: "what you do and how you do it", title: "" }, buttons: { hint: "photos for a flyer, your site, a playlist · the first stands out", fields: ["what it says (e.g. photos for your flyer)", "the link"] },
   faq: { hint: "what do you need from us? do you travel?" }, stats: { hint: "2,500 people · 40 shows · 3 years", fields: ["the number (e.g. 2,500)", "what it counts (e.g. people)"] },
   timeline: { add: "how it works", hint: "what happens after someone books you", title: "how it works" }, sponsors: { add: "worked with", hint: "logos of clubs and places you've worked with", title: "worked with" },
-  quotes: { add: "kind words", hint: "a line from someone you've worked with", title: "kind words" },
+  quotes: { add: "kind words", hint: "a line from someone you've worked with", title: "" },
 };
 export const metaOf = (k: BlockKind, book?: boolean): BlockMeta => (book && BOOK_WORDS[k] ? { ...BLOCKS[k], ...BOOK_WORDS[k] } : BLOCKS[k]);
 export const LOOKS: [NonNullable<PageSection["look"]>, string][] = [["plain", "none"], ["card", "card"], ["tint", "soft colour"], ["color", "full colour"], ["grid", "grid paper"], ["dots", "dotted paper"], ["board", "poster board"], ["photo", "a photo"]];
@@ -172,7 +172,39 @@ export const trackPlayer = (url?: string | null): { src: string; height: number 
  *  They're blocks like everything else now: this turns the old fields into blocks, and the next save keeps them so. */
 /** the strip of moving words and the stickers are gone (Jan 2): a page that had them is drawn without */
 const GONE: BlockKind[] = ["ticker", "stickers"];
-export const noStrip = (p: OrgPage): OrgPage => (p.sections?.some((s) => GONE.includes(s.kind)) ? { ...p, sections: p.sections.filter((s) => !GONE.includes(s.kind)) } : p);
+export const noStrip = (p: OrgPage): OrgPage => onePage(p.sections?.some((s) => GONE.includes(s.kind)) ? { ...p, sections: p.sections.filter((s) => !GONE.includes(s.kind)) } : p);
+/** A club has one page (Jan 2): nobody was pressing the tabs, so what was on the others follows on under the first, in the order
+ *  they were. What a card in "sections" opens stays its own small page, and that comes in from the side. */
+export const onePage = (p: OrgPage): OrgPage => {
+  const tabs = tabsOf(p), nav = tabs.filter((t) => !t.inner); if (nav.length < 2 && !(p.sections ?? []).some((s) => s.tab && !tabs.some((t) => t.id === s.tab))) return p;
+  const isIn = (s: PageSection) => tabs.some((t) => t.inner && t.id === s.tab), at = (s: PageSection) => Math.max(0, nav.findIndex((t) => t.id === s.tab)), had = new Map<BlockKind, PageSection>(), out: PageSection[] = [];
+  for (const s of (p.sections ?? []).filter((x) => !isIn(x)).map((s, i) => [s, i] as const).sort((a, b) => at(a[0]) - at(b[0]) || a[1] - b[1]).map((x) => x[0])) {
+    const first = BLOCKS[s.kind]?.once ? had.get(s.kind) : undefined;
+    // one of each of these to a page: the second one's rows join the first
+    if (first) { const i = out.indexOf(first), both = { ...first, items: [...(first.items ?? []), ...(s.items ?? [])].slice(0, BLOCKS[s.kind].max ?? 30) }; out[i] = both; had.set(s.kind, both); continue; }
+    const one = { ...s, tab: undefined }; had.set(s.kind, one); out.push(one);
+  }
+  const inner = tabs.filter((t) => t.inner);
+  return { ...p, tabs: inner.length ? inner : undefined, sections: [...out, ...(p.sections ?? []).filter(isIn)] };
+};
+/** The way down a long page: what people come for, as a word each, in the order it's there. A short page doesn't need one. */
+const JUMP: Partial<Record<BlockKind, string>> = { events: "events", shows: "shows", join: "join", team: "people", photos: "photos", pages: "what we do", subteams: "teams", trips: "trips", faq: "questions", plans: "dues", meetings: "meetings", prices: "book", dates: "dates", listen: "music", reviews: "reviews" };
+export const jumpsOf = (p: OrgPage | null | undefined, skip: BlockKind[] = []) => {
+  const on = blocksOn(p, navTabs(p)[0].id).filter((b) => hasContent(b) && !skip.includes(b.kind)); if (on.length < 6) return [];
+  const all = on.flatMap((b, i) => (JUMP[b.kind] && on.findIndex((x) => x.kind === b.kind) === i ? [{ id: b.id, title: JUMP[b.kind]!, rank: Object.keys(JUMP).indexOf(b.kind) }] : []));
+  const keep = new Set([...all].sort((a, b) => a.rank - b.rank).slice(0, 4)); return all.filter((x) => keep.has(x));
+};
+/** to that block. it's the same mark in the app, on the website and in the editor */
+export const jumpTo = (id: string) => { const el = typeof document === "undefined" ? null : Array.from(document.querySelectorAll<HTMLElement>(`[data-sec="${id}"]`)).find((x) => x.offsetParent); if (el) { el.style.scrollMarginTop = "84px"; el.scrollIntoView({ behavior: "smooth", block: "start" }); } };
+/** How long each part can get. Short enough that a card stays a card: a heading is a few words, a row is a line or two, and only
+ *  the text block holds a paragraph or so (and past a few lines of that, people press "read more"). Links aren't cut. */
+const LONG: Partial<Record<BlockKind, Partial<Record<"a" | "b" | "c", number>>>> = { stats: { a: 10, b: 30 }, now: { a: 24, b: 80 }, goodfor: { a: 30 }, quotes: { a: 220, b: 60 }, reviews: { a: 300, b: 60, c: 40 }, faq: { a: 100, b: 500 }, photos: { a: 80 }, team: { c: 160 }, plans: { b: 24, c: 160 }, timeline: { a: 30, b: 160 }, join: { b: 160 }, pages: { b: 120 }, subteams: { b: 160, c: 80 }, buttons: { a: 40 }, prices: { b: 16, c: 24 } };
+const LINKY: BlockKind[] = ["buttons", "listen", "sponsors", "official", "contact", "played"];
+export const maxOf = (k: BlockKind, f: string, layout?: string) => f === "title" ? 40 : f === "by" ? 60 : f === "body" ? (layout === "big" ? 120 : k === "text" || k === "note" ? 800 : 240) : f === "url" || (k === "socials" && f === "a") || (f === "b" && LINKY.includes(k)) ? 500 : LONG[k]?.[f as "a"] ?? ({ a: 60, b: 80, c: 160 } as Record<string, number>)[f] ?? 160;
+/** how many of a long card's rows the page shows before "see all" */
+const FEW: Partial<Record<BlockKind, number>> = { team: 8, photos: 12, past: 6, trips: 4, timeline: 6, subteams: 6, faq: 6, plans: 6, official: 5, played: 8, reviews: 4, meetings: 6, pages: 9, listen: 3 };
+/** Past that the rest comes in from the side. One more than fits isn't worth a press, so it just shows. */
+export const fewOf = (k: BlockKind, all: number) => { const n = FEW[k]; return n && all > n + 1 ? n : 0; };
 export const liftLegacy = (was?: OrgPage | null): OrgPage => {
   if (!was) return {};
   const p = noStrip(was);
@@ -195,19 +227,26 @@ export const liftLegacy = (was?: OrgPage | null): OrgPage => {
 export const videoEmbed = (u?: string | null) => { const p = playerFor(u); return p ? p.replace(/[?&]autoplay=1/, "").replace("?&", "?") : linkFor(u); };
 export const youtubeThumb = (u?: string | null) => { const y = /(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)([\w-]{6,})/.exec(u ?? ""); return y ? `https://img.youtube.com/vi/${y[1]}/hqdefault.jpg` : null; };
 
-/** What people opening a club page look for first, most first: can I join and how, the links they came for, what's
- *  coming up and when you meet, then what the club is about, what it costs, where they'd fit; photos and the team
- *  after that, and the history, partners and official stuff last. */
-const FIRST: BlockKind[] = ["apply", "join", "buttons", "events", "countdown", "meetings", "hours", "text", "plans", "subteams", "faq",
-  "photos", "video", "team", "past", "trips", "pages", "stats", "quotes", "timeline", "goal", "sponsors", "socials", "contact", "spaces", "list", "note", "official"];
+/** What people opening a club page look for first, most first: what it is, can I join, when and where and what it costs, what's coming
+ *  up; then proof it's real (photos, numbers, the people who run it), the questions that stop someone coming, and how to reach it. */
+const FIRST: BlockKind[] = ["apply", "text", "pages", "join", "buttons", "meetings", "hours", "plans", "events", "countdown", "photos", "video", "stats", "past", "trips",
+  "team", "subteams", "quotes", "faq", "timeline", "goal", "note", "list", "now", "sponsors", "socials", "contact", "spaces", "official"];
 const rank = (k: BlockKind) => { const i = FIRST.indexOf(k); return i < 0 ? FIRST.length : i; };
 /** The blocks in that order (ties keep the club's own order). */
 export const suggestedOrder = <T extends { kind: BlockKind }>(list: T[]) => list.map((b, i) => [b, i] as const).sort((x, y) => rank(x[0].kind) - rank(y[0].kind) || x[1] - y[1]).map((x) => x[0]);
+
+/** A whole club page to start from: the cards people look for, in that order, and the questions everyone asks. What's left empty isn't
+ *  shown to anyone. */
+export const starterPage = (): PageSection[] => {
+  const b = (kind: BlockKind, more?: Partial<PageSection>): PageSection => ({ ...newBlock(kind), ...more });
+  return [b("text"), b("pages"), b("meetings"), b("plans"), b("events"), b("photos"), b("stats"), b("team"),
+    b("faq", { items: ["can i join in the middle of the semester?", "do i need experience, or my own gear?", "how much time does it take?", "how do i get in the group chat?"].map((a) => ({ a })) }), b("socials", { layout: "icons" }), b("official")];
+};
 
 /** what one more of each is called, on the button inside the block */
 export const ONE: Partial<Record<BlockKind, string>> = { past: "past event", listen: "song", played: "place", goodfor: "one", buttons: "link", socials: "link", faq: "question", stats: "fact", timeline: "step", team: "person", quotes: "quote", sponsors: "partner", meetings: "time", trips: "trip", pages: "section", join: "step", plans: "plan", subteams: "team", goal: "goal", official: "line", ticker: "line", stickers: "sticker", now: "line", shows: "show", prices: "thing to book", reviews: "review", contact: "way", spaces: "place", list: "part" };
 /** one or two words in an empty box on the page, by field */
 const SHORT: Partial<Record<BlockKind, [string, string?, string?]>> = { buttons: ["label", "link"], join: ["step", "detail"], plans: ["plan", "price", "includes"], faq: ["question", "answer"], socials: ["link or @handle"], pages: ["name", "about it"], stats: ["number", "what"], timeline: ["when", "what happens"],
-  subteams: ["team", "what it does", "time, seats"], official: ["what", "link or name"], sponsors: ["name", "website"], meetings: ["what", "when", "where"], trips: ["where", "when", "details"], team: ["name", "role", "about them"], quotes: ["quote", "who"], ticker: ["words"], stickers: ["words"], now: ["currently", "what"],
+  subteams: ["team", "what it does", "time, seats"], official: ["what", "link or name"], sponsors: ["name", "website"], meetings: ["what", "when", "where"], trips: ["where", "when", "details"], team: ["name", "role", "class and major"], quotes: ["quote", "who"], ticker: ["words"], stickers: ["words"], now: ["currently", "what"],
   listen: ["title", "link"], played: ["venue", "what"], goodfor: ["formals"], shows: ["show", "when", "where"], prices: ["what", "price", "how long"], reviews: ["review", "who", "where from"], contact: ["what", "address"], spaces: ["place", "where"], list: ["name", "about it"], photos: ["caption"] };
 export const shortPh = (k: BlockKind, n: number) => SHORT[k]?.[n] ?? "";

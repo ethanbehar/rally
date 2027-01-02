@@ -63,8 +63,7 @@ export function CategorySheet({ org, cat, top, channels, officer, closed, onTogg
   return (
     <>
     <ReorderSheet orgId={reorder ? reorderOrg.current : null} open={reorder} onClose={() => setReorder(false)} />
-    <HoldSheet open={open} onClose={onClose} title={top ? "channels" : cat ?? ""} sub={`${org?.name ?? ""} · ${channels.length} channel${channels.length === 1 ? "" : "s"}`}
-      pic={org ? <Avatar name={org.name} path={org.logo_path} id={org.id} size={44} square bg={org.color} /> : null} groups={groups}>
+    <HoldSheet open={open} onClose={onClose} title={top ? "channels" : cat ?? ""} groups={groups}>
       {mode === "rename" ? (
         <View style={{ gap: 10 }}>
           <Field value={text} onChangeText={setText} maxLength={30} placeholder="category name" autoFocus />

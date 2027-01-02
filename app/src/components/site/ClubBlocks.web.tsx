@@ -1,12 +1,13 @@
+import { NetMark } from "@/components/QuickLinks";
 import { rad } from "@/lib/theme";
 // A club's page blocks on the website: the same blocks officers build in the app (lib/orgBlocks.ts), drawn as plain
 // HTML so search engines read them, with the sub-pages as tabs (each has its own #link), photo carousels that scroll
 // and snap, and the club's colour and background.
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import type { OrgHours, OrgPage, PageSection } from "@/lib/api";
 import { logOrgClick } from "@/lib/api";
 import { lineFor, openNow } from "@/components/OrgHours";
-import { ownClip, accentOf, countdownTo, daysUntil, socialOf, blocksOn, hasContent, linkFor, navTabs, pageOfItem, parentOf, tabsOf, videoEmbed } from "@/lib/orgBlocks";
+import { ownClip, accentOf, countdownTo, daysUntil, socialOf, BLOCKS, blocksOn, fewOf, hasContent, linkFor, navTabs, pageOfItem, tabsOf, videoEmbed } from "@/lib/orgBlocks";
 import { publicUrl } from "@/lib/supabase";
 import { OrgPageBlocks } from "@/components/OrgBlocks";
 import { RightNow, Ticker } from "@/components/Vibe";
@@ -129,6 +130,9 @@ export const BLOCK_CSS = `
 .rs .blk .cd { display: flex; gap: 16px; align-items: center; font-size: 18px; }
 .rs .blk .cdn { min-width: 84px; padding: 10px 14px; border-radius: 16px; background: var(--acc); color: #fffdf6; display: flex; flex-direction: column; align-items: center; font-size: 13px; }
 .rs .blk .cdn b { font-family: Figtree_800ExtraBold, Figtree, sans-serif; font-size: 34px; line-height: 1; }
+.rs .morebtn { border: 0; background: none; padding: 8px 0; font: inherit; font-family: Figtree_700Bold, Figtree, sans-serif; font-size: 16px; color: inherit; text-decoration: underline; cursor: pointer; }
+.rs .sidein { position: fixed; inset: 0; z-index: 90; background: rgba(20,14,10,.5); animation: rl-fadein .2s; } .rs .sidein > div { position: absolute; top: 0; right: 0; bottom: 0; width: min(560px, 100%); overflow-y: auto; background: #FAF6EE; padding: 18px 22px 60px; animation: sidein .26s cubic-bezier(.2,.8,.2,1); } @keyframes sidein { from { transform: translateX(100%); } }
+.rs .sidein header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; } .rs .sidein header h2 { margin: 0; } .rs .sidein header button { border: 0; background: none; font-size: 32px; line-height: 1; width: 44px; height: 44px; cursor: pointer; color: inherit; }
 .rs .opennow { margin-left: 8px; padding: 2px 8px; border-radius: 8px; background: #dce5d2; color: #40583a; font-size: 12px; font-family: Figtree_700Bold, Figtree, sans-serif; }
 .rs .blk .note { font-size: 20px; line-height: 1.55; white-space: pre-wrap; }
 .rs .blk .note::before { content: "“"; display: block; font-size: 54px; line-height: 0.6; color: var(--acc); font-family: Figtree_800ExtraBold, Figtree, sans-serif; }
@@ -198,7 +202,8 @@ function Block({ b, name, eventsCount, joinHref, hours, orgId, events }: { b: Pa
       case "pages": return <div className="cards">{items.map((i, n) => { const id = pageOfItem(i); return <a key={n} href={id ? `#${id}` : undefined} className="pcard" style={{ textDecoration: "none" }}><div>{i.img ? <img src={media(i.img)} alt="" loading="lazy" /> : <span style={{ display: "block", height: 6, background: "var(--acc)" }} />}<div className="t"><b>{i.a} ›</b>{i.b ? <div className="sub">{i.b}</div> : null}</div></div></a>; })}</div>;
       case "trips": return <div className="trips">{items.map((i, n) => { const h = safeHref(i.url); return <div key={n}>{i.img ? <img src={media(i.img)} alt="" loading="lazy" /> : null}<div className="t">{i.b ? <span className="when">{i.b}</span> : null}<b>{i.a}</b>{i.c ? <div className="sub">{i.c}</div> : null}{h ? <a className="bt main" href={h} target="_blank" rel="noopener noreferrer" onClick={tap(`sign up · ${i.a}`)} style={{ height: 40, display: "inline-flex", padding: "0 18px" }}>sign up</a> : null}</div></div>; })}</div>;
       case "plans": return <div className="plans">{items.map((i, n) => <div key={n} className={n === 0 ? "first" : ""}><span className="sub">{i.a}</span><b>{i.b}</b>{i.c ? <span className="sub">{i.c}</span> : null}</div>)}</div>;
-      case "socials": return <Rows rows={items.map((i) => { const net = socialOf(i.a); return { ic: net.slice(0, 1).toUpperCase(), title: net, sub: i.a.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""), href: safeHref(i.a), onClick: tap(net) }; })} />;
+      case "socials": if (b.layout === "icons" || b.layout === "small") return <p style={{ display: "flex", flexWrap: "wrap", gap: "6px 24px", margin: 0 }}>{items.map((i, n) => <a key={n} href={safeHref(i.a) ?? undefined} target="_blank" rel="noopener noreferrer" onClick={tap(socialOf(i.a))} aria-label={socialOf(i.a)} style={{ display: "inline-flex", alignItems: "center", gap: 8, minHeight: 44, color: "var(--acc)" }}><NetMark net={socialOf(i.a)} size={b.layout === "icons" ? 26 : 17} color={accentOf(null)} />{b.layout === "small" ? socialOf(i.a) : null}</a>)}</p>;
+        return <Rows rows={items.map((i) => { const net = socialOf(i.a); return { ic: net.slice(0, 1).toUpperCase(), title: net, sub: i.a.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""), href: safeHref(i.a), onClick: tap(net) }; })} />;
       case "subteams": return <Rows rows={items.map((i) => ({ ic: i.a.slice(0, 1).toUpperCase(), title: i.a, sub: i.b, tag: i.c }))} />;
       case "official": return <Rows rows={items.map((i) => ({ ic: "§", over: i.a, title: i.b ?? "", href: /^https?:|@/.test(i.b ?? "") ? safeHref(i.b) : null, onClick: tap(i.a) }))} />;
       case "goal": return <div className="goal">{items.map((i, n) => { const have = Number(String(i.b ?? "").replace(/[^0-9.]/g, "")) || 0, need = Number(String(i.c ?? "").replace(/[^0-9.]/g, "")) || 0, pct = need ? Math.min(1, have / need) : 0, h = safeHref(i.url);
@@ -211,8 +216,8 @@ function Block({ b, name, eventsCount, joinHref, hours, orgId, events }: { b: Pa
   })();
   return (
     <section className={cls} style={style} aria-label={b.title || undefined}>
-      {b.title ? <h2 style={worn(b.fmt?.title)}>{b.title}</h2> : null}
-      {b.body?.trim() && b.kind !== "note" ? <p className="bd" style={worn(b.fmt?.body)}>{b.body}</p> : null}
+      {b.title && b.kind !== "quotes" ? <h2 style={worn(b.fmt?.title)}>{b.title}</h2> : null}
+      {b.body?.trim() && b.kind !== "note" ? <LongWords text={b.body} style={worn(b.fmt?.body)} /> : null}
       {body}
     </section>
   );
@@ -271,24 +276,32 @@ export function ClubBlocks(props: Parameters<typeof PlainBlocks>[0]) {
   if (vibeOf(props.page)) return <div style={{ borderRadius: 18, overflow: "hidden", padding: "0 16px" }}><OrgPageBlocks org={{ id: props.orgId ?? "", name: props.name }} page={props.page} events={(props.events ?? []).filter((e) => new Date(e.starts_at).getTime() > Date.now() - 108e5)} editable={false} onSave={async () => {}} onJoin={() => { location.href = props.joinHref; }} /></div>;
   return <PlainBlocks {...props} />;
 }
+/** a few lines, and the rest when it's asked for */
+function LongWords({ text, style }: { text: string; style?: CSSProperties }) {
+  const [all, setAll] = useState(text.length <= 520);
+  return <p className="bd" style={style}>{all ? text : <>{text.slice(0, text.lastIndexOf(" ", 380))}… <button type="button" className="morebtn" onClick={() => setAll(true)}>read more</button></>}</p>;
+}
+/** the rest of something long, or one of its teams on its own, in from the side */
+function Aside({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  useEffect(() => { const on = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", on); return () => window.removeEventListener("keydown", on); });
+  return <div className="sidein" role="dialog" aria-label={title} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}><div><header><h2>{title}</h2><button type="button" aria-label="Close" onClick={onClose}>×</button></header><div className="blocks">{children}</div></div></div>;
+}
 function PlainBlocks({ page, name, eventsCount, joinHref, hours = [], orgId, events = [] }: { page: OrgPage; name: string; eventsCount: number; joinHref: string; hours?: OrgHours[]; orgId?: string; events?: WebEv[] }) {
-  const tabs = navTabs(page), all = tabsOf(page);
-  const fromHash = () => { const h = typeof location !== "undefined" ? decodeURIComponent(location.hash.slice(1)) : ""; return all.find((t) => t.id === h || t.title === h)?.id ?? tabs[0].id; };
-  const [tab, setTab] = useState(tabs[0].id);
-  const inner = all.find((t) => t.id === tab && t.inner) ?? null;
-  useEffect(() => { setTab(fromHash()); const on = () => setTab(fromHash()); window.addEventListener("hashchange", on); return () => window.removeEventListener("hashchange", on); }, [tabs.map((t) => t.id).join()]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const blocks = blocksOn(page, tab).filter((b) => hasContent(b) && (b.kind !== "past" || !!b.items?.length) && b.kind !== "apply" && (b.kind !== "hours" || hours.length));
+  const all = tabsOf(page), home = navTabs(page)[0].id, [side, setSide] = useState<string | null>(null), [whole, setWhole] = useState<PageSection | null>(null);
+  // a link to one of its teams opens that, over the page
+  useEffect(() => { const on = () => { const h = decodeURIComponent(location.hash.slice(1)); setSide(all.find((t) => t.inner && (t.id === h || t.title === h))?.id ?? null); }; on(); window.addEventListener("hashchange", on); return () => window.removeEventListener("hashchange", on); }, [all.map((t) => t.id).join()]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const on = (tab: string) => blocksOn(page, tab).filter((b) => hasContent(b) && (b.kind !== "past" || !!b.items?.length) && b.kind !== "apply" && (b.kind !== "hours" || hours.length));
+  const card = side ? (page.sections ?? []).flatMap((x) => (x.kind === "pages" ? x.items ?? [] : [])).find((i) => pageOfItem(i) === side) : undefined;
+  const one = (b: PageSection, full?: boolean) => { const has = (b.items ?? []).filter((i) => i.a.trim() || i.img), few = full ? 0 : fewOf(b.kind, has.length); return <div key={b.id} data-sec={b.id}><Block b={few ? { ...b, items: has.slice(0, few) } : b} name={name} eventsCount={eventsCount} joinHref={joinHref} hours={hours} orgId={orgId} events={events} />{few ? <button type="button" className="morebtn" onClick={() => setWhole(b)}>see all {has.length}</button> : null}</div>; };
   const bg = page.bg?.kind ?? "plain";
-  const acc = accentOf(page.accent);
   return (
-    <div style={{ ["--acc" as any]: acc }}>
+    <div style={{ ["--acc" as any]: accentOf(page.accent) }}>
       <style dangerouslySetInnerHTML={{ __html: BLOCK_CSS }} />
-      {inner ? <p style={{ margin: "0 0 8px" }}><a href={`#${encodeURIComponent(all.find((t) => t.id === parentOf(page, inner.id))?.title ?? "")}`} style={{ color: "var(--acc)", fontFamily: "Figtree_700Bold, Figtree, sans-serif" }}>‹ {all.find((t) => t.id === parentOf(page, inner.id))?.title ?? "back"}</a></p> : null}
-      {inner ? <h2 style={{ fontFamily: "RallyDisplay, sans-serif", fontWeight: 900, fontSize: 34, margin: "0 0 22px" }}>{inner.title}</h2> : null}
-      {tabs.length > 1 && !inner ? <nav className="tabsbar" aria-label={`${name} pages`}>{tabs.map((t) => <a key={t.id} href={`#${encodeURIComponent(t.title)}`} className={t.id === tab ? "on" : ""} aria-current={t.id === tab ? "page" : undefined}>{t.title}</a>)}</nav> : null}
       <div className={`blocks bg-${bg}`} style={bg === "photo" && page.bg?.path ? { backgroundImage: `linear-gradient(rgba(250,244,236,0.82), rgba(250,244,236,0.82)), url("${media(page.bg.path)}")`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}>
-        {blocks.map((b) => <Block key={b.id} b={b} name={name} eventsCount={eventsCount} joinHref={joinHref} hours={hours} orgId={orgId} events={events} />)}
+        {on(home).map((b) => one(b))}
       </div>
+      {side ? <Aside title={card?.a ?? all.find((t) => t.id === side)?.title ?? ""} onClose={() => { history.replaceState(null, "", location.pathname + location.search); setSide(null); }}>{card?.img ? <img src={media(card.img)} alt="" style={{ width: "100%", height: 220, objectFit: "cover", borderRadius: 14 }} /> : null}{card?.b ? <p className="bd">{card.b}</p> : null}{on(side).map((b) => one(b, true))}</Aside> : null}
+      {whole ? <Aside title={whole.title || BLOCKS[whole.kind].add} onClose={() => setWhole(null)}>{one({ ...whole, title: "", body: undefined }, true)}</Aside> : null}
     </div>
   );
 }

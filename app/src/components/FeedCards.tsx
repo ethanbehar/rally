@@ -3,7 +3,7 @@ import { PostPoll } from "@/components/PostPoll";
 import { tap } from "@/lib/haptics";
 import { createElement } from "react";
 import { LoopVideo } from "@/components/LoopVideo";
-import { aboutMins } from "@/lib/format";
+import { tight, aboutMins } from "@/lib/format";
 import { Tag } from "@/components/Tag";
 import { SpottedBy } from "./TipBox";
 import { cardFill, polished, pol, clip, polishedInk, picked as pk } from "@/lib/frost";
@@ -225,7 +225,7 @@ export function SeriesCard({ item, onSave, onMenu, onShare }: { item: Extract<Fe
   const tabsRef = useRef<import("react").ComponentRef<typeof ScrollView>>(null);
   const tabX = useRef<number[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
-  const hostName = e.org?.name ?? e.host?.full_name ?? "rally";
+  const hostName = (e.org ? tight(e.org.name) : null) ?? e.host?.full_name ?? "rally";
   const goHost = () => (e.org ? peekOrg(e.org) : e.host && router.push(api.hostPath(e.host) as never));
   const open = () => router.push(`/event/${e.id}`);
   const flyer = publicUrl("media", e.cover_path);
@@ -422,7 +422,7 @@ export function DateCard({ event: e, date: d }: { event: EventRow; date: api.Eve
   const counts = useDateCounts(e.id);
   const [busy, setBusy] = useState(false);
   const dates = api.sortedDates(e), idx = dates.findIndex((x) => x.id === d.id);
-  const hostName = e.org?.name ?? e.host?.full_name ?? "rally";
+  const hostName = (e.org ? tight(e.org.name) : null) ?? e.host?.full_name ?? "rally";
   const goHost = () => (e.org ? peekOrg(e.org) : e.host && router.push(api.hostPath(e.host) as never));
   const open = () => router.push(`/event/${e.id}?date=${d.id}` as never);
   const st = api.dateSignup(d), me = mine.data?.[d.id], line = spotsLine(d, counts.data?.[d.id]);
@@ -506,7 +506,7 @@ function OneEventCard({ item, onSave, onMenu, onShare, pod, compact }: { pod?: {
   const trendingEv = useTrending();
   const e = item.event;
   const hotEv = trendingEv.data?.events.find((x) => x.id === e.id);
-  const hostName = e.org?.name ?? e.host?.full_name ?? "rally";
+  const hostName = (e.org ? tight(e.org.name) : null) ?? e.host?.full_name ?? "rally";
   const savedPaths = useSavedPaths(item.savedIds);
   const proof = proofLine(item.saved, item.total, "saved");
   const [who, setWho] = useState(false);
@@ -894,7 +894,7 @@ const ART = { borderRadius: rad.md, paddingVertical: 13, paddingHorizontal: 14 }
 export function CheckInCard({ e, onAnswer, onMenu }: { e: EventRow; onAnswer: (going: boolean) => void; onMenu?: () => void }) {
   const c = useColors();
   const [on, setOn] = useState<0 | 1 | 2>(0);
-  const host = e.org?.name ?? e.host?.full_name ?? null;
+  const host = (e.org ? tight(e.org.name) : null) ?? e.host?.full_name ?? null;
   const answer = (yes: boolean) => { if (on) return; setOn(yes ? 1 : 2); setTimeout(() => onAnswer(yes), 320); };
   // in the row of squares it is a square like the rest: the cover behind, "still going?" and the name. tap for the event
   const square = useTodaySquare();

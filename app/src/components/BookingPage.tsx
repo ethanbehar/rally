@@ -64,7 +64,7 @@ export function BookingTop({ b, page, uri }: { b: Booking; page: OrgPage; /** a 
 export const bookCtx = (kind: CreatorKind, slots: BookSlots) => ({ slots, ideas: DOES[kind], showsOff: showsKind(kind), help: isHelp(kind) });
 
 /** As everyone sees it. */
-export function BookingPage({ b, slots = {}, button, under }: { b: Booking; slots?: BookSlots; /** the one thing to press on the cover */ button?: { label: string; onPress: () => void } | null; /** right under the top: follow, who's in it */ under?: ReactNode }) {
+export function BookingPage({ b, slots = {}, actions, under }: { b: Booking; slots?: BookSlots; /** the line of buttons */ actions?: ReactNode; /** right under the top: follow, who's in it */ under?: ReactNode }) {
   const c = useColors(), { height } = useWindowDimensions();
   const page = quiet(bookPage(b), slots), look = vibeOf(page);
   const rest = <>
@@ -72,6 +72,6 @@ export function BookingPage({ b, slots = {}, button, under }: { b: Booking; slot
     {b.bio ? <View style={{ gap: 4 }}>{look ? null : <T size={13} weight="black" color={c.muted2}>about</T>}<T size={look ? 18 : 15.5} asis style={{ lineHeight: look ? 27 : 23 }}>{b.bio}</T></View> : null}
     <BookCtx.Provider value={bookCtx(b.kind, slots)}><OrgPageBlocks org={b} page={page} events={[]} editable={false} onSave={async () => {}} /></BookCtx.Provider>
   </>;
-  if (look) return <VibePage page={page} id={b.id}><CoverPage page={page} name={b.name || "name"} line={b.proof} photo={firstPic(b, page) ?? faceOf(b.photo_path)} logo={b.photo_path} button={button} tall={height}>{rest}</CoverPage></VibePage>;
-  return <View style={{ gap: 18, paddingHorizontal: 16 }}><BookingTop b={b} page={page} />{rest}</View>;
+  if (look) return <VibePage page={page} id={b.id}><CoverPage page={page} name={b.name || "name"} line={b.proof} photo={firstPic(b, page) ?? faceOf(b.photo_path)} logo={b.photo_path} actions={actions} tall={height}>{rest}</CoverPage></VibePage>;
+  return <View style={{ gap: 18, paddingHorizontal: 16 }}><BookingTop b={b} page={page} />{actions}{rest}</View>;
 }

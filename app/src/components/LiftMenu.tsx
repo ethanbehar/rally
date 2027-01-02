@@ -26,7 +26,8 @@ if (Platform.OS === "web" && typeof document !== "undefined") {
 
 export type LiftItem = { label: string; icon?: IconName; onPress: () => void; danger?: boolean; /** a short note on the right ("on", "3") */ right?: string; /** it changes what the menu shows (a rename box): run it without closing */ keepOpen?: boolean };
 
-export function LiftMenu({ open, onClose, preview, onOpen, items, more, top }: {
+export function LiftMenu({ open, onClose, preview, onOpen, items, more, top, snug }: {
+  /** only as wide as what it is: a word or two (a category, a channel's name) */ snug?: boolean;
   open: boolean; onClose: () => void;
   /** the post itself, drawn as it is in the feed */
   preview: ReactNode;
@@ -132,9 +133,9 @@ export function LiftMenu({ open, onClose, preview, onOpen, items, more, top }: {
         <Animated.View {...pan.panHandlers} onLayout={(e) => { const h = e.nativeEvent.layout.height; setBox((b) => (b && Math.abs(b.h - h) <= 2 ? b : { h, ph: b?.ph || Math.min(h, room) })); }} style={{ gap: 12, marginTop: top_, opacity: box ? 1 : 0, transform: [
           { translateX: drag.x },
           { translateY: Animated.add(drag.y, a.interpolate({ inputRange: [0, 1], outputRange: [fromDy, 0] })) }] }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Open it" onPress={() => { onClose(); if (onOpen) setTimeout(onOpen, 200); }}   /* the card settles back into the feed first (190ms), then the page opens */>
+        <Pressable style={snug ? { alignSelf: "flex-start", maxWidth: "100%" } : undefined} accessibilityRole="button" accessibilityLabel="Open it" onPress={() => { onClose(); if (onOpen) setTimeout(onOpen, 200); }}   /* the card settles back into the feed first (190ms), then the page opens */>
           <Animated.View pointerEvents="none" onLayout={(e) => { const ph = e.nativeEvent.layout.height; setBox((b) => (b && Math.abs(b.ph - ph) < 2 ? b : { h: b?.h ?? 0, ph })); }} style={{ maxHeight: room, overflow: "hidden", borderRadius: rad.md, opacity: a.interpolate({ inputRange: [0, 0.12, 1], outputRange: [0, 1, 1] }),
-            transform: [{ scale: a.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.025, 1] }) }],
+            transform: [{ scale: a.interpolate({ inputRange: [0, 0.5, 1], outputRange: snug ? [0.86, 1.08, 1] : [1, 1.025, 1] }) }],
             shadowColor: "#1e140f", shadowOpacity: 0.28, shadowRadius: 22, shadowOffset: { width: 0, height: 10 } }}>
             {/* a card's own hairline border read as a white outline against the dimmed page: it's clipped off here (Dec 22) */}
             <View style={{ margin: -1 }}>{preview}</View>

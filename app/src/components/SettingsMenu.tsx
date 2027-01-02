@@ -1,5 +1,4 @@
-// The left bar settings and admin share on a computer. Going from one to the other keeps the bar where it is and only
-// changes what's beside it, so it's one place, not a menu that opens another menu.
+// The left bars of settings and of admin on a computer. Two places (Jan 2): settings is yours, admin is the shield's.
 import { router } from "expo-router";
 import type { IconName } from "@/components/Icon";
 import type { MenuItem } from "@/components/SideMenu";
@@ -13,16 +12,18 @@ export const hubWaits: Record<string, number> = {};
 /** swaps the page under the bar without it sliding in again */
 const swap = (to: string) => { if (host.go) { const q = new URLSearchParams(to.split("?")[1] ?? ""); host.go({ open: q.get("open") ?? undefined, tab: q.get("tab") ?? undefined, as: q.get("as") ?? undefined }); return; } markSwipeOpen(); router.replace(to as never); };
 
-export function settingsGroups({ role, code, asMod, here }: { role: string | null | undefined; /** the second step isn't done yet, so admin is one button that asks for it */ code?: boolean; /** an admin looking at what a mod sees */ asMod?: boolean; /** opens one of settings' own pages, when settings is what's showing */ here?: (key: string) => void }): { label?: string; items: MenuItem[] }[] {
+/** settings' own list. admin isn't in it: that's a dashboard of its own, behind the shield */
+export function settingsGroups({ here }: { /** opens one of settings' own pages, when settings is what's showing */ here?: (key: string) => void }): { label?: string; items: MenuItem[] }[] {
   const go = (key: string) => () => (here ? here(key) : swap(`/settings?open=${key}`));
-  const mod = role === "mod" || asMod;
-  const team: MenuItem[] = !role ? [] : code ? [{ key: "admin", label: role === "admin" ? "admin" : "campus mod", icon: "shield", onPress: () => swap("/admin") }]
-    : [...ADMIN.map(([k, label, icon, full, less]) => ({ key: `h:${k}`, label, icon, n: hubWaits[k], onPress: () => swap(`/admin?tab=${mod ? less : full}${asMod ? "&as=mod" : ""}`) })),
-      ...(role === "admin" ? [{ key: "mod", label: asMod ? "back to admin" : "see what mods see", icon: "eye" as const, onPress: () => swap(asMod ? "/admin?tab=todo" : "/admin?tab=todo&as=mod") }] : [])];
   return [
     { label: "you", items: [{ key: "profile", label: "profile", icon: "person", onPress: go("profile") }, { key: "account", label: "account", icon: "lock", onPress: go("account") }, { key: "creator", label: "creator page", icon: "cal", out: true, onPress: () => router.push("/creator" as never) }, { key: "money", label: "money", icon: "dollar", onPress: go("money") }, { key: "history", label: "history", icon: "clock", onPress: go("history") }] },
     { label: "settings", items: [{ key: "notif", label: "notifications", icon: "bell", onPress: go("notif") }, { key: "privacy", label: "privacy", icon: "eye", onPress: go("privacy") }] },
-    ...(team.length ? [{ label: mod ? "campus mod" : "admin", items: team }] : []),
     { label: "rally", items: [{ key: "invite", label: "invite friends", icon: "send", onPress: go("invite") }, { key: "bug", label: "send feedback", icon: "flag", onPress: go("bug") }, { key: "out", label: "sign out", icon: "signout", onPress: go("out") }] },
   ];
 }
+export function adminGroups({ role, asMod }: { role: string; /** an admin looking at what a mod sees */ asMod?: boolean }): { items: MenuItem[] }[] {
+  const mod = role === "mod" || asMod;
+  return [{ items: ADMIN.map(([k, label, icon, full, less]) => ({ key: `h:${k}`, label, icon, n: hubWaits[k], onPress: () => swap(`/admin?tab=${mod ? less : full}${asMod ? "&as=mod" : ""}`) })) }];
+}
+/** an admin, or what a campus mod would see */
+export const seeAs = (as: "admin" | "mod") => swap(as === "mod" ? "/admin?tab=todo&as=mod" : "/admin?tab=todo");

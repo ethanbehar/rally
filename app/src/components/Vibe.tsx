@@ -1,5 +1,6 @@
 // What draws a page's vibe (lib/vibes.ts): the wrapper that repaints everything inside it, and the parts only these
 // pages have: photos laid out like a mess on a table, a film strip, edge to edge, moving words, stickers, "right now".
+import { Sideways } from "@/components/Sideways";
 import { Pix } from "@/components/Pix";
 import { Image } from "expo-image";
 import * as Font from "expo-font";
@@ -133,11 +134,11 @@ function Spread({ b, pics, w, open }: { b: PageSection; pics: BlockItem[]; w: nu
   if (how === "strip" || how === "carousel") { const h = Math.min(420, Math.round(W * (how === "carousel" ? 0.78 : 0.6))); return (
     <View style={{ marginHorizontal: -16, ...(me?.v.photo === "strip" || (how === "strip" && me?.v.photo !== "tape") ? { backgroundColor: "#141210", paddingVertical: 24 } : { paddingVertical: me?.v.photo === "tape" ? 14 : 0 }) }}>
       {me?.v.photo === "strip" || (how === "strip" && me?.v.photo !== "tape") ? [6, undefined].map((top, k) => <View key={k} pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top, bottom: top === undefined ? 6 : undefined, height: 11, flexDirection: "row", gap: 11, overflow: "hidden" }}>{Array.from({ length: 70 }, (_, x) => <View key={x} style={{ width: 14, height: 11, flexShrink: 0, borderRadius: 2, backgroundColor: paintOf(me?.page)?.bg ?? "#EFEBE1" }} />)}</View>) : null}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: me?.v.photo === "tape" ? 16 : 6, paddingHorizontal: 16 }}>
+      <Sideways contentContainerStyle={{ gap: me?.v.photo === "tape" ? 16 : 6, paddingHorizontal: 16 }}>
         {pics.map((i, n) => me?.v.photo === "tape" ? <Framed key={n} i={i} n={n} w={Math.round(h * 0.82)} h={h} seed={seed} tilt={tilt} onPress={() => open(n)} /> : (
           <Pressable key={n} accessibilityLabel={i.a || `Photo ${n + 1}`} onPress={() => open(n)} style={{ height: h, width: Math.round(h * (how === "carousel" ? 1.2 : [0.75, 1.33, 1][Math.floor(rnd(seed, n) * 3)])), overflow: "hidden" }}><Fill path={i.img!} />
             {i.a ? <T size={12.5} weight="bold" asis color="#FFFDF6" style={{ position: "absolute", left: 10, bottom: 8, right: 10, textShadowColor: "rgba(0,0,0,.6)", textShadowRadius: 8 }}>{i.a}</T> : null}</Pressable>))}
-      </ScrollView>
+      </Sideways>
     </View>); }
   if (how === "two" || how === "grid") { const cols = how === "two" ? 2 : 3, g = me?.v.photo === "tape" || me?.v.photo === "ink" ? 14 : 6, cw = Math.floor((W - g * (cols - 1)) / cols); return <View style={{ flexDirection: "row", flexWrap: "wrap", gap: g }}>{pics.map((i, n) => <Framed key={n} i={i} n={n} w={cw} h={Math.round(cw * (cols === 2 ? 1.18 : 1.05))} seed={seed} tilt={tilt * 0.7} small={cols === 3} onPress={() => open(n)} />)}</View>; }
   if (how === "steps") {

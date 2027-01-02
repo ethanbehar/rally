@@ -1,3 +1,4 @@
+import { setShorts } from "@/lib/format";
 import { shaded } from "@/lib/shade";
 import { YouPanel } from "@/components/YouPanel";
 import { useBellCount } from "@/components/YouPanel";
@@ -387,6 +388,7 @@ function SchoolTabs() {
   // warm the pages you're most likely to open next (your orgs), so tapping one doesn't start with a loading screen
   const qcWarm = useQueryClient();
   const myOrgsWarm = useMyOrgs();
+  useQuery({ queryKey: ["orgShorts"], staleTime: 3600_000, queryFn: async () => { const l = await api.orgShorts(); setShorts(l); return l; } });
   useEffect(() => {
     const t = setTimeout(() => { for (const m of ((myOrgsWarm.data ?? []) as any[]).slice(0, 8)) qcWarm.prefetchQuery({ queryKey: ["org", m.org.id], queryFn: () => api.org(m.org.id), staleTime: 5 * 60_000 }); }, 1500);
     return () => clearTimeout(t);

@@ -91,7 +91,7 @@ export default function Board() {
           ListEmptyComponent={q.isLoading ? <Loading /> : <Empty title="nothing on the board yet" sub={officer ? "tap post to share news, a poll or a save the date" : "announcements from the officers show up here"} />}
           renderItem={({ item: p }) => <PostCard orgId={String(routeParams.id)} p={p} myId={me.data?.id ?? ""} role={roleOf(p.author?.id)} focus={p.id === focus} onReact={() => setReact(p.id)} act={act} />}
         />
-        {o ? <HoldSheet open={menu} onClose={() => setMenu(false)} title="board" sub={`${o.name} · ${officer ? "you can post here" : "officers post here"}`} pic={<Avatar name={o.name} path={o.logo_path} id={o.id} size={44} square bg={o.color} />} groups={[
+        {o ? <HoldSheet open={menu} onClose={() => setMenu(false)} title="board" groups={[
           [...(officer ? [{ label: "post something", icon: "plus", onPress: () => setStep("pick") } as HoldItem] : []), { label: "open the org", icon: "open", onPress: () => router.push(`/org/${o.id}`) }],
           [{ label: "mark as read", icon: "eye", onPress: () => { void markBoardSeen(o.id); } }, { label: "copy link", icon: "link", onPress: async () => { const url = `https://${process.env.EXPO_PUBLIC_DOMAIN}/board/${o.id}`; try { if (Platform.OS === "web") { await navigator.clipboard.writeText(url); toast("link copied"); } else await Share.share({ message: url }); } catch { toast("couldn't copy the link"); } } }],
         ]} /> : null}
