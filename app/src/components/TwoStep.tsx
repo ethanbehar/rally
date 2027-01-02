@@ -25,8 +25,19 @@ export function TwoStep({ role }: { role: "admin" | "mod" }) {
   // a phone can't scan its own screen, so there it's the button, with the code behind a tap
   const [phone] = useState(() => Platform.OS !== "web" || (typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches));
   const [showQR, setShowQR] = useState(!phone);
+  const [os] = useState<"ios" | "android">(() => (Platform.OS === "android" || (typeof navigator !== "undefined" && /android/i.test(navigator.userAgent ?? "")) ? "android" : "ios"));
+  const [hint, setHint] = useState(false);
+  const copy = async () => { await Clipboard.setStringAsync(setup!.secret); };
   // in this tab, never a new one: if nothing opens, you're still here
-  const open = () => { if (Platform.OS === "web") { location.href = setup!.uri; return; } Linking.openURL(setup!.uri).catch(() => toast("no authenticator app opened · copy the key instead")); };
+  const go = (to: string) => { if (Platform.OS === "web") { location.href = to; return; } Linking.openURL(to).catch(() => toast("that app didn't open · copy the key instead")); };
+  // each app by name (Jan 2). an iPhone hands a plain otpauth link to whichever app is set for codes, so Passwords is asked for by its own.
+  // Android can name the app, and goes to its Play page when it isn't there. Google's iPhone app only opens, so the key's copied for it first
+  const google = async () => {
+    if (os === "android") { go(`${setup!.uri.replace(/^otpauth:/, "intent:").replace(/#.*$/, "")}#Intent;scheme=otpauth;package=com.google.android.apps.authenticator2;S.browser_fallback_url=${encodeURIComponent("https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2")};end`); return; }
+    try { await copy(); } catch { /* the key's still a tap away */ }
+    setHint(true); go("googleauthenticator://");
+  };
+  const apps: [string, () => void][] = os === "android" ? [["open google authenticator", google], ["open another app", () => go(setup!.uri)]] : [["open passwords", () => go(setup!.uri.replace(/^otpauth:/, "apple-otpauth:"))], ["open google authenticator", google]];
 
   useEffect(() => {
     (async () => {
@@ -75,13 +86,16 @@ export function TwoStep({ role }: { role: "admin" | "mod" }) {
           {showQR ? (
             <View style={{ alignItems: "center", gap: 10, paddingVertical: 4 }}>
               <View accessibilityLabel="QR code for your authenticator app" style={{ padding: 14, borderRadius: rad.lg, backgroundColor: "#fff", borderWidth: 1, borderColor: c.div }}><QR value={setup.uri} size={190} /></View>
-              <T size={13.5} color={c.muted2} center>scan it with your authenticator app, then type the code it shows</T>
+              {/* an Android camera only offers to copy what's in it: it has to be scanned from inside the app */}
+              <View style={{ gap: 6, alignSelf: "stretch" }}>
+                <T size={14} color={c.muted2} center><T size={14} weight="bold">iphone passwords</T> · point your camera at it</T>
+                <T size={14} color={c.muted2} center><T size={14} weight="bold">google authenticator</T> · open the app, press +, scan it there</T>
+              </View>
             </View>
           ) : null}
-          <View style={{ flexDirection: "row", gap: 8 }}>
-            {phone ? <Button small label="add to my authenticator" style={{ flex: 1.3 }} onPress={open} /> : null}
-            <Button small kind="soft" label="copy the key" style={{ flex: 1 }} onPress={async () => { await Clipboard.setStringAsync(setup.secret); toast("key copied · paste it into your app"); }} />
-          </View>
+          {phone ? apps.map(([label, onPress], n) => <Button key={label} kind={n ? "soft" : undefined} label={label} onPress={onPress} />) : null}
+          {hint ? <T size={14} color={c.muted2} center>your key is copied. press +, then "enter a setup key", and paste it</T> : null}
+          <Button small kind="soft" label="copy the key" onPress={async () => { await copy(); toast("key copied · paste it into your app"); }} />
           {!showQR ? <T size={13} weight="bold" color={c.muted2} onPress={() => setShowQR(true)}>app on another phone? show a qr code</T> : null}
         </>
       ) : null}

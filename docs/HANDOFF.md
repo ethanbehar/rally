@@ -2225,3 +2225,6 @@ Quest card, then `PickRow` (straight to any category), then `Featured` (up to th
 
 ## Jan 2: about page
 Both founders' cards have their own words (`US` in `app/about.tsx`), lowercased to match the site.
+
+## Jan 2: two-step setup
+`TwoStep.tsx` names each app on a phone: Passwords (`apple-otpauth:`), Google Authenticator (an Android intent that falls back to its Play page; on an iPhone the key is copied and the app opened), or another app. On a computer the code says how to scan it in each: an Android camera only copies the text.
