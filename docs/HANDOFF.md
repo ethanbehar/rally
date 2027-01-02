@@ -2152,3 +2152,14 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
 - **Club basics** (`ClubBasics`): logo, name, slogan, short name, kind in dashboard › settings › page, and the logo in the org popup. Goals and fundraisers moved to money › goals.
 - **Links**: once a semester wherever it's changed (`org_link_until`, 371), asked about first (`useLinkChange`). A shared link's words are always the page's own name and line; only its picture can be picked.
 - **Fade at the top** (`statusStrip.under`): every scrolled page fades into the strip, or into its own title bar.
+
+## Jan 2 · albums, the club dashboard, small things (372, 373)
+- **Albums** (372): a day or a range (`DayRange`), a link when it lives in Google Photos, folders. `PhotoPicks` is the grid everywhere (chat albums and event albums): select, all, save or share or download (`lib/savePhotos`, zip on a computer), folder, remove. Anyone in the album can look, add and save, and take out their own. Officers and whoever made it can sort, rename and take out any (`keeps_album`).
+- **Photos channel**: "also add to an album" shows once there are photos picked, in words. Messages say which album; adding on the album's page says so in the channel (`album_said`, one line per half hour).
+- **Today** (`ClubToday.tsx`): tasks as a stack (`TaskDeck`), the month (`ClubMonth`), who's on what (`WhoDoes`), money as a sheet you type in (`MoneySheet`; a recorded line can be changed, 373). Goals and fundraisers are in money.
+- **Inbox**: a line over the channels while questions wait, and a tile in the org popup.
+- **People you may know**: five a day, no "see 20", and adding one doesn't deal another. Search finds anyone.
+- **One calendar**: home's month is gone, "coming up" stays. Yours is on your page.
+- "Orgs you run" is gone from social. The flag to report a bug is beside settings on your page.
+- On a computer the left icons are 23, org pictures are 12% smaller (`RAIL_ZOOM`), and orgs drag with a mouse.
+- Admin's tabs change what's shown in place (`setParams`), never `push` or `replace` to `/admin` from inside it.

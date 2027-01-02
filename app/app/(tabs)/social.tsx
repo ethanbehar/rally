@@ -6,7 +6,7 @@ import { useWide } from "@/lib/wide";
 import { ChatBeside, SIDE_FROM } from "@/components/ChatBeside";
 import { useUnlocks } from "@/hooks/unlocks";
 import { ChanIcon } from "@/components/ChanIcon";
-import { YourTasks, useTasksNeedYou } from "@/components/YourTasks";
+import { YourTasks } from "@/components/YourTasks";
 import { interestIcon } from "@/lib/interestIcons";
 import { useClosedTasks } from "@/lib/taskClosed";
 import { gooseKind } from "@/components/GooseNote";
@@ -106,7 +106,7 @@ export default function Social() {
   useFocusEffect(useCallback(() => {
     // tapping social again: scrolled down, back to the top first; already at the top, back to messages
     onTabReset(() => {
-      setQ(""); setOpenFolder(null); setMenuFor(null); setPicker(false); setReqOpen(false); setOutOpen(false); setRunOpen(false);
+      setQ(""); setOpenFolder(null); setMenuFor(null); setPicker(false); setReqOpen(false); setOutOpen(false);
       if (dropRef.current.down) { dropRef.current.raise(); return; }
       if (scrolledRef.current) { chatList.current?.scrollToOffset({ offset: 0, animated: true }); return; }
       setSpace(null);
@@ -167,7 +167,6 @@ export default function Social() {
   const [reqOpen, setReqOpen] = useState(false);
   const [outOpen, setOutOpen] = useState(false);
   const [under, setUnder] = useState(false);   // chats have scrolled under the pinned title
-  const [runOpen, setRunOpen] = useState(false);
   const [railAdd, setRailAdd] = useState(false);
   const myApps = useQuery({ queryKey: ["myApplications"], queryFn: () => api.myApplications(), staleTime: 60000 });
   const [spacesOpen, setSpacesOpen] = useState(false);
@@ -189,7 +188,6 @@ export default function Social() {
   const [railLock, setRailLock] = useState(false);
   const [chanFor, setChanFor] = useState<ChannelLite | null>(null);
   const run = ((orgs.data ?? []) as any[]).filter((m) => !!m.title || (m.role && m.role !== "member"));
-  const needYou = useTasksNeedYou(run.length > 0);
   const cls = useClassSpace();
   const locs = useFriendLocations();
   const out = useLive(locs.data as any[] | undefined) as any[];
@@ -462,15 +460,6 @@ export default function Social() {
     { title: "people", items: (friends.data ?? []).filter((f) => has(q2, f.full_name)).slice(0, 6).map(friendRow) },
     { title: "orgs", items: myOrgList.filter((o: any) => has(q2, o.name, o.category)).slice(0, 6).map(orgItem) },
   ];
-  // the clubs you run: a few logos and a dropdown. in the search bar on a phone, beside the title on a computer
-  const runChip = run.length ? (
-              <Pressable accessibilityLabel="Orgs you run" onPress={() => setRunOpen(true)} hitSlop={6} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 3, height: 32, paddingHorizontal: 4, borderRadius: rad.sm, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
-                {run.slice(0, 3).map((m: any, i: number) => <View key={m.org.id} style={{ marginLeft: i ? -12 : 0, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.card, zIndex: 3 - i }}><Avatar name={m.org.name} path={m.org.logo_path} id={m.org.id} size={24} square bg={m.org.color} /></View>)}
-                {run.length > 3 ? <T size={11.5} weight="black" color={c.muted2} style={{ marginLeft: 2 }}>+{run.length - 3}</T> : null}
-                {needYou ? <View accessibilityLabel="a task needs you" style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.alert, marginLeft: 3 }} /> : null}
-                <View style={{ transform: [{ rotate: "90deg" }], marginLeft: 1 }}><Icon name="chevron" size={11} color={c.muted2} stroke={2.6} /></View>
-              </Pressable>
-            ) : null;
   const fullW = useWindowDimensions().width;
 const pathNow = usePathname(), lit = !wide || pathNow === "/social";   // nothing here is lit while you're on another page
   const spaceTiles = <>
@@ -638,7 +627,6 @@ const pathNow = usePathname(), lit = !wide || pathNow === "/social";   // nothin
         // beside an open chat the strip of map was just a dark box: a title, and the map one click away
         <Row gap={8} style={{ height: 68, paddingLeft: 18, paddingRight: 12 }}>
           <T size={26} weight="display" style={{ flex: 1 }}>social</T>
-          {runChip}
           <Pressable accessibilityRole="button" accessibilityLabel={out.length ? `Map, ${out.length} friends out now` : "Map"} onPress={() => router.push("/map")} style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 7, height: 36, paddingHorizontal: 12, borderRadius: rad.sm, backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? c.press : c.soft })}><Icon name="map" size={16} color={c.ink} /><T size={13.5} weight="bold">{out.length ? `${out.length} out` : "map"}</T></Pressable>
         </Row>
       ) : MAP_ON_CAMPUS ? (
@@ -698,10 +686,9 @@ const pathNow = usePathname(), lit = !wide || pathNow === "/social";   // nothin
         {/* inside an org with room on the right, the search is up there. on your messages it never moves */}
         <Animated.View pointerEvents={space && tucked ? "none" : "auto"} style={wide && fullW >= SIDE_FROM && !!space ? { display: "none" } : MAP_ON_CAMPUS ? undefined : { height: tuck.interpolate({ inputRange: [0, 1], outputRange: [54, 0] }), opacity: tuck.interpolate({ inputRange: [0, 0.5], outputRange: [1, 0], extrapolate: "clamp" }), overflow: "hidden" }}>
         <Row gap={8} style={{ paddingHorizontal: 12, marginBottom: 12 }}>
-          <View ref={barRef} style={[glassBox, { flex: 1, height: 42, flexDirection: "row", alignItems: "center", gap: 9, paddingLeft: 12, paddingRight: run.length ? 6 : 12 }]}>
+          <View ref={barRef} style={[glassBox, { flex: 1, height: 42, flexDirection: "row", alignItems: "center", gap: 9, paddingLeft: 12, paddingRight: 12 }]}>
             <Icon name="search" size={15} color={c.muted2} stroke={2.2} />
             <Pressable accessibilityRole="search" accessibilityLabel="Search chats, friends and orgs" onPress={() => { const b = barRef.current; if (!b?.measureInWindow) { (keyboardNow(), setFinding(true)); return; } b.measureInWindow((x, y, w, h) => { setFrom({ x, y, w, h }); (keyboardNow(), setFinding(true)); }); }} style={{ flex: 1, minWidth: 0, height: 42, justifyContent: "center" }}><T size={16} color={c.ph} lines={1}>search</T></Pressable>
-            {wide ? null : runChip}
           </View>
           {space ? <Pressable accessibilityLabel="New message" onPress={() => setPicker(true)} style={({ pressed }) => [glassBox, { width: 42, height: 42, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] }]}><Icon name="compose" size={20} color={c.ink} /></Pressable> : null}
         </Row>
@@ -982,28 +969,6 @@ const pathNow = usePathname(), lit = !wide || pathNow === "/social";   // nothin
         </View>
       </Sheet>
       <SpacesSheet open={spacesOpen} onClose={() => setSpacesOpen(false)} onOpenOrg={(id) => setSpace(id)} />
-      <Sheet open={runOpen} onClose={() => setRunOpen(false)} title="orgs you run">
-        <YourTasks onGo={() => setRunOpen(false)} />
-        {run.map((m: any) => {
-          const go = (path: string) => { setRunOpen(false); router.push(path as never); };
-          const tile = { flex: 1, alignItems: "center", gap: 4, paddingVertical: 8, borderRadius: rad.sm, borderWidth: 1, borderColor: c.div } as const;
-          return (
-            <View key={m.org.id} style={{ gap: 10, padding: 12, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card }}>
-              <Pressable onPress={() => go(`/org/${m.org.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-                <Avatar name={m.org.name} path={m.org.logo_path} id={m.org.id} size={44} square bg={m.org.color} />
-                <View style={{ flex: 1 }}><T size={15} weight="black" asis lines={1}>{m.org.name}</T><T size={12} color={c.roseInk} asis>{m.title ?? m.role}</T></View>
-                <Icon name="chevron" size={14} color={c.muted} />
-              </Pressable>
-              <Row gap={6}>
-                <Pressable onPress={() => go(`/org/workspace/${m.org.id}`)} style={tile}><Icon name="clipboard" size={18} color={c.ink} /><T size={11} weight="bold">dashboard</T></Pressable>
-                <Pressable onPress={() => go(`/org/workspace/${m.org.id}?tab=inbox&sub=announce`)} style={tile}><Icon name="megaphone" size={17} color={c.ink} /><T size={11} weight="bold">announce</T></Pressable>
-                <Pressable onPress={() => go(`/org/workspace/${m.org.id}?tab=events&sub=attendance`)} style={tile}><Icon name="qr" size={17} color={c.ink} /><T size={11} weight="bold">check-in</T></Pressable>
-                <Pressable onPress={() => go(`/org/workspace/${m.org.id}?tab=members`)} style={tile}><Icon name="people" size={17} color={c.ink} /><T size={11} weight="bold">people</T></Pressable>
-              </Row>
-            </View>
-          );
-        })}
-      </Sheet>
       <Sheet open={outOpen} onClose={() => setOutOpen(false)} title="out now" sub="friends sharing where they are">
         {out.map((l) => (
           <View key={l.user_id} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>

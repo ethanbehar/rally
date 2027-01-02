@@ -3,6 +3,7 @@ import { useWide } from "@/lib/wide";
 import { ShareMonthLine } from "@/components/ShareOverlay";
 import { NextUnlockLine } from "@/components/Unlocks";
 import { shareUrl } from "@/lib/shareUrl";
+import { useBug } from "@/components/BugButton";
 import { polished, pol } from "@/lib/frost";
 import { PersonRide } from "@/components/GooseRide";
 import { ProfileBanner } from "@/components/ProfileBanner";
@@ -130,6 +131,7 @@ export default function You() {
   const bigCard = { padding: 16, borderRadius: rad.xl, backgroundColor: c.card, borderWidth: 1, borderColor: c.div } as const;
 
   const HEAD_H = Math.max(insets.top - 12, 6) + 4 + 46 + 10;
+  const bug = useBug();
   const head = (ink: boolean) => {
     const col = ink ? c.ink : fx.cream;
     const glow = ink ? undefined : { textShadowColor: "rgba(60,40,30,0.4)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } };
@@ -138,6 +140,7 @@ export default function You() {
       <View style={{ paddingTop: wide && !ink ? 24 : Math.max(insets.top - 12, 6) + 4, paddingHorizontal: wide && !ink ? 34 : 16, paddingBottom: 10, flexDirection: "row", alignItems: "center", gap: 10 }}>
         {/* who you are lives on the card just below; up here is only the page's name and its buttons */}
         <T size={26} weight="display" color={col} style={[{ flex: 1 }, glow]}>you</T>
+        {wide ? null : <Pressable accessibilityRole="button" accessibilityLabel="Report a bug or an idea" hitSlop={4} onPress={bug.show}>{({ pressed }) => <View style={[round, { backgroundColor: c.ink, transform: [{ scale: pressed ? 0.985 : 1 }] }]}><Icon name="flag" size={17} color={c.bg} /></View>}</Pressable>}
         {/* the touch area runs past the circle to the screen's corner, so a thumb that lands a little off still opens it */}
         {wide ? null : <Pressable accessibilityLabel="Settings" onPress={() => router.push("/settings")} style={{ paddingLeft: 5, paddingRight: 16, paddingVertical: 14, marginLeft: -5, marginRight: -16, marginVertical: -14 }}>
           {({ pressed }) => <View style={[round, { backgroundColor: c.ink, transform: [{ scale: pressed ? 0.985 : 1 }] }]}><Icon name="gear" size={18} color={c.bg} /></View>}
@@ -176,6 +179,7 @@ export default function You() {
       {/* a long, soft fade: dark enough at the top for the header, then easing into the page with no visible edge */}
       <LinearGradient colors={["rgba(30,20,15,0.36)", "rgba(30,20,15,0.10)", fade(c.bg, 0), fade(c.bg, 0.55), fade(c.bg, 0.9), c.bg]} locations={wide ? [0, 0.25, 0.62, 0.84, 0.94, 1] : [0, 0.28, 0.5, 0.72, 0.88, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
     </BannerBack>
+    {bug.sheet}
     <ScrollView ref={pageTop} style={{ flex: 1, zIndex: 1 }} showsVerticalScrollIndicator={false} onScroll={(e) => { onNavScroll(e); pageY.setValue(e.nativeEvent.contentOffset.y); }} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 130, paddingTop: wide ? 128 : HEAD_H + 8 }}>
       <View style={{ paddingHorizontal: 16, gap: 11 }}>
         {/* you, as a card: tap it to see your profile the way others do, or edit it from the button */}

@@ -5,6 +5,7 @@
 import { Deck } from "@/components/CampusFrame";
 import { Chips } from "@/components/Chips";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ClubMonth, MoneySheet, TaskDeck, WhoDoes } from "@/components/ClubToday";
 import { OrgGoalEditor } from "@/components/LifePanel";
 import { router, useLocalSearchParams } from "expo-router";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
@@ -158,7 +159,7 @@ export default function Workspace() {
     const on = all ? "all" : place[0];
     return (
       <Screen full="pop" scroll={false} width={0}>
-        <SideMenu on={on} max={820} head={head} groups={groups}>
+        <SideMenu on={on} max={tab === "home" || tab === "money" ? 1040 : 820} head={head} groups={groups}>
           {all ? <MenuTitle>all my clubs</MenuTitle> : (
             <Row gap={18} style={{ minHeight: 38, paddingRight: 30, flexWrap: "wrap" }}>{place[3].length > 1 ? <PageTabs options={place[3].map(([key, label]) => [key, label] as const)} value={here} onChange={(k) => to(k)} /> : <T size={20} weight="display">{place[3][0]?.[1]}</T>}
               <Row gap={4} style={{ marginLeft: "auto" }}><Pressable accessibilityRole="button" accessibilityLabel="Search this club" onPress={() => setFind(true)} style={(st) => ({ width: 36, height: 36, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}><Icon name="search" size={17} color={c.ink} /></Pressable><Button small icon="plus" label="add" onPress={quick} /></Row></Row>)}
@@ -288,46 +289,48 @@ function TaskRow({ t, onToggle, onPress, first, showClub }: { t: ws.WsTask; onTo
 function Home({ o, d, loading, go, open, again, waiting }: { waiting: number; o: string; d?: ws.WsHome; loading: boolean; go: (t: WsTab, sub?: string) => void; open: (a: Add, f?: { event_id?: string }) => void; again: () => void }) {
   const c = useColors();
   const toast = useToast();
-  const [busy, setBusy] = useState("");
+  const [busy, setBusy] = useState(""), [whose, setWhose] = useState<string | null>(null), [edit, setEdit] = useState<ws.WsTask | null>(null), wide = useWide();
+  const list = useQuery({ queryKey: ["wsTasks", o], queryFn: () => ws.wsTasks(o) }), people = useQuery({ queryKey: ["wsMembers", o], queryFn: () => ws.wsMembers(o), staleTime: 60_000 }), cal = useQuery({ queryKey: ["wsCalendar", o], queryFn: () => ws.wsCalendar(o) }), cash = useQuery({ queryKey: ["wsMoney", o], queryFn: () => ws.wsMoney(o) });
   if (loading || !d) return <Loading />;
   const t = d.today;
   const run = async (key: string, f: () => Promise<unknown>, said: string) => { setBusy(key); try { await f(); toast(said); again(); } catch (e) { toast(friendlyError(e)); } finally { setBusy(""); } };
-  const ev = d.event, m = d.money, a = d.announcement, s = d.stats, due = t.tasks_due;
-  // one row each, and nothing says a number the row next to it doesn't
+  const ev = d.event, m = d.money, a = d.announcement;
+  // what's waiting on somebody, and nothing that's already on the page below
   const needs = ([
-    due ? ["tasks", due, `${due === 1 ? "task" : "tasks"} due${d.tasks.overdue_n ? ` · ${d.tasks.overdue_n} late` : ""}${d.tasks.mine_n ? ` · ${d.tasks.mine_n} yours` : ""}`, () => go("tasks")] : d.tasks.mine_n ? ["tasks", d.tasks.mine_n, `${d.tasks.mine_n === 1 ? "task" : "tasks"} of yours, none due yet`, () => go("tasks")] : null,
-    t.unpaid ? ["dues", t.unpaid, `unpaid ${m.dues?.title?.toLowerCase() ?? "dues"}`, () => go("money", "dues"), ["remind them", () => { void run("dues", () => api.duesRemind(m.dues!.id), "reminded"); }]] : null,
-    t.requests ? ["req", t.requests, `${t.requests === 1 ? "expense" : "expenses"} to approve`, () => go("money")] : null,
-    waiting ? ["ask", waiting, `${waiting === 1 ? "question" : "questions"} to answer`, () => go("inbox")] : null,
-    t.content_due ? ["post", t.content_due, `${t.content_due === 1 ? "post" : "posts"} to make`, () => go("calendar")] : null,
-    t.rsvp_closes ? ["rsvp", 0, `${t.rsvp_closes.title} sign-ups close ${when(t.rsvp_closes.at).split(" ")[0]}`, () => go("events")] : null,
-  ] as ([string, number, string, () => void, [string, () => void]?] | null)[]).filter((x): x is [string, number, string, () => void, [string, () => void]?] => !!x);
+    waiting ? ["ask", `${waiting} ${waiting === 1 ? "question" : "questions"} to answer`, () => go("inbox")] : null,
+    t.unpaid ? ["dues", `${t.unpaid} unpaid ${m.dues?.title?.toLowerCase() ?? "dues"}`, () => go("money", "dues"), ["remind them", () => { void run("dues", () => api.duesRemind(m.dues!.id), "reminded"); }]] : null,
+    t.requests ? ["req", `${t.requests} ${t.requests === 1 ? "expense" : "expenses"} to approve`, () => go("money")] : null,
+    t.rsvp_closes ? ["rsvp", `${t.rsvp_closes.title} sign-ups close ${when(t.rsvp_closes.at).split(" ")[0]}`, () => go("events")] : null,
+  ] as ([string, string, () => void, [string, () => void]?] | null)[]).filter((x): x is [string, string, () => void, [string, () => void]?] => !!x);
+  const officers = (people.data ?? []).filter((x) => x.role !== "member"), tasks = list.data ?? [], open_ = tasks.filter((x) => !x.done).sort((x, y) => (x.due_on ?? "9").localeCompare(y.due_on ?? "9")), mine = open_.filter((x) => x.mine), view = whose ?? (mine.length ? "mine" : "all");
+  const pile = view === "mine" ? mine : view === "all" ? open_ : open_.filter((x) => (x.owner_id ?? "") === view.slice(1)), named = view[0] === "@" ? officers.find((x) => x.id === view.slice(1))?.full_name.split(" ")[0] ?? "nobody yet" : null;
+  const panel = (title: string, right: React.ReactNode, kids: React.ReactNode, style?: object) => <View style={[{ borderRadius: rad.lg, backgroundColor: c.card, padding: 16, gap: 12 }, style]}><Row gap={8} style={{ minHeight: 30 }}><T size={16} weight="display" style={{ flex: 1 }}>{title}</T>{right}</Row>{kids}</View>;
+  const plusBtn = (label: string, press: () => void) => <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={6} onPress={press} style={({ pressed }) => ({ width: 30, height: 30, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : c.soft })}><Icon name="plus" size={13} color={c.ink} stroke={2.6} /></Pressable>;
+  const see = (label: string, press: () => void) => <Pressable accessibilityRole="button" hitSlop={8} onPress={press}><T size={14} weight="bold" color={c.muted2}>{label}</T></Pressable>;
+  const todo = panel("to do", <Row gap={10}>
+      {named ? <Pressable accessibilityRole="button" accessibilityLabel={`Only ${named}'s. Show everyone's`} hitSlop={6} onPress={() => setWhose("all")} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><T size={14} weight="bold">{named}</T><Icon name="close" size={9} color={c.muted2} stroke={3} /></Pressable>
+        : mine.length && mine.length < open_.length ? <PageTabs size={13.5} height={28} options={[["mine", "yours"], ["all", "everyone's"]] as const} value={view as "mine" | "all"} onChange={setWhose} /> : null}
+      {plusBtn("Add a task", () => open("task"))}</Row>,
+    <TaskDeck key={view} tasks={pile} onDone={async (x) => { try { await ws.wsTaskDone(x.id, true); again(); toast("done", { label: "undo", onPress: () => { void ws.wsTaskDone(x.id, false).then(again); } }); } catch (e) { toast(friendlyError(e)); throw e; } }} onOpen={setEdit} onAdd={() => open("task")} />);
+  const who = panel("who's on what", null, <WhoDoes officers={officers} tasks={open_} onPick={(u) => setWhose(`@${u}`)} />);
+  const month = <View style={{ borderRadius: rad.lg, backgroundColor: c.card, padding: 16 }}><ClubMonth right={plusBtn("Add an event", () => open("event"))} items={cal.data ?? []} onOpen={(x) => { if (x.kind === "task") { const k = tasks.find((y) => y.id === x.id); if (k) setEdit(k); } else if (x.kind === "event") router.push(`/event/${x.id}` as never); else go(x.kind === "meeting" ? "notes" : "calendar"); }} /></View>;
+  const sheet = panel("money", see("open the sheet", () => go("money")), <MoneySheet o={o} rows={cash.data?.ledger ?? []} most={5} again={again} />);
   return (
     <>
-      {needs.length ? <Box>{needs.map(([key, n, label, to, act], i) => (
-        <Pressable key={key} accessibilityRole="button" onPress={to} style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
-          {n ? <T size={22} weight="display" style={{ minWidth: 30 }}>{n}</T> : <Icon name="clock" size={18} color={c.ink} />}<T size={15} weight="bold" asis lines={1} style={{ flex: 1 }}>{label}</T>
-          {act ? <Button small kind="soft" label={act[0]} loading={busy === key} onPress={act[1]} /> : <Icon name="chevron" size={12} color={c.muted} />}
-        </Pressable>))}</Box> : <T size={17} weight="display">all caught up</T>}
-      <Deck min={300}>
-        {ev ? <Tile label="next event" big={ev.title} ring={ev.check_total ? ev.check_done / ev.check_total : undefined} line={`${when(ev.starts_at)} · ${ev.going}${ev.capacity ? ` of ${ev.capacity}` : ""} going`} action={ev.check_total ? undefined : "checklist"} onAction={() => go("events")} onPress={() => go("events")} /> : null}
+      {needs.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>{needs.map(([key, label, to, act]) => (
+        <Pressable key={key} accessibilityRole="button" onPress={to} style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, paddingLeft: 14, paddingRight: act ? 6 : 12, borderRadius: rad.md, backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? c.press : c.edge })}>
+          <T size={14.5} weight="bold" asis lines={1}>{label}</T>{act ? <Button small label={act[0]} loading={busy === key} onPress={act[1]} /> : <Icon name="chevron" size={11} color={c.ink} stroke={2.4} />}
+        </Pressable>))}</ScrollView> : null}
+      {wide ? <Row gap={14} style={{ alignItems: "flex-start" }}><View style={{ flex: 1.1, minWidth: 0, gap: 14 }}>{todo}{who}</View><View style={{ flex: 1, minWidth: 0, gap: 14 }}>{month}</View></Row> : <>{todo}{month}{who}</>}
+      {sheet}
+      <Deck min={260}>
+        {ev ? <Tile label="next event" big={ev.title} ring={ev.check_total ? ev.check_done / ev.check_total : undefined} line={`${when(ev.starts_at)} · ${ev.going}${ev.capacity ? ` of ${ev.capacity}` : ""} going`} onPress={() => go("events")} /> : null}
         {d.last_event ? <Tile label="last event" big={`${d.last_event.came} came`} line={`${d.last_event.title} · ${d.last_event.going} said going${d.last_event.stars ? ` · ★ ${d.last_event.stars}` : ""}`} onPress={() => go("events")} /> : null}
         <Tile label="people" big={String(d.members.total)} line={[d.members.new_week ? `${d.members.new_week} new this week` : null, d.members.inactive ? `${d.members.inactive} haven't been lately` : null].filter(Boolean).join(" · ") || undefined} action="invite" onAction={() => go("members", "roles")} onPress={() => go("members")} />
-        {m.dues || m.income || m.expense ? <Tile label="money left" big={usd(m.left)} line={m.dues ? `${m.dues.paid} of ${m.dues.paid + m.dues.unpaid} paid dues` : undefined} onPress={() => go("money")} /> : null}
         {a ? <Tile label="latest announcement" big={a.title} line={[a.of ? `seen by ${a.seen} of ${a.of}` : null, when(a.at)].filter(Boolean).join(" · ")} action={a.pinned ? "unpin" : "pin"} loading={busy === "pin"} onAction={() => run("pin", () => ws.wsPin(o, a.pinned ? null : a.id), a.pinned ? "unpinned" : "pinned to the top of the club")} onPress={() => router.push(`/post/${a.id}` as never)} /> : null}
         {d.poll ? <Tile label="open poll" big={d.poll.question} line={`${d.poll.voters} voted${d.poll.closes_at ? ` · closes ${when(d.poll.closes_at)}` : ""}`} onPress={() => router.push(`/chat/${d.poll!.thread_id}` as never)} /> : null}
-        {d.content ? <Tile label="next to post" big={d.content.title} line={`${d.content.kind} · ${dayWord(d.content.due_on)}`} action="posted" loading={busy === "post"} onAction={() => run("post", () => ws.wsContentSave(o, { id: d.content!.id, posted: true }), "marked posted")} onPress={() => go("calendar")} /> : null}
       </Deck>
-      {/* what isn't there yet is a word to press, not a card saying so */}
-      <Row gap={18} style={{ flexWrap: "wrap", rowGap: 8 }}>{([[!ev, "event", "event"], [!d.tasks.open_n, "task", "task"], [!a, "announcement", "announcement"], [!d.poll, "poll", "poll"], [!d.content, "post to plan", "content"]] as [boolean, string, Add][]).filter((x) => x[0]).map(([, label, k]) => <Pressable key={k} accessibilityRole="button" accessibilityLabel={`Add ${label}`} hitSlop={6} onPress={() => open(k)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 30, opacity: pressed ? 0.6 : 1 })}><Icon name="plus" size={13} color={c.muted2} stroke={2.6} /><T size={14.5} weight="bold" color={c.muted2}>{label}</T></Pressable>)}</Row>
-      <Head right={<T size={13} weight="bold" color={c.roseInk} onPress={async () => { try { const x = await ws.wsExport(o); await saveFile(`${d.org.name.replace(/[^A-Za-z0-9]+/g, "-")}-semester.csv`, (["members", "dues", "budget", "attendance"] as const).map((k) => `${k}\n${ws.toCsv(x[k])}`).join("\n\n")); } catch (e) { toast(friendlyError(e)); } }}>export</T>}>this semester</Head>
-      <Box>
-        <Row gap={0} style={{ paddingVertical: 12 }}>
-          {([[String(s.members), "members"], [String(s.events), "events"], [String(s.avg_came), "avg came"], [usd(s.income), "in"], [usd(s.expense), "out"]] as [string, string][]).map(([n, l]) => (
-            <View key={l} style={{ flex: 1, alignItems: "center", gap: 1 }}><T size={16} weight="display" asis>{n}</T><T size={11.5} color={c.muted2}>{l}</T></View>
-          ))}
-        </Row>
-      </Box>
+      <TaskSheet o={o} task={edit} open={!!edit} onClose={() => setEdit(null)} done={() => { setEdit(null); again(); }} />
     </>
   );
 }
@@ -573,22 +576,9 @@ function Money({ o, open, again, go }: { go: (t: WsTab, sub?: string) => void; o
           ))}
         </Box>
       ) : null}
-      <Head right={<T size={13} weight="bold" color={c.roseInk} onPress={() => open("expense")}>add</T>}>budget</Head>
-      {cats.length ? <Row gap={6} style={{ flexWrap: "wrap" }}>{cats.map(([k, v]) => <View key={k} style={{ height: 30, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: c.soft, justifyContent: "center" }}><T size={12.5} weight="bold" asis>{k} {usd(v)}</T></View>)}</Row> : null}
-      {!d.ledger.length ? <Empty quiet title="nothing recorded" sub="add what came in and what went out" /> : (
-        <Box>
-          {d.ledger.filter((l) => l.status !== "requested").slice(0, 40).map((l, i) => (
-            <Row key={l.id} gap={10} style={{ padding: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.div }}>
-              {l.receipt_path ? <Image source={{ uri: publicUrl("media", l.receipt_path)! }} style={{ width: 36, height: 36, borderRadius: rad.sm }} contentFit="cover" /> : null}
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <T size={15} weight="bold" asis lines={1}>{l.note ?? l.category}</T>
-                <T size={12.5} color={c.muted2} asis lines={1}>{[l.category, dayWord(l.on_date, false), l.paid_by, l.status === "approved" ? "reimbursed" : l.status === "denied" ? "not approved" : null].filter(Boolean).join(" · ")}</T>
-              </View>
-              <T size={15} weight="black" color={l.kind === "income" ? c.money : c.ink} style={l.status === "denied" ? { textDecorationLine: "line-through" } : undefined}>{l.kind === "income" ? "+" : "−"}{usd(l.amount_cents)}</T>
-            </Row>
-          ))}
-        </Box>
-      )}
+      <Head right={<T size={13} weight="bold" color={c.muted2} onPress={() => open("expense")}>add with a receipt</T>}>every line</Head>
+      <MoneySheet o={o} rows={d.ledger} again={again} />
+      {cats.length ? <Row gap={18} style={{ flexWrap: "wrap", rowGap: 4 }}>{cats.map(([k, v]) => <Row key={k} gap={6}><T size={14} color={c.muted2} asis>{k}</T><T size={14} weight="bold" asis>{usd(v)}</T></Row>)}</Row> : null}
       <Head>export for the school</Head>
       <Row gap={8} style={{ flexWrap: "wrap" }}>
         {(["dues", "budget", "attendance", "members"] as const).map((k) => <Button key={k} small kind="soft" icon="download" label={k} onPress={() => dl(k)} />)}

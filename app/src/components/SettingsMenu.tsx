@@ -10,7 +10,10 @@ const ADMIN: [string, string, IconName, string, string][] = [["todo", "inbox", "
 /** how many are waiting on each, as of the last time admin was open */
 export const hubWaits: Record<string, number> = {};
 /** swaps the page under the bar without it sliding in again */
-const swap = (to: string) => { if (host.go) { const q = new URLSearchParams(to.split("?")[1] ?? ""); host.go({ open: q.get("open") ?? undefined, tab: q.get("tab") ?? undefined, as: q.get("as") ?? undefined }); return; } markSwipeOpen(); router.replace(to as never); };
+const swap = (to: string) => { if (host.go) { const q = new URLSearchParams(to.split("?")[1] ?? ""); host.go({ open: q.get("open") ?? undefined, tab: q.get("tab") ?? undefined, as: q.get("as") ?? undefined }); return; }
+  // already in there: only what it shows changes. going to it again opened the whole popup a second time
+  const [path, rest] = to.split("?"); if (typeof window !== "undefined" && window.location?.pathname === path) { const q = new URLSearchParams(rest ?? ""); router.setParams({ tab: q.get("tab") ?? "", as: q.get("as") ?? "", open: q.get("open") ?? "" } as never); return; }
+  markSwipeOpen(); router.replace(to as never); };
 
 /** settings' own list. admin isn't in it: that's a dashboard of its own, behind the shield */
 export function settingsGroups({ here, outside }: { /** a page of the website, in its own tab */ outside: (to: string) => void; /** opens one of settings' own pages, when settings is what's showing */ here?: (key: string) => void }): { label?: string; items: MenuItem[] }[] {

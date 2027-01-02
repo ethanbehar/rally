@@ -1,4 +1,4 @@
-import { BugButton, useBug } from "@/components/BugButton";
+import { useBug } from "@/components/BugButton";
 import { setShorts } from "@/lib/format";
 import { shaded } from "@/lib/shade";
 import { YouPanel } from "@/components/YouPanel";
@@ -327,7 +327,6 @@ function PostButton({ bottom, barBottom, tab }: { bottom: number; barBottom: num
           </Animated.View>
         )}
       </Animated.View>
-      {tab === "you" ? <BugButton bottom={bottom} /> : null}
     </>
   );
 }

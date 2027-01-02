@@ -100,7 +100,6 @@ export function SuggestSheet({ open, onClose, start = "event", prefill, only }: 
           </Pressable>
         ) : null}
         <Button label="send it in" loading={busy} disabled={body.trim().length < 4 && !((kind === "event" || kind === "bug") && photo)} onPress={send} />
-        <T size={12.5} color={c.muted2} center>the people who run rally at your school read every one</T>
       </View>
     </Sheet>
   );

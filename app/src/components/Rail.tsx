@@ -173,7 +173,7 @@ function OrgItem({ org, sub, on, n, dot, live, shift, lifted, dragY, epoch, onOp
   useEffect(() => { Animated.spring(s, { toValue: 1, useNativeDriver: false, speed: 30, bounciness: 10 }).start(); }, [lifted, s]);
   // hold: the org lifts (you can drag it to move it); keep holding still a moment longer and its menu opens right
   // there, under your finger, without having to let go. moving after that closes the menu and carries on the drag.
-  const g = useRef({ y0: 0, x0: 0, timer: 0 as any, menuTimer: 0 as any, held: false, moved: false, touch: false, used: false, menu: false, far: false });
+  const g = useRef({ y0: 0, x0: 0, timer: 0 as any, menuTimer: 0 as any, held: false, moved: false, touch: false, used: false, menu: false, far: false, dragging: false });
   const py = (e: any) => ((e.nativeEvent.touches?.[0]?.pageY ?? e.nativeEvent.changedTouches?.[0]?.pageY ?? e.nativeEvent.pageY ?? 0) as number) / shrunk();
   const px = (e: any) => (e.nativeEvent.touches?.[0]?.pageX ?? e.nativeEvent.changedTouches?.[0]?.pageX ?? e.nativeEvent.pageX ?? 0) as number;
   const where = () => box.current?.measureInWindow((x, y, w, h) => onMenu({ x: x + w, y, h }));
@@ -181,11 +181,19 @@ function OrgItem({ org, sub, on, n, dot, live, shift, lifted, dragY, epoch, onOp
   // a tap opens the org. it can arrive as the touch ending or as the press that follows (some phones drop one
   // or the other when a finger wobbles), so both lead here and the second within a moment is ignored
   const opened = useRef(0);
+  // a mouse just drags it. a press that never moved is still a click
+  const mouse = (e: { nativeEvent?: PointerEvent }) => {
+    const ev = e.nativeEvent; if (!ev || ev.pointerType !== "mouse" || ev.button) return; const y0 = ev.clientY, k = shrunk(); let on = false;
+    const move = (m: PointerEvent) => { const dy = (m.clientY - y0) / k; if (!on) { if (Math.abs(dy) < 6) return; on = true; g.current.used = true; g.current.dragging = true; document.body.style.cursor = "grabbing"; onHold(); } m.preventDefault(); dragTo.current(dy); };
+    const still = (d: Event) => d.preventDefault(), up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); window.removeEventListener("dragstart", still); document.body.style.cursor = ""; if (on) { dropIt.current(true); setTimeout(() => { g.current.used = false; g.current.dragging = false; }, 60); } };
+    window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up); window.addEventListener("dragstart", still);
+  };
+  const dragTo = useRef(onDrag), dropIt = useRef(onDrop); dragTo.current = onDrag; dropIt.current = onDrop;
   const fire = () => { const now = Date.now(); if (now - opened.current < 700) return; opened.current = now; tap(); onOpen(); };
   return (
     <Animated.View style={{ zIndex: lifted ? 10 : 0, transform: [{ translateY: lifted ? dragY : sh }] }}
       onTouchStart={(e) => {
-        g.current = { y0: py(e), x0: px(e), timer: 0, menuTimer: 0, held: false, moved: false, touch: true, used: false, menu: false, far: false };
+        g.current = { y0: py(e), x0: px(e), timer: 0, menuTimer: 0, held: false, moved: false, touch: true, used: false, menu: false, far: false, dragging: false };
         Animated.spring(s, { toValue: 0.9, useNativeDriver: false, speed: 40, bounciness: 0 }).start();
         g.current.timer = setTimeout(() => {
           g.current.held = true; g.current.used = true; tap(); onHold();
@@ -221,7 +229,8 @@ function OrgItem({ org, sub, on, n, dot, live, shift, lifted, dragY, epoch, onOp
       <Pressable ref={box} accessibilityLabel={org.name} accessibilityHint="hold for options, or hold and drag to move" accessibilityState={{ selected: on }}
         onPress={() => { if (g.current.used) return; fire(); }}
         // a mouse (no touch): holding the button opens the menu
-        onLongPress={() => { if (!g.current.touch) where(); }}
+        onLongPress={() => { if (!g.current.touch && !g.current.dragging) where(); }}
+        {...({ onPointerDown: mouse } as object)}
         onHoverIn={() => { g.current.touch = false; }}
         style={(st) => [slim ? { ...slimRow, backgroundColor: on || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" } : { width: 64, height: 50, alignItems: "center", justifyContent: "center" }, NO_TAP]}>
         {lifted || slim ? null : <Pill on={on} dot={dot || !!n} />}
