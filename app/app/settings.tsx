@@ -87,7 +87,8 @@ export function SettingsIn() {
   const priv = ((p).privacy ?? {}) as Record<string, boolean>;
   const refresh = () => qc.invalidateQueries({ queryKey: ["me"] });
   const save = async (fn: () => Promise<unknown>, ok: string) => { setBusy(true); try { await fn(); await refresh(); toast(ok); } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); } };
-  const open = picked || (wide ? "profile" : "");   // on a computer one section is always showing beside the menu
+  // on a computer notifications are part of account: each was a handful of rows on an empty page
+  const open = wide && picked === "notif" ? "account" : picked || (wide ? "profile" : "");   // on a computer one section is always showing beside the menu
   const close = () => setOpen("");
   const nHidden = Object.keys(hidden).length, nMuted = Object.keys(muted).length, nBlocked = (blocks.data ?? []).length;
   const whereSub = p.location_mode === "off" ? "hidden from everyone" : p.location_mode === "groups" ? "only the groups you picked" : "your friends";
@@ -147,6 +148,7 @@ export function SettingsIn() {
           </Row>
         ) : <T size={14} color={c.muted2}>none. hide a post from its three dots.</T>}
   </>;
+  const notifs = <View>{NOTIFY.map(([kind, label]) => toggle(label, !(p.muted_kinds ?? []).includes(kind), (v) => save(() => api.updateMe({ muted_kinds: v ? (p.muted_kinds ?? []).filter((k) => k !== kind) : [...(p.muted_kinds ?? []), kind] }), v ? "on" : lineFor("notificationsOff"))))}</View>;
   const panes = (
     <>
       {wide ? null : <><Pane open={open === "privacy"} onClose={close} title="privacy and location" max="88%">{whereUi}{shownUi}
@@ -160,10 +162,11 @@ export function SettingsIn() {
       <Pane open={open === "hidden"} onClose={() => setOpen("privacy")} title="blocked, muted and hidden" max="88%">{hiddenUi}</Pane></>}
 
       <Pane open={open === "notif"} onClose={close} title="notifications">
-        <View>{NOTIFY.map(([kind, label]) => toggle(label, !(p.muted_kinds ?? []).includes(kind), (v) => save(() => api.updateMe({ muted_kinds: v ? (p.muted_kinds ?? []).filter((k) => k !== kind) : [...(p.muted_kinds ?? []), kind] }), v ? "on" : lineFor("notificationsOff"))))}</View>
+        {notifs}
       </Pane>
 
-      <Pane open={open === "account"} onClose={close} title="account" max="88%"><AccountInfo role={role.data}><Row gap={12} style={{ minHeight: 48 }}><T size={15} weight="bold" lines={1} style={{ flex: 1 }}>theme</T><View style={{ flexShrink: 0 }}><Segmented options={[["system", "auto"], ["light", "light"], ["dark", "dark"]]} value={themePref} onChange={(k) => setThemePref(k)} /></View></Row></AccountInfo></Pane>
+      <Pane open={open === "account"} onClose={close} title="account" max="88%"><AccountInfo role={role.data}><><View style={{ borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, paddingHorizontal: 14 }}><Row gap={12} style={{ minHeight: 50 }}><T size={15} weight="bold" lines={1} style={{ flex: 1 }}>theme</T><View style={{ flexShrink: 0 }}><Segmented options={[["system", "auto"], ["light", "light"], ["dark", "dark"]]} value={themePref} onChange={(k) => setThemePref(k)} /></View></Row></View>
+        {wide ? <View style={{ gap: 8, paddingTop: 6 }}><T size={13} weight="bold" color={c.muted2}>notifications</T><View style={{ borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, paddingHorizontal: 14, marginBottom: 6, overflow: "hidden" }}><View style={{ marginBottom: -1 }}>{notifs}</View></View></View> : null}</></AccountInfo></Pane>
     </>
   );
   return (

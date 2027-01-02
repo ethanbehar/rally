@@ -2185,3 +2185,6 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
 - **Left bar**: `RAIL_ZOOM` 0.94, every tile 50 with `CORNER` 14.
 - **School form**: one line each (where, degree, major, after that). `PickBox` shows seven at most from a long list; `clears` lets emptying it mean none.
 - **Page editor**: the light/dark and phone/computer buttons show what you are on now, not what pressing them gives you.
+- **History**: nine tabs. Comments, drawings and drops (wall mark, weekly drawings, daily drop answers, shoutouts), photos, places, sent to rally and mod actions (mods only) come from `my_history(kind)` (376), which only ever returns the signed-in person's own rows.
+- **Settings on a computer**: notifications and "download my data" live in account; privacy moved up into "you". A phone keeps notifications as its own row. Money is one line for the balance and one-line rows (`DashRow`).
+- Next migration is 377.

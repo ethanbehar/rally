@@ -525,3 +525,6 @@ export const myMonth = async () => (((await supabase.rpc("my_month")).data ?? nu
  *  its own the moment sign-ups open. */
 export type Access = { limited: boolean; orgs: { id: string; name: string }[]; creator?: { handle: string; name: string } | null };
 export const myAccess = async () => (((await supabase.rpc("my_access")).data ?? null) as Access | null);
+/** one thing you did: what, where, when, and its picture, drawing or words if it has one */
+export type Did = { id: string; title: string; said: string | null; at: string; link: string | null; pic?: string | null; strokes?: import("./admin").Mark["strokes"]; sticker?: string | null; color?: string | null; words?: string | null };
+export const myHistory = async (kind: "comments" | "drawn" | "photos" | "places" | "sent" | "mod") => (check(await supabase.rpc("my_history", { kind })) ?? []) as Did[];

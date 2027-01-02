@@ -46,7 +46,7 @@ export function SideMenu({ groups, on, children, parts, at, head, foot, top, max
   };
   return (
     <SoftTabs.Provider value={useContext(SoftTabs) || true}><View style={{ flex: 1, flexDirection: "row" }}>
-      <Shade depth="panel"><View style={{ flexGrow: 0, flexShrink: 0, width: 264, backgroundColor: c.bg, borderRightWidth: 1, borderRightColor: c.div }}>
+      <Shade depth="panel"><View style={{ flexGrow: 0, flexShrink: 0, width: 244, backgroundColor: c.bg, borderRightWidth: 1, borderRightColor: c.div }}>
         <ScrollView onScroll={(e) => { if (shown) sideY = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={50} showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 22, paddingBottom: 30 }}>
           <View ref={side as never} />
           {head ? <View style={{ paddingBottom: 16, flexDirection: "row", alignItems: "center", gap: 4 }}><View style={{ flex: 1, minWidth: 0 }}>{head}</View></View> : null}
@@ -57,9 +57,9 @@ export function SideMenu({ groups, on, children, parts, at, head, foot, top, max
               {g.items.map((m) => {
                 const sel = on === m.key;
                 return (<View key={m.key}>
-                  <Pressable accessibilityRole="button" accessibilityState={{ selected: sel }} onPress={m.onPress} style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 11, height: 36, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: sel ? c.edge : st.pressed || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
-                    {m.icon ? <Icon name={m.icon} size={18} color={m.danger ? c.danger : sel ? c.ink : c.muted2} /> : null}
-                    <T size={15} weight={sel ? "bold" : "semi"} asis lines={1} color={m.danger ? c.danger : c.ink} style={{ flex: 1 }}>{m.label}</T>
+                  <Pressable accessibilityRole="button" accessibilityState={{ selected: sel }} onPress={m.onPress} style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 11, height: 34, paddingHorizontal: 11, borderRadius: rad.md, backgroundColor: sel ? c.edge : st.pressed || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
+                    {m.icon ? <Icon name={m.icon} size={16.5} color={m.danger ? c.danger : sel ? c.ink : c.muted2} /> : null}
+                    <T size={14.5} weight={sel ? "bold" : "semi"} asis lines={1} color={m.danger ? c.danger : c.ink} style={{ flex: 1 }}>{m.label}</T>
                     {m.n ? <View style={{ minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, backgroundColor: c.alert, alignItems: "center", justifyContent: "center" }}><T size={11} weight="black" color={fx.cream} style={{ lineHeight: 13 }}>{m.n > 99 ? "99+" : m.n}</T></View> : m.out ? <Icon name="open" size={14} color={c.muted} /> : null}
                   </Pressable>
                 </View>

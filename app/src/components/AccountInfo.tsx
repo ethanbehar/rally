@@ -4,7 +4,7 @@ import { Group } from "@/components/RowGroup";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState, type ReactNode } from "react";
-import { Pressable, View } from "react-native";
+import { Platform, Pressable, Share, View } from "react-native";
 import { HomePicker } from "@/components/HomePicker";
 import { SignOutSheet } from "@/components/SignOut";
 import { Icon } from "@/components/Icon";
@@ -20,6 +20,7 @@ export function AccountInfo({ role, children }: { /** more of its rows */ childr
   const [on, setOn] = useState<"" | "home" | "email" | "out" | "delete">(""), [v, setV] = useState(""), [busy, setBusy] = useState(false);
   const homes = useQuery({ queryKey: ["homes"], queryFn: api.homes }), mine = homes.data?.mine ?? null, locked = mine?.can_switch_at && new Date(mine.can_switch_at) > new Date() ? new Date(mine.can_switch_at).toLocaleDateString(undefined, { month: "short", day: "numeric" }).toLowerCase() : null;
   const p = me.data; if (!p) return null;
+  const download = async () => { toast("getting it ready"); try { const body = JSON.stringify(await api.exportMyData(), null, 2); if (Platform.OS === "web") { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([body], { type: "application/json" })); a.download = "my-rally-data.json"; a.click(); toast("downloaded"); } else await Share.share({ message: body }); } catch (e) { toast(friendlyError(e)); } };
   const open = (k: typeof on, now = "") => { setV(now); setOn(k); };
   const run = async (fn: () => Promise<unknown>, ok: string) => { setBusy(true); try { await fn(); await qc.invalidateQueries({ queryKey: ["me"] }); setOn(""); toast(ok); } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); } };
   const mail = v.trim().toLowerCase(), badMail = !!mail && (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(mail) || /\.edu$/i.test(mail));
@@ -39,7 +40,7 @@ export function AccountInfo({ role, children }: { /** more of its rows */ childr
         {row("signing in", "emailed code", () => setOn("out"), "sign out")}
       </View>
       {children}
-      <Group rows={[{ title: "delete my account", icon: "trash", danger: true, onPress: () => open("delete") }]} />
+      <Group rows={[{ title: "download my data", icon: "download", onPress: () => void download() }, { title: "delete my account", icon: "trash", danger: true, onPress: () => open("delete") }]} />
 
       <Sheet open={on === "home"} onClose={() => setOn("")} title="where you live"><HomePicker onDone={() => { setOn(""); void homes.refetch(); }} onCancel={() => setOn("")} onRemove={async () => { try { await api.leaveHome(); await homes.refetch(); setOn(""); toast("removed"); } catch (e) { toast(friendlyError(e)); } }} /></Sheet>
       <Sheet open={on === "email"} onClose={() => setOn("")} title="personal email" sub="only you see it">
@@ -50,7 +51,7 @@ export function AccountInfo({ role, children }: { /** more of its rows */ childr
       <SignOutSheet open={on === "out"} onClose={() => setOn("")} />
       <Sheet open={on === "delete"} onClose={() => setOn("")} title="delete your account?" sub="your profile, posts, chats and friends are gone for good">
         {role ? <T size={14.5}>you're {role === "admin" ? "an admin" : "a campus mod"}. another admin has to take that off your account first.</T> : <>
-          <T size={14.5}>cash out first: money left in your balance is lost. to keep a copy of your things, download your data from history.</T>
+          <T size={14.5}>cash out first: money left in your balance is lost. to keep a copy of your things, download your data first.</T>
           <Field label={`type "${DELETE_WORDS}"`} value={v} onChangeText={setV} autoCapitalize="none" autoCorrect={false} placeholder={DELETE_WORDS} />
           <Row gap={8}><Button kind="soft" label="keep it" style={{ flex: 1 }} onPress={() => setOn("")} /><Button kind="danger" label="delete for good" style={{ flex: 1 }} loading={busy} disabled={v.trim().toLowerCase() !== DELETE_WORDS} onPress={async () => { setBusy(true); try { await api.deleteAccount(); } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); } }} /></Row>
         </>}
