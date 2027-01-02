@@ -5,9 +5,12 @@
 // flat colour: the background-color of a fixed, full-width thing more than 10px tall at the very top. That thing is an
 // invisible 11px line (its colour is clipped to text, and it has none). Without it the blur comes back.
 // The colour is whatever's at the top of the screen right now: the page, a popup's shade over it, or the photo's own.
+// A photo also melts into that colour at its top edge (`data-stripfade`), so the strip reads as more of the photo and not as
+// a bar on top of it.
 type RGB = [number, number, number];
-const ID = "rl-strip", SHADE = 0.62;   // photos at the top of a page have a dark shade over them, so the strip does too
+const ID = "rl-strip";
 const photos = new Map<string, RGB | null>();
+let melted: HTMLElement | null = null, melts = true;
 let now = "", due: ReturnType<typeof setTimeout> | null = null;
 
 const parse = (s: string): [number, number, number, number] | null => {
@@ -30,39 +33,77 @@ function photoTop(img: HTMLImageElement): RGB | null | undefined {
       const g = cv.getContext("2d")!; g.drawImage(copy, (nw - sw) / 2, (nh - sh) / 2, sw, sh * 0.1, 0, 0, 16, 2);
       const d = g.getImageData(0, 0, 16, 2).data, sum = [0, 0, 0];
       for (let i = 0; i < d.length; i += 4) for (let j = 0; j < 3; j++) sum[j] += d[i + j];
-      photos.set(src, sum.map((v) => Math.round((v / (d.length / 4)) * SHADE)) as RGB); paint();
+      photos.set(src, sum.map((v) => Math.round(v / (d.length / 4))) as RGB); paint();
     } catch {}
   };
   copy.src = /^(data|blob):/.test(src) ? src : src + (src.includes("?") ? "&" : "?") + "strip=1";
   return null;
 }
-function look(): RGB | null {
+/** how solid something looks, counting everything it sits inside */
+const solid = (el: Element) => { let o = 1; for (let p: Element | null = el; p && o > 0.02; p = p.parentElement) o *= Number(getComputedStyle(p).opacity || 1); return o; };
+const known = new WeakMap<Element, { at: number; out: [number, number, number, number][] }>();
+/** the shades lying over a photo (dark at the top, so a white logo can be read), as they are at its very top */
+function shades(pic: Element): [number, number, number, number][] {
+  // letting every element on the page answer is slow, and shades don't change by themselves: look again only now and then
+  const had = known.get(pic); if (had && Date.now() - had.at < 20_000) return had.out;
+  const root = document.documentElement, out: [number, number, number, number][] = [];
+  root.setAttribute("data-probe-all", "");
+  const hits = document.elementsFromPoint(window.innerWidth / 2, 3);
+  root.removeAttribute("data-probe-all");
+  for (const el of hits) {
+    if (el === pic) break;
+    if ((el as HTMLElement).offsetWidth < window.innerWidth * 0.95) continue;
+    const st = getComputedStyle(el), g = st.backgroundImage, o = solid(el);
+    if (o < 0.03) continue;
+    // shades run straight down; a slanted or round one barely touches the top edge
+    const down = g.startsWith("linear-gradient") && (!/^linear-gradient\((to|-?[\d.]+deg)/.test(g) || /^linear-gradient\((180deg|to bottom)/.test(g));
+    for (const c of [down ? parse(g) : null, parse(st.backgroundColor)]) if (c && c[3] * o > 0.01 && c[3] * o < 0.98) out.push([c[0], c[1], c[2], c[3] * o]);
+  }
+  known.set(pic, { at: Date.now(), out });
+  return out;
+}
+const mixed = (base: RGB, over: [number, number, number, number][]) => [...over].reverse().reduce<RGB>((b, [r, g, l, a]) => [r, g, l].map((v, i) => Math.round(v * a + b[i] * (1 - a))) as RGB, base);
+
+/** `raw` is the photo's own colour before its shades: what it melts into, since the shades lie over that too */
+function look(): { col: RGB; raw?: RGB; melt?: HTMLElement } | null {
   const root = document.documentElement, wide = window.innerWidth * 0.95, over: [number, number, number, number][] = [];
   // photos behind a page let touches through, which also hides them from this lookup
   root.setAttribute("data-probe", "");
-  const hits = document.elementsFromPoint(window.innerWidth / 2, 3);
-  root.removeAttribute("data-probe");
-  let base: RGB | null = null;
-  for (const el of hits) {
-    if ((el as HTMLElement).offsetWidth < wide) continue;
-    if (el.tagName === "VIDEO") { base = [27, 21, 18]; break; }
-    if (el.tagName === "IMG") { const p = photoTop(el as HTMLImageElement); if (p) { base = p; break; } continue; }
-    // drawn banners say what colour their top is
-    const own = (el as HTMLElement).dataset?.strip;
-    if (own) { const h = parseInt(own.slice(1), 16); base = [h >> 16, (h >> 8) & 255, h & 255].map((v) => Math.round(v * SHADE)) as RGB; break; }
-    const c = parse(getComputedStyle(el).backgroundColor);
-    if (!c || !c[3]) continue;
-    if (c[3] >= 0.98) { base = [c[0], c[1], c[2]]; break; }
-    over.push(c);
-  }
-  if (!base) return null;
-  for (const [r, g, b, a] of over.reverse()) base = [r, g, b].map((v, i) => Math.round(v * a + base![i] * (1 - a))) as RGB;
-  return base;
+  try {
+    for (const el of document.elementsFromPoint(window.innerWidth / 2, 3) as HTMLElement[]) {
+      if (el.offsetWidth < wide) continue;
+      const o = solid(el); if (o < 0.03) continue;
+      if (el.tagName === "VIDEO") return { col: mixed([27, 21, 18], over) };
+      if (el.tagName === "IMG") {
+        if (o < 0.5) continue;
+        const raw = photoTop(el as HTMLImageElement); if (!raw) continue;
+        return { raw, melt: (el.offsetParent as HTMLElement | null) ?? undefined, col: mixed(mixed(raw, shades(el)), over) };
+      }
+      // drawn banners say what colour their top is
+      const own = el.dataset?.strip;
+      if (own) { const h = parseInt(own.slice(1), 16), raw: RGB = [h >> 16, (h >> 8) & 255, h & 255]; return { raw, melt: el, col: mixed(mixed(raw, shades(el)), over) }; }
+      const c = parse(getComputedStyle(el).backgroundColor);
+      if (!c || !c[3]) continue;
+      if (c[3] * o >= 0.98) return { col: mixed([c[0], c[1], c[2]], over) };
+      over.push([c[0], c[1], c[2], c[3] * o]);
+    }
+    return null;
+  } finally { root.removeAttribute("data-probe"); }
+}
+function melt(el: HTMLElement | undefined, raw: RGB | undefined) {
+  if (melted && melted !== el) { melted.removeAttribute("data-stripfade"); melted = null; }
+  if (!el || !raw || !melts) return;
+  // (drawn on the box the photo is laid out in, never the plain wrapper between them: that has no height of its own, and
+  // giving it a position makes the photo vanish)
+  const y = Math.max(0, Math.round(-el.getBoundingClientRect().top));
+  if (melted !== el) el.style.setProperty("--melt-y", `${y}px`);
+  el.style.setProperty("--melt", raw.join(",")); el.setAttribute("data-stripfade", ""); melted = el;
 }
 function paint() {
   if (document.hidden) return;
   const c = look(); if (!c) return;
-  const col = `rgb(${c.join(", ")})`; if (col === now) return;
+  melt(c.melt, c.raw);
+  const col = `rgb(${c.col.join(", ")})`; if (col === now) return;
   now = col;
   // a new line each time rather than a new colour on the old one: iOS holds on to the colour it first read
   const old = document.getElementById(ID), line = document.createElement("div");
@@ -72,9 +113,12 @@ function paint() {
 export function installStatusStrip() {
   if (typeof window === "undefined" || (navigator as unknown as { standalone?: boolean }).standalone !== true) return;
   const soon = (ms: number) => { if (!due) due = setTimeout(() => { due = null; paint(); }, ms); };
-  document.addEventListener("scroll", () => soon(90), { capture: true, passive: true });
+  document.addEventListener("scroll", () => soon(160), { capture: true, passive: true });
   document.addEventListener("click", () => { for (const ms of [60, 350, 800]) setTimeout(paint, ms); }, true);
   window.addEventListener("popstate", () => { for (const ms of [60, 400]) setTimeout(paint, ms); });
   document.addEventListener("visibilitychange", () => soon(50));
+  // an icon added before this (see above) still has the page running up behind the clock: nothing to melt into there
+  const gauge = document.createElement("div"); gauge.style.cssText = "position:fixed;top:0;width:0;height:env(safe-area-inset-top);visibility:hidden";
+  document.body.appendChild(gauge); melts = gauge.offsetHeight === 0; gauge.remove();
   setInterval(paint, 1500); paint();
 }

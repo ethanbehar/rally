@@ -21,7 +21,7 @@ export default function BigScreenVote() {
   const total = v?.results ? v.results.reduce((a, b) => a + b, 0) : 0;
   const top = v?.results ? Math.max(...v.results) : 0;
   return (
-    <LinearGradient colors={heroGradient as unknown as [string, string, string]} start={{ x: 0, y: 0.1 }} end={{ x: 1, y: 0.9 }} style={{ flex: 1 }}>
+    <LinearGradient {...({ dataSet: { strip: heroGradient[1] } } as object)} colors={heroGradient as unknown as [string, string, string]} start={{ x: 0, y: 0.1 }} end={{ x: 1, y: 0.9 }} style={{ flex: 1 }}>
       <SafeAreaView style={{ flex: 1, padding: 28, gap: 20 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
           <T size={22} weight="display" color={CREAM} asis style={{ flex: 1 }}>{ev.data?.title ?? "rally"}</T>

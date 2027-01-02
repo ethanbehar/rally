@@ -51,7 +51,7 @@ const CSS = [
   // (pinning the body instead broke the bottom bar, Dec 9: don't)
   "@media (display-mode:standalone){html{height:calc(100% + env(safe-area-inset-top))}}",
   // the invisible line iOS takes the colour behind the clock from (lib/statusStrip)
-  "#rl-strip{position:fixed;top:0;left:0;right:0;height:11px;z-index:2147483647;pointer-events:none;-webkit-background-clip:text;background-clip:text}html[data-probe] img,html[data-probe] video,html[data-probe] [data-strip]{pointer-events:auto!important}",
+  "#rl-strip{position:fixed;top:0;left:0;right:0;height:11px;z-index:2147483647;pointer-events:none;-webkit-background-clip:text;background-clip:text}html[data-probe] img,html[data-probe] video,html[data-probe] [data-strip],html[data-probe-all] *{pointer-events:auto!important}[data-stripfade]::after{content:\"\";position:absolute;left:0;right:0;top:var(--melt-y,0);height:112px;pointer-events:none;background:linear-gradient(rgb(var(--melt)),rgba(var(--melt),.86) 14%,rgba(var(--melt),.5) 45%,rgba(var(--melt),.18) 75%,rgba(var(--melt),0))}",
 // the browser's own scroll bars are hidden on phones everywhere, and on the lists marked data-bars on every device:
   // those lists get rally's own hair-thin beige bar instead (lib/thinBars), which a phone's built-in bar can't be made into
   "@media (pointer:coarse){*{scrollbar-width:none}*::-webkit-scrollbar{display:none}}",

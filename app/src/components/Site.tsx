@@ -82,7 +82,7 @@ export function SitePage({ title, lead, children, says, tone, pins, desc, small 
   );
   return (
     <ScrollView {...({ dataSet: { selectable: "1" } } as object)} style={{ backgroundColor: c.bg }} contentContainerStyle={{ flexGrow: 1 }}>
-      <LinearGradient colors={heroGradient as unknown as [string, string, string]} start={{ x: 0, y: 0.2 }} end={{ x: 1, y: 0.8 }} style={{ paddingHorizontal: 24, paddingBottom: 54 }}>
+      <LinearGradient {...({ dataSet: { strip: heroGradient[1] } } as object)} colors={heroGradient as unknown as [string, string, string]} start={{ x: 0, y: 0.2 }} end={{ x: 1, y: 0.8 }} style={{ paddingHorizontal: 24, paddingBottom: 54 }}>
         <SiteNav onDark />
         <View style={{ width: "100%", maxWidth: 820, alignSelf: "center", gap: 10, paddingTop: 34 }}>
           <T size={46} weight="display" color={fx.creamWarm} style={{ lineHeight: 52 }}>{title}</T>
