@@ -783,6 +783,9 @@ export function Left({ value, max, style }: { value?: string | null; max?: numbe
   const left = max - n;
   return <View style={style}><T size={11.5} weight="bold" color={left <= 0 ? c.danger : c.muted2} style={{ textAlign: "right" }}>{left <= 0 ? "that's the limit" : `${left} left`}</T></View>;
 }
+/** every box you type in: the same height, the same cream, the same edge, and a soft ring while you're in it (`data-box`) */
+export const boxLook = (c: ReturnType<typeof useColors>) => ({ minHeight: tight.on ? 40 : 46, paddingHorizontal: tight.on ? 12 : 14, borderRadius: rad.md, ...(polished(c) as object), color: c.ink, fontSize: tight.on ? 15 : 16, fontFamily: fonts.body });
+export const inBox = { dataSet: { box: "1" } } as object;
 export function Field(props: TextInputProps & { label?: string; /** a tick inside the box: what's typed here is saved */ saved?: boolean }) {
   const c = useColors();
   const { saved, ...rest } = props;
@@ -792,9 +795,10 @@ export function Field(props: TextInputProps & { label?: string; /** a tick insid
       <View>
         <TextInput maxFontSizeMultiplier={1.3}
           placeholderTextColor={c.ph}
+          {...inBox}
           {...rest}
           // a box that grows: the first line sits in the middle of the box, the same as a one-line field
-          style={[{ minHeight: tight.on ? 40 : 48, paddingHorizontal: tight.on ? 12 : 14, borderRadius: rad.md, ...(polished(c) as object), color: c.ink, fontSize: tight.on ? 15 : 16, fontFamily: fonts.body }, props.multiline ? { paddingTop: tight.on ? 9 : 13, paddingBottom: tight.on ? 9 : 13, lineHeight: 22, textAlignVertical: "top" } : null, saved ? { paddingRight: 38 } : null, props.style]}
+          style={[boxLook(c), props.multiline ? { paddingTop: tight.on ? 9 : 13, paddingBottom: tight.on ? 9 : 13, lineHeight: 22, textAlignVertical: "top" } : null, saved ? { paddingRight: 38 } : null, props.style]}
         />
         {saved ? <SavedTick top={tight.on ? 11 : props.multiline ? 15 : 16} /> : null}
       </View>

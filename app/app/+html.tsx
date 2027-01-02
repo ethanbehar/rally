@@ -26,7 +26,7 @@ const CSS = [
   "svg{stroke-linecap:round;stroke-linejoin:round}",
   // dials, wheels and the map you place a pin on: dragging them must not also scroll the page underneath
   "[data-noscroll],[data-noscroll] *{touch-action:none}",
-  "input:focus,textarea:focus{outline:none}",
+  "input:focus,textarea:focus{outline:none}","[data-box]{transition:border-color 140ms,box-shadow 140ms}[data-box]:focus{border-color:rgba(78,58,46,.55)!important;box-shadow:0 0 0 3px rgba(78,58,46,.08)}",
   // a tapped button keeps focus; coming back to the app, the browser can draw a ring round it (the back arrow).
   // rings only for keyboard use, and never on touch screens
   "*:focus:not(:focus-visible){outline:none}",

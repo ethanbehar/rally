@@ -1,5 +1,6 @@
 // Everything about you that nobody else sees: your emails, the check, where you live, signing in, and, last and small,
 // deleting it all. What people do see (your name, photo, bio, interests) is your profile.
+import { Group } from "@/components/RowGroup";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState, type ReactNode } from "react";
@@ -38,7 +39,7 @@ export function AccountInfo({ role, children }: { /** more of its rows */ childr
         {row("signing in", "emailed code", () => setOn("out"), "sign out")}
       </View>
       {children}
-      <Pressable accessibilityRole="button" onPress={() => open("delete")} style={{ alignSelf: "flex-start", paddingVertical: 8, paddingHorizontal: 4 }}><T size={13} weight="bold" color={c.muted2}>delete my account</T></Pressable>
+      <Group rows={[{ title: "delete my account", icon: "trash", danger: true, onPress: () => open("delete") }]} />
 
       <Sheet open={on === "home"} onClose={() => setOn("")} title="where you live"><HomePicker onDone={() => { setOn(""); void homes.refetch(); }} onCancel={() => setOn("")} onRemove={async () => { try { await api.leaveHome(); await homes.refetch(); setOn(""); toast("removed"); } catch (e) { toast(friendlyError(e)); } }} /></Sheet>
       <Sheet open={on === "email"} onClose={() => setOn("")} title="personal email" sub="only you see it">

@@ -3,7 +3,9 @@ import { pol, polished, polishedInk } from "@/lib/frost";
 // (or a degree at another school before this one) is several programs. The first program you're in now is what the
 // rest of the app calls your major.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useMe } from "@/hooks/data";
+import { gradAnswer } from "./GradLine";
 import { Pressable, View } from "react-native";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
@@ -16,18 +18,21 @@ import { Button, Field, Row, T, useToast } from "./ui";
 const same = (a: api.Program[], b: api.Program[]) => JSON.stringify(a.map(strip)) === JSON.stringify(b.map(strip));
 const strip = (p: api.Program) => [p.school_name.trim(), p.level, p.majors, p.grad_year, p.grad_month, p.current];
 
-export function ProgramsEditor({ schoolName, major, year, month, grad, onSaved }: { schoolName: string; major?: string | null; year?: number | null; month?: number | null; grad?: boolean; onSaved: (lead: string | null) => void }) {
+export function ProgramsEditor({ schoolName, major, year, month, grad, onSaved, after }: { /** what happens when it ends, under the one you're in now */ after?: React.ReactNode; schoolName: string; major?: string | null; year?: number | null; month?: number | null; grad?: boolean; onSaved: (lead: string | null) => void }) {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["programs", "me"], queryFn: () => api.programs() });
   const [rows, setRows] = useState<api.Program[] | null>(null);
   const [draft, setDraft] = useState<Record<number, string>>({});
-  const [busy, setBusy] = useState(false);
+  const [, setBusy] = useState(false), me = useMe();
   const fresh = (): api.Program => ({ school_name: schoolName, level: "bachelors", majors: [], grad_year: year ?? null, grad_month: 5, current: true });
   // nothing saved yet: start from the major and year already on the profile
   const saved: api.Program[] = q.data?.length ? q.data : [{ ...fresh(), level: grad ? "masters" : "bachelors", majors: major ? [major] : [], grad_month: month === 12 ? 12 : 5 }];
   useEffect(() => { if (q.data && rows === null) setRows(saved.map((r) => ({ ...r, majors: [...r.majors] }))); }, [q.data]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // it saves itself a moment after you stop
+  const putRef = useRef<(l: api.Program[]) => void>(() => {});
+  useEffect(() => { if (!rows || same(rows, saved)) return; const t = setTimeout(() => putRef.current(rows), 600); return () => clearTimeout(t); }, [rows]);   // eslint-disable-line react-hooks/exhaustive-deps
   if (!rows) return null;
   const set = (i: number, patch: Partial<api.Program>) => setRows(rows.map((r, k) => (k === i ? { ...r, ...patch } : r)));
   const addMajor = (i: number, raw?: string) => {
@@ -35,20 +40,20 @@ export function ProgramsEditor({ schoolName, major, year, month, grad, onSaved }
     if (!v || rows[i].majors.length >= 3 || rows[i].majors.some((m) => m.toLowerCase() === v.toLowerCase())) return;
     set(i, { majors: [...rows[i].majors, v] }); setDraft({ ...draft, [i]: "" });
   };
-  // a major still sitting in the box counts: nobody should lose it for not pressing "add"
-  const final = rows.map((r, i) => { const v = (draft[i] ?? "").trim().slice(0, 60); return v && r.majors.length < 3 && !r.majors.some((m) => m.toLowerCase() === v.toLowerCase()) ? { ...r, majors: [...r.majors, v] } : r; });
-  const dirty = !same(final, saved);
-  const save = async () => {
+  const put = async (list: api.Program[]) => {
+    if (list.some((r) => r.school_name.trim().length < 2)) return;
     setBusy(true);
     try {
-      await api.setPrograms(final);
-      const lead = final.find((r) => r.current && r.majors.length);
-      setRows(final); setDraft({});
-      await q.refetch(); qc.invalidateQueries({ queryKey: ["programs"] });
+      await api.setPrograms(list);
+      const lead = list.find((r) => r.current && r.majors.length);
+      qc.setQueryData(["programs", "me"], list); qc.invalidateQueries({ queryKey: ["programs"], refetchType: "none" });
+      // the semester your degree here ends is your class year too: one answer, not two
+      const now = list.find((r) => r.current && r.school_name.trim().toLowerCase() === schoolName.toLowerCase());
+      if (now?.grad_year && (now.grad_year !== year || now.grad_month !== (month === 12 ? 12 : 5)) && me.data && (me.data as { role?: string }).role !== "alum") await api.setGraduation(gradAnswer(me.data as never, now.grad_year, now.grad_month));
       onSaved(lead ? lead.majors.join(" + ").slice(0, 60) : null);
-      toast("saved");
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
+  putRef.current = (l) => { void put(l); };
   const yr = new Date().getFullYear();
   const terms = (r: api.Program) => { const a = Math.min(yr - 6, r.grad_year ?? yr), z = Math.max(yr + 7, r.grad_year ?? yr), out: [string, string][] = []; for (let y = z; y >= a; y--) out.push([`${y}-12`, `dec '${String(y).slice(2)}`], [`${y}-5`, `may '${String(y).slice(2)}`]); return out; };
   return (
@@ -60,6 +65,7 @@ export function ProgramsEditor({ schoolName, major, year, month, grad, onSaved }
             {/* what it is, when it ends. whether you're in it now follows from that */}
             <Row gap={8} style={{ flexWrap: "wrap" }}>
               <PickButton label="degree" options={api.LEVELS} value={r.level} onChange={(k) => set(i, { level: k })} />
+              <T size={14} color={c.muted2}>{r.current ? "until" : "finished"}</T>
               <PickButton label="finishes" options={terms(r)} value={r.grad_year ? `${r.grad_year}-${r.grad_month}` : ""} onChange={(k) => { const [y, m] = k.split("-").map(Number); set(i, { grad_year: y, grad_month: m === 12 ? 12 : 5, current: new Date(y, m, 1).getTime() > Date.now() }); }} />
               <View style={{ flex: 1 }} />
               {rows.length > 1 ? <Pressable accessibilityLabel="Remove this program" hitSlop={8} onPress={() => setRows(rows.filter((_, k) => k !== i))} style={{ height: 34, justifyContent: "center" }}><T size={12.5} weight="bold" color={c.muted2}>remove</T></Pressable> : null}
@@ -77,7 +83,7 @@ export function ProgramsEditor({ schoolName, major, year, month, grad, onSaved }
             {r.majors.length < 3 ? (
               <Row gap={8} style={{ alignItems: "flex-end" }}>
                 <View style={{ flex: 1 }}><SuggestField label="" value={draft[i] ?? ""} onChange={(v) => { if (MAJORS.includes(v)) addMajor(i, v); else setDraft({ ...draft, [i]: v.slice(0, 60) }); }} options={MAJORS.filter((m) => !r.majors.includes(m))} placeholder={r.majors.length ? "add another major" : "start typing · e.g. business analytics"} /></View>
-                {(draft[i] ?? "").trim() ? <Pressable accessibilityLabel="Add this major" onPress={() => addMajor(i)} style={{ height: 42, paddingHorizontal: 14, borderRadius: rad.md, ...pol(c, c.soft), justifyContent: "center" }}><T size={13.5} weight="bold">add</T></Pressable> : null}
+                {(draft[i] ?? "").trim() ? <Pressable accessibilityLabel="Add this major" onPress={() => addMajor(i)} style={{ height: 40, paddingHorizontal: 14, borderRadius: rad.md, ...pol(c, c.soft), justifyContent: "center" }}><T size={13.5} weight="bold">add</T></Pressable> : null}
               </Row>
             ) : null}
             {/* where: here unless you say otherwise (a degree you did, or are doing, somewhere else) */}
@@ -92,12 +98,12 @@ export function ProgramsEditor({ schoolName, major, year, month, grad, onSaved }
                 <Pressable hitSlop={8} onPress={() => set(i, { school_name: schoolName })}><T size={12.5} weight="bold" color={c.muted2}>it's here at {schoolName}</T></Pressable>
               </View>
             )}
+            {i === 0 ? after : null}
           </View>
         );
       })}
       <Row gap={8}>
-        {rows.length < 6 ? <Button small kind="outline" icon="plus" label="another degree or school" style={{ flex: 1 }} onPress={() => setRows([...rows, { ...fresh(), level: "masters", grad_year: (rows[rows.length - 1]?.grad_year ?? yr) + 1 }])} /> : null}
-        {dirty ? <Button small icon="check" label={busy ? "saving…" : "save"} disabled={busy || final.some((r) => r.school_name.trim().length < 2)} style={{ flex: 1 }} onPress={save} /> : null}
+        {rows.length < 6 ? <Button small kind="soft" icon="plus" label="another degree or school" onPress={() => setRows([...rows, { ...fresh(), level: "masters", grad_year: (rows[rows.length - 1]?.grad_year ?? yr) + 1 }])} /> : null}
       </Row>
     </View>
   );

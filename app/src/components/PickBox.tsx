@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Platform, Pressable, TextInput, View } from "react-native";
 import { Icon } from "@/components/Icon";
-import { T } from "@/components/ui";
+import { boxLook, inBox, T } from "@/components/ui";
 import { polished } from "@/lib/frost";
 import { fonts, rad, useColors } from "@/lib/theme";
 
@@ -29,9 +29,9 @@ export function PickBox<K extends string>({ options, value, onChange, own, onOwn
     {list.map(([k, l]) => <Pressable key={k} accessibilityRole="menuitem" {...({ onMouseDown: (e: { preventDefault: () => void }) => e.preventDefault() } as object)} onPress={() => pick(k)} style={(st) => ({ height: 38, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}><T size={15} asis lines={1} weight={k === value && !own ? "bold" : "semi"} style={{ flex: 1 }}>{l}</T>{k === value && !own ? <Icon name="check" size={14} color={c.ink} /> : null}</Pressable>)}
   </View> : null;
   return (
-    <View ref={wrap as never} style={{ height: 46, borderRadius: rad.md, ...polished(c) }}>
-      <TextInput ref={box} accessibilityRole="combobox" accessibilityState={{ expanded: open }} value={open ? q : now} placeholder={placeholder} placeholderTextColor={c.ph} selectTextOnFocus onFocus={show} onBlur={() => setTimeout(done, 120)}
-        onChangeText={setQ} onSubmitEditing={() => { done(); box.current?.blur(); }} maxLength={40} autoCapitalize="none" autoCorrect={false} style={{ height: 46, paddingHorizontal: 14, fontSize: 16, fontFamily: fonts.body, color: c.ink, outlineStyle: "none" } as object} />
+    <View ref={wrap as never}>
+      <TextInput {...inBox} ref={box} accessibilityRole="combobox" accessibilityState={{ expanded: open }} value={open ? q : now} placeholder={placeholder} placeholderTextColor={c.ph} selectTextOnFocus onFocus={show} onBlur={() => setTimeout(done, 120)}
+        onChangeText={setQ} onSubmitEditing={() => { done(); box.current?.blur(); }} maxLength={40} autoCapitalize="none" autoCorrect={false} style={boxLook(c)} />
       {menu ? (Platform.OS === "web" ? createPortal(menu, document.body) : menu) : null}
     </View>
   );

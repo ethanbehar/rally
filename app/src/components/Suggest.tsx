@@ -1,6 +1,7 @@
+import { Icon } from "./Icon";
 import { polished } from "@/lib/frost";
 // Profile fields that suggest as you type, the way LinkedIn does: start typing and pick from the list.
-import { SavedTick } from "./ui";
+import { boxLook, inBox, SavedTick } from "./ui";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { T } from "@/components/ui";
@@ -39,7 +40,7 @@ export function SuggestField({ label, value, onChange, options, placeholder, hin
     <Box label={label} hint={hint}>
       <View>
       <TextInput maxFontSizeMultiplier={1.3} value={value} onChangeText={onChange} onFocus={() => setFocus(true)} onBlur={() => setTimeout(() => setFocus(false), 150)} placeholder={placeholder} placeholderTextColor={c.ph}
-        style={{ minHeight: 42, paddingHorizontal: 12, paddingRight: saved ? 38 : 12, borderRadius: rad.md, borderWidth: 1, borderColor: focus ? c.ink : c.line, backgroundColor: c.card, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+        {...inBox} style={[boxLook(c), saved ? { paddingRight: 38 } : null]} />
         {saved ? <SavedTick top={14} /> : null}
       </View>
 
@@ -76,15 +77,13 @@ export function HometownField({ value, onChange }: { value: string; onChange: (v
   return (
     <Box label="" hint="we show the area, not your exact town">
       {value && !q ? (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 42, paddingHorizontal: 12, borderRadius: rad.md, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
-          <T size={12.5} color={c.muted2}>shows as</T>
-          <View style={{ paddingHorizontal: 9, height: 26, borderRadius: rad.sm, ...polished(c), justifyContent: "center" }}><T size={13.5} weight="bold" asis>from {value}</T></View>
-          <View style={{ flex: 1 }} />
-          <T size={13} weight="bold" color={c.muted2} onPress={() => onChange("")}>change</T>
+        <View style={[boxLook(c), { flexDirection: "row", alignItems: "center", gap: 8, paddingRight: 4 }]}>
+          <T size={15.5} asis lines={1} style={{ flex: 1 }}>{value}</T>
+          <Pressable accessibilityRole="button" accessibilityLabel="Change where you're from" onPress={() => onChange("")} style={{ width: 38, height: 38, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={12} color={c.muted2} stroke={2.4} /></Pressable>
         </View>
       ) : (
         <TextInput maxFontSizeMultiplier={1.3} value={q} onChangeText={(v) => setQ(v.slice(0, 40))} placeholder="search your hometown" placeholderTextColor={c.ph} autoCorrect={false}
-          style={{ minHeight: 42, paddingHorizontal: 12, borderRadius: rad.md, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, fontSize: 16, color: c.ink, fontFamily: fonts.body }} />
+          {...inBox} style={boxLook(c)} />
       )}
       {q && rows.length ? <List rows={rows.map((t) => ({ key: `${t.name}${t.state}${t.cc}${t.lat}`, title: [t.name, t.cc === "us" ? t.state : t.country].filter(Boolean).join(", "), right: areaFor(t) }))}
         onPick={(r) => { onChange(r.right ?? ""); setQ(""); setRows([]); }} /> : null}

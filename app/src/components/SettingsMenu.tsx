@@ -13,12 +13,12 @@ export const hubWaits: Record<string, number> = {};
 const swap = (to: string) => { if (host.go) { const q = new URLSearchParams(to.split("?")[1] ?? ""); host.go({ open: q.get("open") ?? undefined, tab: q.get("tab") ?? undefined, as: q.get("as") ?? undefined }); return; } markSwipeOpen(); router.replace(to as never); };
 
 /** settings' own list. admin isn't in it: that's a dashboard of its own, behind the shield */
-export function settingsGroups({ here }: { /** opens one of settings' own pages, when settings is what's showing */ here?: (key: string) => void }): { label?: string; items: MenuItem[] }[] {
+export function settingsGroups({ here, outside }: { /** a page of the website, in its own tab */ outside: (to: string) => void; /** opens one of settings' own pages, when settings is what's showing */ here?: (key: string) => void }): { label?: string; items: MenuItem[] }[] {
   const go = (key: string) => () => (here ? here(key) : swap(`/settings?open=${key}`));
   return [
     { label: "you", items: [{ key: "profile", label: "profile", icon: "person", onPress: go("profile") }, { key: "account", label: "account", icon: "lock", onPress: go("account") }, { key: "creator", label: "creator page", icon: "cal", out: true, onPress: () => router.push("/creator" as never) }, { key: "money", label: "money", icon: "dollar", onPress: go("money") }, { key: "history", label: "history", icon: "clock", onPress: go("history") }] },
     { label: "settings", items: [{ key: "notif", label: "notifications", icon: "bell", onPress: go("notif") }, { key: "privacy", label: "privacy", icon: "eye", onPress: go("privacy") }] },
-    { label: "rally", items: [{ key: "invite", label: "invite friends", icon: "send", onPress: go("invite") }, { key: "bug", label: "send feedback", icon: "flag", onPress: go("bug") }, { key: "out", label: "sign out", icon: "signout", onPress: go("out") }] },
+    { label: "rally", items: [{ key: "invite", label: "invite friends", icon: "send", onPress: go("invite") }, { key: "bug", label: "send feedback", icon: "flag", onPress: go("bug") }, { key: "support", label: "support", icon: "ask", out: true, onPress: () => outside("/support") }, { key: "pp", label: "privacy policy", icon: "shield", out: true, onPress: () => outside("/privacy") }, { key: "terms", label: "terms", icon: "list", out: true, onPress: () => outside("/terms") }, { key: "out", label: "sign out", icon: "signout", onPress: go("out") }] },
   ];
 }
 export function adminGroups({ role, asMod }: { role: string; /** an admin looking at what a mod sees */ asMod?: boolean }): { items: MenuItem[] }[] {

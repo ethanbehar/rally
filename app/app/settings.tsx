@@ -170,10 +170,9 @@ export function SettingsIn() {
     <Screen full="pop" title={wide ? undefined : "settings"} width={wide ? 0 : undefined} scroll={!wide}>
       {wide ? (
         <SideMenu on={open === "hidden" ? "privacy" : open} at={open === "hidden" ? "hidden" : undefined} parts={open === "privacy" || open === "hidden" ? [{ key: "where", label: "where you are", body: () => whereUi }, { key: "shown", label: "on your profile", body: () => shownUi }, { key: "hidden", label: "blocked and hidden", body: () => hiddenUi }] : undefined} foot={<View style={{ paddingTop: 14, gap: 10 }}>
-          <Row gap={14} style={{ paddingHorizontal: 10 }}>{([["support", "/support"], ["privacy", "/privacy"], ["terms", "/terms"]] as const).map(([label, to]) => <T key={label} size={13} weight="bold" color={c.muted2} onPress={() => outside(to)}>{label}</T>)}</Row>
           {duck}
         </View>}
-          groups={settingsGroups({ here: (k) => (k === "invite" ? setBring(true) : k === "bug" ? setSuggest(true) : k === "out" ? setOut(true) : setOpen(k as "notif")) })}>
+          groups={settingsGroups({ outside, here: (k) => (k === "invite" ? setBring(true) : k === "bug" ? setSuggest(true) : k === "out" ? setOut(true) : setOpen(k as "notif")) })}>
           {panes}
           {/* whole pages of their own on a phone; here they open beside the bar */}
           {open === "money" || open === "history" || open === "profile" ? <>{open === "profile" ? null : <MenuTitle >{open}</MenuTitle>}<Embedded.Provider value><Suspense fallback={<Loading />}>{open === "money" ? <Money /> : open === "history" ? <History /> : <Profile />}</Suspense></Embedded.Provider></> : null}
@@ -208,12 +207,10 @@ export function SettingsIn() {
       <Group label="rally" rows={[
         { icon: "send", title: "invite friends", onPress: () => setBring(true) },
         { icon: "flag", title: "report a bug or suggest something", onPress: () => setSuggest(true) },
+        { icon: "ask", title: "support", out: true, onPress: () => outside("/support") },
+        { icon: "shield", title: "privacy policy", out: true, onPress: () => outside("/privacy") },
+        { icon: "list", title: "terms", out: true, onPress: () => outside("/terms") },
       ]} />
-      <Row gap={8} style={{ marginTop: -4 }}>
-        {([["support", "/support"], ["privacy", "/privacy"], ["terms", "/terms"]] as const).map(([label, to]) => (
-          <Pressable key={label} accessibilityRole="link" onPress={() => outside(to)} style={({ pressed }) => ({ flex: 1, height: 48, borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : c.card })}><T size={15} weight="bold">{label}</T></Pressable>
-        ))}
-      </Row>
 
       <Group rows={[{ title: "sign out", plain: true, onPress: () => setOut(true) }]} />
 

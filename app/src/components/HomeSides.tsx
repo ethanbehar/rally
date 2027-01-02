@@ -22,21 +22,11 @@ export const FEED_W = 640;
 /** how wide the notes can be in this much room; 0 = no room for them */
 export const sideRoom = (area: number) => { const w = Math.floor((area - FEED_W) / 2) - 52; return w < 200 ? 0 : Math.min(w, 290); };
 
-/** The background's soft tints, in order. The page starts on the app's cream; once you've scrolled past the notes it drifts
- *  to the next one every few screens, slowly enough that you notice it has changed rather than see it change. */
-const TINTS = ["#D9808A", "#6F93B4", "#8BA36B", "#DDA544", "#9A7FB8"];
+/** As the feed comes up over the banner, the two bottom corners of the window go a little darker, and stay that way. The page itself keeps
+ *  its one colour. */
 export function HomeTint({ y, at }: { y: Animated.Value; /** how far down the banner is completely covered */ at: number }) {
-  const c = useColors(), [n, setN] = useState(0);
-  // it starts as the page comes up over the banner, is all the way there once the banner's gone, then drifts into the next colour
-  useEffect(() => { const id = y.addListener(({ value }) => {
-    const past = value - at, hold = 1100, drift = 600, k = Math.floor(Math.max(past, 0) / (hold + drift));
-    const t = past < 0 ? Math.max(0, 1 + past / (at * 0.6)) : 1 + k + Math.max(0, past - k * (hold + drift) - hold) / drift;
-    setN(Math.round(t * 20) / 20); }); return () => y.removeListener(id); }, [y, at]);
-  const k = Math.floor(n), tint = (i: number) => (i ? mix(c.bg, TINTS[(i - 1) % TINTS.length], 0.17) : c.bg);
-  const now = mix(tint(k), tint(k + 1), n - k), path = usePathname(), here = path === "/" || path === "/index";
-  // the strip at the left changes with it, and goes back to its own colour on any other page
-  useEffect(() => { if (!here || !n) return; const r = document.documentElement.style; r.setProperty("--home", now); return () => { r.removeProperty("--home"); }; }, [here, n, now]);
-  return <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: now, transitionProperty: "background-color", transitionDuration: "220ms" } as object} />;
+  const on = y.interpolate({ inputRange: [20, at + 260], outputRange: [0, 1], extrapolate: "clamp" });
+  return <Animated.View pointerEvents="none" style={[{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: on }, { backgroundImage: "radial-gradient(64% 78% at 0% 100%, rgba(78,48,30,0.12), rgba(78,48,30,0) 70%), radial-gradient(64% 78% at 100% 100%, rgba(78,48,30,0.12), rgba(78,48,30,0) 70%)" } as object]} />;
 }
 /** They stay put while the feed slides up over the banner, and then go with it. */
 export function HomeSides({ room, events, hold }: { room: number; events: Soon[]; /** how far it goes before the feed has covered the banner */ hold: number }) {

@@ -1,5 +1,6 @@
 // Everything about you in one place, split by who can see it: what's on your profile, and what stays with you
 // (or your school). Replaces the old "edit profile" popup, the separate name popup and the where-you-live page.
+import { GradLine } from "@/components/GradLine";
 import { Fold, Folds } from "@/components/Fold";
 import { RIDE_LABEL, type Ride } from "@/components/GooseRide";
 import { useWide } from "@/lib/wide";
@@ -61,7 +62,6 @@ function AccountIn() {
   const [d, setD] = useState<Record<string, string>>({});
   const [pro, setPro] = useState<string[]>([]);
   const [ints, setInts] = useState<string[]>([]);
-  const [year, setYear] = useState<number | null>(null);
   const [alt, setAlt] = useState("");
   const [busy, setBusy] = useState(false);
   const [photoBusy, setPhotoBusy] = useState<"" | "avatar" | "banner">("");
@@ -89,7 +89,7 @@ function AccountIn() {
     const p = me.data; if (!p || filled.current) return;
     filled.current = true;
     setD({ bio: p.bio ?? "", major: p.major ?? "", hometown: p.hometown ?? "", instagram: (p).instagram ?? "", linkedin: (p).linkedin ?? "", song: p.album_url ?? "", mine: p.album_mine ? "1" : "" });
-    setPro(proParse(p.pronouns ?? "")); setInts(p.interests ?? []); setYear(p.class_year ?? null); setAlt(p.personal_email ?? ""); setNameDraft(p.full_name);
+    setPro(proParse(p.pronouns ?? "")); setInts(p.interests ?? []); setAlt(p.personal_email ?? ""); setNameDraft(p.full_name);
   }, [me.data]);
   const school = useSchool();
   if (!me.data) return <SheetLoading />;
@@ -97,7 +97,7 @@ function AccountIn() {
   const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: ["me"] }), qc.invalidateQueries({ queryKey: ["threads"] })]);   // interests come with their chats
   const daysLeft = p.name_changed_at ? Math.ceil((new Date(p.name_changed_at).getTime() + 60 * 864e5 - Date.now()) / 864e5) : 0;
   const dirty = d.bio !== (p.bio ?? "") || d.major !== (p.major ?? "") || d.hometown !== (p.hometown ?? "") || (igHandle(d.instagram) ?? (d.instagram ?? "").trim()) !== ((p).instagram ?? "") || (liSlug(d.linkedin) ?? (d.linkedin ?? "").trim()) !== ((p).linkedin ?? "") || (d.song ?? "") !== (p.album_url ?? "") || !!d.mine !== !!p.album_mine
-    || proText(pro) !== (proText(proParse(p.pronouns ?? ""))) || ints.join() !== (p.interests ?? []).join() || year !== (p.class_year ?? null) || alt.trim().toLowerCase() !== (p.personal_email ?? "");
+    || proText(pro) !== (proText(proParse(p.pronouns ?? ""))) || ints.join() !== (p.interests ?? []).join() || alt.trim().toLowerCase() !== (p.personal_email ?? "");
 
   const photo = async (kind: "avatar" | "banner") => {
     try {
@@ -119,7 +119,7 @@ function AccountIn() {
     if (igBad || liBad || mailBad || songBad) return false;
     setBusy(true);
     try {
-      await api.updateMe({ bio: d.bio || null, major: d.major || null, pronouns: proText(pro) || null, hometown: d.hometown || null, instagram: igHandle(d.instagram), linkedin: liSlug(d.linkedin), album_url: (d.song ?? "").trim() || null, album_mine: !!(d.song ?? "").trim() && !!d.mine, interests: ints, ...(year ? { class_year: year } : {}), personal_email: mail || null } as never);
+      await api.updateMe({ bio: d.bio || null, major: d.major || null, pronouns: proText(pro) || null, hometown: d.hometown || null, instagram: igHandle(d.instagram), linkedin: liSlug(d.linkedin), album_url: (d.song ?? "").trim() || null, album_mine: !!(d.song ?? "").trim() && !!d.mine, interests: ints, personal_email: mail || null } as never);
       await refresh(); setSavedAt(Date.now());
       return true;
     } catch (e) { toast(friendlyError(e)); return false; } finally { setBusy(false); }
@@ -180,7 +180,7 @@ function AccountIn() {
       {/* your name and line, the same as at the top of your profile, so you see what you're changing */}
       <View style={{ marginTop: -8, paddingHorizontal: inside ? 0 : 16, gap: 2 }}>
         <Row gap={6}><T size={22} weight="display" asis lines={1} style={{ flexShrink: 1 }}>{p.full_name}</T>{p.verified ? <VerifiedBadge size={15} /> : null}<NameChange /></Row>
-        <T size={13} color={c.muted2} asis lines={1}>{[year ? `class of '${String(year).slice(2)}` : null, d.major || null, pro.length ? pro.join("/") : null].filter(Boolean).join(" · ") || "add your year and major below"}</T>
+        <T size={13} color={c.muted2} asis lines={1}>{[p.class_year ? `class of '${String(p.class_year).slice(2)}` : null, d.major || null, pro.length ? pro.join("/") : null].filter(Boolean).join(" · ") || "add your year and major below"}</T>
       </View>
 
       <View style={{ paddingHorizontal: inside ? 0 : 16, gap: 14, paddingBottom: inside ? 0 : 56 }}>
@@ -188,22 +188,8 @@ function AccountIn() {
         <Field label="bio" saved={ok("bio", d.bio ?? "", p.bio ?? "")} onChangeText={(v) => { touch("bio"); setD({ ...d, bio: v }); }} value={d.bio ?? ""} multiline maxLength={150} placeholder="a line about you"  style={{ minHeight: 42, paddingTop: 10, paddingBottom: 10 }} />
       </View>
       <Folds>
-        <Fold first id="study" title="what you study" now={d.major} open={fold} onOpen={setFold}>
-        <ProgramsEditor schoolName={school.data?.name ?? "your school"} major={p.major} year={p.class_year} month={(p).grad_month} grad={!!(p).grad_student} onSaved={(lead) => { if (lead !== null) setD((x) => ({ ...x, major: lead })); refresh(); }} />
-        </Fold>
-        <Fold id="year" title="class year" now={year ? `'${String(year).slice(2)}` : null} open={fold} onOpen={setFold}>
-          {/* the year across the full width, then one clear row for when and how you're finishing: early or late,
-              grad school, time off */}
-          <View style={{ gap: 8 }}>
-            <YearStrip year={year} onPick={setYear} chip={chip} />
-            {(p).role !== "alum" ? (
-              <Pressable accessibilityLabel="Graduating" onPress={() => router.push("/graduating" as never)} style={({ pressed }) => ({ minHeight: 46, flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 12, borderRadius: rad.md, ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) })}>
-                <Icon name="cap" size={15} color={c.muted} />
-                <T size={13.5} weight="bold" lines={1} style={{ flex: 1 }}>{(p).grad_student ? "grad school" : (p).grad_status === "away" ? "time off" : (p).grad_status === "graduating" ? "graduating" : `graduating ${(p).grad_month === 12 ? "december" : "may"} '${String(p.class_year ?? "").slice(2)}`}{(p).grad_student ? ` · ${(p).grad_month === 12 ? "dec" : "may"} '${String(p.class_year ?? "").slice(2)}` : ""}</T>
-                <Icon name="chevron" size={11} color={c.muted} />
-              </Pressable>
-            ) : null}
-          </View>
+        <Fold first id="study" title="school" now={[d.major, p.class_year ? `${(p).grad_month === 12 ? "dec" : "may"} '${String(p.class_year).slice(2)}` : null].filter(Boolean).join(", ")} open={fold} onOpen={setFold}>
+        <ProgramsEditor after={<GradLine />} schoolName={school.data?.name ?? "your school"} major={p.major} year={p.class_year} month={(p).grad_month} grad={!!(p).grad_student} onSaved={(lead) => { if (lead !== null) setD((x) => ({ ...x, major: lead })); refresh(); }} />
         </Fold>
         <Fold id="pronouns" title="pronouns" now={proText(pro)} open={fold} onOpen={setFold}>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
@@ -317,39 +303,6 @@ function AccountIn() {
   );
 }
 
-function YearStrip({ year, onPick, chip }: { year: number | null | undefined; onPick: (y: number) => void; chip: (on: boolean) => object }) {
-  const c = useColors();
-  const ref = useRef<import("react").ComponentRef<typeof ScrollView>>(null);
-  const W = 64, STEP = W + 6;
-  const years = YEARS();
-  const [x, setX] = useState(0);
-  const [w, setW] = useState(0);
-  const max = Math.max(0, years.length * STEP - 6 + 56 - w);
-  const centre = (y: number | null | undefined, animated: boolean) => {
-    const i = years.indexOf(y ?? new Date().getFullYear() + 1);
-    if (i >= 0) ref.current?.scrollTo({ x: Math.max(0, i * STEP - 2 * STEP + 28), animated });
-  };
-  useEffect(() => { const t = setTimeout(() => centre(year, false), 30); return () => clearTimeout(t); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
-  // arrows at each end show there's more to drag to, and move a few years when tapped
-  const arrow = (side: "l" | "r") => {
-    const off = side === "l" ? x < 4 : x > max - 4;
-    return (
-      <Pressable accessibilityLabel={side === "l" ? "Earlier years" : "Later years"} disabled={off} hitSlop={6}
-        onPress={() => ref.current?.scrollTo({ x: Math.max(0, Math.min(max, x + (side === "l" ? -3 : 3) * STEP)), animated: true })}
-        style={{ position: "absolute", top: 0, bottom: 0, [side === "l" ? "left" : "right"]: 0, width: 28, alignItems: "center", justifyContent: "center", backgroundColor: c.card, opacity: off ? 0 : 1 }}>
-        <Icon name={side === "l" ? "back" : "chevron"} size={15} color={c.ink} stroke={2.6} />
-      </Pressable>
-    );
-  };
-  return (
-    <View onLayout={(e) => setW(e.nativeEvent.layout.width)}>
-      <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} snapToInterval={STEP} decelerationRate="fast" scrollEventThrottle={32} onScroll={(e) => setX(e.nativeEvent.contentOffset.x)} contentContainerStyle={{ gap: 6, paddingHorizontal: 28 }}>
-        {years.map((y) => <Pressable key={y} accessibilityState={{ selected: year === y }} onPress={() => { onPick(y); centre(y, true); }} style={[chip(year === y), { width: W, alignItems: "center", paddingHorizontal: 0 }]}><T size={14} weight="bold" color={year === y ? c.bg : c.ink}>'{String(y).slice(2)}</T></Pressable>)}
-      </ScrollView>
-      {arrow("l")}{arrow("r")}
-    </View>
-  );
-}
 
 /** The album on repeat: search it by name (Spotify's catalog, or Apple's), tap it. Pasting a link still works. */
 function AlbumPick({ value, mine, bad, onPick, onMine }: { value: string; mine: boolean; bad: boolean; onPick: (url: string) => void; onMine: (m: boolean) => void }) {
