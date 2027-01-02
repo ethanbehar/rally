@@ -414,6 +414,7 @@ export default function EventScreen() {
           }} />
           <Row gap={8}>
             {([
+              ...(e.org_id ? [{ icon: "list" as const, label: "plan", go: () => router.push(`/org/workspace/${e.org_id}?tab=events&event=${e.id}` as never) }] : []),
               { icon: "edit", label: "edit", go: () => router.push({ pathname: "/edit", params: { kind: "event", id: e.id } } as never) },
               { icon: "megaphone", label: live ? "heads-up" : "update", go: () => setUpd(true) },
               { icon: "share", label: "flyer", go: () => router.push(`/flyer/${e.id}`) },

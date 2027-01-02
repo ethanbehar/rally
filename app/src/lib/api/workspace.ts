@@ -22,9 +22,9 @@ export type WsHome = {
 export type WsEvent = { id: string; title: string; starts_at: string; location_name: string | null; capacity: number | null; signups_close_at: string | null; signup_required: boolean; ticket_cents: number; checkin_open: boolean; past: boolean; going: number; saved: number; came: number; stars: number | null; check_done: number; check_total: number };
 export type WsStage = "interested" | "once" | "regular" | "officer";
 export type WsMember = { id: string; full_name: string; avatar_path: string | null; role: "member" | "officer" | "owner"; title: string | null; joined_at: string; paid: boolean | null; attended: number; last_seen: string | null; stage: WsStage; stage_manual: boolean };
-export type WsLedger = { id: string; kind: "income" | "expense"; amount_cents: number; category: string; note: string | null; receipt_path: string | null; on_date: string; status: "recorded" | "requested" | "approved" | "denied"; paid_by: string | null; event: string | null };
-export type WsMoney = { since: string; dues: { id: string; title: string; amount_cents: number; due_at: string | null; paid: number; of: number }[]; ledger: WsLedger[]; income: number; expense: number; tickets: { event: string; paid: number; owed: number }[]; treasurer: boolean };
-export type WsNote = { id: string; kind: string; title: string; body: string; decisions: string | null; held_on: string; attendees: string[]; attendee_ids: string[]; by: string | null; actions: WsTask[] };
+export type WsLedger = { id: string; kind: "income" | "expense"; amount_cents: number; category: string; note: string | null; receipt_path: string | null; on_date: string; status: "recorded" | "requested" | "approved" | "denied" | /* paid through rally: it counts itself */ "auto"; paid_by: string | null; paid_by_id?: string | null; event: string | null; event_id?: string | null; /** approved, and they haven't had it back */ owed?: boolean; paid_back_at?: string | null };
+export type WsMoney = { since: string; dues: { id: string; title: string; amount_cents: number; due_at: string | null; paid: number; of: number }[]; ledger: WsLedger[]; income: number; expense: number; tickets: { event: string; paid: number; owed: number }[]; treasurer: boolean; auto?: { id: string; title: string; category: string; on_date: string; cents: number; n: number; event_id: string | null }[]; auto_on?: boolean; start_cents?: number; budgets?: { sem: string; category: string; cents: number }[] };
+export type WsNote = { id: string; event_id?: string | null; kind: string; title: string; body: string; decisions: string | null; held_on: string; attendees: string[]; attendee_ids: string[]; by: string | null; actions: WsTask[] };
 export type WsContent = { id: string; title: string; kind: "post" | "story" | "flyer" | "reel"; due_on: string; posted: boolean; event_id: string | null; event: string | null; owner: string | null };
 export type WsCal = { kind: "event" | "meeting" | "content" | "task"; id: string; title: string; day: string; at?: string; done?: boolean };
 export type WsHit = { kind: "member" | "event" | "task" | "note" | "expense"; id: string; title: string; sub: string };
@@ -77,3 +77,13 @@ export const toCsv = (rows: Record<string, unknown>[]) => {
 export type WsLog = { id: number; area: string; did: string; what: string | null; at: string; who: string | null; name: string | null; avatar: string | null };
 /** who did what, fifty at a time, newest first */
 export const wsLog = (o: string, kind: string | null, before: number | null) => rpc<WsLog[]>("ws_log", { o, kind, before });
+
+/** a block on the dashboard's today page, or on an event being planned. the ones with more than an id and a kind are the officers' own */
+export type WsOwnKind = "sheet" | "links" | "embed" | "note" | "photo" | "countdown" | "goal";
+export type WsTable = { cols: string[]; rows: string[][] };
+export type WsBlock = { id: string; kind: string; /** which column it's in on a computer */ c?: number; title?: string; links?: { title: string; url: string }[]; url?: string; size?: "small" | "medium" | "tall"; body?: string; img?: string; date?: string; have?: number; want?: number; money?: boolean; table?: WsTable };
+export const wsDash = (o: string, ev?: string) => rpc<WsBlock[] | null>("ws_dash", { o, ev: ev ?? null });
+export const wsDashSave = (o: string, blocks: WsBlock[], ev?: string) => rpc<void>("ws_dash_save", { o, blocks, ev: ev ?? null });
+export const wsMoneySet = (o: string, patch: { start_cents?: number; auto?: boolean }) => rpc<void>("ws_money_set", { o, patch });
+export const wsBudgetSet = (o: string, sem: string, cat: string, cents: number) => rpc<void>("ws_budget_set", { o, sem, cat, cents });
+export const wsPaidBack = (o: string, ids: string[], on: boolean) => rpc<void>("ws_paid_back", { o, ids, is_on: on });

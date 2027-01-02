@@ -1,3 +1,4 @@
+import { useWide } from "@/lib/wide";
 import { ClubBasics } from "@/components/ClubBasics";
 import { LinkInBio } from "@/components/LinkInBio";
 import { OrgInsightsView } from "@/components/OrgInsights";
@@ -6,7 +7,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Alert, Pressable, View } from "react-native";
 import { Chips } from "@/components/Chips";
-import { DashBox, DashHead, DashRow } from "@/components/DashRow";
+import { DashBox, DashHead, DashRow, SideCard, Two } from "@/components/DashRow";
 import { Icon } from "@/components/Icon";
 import { Avatar, Button, Empty, Field, Loading, Row, Screen, Sheet, T, Toggle, useToast } from "@/components/ui";
 import { useMe, useOrg } from "@/hooks/data";
@@ -40,8 +41,6 @@ export function OrgDesk({ id, part: tab, onAnnounce }: { id: string; part: "page
   const [rmDays, setRmDays] = useState<0 | 7 | 30>(0);
   useEffect(() => { if (id) api.sweepOrgRooms(id).catch(() => {}); }, [id]);
   const [busy, setBusy] = useState(false);
-  const [pick, setPick] = useState<any | null>(null);
-  const [reply, setReply] = useState("");
   const [aTitle, setATitle] = useState("");
   const [aBody, setABody] = useState("");
   const o = q.data?.org;
@@ -60,32 +59,20 @@ export function OrgDesk({ id, part: tab, onAnnounce }: { id: string; part: "page
             </View>
           </View>
         </>
-      ) : tab === "inbox" ? (
-        inbox.isLoading ? <Loading /> : !(inbox.data ?? []).length ? <Empty quiet title="no questions" /> : <DashBox>{(inbox.data ?? []).map((m, i) => (
-          <View key={m.id} style={{ flexDirection: "row", alignItems: "flex-start", gap: 12, paddingHorizontal: 14, paddingVertical: 11, borderTopWidth: i ? 1 : 0, borderTopColor: c.div }}>
-            <Avatar name={m.sender?.full_name ?? "?"} path={m.sender?.avatar_path} id={m.sender?.id} size={30} />
-            <View style={{ flex: 1, minWidth: 0, gap: 4, paddingTop: 4 }}>
-              <T size={15} asis style={{ lineHeight: 21 }}><T size={15} weight="bold" asis>{m.sender?.full_name}</T>  {m.body}</T>
-              {m.reply ? <T size={15} asis color={c.muted2} style={{ lineHeight: 21 }}>you said  {m.reply}</T> : null}
-            </View>
-            {m.reply ? <T size={13} color={c.muted2} style={{ paddingTop: 6 }}>{ago(m.created_at)}</T> : m.handled_at ? <T size={14} weight="bold" color={c.muted2} onPress={() => void handled(m.id, false)} style={{ paddingTop: 6 }}>dealt with</T> : <Pressable accessibilityRole="button" accessibilityLabel="Dealt with, no reply needed" {...({ title: "dealt with, no reply needed" } as object)} onPress={() => void handled(m.id, true)} style={({ pressed }) => ({ width: 36, height: 32, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.press : c.soft })}><Icon name="check" size={14} color={c.ink} stroke={2.6} /></Pressable>}
-            <Star kind="question" id={m.id} title={m.body} />
-            {m.reply || m.handled_at ? null : <Button small label="reply" onPress={() => { setReply(""); setPick(m); }} />}
-          </View>))}</DashBox>
+      ) : tab === "inbox" ? (inbox.isLoading ? <Loading /> : <Questions list={inbox.data ?? []} name={o.name} handled={handled} again={() => void inbox.refetch()} />
       ) : tab === "channels" ? (
         <>
+          <Two main={<>
           {/* the board is always first and photos second, when the club has it. the rest go in whatever order the club likes */}
           <DashBox><DashRow first icon="save" title="board" more={["always first"]} /><DashRow icon="camera" title="photos" more={["always second"]} right={<Toggle accessibilityLabel="Photos channel" value={!(q.data?.org as { photos_off?: boolean } | undefined)?.photos_off} onValueChange={async (on) => { try { await wsPhotos(id, on); qc.invalidateQueries({ queryKey: ["org", id] }); } catch (e) { toast(friendlyError(e)); } }} />} /></DashBox>
           {(chans.data ?? []).length > 1 ? <Row style={{ minHeight: 34 }}><View style={{ flex: 1 }}><DashHead>your channels</DashHead></View><Button small kind="soft" icon="list" label="reorder" onPress={() => setOrder(true)} /></Row> : null}
           <ReorderSheet orgId={order ? id : null} open={order} onClose={() => { setOrder(false); chans.refetch(); }} />
           <DashBox>{(chans.data ?? []).map((ch, i) => <DashRow key={ch.id} first={!i} icon={ch.officers_only ? "lock" : "hash"} title={ch.name ?? "no name"} more={[ch.officers_only ? "officers only" : " "]} right={<Icon name="edit" size={14} color={c.muted} />} onPress={() => { setChNew(ch.name ?? ""); setChPick(ch); }} />)}</DashBox>
-          <DashHead>add a channel</DashHead>
-          <Row gap={8} style={{ flexWrap: "wrap" }}>
-            <View style={{ flexGrow: 1, flexBasis: 190 }}><Field value={chName} onChangeText={setChName} maxLength={24} autoCapitalize="none" placeholder="rides, practice, e-board" /></View>
+          </>} side={<SideCard title="add a channel"><View style={{ gap: 10 }}>
+            <View><Field value={chName} onChangeText={setChName} maxLength={24} autoCapitalize="none" placeholder="rides, practice, e-board" /></View>
             <Chips options={[["all", "for everyone"], ["officers", "officers only"], ["threads", "threads, a title each"]] as const} value={chForum ? "threads" : chOfficers ? "officers" : "all"} onChange={(k) => { setChForum(k === "threads"); setChOfficers(k === "officers"); }} />
             <Button small label="add" disabled={chName.trim().length < 2} onPress={async () => { try { if (chForum) await api.createForumChannel(id, chName); else await api.createOrgChannel(id, chName, chOfficers); setChName(""); setChOfficers(false); setChForum(false); chans.refetch(); qc.invalidateQueries({ queryKey: ["threads"] }); toast("channel added"); } catch (e) { toast(friendlyError(e)); } }} />
-          </Row>
-          <DashBox><DashRow first icon="people" title="a room for a few people" right={<Icon name="chevron" size={12} color={c.muted} />} onPress={() => setRoom(true)} /></DashBox>
+          <Button small kind="soft" icon="people" label="a room for a few people" onPress={() => setRoom(true)} /></View></SideCard>} />
           <Sheet open={room} onClose={() => setRoom(false)} title="a room for a few people" footer={<Button label="make it" disabled={rmName.trim().length < 2 || !Object.values(rmWho).some(Boolean)} onPress={async () => { try { await api.createOrgRoom(id, rmName, Object.keys(rmWho).filter((k) => rmWho[k]), rmDays ? new Date(Date.now() + rmDays * 864e5).toISOString() : null); setRmName(""); setRmWho({}); setRmDays(0); setRoom(false); chans.refetch(); qc.invalidateQueries({ queryKey: ["threads"] }); toast("made · it's in social for the people you picked"); } catch (e) { toast(friendlyError(e)); } }} />}>
             <Field value={rmName} onChangeText={setRmName} maxLength={24} autoCapitalize="none" placeholder="spring-trip" />
             <Chips options={[["0", "no end date"], ["7", "ends in a week"], ["30", "ends in a month"]] as const} value={String(rmDays) as "0"} onChange={(k) => setRmDays(Number(k) as 0 | 7 | 30)} />
@@ -101,19 +88,43 @@ export function OrgDesk({ id, part: tab, onAnnounce }: { id: string; part: "page
       ) : tab === "insights" ? (
         <OrgInsightsView orgId={id} onAnnounce={onAnnounce} />
       ) : (
-        <>
+        <Two main={<>
           <View style={{ borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, padding: 14, gap: 10 }}>
             <Field value={aTitle} onChangeText={setATitle} maxLength={120} placeholder="title, if it needs one" />
             <Field value={aBody} onChangeText={setABody} maxLength={2000} multiline placeholder="what do members need to know?" style={{ minHeight: 110 }} />
             <Row style={{ justifyContent: "flex-end" }}><Button small icon="send" label="send to every member" disabled={!aBody.trim()} loading={busy} onPress={async () => { setBusy(true); try { await api.orgAnnounce(id, aTitle, aBody); setATitle(""); setABody(""); qc.invalidateQueries({ queryKey: ["orgPosts", id] }); toast("sent to every member"); } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); } }} /></Row>
           </View>
           <DashBox><DashRow first icon="megaphone" title="campus news" right={<Icon name="chevron" size={12} color={c.muted} />} onPress={() => router.push(`/org/news/${id}`)} /></DashBox>
-        </>
+        </>} side={<SentBefore id={id} />} />
       )}
-      <Sheet open={!!pick} onClose={() => setPick(null)} title={`reply as ${o.name}`} sub={pick?.body}>
-        <Field value={reply} onChangeText={setReply} maxLength={600} multiline placeholder="your reply" />
-        <Button label="send reply" disabled={!reply.trim()} onPress={async () => { try { await api.replyOrgInbox(pick.id, reply); setPick(null); inbox.refetch(); toast("replied"); } catch (e) { toast(friendlyError(e)); } }} />
-      </Sheet>
     </Screen>
   );
+}
+
+type Asked = { id: string; body: string; reply?: string | null; handled_at?: string | null; created_at: string; sender?: { id: string; full_name: string; avatar_path: string | null } | null };
+/** what people asked the club. a computer keeps the one you're answering open beside the list; a phone opens it */
+function Questions({ list, name, handled, again }: { list: Asked[]; name: string; handled: (q: string, on: boolean) => Promise<void>; again: () => void }) {
+  const c = useColors(), toast = useToast(), wide = useWide(), [at, setAt] = useState<string | null>(null), [words, setWords] = useState<Record<string, string>>({}), [busy, setBusy] = useState(false), open = list.filter((m) => !m.reply && !m.handled_at), past = list.filter((m) => m.reply || m.handled_at);
+  const one = list.find((m) => m.id === at) ?? (wide ? open[0] ?? list[0] : undefined);
+  if (!list.length) return <Empty quiet title="no questions yet" />;
+  const send = async () => { if (!one) return; setBusy(true); try { await api.replyOrgInbox(one.id, (words[one.id] ?? "").trim()); setWords({ ...words, [one.id]: "" }); setAt(null); again(); toast("replied"); } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); } };
+  const rows = (g: Asked[]) => <DashBox>{g.map((m, i) => { const on = wide && one?.id === m.id; return (
+    <Pressable key={m.id} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setAt(m.id)} style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60, paddingHorizontal: 14, paddingVertical: 9, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: on || st.pressed || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
+      <Avatar name={m.sender?.full_name ?? "?"} path={m.sender?.avatar_path} id={m.sender?.id} size={32} />
+      <View style={{ flex: 1, minWidth: 0, gap: 1 }}><Row gap={8}><T size={14.5} weight="bold" asis lines={1} style={{ flex: 1 }}>{m.sender?.full_name}</T><T size={13} color={c.muted2}>{ago(m.created_at)}</T></Row><T size={14.5} asis lines={1} color={m.reply || m.handled_at ? c.muted2 : c.ink}>{m.body}</T></View>
+      <Star kind="question" id={m.id} title={m.body} />
+    </Pressable>); })}</DashBox>;
+  const body = one ? <View style={{ gap: 14 }}>
+    <T size={17} asis style={{ lineHeight: 25 }}>{one.body}</T>
+    {one.reply ? <View style={{ padding: 14, borderRadius: rad.md, backgroundColor: c.soft, gap: 3 }}><T size={13} weight="bold" color={c.muted2} asis>{name}</T><T size={15} asis style={{ lineHeight: 22 }}>{one.reply}</T></View>
+      : one.handled_at ? <Row gap={10}><T size={14.5} color={c.muted2} style={{ flex: 1 }}>dealt with, no reply sent</T><Button small kind="soft" label="open it again" onPress={() => void handled(one.id, false)} /></Row>
+      : <><Field value={words[one.id] ?? ""} onChangeText={(t) => setWords({ ...words, [one.id]: t })} maxLength={600} multiline placeholder={`reply as ${name}`} style={{ minHeight: 120 }} /><Row gap={8} style={{ justifyContent: "flex-end" }}><Button small kind="soft" label="no reply needed" onPress={() => { setAt(null); void handled(one.id, true); }} /><Button small icon="send" label="send reply" loading={busy} disabled={!(words[one.id] ?? "").trim()} onPress={() => void send()} /></Row></>}
+  </View> : null;
+  const all = <>{open.length ? <DashHead>to answer</DashHead> : null}{open.length ? rows(open) : null}{past.length ? <DashHead>answered</DashHead> : null}{past.length ? rows(past) : null}</>;
+  return wide ? <Two even main={all} side={one ? <SideCard title={one.sender?.full_name?.toLowerCase() ?? ""} right={<Button small kind="soft" label="profile" onPress={() => router.push(`/u/${one.sender?.id}` as never)} />}>{body}</SideCard> : null} /> : <>{all}<Sheet open={!!one} onClose={() => setAt(null)} title={one?.sender?.full_name ?? ""}>{body}</Sheet></>;
+}
+/** what the club told everyone lately */
+function SentBefore({ id }: { id: string }) {
+  const c = useColors(), q = useQuery({ queryKey: ["orgPosts", id], queryFn: () => api.orgPosts(id) }), list = ((q.data ?? []) as { id: string; title?: string | null; body?: string | null; created_at: string }[]).slice(0, 8);
+  return list.length ? <SideCard title="sent before"><View>{list.map((x) => <Pressable key={x.id} accessibilityRole="button" onPress={() => router.push(`/post/${x.id}` as never)} style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, marginHorizontal: -8, paddingHorizontal: 8, borderRadius: rad.sm, backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}><T size={14.5} weight="bold" asis lines={1} style={{ flex: 1, minWidth: 0 }}>{x.title || x.body}</T><T size={13} color={c.muted2}>{ago(x.created_at)}</T></Pressable>)}</View></SideCard> : null;
 }

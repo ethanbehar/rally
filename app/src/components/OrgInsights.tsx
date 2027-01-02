@@ -6,6 +6,7 @@ import { router } from "expo-router";
 import { Pressable, View } from "react-native";
 import { Icon, type IconName } from "@/components/Icon";
 import { Avatar, Loading, Row, T } from "@/components/ui";
+import { Two } from "@/components/DashRow";
 import { Bars, Columns, Meter, Panel, Split, Stat } from "@/components/Viz";
 import * as api from "@/lib/api";
 import { publicUrl } from "@/lib/supabase";
@@ -38,21 +39,7 @@ export function OrgInsightsView({ orgId, onAnnounce }: { orgId: string; onAnnoun
         <Stat n={d.active_members_pct} suffix="%" label="active" sub="came in the last 6 weeks" />
       </Row>
 
-      {ideas.length ? (
-        <Panel title="ways to grow" sub="from how your org is doing right now">
-          {ideas.map((x) => (
-            <View key={x.title} style={{ flexDirection: "row", gap: 10 }}>
-              <View style={{ width: 34, height: 34, borderRadius: rad.sm, backgroundColor: c.pink, alignItems: "center", justifyContent: "center" }}><Icon name={x.icon} size={16} color={c.pinkInk} /></View>
-              <View style={{ flex: 1, gap: 3 }}>
-                <T size={14} weight="black" asis>{x.title}</T>
-                <T size={12.5} color={c.muted2}>{x.body}</T>
-                {x.act ? <Pressable onPress={x.act.go} style={{ alignSelf: "flex-start", marginTop: 3, height: 30, paddingHorizontal: 11, borderRadius: rad.sm, ...polished(c), justifyContent: "center" }}><T size={12.5} weight="bold">{x.act.label}</T></Pressable> : null}
-              </View>
-            </View>
-          ))}
-        </Panel>
-      ) : null}
-
+      <Two main={<>
       <Panel title="members over time" sub="last 12 weeks">
         <Columns values={d.growth.map((g) => g.total)} labels={[d.growth[0], d.growth[d.growth.length - 1]].map((g) => new Date(g.week).toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase())} />
         <T size={12.5} color={c.muted2}>{d.joined_30} joined in the last 30 days{d.joined_prev_30 ? `, ${d.joined_prev_30} the 30 before` : ""}</T>
@@ -77,6 +64,22 @@ export function OrgInsightsView({ orgId, onAnnounce }: { orgId: string; onAnnoun
         <Panel title="what works" sub="average turnout by day and time">
           <Bars rows={[1, 2, 3, 4, 5, 6, 0].map((dw) => { const x = d.by_day.find((y) => y.d === dw); return { label: DAY[dw], value: x?.avg ?? 0, note: x?.n ? `${x.n} events` : undefined, color: bestDay?.d === dw ? fx.roseDusk : "#D9CBC4" }; })} />
           {d.by_time.length > 1 ? <Bars rows={["morning", "afternoon", "evening", "late"].map((k) => ({ label: k, value: d.by_time.find((t) => t.k === k)?.avg ?? 0, color: bestTime?.k === k ? "#7FA7B2" : "#CBD9DC" }))} /> : null}
+        </Panel>
+      ) : null}
+
+      </>} side={<>
+      {ideas.length ? (
+        <Panel title="ways to grow" sub="from how your org is doing right now">
+          {ideas.map((x) => (
+            <View key={x.title} style={{ flexDirection: "row", gap: 10 }}>
+              <View style={{ width: 34, height: 34, borderRadius: rad.sm, backgroundColor: c.pink, alignItems: "center", justifyContent: "center" }}><Icon name={x.icon} size={16} color={c.pinkInk} /></View>
+              <View style={{ flex: 1, gap: 3 }}>
+                <T size={14} weight="black" asis>{x.title}</T>
+                <T size={12.5} color={c.muted2}>{x.body}</T>
+                {x.act ? <Pressable onPress={x.act.go} style={{ alignSelf: "flex-start", marginTop: 3, height: 30, paddingHorizontal: 11, borderRadius: rad.sm, ...polished(c), justifyContent: "center" }}><T size={12.5} weight="bold">{x.act.label}</T></Pressable> : null}
+              </View>
+            </View>
+          ))}
         </Panel>
       ) : null}
 
@@ -111,6 +114,7 @@ export function OrgInsightsView({ orgId, onAnnounce }: { orgId: string; onAnnoun
           ))}
         </Panel>
       ) : null}
+      </>} />
     </View>
   );
 }

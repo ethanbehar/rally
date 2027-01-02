@@ -2,7 +2,6 @@
 // row (home, events, tasks, members, money, notes, calendar) sits under the header in the same order in every club,
 // and you can swipe between tabs. The header has the club switcher, search and a + that adds to the tab you're on.
 // `/org/workspace/all` is every club you're an officer of, together.
-import { Deck } from "@/components/CampusFrame";
 import { Chips } from "@/components/Chips";
 import { ClubLog } from "@/components/ClubLog";
 import { ClubPass } from "@/components/ClubPass";
@@ -27,7 +26,10 @@ import { Avatar, Button, Embedded, Empty, Field, Loading, PageTabs, Row, Screen,
 import { useSwipe } from "@/components/gestures";
 import { useMe, useOrg } from "@/hooks/data";
 import { PickBox } from "@/components/PickBox";
-import { DashPanels, grip, type Panel } from "@/components/DashPanels";
+import { DashBlocks, grip, useDash, START, type Built } from "@/components/DashBlocks";
+import { EventPlan } from "@/components/EventPlan";
+import { ClubMoney, cash as dollars, moved } from "@/components/ClubMoney";
+import { CountBar, SideCard, Two } from "@/components/DashRow";
 import { Star, StarHost, useStars } from "@/components/Stars";
 import { TaskBoard } from "@/components/TaskBoard";
 import { MyPlace, usePagePeople } from "@/components/PageFaces";
@@ -44,7 +46,6 @@ export type WsTab = (typeof WS_TABS)[number] | "settings";
 const SUBS: Partial<Record<WsTab, [string, string][]>> = { home: [["", "today"], ["insights", "insights"], ["log", "log"]], events: [["", "planning"], ["attendance", "attendance"]], members: [["", "everyone"], ["roles", "invites and teams"], ["elections", "elections"], ["handover", "handing over"]], money: [["", "budget"], ["goals", "goals"], ["dues", "dues"]], inbox: [["", "questions"], ["announce", "announce"]], notes: [["", "notes"], ["albums", "photo albums"]] };
 const Applications = lazy(() => import("../apps/[id]")), Albums = lazy(() => import("../albums/[id]")), Binder = lazy(() => import("../notes/[id]")), Elections = lazy(() => import("../elections/[id]"));
 type Add = "event" | "task" | "announcement" | "poll" | "expense" | "note" | "content";
-const usd = (c: number) => `$${(c / 100).toFixed(c % 100 ? 2 : 0)}`;
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const plus = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
 /** "today", "tmrw", "fri dec 26", and "3d late" once it has passed */
@@ -63,7 +64,7 @@ export default function Workspace() {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
-  const p = useLocalSearchParams<{ id: string; tab?: string; add?: string; sub?: string; handoff?: string }>();
+  const p = useLocalSearchParams<{ id: string; tab?: string; event?: string; add?: string; sub?: string; handoff?: string }>();
   const id = String(p.id);
   const all = id === "all";
   const [tab, setTab] = useState<WsTab>(p.tab === "settings" || (WS_TABS as readonly string[]).includes(p.tab ?? "") ? (p.tab as WsTab) : "home");
@@ -79,7 +80,9 @@ export default function Workspace() {
   const mine = useQuery({ queryKey: ["wsMine"], queryFn: ws.wsMine, staleTime: 30_000 });
   const home = useQuery({ queryKey: ["wsHome", id], queryFn: () => ws.wsHome(id), enabled: !all, retry: false });
   useEffect(() => { if (p.add && !all) setAdd(p.add as Add); }, [p.add, all]);
-  const go = (t: WsTab, s = "") => { setTab(t); setSub(s); };
+  // pressing "events" again, while one is open, goes back to the list
+  const [fresh, setFresh] = useState(0);
+  const go = (t: WsTab, s = "") => { if (t === "events") setFresh((n) => n + 1); setTab(t); setSub(s); };
   const step = (d: number) => { const all: WsTab[] = [...WS_TABS, "settings"], i = all.indexOf(tab) + d; if (i >= 0 && i < all.length) go(all[i]); };
   const wide = useWide();
   const swipe = useSwipe(wide ? {} : { left: () => step(1), right: () => step(-1) });
@@ -125,10 +128,10 @@ export default function Workspace() {
               : manage ? <Embedded.Provider value><OrgManage id={id} part={manage} onDues={() => go("money", "dues")} /></Embedded.Provider>
               : tab === "settings" ? <Settings o={id} word={orgWord(full.data?.org)} pick={setSub} />
               : tab === "home" ? <Home waiting={waiting} o={id} d={home.data} loading={home.isLoading} go={go} open={open} again={again} />
-              : tab === "events" ? <Events o={id} open={open} again={again} />
+              : tab === "events" ? <Events key={`${p.event ?? ""}:${fresh}`} o={id} first={p.event} go={go} open={open} again={again} />
               : tab === "tasks" ? <Tasks o={id} again={again} />
               : tab === "members" ? <Members o={id} go={go} role={home.data?.role} again={again} />
-              : tab === "money" ? <Money o={id} go={go} open={open} again={again} />
+              : tab === "money" ? <ClubMoney o={id} go={() => go("money", "dues")} open={() => open("expense")} again={again} />
               : tab === "notes" ? <Notes o={id} open={open} />
               : <Calendar o={id} open={open} again={again} />}
           </View>
@@ -166,7 +169,7 @@ export default function Workspace() {
     const on = all ? "all" : place[0];
     return (
       <Screen full="pop" scroll={false} width={0}>
-        <SideMenu on={on} max={tab === "settings" || tab === "inbox" || tab === "notes" ? 820 : 1040} head={head} groups={groups}>
+        <SideMenu on={on} max={1040} head={head} groups={groups}>
           {all ? <MenuTitle>all my clubs</MenuTitle> : (
             <Row gap={18} style={{ minHeight: 38, paddingRight: 30, flexWrap: "wrap" }}>{place[3].length > 1 ? <PageTabs options={place[3].map(([key, label]) => [key, label] as const)} value={here} onChange={(k) => to(k)} /> : <T size={20} weight="display">{place[3][0]?.[1]}</T>}
               <Row gap={4} style={{ marginLeft: "auto" }}><Pressable accessibilityRole="button" accessibilityLabel="Search this club" onPress={() => setFind(true)} style={(st) => ({ width: 36, height: 36, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}><Icon name="search" size={17} color={c.ink} /></Pressable><Pressable accessibilityRole="button" accessibilityLabel="Make something new" onPress={quick} style={({ pressed }) => ({ height: 36, paddingHorizontal: 13, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: c.ink, opacity: pressed ? 0.85 : 1 })}><Icon name="plus" size={13} color={c.bg} stroke={2.8} /><T size={14} weight="bold" color={c.bg}>new</T></Pressable></Row></Row>)}
@@ -299,8 +302,9 @@ function Home({ o, d, loading, go, open, again, waiting }: { waiting: number; o:
   const toast = useToast();
   const [busy, setBusy] = useState(""), [whose, setWhose] = useState<string | null>(null), [edit, setEdit] = useState<ws.WsTask | null>(null), wide = useWide();
   const list = useQuery({ queryKey: ["wsTasks", o], queryFn: () => ws.wsTasks(o) }), people = useQuery({ queryKey: ["wsMembers", o], queryFn: () => ws.wsMembers(o), staleTime: 60_000 }), cal = useQuery({ queryKey: ["wsCalendar", o], queryFn: () => ws.wsCalendar(o) }), cash = useQuery({ queryKey: ["wsMoney", o], queryFn: () => ws.wsMoney(o) });
-  const full = useOrg(o), stars = useStars();
-  if (loading || !d) return <Loading />;
+  const full = useOrg(o), stars = useStars(), dash = useDash(o), has = (k: string) => (dash.data ?? START).some((b) => b.kind === k);
+  const inbox = useQuery({ queryKey: ["orgInbox", o], queryFn: () => api.orgInbox(o) }), posts = useQuery({ queryKey: ["wsContent", o], queryFn: () => ws.wsContent(o), enabled: has("posts") }), log = useQuery({ queryKey: ["wsLog", o, "dash"], queryFn: () => ws.wsLog(o, null, null), enabled: has("log") });
+  if (loading || !d || dash.isLoading) return <Loading />;
   const t = d.today;
   const run = async (key: string, f: () => Promise<unknown>, said: string) => { setBusy(key); try { await f(); toast(said); again(); } catch (e) { toast(friendlyError(e)); } finally { setBusy(""); } };
   const ev = d.event, m = d.money, a = d.announcement;
@@ -318,12 +322,13 @@ function Home({ o, d, loading, go, open, again, waiting }: { waiting: number; o:
   const see = (label: string, press: () => void) => <Pressable accessibilityRole="button" hitSlop={8} onPress={press}><T size={14} weight="bold" color={c.muted2}>{label}</T></Pressable>;
   const todo = panel("to do", <Row gap={10}>
       {named ? <Pressable accessibilityRole="button" accessibilityLabel={`Only ${named}'s. Show everyone's`} hitSlop={6} onPress={() => setWhose("all")} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><T size={14} weight="bold">{named}</T><Icon name="close" size={9} color={c.muted2} stroke={3} /></Pressable>
-        : mine.length && mine.length < open_.length ? <PageTabs size={13.5} height={28} options={[["mine", "yours"], ["all", "everyone's"]] as const} value={view as "mine" | "all"} onChange={setWhose} /> : null}
+        : mine.length && mine.length < open_.length ? <PageTabs size={13.5} height={28} options={[["mine", "yours"], ["all", "all"]] as const} value={view as "mine" | "all"} onChange={setWhose} /> : null}
       {see("board", () => go("tasks"))}{plusBtn("Add a task", () => open("task"))}</Row>,
     <TaskDeck key={view} tasks={pile} onDone={async (x) => { try { await ws.wsTaskDone(x.id, true); again(); toast("done", { label: "undo", onPress: () => { void ws.wsTaskDone(x.id, false).then(again); } }); } catch (e) { toast(friendlyError(e)); throw e; } }} onOpen={setEdit} onAdd={() => open("task")} />);
   const who = panel("who's on what", null, <WhoDoes officers={officers} tasks={open_} onPick={(u) => setWhose(`@${u}`)} />);
   const month = <View style={{ borderRadius: rad.lg, backgroundColor: c.card, padding: 16 }}><ClubMonth right={plusBtn("Add an event", () => open("event"))} items={cal.data ?? []} onOpen={(x) => { if (x.kind === "task") { const k = tasks.find((y) => y.id === x.id); if (k) setEdit(k); } else if (x.kind === "event") router.push(`/event/${x.id}` as never); else go(x.kind === "meeting" ? "notes" : "calendar"); }} /></View>;
-  const sheet = panel("money", see("open the sheet", () => go("money")), <MoneySheet o={o} rows={cash.data?.ledger ?? []} most={5} again={again} />);
+  const lines = cash.data ? moved(cash.data) : [], left = lines.reduce((n, l) => n + (l.kind === "income" ? l.amount_cents : -l.amount_cents), cash.data?.start_cents ?? 0);
+  const sheet = panel("money", see("open the sheet", () => go("money")), <><Row gap={8} style={{ alignItems: "baseline" }}><T size={24} weight="display" asis>{dollars(left)}</T><T size={14} color={c.muted2}>left</T></Row><MoneySheet o={o} rows={lines} plain most={4} again={again} /></>);
   // the next event, with its picture: the first thing anyone wants to see
   const next = (full.data?.events ?? []).find((x: { id: string }) => x.id === ev?.id) as { cover_path?: string | null } | undefined, share = ev?.capacity ? Math.min(1, ev.going / ev.capacity) : 0;
   const soon = ev && next ? <Pressable accessibilityRole="button" accessibilityLabel={`${ev.title}, ${ev.going} going`} onPress={() => router.push(`/event/${ev.id}` as never)} style={({ pressed }) => ({ height: 208, borderRadius: rad.lg, overflow: "hidden", opacity: pressed ? 0.9 : 1 })}>
@@ -334,34 +339,40 @@ function Home({ o, d, loading, go, open, again, waiting }: { waiting: number; o:
   </Pressable> : null;
   const TO: Record<ws.WsStarKind, [WsTab, string?]> = { task: ["tasks"], question: ["inbox"], event: ["events"], member: ["members"], money: ["money"], note: ["notes"], content: ["calendar"] }, ICON: Record<ws.WsStarKind, IconName> = { task: "check", question: "mail", event: "cal", member: "person", money: "dollar", note: "edit", content: "image" };
   const starred = stars?.list.length ? panel("starred", null, <View style={{ marginTop: -6 }}>{stars.list.slice(0, 8).map((x) => <Pressable key={x.kind + x.id} accessibilityRole="button" onPress={() => { const k = x.kind === "task" ? tasks.find((y) => y.id === x.id) : null; if (k) setEdit(k); else go(...TO[x.kind]); }} style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 11, minHeight: 42, borderRadius: rad.sm, backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}><View style={{ width: 28, alignItems: "center" }}><Icon name={ICON[x.kind]} size={15} color={c.muted2} /></View><T size={14.5} weight="bold" asis lines={1} style={{ flex: 1, minWidth: 0 }}>{x.title}</T>{x.sub ? <T size={13} color={c.muted2} asis lines={1}>{x.sub}</T> : null}<Star kind={x.kind} id={x.id} title={x.title} /></Pressable>)}</View>) : null;
-  const panels: Panel[] = [...(soon ? [{ key: "next", label: "next event", node: soon, side: 0 as const }] : []), { key: "todo", label: "to do", node: todo, side: 0 }, ...(starred ? [{ key: "starred", label: "starred", node: starred, side: 1 as const }] : []), { key: "month", label: "calendar", node: month, side: 1 }, { key: "who", label: "who's on what", node: who, side: 0 }, { key: "money", label: "money", node: sheet, side: 1 }];
+  const rowsOf = (list: { key: string; title: string; sub?: string | null; right?: React.ReactNode; press?: () => void; face?: React.ReactNode }[]) => <View style={{ marginTop: -6, marginBottom: -4 }}>{list.map((x) => <Pressable key={x.key} accessibilityRole="button" disabled={!x.press} onPress={x.press} style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 11, minHeight: 44, marginHorizontal: -8, paddingHorizontal: 8, borderRadius: rad.sm, backgroundColor: x.press && (st.pressed || (st as { hovered?: boolean }).hovered) ? c.soft : "transparent" })}>{x.face}<T size={14.5} weight="bold" asis lines={1} style={{ flex: 1, minWidth: 0 }}>{x.title}</T>{x.sub ? <T size={13.5} color={c.muted2} asis lines={1} style={{ flexShrink: 0 }}>{x.sub}</T> : null}{x.right}</Pressable>)}</View>;
+  const asked = (inbox.data ?? []).filter((x) => !x.reply && !x.handled_at), making = (posts.data ?? []).filter((x) => !x.posted), none = (t: string) => <T size={14} color={c.muted2}>{t}</T>;
+  const built: Built[] = [
+    { kind: "next", label: "next event", icon: "cal", node: soon ?? (ev ? <View {...grip}><Tile label="next event" big={ev.title} ring={ev.check_total ? ev.check_done / ev.check_total : undefined} line={`${when(ev.starts_at)} · ${ev.going}${ev.capacity ? ` of ${ev.capacity}` : ""} going`} onPress={() => go("events")} /></View> : null) },
+    { kind: "todo", label: "to do", icon: "check", node: todo }, { kind: "month", label: "calendar", icon: "cal", node: month }, { kind: "who", label: "who's on what", icon: "people", node: who }, { kind: "money", label: "money", icon: "dollar", node: sheet }, { kind: "starred", label: "starred", icon: "star", node: starred },
+    { kind: "questions", label: "questions", icon: "mail", node: asked.length ? panel("questions", see("all", () => go("inbox")), rowsOf(asked.slice(0, 5).map((x) => ({ key: x.id, title: x.body, sub: x.sender?.full_name?.split(" ")[0], face: <Avatar name={x.sender?.full_name ?? "?"} path={x.sender?.avatar_path} id={x.sender?.id} size={26} />, press: () => go("inbox") })))) : null },
+    { kind: "posts", label: "posts to make", icon: "image", node: panel("posts to make", <>{see("all", () => go("calendar"))}{plusBtn("Plan a post", () => open("content"))}</>, making.length ? rowsOf(making.slice(0, 5).map((x) => ({ key: x.id, title: x.title, sub: dayWord(x.due_on), press: () => go("calendar") }))) : none("nothing planned")) },
+    { kind: "dues", label: "dues", icon: "dollar", node: cash.data?.dues.length ? panel("dues", see("who paid", () => go("money", "dues")), <View style={{ gap: 12 }}>{cash.data.dues.slice(0, 3).map((x) => <View key={x.id} style={{ gap: 6 }}><Row gap={8}><T size={14.5} weight="bold" asis lines={1} style={{ flex: 1 }}>{x.title}</T><T size={13.5} color={c.muted2}>{x.paid} of {x.of}</T></Row><View style={{ height: 7, borderRadius: 4, backgroundColor: c.soft, overflow: "hidden" }}><View style={{ width: `${x.of ? (x.paid / x.of) * 100 : 0}%`, height: 7, backgroundColor: c.denim }} /></View></View>)}</View>) : null },
+    { kind: "announcement", label: "latest announcement", icon: "megaphone", node: a ? <View {...grip}><Tile label="latest announcement" big={a.title} line={[a.of ? `seen by ${a.seen} of ${a.of}` : null, when(a.at)].filter(Boolean).join(" · ")} action={a.pinned ? "unpin" : "pin"} loading={busy === "pin"} onAction={() => run("pin", () => ws.wsPin(o, a.pinned ? null : a.id), a.pinned ? "unpinned" : "pinned to the top of the club")} onPress={() => router.push(`/post/${a.id}` as never)} /></View> : null },
+    { kind: "last", label: "last event", icon: "clock", node: d.last_event ? <View {...grip}><Tile label="last event" big={`${d.last_event.came} came`} line={`${d.last_event.title} · ${d.last_event.going} said going${d.last_event.stars ? ` · ★ ${d.last_event.stars}` : ""}`} onPress={() => go("events")} /></View> : null },
+    { kind: "people", label: "people", icon: "people", node: <View {...grip}><Tile label="people" big={String(d.members.total)} line={[d.members.new_week ? `${d.members.new_week} new this week` : null, d.members.inactive ? `${d.members.inactive} haven't been lately` : null].filter(Boolean).join(" · ") || undefined} action="invite" onAction={() => go("members", "roles")} onPress={() => go("members")} /></View> },
+    { kind: "poll", label: "open poll", icon: "poll", node: d.poll ? <View {...grip}><Tile label="open poll" big={d.poll.question} line={`${d.poll.voters} voted${d.poll.closes_at ? ` · closes ${when(d.poll.closes_at)}` : ""}`} onPress={() => router.push(`/chat/${d.poll!.thread_id}` as never)} /></View> : null },
+    { kind: "log", label: "what changed", icon: "list", node: log.data?.length ? panel("what changed", see("all", () => go("home", "log")), rowsOf(log.data.slice(0, 6).map((x) => ({ key: String(x.id), title: [x.name?.split(" ")[0], x.did, x.what].filter(Boolean).join(" "), sub: when(x.at), face: <Avatar name={x.name ?? "?"} path={x.avatar} id={x.who ?? undefined} size={24} /> })))) : null },
+  ];
   return (
     <>
-      {needs.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>{needs.map(([key, label, to, act]) => (
+      <DashBlocks o={o} built={built} top={needs.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>{needs.map(([key, label, to, act]) => (
         <Pressable key={key} accessibilityRole="button" onPress={to} style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, paddingLeft: 14, paddingRight: act ? 6 : 12, borderRadius: rad.md, backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? c.press : c.edge })}>
           <T size={14.5} weight="bold" asis lines={1}>{label}</T>{act ? <Button small label={act[0]} loading={busy === key} onPress={act[1]} /> : <Icon name="chevron" size={11} color={c.ink} stroke={2.4} />}
-        </Pressable>))}</ScrollView> : null}
-      <DashPanels o={o} panels={panels} />
-      <Deck min={260}>
-        {ev && !next ? <Tile label="next event" big={ev.title} ring={ev.check_total ? ev.check_done / ev.check_total : undefined} line={`${when(ev.starts_at)} · ${ev.going}${ev.capacity ? ` of ${ev.capacity}` : ""} going`} onPress={() => go("events")} /> : null}
-        {d.last_event ? <Tile label="last event" big={`${d.last_event.came} came`} line={`${d.last_event.title} · ${d.last_event.going} said going${d.last_event.stars ? ` · ★ ${d.last_event.stars}` : ""}`} onPress={() => go("events")} /> : null}
-        <Tile label="people" big={String(d.members.total)} line={[d.members.new_week ? `${d.members.new_week} new this week` : null, d.members.inactive ? `${d.members.inactive} haven't been lately` : null].filter(Boolean).join(" · ") || undefined} action="invite" onAction={() => go("members", "roles")} onPress={() => go("members")} />
-        {a ? <Tile label="latest announcement" big={a.title} line={[a.of ? `seen by ${a.seen} of ${a.of}` : null, when(a.at)].filter(Boolean).join(" · ")} action={a.pinned ? "unpin" : "pin"} loading={busy === "pin"} onAction={() => run("pin", () => ws.wsPin(o, a.pinned ? null : a.id), a.pinned ? "unpinned" : "pinned to the top of the club")} onPress={() => router.push(`/post/${a.id}` as never)} /> : null}
-        {d.poll ? <Tile label="open poll" big={d.poll.question} line={`${d.poll.voters} voted${d.poll.closes_at ? ` · closes ${when(d.poll.closes_at)}` : ""}`} onPress={() => router.push(`/chat/${d.poll!.thread_id}` as never)} /> : null}
-      </Deck>
+        </Pressable>))}</ScrollView> : null} />
       <TaskSheet o={o} task={edit} open={!!edit} onClose={() => setEdit(null)} done={() => { setEdit(null); again(); }} />
     </>
   );
 }
 
 // ---------- events ----------
-function Events({ o, open, again }: { o: string; open: (a: Add, f?: { event_id?: string }) => void; again: () => void }) {
+function Events({ o, open, again, first, go }: { /** one to open on */ first?: string; go: (t: WsTab, sub?: string) => void; o: string; open: (a: Add, f?: { event_id?: string }) => void; again: () => void }) {
   const c = useColors();
   const toast = useToast();
   const q = useQuery({ queryKey: ["wsEvents", o], queryFn: () => ws.wsEvents(o) });
   const tasks = useQuery({ queryKey: ["wsTasks", o], queryFn: () => ws.wsTasks(o) });
   const tpl = useQuery({ queryKey: ["wsTemplates", o], queryFn: () => ws.wsTemplates(o), staleTime: 300_000 });
-  const [openId, setOpenId] = useState<string | null>(null);
+  const cal = useQuery({ queryKey: ["wsCalendar", o], queryFn: () => ws.wsCalendar(o) });
+  const [openId, setOpenId] = useState<string | null>(first ?? null);
   const [pick, setPick] = useState<string | null>(null);
   const [saveAs, setSaveAs] = useState<string | null>(null), [edit, setEdit] = useState<ws.WsTask | null>(null), people = useQuery({ queryKey: ["wsMembers", o], queryFn: () => ws.wsMembers(o), staleTime: 60_000 }), full = useOrg(o), covers = new Map(((full.data?.events ?? []) as { id: string }[]).map((x) => [x.id, x]));
   const [name, setName] = useState(""), wide = useWide();
@@ -369,34 +380,21 @@ function Events({ o, open, again }: { o: string; open: (a: Add, f?: { event_id?:
   const list = q.data ?? [];
   const up = list.filter((e) => !e.past), past = list.filter((e) => e.past);
   const card = (e: ws.WsEvent, first: boolean) => {
-    const mineT = (tasks.data ?? []).filter((t) => t.event_id === e.id);
-    const isOpen = openId === e.id;
-    return (
-      <View key={e.id} style={{ borderTopWidth: first ? 0 : 1, borderTopColor: c.div }}>
-        <DashRow first face={wide ? <View style={{ width: 54, height: 40, borderRadius: rad.sm, overflow: "hidden", backgroundColor: c.soft }}><EventCover e={(covers.get(e.id) ?? { id: e.id, title: e.title }) as never} /></View> : undefined} title={e.title} at={e.past ? null : undefined} more={e.past ? [`${e.came} of ${e.going} came`, when(e.starts_at), e.stars ? `★ ${e.stars}` : " "] : wide ? [when(e.starts_at), e.location_name ?? " ", `${e.going}${e.capacity ? ` of ${e.capacity}` : ""} going${e.capacity && e.going > e.capacity ? `, ${e.going - e.capacity} waiting` : ""}`] : [when(e.starts_at)]}
-          right={<>{e.check_total ? <Ring v={e.check_done / e.check_total} size={34} /> : null}<Star kind="event" id={e.id} title={e.title} /><View style={{ transform: [{ rotate: isOpen ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={11} color={c.muted} /></View></>} onPress={() => setOpenId(isOpen ? null : e.id)} />
-        {isOpen ? (
-          <View style={{ borderTopWidth: 1, borderTopColor: c.div }}>
-            <View style={{ padding: 12, paddingHorizontal: wide ? 12 : 16 }}><TaskBoard o={o} tasks={mineT} officers={(people.data ?? []).filter((m) => m.role !== "member")} again={again} onOpen={setEdit} event={e.id} /></View>
-            <Row gap={8} style={{ padding: 12, flexWrap: "wrap", borderTopWidth: 1, borderTopColor: c.div }}>
-              <Button small kind="soft" icon="edit" label="edit event" onPress={() => router.push(`/edit?kind=event&id=${e.id}` as never)} />
-              {!e.past ? <Button small kind="soft" icon="list" label={mineT.length ? "more from a template" : "start from a template"} onPress={() => setPick(e.id)} /> : null}
-              <Button small kind="soft" icon={e.past ? "people" : "check"} label={e.past ? "attendance" : "sign-ups"} onPress={() => router.push(`/event/${e.id}` as never)} />
-              {!e.past ? <Button small kind="soft" icon="image" label="plan a post" onPress={() => open("content", { event_id: e.id })} /> : null}
-              {mineT.length ? <Button small kind="outline" label="save as template" onPress={() => { setName(""); setSaveAs(e.id); }} /> : null}
-            </Row>
-          </View>
-        ) : null}
-      </View>
-    );
+    return <DashRow key={e.id} first={first} face={wide ? <View style={{ width: 54, height: 40, borderRadius: rad.sm, overflow: "hidden", backgroundColor: c.soft }}><EventCover e={(covers.get(e.id) ?? { id: e.id, title: e.title }) as never} /></View> : undefined} title={e.title} more={e.past ? [`${e.came} of ${e.going} came`, when(e.starts_at), e.stars ? `★ ${e.stars}` : " "] : wide ? [when(e.starts_at), `${e.going}${e.capacity ? ` of ${e.capacity}` : ""} going${e.capacity && e.going > e.capacity ? `, ${e.going - e.capacity} waiting` : ""}`] : [when(e.starts_at)]}
+      right={<>{e.check_total ? <Ring v={e.check_done / e.check_total} size={34} /> : null}<Star kind="event" id={e.id} title={e.title} /><Icon name="chevron" size={11} color={c.muted} /></>} onPress={() => setOpenId(e.id)} />;
   };
+  const one = list.find((e) => e.id === openId);
   return (
     <>
+      {one ? <EventPlan key={one.id} o={o} e={one} cover={covers.get(one.id) ?? { id: one.id, title: one.title }} tasks={(tasks.data ?? []).filter((t) => t.event_id === one.id)} officers={(people.data ?? []).filter((m) => m.role !== "member")} again={again} onBack={() => setOpenId(null)} onTask={setEdit} onAdd={(k) => open(k, { event_id: one.id })} onTemplate={() => setPick(one.id)} onSaveTemplate={() => { setName(""); setSaveAs(one.id); }} onNotes={() => go("notes")} /> : <>
       {!list.length ? <Empty quiet title="no events yet" action="new event" onAction={() => open("event")} /> : null}
+      <Two main={<>
       {up.length ? <Head>coming up</Head> : null}
       {up.length ? <Box>{up.map((e, i) => card(e, !i))}</Box> : null}
       {past.length ? <Head>past</Head> : null}
       {past.length ? <Box>{past.map((e, i) => card(e, !i))}</Box> : null}
+      </>} side={wide && list.length ? <View style={{ borderRadius: rad.lg, backgroundColor: c.card, padding: 16 }}><ClubMonth items={(cal.data ?? []).filter((x) => x.kind === "event" || x.kind === "meeting")} onOpen={(x) => { if (x.kind === "event" && list.some((e) => e.id === x.id)) setOpenId(x.id); else if (x.kind === "event") router.push(`/event/${x.id}` as never); else go("notes"); }} /></View> : null} />
+      </>}
       <TaskSheet o={o} task={edit} open={!!edit} onClose={() => setEdit(null)} done={() => { setEdit(null); again(); }} />
       <Sheet open={!!pick} onClose={() => setPick(null)} title="tasks from a template">
         <View>
@@ -480,13 +478,12 @@ function Members({ o, role, again, go }: { go: (t: WsTab, sub?: string) => void;
         <Button small kind="soft" icon="send" label={!wide ? "message" : f === "all" ? "message everyone" : `message these ${list.length}`} disabled={!list.length} onPress={() => { setBody(""); setMsg(true); }} />
         <Button small kind="soft" icon="plus" label="invite" onPress={() => go("members", "roles")} />
       </Row>
-      {!list.length ? <Empty quiet title="nobody here" /> : (
-        <Box>
+      <Two main={!list.length ? <Empty quiet title="nobody here" /> : <Box>
           {list.map((m, i) => <DashRow key={m.id} first={!i} title={m.full_name} face={<Avatar name={m.full_name} path={m.avatar_path} id={m.id} size={30} />}
             more={[m.role === "owner" ? m.title ?? "president" : m.title ?? (m.role === "officer" ? "officer" : STAGES.find((s) => s[0] === m.stage)?.[1]), `${m.attended} ${m.attended === 1 ? "event" : "events"}`, `joined ${new Date(m.joined_at).toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase()}`]}
             right={<>{m.paid === false ? <T size={13} weight="bold" color={c.roseInk}>unpaid</T> : m.paid ? <T size={13} color={c.muted2}>paid</T> : null}<Star kind="member" id={m.id} title={m.full_name} /></>} onPress={() => setOne(m)} />)}
-        </Box>
-      )}
+        </Box>} side={wide && all.length ? <><SideCard title="how far along"><View>{STAGES.map(([k, l]) => <CountBar key={k} label={l} n={n(k)} of={all.length} on={f === k} onPress={() => setF(f === k ? "all" : k)} />)}</View></SideCard>
+        <SideCard title="right now"><View>{([["active", "been lately", all.filter(isActive).length], ["inactive", "not in 30 days", all.filter((m) => !isActive(m)).length], ["new", "new this month", all.filter((m) => new Date(m.joined_at).getTime() > d30).length], ["unpaid", "unpaid dues", all.filter((m) => m.paid === false).length]] as [typeof f, string, number][]).map(([k, l, x]) => <CountBar key={k} label={l} n={x} of={all.length} on={f === k} color={k === "unpaid" ? c.rose : undefined} onPress={() => setF(f === k ? "all" : k)} />)}</View></SideCard></> : null} />
       <Sheet open={msg} onClose={() => setMsg(false)} title={`message ${list.length}`} sub="they each get a notification from the club"
         footer={<Button label="send" disabled={body.trim().length < 2} onPress={async () => { try { const k = await ws.wsMessage(o, list.map((m) => m.id), body); setMsg(false); toast(`sent to ${k}`); } catch (e) { toast(friendlyError(e)); } }} />}>
         <Field value={body} onChangeText={setBody} placeholder="dues are due friday" multiline maxLength={300} autoFocus style={{ minHeight: 90 }} />
@@ -526,74 +523,31 @@ function MemberSheet({ o, owner, m, onClose, again, pass }: { o: string; owner: 
 // ---------- money ----------
 /** raising money, and a number the whole school can follow */
 function Goals({ o }: { o: string }) {
-  return <><OrgGoalEditor orgId={o} /><View style={{ maxWidth: 480, width: "100%" }}><Box><View style={{ paddingHorizontal: 14 }}><Line icon="dollar" title="start a fundraiser" onPress={() => router.push(`/fund/new?org=${o}` as never)} right={<Icon name="chevron" size={13} />} /></View></Box></View></>;
+  return <Two even main={<OrgGoalEditor orgId={o} />} side={<Box><View style={{ paddingHorizontal: 14 }}><Line icon="dollar" title="start a fundraiser" onPress={() => router.push(`/fund/new?org=${o}` as never)} right={<Icon name="chevron" size={13} />} /></View></Box>} />;
 }
-function Money({ o, open, again, go }: { go: (t: WsTab, sub?: string) => void; o: string; open: (a: Add) => void; again: () => void }) {
-  const c = useColors();
-  const toast = useToast();
-  const q = useQuery({ queryKey: ["wsMoney", o], queryFn: () => ws.wsMoney(o) });
-  if (q.isLoading || !q.data) return <Loading />;
-  const d = q.data;
-  const cats = Object.entries(d.ledger.filter((l) => l.kind === "expense" && l.status !== "denied" && l.status !== "requested" && l.on_date >= d.since).reduce<Record<string, number>>((a, l) => ({ ...a, [l.category]: (a[l.category] ?? 0) + l.amount_cents }), {})).sort((a, b) => b[1] - a[1]);
-  const waiting = d.ledger.filter((l) => l.status === "requested");
-  const dl = async (k: "dues" | "budget" | "attendance" | "members") => { try { const x = await ws.wsExport(o); await saveFile(`${k}.csv`, ws.toCsv(x[k])); } catch (e) { toast(friendlyError(e)); } };
-  return (
-    <>
-      <Box>
-        <Row gap={0} style={{ paddingVertical: 14 }}>
-          {([[usd(d.income), "in"], [usd(d.expense), "out"], [usd(d.income - d.expense), "left"]] as [string, string][]).map(([n, l], i) => (
-            <View key={l} style={{ flex: 1, alignItems: "center", gap: 1, borderLeftWidth: i ? 1 : 0, borderLeftColor: c.div }}><T size={19} weight="display" asis>{n}</T><T size={13} color={c.muted2}>{l}</T></View>
-          ))}
-        </Row>
-      </Box>
-      {d.dues.length ? <><Head>dues</Head><Box>
-          {d.dues.map((x, i) => <DashRow key={x.id} first={!i} title={x.title} more={[usd(x.amount_cents), `${x.paid} of ${x.of} paid`]} onPress={() => go("money", "dues")}
-            right={x.of - x.paid > 0 ? <Button small kind="soft" label="remind" onPress={async () => { try { const k = await api.duesRemind(x.id); toast(`reminded ${k}`); } catch (e) { toast(friendlyError(e)); } }} /> : null} />)}</Box></> : null}
-      {d.tickets.length ? <><Head>event fees</Head><Box>{d.tickets.map((t, i) => <DashRow key={t.event} first={!i} title={t.event} more={[`${t.paid} paid, ${t.owed} owed`]} />)}</Box></> : null}
-      {waiting.length ? <Head>to approve</Head> : null}
-      {waiting.length ? (
-        <Box>
-          {waiting.map((l, i) => (
-            <DashRow key={l.id} first={!i} title={l.note ?? l.category} more={[usd(l.amount_cents), l.paid_by ? `${l.paid_by} paid` : null]}
-              right={d.treasurer ? <Row gap={6}><Button small kind="soft" label="no" onPress={async () => { try { await ws.wsLedgerDecide(l.id, false); again(); } catch (e) { toast(friendlyError(e)); } }} /><Button small label="approve" onPress={async () => { try { await ws.wsLedgerDecide(l.id, true); again(); } catch (e) { toast(friendlyError(e)); } }} /></Row> : <T size={13.5} color={c.muted2}>waiting</T>} />
-          ))}
-        </Box>
-      ) : null}
-      <Head right={<T size={14} weight="bold" color={c.muted2} onPress={() => open("expense")}>add with a receipt</T>}>this semester</Head>
-      <MoneySheet o={o} rows={d.ledger} again={again} />
-      {cats.length ? <Row gap={18} style={{ flexWrap: "wrap", rowGap: 4 }}>{cats.map(([k, v]) => <Row key={k} gap={6}><T size={14} color={c.muted2} asis>{k}</T><T size={14} weight="bold" asis>{usd(v)}</T></Row>)}</Row> : null}
-      <Head>download</Head>
-      <Row gap={8} style={{ flexWrap: "wrap" }}>
-        {(["dues", "budget", "attendance", "members"] as const).map((k) => <Button key={k} small kind="soft" icon="download" label={k} onPress={() => dl(k)} />)}
-      </Row>
-    </>
-  );
-}
-
 // ---------- notes ----------
 function Notes({ o, open }: { o: string; open: (a: Add) => void }) {
-  const c = useColors();
+  const c = useColors(), wide = useWide();
   const q = useQuery({ queryKey: ["wsNotes", o], queryFn: () => ws.wsNotes(o) });
   const toast = useToast(), [openId, setOpenId] = useState<string | null>(null), [edit, setEdit] = useState<{ id: string; title: string; body: string; decisions: string; held_on: string } | null>(null);
   if (q.isLoading) return <Loading />;
-  const list = (q.data ?? []).filter((n) => n.kind !== "handoff");
-  return (
-    <>
-      {!list.length ? <Empty quiet title="no meeting notes yet" action="write one" onAction={() => open("note")} /> : null}
-      {list.length ? <Box>{list.map((n, i) => (
-        <View key={n.id} style={{ borderTopWidth: i ? 1 : 0, borderTopColor: c.div }}>
-          <DashRow first title={n.title} more={[dayWord(n.held_on, false), n.attendees.length ? `${n.attendees.length} there` : " ", n.actions.length ? `${n.actions.filter((a) => a.done).length} of ${n.actions.length} done` : " "]} right={<><Star kind="note" id={n.id} title={n.title} /><View style={{ transform: [{ rotate: openId === n.id ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={11} color={c.muted} /></View></>} onPress={() => setOpenId(openId === n.id ? null : n.id)} />
-          {openId === n.id ? (
-            <View style={{ paddingHorizontal: 12, paddingBottom: 12, gap: 10, borderTopWidth: 1, borderTopColor: c.div, paddingTop: 10 }}>
+  const list = (q.data ?? []).filter((n) => n.kind !== "handoff"), one = wide ? list.find((n) => n.id === openId) ?? list[0] : undefined;
+  const note = (n: ws.WsNote) => <>
               {n.attendees.length ? <T size={13} color={c.muted2} asis>{n.attendees.join(", ")}</T> : null}
               {n.body ? <T size={14.5} asis style={{ lineHeight: 21 }}>{n.body}</T> : null}
               {n.decisions ? <View style={{ gap: 3 }}><T size={12.5} weight="black" color={c.muted2}>decided</T><T size={14.5} asis style={{ lineHeight: 21 }}>{n.decisions}</T></View> : null}
               {n.actions.length ? <View style={{ gap: 3 }}><T size={12.5} weight="black" color={c.muted2}>action items</T>{n.actions.map((a) => <T key={a.id} size={14} asis color={a.done ? c.muted2 : c.ink} style={a.done ? { textDecorationLine: "line-through" } : undefined}>{a.title}{a.owner ? ` · ${a.owner}` : ""}{a.due_on && !a.done ? ` · ${dayWord(a.due_on)}` : ""}</T>)}</View> : null}
               <Button small kind="soft" icon="edit" label="edit" style={{ alignSelf: "flex-start" }} onPress={() => setEdit({ id: n.id, title: n.title, body: n.body ?? "", decisions: n.decisions ?? "", held_on: n.held_on })} />
-            </View>
-          ) : null}
+            </>;
+  return (
+    <>
+      {!list.length ? <Empty quiet title="no meeting notes yet" action="write one" onAction={() => open("note")} /> : null}
+      {list.length ? <Two even main={<Box>{list.map((n, i) => (
+        <View key={n.id} style={{ borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: one?.id === n.id ? c.soft : "transparent" }}>
+          <DashRow first title={n.title} more={[dayWord(n.held_on, false), n.attendees.length ? `${n.attendees.length} there` : " ", n.actions.length ? `${n.actions.filter((a) => a.done).length} of ${n.actions.length} done` : " "]} right={<><Star kind="note" id={n.id} title={n.title} />{wide ? null : <View style={{ transform: [{ rotate: openId === n.id ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={11} color={c.muted} /></View>}</>} onPress={() => setOpenId(!wide && openId === n.id ? null : n.id)} />
+          {!wide && openId === n.id ? <View style={{ paddingHorizontal: 14, paddingBottom: 14, gap: 10, borderTopWidth: 1, borderTopColor: c.div, paddingTop: 12 }}>{note(n)}</View> : null}
         </View>
-      ))}</Box> : null}
+      ))}</Box>} side={one ? <SideCard title={one.title} right={<T size={14} color={c.muted2}>{dayWord(one.held_on, false)}</T>}>{note(one)}</SideCard> : null} /> : null}
       <Sheet open={!!edit} onClose={() => setEdit(null)} title="meeting note" footer={<Button label="save" disabled={(edit?.title.trim().length ?? 0) < 2} onPress={async () => { const x = edit!; try { await ws.wsNoteSave(o, x); setEdit(null); q.refetch(); toast("saved"); } catch (e) { toast(friendlyError(e)); } }} />}>
         {edit ? <View style={{ gap: 12 }}><Field label="meeting" value={edit.title} onChangeText={(title) => setEdit({ ...edit, title })} maxLength={80} /><DayPick value={edit.held_on} onChange={(d) => setEdit({ ...edit, held_on: d ?? edit.held_on })} label="date" />
           <Field label="notes" value={edit.body} onChangeText={(body) => setEdit({ ...edit, body })} multiline style={{ minHeight: 120 }} maxLength={8000} /><Field label="decisions" value={edit.decisions} onChangeText={(decisions) => setEdit({ ...edit, decisions })} multiline style={{ minHeight: 60 }} maxLength={4000} /></View> : null}
@@ -603,9 +557,10 @@ function Notes({ o, open }: { o: string; open: (a: Add) => void }) {
 }
 
 // ---------- calendar ----------
-function Calendar({ o, open, again }: { o: string; open: (a: Add) => void; again: () => void }) {
+function Calendar({ o, open, again }: { o: string; open: (a: Add, f?: { event_id?: string }) => void; again: () => void }) {
   const c = useColors(), toast = useToast(), wide = useWide(), today = iso(new Date());
-  const q = useQuery({ queryKey: ["wsCalendar", o], queryFn: () => ws.wsCalendar(o), enabled: !wide });
+  const q = useQuery({ queryKey: ["wsCalendar", o], queryFn: () => ws.wsCalendar(o) });
+  const evs = useQuery({ queryKey: ["wsEvents", o], queryFn: () => ws.wsEvents(o), enabled: wide });
   const [edit, setEdit] = useState<{ id: string; title: string; kind: string; due_on: string } | null>(null);
   const ct = useQuery({ queryKey: ["wsContent", o], queryFn: () => ws.wsContent(o) });
   const save = async (x: Record<string, unknown>) => { try { await ws.wsContentSave(o, x); again(); } catch (e) { toast(friendlyError(e)); } };
@@ -613,12 +568,14 @@ function Calendar({ o, open, again }: { o: string; open: (a: Add) => void; again
     <DashRow key={x.id} first={!i} icon="image" off={x.posted} title={x.title} more={wide ? [x.event ?? x.kind, x.owner ?? "anyone"] : [x.posted ? "posted" : dayWord(x.due_on)]} at={wide ? (x.posted ? "posted" : dayWord(x.due_on)) : null}
       onPress={() => setEdit({ id: x.id, title: x.title, kind: x.kind, due_on: x.due_on })} right={<Row gap={6}><Star kind="content" id={x.id} title={x.title} /><Button small kind="soft" label={x.posted ? "undo" : "posted"} onPress={() => void save({ id: x.id, posted: !x.posted })} /><Pressable accessibilityLabel={`Remove ${x.title}`} hitSlop={8} onPress={() => void save({ id: x.id, remove: true })} style={{ width: 24, alignItems: "center" }}><Icon name="close" size={11} color={c.muted2} /></Pressable></Row>} />))}</Box>;
   if (ct.isLoading) return <Loading />;
-  const todo = list.filter((x) => !x.posted), late = todo.filter((x) => x.due_on < today), next = todo.filter((x) => x.due_on >= today), made = list.filter((x) => x.posted).slice(0, 12);
+  const todo = list.filter((x) => !x.posted), late = todo.filter((x) => x.due_on < today), next = todo.filter((x) => x.due_on >= today), made = list.filter((x) => x.posted).slice(0, 12), bare = (evs.data ?? []).filter((e) => !e.past && !list.some((x) => x.event_id === e.id)).slice(0, 5);
   return (
     <>
       {wide ? null : <View style={{ borderRadius: rad.lg, backgroundColor: c.card, padding: 16 }}><ClubMonth items={q.data ?? []} onOpen={(x) => { if (x.kind === "event") router.push(`/event/${x.id}` as never); }} /></View>}
       {!list.length ? <Empty quiet title="no posts planned" action="plan one" onAction={() => open("content")} /> : null}
-      {late.length ? <><Head>late</Head>{rows(late)}</> : null}{next.length ? <><Head>to make</Head>{rows(next)}</> : null}{made.length ? <><Head>posted</Head>{rows(made)}</> : null}
+      <Two main={<>{late.length ? <><Head>late</Head>{rows(late)}</> : null}{next.length ? <><Head>to make</Head>{rows(next)}</> : null}{made.length ? <><Head>posted</Head>{rows(made)}</> : null}</>}
+        side={wide ? <><View style={{ borderRadius: rad.lg, backgroundColor: c.card, padding: 16 }}><ClubMonth items={(q.data ?? []).filter((x) => x.kind === "content" || x.kind === "event")} onOpen={(x) => { const p = list.find((y) => y.id === x.id); if (p) setEdit({ id: p.id, title: p.title, kind: p.kind, due_on: p.due_on }); else if (x.kind === "event") router.push(`/event/${x.id}` as never); }} /></View>
+          {bare.length ? <SideCard title="nothing planned for"><View>{bare.map((e) => <Row key={e.id} gap={8} style={{ minHeight: 42 }}><T size={14.5} weight="bold" asis lines={1} style={{ flex: 1, minWidth: 0 }}>{e.title}</T><T size={13} color={c.muted2}>{when(e.starts_at).split(" · ")[0]}</T><Button small kind="soft" label="plan" onPress={() => open("content", { event_id: e.id })} /></Row>)}</View></SideCard> : null}</> : null} />
       <Sheet open={!!edit} onClose={() => setEdit(null)} title="post to make" footer={<Button label="save" disabled={!edit?.title.trim()} onPress={() => { const x = edit!; setEdit(null); void save(x); }} />}>
         {edit ? <View style={{ gap: 12 }}><Field label="what" value={edit.title} onChangeText={(title) => setEdit({ ...edit, title })} maxLength={100} /><Chips options={[["post", "instagram post"], ["story", "story"], ["reel", "reel"], ["flyer", "flyer"]] as const} value={edit.kind as "post"} onChange={(kind) => setEdit({ ...edit, kind })} /><DayPick value={edit.due_on} onChange={(d) => setEdit({ ...edit, due_on: d ?? edit.due_on })} label="post it on" /></View> : null}
       </Sheet>

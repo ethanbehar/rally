@@ -5,7 +5,7 @@ import { router } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
-import { DashBox, DashHead, DashRow } from "@/components/DashRow";
+import { DashBox, DashHead, DashRow, SideCard, Two } from "@/components/DashRow";
 import { BulkInviteSheet } from "@/components/BulkInvite";
 import { TeamsCard } from "@/components/Teams";
 import { MoneySetup } from "@/components/compose/MoneySetup";
@@ -89,7 +89,7 @@ export function OrgManage({ id, part: tab }: { id: string; part: Shown; onDues?:
       {tab === "rush" ? <RushDash org={o} titles={members.map((m) => (m).title ?? "").filter(Boolean)} /> : null}
 
       {tab === "people" ? (
-        <>
+        <><Two even main={<>
           {(requests.data ?? []).length ? <><DashHead>waiting</DashHead><DashBox>{(requests.data ?? []).map((q2, i) => (
             <DashRow key={q2.user_id} first={!i} title={q2.full_name} face={<Avatar name={q2.full_name} path={q2.avatar_path} size={30} />} more={[q2.note ? `"${q2.note}"` : q2.status === "invited" ? "invited" : "asked to join"]}
               right={q2.status === "requested" ? <Row gap={6}><Button small kind="soft" label="no" onPress={() => run(() => api.reviewRequest(id, q2.user_id, false))} /><Button small label="approve" onPress={() => run(() => api.reviewRequest(id, q2.user_id, true), `${q2.full_name.split(" ")[0]} is in`)} /></Row> : null} />))}</DashBox></> : null}
@@ -103,8 +103,8 @@ export function OrgManage({ id, part: tab }: { id: string; part: Shown; onDues?:
               else Share.share({ message: csv }).catch(() => {});
             }} />
           </DashBox>
+          </>} side={<TeamsCard orgId={o.id} members={members} officer meId={me.data?.id} />} />
           <BulkInviteSheet org={{ id: o.id, name: o.name }} open={pasteOpen} onClose={() => setPasteOpen(false)} />
-          <TeamsCard orgId={o.id} members={members} officer meId={me.data?.id} />
         </>
       ) : null}
       {tab === "overview" ? (
@@ -134,27 +134,7 @@ export function OrgManage({ id, part: tab }: { id: string; part: Shown; onDues?:
 
       {tab === "dues" ? (
         <>
-          <DashBox><DashRow first title="ways to pay" more={[(o.pay_methods ?? []).length ? (o.pay_methods ?? []).map((m) => (m === "account" ? (pay.data?.acct_label ?? "student account") : m === "venmo" ? `venmo @${o.venmo_handle ?? ""}` : m === "link" ? (o.pay_link_label || "school site") : "cash")).join(", ") : "not set yet"]}
-            right={<Button small kind="soft" label={(o.pay_methods ?? []).length ? "change" : "set up"} onPress={() => setPayOpen(true)} />} /></DashBox>
-          {/* who hears about it when a member says they've paid. nobody picked: every officer does */}
-          {members.filter((m) => m.role !== "member").length > 1 ? (
-            <Card style={{ gap: 8 }}>
-              <T size={15} weight="bold">who hears when somebody pays</T>
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-                {members.filter((m) => m.role !== "member").map((m) => {
-                  const on = (moneyOff.data ?? []).includes(m.user.id);
-                  return (
-                    <Pressable key={m.user.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => { const next = on ? (moneyOff.data ?? []).filter((x) => x !== m.user.id) : [...(moneyOff.data ?? []), m.user.id]; run(() => api.setMoneyOfficers(id, next)).then(() => moneyOff.refetch()); }}
-                      style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingLeft: 5, paddingRight: 11, borderRadius: rad.sm, ...(on ? polishedInk(c) : polished(c)) }}>
-                      <Avatar name={m.user.full_name} path={m.user.avatar_path} id={m.user.id} size={24} />
-                      <T size={13} weight="bold" asis color={on ? c.bg : c.ink}>{m.user.full_name.split(" ")[0]}</T>
-                      {on ? <Icon name="check" size={12} color={c.bg} stroke={2.8} /> : null}
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </Card>
-          ) : null}
+          <Two main={<>
           {/* people who say they've paid, or will in person: confirm as the money comes in */}
           {waitingPay.length ? (
             <><DashHead>did they pay?</DashHead><DashBox>{waitingPay.map((ch, i) => <DashRow key={ch.id} first={!i} title={ch.full_name} face={<Avatar name={ch.full_name} path={ch.avatar_path} id={ch.user_id} size={30} />} more={[`$${(ch.amount_cents / 100).toFixed(2)}${ch.seats === 2 ? " for 2" : ""} ${ch.method === "venmo" ? "venmo" : ch.method === "link" ? "online" : "cash"}`, ch.title]}
@@ -190,13 +170,35 @@ export function OrgManage({ id, part: tab }: { id: string; part: Shown; onDues?:
               </Card>
             );
           })}
+        </>} side={<>
+          <DashBox><DashRow first title="ways to pay" more={[(o.pay_methods ?? []).length ? (o.pay_methods ?? []).map((m) => (m === "account" ? (pay.data?.acct_label ?? "student account") : m === "venmo" ? `venmo @${o.venmo_handle ?? ""}` : m === "link" ? (o.pay_link_label || "school site") : "cash")).join(", ") : "not set yet"]}
+            right={<Button small kind="soft" label={(o.pay_methods ?? []).length ? "change" : "set up"} onPress={() => setPayOpen(true)} />} /></DashBox>
+          {/* who hears about it when a member says they've paid. nobody picked: every officer does */}
+          {members.filter((m) => m.role !== "member").length > 1 ? (
+            <Card style={{ gap: 8 }}>
+              <T size={15} weight="bold">who hears when somebody pays</T>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+                {members.filter((m) => m.role !== "member").map((m) => {
+                  const on = (moneyOff.data ?? []).includes(m.user.id);
+                  return (
+                    <Pressable key={m.user.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => { const next = on ? (moneyOff.data ?? []).filter((x) => x !== m.user.id) : [...(moneyOff.data ?? []), m.user.id]; run(() => api.setMoneyOfficers(id, next)).then(() => moneyOff.refetch()); }}
+                      style={{ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingLeft: 5, paddingRight: 11, borderRadius: rad.sm, ...(on ? polishedInk(c) : polished(c)) }}>
+                      <Avatar name={m.user.full_name} path={m.user.avatar_path} id={m.user.id} size={24} />
+                      <T size={13} weight="bold" asis color={on ? c.bg : c.ink}>{m.user.full_name.split(" ")[0]}</T>
+                      {on ? <Icon name="check" size={12} color={c.bg} stroke={2.8} /> : null}
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </Card>
+          ) : null}
+          </>} />
         </>
       ) : null}
 
       {tab === "attendance" ? (
         <>
-          {!(attendance.data ?? []).length ? <Empty quiet title="open check-in from an event's page and it shows up here" /> : null}
-          {(attendance.data ?? []).length ? <DashBox>{(attendance.data ?? []).map((a, i) => <DashRow key={a.event_id} first={!i} title={a.title} more={[`${a.checked_in} of ${a.going} came`, when(a.starts_at)]} right={<Icon name="chevron" size={12} color={c.muted} />} onPress={() => router.push(`/event/${a.event_id}`)} />)}</DashBox> : null}
+          {attendance.isLoading ? <Loading /> : <Attended list={attendance.data ?? []} />}
         </>
       ) : null}
 
@@ -223,4 +225,13 @@ export function OrgManage({ id, part: tab }: { id: string; part: Shown; onDues?:
       <MoneySetup org={{ id: o.id, name: o.name, pay_methods: o.pay_methods, venmo_handle: o.venmo_handle, pay_link: o.pay_link, pay_link_label: o.pay_link_label }} open={payOpen} start={["dues"]} onClose={() => setPayOpen(false)} onDone={() => { setPayOpen(false); qc.invalidateQueries({ queryKey: ["org", id] }); }} />
     </Screen>
   );
+}
+
+/** who came to what, and how that's going */
+function Attended({ list }: { list: api.Attendance[] }) {
+  const c = useColors(), had = list.filter((a) => a.checked_in > 0), came = had.reduce((n, a) => n + a.checked_in, 0), said = had.reduce((n, a) => n + a.going, 0), best = [...had].sort((a, b) => b.checked_in - a.checked_in)[0];
+  if (!list.length) return <Empty quiet title="nobody has checked in to anything yet" sub="open check-in from an event's page on the day, and who came shows up here" />;
+  const big = (n: string, l: string) => <View style={{ flex: 1, gap: 1 }}><T size={24} weight="display" asis>{n}</T><T size={13.5} color={c.muted2}>{l}</T></View>;
+  return <Two first main={<DashBox>{list.map((a, i) => <View key={a.event_id} style={{ borderTopWidth: i ? 1 : 0, borderTopColor: c.div, paddingBottom: 12 }}><DashRow first title={a.title} more={[when(a.starts_at)]} right={<><T size={14.5} weight="bold">{a.checked_in}<T size={14.5} color={c.muted2}> of {a.going}</T></T><Icon name="chevron" size={12} color={c.muted} /></>} onPress={() => router.push(`/event/${a.event_id}`)} /><View style={{ height: 6, borderRadius: 3, marginHorizontal: 14, backgroundColor: c.soft, overflow: "hidden" }}><View style={{ width: `${a.going ? Math.min(100, (a.checked_in / a.going) * 100) : 0}%`, height: 6, backgroundColor: c.denim }} /></View></View>)}</DashBox>}
+    side={had.length ? <SideCard title="how people show up"><Row gap={12}>{big(said ? `${Math.min(100, Math.round((came / said) * 100))}%` : "-", "of who said going")}{big(String(Math.round(came / had.length)), "come on average")}</Row>{best ? <T size={14} color={c.muted2} asis>biggest: {best.title}, {best.checked_in} came</T> : null}</SideCard> : null} />;
 }
