@@ -2,12 +2,11 @@ import { useWide } from "@/lib/wide";
 // creator pages (the rally team only): build a DJ's, band's or photographer's page before they have an account, then
 // send them a private one-time claim link. The page is private until they claim it. Same idea as club pages.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import * as Clipboard from "expo-clipboard";
 import { router } from "expo-router";
 import { useContext, useEffect, useState } from "react";
 import { Platform, Pressable, View } from "react-native";
 import { Icon } from "@/components/Icon";
-import { PagePeople } from "@/components/PagePeople";
+import { PageShare } from "@/components/PageShare";
 import { PickButton } from "@/components/PickButton";
 import { Avatar, Button, Embedded, Empty, Field, Loading, Row, Screen, Segmented, Sheet, T, useToast } from "@/components/ui";
 import { PickBox } from "@/components/PickBox";
@@ -39,7 +38,6 @@ export default function CreatorBuilder({ only }: { /** just one kind (each has i
   const list = (q.data ?? []).filter((x) => isHelp(x.kind) === (side === "help"));
   const one = list.find((x) => x.id === openId) ?? null;
   const run = async (key: string, fn: () => Promise<unknown>, said?: string) => { setBusy(key); try { await fn(); await qc.invalidateQueries({ queryKey: ["adminCreators"] }); if (said) toast(said); } catch (err) { toast(friendlyError(err)); } finally { setBusy(""); } };
-  const copy = async (code: string) => { try { await Clipboard.setStringAsync(claims.claimUrl(code)); toast("link copied"); } catch { toast("link made · press copy"); } };
   const sure = (msg: string) => (Platform.OS === "web" ? window.confirm(msg) : true);
 
   if (admin.isLoading) return <Screen title="creators and services"><Loading /></Screen>;
@@ -65,19 +63,21 @@ export default function CreatorBuilder({ only }: { /** just one kind (each has i
               </View>
               {wide ? (
                 <Row gap={6}>
-                  <Button small kind="soft" icon={o.state === "claimed" ? "person" : "link"} label={o.state === "claimed" ? "owner" : o.link ? "claim link" : "make claim link"} onPress={() => setOpenId(o.id)} />
+                  <Button small kind="soft" icon={o.state === "claimed" ? "person" : "link"} label={o.state === "claimed" ? "owner" : "claim link"} onPress={() => setOpenId(o.id)} />
                   <Button small kind="soft" label="open" onPress={() => (o.state === "claimed" ? router.push(`/c/${o.handle}` as never) : see(o.id))} />
                 </Row>
-              ) : <Button small kind="soft" label={o.state === "claimed" ? "owner" : "link"} onPress={() => setOpenId(o.id)} />}
+              ) : <Button small kind="soft" label={o.state === "claimed" ? "owner" : "claim link"} onPress={() => setOpenId(o.id)} />}
             </Pressable>
           ))}
         </View>
       )}
 
-      <Sheet open={!!one && !f} onClose={() => setOpenId(null)} title={one?.name ?? ""} sub={one ? `${doesLabel(one)} · ${STATE[one.state]}` : undefined}>
+      <PageShare open={!!one && !f && one.state !== "claimed"} onClose={() => setOpenId(null)} kind="creator" id={one?.id ?? ""} name={one?.name ?? ""} handle={one?.handle} as="team"
+        more={one ? <Row gap={8}><Button small kind="soft" icon="edit" label="edit its page" style={{ flex: 1 }} onPress={() => edit(one.id)} />
+          <Button small kind="soft" label="delete page" loading={busy === "remove"} onPress={() => { if (sure(`delete ${one.name}'s page and its link?`)) run("remove", async () => { await claims.adminCreatorRemove(one.id); setOpenId(null); }, "deleted"); }} /></Row> : null} />
+      <Sheet open={one?.state === "claimed" && !f} onClose={() => setOpenId(null)} title={one?.name ?? ""} sub={one ? `${doesLabel(one)} · ${STATE[one.state]}` : undefined}>
         {one ? (
           <View style={{ gap: 14 }}>
-            {one.state === "claimed" ? (
               <>
                 <View style={{ gap: 2 }}>
                   <T size={15.5} weight="bold" asis>{one.owner?.full_name ?? ""}</T>
@@ -87,24 +87,6 @@ export default function CreatorBuilder({ only }: { /** just one kind (each has i
                   <Button small kind="outline" label="wrong person" loading={busy === "undo"} onPress={() => { if (sure(`take ${one.name} back from ${one.owner?.full_name ?? "them"}? their changes are lost and the shows they posted are cancelled.`)) run("undo", () => claims.adminCreatorUndo(one.id), "waiting to be claimed again"); }} />
                 </Row>
               </>
-            ) : (
-              <>
-                {one.link ? (
-                  <View style={{ gap: 8, padding: 12, borderRadius: rad.md, backgroundColor: c.soft }}>
-                    <T size={13.5} weight="bold" asis>{claims.claimUrl(one.link.code)}</T>
-                    <T size={12.5} color={c.muted2}>until {short(one.link.expires_at)}</T>
-                    <Row gap={8} style={{ flexWrap: "wrap" }}>
-                      <Button small label="copy link" icon="link" onPress={() => copy(one.link!.code)} />
-                      <Button small kind="soft" label="preview" onPress={() => { setOpenId(null); router.push(`/claim/${one.link!.code}` as never); }} />
-                      <Button small kind="soft" label="revoke" loading={busy === "revoke"} onPress={() => run("revoke", () => claims.adminCreatorRevoke(one.id), "link revoked")} />
-                    </Row>
-                  </View>
-                ) : null}
-                <PagePeople kind="creator" id={one.id} />
-                <Button label={one.link ? "make a new link" : "make claim link"} kind={one.link ? "soft" : "ink"} loading={busy === "link"} onPress={() => run("link", async () => { const l = await claims.adminCreatorLink(one.id); await copy(l.code); })} />
-                <Pressable accessibilityRole="button" disabled={busy === "remove"} onPress={() => { if (sure(`delete ${one.name}'s page and its link?`)) run("remove", async () => { await claims.adminCreatorRemove(one.id); setOpenId(null); }, "deleted"); }} style={{ alignSelf: "flex-end", paddingVertical: 4 }}><T size={13.5} weight="semi" color={c.muted2}>delete page</T></Pressable>
-              </>
-            )}
           </View>
         ) : null}
       </Sheet>

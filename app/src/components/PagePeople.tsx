@@ -10,7 +10,7 @@ import * as claims from "@/lib/api/claims";
 import { friendlyError } from "@/lib/supabase";
 import { rad, useColors } from "@/lib/theme";
 
-export function PagePeople({ kind, id }: { kind: "club" | "creator"; id: string }) {
+export function PagePeople({ kind, id, label = "who can claim it" }: { kind: "club" | "creator"; id: string; label?: string }) {
   const c = useColors(), qc = useQueryClient(), toast = useToast(), [q, setQ] = useState(""), t = q.trim(), mail = /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(t);
   const key = ["pagePeople", kind, id], list = useQuery({ queryKey: key, queryFn: () => claims.pagePeople(kind, id) });
   const found = useQuery({ queryKey: ["findPeople", t], queryFn: () => api.findPeople(t), enabled: t.length > 1 && !t.includes("@") });
@@ -19,7 +19,7 @@ export function PagePeople({ kind, id }: { kind: "club" | "creator"; id: string 
   const on = list.data ?? [];
   return (
     <View style={{ gap: 6 }}>
-      <T size={13} weight="bold" color={c.muted2}>who can claim it</T>
+      <T size={13} weight="bold" color={c.muted2}>{label}</T>
       {on.length ? <View>{on.map((p) => row(p.email, p.name ?? p.email, p.name ? p.email : "not on rally yet", p.avatar_path, <Pressable accessibilityLabel={`Take ${p.name ?? p.email} off`} hitSlop={8} onPress={() => { void run(() => claims.pagePersonRemove(kind, id, p.email)); }}><Icon name="close" size={12} color={c.muted2} /></Pressable>))}</View> : null}
       <Field value={q} onChangeText={setQ} placeholder={"name or email"} autoCapitalize="none" autoCorrect={false} onSubmitEditing={() => { if (mail) void run(() => claims.pagePersonAdd(kind, id, t, null)); }} />
       {mail ? row("mail", t, "press to add", null, <Icon name="plus" size={14} color={c.ink} stroke={2.6} />, () => { void run(() => claims.pagePersonAdd(kind, id, t, null)); }) : (found.data ?? []).slice(0, 5).map((p) => row(p.id, p.full_name, "", p.avatar_path, <Icon name="plus" size={14} color={c.ink} stroke={2.6} />, () => { void run(() => claims.pagePersonAdd(kind, id, null, p.id)); }))}

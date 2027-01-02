@@ -12,6 +12,7 @@ import { PickBox } from "@/components/PickBox";
 import { useMe } from "@/hooks/data";
 import { Avatar, Button, Loading, Row, Screen, T, Toggle, useToast } from "@/components/ui";
 import { MyPlace } from "@/components/PageFaces";
+import { PageShare } from "@/components/PageShare";
 import * as api from "@/lib/api";
 import { shareUrl } from "@/lib/shareUrl";
 import { friendlyError } from "@/lib/supabase";
@@ -32,7 +33,7 @@ function PageSettings({ as }: { as?: string }) {
   const row = (q.data ?? []).find((x) => (as ? x.user_id === as : x.owner)) ?? null, mine = !as || row?.owner === true, other = (q.data ?? []).filter((x) => x.user_id !== row?.user_id);
   const owner = mine ? undefined : as;
   const page = useQuery({ queryKey: ["creator", "u", row?.user_id], queryFn: () => api.creatorPage({ u: row!.user_id }), enabled: !!row });
-  const [v, setV] = useState<api.CreatorRow | null>(null), [place, setPlace] = useState(false);
+  const [v, setV] = useState<api.CreatorRow | null>(null), [place, setPlace] = useState(false), [sharing, setSharing] = useState(false);
   const [days, setDays] = useState<Record<string, api.DayState>>({});
   const [busy, setBusy] = useState(false);
   const [tapping, setTapping] = useState<string | null>(null);
@@ -75,10 +76,11 @@ function PageSettings({ as }: { as?: string }) {
     </Screen>
   );
   const url = `https://rallyu.app/@${v.handle}`;
-  return (
+  return (<>
+    <PageShare open={sharing} onClose={() => setSharing(false)} kind="creator" id={v.user_id} name={v.name || row?.shown_name || "my page"} handle={v.handle} as={mine ? "run" : "part"} />
     <BookingEditor title={mine ? (isHelp(v.kind) ? "my services page" : "my creator page") : row?.shown_name ?? "creator page"} handle={v.handle} namePh={mine ? me.data?.full_name : row?.shown_name} slots={slots} adds={{ shows: ["post a show", `/compose?kind=event&creator=${row?.user_id ?? 1}`], prices: ["add something to book", "/compose?kind=list&what=service"] }} save={save}
       b={{ id: v.user_id, name: v.name || row?.shown_name || "", kind: v.kind, photo_path: v.photo_path ?? row?.shown_photo ?? null, bio: v.bio, price: v.price, proof: v.proof, media: v.media, page: v.page, stars: page.data?.stars }}
-      draft="creator" onSee={() => router.push(`/c/${v.handle}` as never)} onShare={async () => { const r = await shareUrl(url); if (r === "copied") toast("link copied · put it in your bio"); }}
+      draft="creator" onSee={() => router.push(`/c/${v.handle}` as never)} onShare={() => setSharing(true)}
       above={
         <View style={{ borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, paddingHorizontal: 14 }}>
           {other.length ? <View style={{ paddingVertical: 10, gap: 6, borderBottomWidth: 1, borderBottomColor: c.div }}>{other.map(pageRow)}</View> : null}
@@ -93,5 +95,5 @@ function PageSettings({ as }: { as?: string }) {
           </Row>
         </View>
       } />
-  );
+  </>);
 }

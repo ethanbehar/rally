@@ -6,14 +6,13 @@ import { CLUB_CATS } from "@/lib/clubCats";
 // then make a private one-time claim link and send it to the real officer. Shows where every club's claim stands:
 // unclaimed, link sent, or claimed (by whom, when), and lets you revoke a link or take an owner off.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import * as Clipboard from "expo-clipboard";
 import { OwnerPick } from "@/components/OwnerPick";
 import { router } from "expo-router";
 import { useContext, useEffect, useState } from "react";
 import { Linking, Platform, Pressable, ScrollView, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { ProofLine, ProofShot } from "@/components/ProofLine";
-import { PagePeople } from "@/components/PagePeople";
+import { PageShare } from "@/components/PageShare";
 import { PickButton } from "@/components/PickButton";
 import { Avatar, Button, Embedded, Empty, Field, Loading, Row, Screen, Sheet, T, useToast } from "@/components/ui";
 import { useIsAdmin } from "@/hooks/data";
@@ -46,8 +45,6 @@ export default function ClubBuilder() {
   // keep the open sheet in step with the list after a change
   useEffect(() => { if (one && q.data) { const n = q.data.find((x) => x.id === one.id); if (n && n !== one) setOne(n); } }, [q.data]);   // eslint-disable-line react-hooks/exhaustive-deps
   const run = async (key: string, fn: () => Promise<unknown>, said?: string) => { setBusy(key); try { await fn(); if (said) toast(said); again(); } catch (err) { toast(friendlyError(err)); } finally { setBusy(""); } };
-  // a phone can refuse to copy once it has waited on the network: the link is still made, and its copy button is right there
-  const copy = async (code: string) => { try { await Clipboard.setStringAsync(claims.claimUrl(code)); toast("link copied"); } catch { toast("link made · press copy"); } };
   const asks = useQuery({ queryKey: ["clubAsks"], queryFn: claims.adminClubAsks, enabled: !!admin.data });
   const yes = (a: claims.ClubAsk) => run("yes" + a.id, async () => {
     if (a.account) { await claims.adminClubAskApprove(a.id); await qc.invalidateQueries({ queryKey: ["clubAsks"] }); toast(`${a.club} is ${a.name.split(" ")[0]}'s`); return; }
@@ -105,20 +102,21 @@ export default function ClubBuilder() {
               </View>
               {wide ? (
                 <Row gap={6}>
-                  <Button small kind="soft" icon={o.state === "claimed" ? "person" : "link"} label={o.state === "claimed" ? "owner" : o.link ? "claim link" : "make claim link"} onPress={() => setOne(o)} />
+                  <Button small kind="soft" icon={o.state === "claimed" ? "person" : "link"} label={o.state === "claimed" ? "owner" : "claim link"} onPress={() => setOne(o)} />
                   <Button small kind="soft" label="open" onPress={() => router.push(`/org/${o.id}` as never)} />
                 </Row>
-              ) : <Button small kind="soft" label={o.state === "claimed" ? "owner" : "link"} onPress={() => setOne(o)} />}
+              ) : <Button small kind="soft" label={o.state === "claimed" ? "owner" : "claim link"} onPress={() => setOne(o)} />}
             </Pressable>
           ))}
         </View>
       )}
 
-      <Sheet open={!!one} onClose={() => setOne(null)} title={one?.name ?? ""} sub={one ? STATE[one.state] : undefined}>
-        {one ? one.state === "claimed" ? <OwnerPick id={one.id} onDone={() => { setOne(null); void q.refetch(); }} /> : <Button kind="soft" icon="edit" label="edit its page" onPress={() => { const id = one.id; setOne(null); router.push(`/club-edit?id=${id}` as never); }} /> : null}
+      <PageShare open={!!one && one.state !== "claimed"} onClose={() => setOne(null)} kind="club" id={one?.id ?? ""} name={one?.name ?? ""} as="team"
+        more={<Button kind="soft" icon="edit" label="edit its page" onPress={() => { const id = one!.id; setOne(null); router.push(`/club-edit?id=${id}` as never); }} />} />
+      <Sheet open={one?.state === "claimed"} onClose={() => setOne(null)} title={one?.name ?? ""} sub={one ? STATE[one.state] : undefined}>
+        {one?.state === "claimed" ? <OwnerPick id={one.id} onDone={() => { setOne(null); void q.refetch(); }} /> : null}
         {one ? (
           <View style={{ gap: 14 }}>
-            {one.state === "claimed" ? (
               <>
                 <View style={{ gap: 2 }}>
                   <T size={15.5} weight="bold" asis>{one.owner?.full_name ?? "no owner on file"}</T>
@@ -128,23 +126,6 @@ export default function ClubBuilder() {
                   <Button small kind="outline" label="remove the owner" loading={busy === "undo"} onPress={() => { if (sure(`take ${one.owner?.full_name ?? "the owner"} off ${one.name}? the page stays, and goes back to unclaimed.`)) run("undo", () => claims.adminClaimUndo(one.id), "back to unclaimed"); }} />
                 </Row>
               </>
-            ) : (
-              <>
-                {one.link ? (
-                  <View style={{ gap: 8, padding: 12, borderRadius: rad.md, backgroundColor: c.soft }}>
-                    <T size={13.5} weight="bold" asis>{claims.claimUrl(one.link.code)}</T>
-                    <T size={12.5} color={c.muted2}>works once · until {short(one.link.expires_at)}</T>
-                    <Row gap={8}>
-                      <Button small label="copy link" icon="link" onPress={() => copy(one.link!.code)} />
-                      <Button small kind="soft" label="revoke" loading={busy === "revoke"} onPress={() => run("revoke", () => claims.adminClaimRevoke(one.id), "link revoked")} />
-                    </Row>
-                  </View>
-                ) : null}
-                <PagePeople kind="club" id={one.id} />
-                <Button label={one.link ? "make a new link" : "make claim link"} kind={one.link ? "soft" : "ink"} loading={busy === "link"}
-                  onPress={() => run("link", async () => { const l = await claims.adminClaimLink(one.id); await copy(l.code); })} />
-              </>
-            )}
           </View>
         ) : null}
       </Sheet>

@@ -2228,3 +2228,8 @@ Both founders' cards have their own words (`US` in `app/about.tsx`), lowercased 
 
 ## Jan 2: two-step setup
 `TwoStep.tsx` names each app on a phone: Passwords (`apple-otpauth:`), Google Authenticator (an Android intent that falls back to its Play page; on an iPhone the key is copied and the app opened), or another app. On a computer the code says how to scan it in each: an Android camera only copies the text.
+
+## Jan 2: one share popup
+- `PageShare.tsx` is behind every page's share button (club and creator editors, admin's two lists, an unclaimed club's page). Two cards: "share the page" (its public link) and, by who you are, "hand it over" (rally team: who it's for, the one-time link), or "add people to run it" (officers, or whoever's on a creator page).
+- It's only mounted once opened: on a phone the editor is a modal, and a popup mounted ahead of it opens underneath.
+- Migration 379: `officer_asks`, `org_editors`, `org_editor_add`, `org_editor_remove`. Somebody added is asked, and becomes an officer when they say yes. The verified check rule stands: without it they wait, are told, and are promoted by a trigger the moment they have it. `admin_page_claim(kind, page)` says where a claim stands.

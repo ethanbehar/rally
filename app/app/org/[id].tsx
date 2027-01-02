@@ -24,6 +24,7 @@ import { ReportSheet } from "@/components/ReportSheet";
 import { OrgFollow as Follow } from "@/components/Engage";
 import { Act, ActRow } from "@/components/PageActs";
 import { MembersList } from "@/components/MembersList";
+import { PageShare } from "@/components/PageShare";
 import { FaceRow, onPage, PeopleHost, usePagePeople } from "@/components/PageFaces";
 import { OrgChart } from "@/components/Teams";
 import { JoinSheet } from "@/components/JoinSheet";
@@ -59,7 +60,7 @@ export default function OrgScreen() {
   
   const [bBody, setBBody] = useState("");
   const { id, report, join: joinParam, me: meParam } = useLocalSearchParams<{ id: string; report?: string; join?: string; peek?: string; me?: string }>();
-  const faces = usePagePeople("org", id);
+  const faces = usePagePeople("org", id), [handing, setHanding] = useState(false);
   const [joinOpen, setJoinOpen] = useState(false);
   const cameToJoin = useRef(joinParam === "1");
   const [peopleOpen, setPeopleOpen] = useState(false); const [mineOpen, setMineOpen] = useState(false);
@@ -158,8 +159,10 @@ export default function OrgScreen() {
         <Row style={{ position: "absolute", top: 18, left: 14, right: 14, justifyContent: "space-between" }}>
           <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/campus"))} style={{ width: 40, height: 40, borderRadius: 20, ...glassBtn, ...(look && offPhoto(look) ? { backgroundColor: "rgba(20,14,10,0.5)" } : null), alignItems: "center", justifyContent: "center" }}><Icon name="back" size={19} color={fx.creamWarm} /></Pressable>
           {/* one way in to change it, for whoever can (Jan 2). the rest of running it is in the dashboard, and a member's things are in its popup on social */}
-          {(() => { const edit = officer || (teamRole.data === "admin" && !!(o as { unclaimed?: boolean }).unclaimed); return (
-            <Pressable accessibilityLabel={edit ? "Edit page" : "More"} onPress={(e) => edit ? router.push(`/club-edit?id=${o.id}` as never) : setMore({ x: e.nativeEvent.pageX, y: e.nativeEvent.pageY })} style={{ width: 40, height: 40, borderRadius: 20, ...glassBtn, ...(look && offPhoto(look) ? { backgroundColor: "rgba(20,14,10,0.5)" } : null), alignItems: "center", justifyContent: "center" }}><Icon name={edit ? "edit" : "more"} size={edit ? 17 : 19} color={fx.creamWarm} /></Pressable>); })()}
+          {(() => { const ours = !officer && teamRole.data === "admin" && !!(o as { unclaimed?: boolean }).unclaimed, edit = officer || (teamRole.data === "admin" && !!(o as { unclaimed?: boolean }).unclaimed); return (<Row gap={8}>
+            {/* the rally team's, until somebody claims it: the link that hands it over */}
+            {ours ? <Pressable accessibilityLabel="Claim link" onPress={() => setHanding(true)} style={{ height: 40, paddingHorizontal: 14, borderRadius: rad.md, ...glassBtn, ...(look && offPhoto(look) ? { backgroundColor: "rgba(20,14,10,0.5)" } : null), flexDirection: "row", alignItems: "center", gap: 7 }}><Icon name="link" size={15} color={fx.creamWarm} /><T size={14} weight="bold" color={fx.creamWarm}>claim link</T></Pressable> : null}
+            <Pressable accessibilityLabel={edit ? "Edit page" : "More"} onPress={(e) => edit ? router.push(`/club-edit?id=${o.id}` as never) : setMore({ x: e.nativeEvent.pageX, y: e.nativeEvent.pageY })} style={{ width: 40, height: 40, borderRadius: 20, ...glassBtn, ...(look && offPhoto(look) ? { backgroundColor: "rgba(20,14,10,0.5)" } : null), alignItems: "center", justifyContent: "center" }}><Icon name={edit ? "edit" : "more"} size={edit ? 17 : 19} color={fx.creamWarm} /></Pressable></Row>); })()}
         </Row>
     }>
       {/* like an event card: the org's name in cream right on its banner (or its colour), shaded from below */}
@@ -283,6 +286,7 @@ export default function OrgScreen() {
       <Sheet open={peopleOpen} onClose={() => setPeopleOpen(false)} title={`${total} member${total === 1 ? "" : "s"}`}>
         <MembersList members={members} total={total} isMember={!!mine} isOfficer={!!mine && mine.role !== "member"} onGo={() => setPeopleOpen(false)} />
       </Sheet>
+      {handing ? <PageShare open onClose={() => setHanding(false)} kind="club" id={o.id} name={o.name} as="team" /> : null}
       <JoinSheet org={o} open={joinOpen && !mine} invited={status.data === "invited"} onClose={() => setJoinOpen(false)} onDone={() => { q.refetch(); status.refetch(); }} />
       {look ? <AskClub club={mineOpen ? { id: o.id, name: o.name } : null} onClose={() => setMineOpen(false)} /> : null}
       <OrgWelcome orgId={o.id} member={!!mine && (mine).status !== "requested" && (mine).status !== "invited"} />

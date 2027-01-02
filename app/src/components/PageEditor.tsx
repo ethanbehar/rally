@@ -78,7 +78,7 @@ type EditorProps = {
   /** things at the top, by field */ onTop: (v: Record<string, string>) => Promise<unknown>; onLogo: (path: string) => Promise<unknown>;
   about: string; aboutPh: string; aboutMax: number; onAbout: (t: string) => Promise<unknown>;
   /** adding to a block that fills itself (events) */ acts?: Partial<Record<BlockKind, [string, () => void]>>;
-  /** hand out its link, and open it */ onShare?: () => void; onSee?: () => void;
+  /** everything about getting it to people, and open it */ onShare?: () => void; /** what that's called, when it's more than sharing */ shareLabel?: string; onSee?: () => void;
 };
 /** the page as it stands in the editor */
 export type Seen = { page: OrgPage; values: Record<string, string> };
@@ -144,7 +144,7 @@ export function PageEditor(p: EditorProps) {
 /** one button that flips the page between a phone and a computer. it shows the one you're looking at */
 /** how you're looking at it, in one control: on a computer, on a phone, and as everyone else sees it */
 
-function Editor({ kind, acts, face, title, above, org, page, onSave, events = [], top: topOf, banner: bannerOf, name, sub, avatar, fields, values, extra, onTop, onLogo, about, aboutPh, aboutMax, onAbout, onShare, onSee, seen: at0, dirty, state, onPublish, onKeep, onDrop, undo, redo, rev, settle }: EditorProps & { undo?: () => void; redo?: () => void; /** goes up each undo or redo */ rev: number; settle: { current: () => void }; seen: Seen; dirty: boolean; state: "saved" | "saving" | "publishing"; onPublish: () => void; onKeep: () => void; onDrop: () => void }) {
+function Editor({ kind, acts, face, title, above, org, page, onSave, events = [], top: topOf, banner: bannerOf, name, sub, avatar, fields, values, extra, onTop, onLogo, about, aboutPh, aboutMax, onAbout, onShare, shareLabel, onSee, seen: at0, dirty, state, onPublish, onKeep, onDrop, undo, redo, rev, settle }: EditorProps & { undo?: () => void; redo?: () => void; /** goes up each undo or redo */ rev: number; settle: { current: () => void }; seen: Seen; dirty: boolean; state: "saved" | "saving" | "publishing"; onPublish: () => void; onKeep: () => void; onDrop: () => void }) {
   const c = useColors();
   const toast = useToast();
   useTitle(`edit ${name || title}`);
@@ -301,7 +301,7 @@ function Editor({ kind, acts, face, title, above, org, page, onSave, events = []
         <View pointerEvents="box-none" style={{ position: "absolute", top: barTop, left: 10, right: 10, zIndex: 40, flexDirection: "row", alignItems: "center", gap: 8 }}>
           <View style={[floaty, { borderRadius: 19 }]}><BackArrow /></View>
           <View style={{ flex: 1 }} />
-          <View style={[floaty, { flexDirection: "row", borderRadius: 19, paddingHorizontal: 3 }]}>{onlyIcon("Undo", "undo", undo)}{onlyIcon("Redo", "redo", redo)}{turns ? onlyIcon(dark ? "Make it light" : "Make it dark", dark ? "moon" : "sun", turn) : null}{onlyIcon("More", "more", () => setMore(true))}</View>
+          <View style={[floaty, { flexDirection: "row", borderRadius: 19, paddingHorizontal: 3 }]}>{onlyIcon("Undo", "undo", undo)}{onlyIcon("Redo", "redo", redo)}{turns ? onlyIcon(dark ? "Make it light" : "Make it dark", dark ? "moon" : "sun", turn) : null}{onShare ? onlyIcon(shareLabel ?? "Share", shareLabel ? "link" : "share", onShare) : null}{onlyIcon("More", "more", () => setMore(true))}</View>
           <Pressable accessibilityRole="button" accessibilityState={{ disabled: !dirty }} disabled={!dirty || state === "publishing"} onPress={onPublish} style={({ pressed }) => ({ height: 38, paddingHorizontal: 14, gap: 7, borderRadius: 19, flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: c.ink, opacity: pressed ? 0.85 : 1 })}><Icon name="globe" size={15} color={c.bg} /><T size={14} weight="bold" color={c.bg} style={{ opacity: dirty ? 1 : 0.55 }}>{state === "publishing" ? "publishing…" : dirty ? "publish" : "live"}</T></Pressable>
         </View>
         <View onLayout={(e) => setArea({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} style={{ flex: 1, minHeight: 0, overflow: "hidden", backgroundColor: v ? paintOf(shown)?.bg ?? c.bg : c.bg }}>
@@ -314,11 +314,11 @@ function Editor({ kind, acts, face, title, above, org, page, onSave, events = []
       {settings}
       <Sheet open={mediaOpen} onClose={() => setMediaOpen(false)} title="media"><ActionList items={mediaDo.map(([label, icon, go]) => ({ label, icon, danger: icon === "trash", onPress: () => { setMediaOpen(false); go(); } }))} /></Sheet>
       <Sheet open={more} onClose={() => setMore(false)} title={title} sub={dirty ? "draft is auto saved" : "live"}>
-        <ActionList items={[{ label: "page settings", icon: "gear" as const, onPress: () => { setMore(false); setGear(true); } }, ...(onShare ? [{ label: "share its link", icon: "share" as const, onPress: () => { setMore(false); onShare(); } }] : []), ...(dirty ? [{ label: "throw this draft away", icon: "trash" as const, danger: true, onPress: () => { setMore(false); Alert.alert("throw this draft away?", "the page goes back to what's live now", [{ text: "keep it", style: "cancel" }, { text: "throw it away", style: "destructive", onPress: onDrop }]); } }] : [])]} />
+        <ActionList items={[{ label: "page settings", icon: "gear" as const, onPress: () => { setMore(false); setGear(true); } }, ...(onShare ? [{ label: shareLabel ?? "share", icon: shareLabel ? "link" as const : "share" as const, onPress: () => { setMore(false); onShare(); } }] : []), ...(dirty ? [{ label: "throw this draft away", icon: "trash" as const, danger: true, onPress: () => { setMore(false); Alert.alert("throw this draft away?", "the page goes back to what's live now", [{ text: "keep it", style: "cancel" }, { text: "throw it away", style: "destructive", onPress: onDrop }]); } }] : [])]} />
       </Sheet>
     </Screen>
   );
-  if (!wide) return <Screen titleNode={<View style={{ flex: 1, minWidth: 0 }}><T size={19} weight="display" asis lines={1}>{title}</T><T size={12} color={c.muted2}>{said}</T></View>} right={<Row gap={6} style={{ paddingRight: 8 }}>{undo || redo ? ([["Undo", "undo", undo], ["Redo", "redo", redo]] as [string, IconName, (() => void) | undefined][]).map(([label, icon, go]) => <Pressable key={label} accessibilityLabel={label} disabled={!go} onPress={go} style={{ width: 32, height: 36, alignItems: "center", justifyContent: "center", opacity: go ? 1 : 0.3 }}><Icon name={icon} size={18} color={c.ink} /></Pressable>) : null}{onShare ? <Pressable accessibilityLabel="Share its link" hitSlop={6} onPress={onShare} style={{ width: 36, height: 36, alignItems: "center", justifyContent: "center" }}><Icon name="share" size={18} color={c.ink} /></Pressable> : null}{go}</Row>}>{blocks}</Screen>;
+  if (!wide) return <Screen titleNode={<View style={{ flex: 1, minWidth: 0 }}><T size={19} weight="display" asis lines={1}>{title}</T><T size={12} color={c.muted2}>{said}</T></View>} right={<Row gap={6} style={{ paddingRight: 8 }}>{undo || redo ? ([["Undo", "undo", undo], ["Redo", "redo", redo]] as [string, IconName, (() => void) | undefined][]).map(([label, icon, go]) => <Pressable key={label} accessibilityLabel={label} disabled={!go} onPress={go} style={{ width: 32, height: 36, alignItems: "center", justifyContent: "center", opacity: go ? 1 : 0.3 }}><Icon name={icon} size={18} color={c.ink} /></Pressable>) : null}{onShare ? <Pressable accessibilityLabel={shareLabel ?? "Share"} hitSlop={6} onPress={onShare} style={{ width: 36, height: 36, alignItems: "center", justifyContent: "center" }}><Icon name={shareLabel ? "link" : "share"} size={18} color={c.ink} /></Pressable> : null}{go}</Row>}>{blocks}</Screen>;
   // a computer, like Canva: tools down the left with what they open beside them, and the page with all the rest of the room
   const col = { flexGrow: 0, flexShrink: 0 } as const;
   return (
@@ -331,7 +331,8 @@ function Editor({ kind, acts, face, title, above, org, page, onSave, events = []
         </View></Shade>
         <View onLayout={(e) => setArea({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} style={{ flex: 1, minWidth: 0, backgroundColor: isDark(c.bg) ? "#1B1B1C" : "#ECECEB" }}>
         <Row gap={8} style={{ position: "absolute", top: 12, right: 14, zIndex: 40 }}>
-          <View style={[floaty, { height: 36, flexDirection: "row", borderRadius: rad.md, paddingHorizontal: 3, gap: 1 }]}>{cloud}{iconBtn("Undo", "undo", undo)}{iconBtn("Redo", "redo", redo)}{turns ? iconBtn(dark ? "Make it light" : "Make it dark", dark ? "moon" : "sun", turn) : null}{iconBtn(device === "computer" ? "See it on a phone" : "See it on a computer", device === "computer" ? "laptop" : "mobile", () => setDevice(device === "computer" ? "phone" : "computer"))}{onShare ? iconBtn("Share", "share", onShare) : null}</View>
+          <View style={[floaty, { height: 36, flexDirection: "row", borderRadius: rad.md, paddingHorizontal: 3, gap: 1 }]}>{cloud}{iconBtn("Undo", "undo", undo)}{iconBtn("Redo", "redo", redo)}{turns ? iconBtn(dark ? "Make it light" : "Make it dark", dark ? "moon" : "sun", turn) : null}{iconBtn(device === "computer" ? "See it on a phone" : "See it on a computer", device === "computer" ? "laptop" : "mobile", () => setDevice(device === "computer" ? "phone" : "computer"))}</View>
+          {onShare ? <Pressable accessibilityRole="button" onPress={onShare} style={({ pressed }) => [floaty, { height: 36, flexDirection: "row", alignItems: "center", gap: 7, borderRadius: rad.md, paddingHorizontal: 13, opacity: pressed ? 0.8 : 1 }]}><Icon name={shareLabel ? "link" : "share"} size={15} color={c.ink} /><T size={14} weight="bold">{shareLabel ?? "share"}</T></Pressable> : null}
           {go}
         </Row>
         <PhoneFrame on={device === "phone"} paper={v ? paintOf(shown)?.bg ?? c.bg : c.bg} height={Math.min(844, Math.max(420, area.h - 40))}>

@@ -13,7 +13,7 @@ import { isHelp, nameLabel, PROOF_PH, shows, HELP_KINDS, MAKER_KINDS } from "@/l
 import { friendlyError } from "@/lib/supabase";
 import { useColors } from "@/lib/theme";
 
-export function BookingEditor({ title, b, handle, namePh, slots, adds, above, save, draft, onSee, onShare }: { /** whose draft it is: a creator's own page, or one the team is making */ draft: "creator" | "booking"; onSee?: () => void; onShare?: () => void; title: string; b: Booking; handle: string; namePh?: string; slots: BookSlots; /** where more of what fills a block is made: its button and page */ adds?: Record<string, [string, string]>; above?: ReactNode; save: (patch: Record<string, unknown>) => Promise<unknown> }) {
+export function BookingEditor({ title, b, handle, namePh, slots, adds, above, save, draft, onSee, onShare, shareLabel }: { shareLabel?: string; /** whose draft it is: a creator's own page, or one the team is making */ draft: "creator" | "booking"; onSee?: () => void; onShare?: () => void; title: string; b: Booking; handle: string; namePh?: string; slots: BookSlots; /** where more of what fills a block is made: its button and page */ adds?: Record<string, [string, string]>; above?: ReactNode; save: (patch: Record<string, unknown>) => Promise<unknown> }) {
   const c = useColors();
   const toast = useToast();
   const page = useMemo(() => bookPage(b), [b]);
@@ -22,7 +22,7 @@ export function BookingEditor({ title, b, handle, namePh, slots, adds, above, sa
   const [does, setDoes] = useState(b.page?.does ?? ""), doesRef = useRef(does); doesRef.current = does;   // in their own words, when it isn't one of ours
   return (
     <BookCtx.Provider value={{ ...bookCtx(b.kind, slots), adds }}>
-      <PageEditor acts={adds ? Object.fromEntries(Object.entries(adds).map(([k, [label, to]]) => [k, [label, () => router.push(to as never)]])) : undefined} face={b.photo_path} kind={draft} onSee={onSee} onShare={onShare} title={title} above={above} org={b} page={page} onSave={async (p) => { const q = { ...p, does: doesRef.current || undefined }; await save({ page: q, media: mediaOf(q) }); }} name={b.name}
+      <PageEditor shareLabel={shareLabel} acts={adds ? Object.fromEntries(Object.entries(adds).map(([k, [label, to]]) => [k, [label, () => router.push(to as never)]])) : undefined} face={b.photo_path} kind={draft} onSee={onSee} onShare={onShare} title={title} above={above} org={b} page={page} onSave={async (p) => { const q = { ...p, does: doesRef.current || undefined }; await save({ page: q, media: mediaOf(q) }); }} name={b.name}
         avatar={<Avatar name={b.name || "?"} path={b.photo_path} size={60} />} top={(x) => <BookingTop b={{ ...b, name: x.values.name, proof: x.values.proof, price: x.values.price }} page={x.page} />} banner={(x) => <BookingBanner b={b} page={x.page} />} sub={[does || creatorKindLabel(b.kind), shows(b.kind) ? null : b.price].filter(Boolean).join(" · ")}
         fields={[
           { key: "name", label: nameLabel(kind), ph: namePh ?? "your name", max: 60, on: "name" },

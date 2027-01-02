@@ -57,3 +57,12 @@ export type PagePerson = { email: string; name: string | null; avatar_path: stri
 export const pagePeople = (kind: "club" | "creator", page: string) => rpc<PagePerson[]>("admin_page_people", { kind, page });
 export const pagePersonAdd = (kind: "club" | "creator", page: string, mail: string | null, person: string | null) => rpc<PagePerson[]>("admin_page_person_add", { kind, page, mail, person });
 export const pagePersonRemove = (kind: "club" | "creator", page: string, mail: string) => rpc<PagePerson[]>("admin_page_person_remove", { kind, page, mail });
+
+/** where a page's claim stands, for the rally team */
+export const adminPageClaim = (kind: "club" | "creator", page: string) => rpc<{ claimed: boolean; code: string | null; expires_at: string | null } | null>("admin_page_claim", { kind, page });
+
+// ---------- who can change a club's page ----------
+export type Editor = { id: string | null; email: string | null; name: string; avatar_path: string | null; role: string | null; owner: boolean; waiting: boolean; me: boolean; /** in the club already, and needs the verified check to be an officer */ needs_check?: boolean };
+export const orgEditors = (o: string) => rpc<Editor[]>("org_editors", { o });
+export const orgEditorAdd = (o: string, u: string | null, mail: string | null) => rpc<"added" | "asked" | "check" | "emailed">("org_editor_add", { o, u, mail });
+export const orgEditorRemove = (o: string, u: string | null, mail: string | null) => rpc<void>("org_editor_remove", { o, u, mail });
