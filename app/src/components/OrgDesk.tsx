@@ -1,5 +1,5 @@
 import { pol, polished, polishedInk } from "@/lib/frost";
-import { OrgGoalEditor } from "@/components/LifePanel";
+import { ClubBasics } from "@/components/ClubBasics";
 import { LinkInBio } from "@/components/LinkInBio";
 import { OrgInsightsView } from "@/components/OrgInsights";
 import { router } from "expo-router";
@@ -46,9 +46,19 @@ export function OrgDesk({ id, part: tab, onAnnounce }: { id: string; part: "page
     <Screen title={o.name}>
       {tab === "page" ? (
         <>
-          <Button icon="edit" label="edit the page" onPress={() => router.push(`/club-edit?id=${id}` as never)} />
-          <LinkInBio orgId={String(id)} name={o.name} />
-          <OrgGoalEditor orgId={String(id)} />
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 28, alignItems: "flex-start" }}>
+            <View style={{ flexGrow: 1, flexBasis: 320, maxWidth: 460 }}><ClubBasics key={o.id} o={o as api.Org} owner={mine.role === "owner"} /></View>
+            <View style={{ flexGrow: 1, flexBasis: 320, maxWidth: 480, gap: 14 }}>
+              <LinkInBio orgId={String(id)} name={o.name} />
+              <Button icon="edit" label="edit the page" onPress={() => router.push(`/club-edit?id=${id}` as never)} />
+            </View>
+          </View>
+          <View>
+            {([
+              // an owner who has gone quiet or won't pass the club on: officers ask, and rally's team can change who runs it
+              ...(mine.role === "officer" ? [["ask for a new owner", "flag", () => Alert.alert("ask for a new owner?", "use this when the owner has left or won't hand the club over. when most officers ask, rally's team steps in. the owner isn't told who asked.", [{ text: "cancel", style: "cancel" as const }, { text: "ask", onPress: async () => { try { const r = await api.orgOwnerRequest(String(id)); toast(r.asked >= r.need ? "sent to rally's team" : `noted · ${r.asked} of ${r.need} officers needed`); } catch (e) { toast(friendlyError(e)); } } }])]] : [])] as [string, any, () => void][]).map(([l, icon, go]) => (
+              <Pressable key={l} accessibilityRole="button" onPress={go} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48, opacity: pressed ? 0.6 : 1 })}><Icon name={icon} size={17} color={c.ink} /><T size={15.5} style={{ flex: 1 }}>{l}</T><Icon name="chevron" size={12} color={c.muted} /></Pressable>))}
+          </View>
         </>
       ) : tab === "inbox" ? (
         inbox.isLoading ? <Loading /> : !(inbox.data ?? []).length ? <Empty quiet title="nothing in the inbox" sub="questions students send from your page land here" /> : (inbox.data ?? []).map((m) => (

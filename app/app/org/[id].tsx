@@ -1,7 +1,7 @@
 import { liftLegacy, linkFor, ownClip } from "@/lib/orgBlocks";
 import { glassBtn, pol, polished } from "@/lib/frost";
 import { shareUrl } from "@/lib/shareUrl";
-import { OrgNotifySheet, OrgRoles, RenewBanner } from "@/components/OrgExtras";
+import { OrgRoles, RenewBanner } from "@/components/OrgExtras";
 import { OrgFunds } from "@/components/FundBoostCard";
 import { MonthCal } from "@/components/MonthCal";
 import { EventCover } from "@/components/EventCover";
@@ -27,7 +27,7 @@ import { OrgChart } from "@/components/Teams";
 import { JoinSheet } from "@/components/JoinSheet";
 import { accentOf } from "@/lib/orgBlocks";
 import { Tag } from "@/components/Tag";
-import { ActionList, Avatar, Button, Card, Empty, Faces, Field, Sheet, Row, T, useToast, SheetScreen, SheetLoading, OfficialTag, SheetScroll, useFirstDuck } from "@/components/ui";
+import { Avatar, Button, Card, Empty, Faces, Field, Sheet, Row, T, useToast, SheetScreen, SheetLoading, OfficialTag, SheetScroll, useFirstDuck } from "@/components/ui";
 import { useFriends, useIsAdmin, useMe, useOrg, useKnown } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { when, orgWord, shortName } from "@/lib/format";
@@ -52,8 +52,6 @@ export default function OrgScreen() {
   const { id: orgId, edit: editParam } = useLocalSearchParams<{ id: string; edit?: string }>();
   useEffect(() => { if (editParam === "1" && orgId) router.push(`/club-edit?id=${orgId}` as never); }, [editParam, orgId]);   // old "edit" links
   useEffect(() => { trackItem(`org:${orgId}`); }, [orgId]);   // what you open shapes your order and what trends
-  const [orgMuted, setOrgMuted] = useState(false);
-  useEffect(() => { if (orgId) api.orgChannels(orgId).then(async (chs) => { if (chs[0]) setOrgMuted(await api.chatMuted(chs[0].id)); }).catch(() => {}); }, [orgId]);
   const [askOpen, setAskOpen] = useState(false);
   const [askBody, setAskBody] = useState("");
   
@@ -61,11 +59,6 @@ export default function OrgScreen() {
   const { id, report, join: joinParam } = useLocalSearchParams<{ id: string; report?: string; join?: string; peek?: string }>();
   const [joinOpen, setJoinOpen] = useState(false);
   const cameToJoin = useRef(joinParam === "1");
-  const [leaveAsk, setLeaveAsk] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
-  const [notifyOpen, setNotifyOpen] = useState(false);
-  const [ownerPick, setOwnerPick] = useState(false);
-  const teamRole = useQuery({ queryKey: ["myRole"], queryFn: api.myRole, staleTime: 600_000 });
   const [peopleOpen, setPeopleOpen] = useState(false); const [mineOpen, setMineOpen] = useState(false);
   const cycle = useQuery({ queryKey: ["orgCycle", id], queryFn: () => api.orgCycle(id), enabled: !!id });
   const q = useOrg(id);
@@ -110,7 +103,6 @@ export default function OrgScreen() {
   const accent = hotOf(pg) ?? accentOf(pg.accent);
   // a page with a look opens on its photo, filling most of the screen; a plain one on a banner
   const look = vibeOf(pg), HEAD = HEAD_PLAIN, tall = winH - (roomy ? 88 : 60);
-  const leave = () => (((o as any)?.is_rally || String((o as any)?.slug ?? "").startsWith("rally-team-")) ? toast("you're in this one because you're on rally's team") : setLeaveAsk(true));
   const firstPic = (pg.sections ?? []).find((b) => b.kind === "photos")?.items?.find((i) => i.img && !ownClip(i.img))?.img ?? faceOf(o?.logo_path);
   const officer = !!mine && mine.role !== "member";
   // who runs it, by name: the owner, and how many officers there are besides. opens the people list
@@ -165,10 +157,8 @@ export default function OrgScreen() {
     } over={
         <Row style={{ position: "absolute", top: 18, left: 14, right: 14, justifyContent: "space-between" }}>
           <Pressable accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/campus"))} style={{ width: 40, height: 40, borderRadius: 20, ...glassBtn, ...(look && offPhoto(look) ? { backgroundColor: "rgba(20,14,10,0.5)" } : null), alignItems: "center", justifyContent: "center" }}><Icon name="back" size={19} color={fx.creamWarm} /></Pressable>
-          {/* everything that isn't the main thing is behind the dots, reporting it too. yours to run (or the team's to keep up): edit's beside them */}
-          <Row gap={8}>
-          {officer || (teamRole.data === "admin" && (o as { unclaimed?: boolean }).unclaimed) ? <Pressable accessibilityLabel="Edit page" onPress={() => router.push(`/club-edit?id=${o.id}` as never)} style={{ width: 40, height: 40, borderRadius: 20, ...glassBtn, ...(look && offPhoto(look) ? { backgroundColor: "rgba(20,14,10,0.5)" } : null), alignItems: "center", justifyContent: "center" }}><Icon name="edit" size={17} color={fx.creamWarm} /></Pressable> : null}
-            <Pressable accessibilityLabel="More" onPress={() => setMoreOpen(true)} style={{ width: 40, height: 40, borderRadius: 20, ...glassBtn, ...(look && offPhoto(look) ? { backgroundColor: "rgba(20,14,10,0.5)" } : null), alignItems: "center", justifyContent: "center" }}><Icon name="more" size={19} color={fx.creamWarm} /></Pressable></Row>
+          {/* this is the page people see, so nothing for running it is on it: that's in the club's dashboard, and a member's things are in its popup on social */}
+          {officer ? null : <Pressable accessibilityLabel="Report this club" onPress={() => setRep(true)} style={{ width: 40, height: 40, borderRadius: 20, ...glassBtn, ...(look && offPhoto(look) ? { backgroundColor: "rgba(20,14,10,0.5)" } : null), alignItems: "center", justifyContent: "center" }}><Icon name="flag" size={16} color={fx.creamWarm} /></Pressable>}
         </Row>
     }>
       {/* like an event card: the org's name in cream right on its banner (or its colour), shaded from below */}
@@ -197,7 +187,7 @@ export default function OrgScreen() {
       </View>
       )}
       <VibePage page={pg} id={o.id} style={{ ...(pg.vibe ? null : { backgroundColor: c.bg, paddingBottom: 56 }), flexGrow: 1 }}>
-      <Body cover={look ? { page: pg, name: o.name, line: o.tagline, photo: firstPic, logo: o.logo_path, skip: events.length ? [] : ["events"],
+      <Body cover={look ? { page: pg, name: o.name, line: o.tagline, photo: firstPic, logo: o.logo_path,
         actions,
         meta: mine ? null : (o as { unclaimed?: boolean }).unclaimed ? <T size={12.5} asis color={offPhoto(look) ? undefined : "rgba(255,253,246,0.85)"} onPress={() => setMineOpen(true)}>managed by rally · i run this club</T> : null } : null} tall={tall}>
       {onPic || look ? null : actions}
@@ -284,48 +274,10 @@ export default function OrgScreen() {
       </Body>
       </VibePage>
       <ReportSheet target={rep ? { type: "org", id: o.id, name: o.name } : null} onClose={() => setRep(false)} />
-      {/* everything a member can do here that isn't the main thing, behind the three dots */}
-      <OrgNotifySheet orgId={o.id} mode={((mine as any)?.notify_mode ?? "now") as api.NotifyMode} renew={!!(o as any).renew_yearly} open={notifyOpen} onClose={() => setNotifyOpen(false)} />
-      <Sheet open={moreOpen} onClose={() => setMoreOpen(false)} title={o.name}>
-        <ActionList items={[
-          ...(mine && mine.role !== "member" ? [
-            { label: "dashboard", icon: "grid" as const, onPress: () => { setMoreOpen(false); router.push(`/org/workspace/${o.id}` as never); } },
-            { label: "edit this page", icon: "edit" as const, onPress: () => { setMoreOpen(false); router.push(`/club-edit?id=${o.id}` as never); } },
-            { label: "start a fundraiser", icon: "dollar" as const, onPress: () => { setMoreOpen(false); router.push(`/fund/new?org=${o.id}` as never); } },
-            { label: `notifications · ${({ now: "as it happens", daily: "daily summary", all: "everything" } as const)[((mine)?.notify_mode ?? "now") as api.NotifyMode]}`, icon: "bell" as const, onPress: () => { setMoreOpen(false); setNotifyOpen(true); } },
-          ] : []),
-          ...(mine ? [{ label: "leave", icon: "close" as const, onPress: () => { setMoreOpen(false); leave(); } }] : []),
-          { label: "elections", icon: "poll" as const, onPress: () => { setMoreOpen(false); router.push(`/org/elections/${o.id}`); } },
-          // an owner who has gone quiet or won't pass the club on: officers ask, and rally's team can change who runs it
-          ...(mine?.role === "officer" ? [{ label: "ask for a new owner", icon: "flag" as const, onPress: () => { setMoreOpen(false); Alert.alert("ask for a new owner?", "use this when the owner has left or won't hand the club over. when most officers ask, rally's team steps in. the owner isn't told who asked.", [{ text: "cancel", style: "cancel" as const }, { text: "ask", onPress: async () => { try { const r = await api.orgOwnerRequest(o.id); toast(r.asked >= r.need ? "sent to rally's team" : `noted · ${r.asked} of ${r.need} officers needed`); } catch (e) { toast(friendlyError(e)); } } }]); } }] : []),
-          ...(teamRole.data === "admin" || teamRole.data === "mod" ? [{ label: "change the owner", icon: "tool" as const, onPress: () => { setMoreOpen(false); setOwnerPick(true); } }] : []),
-          ...(mine?.role === "member" ? [{ label: "meeting notes", icon: "box" as const, onPress: () => { setMoreOpen(false); router.push(`/org/notes/${o.id}`); } }] : []),
-          ...(o.kind === "greek" ? [{ label: "house calendar", icon: "cal" as const, onPress: () => { setMoreOpen(false); router.push(`/org/house/${o.id}`); } }] : []),
-          ...(mine ? [{ label: orgMuted ? "unmute" : "mute", icon: (orgMuted ? "bell" : "bellOff") as "bell" | "bellOff", onPress: async () => {
-            try { const chans = await api.orgChannels(o.id); await Promise.all(chans.map((ch) => api.setChatMuted(ch.id, !orgMuted))); setOrgMuted(!orgMuted); toast(orgMuted ? "notifications on for this org" : "muted · you won't be notified about its chats"); } catch (e) { toast(friendlyError(e)); }
-          } }] : []),
-          ...(officer ? [] : [{ label: "report", icon: "flag" as const, danger: true, onPress: () => { setMoreOpen(false); setRep(true); } }]),
-        ]} />
-      </Sheet>
-      <Sheet open={ownerPick} onClose={() => setOwnerPick(false)} title="who should run it?" sub="the current owner stays on as an officer, and both are told">
-        {members.filter((m) => m.role !== "owner" && m.user).sort((a, b) => Number(b.role === "officer") - Number(a.role === "officer")).slice(0, 40).map((m) => (
-          <Pressable key={m.user!.id} onPress={() => Alert.alert(`make ${m.user!.full_name} the owner?`, undefined, [{ text: "cancel", style: "cancel" as const }, { text: "make owner", onPress: async () => { try { await api.orgReassignOwner(o.id, m.user!.id); setOwnerPick(false); q.refetch(); toast("owner changed · both were told"); } catch (e) { toast(friendlyError(e)); } } }])} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 50, paddingHorizontal: 8, borderRadius: rad.md, backgroundColor: pressed ? c.press : "transparent" })}>
-            <Avatar name={m.user!.full_name} path={m.user!.avatar_path} id={m.user!.id} size={34} />
-            <T size={15} weight="bold" asis style={{ flex: 1 }}>{m.user!.full_name}</T>
-            <T size={12.5} color={c.muted2}>{m.title ?? m.role}</T>
-          </Pressable>
-        ))}
-      </Sheet>
       <Sheet open={peopleOpen} onClose={() => setPeopleOpen(false)} title={`${total} member${total === 1 ? "" : "s"}`}>
         <MembersList members={members} total={total} isMember={!!mine} isOfficer={!!mine && mine.role !== "member"} onGo={() => setPeopleOpen(false)} />
       </Sheet>
       <JoinSheet org={o} open={joinOpen && !mine} invited={status.data === "invited"} onClose={() => setJoinOpen(false)} onDone={() => { q.refetch(); status.refetch(); }} />
-      <Sheet open={leaveAsk} onClose={() => setLeaveAsk(false)} title={`leave ${o.name}?`} sub="you'll come off the member list and out of the chat">
-        <Row gap={8}>
-          <Button kind="outline" label="stay" style={{ flex: 1 }} onPress={() => setLeaveAsk(false)} />
-          <Button label="leave" style={{ flex: 1 }} loading={busy} onPress={async () => { setLeaveAsk(false); await join(); }} />
-        </Row>
-      </Sheet>
       {look ? <AskClub club={mineOpen ? { id: o.id, name: o.name } : null} onClose={() => setMineOpen(false)} /> : null}
       <OrgWelcome orgId={o.id} member={!!mine && (mine).status !== "requested" && (mine).status !== "invited"} />
     </SheetScreen>

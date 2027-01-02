@@ -2139,3 +2139,16 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
 - **Edit profile**: degree, graduation and class year are one "school" row that saves itself (`Programs.tsx` + `GradLine.tsx`); the semester your degree here ends sets your class year. `/graduating` only opens from home's reminder.
 - **Text boxes**: `boxLook(c)` and `{...inBox}` in `ui.tsx` are the one look (soft ring while typing). Use them for any new box.
 - **Home on a computer** keeps its one colour; the two bottom corners darken as you scroll (`HomeTint`).
+
+## Jan 2 · editor, club pages, links (370, 371)
+- **Nothing for running a club is on its public page.** Officers see what everyone sees. Report is a flag for everyone else. Dashboard and edit are in the dashboard; elections, notes, house calendar and leave are in the org popup on social (`OrgPane`); changing an owner and editing an unclaimed page are in admin › clubs (`OwnerPick`, mods only).
+- **Jump links are gone** from every cover (`navOf`, `jumpsOf`, `jumpTo` removed).
+- **Editor on a computer** has no top bar: back and the name sit over the tools, everything else floats on the page. One button flips phone and computer, one flips black and white behind the page (`turn` in `PageEditor`, goes back to exactly what was there). No preview: the canvas is the page.
+- **Picking a card never moves the page.** What you can add hangs under the card (`InBlock`, absolute). Quotes stay a row, a question's answer opens only when it's the one you're on, button and social links are typed in the hanging bar.
+- **Dragging** (`lib/itemDrag.ts`): anything in the open card (press and move; hold first on a phone), and whole cards by any part. The landing place is a dashed box. It finds the things by `data-nth` / `data-shot`, so a new kind of card needs nothing else.
+- **People** are one sideways row of tall photos with the name over them. The empty one at the end adds somebody; typing a name searches rally (`NameHits`).
+- **Colors** use `ColorWell`, never `<input type=color>`. Fonts show one until pressed.
+- **Side drawer** opens inside the popup it came from (`PopHost`).
+- **Club basics** (`ClubBasics`): logo, name, slogan, short name, kind in dashboard › settings › page, and the logo in the org popup. Goals and fundraisers moved to money › goals.
+- **Links**: once a semester wherever it's changed (`org_link_until`, 371), asked about first (`useLinkChange`). A shared link's words are always the page's own name and line; only its picture can be picked.
+- **Fade at the top** (`statusStrip.under`): every scrolled page fades into the strip, or into its own title bar.

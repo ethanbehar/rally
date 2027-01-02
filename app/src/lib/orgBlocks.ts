@@ -187,22 +187,13 @@ export const onePage = (p: OrgPage): OrgPage => {
   const inner = tabs.filter((t) => t.inner);
   return { ...p, tabs: inner.length ? inner : undefined, sections: [...out, ...(p.sections ?? []).filter(isIn)] };
 };
-/** The way down a long page: what people come for, as a word each, in the order it's there. A short page doesn't need one. */
-const JUMP: Partial<Record<BlockKind, string>> = { events: "events", shows: "shows", join: "join", team: "people", photos: "photos", pages: "what we do", subteams: "teams", trips: "trips", faq: "questions", plans: "dues", meetings: "meetings", prices: "book", dates: "dates", listen: "music", reviews: "reviews" };
-export const jumpsOf = (p: OrgPage | null | undefined, skip: BlockKind[] = []) => {
-  const on = blocksOn(p, navTabs(p)[0].id).filter((b) => hasContent(b) && !skip.includes(b.kind)); if (on.length < 6) return [];
-  const all = on.flatMap((b, i) => (JUMP[b.kind] && on.findIndex((x) => x.kind === b.kind) === i ? [{ id: b.id, title: JUMP[b.kind]!, rank: Object.keys(JUMP).indexOf(b.kind) }] : []));
-  const keep = new Set([...all].sort((a, b) => a.rank - b.rank).slice(0, 4)); return all.filter((x) => keep.has(x));
-};
-/** to that block. it's the same mark in the app, on the website and in the editor */
-export const jumpTo = (id: string) => { const el = typeof document === "undefined" ? null : Array.from(document.querySelectorAll<HTMLElement>(`[data-sec="${id}"]`)).find((x) => x.offsetParent); if (el) { el.style.scrollMarginTop = "84px"; el.scrollIntoView({ behavior: "smooth", block: "start" }); } };
 /** How long each part can get. Short enough that a card stays a card: a heading is a few words, a row is a line or two, and only
  *  the text block holds a paragraph or so (and past a few lines of that, people press "read more"). Links aren't cut. */
 const LONG: Partial<Record<BlockKind, Partial<Record<"a" | "b" | "c", number>>>> = { stats: { a: 10, b: 30 }, now: { a: 24, b: 80 }, goodfor: { a: 30 }, quotes: { a: 220, b: 60 }, reviews: { a: 300, b: 60, c: 40 }, faq: { a: 100, b: 500 }, photos: { a: 80 }, team: { c: 160 }, plans: { b: 24, c: 160 }, timeline: { a: 30, b: 160 }, join: { b: 160 }, pages: { b: 120 }, subteams: { b: 160, c: 80 }, buttons: { a: 40 }, prices: { b: 16, c: 24 } };
 const LINKY: BlockKind[] = ["buttons", "listen", "sponsors", "official", "contact", "played"];
 export const maxOf = (k: BlockKind, f: string, layout?: string) => f === "title" ? 40 : f === "by" ? 60 : f === "body" ? (layout === "big" ? 120 : k === "text" || k === "note" ? 800 : 240) : f === "url" || (k === "socials" && f === "a") || (f === "b" && LINKY.includes(k)) ? 500 : LONG[k]?.[f as "a"] ?? ({ a: 60, b: 80, c: 160 } as Record<string, number>)[f] ?? 160;
 /** how many of a long card's rows the page shows before "see all" */
-const FEW: Partial<Record<BlockKind, number>> = { team: 8, photos: 12, past: 6, trips: 4, timeline: 6, subteams: 6, faq: 6, plans: 6, official: 5, played: 8, reviews: 4, meetings: 6, pages: 9, listen: 3 };
+const FEW: Partial<Record<BlockKind, number>> = { team: 12, photos: 12, past: 6, trips: 4, timeline: 6, subteams: 6, faq: 6, plans: 6, official: 5, played: 8, reviews: 4, meetings: 6, pages: 9, listen: 3 };
 /** Past that the rest comes in from the side. One more than fits isn't worth a press, so it just shows. */
 export const fewOf = (k: BlockKind, all: number) => { const n = FEW[k]; return n && all > n + 1 ? n : 0; };
 export const liftLegacy = (was?: OrgPage | null): OrgPage => {

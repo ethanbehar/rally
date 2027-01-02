@@ -235,7 +235,7 @@ export const orgPageStats = async (o: string) => check(await supabase.rpc("org_p
 export const logOrgClick = (o: string, label: string, src: "app" | "web" = "app") => { supabase.rpc("log_org_click", { o, label, src }).then(() => {}, () => {}); };
 export const logOrgWebView = (o: string, ref?: string | null) => { supabase.rpc("log_org_view_web", { o, ref: ref ?? null }).then(() => {}, () => {}); };
 /** A club's short link: rallyu.app/<school>/<handle> (and /<school>/<handle>/e/<code> for its events). */
-export type OrgLink = { school: string; handle: string; slug: string; changed_at: string | null; status: string };
+export type OrgLink = { school: string; handle: string; slug: string; changed_at: string | null; status: string; /** it can't be changed again before this */ until?: string | null };
 export const orgLink = async (o: string) => ((await supabase.rpc("org_link", { o })).data ?? null) as OrgLink | null;
 export const setOrgHandle = async (o: string, h: string) => check(await supabase.rpc("set_org_handle", { o, h })) as string;
 export const resolveHandle = async (short: string, h: string) => ((await supabase.rpc("resolve_handle", { short, h })).data ?? null) as { school: string; slug: string; id: string; handle: string } | null;

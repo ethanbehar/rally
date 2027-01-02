@@ -6,7 +6,7 @@ import { contrast, fromColor, type Mood, type PageStyle, type VibeKey } from "@/
 
 /** what goes behind (black for a dark picture, white for a light one), what stands out on it, and their other colour if there is one */
 export type LogoTheme = [string, Mood, string?];
-const BLACK = "#100c0c", WHITE = "#ffffff";
+export const BLACK = "#100c0c", WHITE = "#ffffff";
 const hex = (r: number, g: number, b: number) => "#" + [r, g, b].map((x) => Math.round(x).toString(16).padStart(2, "0")).join("");
 /** from the picture's own pixels, 4 numbers each */
 export const themeFrom = (d: ArrayLike<number>): LogoTheme | null => {

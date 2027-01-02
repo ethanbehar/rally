@@ -5,6 +5,7 @@
 import { Deck } from "@/components/CampusFrame";
 import { Chips } from "@/components/Chips";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { OrgGoalEditor } from "@/components/LifePanel";
 import { router, useLocalSearchParams } from "expo-router";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Platform, Pressable, ScrollView, Share, View } from "react-native";
@@ -28,7 +29,7 @@ import { pickBox, rad, useColors } from "@/lib/theme";
 export const WS_TABS = ["home", "events", "tasks", "members", "money", "inbox", "calendar", "notes"] as const;
 export type WsTab = (typeof WS_TABS)[number] | "settings";
 /** the second row, for the tabs with more than one thing in them. the first of each is where it opens */
-const SUBS: Partial<Record<WsTab, [string, string][]>> = { home: [["", "today"], ["insights", "insights"]], events: [["", "planning"], ["attendance", "attendance"]], members: [["", "everyone"], ["roles", "roles and invites"]], money: [["", "budget"], ["dues", "dues"]], inbox: [["", "questions"], ["announce", "announce"]], notes: [["", "notes"], ["albums", "photo albums"], ["binder", "handoff binder"]] };
+const SUBS: Partial<Record<WsTab, [string, string][]>> = { home: [["", "today"], ["insights", "insights"]], events: [["", "planning"], ["attendance", "attendance"]], members: [["", "everyone"], ["roles", "roles and invites"]], money: [["", "budget"], ["goals", "goals"], ["dues", "dues"]], inbox: [["", "questions"], ["announce", "announce"]], notes: [["", "notes"], ["albums", "photo albums"], ["binder", "handoff binder"]] };
 const Applications = lazy(() => import("../apps/[id]")), Albums = lazy(() => import("../albums/[id]")), Binder = lazy(() => import("../notes/[id]"));
 type Add = "event" | "task" | "announcement" | "poll" | "expense" | "note" | "content";
 const usd = (c: number) => `$${(c / 100).toFixed(c % 100 ? 2 : 0)}`;
@@ -83,7 +84,7 @@ export default function Workspace() {
   const at = `${tab}/${sub}`;
   const desk = ({ "inbox/": "inbox", "inbox/announce": "announce", "home/insights": "insights", "settings/page": "page", ...(wide ? { "settings/": "page" } : null), "settings/channels": "channels" } as const)[at as "inbox/"];
   // pages of their own anywhere else, drawn in here
-  const whole = at === "settings/apps" ? <Applications /> : at === "notes/albums" ? <Albums /> : at === "notes/binder" ? <Binder /> : null;
+  const whole = at === "settings/apps" ? <Applications /> : at === "notes/albums" ? <Albums /> : at === "notes/binder" ? <Binder /> : at === "money/goals" ? <Goals o={id} /> : null;
   const manage = ({ "members/roles": "people", "members/rush": "rush", "money/dues": "dues", "events/attendance": "attendance", "settings/welcome": "overview" } as const)[at as "members/roles"];
 
   const head = (
@@ -148,7 +149,7 @@ export default function Workspace() {
       ["home", "today", "home", [["home/", "today"], ["tasks/", "tasks"], ["inbox/", waiting ? `questions ${waiting}` : "questions"], ["inbox/announce", "announce"], ["home/insights", "insights"]]],
       ["events", "events", "cal", [["events/", "planning"], ["events/attendance", "attendance"], ["calendar/", "posts to make"]]],
       ["people", "people", "people", [["members/", "everyone"], ["members/roles", "roles and invites"], ...(greek ? [["members/rush", "rush"] as [string, string]] : [])]],
-      ["money", "money", "dollar", [["money/", "budget"], ["money/dues", "dues"]]],
+      ["money", "money", "dollar", [["money/", "budget"], ["money/goals", "goals"], ["money/dues", "dues"]]],
       ["files", "files", "folder", [["notes/", "notes"], ["notes/albums", "photo albums"], ["notes/binder", "handoff"]]],
       ["settings", "settings", "orgGear", [["settings/page", "page"], ["settings/channels", "channels"], ["settings/welcome", "welcome note"], ["settings/apps", "applications"]]]];
     const here = at === "settings/" ? "settings/page" : at, place = places.find((x) => x[3].some((y) => y[0] === here)) ?? places[0], to = (key: string) => { const [t, x = ""] = key.split("/") as [WsTab, string?]; go(t, x); };
@@ -186,7 +187,7 @@ export default function Workspace() {
 function Settings({ o, word, pick }: { o: string; word: string; pick: (sub: string) => void }) {
   const c = useColors();
   const rows: [string, IconName, string, () => void][] = [
-    ["page", "globe", "edit it, link in bio, goal", () => pick("page")],
+    ["page", "globe", "logo, name, link", () => pick("page")],
     ["channels", "hash", "add, rename, rooms", () => pick("channels")],
     ["welcome note", "edit", "what new members see first", () => pick("welcome")],
     ["applications", "layers", "rounds and who applied", () => pick("apps")],
@@ -524,6 +525,10 @@ function Members({ o, role, again, go }: { go: (t: WsTab, sub?: string) => void;
 }
 
 // ---------- money ----------
+/** raising money, and a number the whole school can follow */
+function Goals({ o }: { o: string }) {
+  return <><OrgGoalEditor orgId={o} /><View style={{ maxWidth: 480, width: "100%" }}><Box><View style={{ paddingHorizontal: 14 }}><Line icon="dollar" title="start a fundraiser" onPress={() => router.push(`/fund/new?org=${o}` as never)} right={<Icon name="chevron" size={13} />} /></View></Box></View></>;
+}
 function Money({ o, open, again, go }: { go: (t: WsTab, sub?: string) => void; o: string; open: (a: Add) => void; again: () => void }) {
   const c = useColors();
   const toast = useToast();

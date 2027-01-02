@@ -7,12 +7,14 @@ import { scrollBox } from "@/lib/scrollDom";
 import { NetMark } from "@/components/QuickLinks";
 import { TextBar } from "./TextBar";
 import { Sideways } from "@/components/Sideways";
+import { dragItem, reordered, slotBox } from "@/lib/itemDrag";
 import { SideDrawer } from "@/components/SideDrawer";
 import { AddPop, TopBackground, TopLayouts, ContentList, PhoneTray } from "@/components/EditorTools";
 import { Shade } from "@/lib/shade";
 import { Image, ImageBackground } from "expo-image";
 import { router } from "expo-router";
-import { createContext, createElement, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { LinearGradient } from "expo-linear-gradient";
+import { createContext, createElement, Fragment, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Clip } from "./Clip";
 import { LoopClip, PhotoSpread, Plain, RightNow, Sticker, Stickers, Ticker, useFace, useVibe, VibePage } from "./Vibe";
 import { openMenu } from "@/lib/rightClick";
@@ -26,7 +28,7 @@ import type { TextLook } from "@/lib/api";
 import { fontOf, headLook, isPlain, moveParts, withHead } from "@/lib/textLook";
 import { AddList, AimCtx, btnArt, LayoutArt, PHOTO_LAYOUTS, PhotoSpot, StylePanel, StylePicker, Tools, wear, type Tool } from "./EditorTools";
 import { isDark } from "@/lib/isDark";
-import { backOf, contrast, fitName, grain, hotOf, lean, paintOf, readOn, SHAPES, shapeOf, toneOf, VIBE_KEYS, vibeKey, VIBES, vibeOf, type Tone, type Vibe, type VibeKey } from "@/lib/vibes";
+import { mix, backOf, contrast, fitName, grain, hotOf, lean, paintOf, readOn, SHAPES, shapeOf, toneOf, VIBE_KEYS, vibeKey, VIBES, vibeOf, type Tone, type Vibe, type VibeKey } from "@/lib/vibes";
 import { StyleSheet, Linking, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
 import { MonthCal } from "@/components/MonthCal";
 import { Icon, type IconName } from "./Icon";
@@ -208,6 +210,9 @@ export function OrgPageBlocks({ rev, settle, org, page, events, editable, onSave
     if (ev0.button || (loose && ev0.pointerType !== "mouse")) return;
     if (!loose) { e.preventDefault?.(); e.stopPropagation?.(); }
     let go: null | { els: HTMLElement[]; r: { top: number; h: number }[]; from: number; to: number; gap: number; box: HTMLElement | null; s0: number; y: number; raf: number } = null;
+    let slot: HTMLElement | null = null;
+    // how far it goes from where it was to where it will land
+    const rest = (r: { h: number }[], from: number, to: number, gap: number) => (to > from ? r.slice(from + 1, to + 1).reduce((t, x) => t + x.h + gap, 0) : -r.slice(to, from).reduce((t, x) => t + x.h + gap, 0));
     const begin = () => {
       flushRef.current();
       const els = Array.from(document.querySelectorAll<HTMLElement>("[data-bid]")).filter((x) => here.some((y) => y.id === x.dataset.bid)), from = els.findIndex((x) => x.dataset.bid === b.id); if (from < 0 || els.length < 2) return;
@@ -216,6 +221,7 @@ export function OrgPageBlocks({ rev, settle, org, page, events, editable, onSave
       dragged.current = true; go = { els, r, from, to: from, gap, box, s0: box?.scrollTop ?? 0, y: y0, raf: 0 };
       els.forEach((x, n) => { x.style.transition = n === from ? "box-shadow 140ms" : "transform 170ms cubic-bezier(.2,.8,.3,1)"; x.style.willChange = "transform"; });
       const me = els[from]; me.style.zIndex = "30"; me.style.opacity = "0.94"; me.style.boxShadow = "0 18px 44px rgba(40,24,14,.26)"; me.style.pointerEvents = "none"; document.body.style.cursor = "grabbing"; document.body.style.userSelect = "none";
+      slot = slotBox(me, paint?.ink ?? c.ink); slot.style.borderRadius = "10px"; slot.style.zIndex = "1"; me.parentElement!.appendChild(slot); place();
       const tick = () => { if (!go) return; const top = go.box?.getBoundingClientRect() ?? { top: 0, bottom: window.innerHeight }, push = go.y < top.top + 90 ? -1 : go.y > top.bottom - 90 ? 1 : 0; if (push) { go.box?.scrollBy(0, push * 11); place(); } go.raf = requestAnimationFrame(tick); };
       go.raf = requestAnimationFrame(tick);
     };
@@ -223,6 +229,7 @@ export function OrgPageBlocks({ rev, settle, org, page, events, editable, onSave
       if (!go) return; const { els, r, from, gap } = go, dy = go.y - y0 + ((go.box?.scrollTop ?? 0) - go.s0), me = r[from], top = me.top + dy, end = top + me.h;
       let to = from; for (let n = from + 1; n < r.length; n++) if (end > r[n].top + r[n].h / 2) to = n; for (let n = from - 1; n >= 0; n--) if (top < r[n].top + r[n].h / 2) to = n;
       go.to = to; els[from].style.transform = `translateY(${dy}px)`;
+      if (slot) Object.assign(slot.style, { left: `${els[from].offsetLeft}px`, width: `${els[from].offsetWidth}px`, height: `${me.h}px`, top: `${els[from].offsetTop + rest(r, from, to, gap)}px` });
       els.forEach((x, n) => { if (n !== from) x.style.transform = n > from && n <= to ? `translateY(${-(me.h + gap)}px)` : n < from && n >= to ? `translateY(${me.h + gap}px)` : ""; });
     };
     const move = (ev: PointerEvent) => { if (!go) { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < (loose ? 7 : 3)) return; begin(); if (!go) return; } go.y = ev.clientY; ev.preventDefault(); place(); };
@@ -230,10 +237,10 @@ export function OrgPageBlocks({ rev, settle, org, page, events, editable, onSave
       window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up);
       if (!go) return; const { els, r, from, to, gap, raf } = go; cancelAnimationFrame(raf); go = null;
       // it settles into its new place, and only then is the page really in that order
-      const rest = to > from ? r.slice(from + 1, to + 1).reduce((t, x) => t + x.h + gap, 0) : -r.slice(to, from).reduce((t, x) => t + x.h + gap, 0), me = els[from];
-      me.style.transition = "transform 170ms cubic-bezier(.2,.8,.3,1), box-shadow 170ms"; me.style.transform = `translateY(${rest}px)`; me.style.boxShadow = "none"; document.body.style.cursor = ""; document.body.style.userSelect = "";
+      const me = els[from]; if (slot) slot.style.opacity = "0";
+      me.style.transition = "transform 170ms cubic-bezier(.2,.8,.3,1), box-shadow 170ms"; me.style.transform = `translateY(${rest(r, from, to, gap)}px)`; me.style.boxShadow = "none"; document.body.style.cursor = ""; document.body.style.userSelect = "";
       setTimeout(() => {
-        flushSync(() => { if (to !== from) {
+        slot?.remove(); flushSync(() => { if (to !== from) {
           const d = newest.current, on = blocksOn(d, tab), it = on.find((x) => x.id === b.id);
           if (it) { const order = on.filter((x) => x.id !== b.id); order.splice(to, 0, it); let n = 0; void save({ ...d, sections: (d.sections ?? []).map((x) => (on.some((y) => y.id === x.id) ? order[n++] : x)) }); }
         } });
@@ -246,7 +253,7 @@ export function OrgPageBlocks({ rev, settle, org, page, events, editable, onSave
   const [side, setSide] = useState<Tool>(vibeOf(page) || hasOwn(page) ? "content" : "style");   // what the left column shows on a computer
   const phone = !!builder?.phone, [tray, setTray] = useState(() => !(vibeOf(page) || hasOwn(page)));   // on a phone: what a tool opened
   const [topOn, setTopOn] = useState(false), [part, setPart] = useState<"templates" | "colors" | "fonts" | "page" | undefined>(), [partN, setPartN] = useState(0);
-  const pickBlock = (b: PageSection) => { flush(); setTopOn(false); if (!phone) setSide("content"); setHeld(null); setTray(false); added.current = false; setHead(!!b.title || (!builder && !hasContent(b))); setEdit({ ...b, items: b.items?.length ? [...b.items] : slotsIn?.eg?.includes(b.kind) ? [{ a: "" }] : BLOCKS[b.kind].fields && !BLOCKS[b.kind].auto && b.kind !== "photos" && !(b.kind === "team" && officers.length) ? [{ a: "" }] : b.items }); };
+  const pickBlock = (b: PageSection) => { flush(); setTopOn(false); if (!phone) setSide("content"); setHeld(null); setTray(false); added.current = false; setHead(!!b.title || (!builder && !hasContent(b))); setEdit({ ...b, items: b.items?.length ? [...b.items] : slotsIn?.eg?.includes(b.kind) ? [{ a: "" }] : BLOCKS[b.kind].fields && !BLOCKS[b.kind].auto && b.kind !== "photos" ? (b.kind === "team" && officers.length ? officers.map(officerItem) : [{ a: "" }]) : b.items }); };
   const closeBlock = () => { flush(); setEdit(null); };
   if (settle) settle.current = closeBlock;
   useEffect(() => { if (rev) { pending.current = null; setEdit(null); } }, [rev]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -303,6 +310,17 @@ export function OrgPageBlocks({ rev, settle, org, page, events, editable, onSave
       if (at) { keys.current.press(at.dataset.bid!); return; } keys.current.close(); setTopOn(!!t.closest("[data-top]")); if (t.closest("[data-top]") && !builder.phone) setSide("content"); };
     document.addEventListener("pointerdown", off); return () => document.removeEventListener("pointerdown", off);
   }, [editing, !!builder]);
+  // in the card that's open, its things can be dragged into another order, and its edges drag the card itself
+  const grabRef = useRef(grab); grabRef.current = grab;
+  useEffect(() => {
+    if (!builder || !editing || !editId || typeof document === "undefined") return;
+    const down = (e: PointerEvent) => {
+      const t = e.target as HTMLElement, card = t.closest?.<HTMLElement>("[data-blk=on]"), b = editRef.current; if (!card || !b || t.closest("[data-toolpill],[data-gap]")) return; dragged.current = false;
+      if (dragItem(e, card, paint?.ink ?? c.ink, { begun: () => { dragged.current = true; setNear(null); setPic(null); }, drop: (order) => { const x = editRef.current; if (x?.items) flushSync(() => change({ ...x, items: reordered(x.items!, order) })); } })) return;
+      if (!t.closest("[contenteditable=true],textarea,input,[role=button],[role=link]")) grabRef.current(b, true)(e as never);
+    };
+    document.addEventListener("pointerdown", down); return () => document.removeEventListener("pointerdown", down);
+  }, [!!builder, editing, editId]);   // eslint-disable-line react-hooks/exhaustive-deps
   // where the next card goes: where you pressed +, else under the one you're on, else the gap nearest the middle of the
   // screen, so the line that shows it is always somewhere you can see
   const [aim, setAim] = useState<number | null>(null), [held, setHeld] = useState<number | null>(null), [ghost, setGhost] = useState<{ x: number; y: number; name: string } | null>(null), dropAt = useRef<number | null>(null);
@@ -450,6 +468,7 @@ export function OrgPageBlocks({ rev, settle, org, page, events, editable, onSave
         const name = metaOf(b.kind, book).add + (b.title && b.title !== metaOf(b.kind, book).add ? ` · ${b.title}` : "");
         const open = () => { if (!on && !dragged.current) pickBlock(b); };
         const grip = Platform.OS === "web" && live.length > 1 && here.some((x) => x.id === b.id) ? <View accessibilityLabel={`Drag ${name}`} onPointerDown={grab(b) as never} style={{ width: 36, height: 38, alignItems: "center", justifyContent: "center", gap: 4, cursor: "grab", touchAction: "none" } as object}>{[0, 1].map((r) => <View key={r} style={{ width: 15, height: 2, borderRadius: 1, backgroundColor: builder && !phone && edit?.id !== b.id ? "#FFF8EA" : c.ink }} />)}</View> : null;
+        const another = () => { const n = (b.items ?? []).length; change({ ...b, items: [...(b.items ?? []), { a: "" }] }); setNear(n); setTimeout(() => { const all = document.querySelectorAll<HTMLElement>(`[data-blk=on] [data-words][data-nth="${n}"]`); const el = all[0] ?? null; el?.focus({ preventScroll: true }); }, 60); };
         const view = <BlockView b={b} officers={officers} accent={accent} events={events} orgName={org.name} orgId={org.id} canEdit={editable} onJoin={onJoin} empty={editing && !on && b.kind !== "dates" && (!hasContent(b) || bare(b))} go={pickBlock} act={builder?.acts?.[b.kind]?.[0]} onOpenPage={(id) => (editing ? setTab(id) : setDrawer({ page: id }))} onAll={() => setDrawer({ all: b.id })} />;
         return (
           <View key={b.id} {...({ dataSet: editing ? { bid: b.id, sec: b.id } : { sec: b.id }, ...(editing && builder ? { onContext: (x: number, y: number) => { if (!on) pickBlock(b); openMenu(x, y, [
@@ -463,12 +482,11 @@ export function OrgPageBlocks({ rev, settle, org, page, events, editable, onSave
                 words become typeable right there, with one small strip under it */}
             {!editing ? view : (
               <View {...({ dataSet: { blk: on ? "on" : "1" } } as object)} style={{ marginHorizontal: -14, paddingHorizontal: 14, paddingVertical: 12, marginVertical: -4, borderRadius: 10 }}>
-                {on ? <InlineCtx.Provider value={{ b, set: change, head, near, onNear: setNear, swap: (n) => { if (!dragged.current) setPic(pic === n ? null : n); }, picked: pic, shot: (n) => { void swap(n); }, rich: !!builder && !phone && Platform.OS === "web", lean: !!builder && !phone && hasContent(b), add: () => { void fill(b); } }}>{view}</InlineCtx.Provider> : view}
-                {on && builder ? <InBlock block={b} book={book} phone={phone} act={builder.acts?.[b.kind]} onPhotos={() => { void fill(b); }} onAdd={() => { const n = (b.items ?? []).length; change({ ...b, items: [...(b.items ?? []), { a: "" }] }); setNear(n); setTimeout(() => { const all = document.querySelectorAll<HTMLElement>(`[data-blk=on] [data-words][data-nth="${n}"]`); const el = all[0] ?? null; el?.focus({ preventScroll: true }); }, 60); }} onDetails={() => setPopIn(true)} /> : null}
+                {on ? <InlineCtx.Provider value={{ b, set: change, head, near, onNear: setNear, swap: (n) => { if (!dragged.current) setPic(pic === n ? null : n); }, picked: pic, shot: (n) => { void swap(n); }, rich: !!builder && !phone && Platform.OS === "web", lean: !!builder && !phone && hasContent(b), add: () => { void fill(b); }, more: b.kind === "team" && (b.items ?? []).length < (metaOf(b.kind, book).max ?? 20) ? another : undefined }}>{view}</InlineCtx.Provider> : view}
+                {on && builder ? <InBlock near={near} set={change} block={b} book={book} phone={phone} act={builder.acts?.[b.kind]} onPhotos={() => { void fill(b); }} onAdd={another} onDetails={() => setPopIn(true)} /> : null}
                 {on && builder && !phone ? <Plain><BlockTools block={b} set={change} tabs={inner ? [...tabs, inner] : tabs} accent={accent} head={head} onHead={() => setHead(true)} pic={pic} onPic={setPic} onSwap={(n) => { void swap(n); }} onMovePic={(n) => { void reframe(n); }} fx={fxOpen} onFx={() => setFxOpen(!fxOpen)} fxPanel={b.kind === "photos" && (b.items ?? []).some((i) => i.img) ? <FxPicker fx={b.fx ?? vibe?.blockFx} by={b.fxBy ?? vibe?.fxBy ?? 0.6} src={(b.items ?? []).find((i) => i.img && !ownClip(i.img))?.img} hot={accent} paper={paint?.bg ?? c.bg} onChange={(f, n) => change({ ...b, fx: f, fxBy: n })} /> : undefined} onUp={i > 0 ? () => move(b, -1) : undefined} onDown={i < live.length - 1 ? () => move(b, 1) : undefined} onCopy={BLOCKS[b.kind].once ? undefined : () => copyBlock(b)} onRemove={() => remove(b)} /></Plain> : null}
                 {on || (auto && book) ? null : <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${name}`} onPress={open} {...({ onPointerDown: grab(b, true) } as object)} style={{ cursor: "pointer", position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 5 }} />}
                 {/* on the card's top edge, so it's never over what's in it */}
-                {builder && !phone && grip && !on ? <View {...({ dataSet: { blkbar: "1", round: "1" } } as object)} style={{ position: "absolute", zIndex: 9, top: -11, right: 22, width: 46, height: 22, borderRadius: 11, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: "#2B1C14" } as object}>{grip}</View> : null}
               </View>
             )}
             {on && editing && !builder ? <Plain><Strip block={b} set={change} grip={grip} onRemove={() => remove(b)} onDone={closeBlock} more={moreOpen} onMore={builder ? undefined : () => setMoreOpen(!moreOpen)} />{!builder && moreOpen ? <View style={{ borderRadius: rad.md, backgroundColor: c.bg, padding: 14 }}>{form}</View> : null}</Plain> : null}
@@ -518,7 +536,7 @@ export function OrgPageBlocks({ rev, settle, org, page, events, editable, onSave
 
 const fade = (h: string, o: number) => `${h}${Math.round(o * 255).toString(16).padStart(2, "0")}`;
 /** The block being changed: its words turn into boxes you type in, looking exactly the same. */
-const InlineCtx = createContext<{ b: PageSection; set: (b: PageSection) => void; /** tap a picture to swap it */ swap?: (n: number) => void; /** an empty photo spot: pick some */ add?: () => void; /** pick the picture for one of its things */ shot?: (n: number) => void; /** its heading has a box of its own */ head?: boolean; /** the picture that's picked */ picked?: number | null; /** only what's on the page has a box: the optional parts it leaves out are in its card, so nothing moves */ lean?: boolean; /** the one you're typing in: its empty parts show too */ near?: number | null; onNear?: (n: number) => void; /** boxes that show a look on part of the words (a computer) */ rich?: boolean } | null>(null);
+const InlineCtx = createContext<{ b: PageSection; set: (b: PageSection) => void; /** tap a picture to swap it */ swap?: (n: number) => void; /** an empty photo spot: pick some */ add?: () => void; /** one more of them, for a card with an empty one at its end */ more?: () => void; /** pick the picture for one of its things */ shot?: (n: number) => void; /** its heading has a box of its own */ head?: boolean; /** the picture that's picked */ picked?: number | null; /** only what's on the page has a box: the optional parts it leaves out are in its card, so nothing moves */ lean?: boolean; /** the one you're typing in: its empty parts show too */ near?: number | null; onNear?: (n: number) => void; /** boxes that show a look on part of the words (a computer) */ rich?: boolean } | null>(null);
 /** the block whose words are being drawn, for the looks given to them */
 const FmtCtx = createContext<PageSection | null>(null);
 type At = [number, "a" | "b" | "c" | "url"] | "title" | "body" | "by";
@@ -538,7 +556,7 @@ function W({ at, ph, children, ...p }: Parameters<typeof T>[0] & { at: At; ph?: 
   const url = typeof at !== "string" && at[1] === "url";
   const mine = typeof at !== "string" ? at[0] : -1;
   if (ed.lean && !value && ed.near !== mine && at !== "title" && !(typeof at !== "string" && at[1] === "a")) return null;
-  const max = maxOf(ed.b.kind, role, ed.b.layout), style = [typeStyle(c, own, { ...p, asis: true }, p.style), { minWidth: 40, minHeight: 24, padding: 0, width: "100%" }];
+  const max = maxOf(ed.b.kind, role, ed.b.layout), style = [typeStyle(c, own, { ...p, asis: true }, p.style), { minWidth: 40, ...(value ? null : { minHeight: 24 }), padding: 0, width: "100%" }];
   if (ed.rich && !url) return <RichBox data={{ words: "1", fmt: `${ed.b.id}/${role}${nth === undefined ? "" : `/${nth}`}`, ...(nth !== undefined && role === "a" ? { nth: String(nth) } : {}) }} value={value} look={f} onChange={set} onFocus={() => ed.onNear?.(mine)} max={max} oneLine={at === "title"} ph={ph} label={ph ?? "words"} style={style as never} />;
   return <TextInput {...({ dataSet: { grow: "1", words: "1", ...(nth !== undefined && role === "a" ? { nth: String(nth) } : {}) } } as object)} value={value} onChangeText={set} onFocus={() => ed.onNear?.(mine)} multiline scrollEnabled={false} placeholder={ph} placeholderTextColor={c.ph} accessibilityLabel={ph ?? "words"} autoCapitalize={url ? "none" : undefined} autoCorrect={!url}
     maxLength={max} style={style as never} />;
@@ -648,7 +666,7 @@ function BlockView({ b, accent, events, orgName, orgId, canEdit, onJoin, empty, 
       {b.kind !== "quotes" && (ed ? ed.head : b.title) && (b.title || ed) && !(ed && ["ticker", "stickers", "zz"].includes(b.kind)) ? <W at="title" ph="heading" size={me ? (w > 560 ? 30 : 24) : 19} weight="display" asis color={ink}>{b.title}</W> : null}
       {(b.body?.trim() || (ed && BLOCKS[b.kind].body && ["text", "join"].includes(b.kind))) && b.kind !== "note" && !(b.kind === "text" && b.by) ? (b.layout === "big" ? <W at="body" ph="text" size={me ? 28 : 34} weight="display" asis color={ink} style={me ? undefined : { lineHeight: 39 }}>{b.body}</W> : <><W at="body" ph="text" size={me ? 16.5 : 15} asis color={ink} style={{ lineHeight: me ? 26 : 22, maxWidth: me ? 680 : undefined }}>{body}</W>{long ? <Pressable accessibilityRole="button" onPress={() => setMore(true)} hitSlop={8} style={{ alignSelf: "flex-start" }}><T size={15} weight="bold" color={ink} style={{ textDecorationLine: "underline" }}>read more</T></Pressable> : null}</>) : null}
       {empty ? <Pressable accessibilityRole="button" onPress={() => go?.(b)} style={(st) => ({ minHeight: 76, borderRadius: rad.lg, flexDirection: "row", gap: 12, alignItems: "center", paddingHorizontal: 18, ...(boxed ? { backgroundColor: ink + (st.pressed || (st as { hovered?: boolean }).hovered ? "14" : "0B") } : { backgroundColor: c.card, borderWidth: 1, borderColor: fade(c.ink, 0.07), shadowColor: "#1B1208", shadowOpacity: isDark(c.bg) ? 0.2 : 0.06, shadowRadius: 18, shadowOffset: { width: 0, height: 6 } }) })}><View {...({ dataSet: { round: "1" } } as object)} style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: accent }}><Icon name="plus" size={16} color={isDark(accent) ? CREAM : "#1E1611"} stroke={2.6} /></View><T size={16} weight="bold" color={ink}>{EMPTY[b.kind] ?? `add ${/^[aeiou]/.test(act ?? ONE[b.kind] ?? "one") ? "an" : "a"} ${act ?? ONE[b.kind] ?? "one"}`}</T></Pressable> : b.kind === "hours" ? <OrgHoursSection orgId={orgId} canEdit={canEdit} label="" onColor={onColor} /> : b.kind === "past" ? <PastEvents orgId={orgId} ink={ink} sub={sub} items={items} /> : b.kind === "apply" ? <ApplyBlock orgId={orgId} canEdit={canEdit} ink={ink} sub={sub} accent={accent} onColor={onColor} onJoin={onJoin} />
-        : <Kind officers={officers} blank={!!empty || (!!ed && !items.some((i) => i.img))} b={b} items={items} ink={ink} sub={sub} accent={accent} fill={fill} onColor={onColor} events={events} orgName={orgName} orgId={orgId} onJoin={onJoin} w={w} onOpenPage={onOpenPage} />}
+        : <Kind officers={officers} blank={!!empty || (!!ed && !items.some((i) => i.img))} b={b} items={items} ink={ink} sub={sub} accent={accent} fill={fill} onColor={onColor} events={events} orgName={orgName} orgId={orgId} onJoin={onJoin} w={w} wrap={whole} onOpenPage={onOpenPage} />}
       {few ? <Pressable accessibilityRole="button" onPress={onAll} hitSlop={6} style={({ pressed }) => ({ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 7, minHeight: 36, opacity: pressed ? 0.6 : 1 })}><T size={15} weight="bold" color={ink}>see all {every.length}</T><Icon name="chevron" size={11} color={ink} stroke={2.6} /></Pressable> : null}
     </View></FmtCtx.Provider>
   );
@@ -697,7 +715,7 @@ const Tap = ({ off, label, go, look, children, btn }: { /** drawn as one of the 
 type ListRow = { icon?: IconName; thumb?: React.ReactNode; lead?: boolean; over?: string; title: string; sub?: string; tag?: string; onPress?: () => void; trail?: "chevron" | "external"; /** which fields its words are, while the block is being changed */ edit?: ["a" | "b" | "c", string][] };
 /** An event with no photo: its date, in the page colour. */
 
-function Kind({ officers, fill, b, items, ink, sub, accent, onColor, events, orgName, orgId, onJoin, w, onOpenPage, blank }: { /** what's behind a filled-in card */ fill: string; officers: Officer[]; /** being edited with nothing in it */ blank?: boolean; b: PageSection; items: BlockItem[]; ink: string; sub: string; accent: string; onColor: boolean; events: Ev[]; orgName: string; orgId: string; onJoin?: () => void; w: number; onOpenPage?: (id: string) => void }) {
+function Kind({ officers, fill, b, items, ink, sub, accent, onColor, events, orgName, orgId, onJoin, w, onOpenPage, blank, wrap }: { /** all of it, in rows */ wrap?: boolean; /** what's behind a filled-in card */ fill: string; officers: Officer[]; /** being edited with nothing in it */ blank?: boolean; b: PageSection; items: BlockItem[]; ink: string; sub: string; accent: string; onColor: boolean; events: Ev[]; orgName: string; orgId: string; onJoin?: () => void; w: number; onOpenPage?: (id: string) => void }) {
   // a tap on one of the page's links: officers see which ones get tapped (org tools › page)
   const book = useContext(BookCtx);
   const me = useVibe();
@@ -725,7 +743,7 @@ function Kind({ officers, fill, b, items, ink, sub, accent, onColor, events, org
             </View>) : null)}
           <View style={{ flex: 1, gap: 2 }}>
             {r.over && !(ed && r.edit) ? <T size={12} weight="bold" asis color={sub}>{r.over}</T> : null}
-            {ed && r.edit ? r.edit.map(([f, hint], m) => <W key={f} at={[n, f]} ph={hint} size={m ? 13 : 15.5} weight={m ? "body" : "bold"} asis color={m ? sub : ink}>{""}</W>) : <T size={15.5} weight="bold" asis lines={2} color={ink}>{r.title}</T>}
+            {ed && r.edit ? <><W at={[n, r.edit[0][0]]} ph={r.edit[0][1]} size={15.5} weight="bold" asis color={ink}>{""}</W>{r.edit.length > 1 ? <View style={r.tag ? { gap: 2 } : { flexDirection: "row", flexWrap: "wrap", columnGap: 12 }}>{r.edit.slice(1).map(([f, hint]) => <View key={f} style={{ flexShrink: 1, minWidth: ed.near === n ? 90 : 0 }}><W at={[n, f]} ph={hint} size={13} weight="body" asis color={sub} style={{ lineHeight: 18 }}>{""}</W></View>)}</View> : null}</> : <T size={15.5} weight="bold" asis lines={2} color={ink}>{r.title}</T>}
             {r.sub && !(ed && r.edit) ? <T size={13} asis lines={3} color={sub} style={{ lineHeight: 18 }}>{r.sub}</T> : null}
             {r.tag && !(ed && r.edit) ? <T size={12.5} weight="bold" asis color={strong}>{r.tag}</T> : null}
           </View>
@@ -790,9 +808,9 @@ function Kind({ officers, fill, b, items, ink, sub, accent, onColor, events, org
       </View>
     );
     case "faq": return <View>{items.map((i, n) => (
-      <Pressable key={n} accessibilityRole="button" accessibilityState={{ expanded: !!open[n] }} onPress={() => setOpen({ ...open, [n]: !open[n] })} style={{ paddingVertical: 11, borderTopWidth: n ? 1 : 0, borderTopColor: onColor ? "rgba(255,253,246,0.2)" : c.div, gap: 6 }}>
-        <Row gap={8}><W at={[n, "a"]} ph={ph(0)} size={me ? 17 : 15} weight="bold" asis color={ink} style={{ flex: 1 }}>{i.a}</W><View style={{ transform: [{ rotate: open[n] ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={11} color={sub} /></View></Row>
-        {(open[n] || ed) && (i.b || ed) ? <W at={[n, "b"]} ph={ph(1)} size={14.5} asis color={sub} style={{ lineHeight: 21 }}>{i.b}</W> : null}
+      <Pressable key={n} accessibilityRole="button" accessibilityState={{ expanded: !!open[n] || ed?.near === n }} onPress={() => (ed ? ed.onNear?.(ed.near === n ? -1 : n) : setOpen({ ...open, [n]: !open[n] }))} style={{ paddingVertical: 11, borderTopWidth: n ? 1 : 0, borderTopColor: onColor ? "rgba(255,253,246,0.2)" : c.div, gap: 6 }}>
+        <Row gap={8}><W at={[n, "a"]} ph={ph(0)} size={me ? 17 : 15} weight="bold" asis color={ink} style={{ flex: 1 }}>{i.a}</W><View style={{ transform: [{ rotate: open[n] || ed?.near === n ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={11} color={sub} /></View></Row>
+        {(open[n] || ed?.near === n) && (i.b || ed) ? <W at={[n, "b"]} ph={ph(1)} size={14.5} asis color={sub} style={{ lineHeight: 21 }}>{i.b}</W> : null}
       </Pressable>
     ))}</View>;
     case "list": return (
@@ -829,35 +847,36 @@ function Kind({ officers, fill, b, items, ink, sub, accent, onColor, events, org
         </Row>
       ))}</View>
     );
-    // two to a row, the photo big and square, so you'd know them walking into the room
-    case "team": return (<View style={{ gap: 14 }}>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 14 }}>
-        {items.map((i, n) => {
-          const src = pic(i.img);
-          return (
-            <Pressable key={n} disabled={!i.uid} onPress={() => i.uid && router.push(`/u/${i.uid}` as never)} style={({ pressed }) => ({ width: "48%", gap: 4, opacity: pressed ? 0.8 : 1 })}>
-              <View style={{ aspectRatio: 1, borderRadius: rad.lg, overflow: "hidden", ...pol(c, onColor ? tile : c.soft), alignItems: "center", justifyContent: "center" }}>
-                {src ? <Pix path={i.img ?? src} uri={src} style={{ width: "100%", height: "100%" }} /> : <Avatar name={i.a} size={72} />}
-              </View>
-              {/* somebody on rally: their own little picture beside their name, when the big photo is a different one */}
-              <Row gap={7} style={{ marginTop: 4 }}>{i.uid && i.face && i.face !== i.img ? <Avatar name={i.a} path={i.face.replace(/^avatar:/, "")} size={22} /> : null}<View style={{ flex: 1, minWidth: 0 }}><W at={[n, "a"]} ph={ph(0)} size={15} weight="black" asis lines={1} color={ink}>{i.a}</W></View></Row>
-              {i.b || ed ? <W at={[n, "b"]} ph={ph(1)} size={12.5} weight="bold" asis lines={1} color={strong}>{i.b}</W> : null}
-              {i.c || ed ? <W at={[n, "c"]} ph={ph(2)} size={12.5} asis lines={6} color={sub}>{i.c}</W> : null}
-            </Pressable>
-          );
-        })}
-      </View>
-      {ed ? <FindPerson ink={ink} sub={sub} officers={officers} here={items.map((x) => x.uid).filter(Boolean) as string[]} onPick={(x) => ed.set({ ...ed.b, items: [...(ed.b.items ?? []).filter((y) => y.a.trim() || y.img), x] })} /> : null}
-    </View>);
+    // one row you move along: tall photos with who they are written over the bottom, so you'd know them walking into the room
+    case "team": {
+      const cw = w > 560 ? 188 : 152, tall = Math.round(cw * 1.32), box = { width: cw, height: tall, borderRadius: rad.lg, overflow: "hidden" } as const;
+      const shade = { textShadowColor: "rgba(10,8,6,0.5)", textShadowRadius: 8 } as const;
+      const cards = items.map((i, n) => { const src = pic(i.img), person = (
+        <View {...({ dataSet: { in: "1", nth: String(n) } } as object)} style={[box, { backgroundColor: src ? "#2B211B" : onColor ? "rgba(20,14,10,0.34)" : mix(accent, "#14100D", 0.45) }]}>
+          {src ? <Pix path={i.img ?? src} uri={src} style={{ position: "absolute", top: 0, left: 0, width: cw, height: tall }} /> : <View style={{ position: "absolute", top: 0, left: 0, right: 0, height: tall * 0.68, alignItems: "center", justifyContent: "center" }}>{i.a.trim() ? <Avatar name={i.a} size={68} /> : <Icon name="person" size={40} color="rgba(255,253,246,0.5)" />}</View>}
+          <LinearGradient pointerEvents="none" colors={["rgba(18,12,8,0)", "rgba(18,12,8,0.3)", "rgba(18,12,8,0.84)"]} locations={[0.35, 0.6, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+          <View style={{ position: "absolute", left: 12, right: 12, bottom: 11, gap: 1 }}>
+            <W at={[n, "a"]} ph={ph(0)} size={16.5} weight="bold" asis lines={2} color="#FFFDF6" style={{ lineHeight: 20, ...shade }}>{i.a}</W>
+            {i.b || ed ? <W at={[n, "b"]} ph={ph(1)} size={13} weight="bold" asis lines={1} color="rgba(255,253,246,0.92)" style={shade}>{i.b}</W> : null}
+            {i.c || ed ? <W at={[n, "c"]} ph={ph(2)} size={12} asis lines={2} color="rgba(255,253,246,0.78)" style={{ lineHeight: 16, ...shade }}>{i.c}</W> : null}
+          </View>
+          {ed && ed.near === n ? <><NameHits q={i.uid ? null : i.a} officers={officers} here={items.map((x) => x.uid).filter(Boolean) as string[]} onPick={(x) => ed.set({ ...ed.b, items: (ed.b.items ?? []).map((y, m) => (m === n ? { ...x, b: y.b || x.b } : y)) })} />
+            <Row gap={6} style={{ position: "absolute", top: 8, right: 8 }}>{([["Change the picture", "camera", () => ed.shot?.(n)], ["Remove this one", "close", () => ed.set({ ...ed.b, items: (ed.b.items ?? []).filter((_, m) => m !== n) })]] as [string, IconName, () => void][]).map(([l, ic, go]) => <Pressable key={l} accessibilityRole="button" accessibilityLabel={l} {...({ dataSet: { round: "1" } } as object)} onPress={go} style={({ pressed }) => ({ width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(20,14,10,0.62)", opacity: pressed ? 0.7 : 1 })}><Icon name={ic} size={13} color="#FFFDF6" stroke={2.4} /></Pressable>)}</Row></> : null}
+        </View>);
+        return ed || !i.uid ? <Fragment key={n}>{person}</Fragment> : <Pressable key={n} accessibilityRole="link" accessibilityLabel={i.a} onPress={() => router.push(`/u/${i.uid}` as never)} style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>{person}</Pressable>; });
+      // one more: the same card, empty
+      const more = ed?.more ? <Pressable key="more" accessibilityRole="button" accessibilityLabel="Add a person" {...({ dataSet: { in: "1" } } as object)} onPress={ed.more} style={(st) => [box, { borderWidth: 1.5, borderStyle: "dashed", borderColor: fade(ink, 0.35), alignItems: "center", justifyContent: "center", backgroundColor: fade(ink, (st as { hovered?: boolean }).hovered || st.pressed ? 0.08 : 0) }]}><Icon name="plus" size={24} color={fade(ink, 0.6)} /></Pressable> : null;
+      if (wrap) return <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>{cards}</View>;
+      return <Sideways contentContainerStyle={{ gap: 12 }} end={!!more && ed?.near === items.length - 1}>{cards}{more}</Sideways>;
+    }
     case "quotes": {
       const one = (i: BlockItem, n: number, width: number | `${number}%`) => (
-        <View key={n} style={{ width, gap: 6, paddingHorizontal: !ed && items.length > 1 ? 46 : 0 }}>
+        <View key={n} style={{ width, gap: 6, paddingHorizontal: items.length > 1 ? 46 : 0 }}>
           {ed ? <W at={[n, "a"]} ph={ph(0)} size={me ? big : 18} weight={me ? "display" : "semi"} center={!!me} asis color={ink} style={me ? undefined : { lineHeight: 25 }}>{i.a}</W> : <T size={me ? big : 18} weight={me ? "display" : "semi"} center={!!me} asis color={ink} style={me ? undefined : { lineHeight: 25 }}>“{i.a}”</T>}
           {i.b || ed ? <W at={[n, "b"]} ph={ph(1)} size={me ? 15 : 13} weight="bold" center={!!me} asis color={me && !onColor ? accent : sub}>{i.b}</W> : null}
         </View>);
-      // while it's being changed they're all there, one under another: nothing to swipe to
-      if (ed || items.length < 2) return <View style={{ gap: 26, paddingVertical: me ? 12 : 0 }}>{items.map((i, n) => one(i, n, "100%"))}</View>;
-      return <View style={{ paddingVertical: me ? 12 : 0 }}><Sideways paged bare n={items.length} color={ink}>{items.map((i, n) => one(i, n, w || 300))}</Sideways></View>;
+      if (items.length < 2) return <View style={{ gap: 26, paddingVertical: me ? 12 : 0 }}>{items.map((i, n) => one(i, n, "100%"))}</View>;
+      return <View style={{ paddingVertical: me ? 12 : 0 }}><Sideways paged bare n={items.length} color={ink} show={ed?.near}>{items.map((i, n) => one(i, n, w || 300))}</Sideways></View>;
     }
     case "sponsors": return (
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
@@ -921,7 +940,6 @@ function Kind({ officers, fill, b, items, ink, sub, accent, onColor, events, org
       <View style={{ gap: 10 }}>{items.map((i, n) => { const art = btnArt(me.v.button, t), word = me.v.button === "line" || me.v.button === "soft" ? ink : t.onHot; return (
         <View key={n} style={{ gap: 4 }}>
           <Tap off={!!ed} label={i.a} go={() => tap(i.a, i.b)} btn look={(pressed) => ({ borderRadius: rad.md, ...art, opacity: pressed ? 0.85 : 1 })}><View style={{ minHeight: 44, paddingHorizontal: 18, paddingVertical: 9, justifyContent: "center" }}><W at={[n, "a"]} ph={ph(0)} size={15} weight="bold" asis center color={word} style={{ textAlign: "center" }}>{i.a}</W></View></Tap>
-          {ed ? <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 4 }}><Icon name="link" size={13} color={sub} /><View style={{ flex: 1 }}><W at={[n, "b"]} ph={ph(1)} size={13.5} asis color={sub}>{i.b}</W></View><Pressable accessibilityLabel="Remove this one" hitSlop={8} onPress={() => ed.set({ ...ed.b, items: (ed.b.items ?? []).filter((_, m) => m !== n) })} style={{ width: 28, height: 28, alignItems: "center", justifyContent: "center" }}><Icon name="close" size={12} color={sub} /></Pressable></View> : null}
         </View>); })}</View>); }
       return rows(items.map((i, n) => ({ edit: [["a", ph(0)], ["b", ph(1)]], icon: "link", lead: n === 0, title: i.a, onPress: () => tap(i.a, i.b), trail: "external" })));
     // the club's calendar: a month with a dot on each day something's on
@@ -966,10 +984,10 @@ function Kind({ officers, fill, b, items, ink, sub, accent, onColor, events, org
     // the club's other places (instagram, discord, a website…): one row each, named by where it goes
     case "socials": {
       const to = (i: BlockItem) => i.a.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""), how = b.layout;
-      // while it's being typed in it's the list, whichever way it's shown
-      if (!ed && how === "icons") return <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginLeft: -8 }}>{items.map((i, n) => <Pressable key={n} accessibilityRole="link" accessibilityLabel={socialOf(i.a)} onPress={() => tap(socialOf(i.a), i.a)} style={({ pressed }) => ({ width: 46, height: 46, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}><NetMark net={socialOf(i.a)} size={26} color={strong} /></Pressable>)}</View>;
-      if (!ed && how === "small") return <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 22, rowGap: 2 }}>{items.map((i, n) => <Pressable key={n} accessibilityRole="link" onPress={() => tap(socialOf(i.a), i.a)} style={({ pressed }) => ({ minHeight: 40, flexDirection: "row", alignItems: "center", gap: 8, opacity: pressed ? 0.6 : 1 })}><NetMark net={socialOf(i.a)} size={17} color={strong} /><T size={15} weight="bold" color={ink}>{socialOf(i.a)}</T></Pressable>)}</View>;
-      if (!ed && how === "big") return <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>{items.map((i, n) => <Pressable key={n} accessibilityRole="link" accessibilityLabel={socialOf(i.a)} onPress={() => tap(socialOf(i.a), i.a)} style={({ pressed }) => ({ flexGrow: 1, flexBasis: w > 620 ? "30%" : "45%", height: 124, padding: 16, borderRadius: rad.lg, justifyContent: "space-between", backgroundColor: onColor ? tile : c.card, opacity: pressed ? 0.8 : 1 })}><NetMark net={socialOf(i.a)} size={30} color={strong} /><View><T size={16} weight="bold" color={ink}>{socialOf(i.a)}</T><T size={12.5} asis lines={1} color={sub}>{to(i)}</T></View></Pressable>)}</View>;
+      // while it's being changed it looks the same, and pressing one opens its link under the card
+      if (how === "icons") return <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginLeft: -8 }}>{items.map((i, n) => <Pressable key={n} {...({ dataSet: { nth: String(n) } } as object)} accessibilityRole="link" accessibilityLabel={socialOf(i.a)} onPress={() => (ed ? ed.onNear?.(n) : tap(socialOf(i.a), i.a))} style={({ pressed }) => ({ width: 46, height: 46, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}><NetMark net={socialOf(i.a)} size={26} color={strong} /></Pressable>)}</View>;
+      if (how === "small") return <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 22, rowGap: 2 }}>{items.map((i, n) => <Pressable key={n} {...({ dataSet: { nth: String(n) } } as object)} accessibilityRole="link" onPress={() => (ed ? ed.onNear?.(n) : tap(socialOf(i.a), i.a))} style={({ pressed }) => ({ minHeight: 40, flexDirection: "row", alignItems: "center", gap: 8, opacity: pressed ? 0.6 : 1 })}><NetMark net={socialOf(i.a)} size={17} color={strong} /><T size={15} weight="bold" color={ink}>{socialOf(i.a)}</T></Pressable>)}</View>;
+      if (how === "big") return <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>{items.map((i, n) => <Pressable key={n} {...({ dataSet: { nth: String(n) } } as object)} accessibilityRole="link" accessibilityLabel={socialOf(i.a)} onPress={() => (ed ? ed.onNear?.(n) : tap(socialOf(i.a), i.a))} style={({ pressed }) => ({ flexGrow: 1, flexBasis: w > 620 ? "30%" : "45%", height: 124, padding: 16, borderRadius: rad.lg, justifyContent: "space-between", backgroundColor: onColor ? tile : c.card, opacity: pressed ? 0.8 : 1 })}><NetMark net={socialOf(i.a)} size={30} color={strong} /><View><T size={16} weight="bold" color={ink}>{socialOf(i.a)}</T><T size={12.5} asis lines={1} color={sub}>{to(i)}</T></View></Pressable>)}</View>;
       return rows(items.map((i) => { const net = socialOf(i.a); return { edit: [["a", ph(0)]], thumb: <View style={{ width: 40, height: 40, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: onColor ? "rgba(255,253,246,0.14)" : c.soft }}><NetMark net={net} color={strong} /></View>, title: net, sub: i.a.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""), onPress: () => tap(net, i.a), trail: "external" }; }));
     }
     case "subteams": return rows(items.map((i) => ({ edit: [["a", ph(0)], ["b", ph(1)], ["c", ph(2)]], icon: "people", title: i.a, sub: i.b, tag: i.c, ...(pageOfItem(i) ? { onPress: () => onOpenPage?.(pageOfItem(i)!), trail: "chevron" as const } : {}) })));
@@ -1377,39 +1395,47 @@ function BlockTools({ block: b, set, tabs, accent, head, onHead, pic, onPic, onS
     </ToolPill></>);
 }
 /** the kinds with something that isn't on the page (a link, a picture, a sticker's shape): that part opens in a popup */
-const HAS_MORE = new Set<BlockKind>(["listen", "socials", "video", "team", "trips", "sponsors", "pages", "list", "goal", "countdown", "stickers", "goodfor"]), ONLY_MORE = new Set<BlockKind>(["listen", "socials", "video", "goal", "countdown"]);
+const HAS_MORE = new Set<BlockKind>(["listen", "socials", "video", "trips", "sponsors", "pages", "list", "goal", "countdown", "stickers", "goodfor"]), ONLY_MORE = new Set<BlockKind>(["listen", "socials", "video", "goal", "countdown"]);
 /** At the end of what's in the block: one more of it. */
-function InBlock({ block: b, book, phone, act, onPhotos, onAdd, onDetails }: { block: PageSection; book: boolean; phone: boolean; /** it fills itself: where more is made */ act?: [string, () => void]; onPhotos: () => void; onAdd: () => void; onDetails: () => void }) {
+function InBlock({ near, set, block: b, book, phone, act, onPhotos, onAdd, onDetails }: { near: number | null; set: (b: PageSection) => void; block: PageSection; book: boolean; phone: boolean; /** it fills itself: where more is made */ act?: [string, () => void]; onPhotos: () => void; onAdd: () => void; onDetails: () => void }) {
   const c = useColors(), m = metaOf(b.kind, book), full = (b.items ?? []).length >= (m.max ?? 20);
-  const btn = (label: string, icon: IconName, go: () => void) => <Pressable key={label} accessibilityRole="button" onPress={go} style={(st) => ({ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: c.ink + (st.pressed || (st as { hovered?: boolean }).hovered ? "1F" : "12") })}><Icon name={icon} size={13} color={c.ink} stroke={2.5} /><T size={14} weight="bold" color={c.ink}>{label}</T></Pressable>;
-  const more = HAS_MORE.has(b.kind) && !phone, only = ONLY_MORE.has(b.kind) && !phone, list = [
+  const btn = (label: string, icon: IconName, go: () => void) => <Pressable key={label} accessibilityRole="button" onPress={go} style={(st) => ({ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? c.ink + "1A" : "transparent" })}><Icon name={icon} size={13} color={c.ink} stroke={2.5} /><T size={14} weight="bold" color={c.ink}>{label}</T></Pressable>;
+  // social links shown as marks have no words to type in, so the one you press has its link here
+  const key = b.kind === "buttons" ? "b" as const : "a" as const, link = (b.kind === "buttons" || (b.kind === "socials" && b.layout)) && near !== null ? b.items?.[near] : undefined, kinds = (b.items ?? []);
+  const linkBox = link ? <><TextInput key={near} autoFocus={key === "a" && !link.a} value={link[key] ?? ""} onChangeText={(t) => set({ ...b, items: kinds.map((x, n) => (n === near ? { ...x, [key]: t } : x)) })} placeholder={key === "a" ? "@name or a link" : "where it goes: a link"} placeholderTextColor={c.ph} accessibilityLabel="Its link" autoCapitalize="none" autoCorrect={false} style={{ width: 220, height: 36, paddingHorizontal: 10, fontSize: 15, borderRadius: rad.sm, fontFamily: fonts.body, color: c.ink, backgroundColor: c.ink + "10", outlineStyle: "none" } as object} />
+    <Pressable accessibilityRole="button" accessibilityLabel="Remove this one" onPress={() => set({ ...b, items: kinds.filter((_, n) => n !== near) })} style={{ width: 34, height: 36, alignItems: "center", justifyContent: "center" }}><Icon name="trash" size={14} color={c.ink} /></Pressable></> : null;
+  const more = HAS_MORE.has(b.kind) && !phone, only = ONLY_MORE.has(b.kind) && !phone && b.kind !== "socials", list = [
     act ? btn(act[0], "plus", act[1]) : null,
     b.kind === "photos" ? btn("photos or videos", "plus", onPhotos) : null,
     b.kind === "video" && !phone ? btn(b.url ? "change the video" : "add a video", "plus", onDetails) : null,
-    m.fields && b.kind !== "photos" && !full && !(act && ["shows", "prices"].includes(b.kind)) ? btn(ONE[b.kind] ?? "another", "plus", only ? onDetails : onAdd) : null,
-    more && !only && b.items?.length ? btn(b.kind === "stickers" ? "shapes" : b.kind === "team" || b.kind === "pages" || b.kind === "list" ? "pictures and links" : b.kind === "goodfor" ? "ideas" : "links and pictures", "tune", onDetails) : null].filter(Boolean);
-  return list.length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, paddingTop: 12 }}>{list}</View> : null;
+    m.fields && b.kind !== "photos" && b.kind !== "team" && !full && !(act && ["shows", "prices"].includes(b.kind)) ? btn(ONE[b.kind] ?? "another", "plus", only ? onDetails : onAdd) : null,
+    more && !only && b.items?.length ? btn(b.kind === "stickers" ? "shapes" : b.kind === "pages" || b.kind === "list" ? "pictures and links" : b.kind === "goodfor" ? "ideas" : "links and pictures", "tune", onDetails) : null].filter(Boolean);
+  // it hangs under the card instead of being part of it, so picking a card never moves the page
+  return list.length ? <View {...({ dataSet: { toolpill: "1" } } as object)} style={{ position: "absolute", top: "100%", left: 14, marginTop: -4, zIndex: 9, flexDirection: "row", gap: 4, padding: 4, borderRadius: rad.md, backgroundColor: c.card, boxShadow: "0 4px 16px rgba(20,12,8,0.22)" } as object}>{linkBox}{list}</View> : null;
 }
-/** The team: find somebody on rally and their card fills itself in (photo, name, year, major), all of it yours to change.
- *  Being on the page doesn't let them edit it. They're told once it goes live. */
-function FindPerson({ ink, sub, officers, here, onPick }: { ink: string; sub: string; officers: Officer[]; here: string[]; onPick: (i: BlockItem) => void }) {
-  const [q, setQ] = useState(""), t = q.trim(), toast = useToast(), found = useQuery({ queryKey: ["findPeople", t], queryFn: () => findPeople(t), enabled: t.length > 1 });
-  const list = (t.length > 1 ? found.data ?? [] : officers).filter((p) => !here.includes(p.id)).slice(0, 6);
+/** Typing a name on the team: people on rally by that name, under it. Press one and their card fills itself in (photo, name, year,
+ *  major), all of it yours to change. Before you've typed anything it's the club's own officers. Being on the page doesn't let them edit it. */
+function NameHits({ q, officers, here, onPick }: { /** null: they're already somebody */ q: string | null; officers: Officer[]; here: string[]; onPick: (i: BlockItem) => void }) {
+  const c = useColors(), t = (q ?? "").trim(), toast = useToast(), spot = useRef<HTMLElement | null>(null), [at, setAt] = useState<{ x: number; y: number } | null>(null), [shut, setShut] = useState(""), found = useQuery({ queryKey: ["findPeople", t], queryFn: () => findPeople(t), enabled: q !== null && t.length > 1 });
+  const list = q === null || (shut && shut === t) ? [] : (t.length > 1 ? found.data ?? [] : t ? [] : officers).filter((p) => !here.includes(p.id)).slice(0, 5), some = list.length;
+  useEffect(() => {
+    if (!some || typeof document === "undefined") return;
+    const put = () => { const r = spot.current?.getBoundingClientRect(); if (r) setAt({ x: Math.max(8, Math.min(r.left, window.innerWidth - 268)), y: r.bottom + 6 + some * 46 > window.innerHeight ? Math.max(8, r.top - 14 - some * 46) : r.bottom + 6 }); };
+    put(); window.addEventListener("scroll", put, true); window.addEventListener("resize", put); return () => { window.removeEventListener("scroll", put, true); window.removeEventListener("resize", put); };
+  }, [some]);
   const pick = async (id: string, role?: string | null) => { try {
     const p = await profile(id) as { full_name: string; avatar_path: string | null; class_year: number | null; major: string | null };
     if (p.full_name === "Rally member") { toast("they keep their name private. ask them first"); return; }
-    const face = p.avatar_path ? `avatar:${p.avatar_path}` : undefined;
-    onPick({ a: p.full_name, b: role ?? "", c: [p.class_year ? `class of ${p.class_year}` : "", p.major ?? ""].filter(Boolean).join("\n"), img: face, face, uid: id }); setQ("");
+    const face = p.avatar_path ? `avatar:${p.avatar_path}` : undefined; setShut(p.full_name);
+    onPick({ a: p.full_name, b: role ?? "", c: [p.class_year ? `class of ${p.class_year}` : "", p.major ?? ""].filter(Boolean).join("\n"), img: face, face, uid: id });
   } catch (e) { toast(friendlyError(e)); } };
-  return (
-    <View style={{ gap: 4 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 9, height: 38, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: fade(ink, 0.07) }}><Icon name="search" size={14} color={sub} /><TextInput value={q} onChangeText={setQ} placeholder="find someone on rally" placeholderTextColor={sub} accessibilityLabel="Find someone on rally" autoCapitalize="none" autoCorrect={false} style={{ flex: 1, minWidth: 0, height: 36, fontSize: 15, fontFamily: fonts.body, color: ink, outlineStyle: "none" } as object} /></View>
+  return <View ref={spot as never} pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>{some && at && Platform.OS === "web" ? createPortal(<Plain>
+    <View {...({ dataSet: { toolpill: "1", sidepanel: "1", rise: "1" }, onMouseDown: (e: { preventDefault: () => void }) => e.preventDefault() } as object)} style={{ position: "fixed", left: at.x, top: at.y, width: 260, padding: 5, zIndex: 9999, borderRadius: rad.md, backgroundColor: c.card, boxShadow: "0 10px 30px rgba(20,12,8,0.28)" } as object}>
       {list.map((p) => { const role = (p as Officer).title; return (
-        <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={`Add ${p.full_name}`} onPress={() => { void pick(p.id, role); }} style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 42, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: (st as { hovered?: boolean }).hovered || st.pressed ? fade(ink, 0.07) : "transparent" })}>
-          <Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={28} /><T size={14.5} weight="bold" asis lines={1} color={ink} style={{ flex: 1 }}>{p.full_name}</T>{role ? <T size={13} color={sub} lines={1}>{role}</T> : null}<Icon name="plus" size={13} color={ink} stroke={2.6} />
+        <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={`Add ${p.full_name}`} onPress={() => { void pick(p.id, role); }} style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 10, height: 44, paddingHorizontal: 9, borderRadius: rad.sm, backgroundColor: (st as { hovered?: boolean }).hovered || st.pressed ? c.ink + "12" : "transparent" })}>
+          <Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={28} /><T size={14.5} weight="bold" asis lines={1} color={c.ink} style={{ flex: 1 }}>{p.full_name}</T>{role ? <T size={13} color={c.muted2} lines={1}>{role}</T> : null}
         </Pressable>); })}
-      {t.length > 1 && found.isFetched && !list.length ? <T size={13.5} color={sub} style={{ padding: 10 }}>nobody by that name here. add them with "person" below.</T> : null}
-    </View>);
+    </View></Plain>, document.body) : null}</View>;
 }
 /** the dates on a page that isn't anyone's yet. they go with it when it's claimed */
 function DraftDates({ b, set }: { b: PageSection; set?: (b: PageSection) => void }) {

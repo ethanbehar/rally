@@ -12,6 +12,7 @@ import { Image as ExpoImage } from "expo-image";
 import { orgWord } from "@/lib/format";
 import { MembersList } from "./MembersList";
 import { Alert, Platform, Pressable, Share, TextInput, View } from "react-native";
+import { useClubPicture } from "@/components/ClubBasics";
 import { fonts, useColors, rad, fx } from "@/lib/theme";
 import React, { useEffect, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -65,7 +66,7 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
   const [pay, setPay] = useState<PayFor>(null);
   const qc = useQueryClient();
   const toast = useToast();
-  const [about, setAbout] = useState(false);
+  const [about, setAbout] = useState(false), pic = useClubPicture(orgId);
   const [shareOrg, setShareOrg] = useState(false);
   const clubUrl = useQuery({ queryKey: ["clubShareUrl", orgId, (me.data)?.ref_code], queryFn: () => api.clubShareUrl({ id: orgId }, (me.data)?.ref_code), enabled: shareOrg }).data;
   const [reviewOpen, setReviewOpen] = useState(false);
@@ -341,13 +342,13 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
       {/* the banner is the popup's own top, edge to edge (and it stretches when you pull), like every other org popup */}
       <ShareSheet item={shareOrg ? { title: o.name, link: `/org/${o.id}`, outside: clubUrl ?? api.shareLink("o", o, ref) } : null} onClose={() => setShareOrg(false)} />
       <Sheet open={about} onClose={() => setAbout(false)} under={<View style={{ height: 112, backgroundColor: c.soft }}><OrgBanner org={o} banner={page.banner_path} /></View>}>
-        <View style={{ marginTop: 48, alignSelf: "flex-start", borderRadius: Math.round(64 * 0.28) + 3, borderWidth: 3, borderColor: c.bg, backgroundColor: c.bg }}><Avatar name={o.name} path={o.logo_path} id={o.id} size={64} square bg={o.color} /></View>
+        <View style={{ marginTop: 48, alignSelf: "flex-start", borderRadius: Math.round(64 * 0.28) + 3, borderWidth: 3, borderColor: c.bg, backgroundColor: c.bg }}>{officer ? <Pressable accessibilityRole="button" accessibilityLabel="Change the picture" disabled={pic.busy} onPress={() => { void pic.change(); }} style={({ pressed }) => ({ opacity: pressed || pic.busy ? 0.7 : 1 })}><Avatar name={o.name} path={o.logo_path} id={o.id} size={64} square bg={o.color} /><View style={{ position: "absolute", right: -6, bottom: -6, width: 26, height: 26, borderRadius: 13, backgroundColor: c.ink, borderWidth: 2, borderColor: c.bg, alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={12} color={c.bg} /></View></Pressable> : <Avatar name={o.name} path={o.logo_path} id={o.id} size={64} square bg={o.color} />}</View>
         <View style={{ gap: 3, marginTop: -4 }}>
           <T size={24} weight="display" asis>{o.name}</T>
           <Row gap={12}>
             {/* how lively the chat is: only a plain count of today's messages, and only when there are some */}
             {activity.data?.today ? <Row gap={6}><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: fx.green }} /><T size={14} color={c.muted2}>{activity.data.today} message{activity.data.today === 1 ? "" : "s"} today</T></Row> : null}
-            <Row gap={6}><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.muted }} /><T size={14} color={c.muted2}>{members.length} member{members.length === 1 ? "" : "s"}</T></Row>
+            <Pressable accessibilityRole="button" accessibilityLabel={`See all ${members.length} members`} hitSlop={10} onPress={() => { setAbout(false); setPeople(true); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 7, opacity: pressed ? 0.6 : 1 })}><Faces names={members.slice(0, 3).map((m) => m.user.full_name)} paths={members.slice(0, 3).map((m) => m.user.avatar_path)} size={20} /><T size={14} weight="semi" color={c.muted2}>{members.length} member{members.length === 1 ? "" : "s"}</T><Icon name="chevron" size={11} color={c.muted2} stroke={2.4} /></Pressable>
           </Row>
           {mine?.title || officer ? <T size={13} color={c.muted2}>you're {mine?.title ?? mine?.role} here</T> : null}
         </View>
@@ -363,16 +364,13 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
             </Pressable>
           ))}
         </Row>
-        <View style={{ borderRadius: rad.lg, backgroundColor: c.card, overflow: "hidden" }}>
-          {([
-            ...((elections.data ?? []).some((e: any) => !e.closed_at && (!e.closes_at || new Date(e.closes_at).getTime() > Date.now())) ? [["elections", "check", "vote now", () => router.push(`/org/elections/${o.id}` as never)]] : []),
-            ["people", "people", String(members.length), () => setPeople(true)],
-          ] as [string, any, string, () => void][]).map(([l, icon, right, go], i) => (
-            <Pressable key={l} onPress={() => { setAbout(false); go(); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 54, paddingHorizontal: 16, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
+        {mine ? <View style={{ borderRadius: rad.lg, backgroundColor: c.card, overflow: "hidden" }}>
+          {([["elections", "poll", (elections.data ?? []).some((e: any) => !e.closed_at && (!e.closes_at || new Date(e.closes_at).getTime() > Date.now())) ? "vote now" : "", `/org/elections/${o.id}`],
+            ...(officer ? [] : [["meeting notes", "box", "", `/org/notes/${o.id}`]]), ...(o.kind === "greek" ? [["house calendar", "cal", "", `/org/house/${o.id}`]] : [])] as [string, any, string, string][]).map(([l, icon, right, to], i) => (
+            <Pressable key={l} onPress={() => { setAbout(false); router.push(to as never); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 50, paddingHorizontal: 16, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed && !swiping ? c.press : "transparent" })}>
               <Icon name={icon} size={18} color={c.ink} /><T size={15.5} style={{ flex: 1 }}>{l}</T>{right ? <T size={13.5} color={c.muted2}>{right}</T> : null}<Icon name="chevron" size={13} color={c.muted} />
-            </Pressable>
-          ))}
-        </View>
+            </Pressable>))}
+        </View> : null}
         {officer ? null : <Row gap={22} style={{ justifyContent: "center", paddingTop: 2 }}>
           {mine ? <T size={13.5} weight="bold" color={c.muted2} onPress={async () => { setAbout(false); try { await api.leaveOrg(o.id); qc.invalidateQueries({ queryKey: ["myOrgs"] }); toast(`you left ${o.name}`); } catch (e) { toast(friendlyError(e)); } }}>leave club</T> : null}
           <T size={13.5} weight="bold" color={c.muted2} onPress={() => { setAbout(false); router.push(`/org/${o.id}?report=1` as never); }}>report</T>

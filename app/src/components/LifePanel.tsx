@@ -105,15 +105,14 @@ export function OrgGoalEditor({ orgId }: { orgId: string }) {
     try { await api.orgGoalSave(orgId, { title: t.trim(), target: n, count: parseInt(ct, 10) || 0, done }); setTitle(null); setTarget(null); setCount(null); goals.refetch(); toast(done ? "goal closed" : "saved · it's on everyone's home"); } catch (e) { toast(friendlyError(e)); }
   };
   return (
-    <View style={{ gap: 8, padding: 12, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge }}>
-      <T size={15} weight="black">a goal for the whole school to see</T>
-      <T size={12.5} color={c.muted2}>a food drive, a fundraiser, hours of service. you keep the number current; everyone sees the bar on home with your org's name.</T>
+    <View style={{ gap: 10, padding: 16, borderRadius: rad.lg, backgroundColor: c.card, maxWidth: 480, width: "100%" }}>
+      <T size={16} weight="bold">a goal everyone sees on home</T>
       <Field value={t} onChangeText={setTitle} placeholder="1,000 cans for the food drive" maxLength={80} />
       <Row gap={8}>
         <View style={{ flex: 1 }}><T size={12} weight="bold" color={c.muted2}>target</T><Field value={tg} onChangeText={(v) => setTarget(v.replace(/[^0-9]/g, ""))} placeholder="1000" keyboardType="number-pad" /></View>
         <View style={{ flex: 1 }}><T size={12} weight="bold" color={c.muted2}>so far</T><Field value={ct} onChangeText={(v) => setCount(v.replace(/[^0-9]/g, ""))} placeholder="0" keyboardType="number-pad" /></View>
       </Row>
-      <Row gap={8}><View style={{ flex: 1 }}><Button small label={cur ? "update" : "start it"} onPress={() => save(false)} /></View>{cur ? <Button small kind="outline" label="close it" onPress={() => save(true)} /> : null}</Row>
+      <Row gap={8}><Button small label={cur ? "update" : "start it"} onPress={() => save(false)} />{cur ? <Button small kind="outline" label="close it" onPress={() => save(true)} /> : null}</Row>
     </View>
   );
 }

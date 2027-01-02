@@ -99,11 +99,11 @@ function Raw({ path }: { path: string }) {
 const Fill = ({ path }: { path: string }) => <Over>{ownClip(path) ? <LoopClip uri={url(path)} /> : <Pix path={path} style={{ flex: 1 }} />}</Over>;
 
 /** One photo, framed the way the vibe frames things. */
-function Framed({ i, n, w, h, seed, onPress, tilt, small }: { i: BlockItem; n: number; w: number; h: number; seed: string; onPress: () => void; tilt: number; small?: boolean }) {
+function Framed({ shot, i, n, w, h, seed, onPress, tilt, small }: { i: BlockItem; n: number; w: number; h: number; seed: string; onPress: () => void; tilt: number; small?: boolean; /** which of the card's things it is, for moving it about in the editor */ shot?: string }) {
   const me = useVibe(), c = useColors(), how = me?.v.photo ?? "bare";
   const edge = how === "tape" ? (small ? 6 : 10) : how === "ink" ? 3 : how === "strip" ? (small ? 5 : 8) : 0, foot = how === "tape" ? (i.a ? 0 : small ? 12 : 24) : 0;
   return (
-    <Pressable {...d({ snap: "1", ...(how === "ink" ? { ink: "1" } : {}), in: "1" })} accessibilityLabel={i.a || `Photo ${n + 1}`} onPress={onPress}
+    <Pressable {...d({ snap: "1", ...(shot ? { shot } : {}), ...(how === "ink" ? { ink: "1" } : {}), in: "1" })} accessibilityLabel={i.a || `Photo ${n + 1}`} onPress={onPress}
       style={{ width: w, transform: tilt ? [{ rotate: `${lean(seed, n, tilt)}deg` }] : undefined, padding: edge, backgroundColor: how === "tape" ? "#FFFEFA" : how === "ink" ? c.ink : how === "strip" ? "#171512" : "transparent", borderRadius: how === "tape" ? 3 : how === "bare" ? rad.sm : 2,
         ...(how === "tape" ? { shadowColor: "#2b1c10", shadowOpacity: 0.2, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } } : how === "ink" ? { shadowColor: c.ink, shadowOpacity: 1, shadowRadius: 0, shadowOffset: { width: 5, height: 5 } } : null) }}>
       <View style={{ height: h - edge * 2 - foot, overflow: "hidden", borderRadius: how === "bare" ? rad.sm : 1 }}><Fill path={i.img!} />
@@ -122,25 +122,25 @@ export function PhotoSpread(p: { b: PageSection; pics: BlockItem[]; w: number; o
   return <FxCtx.Provider value={fx?.length ? { fx, fxBy: p.b.fxBy ?? me?.v.fxBy } : null}><Spread {...p} /></FxCtx.Provider>;
 }
 function Spread({ b, pics, w, open }: { b: PageSection; pics: BlockItem[]; w: number; open: (n: number) => void }) {
-  const me = useVibe(), seed = `${b.id}${me?.seed ?? ""}`, W = w || 300, tilt = me?.v.tilt ?? 0, how = b.layout ?? "mess";
+  const me = useVibe(), seed = `${b.id}${me?.seed ?? ""}`, W = w || 300, tilt = me?.v.tilt ?? 0, how = b.layout ?? "mess", no = (i: BlockItem) => String((b.items ?? []).indexOf(i));
   if (how === "full") return <View style={{ marginHorizontal: -16, gap: 3 }}>{pics.map((i, n) => (
-    <Pressable key={n} {...d({ in: "1" })} accessibilityLabel={i.a || `Photo ${n + 1}`} onPress={() => open(n)} style={{ width: "100%", overflow: "hidden" }}>
+    <Pressable key={n} {...d({ shot: no(i), in: "1" })} accessibilityLabel={i.a || `Photo ${n + 1}`} onPress={() => open(n)} style={{ width: "100%", overflow: "hidden" }}>
       {pics.length === 1 || ownClip(i.img) ? <View style={{ maxHeight: 760, overflow: "hidden" }}><Raw path={i.img!} /></View> : <View style={{ height: Math.round((W + 32) * (n % 3 === 1 ? 0.62 : 0.84)) }}><Fill path={i.img!} /></View>}
       {i.a ? <T size={20} weight="display" asis color="#FFFDF6" style={{ position: "absolute", left: 16, right: 16, bottom: 14, textShadowColor: "rgba(0,0,0,.5)", textShadowRadius: 12 }}>{i.a}</T> : null}
     </Pressable>))}</View>;
   if (how === "tall") { const cols = W > 560 ? 3 : 2, g = me?.v.photo === "tape" ? 12 : 8; return (
     <View style={{ flexDirection: "row", gap: g }}>{Array.from({ length: cols }, (_, k) => <View key={k} style={{ flex: 1, gap: g, paddingTop: k % 2 ? 26 : 0 }}>{pics.map((i, n) => (n % cols === k ? (
-      <Pressable key={n} {...d({ snap: "1", in: "1", ...(me?.v.photo === "ink" ? { ink: "1" } : {}) })} accessibilityLabel={i.a || `Photo ${n + 1}`} onPress={() => open(n)} style={{ gap: 5, ...(me?.v.photo === "ink" ? { borderWidth: 3, borderColor: paintOf(me.page)!.ink } : null) }}><Raw path={i.img!} />{i.a ? <T size={12.5} asis weight="bold">{i.a}</T> : null}</Pressable>) : null))}</View>)}</View>); }
+      <Pressable key={n} {...d({ shot: no(i), snap: "1", in: "1", ...(me?.v.photo === "ink" ? { ink: "1" } : {}) })} accessibilityLabel={i.a || `Photo ${n + 1}`} onPress={() => open(n)} style={{ gap: 5, ...(me?.v.photo === "ink" ? { borderWidth: 3, borderColor: paintOf(me.page)!.ink } : null) }}><Raw path={i.img!} />{i.a ? <T size={12.5} asis weight="bold">{i.a}</T> : null}</Pressable>) : null))}</View>)}</View>); }
   if (how === "strip" || how === "carousel") { const h = Math.min(420, Math.round(W * (how === "carousel" ? 0.78 : 0.6))); return (
     <View style={{ marginHorizontal: -16, ...(me?.v.photo === "strip" || (how === "strip" && me?.v.photo !== "tape") ? { backgroundColor: "#141210", paddingVertical: 24 } : { paddingVertical: me?.v.photo === "tape" ? 14 : 0 }) }}>
       {me?.v.photo === "strip" || (how === "strip" && me?.v.photo !== "tape") ? [6, undefined].map((top, k) => <View key={k} pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top, bottom: top === undefined ? 6 : undefined, height: 11, flexDirection: "row", gap: 11, overflow: "hidden" }}>{Array.from({ length: 70 }, (_, x) => <View key={x} style={{ width: 14, height: 11, flexShrink: 0, borderRadius: 2, backgroundColor: paintOf(me?.page)?.bg ?? "#EFEBE1" }} />)}</View>) : null}
       <Sideways contentContainerStyle={{ gap: me?.v.photo === "tape" ? 16 : 6, paddingHorizontal: 16 }}>
-        {pics.map((i, n) => me?.v.photo === "tape" ? <Framed key={n} i={i} n={n} w={Math.round(h * 0.82)} h={h} seed={seed} tilt={tilt} onPress={() => open(n)} /> : (
-          <Pressable key={n} accessibilityLabel={i.a || `Photo ${n + 1}`} onPress={() => open(n)} style={{ height: h, width: Math.round(h * (how === "carousel" ? 1.2 : [0.75, 1.33, 1][Math.floor(rnd(seed, n) * 3)])), overflow: "hidden" }}><Fill path={i.img!} />
+        {pics.map((i, n) => me?.v.photo === "tape" ? <Framed shot={no(i)} key={n} i={i} n={n} w={Math.round(h * 0.82)} h={h} seed={seed} tilt={tilt} onPress={() => open(n)} /> : (
+          <Pressable key={n} {...d({ shot: no(i) })} accessibilityLabel={i.a || `Photo ${n + 1}`} onPress={() => open(n)} style={{ height: h, width: Math.round(h * (how === "carousel" ? 1.2 : [0.75, 1.33, 1][Math.floor(rnd(seed, n) * 3)])), overflow: "hidden" }}><Fill path={i.img!} />
             {i.a ? <T size={12.5} weight="bold" asis color="#FFFDF6" style={{ position: "absolute", left: 10, bottom: 8, right: 10, textShadowColor: "rgba(0,0,0,.6)", textShadowRadius: 8 }}>{i.a}</T> : null}</Pressable>))}
       </Sideways>
     </View>); }
-  if (how === "two" || how === "grid") { const cols = how === "two" ? 2 : 3, g = me?.v.photo === "tape" || me?.v.photo === "ink" ? 14 : 6, cw = Math.floor((W - g * (cols - 1)) / cols); return <View style={{ flexDirection: "row", flexWrap: "wrap", gap: g }}>{pics.map((i, n) => <Framed key={n} i={i} n={n} w={cw} h={Math.round(cw * (cols === 2 ? 1.18 : 1.05))} seed={seed} tilt={tilt * 0.7} small={cols === 3} onPress={() => open(n)} />)}</View>; }
+  if (how === "two" || how === "grid") { const cols = how === "two" ? 2 : 3, g = me?.v.photo === "tape" || me?.v.photo === "ink" ? 14 : 6, cw = Math.floor((W - g * (cols - 1)) / cols); return <View style={{ flexDirection: "row", flexWrap: "wrap", gap: g }}>{pics.map((i, n) => <Framed shot={no(i)} key={n} i={i} n={n} w={cw} h={Math.round(cw * (cols === 2 ? 1.18 : 1.05))} seed={seed} tilt={tilt * 0.7} small={cols === 3} onPress={() => open(n)} />)}</View>; }
   if (how === "steps") {
     // a display: every photo a print standing on its own block, rows of them stepping down toward you, light coming up behind
     const cols = Math.min(W > 820 ? 5 : W > 560 ? 4 : W > 420 ? 3 : 2, Math.max(2, pics.length)), rows = Math.ceil(pics.length / cols), cell = (W + 32) / (cols + 0.35), ph = Math.round(cell * 0.9), step = Math.round(cell * 1.06);
@@ -155,7 +155,7 @@ function Spread({ b, pics, w, open }: { b: PageSection; pics: BlockItem[]; w: nu
               {/* the block, square whatever the page's corners are: the top you can see, and its front running down behind the row before it */}
               <View {...d({ flat: "1" })} style={{ position: "absolute", left: 0, right: 0, top: ph - cell * 0.13, height: cell * 0.2, backgroundColor: top, ...({ clipPath: "polygon(9% 0, 91% 0, 100% 100%, 0 100%)" } as object) }} />
               <View {...d({ flat: "1" })} style={{ position: "absolute", left: 0, right: 0, top: ph + cell * 0.065, bottom: 0, backgroundColor: face, ...({ backgroundImage: `linear-gradient(180deg, ${mix(face, "#FFFFFF", 0.06)}, ${mix(face, "#000000", 0.28)} ${Math.round(cell * 1.3)}px)` } as object) }} />
-              <Pressable {...d({ snap: "1", flat: "1", sq: "1" })} accessibilityLabel={i.a || `Photo ${n + 1}`} onPress={() => open(n)} style={{ position: "absolute", left: (w1 - pw) / 2, top: 0, width: pw, height: ph, padding: 5, paddingBottom: i.a ? 5 : 14, backgroundColor: "#FFFDF8", transform: [{ rotate: `${(rnd(seed, n + 70) - 0.5) * 7}deg` }], transformOrigin: "50% 100%", shadowColor: "#120C06", shadowOpacity: 0.34, shadowRadius: 14, shadowOffset: { width: 0, height: 9 } } as object}>
+              <Pressable {...d({ shot: no(i), snap: "1", flat: "1", sq: "1" })} accessibilityLabel={i.a || `Photo ${n + 1}`} onPress={() => open(n)} style={{ position: "absolute", left: (w1 - pw) / 2, top: 0, width: pw, height: ph, padding: 5, paddingBottom: i.a ? 5 : 14, backgroundColor: "#FFFDF8", transform: [{ rotate: `${(rnd(seed, n + 70) - 0.5) * 7}deg` }], transformOrigin: "50% 100%", shadowColor: "#120C06", shadowOpacity: 0.34, shadowRadius: 14, shadowOffset: { width: 0, height: 9 } } as object}>
                 <View {...d({ flat: "1" })} style={{ flex: 1, overflow: "hidden" }}><Fill path={i.img!} /></View>
                 {i.a ? <T size={11.5} weight="bold" asis center lines={1} color="#2A211A" style={{ paddingTop: 4 }}>{i.a}</T> : null}
               </Pressable>
@@ -168,9 +168,9 @@ function Spread({ b, pics, w, open }: { b: PageSection; pics: BlockItem[]; w: nu
   const g = me?.v.photo === "tape" || me?.v.photo === "ink" ? 16 : 10, rows: number[][] = [];
   for (let n = 0, k = 0; n < pics.length; k++) { const one = pics.length - n === 1 || (pics.length % 2 === 1 && k === 0); rows.push(one ? [n] : [n, n + 1]); n += one ? 1 : 2; }
   return <View style={{ gap: g }}>{rows.map((r, k) => {
-    if (r.length === 1) return <Framed key={k} i={pics[r[0]]} n={r[0]} w={W} h={Math.round(W * 0.56)} seed={seed} tilt={tilt * 0.5} onPress={() => open(r[0])} />;
+    if (r.length === 1) return <Framed shot={no(pics[r[0]])} key={k} i={pics[r[0]]} n={r[0]} w={W} h={Math.round(W * 0.56)} seed={seed} tilt={tilt * 0.5} onPress={() => open(r[0])} />;
     const broad = Math.round((W - g) * 0.58), h = Math.round(W * 0.5);
-    return <View key={k} style={{ flexDirection: "row", gap: g }}>{r.map((n, s) => <Framed key={n} i={pics[n]} n={n} w={(s === 0) === (k % 2 === 0) ? broad : W - g - broad} h={h} seed={seed} tilt={tilt} onPress={() => open(n)} />)}</View>;
+    return <View key={k} style={{ flexDirection: "row", gap: g }}>{r.map((n, s) => <Framed shot={no(pics[n])} key={n} i={pics[n]} n={n} w={(s === 0) === (k % 2 === 0) ? broad : W - g - broad} h={h} seed={seed} tilt={tilt} onPress={() => open(n)} />)}</View>;
   })}</View>;
 }
 

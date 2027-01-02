@@ -404,7 +404,7 @@ export default function Campus() {
       {showHome && MAP_ON_CAMPUS ? (
         // the title rides on the strip of map, and fades as the card is pulled down
         <Animated.View pointerEvents="none" style={{ position: "absolute", top: Math.max(insets.top - 12, 6), left: 16, right: 16, zIndex: 6, opacity: drop.y.interpolate({ inputRange: [0, MAP_FULL * 0.35], outputRange: [1, 0], extrapolate: "clamp" }) }}>{titleBlock}</Animated.View>
-      ) : showHome && !wideWin ? <Animated.View pointerEvents="box-none" style={{ position: "absolute", top: Math.max(insets.top - 12, 6), left: 16, right: 16, zIndex: 6, opacity: navHide.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, -30] }) }] }}>{titleBlock}</Animated.View> : null}
+      ) : showHome && !wideWin ? <Animated.View pointerEvents="box-none" style={{ position: "absolute", top: Math.max(insets.top - 12, 6), left: 16, right: 16, zIndex: 6, opacity: Animated.multiply(navHide.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), pageY.interpolate({ inputRange: [36, 84], outputRange: [1, 0], extrapolate: "clamp" })), transform: [{ translateY: navHide.interpolate({ inputRange: [0, 1], outputRange: [0, -30] }) }] }}>{titleBlock}</Animated.View> : null}
       {/* campus home stays underneath a category page, so dragging the category away shows it */}
       <Animated.View pointerEvents={showHome ? "auto" : "none"} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: showHome ? 1 : pageX ? pageX.interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolate: "clamp" }) : 0 }}>
       {(

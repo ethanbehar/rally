@@ -10,7 +10,7 @@
 type RGB = [number, number, number];
 const ID = "rl-strip";
 const photos = new Map<string, RGB | null>();
-let melted: HTMLElement | null = null, melts = true;
+let melted: HTMLElement | null = null, melts = true, inset = 0;
 let now = "", due: ReturnType<typeof setTimeout> | null = null;
 
 const parse = (s: string): [number, number, number, number] | null => {
@@ -100,13 +100,33 @@ function melt(el: HTMLElement | undefined, raw: RGB | undefined) {
   if (melted !== el) el.style.setProperty("--melt-y", `${y}px`);
   el.style.setProperty("--melt", raw.join(",")); el.setAttribute("data-stripfade", ""); melted = el;
 }
-/** something's scrolled under the clock: it fades out into the strip instead of being cut off by it */
+/** Something has scrolled up to the top: it fades out into it instead of being cut off. Under the clock, or under a page's own title bar
+ *  when that's solid. It's laid out the same whether or not the page runs up behind the clock. */
 let fade: HTMLElement | null = null;
 function under(photo: boolean, col: string) {
-  let on = false;
-  if (!photo && melts) for (let p: Element | null = document.elementFromPoint(window.innerWidth / 2, 12); p && p !== document.body; p = p.parentElement) { if (p.scrollTop > 6 && p.scrollHeight > p.clientHeight + 6 && /auto|scroll/.test(getComputedStyle(p).overflowY)) { on = true; break; } }
-  if (!fade) { if (!on) return; fade = document.createElement("div"); fade.id = "rl-stripfade"; fade.setAttribute("aria-hidden", "true"); document.body.appendChild(fade); }
-  fade.style.setProperty("--melt", col); fade.style.opacity = on ? "1" : "0";
+  let at = -1, ink = col, over = false;
+  const mid = window.innerWidth / 2, wide = window.innerWidth * 0.9, scrolls = (p: Element) => p.scrollTop > 6 && p.scrollHeight > p.clientHeight + 6 && /auto|scroll/.test(getComputedStyle(p).overflowY);
+  const paper = (x: Element) => { const c = parse(getComputedStyle(x).backgroundColor); return c && c[3] > 0.9 ? c : null; };
+  if (!photo) for (const y of [14, 100]) {
+    const pile = (document.elementsFromPoint(mid, y + inset) as HTMLElement[]).filter((x) => x.id !== ID && x !== fade && solid(x) > 0.1);
+    let p: Element | null = null; for (const x of pile) { for (p = x; p && p !== document.body && !scrolls(p); ) p = p.parentElement; if (p && p !== document.body) break; p = null; if (y > 50 && paper(x)) break; }
+    if (!p) continue;
+    const box = p.getBoundingClientRect(); if (box.width < wide || box.left > 3 || box.top > inset + 130) break;   // (not a popup: its top is its own)
+    at = Math.max(0, box.top); over = !p.closest("#root");
+    // a title bar lying over the scroller: the fade goes under it if it's solid, and a see-through one looks after itself
+    if (box.top < inset + 14) for (const x of (document.elementsFromPoint(mid, 14 + inset) as HTMLElement[])) {
+      if (p.contains(x)) break; if (x.id === ID || x === fade || solid(x) < 0.1) continue;
+      if (x.offsetWidth >= wide && paper(x)) { const r = x.getBoundingClientRect(); at = r.height > 160 ? -1 : r.bottom; break; }
+      if (x.children.length === 0 && x.textContent?.trim()) {
+        let bar: Element = x; while (bar.parentElement && !bar.parentElement.contains(p)) bar = bar.parentElement;
+        const full = [bar, ...Array.from(bar.querySelectorAll("*"))].some((e) => (e as HTMLElement).offsetWidth >= wide && paper(e) && solid(e) > 0.6), r = bar.getBoundingClientRect(); at = full && r.height < 160 ? r.bottom : -1; break;
+      }
+    }
+    if (at > inset + 2) for (let b: Element | null = p; b; b = b.parentElement) { const c = paper(b); if (c) { ink = `${c[0]},${c[1]},${c[2]}`; break; } }
+    break;
+  }
+  if (!fade) { if (at < 0) return; fade = document.createElement("div"); fade.id = "rl-stripfade"; fade.setAttribute("aria-hidden", "true"); document.body.appendChild(fade); }
+  if (at >= 0) { fade.style.zIndex = over ? "10001" : "9000"; fade.style.setProperty("--melt", ink); fade.style.top = `${at > inset + 2 ? at : 0}px`; fade.style.setProperty("--clock", at > inset + 2 ? "0px" : `${inset}px`); } fade.style.opacity = at >= 0 ? "1" : "0";
 }
 function paint() {
   if (document.hidden) return;
@@ -123,12 +143,12 @@ function paint() {
 export function installStatusStrip() {
   if (typeof window === "undefined" || (navigator as unknown as { standalone?: boolean }).standalone !== true) return;
   const soon = (ms: number) => { if (!due) due = setTimeout(() => { due = null; paint(); }, ms); };
-  document.addEventListener("scroll", () => soon(160), { capture: true, passive: true });
+  document.addEventListener("scroll", () => soon(90), { capture: true, passive: true });
   document.addEventListener("click", () => { for (const ms of [60, 350, 800]) setTimeout(paint, ms); }, true);
   window.addEventListener("popstate", () => { for (const ms of [60, 400]) setTimeout(paint, ms); });
   document.addEventListener("visibilitychange", () => soon(50));
   // an icon added before this (see above) still has the page running up behind the clock: nothing to melt into there
   const gauge = document.createElement("div"); gauge.style.cssText = "position:fixed;top:0;width:0;height:env(safe-area-inset-top);visibility:hidden";
-  document.body.appendChild(gauge); melts = gauge.offsetHeight === 0; gauge.remove();
+  document.body.appendChild(gauge); inset = gauge.offsetHeight; melts = inset === 0; gauge.remove();
   setInterval(paint, 1500); paint();
 }

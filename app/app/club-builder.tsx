@@ -7,6 +7,7 @@ import { CLUB_CATS } from "@/lib/clubCats";
 // unclaimed, link sent, or claimed (by whom, when), and lets you revoke a link or take an owner off.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Clipboard from "expo-clipboard";
+import { OwnerPick } from "@/components/OwnerPick";
 import { router } from "expo-router";
 import { useContext, useEffect, useState } from "react";
 import { Linking, Platform, Pressable, ScrollView, View } from "react-native";
@@ -114,6 +115,7 @@ export default function ClubBuilder() {
       )}
 
       <Sheet open={!!one} onClose={() => setOne(null)} title={one?.name ?? ""} sub={one ? STATE[one.state] : undefined}>
+        {one ? one.state === "claimed" ? <OwnerPick id={one.id} onDone={() => { setOne(null); void q.refetch(); }} /> : <Button kind="soft" icon="edit" label="edit its page" onPress={() => { const id = one.id; setOne(null); router.push(`/club-edit?id=${id}` as never); }} /> : null}
         {one ? (
           <View style={{ gap: 14 }}>
             {one.state === "claimed" ? (

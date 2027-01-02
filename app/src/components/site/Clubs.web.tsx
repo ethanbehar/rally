@@ -360,7 +360,7 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
         <style dangerouslySetInnerHTML={{ __html: CSS }} />
         {look && c && pg ? (
           <VibePage page={pg} id={c.id}>
-            <CoverPage page={pg} name={name} line={tagline} photo={firstPic} logo={c.logo_path} tall={winH} skip={(c.events ?? []).some((e) => new Date(e.starts_at).getTime() > Date.now() - 108e5) ? [] : ["events"]}
+            <CoverPage page={pg} name={name} line={tagline} photo={firstPic} logo={c.logo_path} tall={winH}
               actions={<ActRow align={alignOf(look)}><Act main text="join on rally" onPress={() => { location.href = join; }} /><Act icon="share" text={copied ? "link copied" : "share"} onPress={share} /></ActRow>}>
               {sharedBy ? <p className="sharedby">{sharedBy.avatar_path ? <img src={publicUrl("avatars", sharedBy.avatar_path)!} alt="" /> : null}<span><b>{sharedBy.first}</b> shared this with you</span></p> : null}
               {about ? <T size={18} asis style={{ lineHeight: 27 }}>{about}</T> : null}

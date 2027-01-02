@@ -222,6 +222,8 @@ let sheetUp: { path: string; token: object } | null = null;
 /** How far a SheetScreen has scrolled, for things in its pinned bar that come in later than the bar itself. */
 export const SheetScroll = createContext<Animated.Value | null>(null);
 
+/** The popup you're in, for things that open over its page and no further than its edges. */
+export const PopHost = createContext<HTMLElement | null>(null);
 type SheetScreenProps = Parameters<typeof SheetScreenReal>[0];
 export function SheetScreen(p: SheetScreenProps) { return useContext(Embedded) ? <View style={{ gap: 14 }}>{p.header}{p.children}</View> : <SheetScreenReal {...p} />; }
 function SheetScreenReal({ big, still, children, pad = true, under, underHeight, over, pinned, pinAt, header, onClose, tint, lower: lowerIn = 0, peek }: { /** nearly the whole window on a computer (a page with a photo filling it) */ big?: boolean; /** its picture is part of the page, so pulling down has nothing to stretch: it only closes */ still?: boolean; /** open at about half height, showing the top of the page; pulling or scrolling up opens it the rest of the way (an org opened from a post or a profile) */ peek?: boolean; /** start this much further down the screen, for pop-ups that should not be full height (a profile) */ lower?: number; /** the picture's own colour: the details under it fade from this (lib/imageTint) */ tint?: string | null; /** with `under` and no underHeight: how far down the pinned bar comes in */ pinAt?: number; children: ReactNode; /** a bar that stays at the top while the page scrolls under it */ header?: ReactNode; /** called instead of closing (swipe down, tap outside): ask first, then close yourself */ onClose?: () => void; pad?: boolean; under?: ReactNode; underHeight?: number; over?: ReactNode; /** a slim bar that fades in at the top once the banner has scrolled away */ pinned?: ReactNode }) {
@@ -269,7 +271,7 @@ function SheetScreenReal({ big, still, children, pad = true, under, underHeight,
     Animated.timing(up, { toValue: 0, duration: wide ? 100 : 230, easing: Easing.in(Easing.quad), useNativeDriver: false }).start(() => close());
   };
   const sy = useRef(new Animated.Value(0)).current;   // how far the content has scrolled
-  const [underH, setUnderH] = useState(underHeight ?? 150);
+  const [underH, setUnderH] = useState(underHeight ?? 150), [pop, setPop] = useState<HTMLElement | null>(null);
   useEffect(() => {
     sheetUp = { path, token };
     if (!took) Animated.timing(up, { toValue: 1, duration: wide ? 140 : 420, easing: Easing.bezier(0.16, 1, 0.3, 1), useNativeDriver: false }).start();
@@ -282,7 +284,7 @@ function SheetScreenReal({ big, still, children, pad = true, under, underHeight,
       <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.scrim, opacity: up }}>
         <Pressable accessibilityLabel="Close" onPress={out} style={{ flex: 1 }} />
       </Animated.View>
-      <Animated.View ref={drag.card} onTouchStart={(e) => peekStart(e.nativeEvent.pageY)} onTouchMove={(e) => peekMove(e.nativeEvent.pageY)} onTouchEnd={peekEnd} onTouchCancel={peekEnd} style={{ position: "absolute", left: 8, right: 8, bottom: wide ? 44 : floatGap(insets.bottom), top: wide ? 44 : insets.top + 34 + lower, ...(wide ? { maxWidth: (big ? 1180 : POP_PAGE), width: "100%", marginHorizontal: "auto" as const } : null), ...(Platform.OS === "web" ? ({ transitionProperty: "top", transitionDuration: pull === null ? "260ms" : "0ms", transitionTimingFunction: "cubic-bezier(.2,.8,.2,1)" } as object) : null), backgroundColor: c.bg, ...glassCard(c), ...(under || underHeight ? { borderTopWidth: 0 } : null), ...(wide ? POP_LOOK : floatCorners(insets.bottom)), overflow: "hidden", opacity: wide ? up : 1, transform: [{ translateY: Animated.add(up.interpolate({ inputRange: [0, 1], outputRange: [wide ? 14 : 900, 0] }), drag.y) }] }}>
+      <PopHost.Provider value={pop}><Animated.View ref={drag.card} onTouchStart={(e) => peekStart(e.nativeEvent.pageY)} onTouchMove={(e) => peekMove(e.nativeEvent.pageY)} onTouchEnd={peekEnd} onTouchCancel={peekEnd} style={{ position: "absolute", left: 8, right: 8, bottom: wide ? 44 : floatGap(insets.bottom), top: wide ? 44 : insets.top + 34 + lower, ...(wide ? { maxWidth: (big ? 1180 : POP_PAGE), width: "100%", marginHorizontal: "auto" as const } : null), ...(Platform.OS === "web" ? ({ transitionProperty: "top", transitionDuration: pull === null ? "260ms" : "0ms", transitionTimingFunction: "cubic-bezier(.2,.8,.2,1)" } as object) : null), backgroundColor: c.bg, ...glassCard(c), ...(under || underHeight ? { borderTopWidth: 0 } : null), ...(wide ? POP_LOOK : floatCorners(insets.bottom)), overflow: "hidden", opacity: wide ? up : 1, transform: [{ translateY: Animated.add(up.interpolate({ inputRange: [0, 1], outputRange: [wide ? 14 : 900, 0] }), drag.y) }] }}>
         {under ? <Animated.View pointerEvents="none" onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); if (h && h !== underH) setUnderH(h); }} style={[{ position: "absolute", top: 0, left: 0, right: 0 }, underMove(sy, underH)]}>{under}</Animated.View> : null}
         <ScrollView onScroll={(e) => { atTop.current = e.nativeEvent.contentOffset.y <= 0; drag.onScroll(e); sy.setValue(e.nativeEvent.contentOffset.y); }} scrollEventThrottle={16} scrollEnabled={!drag.locked && (!peek || (tall && pull === null))} bounces={!peek && !still} {...(peek || still ? ({ dataSet: { nobounce: "1" } } as object) : null)} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerStyle={BOUNCE}>
           {underHeight ? (
@@ -303,7 +305,9 @@ function SheetScreenReal({ big, still, children, pad = true, under, underHeight,
         <View {...drag.handlers} style={{ position: "absolute", top: 0, left: 0, right: 0, height: 28, alignItems: "center", justifyContent: "center" }}>
           <View style={{ width: 40, height: 5, borderRadius: 3, opacity: wide ? 0 : 1, backgroundColor: pad ? c.line : "rgba(255,253,246,0.85)" }} />
         </View>
-      </Animated.View>
+        {/* something that opens from the side of this page stays inside the popup */}
+        <View ref={setPop as never} pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 60 }} />
+      </Animated.View></PopHost.Provider>
     </View>
     </Overlay></SheetScroll.Provider></InPage.Provider>
   );

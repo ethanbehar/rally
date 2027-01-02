@@ -96,7 +96,7 @@ function ClubLook({ o, events }: { o: Extract<claims.ClaimPreview, { state: "ok"
     {/* a page without its own "coming up" still shows what's next */}
     {events.length && !page.sections?.some((s) => s.kind === "events") ? <MonthCal events={events as never} accent={accentOf(page.accent)} /> : null}
   </>;
-  if (look) return <VibePage page={page} id={o.id} style={{ flexGrow: 1 }}><CoverPage page={page} name={o.name} line={o.tagline} photo={photo} logo={o.logo_path} tall={height - 70} skip={events.length ? [] : ["events"]}>{rest}</CoverPage></VibePage>;
+  if (look) return <VibePage page={page} id={o.id} style={{ flexGrow: 1 }}><CoverPage page={page} name={o.name} line={o.tagline} photo={photo} logo={o.logo_path} tall={height - 70}>{rest}</CoverPage></VibePage>;
   return (
     <View style={{ width: "100%", maxWidth: 860, alignSelf: "center" }}>
       <PageTop height={240} name={o.name} line={o.tagline} sub={`${o.category} · ${o.school}`} avatar={<Avatar name={o.name} path={o.logo_path} size={60} square bg={o.color ?? undefined} />}
