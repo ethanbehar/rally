@@ -290,6 +290,9 @@ export default function Campus() {
     r.heat = Math.min(12, worth(top)) + Math.min(6, r.pics.filter((p) => isNew(s[0][p.id]) > 0).length);
     if (x && isNew(x) > s[1](x)) r.why = "new"; else if (r.title === "tasks" && top.id !== [...tasks].sort((a: any, b: any) => b.pay_cents - a.pay_cents)[0]?.id) r.why = undefined;
   }
+  // the best thing in each of the three busiest categories. a picture counts for a little
+  const ONE: Record<string, string> = { events: "event", orgs: "org", [townName]: "place", tasks: "task", services: "service", creators: "creator" };
+  const picks: Pick3[] = rows.filter((r) => r.pics.length).map((r) => ({ pic: r.pics[0], tag: [r.why, ONE[r.title]].filter(Boolean).join(" · "), by: (r.heat ?? 0) + (r.pics[0].img ? 3 : 0) })).sort((a, b) => b.by - a.by).slice(0, 3);
   const filled = (live: boolean) => rows.filter((r) => !!r.live === live && r.pics.length), bare = (live: boolean) => rows.filter((r) => !!r.live === live && !r.pics.length);
   const sim = useCampusSim();
   const bannerArt = (
@@ -446,7 +449,12 @@ export default function Campus() {
               <Icon name="chevron" size={13} color={c.ink} />
             </Pressable></Appear>
           ) : null}
-          <Bento wide={wideWin} rows={[...filled(true), ...filled(false)]} />
+          {wideWin ? <Bento wide rows={[...filled(true), ...filled(false)]} /> : <>
+            {/* a phone: a way straight to each category, the three best things right now, then every category in the same order every time (Jan 2) */}
+            <PickRow rows={rows} />
+            <Featured picks={picks} />
+            <View style={{ gap: 12 }}>{rows.filter((r) => r.pics.length).map((r) => { const shown = picks.some((p) => p.pic.id === r.pics[0].id) && r.pics.length > 1; return <View key={r.title} style={{ height: 190, flexDirection: "row" }}><CatCard row={shown ? { ...r, why: undefined, pics: r.pics.slice(1) } : r} big wide={false} /></View>; })}</View>
+          </>}
           <BareRows rows={[...bare(true), ...bare(false)]} />
           <CampusGlance wide={wideWin} />
           {/* a footer, not a button: quiet, at the very bottom */}
@@ -596,11 +604,11 @@ function CatCard({ row, big, wide }: { row: Row3; big?: boolean; wide: boolean }
   return (
     <View style={{ flex: 1, minWidth: 0, borderRadius: rad.lg, overflow: "hidden", backgroundColor: p.tint ?? c.wheatSoft }}>
       {p.img ? <Image source={{ uri: p.img }} style={FILL} contentFit="cover" transition={250} /> : p.back ? <View style={FILL}>{p.back}</View> : p.tint ? null : <LinearGradient colors={WASH[n % 4]} start={{ x: 0, y: 0 }} end={{ x: 0.7, y: 1 }} style={FILL} />}
-      {!p.img && !p.back && (p.big || p.icon) ? <View pointerEvents="none" style={[FILL, big || !wide ? { alignItems: "center", justifyContent: "center", paddingBottom: big ? 0 : 26 } : { alignItems: "flex-end", paddingTop: wide ? 34 : 30, paddingRight: wide ? 16 : 11 }]}>{p.big ? <T size={big ? 64 : wide ? 34 : 44} weight="display" color={cream} asis style={SH}>{p.big}</T> : <Icon name={p.icon!} size={big ? 52 : wide ? 24 : 38} color={cream} />}</View> : null}
+      {!p.img && !p.back && (p.big || p.icon) ? <View pointerEvents="none" style={[FILL, big || !wide ? { alignItems: "center", justifyContent: "center", paddingBottom: big ? (wide ? 0 : 52) : 26 } : { alignItems: "flex-end", paddingTop: wide ? 34 : 30, paddingRight: wide ? 16 : 11 }]}>{p.big ? <T size={big ? (wide ? 64 : 46) : wide ? 34 : 44} weight="display" color={cream} asis style={SH}>{p.big}</T> : <Icon name={p.icon!} size={big ? 52 : wide ? 24 : 38} color={cream} />}</View> : null}
       {/* a photo needs more shade behind the words than a plain color does */}
-      <LinearGradient pointerEvents="none" colors={p.img ? ["rgba(24,16,11,0.5)", "rgba(24,16,11,0.02)", "rgba(24,16,11,0.74)"] : ["rgba(24,16,11,0.16)", "rgba(24,16,11,0.12)", "rgba(24,16,11,0.5)"]} locations={[0, 0.42, 1]} style={FILL} />
+      <LinearGradient pointerEvents="none" colors={p.img ? [wide ? "rgba(24,16,11,0.5)" : "rgba(24,16,11,0.66)", "rgba(24,16,11,0.04)", "rgba(24,16,11,0.74)"] : ["rgba(24,16,11,0.16)", "rgba(24,16,11,0.12)", "rgba(24,16,11,0.5)"]} locations={[0, 0.42, 1]} style={FILL} />
       <Pressable accessibilityRole="button" accessibilityLabel={`All ${row.title}`} onPress={row.all} style={(st) => [FILL, { padding: wide ? 16 : 14, backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? "rgba(255,253,246,0.07)" : "transparent" }]}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}><T size={big ? (wide ? 22 : 20) : 18} weight="black" color={cream} lines={1} style={{ flexShrink: 1, ...SH }}>{row.title}</T><T size={wide ? 14 : 12.5} weight="semi" color={cream} style={{ opacity: 0.85, ...SH }}>{row.n || ""}</T><View style={{ flex: 1 }} /><Icon name="chevron" size={11} color={cream} stroke={2.6} /></View>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}><T size={big ? (wide ? 22 : 20) : 18} weight="black" color={cream} lines={1} style={{ flexShrink: 1, ...SH }}>{row.title}</T><T size={wide ? 14 : 15} weight={wide ? "semi" : "bold"} color={cream} style={{ opacity: wide ? 0.85 : 1, ...SH }}>{row.n || ""}</T><View style={{ flex: 1 }} /><Icon name="chevron" size={wide ? 11 : 14} color={cream} stroke={2.6} /></View>
       </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel={`${p.name}, ${p.sub}`} onPress={p.go} style={({ pressed }) => ({ position: "absolute", left: 0, right: 0, bottom: 0, padding: wide ? 16 : 14, flexDirection: "row", alignItems: "center", gap: 11, opacity: pressed ? 0.8 : 1 })}>
         {p.face ? <Avatar name={p.face.name ?? p.name} path={p.face.path} id={p.id} size={big ? 48 : 36} square={p.face.square} bg={p.face.bg} /> : null}
@@ -611,12 +619,47 @@ function CatCard({ row, big, wide }: { row: Row3; big?: boolean; wide: boolean }
       </Pressable>
     </View>);
 }
-/** Every category keeps its spot. On a phone they're one under another, each the whole width. On a computer they're in pairs, one over the
+type Pick3 = { pic: Pic3; tag: string; by: number };
+const PICK_ICON: Record<string, IconName> = { events: "cal", orgs: "people", tasks: "check", services: "tool", creators: "music" };
+/** Straight to a category. */
+function PickRow({ rows }: { rows: Row3[] }) {
+  const c = useColors();
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
+      {rows.map((r) => <Pressable key={r.title} accessibilityRole="link" accessibilityLabel={`All ${r.title}`} onPress={r.all} style={({ pressed }) => ({ height: 40, paddingHorizontal: 13, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 7, borderWidth: 1, borderColor: c.div, backgroundColor: pressed ? c.press : c.card })}><Icon name={PICK_ICON[r.title] ?? "pin"} size={14} color={c.muted2} /><T size={14.5} weight="bold">{r.title}</T></Pressable>)}
+    </ScrollView>);
+}
+/** Up to three things worth opening, one at a time. It never moves by itself. */
+function Featured({ picks }: { picks: Pick3[] }) {
+  const c = useColors(), [w, setW] = useState(0), [at, setAt] = useState(0), GAP = 12, which = picks.map((p) => p.pic.id).join();
+  useEffect(() => setAt(0), [which]);
+  if (!picks.length) return null;
+  return (
+    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ gap: 10 }}>
+      {/* made again when what's in it changes, or it stays beside whichever one it was on and opens on the second */}
+      <ScrollView key={which} horizontal pagingEnabled showsHorizontalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => { const n = Math.round(e.nativeEvent.contentOffset.x / Math.max(1, w + GAP)); if (n !== at) setAt(Math.max(0, Math.min(picks.length - 1, n))); }} style={{ marginRight: -GAP }}>
+        {picks.map(({ pic: p, tag }) => (
+          <View key={p.id} style={{ width: (w || 350) + GAP, paddingRight: GAP }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={`${tag}: ${p.name}`} onPress={p.go} style={({ pressed }) => ({ height: 236, borderRadius: rad.lg, overflow: "hidden", backgroundColor: p.tint ?? c.wheatSoft, opacity: pressed ? 0.88 : 1 })}>
+              {p.img ? <Image source={{ uri: p.img }} style={FILL} contentFit="cover" /> : p.back ? <View style={FILL}>{p.back}</View> : p.tint ? null : <LinearGradient colors={WASH[p.name.length % 4]} start={{ x: 0, y: 0 }} end={{ x: 0.7, y: 1 }} style={FILL} />}
+              {!p.img && !p.back && p.big ? <View style={[FILL, { alignItems: "center", justifyContent: "center" }]}><T size={64} weight="display" color={cream} asis style={SH}>{p.big}</T></View> : null}
+              <LinearGradient pointerEvents="none" colors={["rgba(24,16,11,0.3)", "rgba(24,16,11,0.02)", "rgba(24,16,11,0.76)"]} locations={[0, 0.42, 1]} style={FILL} />
+              <T size={13} weight="bold" color={cream} style={{ position: "absolute", left: 14, top: 13, opacity: 0.95, ...SH }}>{tag}</T>
+              <View style={{ position: "absolute", left: 14, right: 14, bottom: 14, flexDirection: "row", alignItems: "center", gap: 11 }}>
+                {p.face ? <Avatar name={p.face.name ?? p.name} path={p.face.path} id={p.id} size={48} square={p.face.square} bg={p.face.bg} /> : null}
+                <View style={{ flex: 1, minWidth: 0 }}><T size={23} weight="bold" asis lines={2} color={cream} style={{ lineHeight: 28, ...SH }}>{p.name}</T>{p.sub ? <T size={14} asis lines={1} color={cream} style={{ opacity: 0.92, ...SH }}>{p.sub}</T> : null}</View>
+              </View>
+            </Pressable>
+          </View>))}
+      </ScrollView>
+      {picks.length > 1 ? <View accessibilityLabel={`${at + 1} of ${picks.length}`} style={{ flexDirection: "row", justifyContent: "center", gap: 6 }}>{picks.map((p, n) => <View key={p.pic.id} style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: n === at ? c.ink : c.line }} />)}</View> : null}
+    </View>);
+}
+/** On a computer: every category keeps its spot, in pairs, one over the
  *  other, and whichever has more going on (something new, something a lot of people are into) is the tall one; with nothing between them
  *  they take turns, so the columns never line up. */
 function Bento({ rows, wide }: { rows: Row3[]; wide: boolean }) {
   const gap = wide ? 16 : 12, tall = 224, low = 132, per = 3;
-  if (!wide) return <View style={{ gap }}>{rows.map((r) => <View key={r.title} style={{ height: 236, flexDirection: "row" }}><CatCard row={r} big wide={false} /></View>)}</View>;
   const pairs: Row3[][] = []; for (let i = 0; i < rows.length; i += 2) pairs.push(rows.slice(i, i + 2));
   const lines: Row3[][][] = []; for (let i = 0; i < pairs.length; i += per) lines.push(pairs.slice(i, i + per));
   return <View style={{ gap }}>{lines.map((line, l) => <View key={l} style={{ flexDirection: "row", gap }}>{line.map((pair, n) => {

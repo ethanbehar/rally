@@ -2219,3 +2219,6 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
 - Events, meeting notes and posts to make can be edited where they are.
 - Channels: board is always first, photos second when the club has it (dashboard > settings > channels, or hold the row), then the club's own in its order. An empty list ends cleanly for members; officers get "new channel".
 - Swiping left on a board carries campus in beside it, the way a chat already did (`useSideSwipe` needs `{ next: true }` for that).
+
+## Jan 2: campus on a phone
+Quest card, then `PickRow` (straight to any category), then `Featured` (up to three, one each from the three busiest categories, never moves by itself), then every category at 190 tall in one fixed order. What's in `Featured` isn't repeated on its category's card when there's another to show. A computer keeps its `Bento`.
