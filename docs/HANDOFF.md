@@ -2010,3 +2010,15 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
 - Campus's front page: every category is a `PicRow` (up to three pictures with names on them). A picture opens that thing, the title opens the category.
 - Home: the banner is cut off at the edge of the page sliding over it. Notifications has no "what you have out" when nothing is out. Pressing any page on the strip closes notifications.
 - Posting prompts are invitations ("say something", "ask something", "name your event"), not questions.
+
+## Jan 1 (night): quieter choices, and the page editor settles down
+- **One look for choices.** `pickBox`/`PickWord` (theme.ts, ui.tsx): off is plain words (or a hairline when it's a switch), on is a soft `edge` fill. Solid ink is for the button that does the thing, and for "which page/tool am I on" in the page editor. `Segmented`, `Chips` (now one file), `Chip`, the composer's chips and the small hand-made ones all use it. Admin tabs are words without icons; a secondary choice (school, device) is a `PickButton` beside the main row, not a row of its own.
+- **Editor.** `Tool` is content / style / add. The top is the first card in content; cards open in place (`ContentList` `form`, `top`). Pressing anything on the page opens its card, including blocks that fill themselves (`keys.current.press`). `topOn` = the top is open. A plus shows between cards on hover.
+- **Nothing moves when you pick a block**: no strip under it, no pill over it, no added heading box, and `InlineCtx.lean` hides the optional empty boxes (they're in the card). Everything is in the bar pinned over the canvas (`builder.bar`), which shows template/colors/fonts/background when nothing is picked.
+- **The canvas shows the page as it is.** No notes on it. A block with nothing in it is drawn faint from `SAMPLE` (orgBlocks.ts) or `EG` (BookingSlots.tsx) and is left off the real page. The photo buttons live in the top's card on a computer.
+- `QuickLinks`: press instagram, discord, website… and type the name. In "add" and in the socials card.
+- `faceOf()` (Cover.tsx): with no photo the cover is their profile picture, crisp where framed, blurred where it fills the screen. It follows the picture, so a page made for someone fills in when theirs is set.
+- Photo layout `steps` ("on display"): prints on stepped blocks. Square corners there come from `data-flat` / `data-sq`.
+- **Photos channel**: `PhotoAlbums` along the top on a phone, down the right on a wide screen; the message bar can put what you send in an album too. Words typed with photos go on the first one.
+- Composer: every row is edited on its line or in a popup; clicking outside closes it, and asks (save a draft / keep editing / delete) if there's something in it.
+- Home's side columns are CSS sticky now, so they no longer bounce.

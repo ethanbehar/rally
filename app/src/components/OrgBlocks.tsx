@@ -1,6 +1,7 @@
 // An org's page in the app: its sub-pages and blocks (see lib/orgBlocks.ts for what each block is), and for officers
 // the editor, right on the page: tap "edit page", then edit, move or add blocks where they sit, manage the sub-pages,
 // and set the look (colour, background, the banner pictures). Every change saves as it's made.
+import { NetMark, QuickLinks } from "@/components/QuickLinks";
 import { ContentList, PhoneTray } from "@/components/EditorTools";
 import { Shade } from "@/lib/shade";
 import { Image, ImageBackground } from "expo-image";
@@ -27,20 +28,20 @@ import { RoundSteps, dueLine } from "./Rounds";
 import { createPortal, flushSync } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { pickMedia } from "@/lib/pickMedia";
-import { BOOK_BLOCKS, metaOf, ownClip, trackPlayer, accentOf, playerFor, suggestedOrder, countdownTo, daysUntil, socialOf, ACCENTS, BLOCKS, GROUPS, LOOKS, MAX_BLOCKS, MAX_INNER, MAX_TABS, blocksOn, cleanBlock, hasContent, linkFor, navTabs, newBlock, newId, pageOfItem, parentOf, tabsOf, youtubeThumb } from "@/lib/orgBlocks";
+import { BOOK_BLOCKS, metaOf, ownClip, trackPlayer, accentOf, playerFor, suggestedOrder, countdownTo, daysUntil, socialOf, ACCENTS, BLOCKS, GROUPS, LOOKS, MAX_BLOCKS, MAX_INNER, MAX_TABS, blocksOn, cleanBlock, hasContent, linkFor, navTabs, newBlock, newId, pageOfItem, parentOf, tabsOf, youtubeThumb, SAMPLE } from "@/lib/orgBlocks";
 import { frost, polished, pol } from "@/lib/frost";
 import { pickPhoto } from "@/lib/pickPhoto";
 import { friendlyError, publicUrl, uploadImage, uploadVideo } from "@/lib/supabase";
-import { fonts, fx, LetterCtx, rad, useAppColors, useColors } from "@/lib/theme";
+import { pickBox, fonts, fx, LetterCtx, rad, useAppColors, useColors } from "@/lib/theme";
 
 /** On a booking page: what fills the blocks that fill themselves (dates, prices, shows, reviews), and ideas for "good for". */
-export const BookCtx = createContext<{ slots: Partial<Record<BlockKind, ReactNode>>; ideas?: string[]; /** they show work rather than sell time */ showsOff?: boolean } | null>(null);
+export const BookCtx = createContext<{ slots: Partial<Record<BlockKind, ReactNode>>; ideas?: string[]; /** they show work rather than sell time */ showsOff?: boolean; /** a block that fills itself: where more of it is made */ adds?: Record<string, [string, string]> } | null>(null);
 /** What every page has (its top and its about), drawn above the blocks and edited right where it is. */
 export type Fixed = ReactNode;
 /** On a computer the editor is laid out like Canva: its tools are drawn into the column left of the page. */
 /** a page someone has already put something on */
 const hasOwn = (p: OrgPage) => !!(p.sections ?? []).length;
-export type Builder = { /** a phone: the tools are along the bottom, and what they open rises above them */ phone?: boolean; left: HTMLElement | null; /** over the page: what you can change about the block you're on, or the page's pages */ bar: HTMLElement | null; /** what "setup" opens */ basics?: ReactNode; /** goes up each time "effects" on the big photo is pressed */ ask?: number; /** under the page: its pages */ foot?: HTMLElement | null };
+export type Builder = { /** a phone: the tools are along the bottom, and what they open rises above them */ phone?: boolean; left: HTMLElement | null; /** over the page: what you can change about the block you're on, or the page's pages */ bar: HTMLElement | null; /** what "setup" opens */ basics?: ReactNode; /** goes up each time "effects" on the big photo is pressed */ ask?: number; /** under the page: its pages */ foot?: HTMLElement | null; /** its photo, its clip: in the top's card on a computer */ pics?: ReactNode };
 
 /** a block that isn't saved yet, with where it goes */
 type Placed = PageSection & { _at?: number };
@@ -226,7 +227,10 @@ export function OrgPageBlocks({ rev, settle, org, page, events, editable, onSave
     window.addEventListener("pointermove", move, { passive: false }); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
   };
   const [head, setHead] = useState(false), [pic, setPic] = useState<number | null>(null), [fxOpen, setFxOpen] = useState(false), added = useRef(false);
-  const pickBlock = (b: PageSection) => { flush(); setHeld(null); setTray(false); added.current = false; setHead(!!b.title || !hasContent(b)); setEdit({ ...b, items: b.items ? [...b.items] : b.items }); };
+  const [side, setSide] = useState<Tool>(vibeOf(page) || hasOwn(page) ? "content" : "style");   // what the left column shows on a computer
+  const phone = !!builder?.phone, [tray, setTray] = useState(() => !(vibeOf(page) || hasOwn(page)));   // on a phone: what a tool opened
+  const [topOn, setTopOn] = useState(false), [part, setPart] = useState<"templates" | "colors" | "fonts" | "page" | undefined>(), [partN, setPartN] = useState(0);
+  const pickBlock = (b: PageSection) => { flush(); setTopOn(false); if (!phone) setSide("content"); setHeld(null); setTray(false); added.current = false; setHead(!!b.title || (!builder && !hasContent(b))); setEdit({ ...b, items: b.items?.length ? [...b.items] : BLOCKS[b.kind].fields && b.kind !== "photos" && !(b.kind === "team" && officers.length) ? Array.from({ length: builder ? SAMPLE[b.kind]?.items?.length ?? 1 : 1 }, () => ({ a: "" })) : b.items }); };
   const closeBlock = () => { flush(); setEdit(null); };
   if (settle) settle.current = closeBlock;
   useEffect(() => { if (rev) { pending.current = null; setEdit(null); } }, [rev]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -236,6 +240,7 @@ export function OrgPageBlocks({ rev, settle, org, page, events, editable, onSave
     if (book) b.title = metaOf(kind, true).title;
     Object.assign(b, more);
     if (BLOCKS[kind].fields && kind !== "photos") b.items = [{ a: "" }];   // the first row is already there to type in
+    setTopOn(false); if (!phone) setSide("content");
     added.current = true; setHead(!b.look && b.layout !== "big" && !(more && "title" in more)); point.current = null;
     if (BLOCKS[kind].auto) { setEdit(null); void putBlock(b, at); } else setEdit({ ...b, _at: at } as Placed);
   };
@@ -263,10 +268,8 @@ export function OrgPageBlocks({ rev, settle, org, page, events, editable, onSave
   };
   const live: PageSection[] = !editing || !edit ? shown : shown.some((x) => x.id === edit.id) ? shown.map((x) => (x.id === edit.id ? edit : x))
     : (() => { const l = [...shown]; l.splice(Math.min((edit as Placed)._at ?? l.length, l.length), 0, edit); return l; })();
-  const [side, setSide] = useState<Tool>(vibeOf(page) || hasOwn(page) ? "content" : "style");   // what the left column shows on a computer
-  const phone = !!builder?.phone, [tray, setTray] = useState(() => !(vibeOf(page) || hasOwn(page)));   // on a phone: what a tool opened
   const asked = useRef(0);
-  useEffect(() => { if (builder?.ask) { asked.current = builder.ask; closeBlock(); setSide("top"); setTray(true); } }, [builder?.ask]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (builder?.ask) { asked.current = builder.ask; closeBlock(); setSide("content"); setTopOn(true); setTray(true); } }, [builder?.ask]);   // eslint-disable-line react-hooks/exhaustive-deps
   const form = edit ? <BlockForm key={edit.id} slim={!!builder} officers={officers} block={edit} tabs={inner ? [...tabs, inner] : tabs} accent={accent} onChange={change} onDone={closeBlock} /> : null;
   const [moreOpen, setMoreOpen] = useState(false), [basicsOpen, setBasicsOpen] = useState(false);
   const editRef = useRef(edit); editRef.current = edit;
@@ -274,7 +277,10 @@ export function OrgPageBlocks({ rev, settle, org, page, events, editable, onSave
   // a click on the empty space round the page lets go of the block
   useEffect(() => {
     if (!builder || !editing || typeof document === "undefined") return;
-    const off = (e: PointerEvent) => { const t = e.target as HTMLElement; if (t.closest?.("[data-canvas]") && !t.closest("[data-bid]")) keys.current.close(); };
+    const off = (e: PointerEvent) => { const t = e.target as HTMLElement; if (!t.closest?.("[data-canvas]")) return;
+      const at = t.closest<HTMLElement>("[data-bid]");
+      // its top opens its card in content. a block that works as it is (a calendar, a booking) is picked as you press it
+      if (at) { keys.current.press(at.dataset.bid!); return; } keys.current.close(); setTopOn(!!t.closest("[data-top]")); if (t.closest("[data-top]") && !builder.phone) setSide("content"); };
     document.addEventListener("pointerdown", off); return () => document.removeEventListener("pointerdown", off);
   }, [editing, !!builder]);
   // where the next card goes: where you pressed +, else under the one you're on, else the gap nearest the middle of the
@@ -316,17 +322,26 @@ export function OrgPageBlocks({ rev, settle, org, page, events, editable, onSave
     void save({ ...d, sections: (d.sections ?? []).map((x) => (on.some((y) => y.id === x.id) ? order[n++] : x)) });
   };
   // what the left side (or a phone's tray) has open
-  const panel = !builder ? null : side === "content" ? <ContentList list={live} on={edit?.id} book={book} onPick={(b) => { pickBlock(b); added.current = true; }} onMove={moveTo} onAdd={() => { closeBlock(); setHeld(edit ? null : here.length); setSide("add"); setTray(true); }} />
-    : side === "add" ? null : <StylePanel key={side + builder.ask} top={side === "top"} start={side === "top" && builder.ask && asked.current === builder.ask ? "photo" : undefined} photo={coverPhoto} page={draft} name={org.name} onSave={save} onPick={(k) => { void save(wear(newest.current, k, newId)); }} about={side === "top" ? builder.basics : undefined} />;
+  const addLink = (link: string, net: string) => {
+    flush(); const all = newest.current.sections ?? [], has = blocksOn(newest.current, tab).find((x) => x.kind === "socials") ?? all.find((x) => x.kind === "socials"), item = { a: link };
+    if (has) { if ((has.items ?? []).some((i) => i.a === link)) { toast("that's already on the page"); return; } const b = { ...has, items: [...(has.items ?? []).filter((i) => i.a.trim()), item] }; if (edit?.id === has.id) setEdit(b); void putBlock(b); }
+    else void putBlock({ ...newBlock("socials", tabs.length > 1 || inner ? tab : undefined), title: "", items: [item] }, 0);
+    toast(`${net} added`);
+  };
+  const styles = (top: boolean) => <StylePanel key={(top ? "top" : "style" + partN) + builder!.ask} top={top} start={top ? (builder!.ask && asked.current === builder!.ask ? "photo" : undefined) : part} photo={coverPhoto} page={draft} name={org.name} onSave={save} onPick={(k) => { void save(wear(newest.current, k, newId)); }} about={top ? builder!.basics : undefined} />;
+  const panel = !builder ? null : side === "content" ? <ContentList list={live} on={edit?.id ?? (topOn ? "top" : undefined)} book={book} top={topOn ? <>{builder.pics}{styles(true)}</> : null} topSays={org.name} topPic={coverPhoto} form={phone ? null : form}
+      onTop={() => { closeBlock(); setTopOn(!topOn || !!edit); if (!topOn) document.querySelector("[data-canvas]")?.scrollTo({ top: 0, behavior: "smooth" }); }}
+      onPick={(b) => { if (edit?.id === b.id) { closeBlock(); return; } pickBlock(b); added.current = true; }} onMove={moveTo} onAddAt={(i) => { closeBlock(); setHeld(i); setSide("add"); setTray(true); }} onAdd={() => { closeBlock(); setHeld(edit ? null : here.length); setSide("add"); setTray(true); }} />
+    : side === "add" ? null : styles(false);
   const line = aim ?? held;
   // the end of the page: an empty card to fill, with the things people add most
-  const addEnd = editing && all.length < MAX_BLOCKS ? <Plain><AddCard onPick={(k, more) => { start(k, shown.length, more); }} onMore={() => { closeBlock(); if (builder) { setHeld(here.length); setSide("add"); setTray(true); } else setAdding(shown.length); }} /></Plain> : null;
+  const addEnd = editing && all.length < MAX_BLOCKS ? <Plain><AddCard ink={paint?.ink} onPick={(k, more) => { start(k, shown.length, more); }} onMore={() => { closeBlock(); if (builder) { setHeld(here.length); setSide("add"); setTray(true); } else setAdding(shown.length); }} /></Plain> : null;
   // ctrl+c, x, v and d on a block, delete, and pasting a picture or words straight onto the page
-  const keys = useRef<{ copy: () => PageSection | null; cut: () => void; paste: (b: PageSection) => void; words: (t: string) => void; pics: (f: File[]) => Promise<void>; twin: () => void; gone: () => void; close: () => void }>(null as never);
+  const keys = useRef<{ copy: () => PageSection | null; cut: () => void; paste: (b: PageSection) => void; words: (t: string) => void; pics: (f: File[]) => Promise<void>; twin: () => void; gone: () => void; close: () => void; press: (id: string) => void }>(null as never);
   const fresh = (b: PageSection): PageSection => ({ ...b, id: newId(), tab: tabs.length > 1 || inner ? tab : undefined });
   const spot = () => { const n = edit ? shown.findIndex((x) => x.id === edit.id) : -1; return n < 0 ? shown.length : n + 1; };
   keys.current = {
-    copy: () => edit, cut: () => { if (edit) remove(edit); }, gone: () => { if (edit) remove(edit); }, twin: () => { if (edit) copyBlock(edit); }, close: closeBlock,
+    copy: () => edit, cut: () => { if (edit) remove(edit); }, gone: () => { if (edit) remove(edit); }, twin: () => { if (edit) copyBlock(edit); }, close: closeBlock, press: (id) => { const b = live.find((x) => x.id === id); if (b && book && BLOCKS[b.kind].auto && edit?.id !== id) pickBlock(b); },
     paste: (b) => { const at = spot(), meta = metaOf(b.kind, book); closeBlock(); if (!BLOCKS[b.kind] || (book ? !BOOK_BLOCKS.includes(b.kind) : BLOCKS[b.kind].book)) { toast("that block doesn't go on this kind of page"); return; } if (meta.once && here.some((x) => x.kind === b.kind)) { toast("this page already has one of those"); return; } void putBlock(fresh(b), at); },
     words: (t) => { const at = spot(); closeBlock(); void putBlock({ ...newBlock("text", tabs.length > 1 || inner ? tab : undefined), title: "", body: t.slice(0, 2000) }, at); },
     pics: async (files) => {
@@ -426,19 +441,17 @@ export function OrgPageBlocks({ rev, settle, org, page, events, editable, onSave
             ...(BLOCKS[b.kind].once ? [] : [{ label: "duplicate", icon: "layers" as IconName, go: () => copyBlock(b) }]),
             { label: "move up", icon: "up", go: () => move(b, -1), off: !i }, { label: "move down", icon: "down", go: () => move(b, 1), off: i === live.length - 1 },
             { label: "delete", icon: "trash", go: () => remove(b), danger: true }]); } } : {}) } as object)} style={{ gap: 12, zIndex: on ? 5 : 0, borderRadius: rad.md }}>
-            {builder && editing && line !== null && (line === i || (line >= live.length && i === live.length - 1)) ? <Plain><View pointerEvents="none" style={{ position: "absolute", left: -8, right: -8, height: 24, zIndex: 20, flexDirection: "row", alignItems: "center", ...(line === i ? { top: -12 - Math.round((vibe?.gap ?? 14) / 2) } : { bottom: -12 - Math.round((vibe?.gap ?? 14) / 2) }) }}><View style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: c.roseInk }} /><View style={{ height: 24, paddingHorizontal: 11, borderRadius: 12, justifyContent: "center", backgroundColor: c.roseInk }}><T size={12.5} weight="bold" color="#FFF8EC">goes here</T></View><View style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: c.roseInk }} /></View></Plain> : null}
+            {builder && editing && line !== null && (line === i || (line >= live.length && i === live.length - 1)) ? <Plain><View pointerEvents="none" style={{ position: "absolute", left: -8, right: -8, height: 24, zIndex: 20, flexDirection: "row", alignItems: "center", ...(line === i ? { top: -12 - Math.round((vibe?.gap ?? 14) / 2) } : { bottom: -12 - Math.round((vibe?.gap ?? 14) / 2) }) }}><View style={{ flex: 1, height: 2, borderRadius: 1, backgroundColor: paint?.ink ?? c.ink, opacity: 0.35 }} /></View></Plain> : null}
             {builder && !phone && editing && i > 0 && line !== i ? <Plain><Pressable {...({ dataSet: { gap: "1" } } as object)} accessibilityRole="button" accessibilityLabel="Add something here" onPress={() => { closeBlock(); setHeld(i); setSide("add"); }} style={{ position: "absolute", left: 0, right: 0, top: -11 - Math.round((vibe?.gap ?? 14) / 2), height: 22, zIndex: 8, alignItems: "center", justifyContent: "center" }}><View style={{ width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: c.ink }}><Icon name="plus" size={12} color={c.bg} stroke={3} /></View></Pressable></Plain> : null}
             {/* the page you're changing is the page people see: no labels or boxes round anything. tap a part and its
                 words become typeable right there, with one small strip under it */}
             {!editing ? view : (
               <View {...({ dataSet: { blk: on ? "on" : "1" } } as object)} style={{ marginHorizontal: -8, padding: 8, borderRadius: rad.md }}>
-                {on ? <InlineCtx.Provider value={{ b, set: change, head, swap: (n) => { if (!dragged.current) setPic(pic === n ? null : n); }, picked: pic, add: () => { void fill(b); } }}>{view}</InlineCtx.Provider> : view}
+                {on ? <InlineCtx.Provider value={{ b, set: change, head, swap: (n) => { if (!dragged.current) setPic(pic === n ? null : n); }, picked: pic, lean: !!builder && !phone && hasContent(b), add: () => { void fill(b); } }}>{view}</InlineCtx.Provider> : view}
                 {on || (auto && book) ? null : <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${name}`} onPress={open} {...({ onPointerDown: grab(b, true) } as object)} style={{ cursor: "pointer", position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 5 }} />}
-                {builder && !phone && !on ? <Plain><View {...({ dataSet: { blkbar: "1" } } as object)} style={{ position: "absolute", zIndex: 6, top: 4, right: 4, flexDirection: "row", borderRadius: rad.sm, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge }}>{grip}</View></Plain> : null}
+                {builder && !phone && grip ? <Plain><View {...({ dataSet: { blkbar: "1" } } as object)} style={{ position: "absolute", zIndex: 6, top: 4, right: 4, flexDirection: "row", borderRadius: rad.sm, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge }}>{grip}</View></Plain> : null}
               </View>
             )}
-            {on && editing && builder && !phone ? <Plain><View pointerEvents="box-none" style={{ position: "absolute", top: -23, left: 0, right: 0, zIndex: 12, alignItems: "center" }}><BlockPill grip={grip} onUp={i ? () => move(b, -1) : undefined} onDown={i < live.length - 1 ? () => move(b, 1) : undefined} onCopy={BLOCKS[b.kind].once ? undefined : () => copyBlock(b)} onRemove={() => remove(b)} /></View></Plain> : null}
-            {on && editing && builder && !phone ? <Plain><Under block={b} set={change} book={book} head={head} onHead={() => setHead(true)} pic={pic} onPic={setPic} onSwap={(n) => { void swap(n); }} onPhotos={() => { void fill(b); }} fx={fxOpen} onFx={() => setFxOpen(!fxOpen)} more={moreOpen} onMore={() => setMoreOpen(!moreOpen)}>{form}</Under></Plain> : null}
             {on && editing && !builder ? <Plain><Strip block={b} set={change} grip={grip} onRemove={() => remove(b)} onDone={closeBlock} more={moreOpen} onMore={builder ? undefined : () => setMoreOpen(!moreOpen)} />{!builder && moreOpen ? <View style={{ borderRadius: rad.md, backgroundColor: c.bg, padding: 14 }}>{form}</View> : null}</Plain> : null}
           </View>
         );
@@ -453,17 +466,23 @@ export function OrgPageBlocks({ rev, settle, org, page, events, editable, onSave
           <BlockPill flat grip={null} onUp={at > 0 ? () => move(edit, -1) : undefined} onDown={at < live.length - 1 ? () => move(edit, 1) : undefined} onCopy={BLOCKS[edit.kind].once ? undefined : () => copyBlock(edit)} onRemove={() => remove(edit)} />
           <BlockBar flat key={edit.id} block={edit} set={change} tabs={inner ? [...tabs, inner] : tabs} accent={accent} /></>} end={<Pressable accessibilityRole="button" accessibilityLabel="Done with this" onPress={closeBlock} style={{ width: 48, height: 44, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: c.ink }}><Icon name="check" size={18} color={c.bg} stroke={2.6} /></Pressable>}>
           {fxOpen ? <FxPicker fx={edit.fx ?? vibe?.blockFx} by={edit.fxBy ?? vibe?.fxBy ?? 0.6} src={(edit.items ?? []).find((i) => i.img && !ownClip(i.img))?.img} hot={accent} paper={paint?.bg ?? c.bg} onChange={(f, n) => change({ ...edit, fx: f, fxBy: n })} /> : moreOpen ? form : null}
-        </PhoneTray> : <Tools phone open={tray} tool={side} onTool={(k) => { if (tray && side === k) { setTray(false); return; } setSide(k); setTray(true); }} book={book} here={live.map((x) => x.kind)} onPick={place} onBack={() => setTray(false)}>
+        </PhoneTray> : <Tools phone open={tray} tool={side} onTool={(k) => { if (tray && side === k) { setTray(false); return; } setSide(k); setTray(true); }} book={book} here={live.map((x) => x.kind)} onPick={place} quick={<QuickLinks title="your links" onAdd={addLink} />} onBack={() => setTray(false)}>
           {panel}
         </Tools>;
       })()}</AimCtx.Provider></Plain>, builder.left) : builder?.left ? createPortal(
-        <Plain><Shade depth="panel"><AimCtx.Provider value={aiming}><Tools tool={side} onTool={(k) => { if (k !== "content") closeBlock(); setSide(k); }} book={book} here={live.map((x) => x.kind)} onPick={place} title={edit && fxOpen ? "photo effects" : undefined} onBack={() => setFxOpen(false)}>
+        <Plain><Shade depth="panel"><AimCtx.Provider value={aiming}><Tools tool={side} onTool={(k) => { if (k !== "content") closeBlock(); setPart(undefined); setPartN((n) => n + 1); setSide(k); }} book={book} here={live.map((x) => x.kind)} onPick={place} quick={<QuickLinks title="your links" onAdd={addLink} />} title={edit && fxOpen ? "photo effects" : undefined} onBack={() => setFxOpen(false)}>
           {edit && fxOpen ? <FxPicker fx={edit.fx ?? vibe?.blockFx} by={edit.fxBy ?? vibe?.fxBy ?? 0.6} src={(edit.items ?? []).find((i) => i.img && !ownClip(i.img))?.img} hot={accent} paper={paint?.bg ?? c.bg} onChange={(f, n) => change({ ...edit, fx: f, fxBy: n })} />
             : panel}
         </Tools></AimCtx.Provider></Shade></Plain>, builder.left) : null}
       {ghost && typeof document !== "undefined" ? createPortal(<Plain><View pointerEvents="none" style={{ position: "fixed" as "absolute", left: ghost.x + 10, top: ghost.y + 8, zIndex: 999, height: 34, paddingHorizontal: 13, borderRadius: rad.md, justifyContent: "center", backgroundColor: c.ink, shadowColor: "#1B1208", shadowOpacity: 0.3, shadowRadius: 16, shadowOffset: { width: 0, height: 8 } }}><T size={13.5} weight="bold" color={c.bg}>{ghost.name}</T></View></Plain>, document.body) : null}
-      {builder?.bar ? createPortal(<Plain>{edit ? <BlockBar key={edit.id} block={edit} set={change} tabs={inner ? [...tabs, inner] : tabs} accent={accent} /> : null}</Plain>, builder.bar) : null}
-      {builder?.foot && !(phone && (edit || tray)) ? createPortal(<Plain><PageBar page={draft} tab={tab} onTab={setTab} onSave={save} /></Plain>, builder.foot) : null}
+      {/* always there, over the page: what you can do with the block you're on, or the page's look when you're on nothing */}
+      {builder?.bar ? createPortal(<Plain>{edit ? (() => { const at = live.findIndex((x) => x.id === edit.id); return <>
+        <Under dock block={edit} set={change} book={book} head={head} onHead={() => setHead(true)} pic={pic} onPic={setPic} onSwap={(n) => { void swap(n); }} onPhotos={() => { void fill(edit); }} fx={fxOpen} onFx={() => setFxOpen(!fxOpen)} more={false}>{null}</Under>
+        {pic === null ? <BlockBar key={edit.id} dock block={edit} set={change} tabs={inner ? [...tabs, inner] : tabs} accent={accent} /> : null}
+        <View style={{ flex: 1 }} />
+        <BlockPill dock grip={null} onUp={at > 0 ? () => move(edit, -1) : undefined} onDown={at < live.length - 1 ? () => move(edit, 1) : undefined} onCopy={BLOCKS[edit.kind].once ? undefined : () => copyBlock(edit)} onRemove={() => remove(edit)} /></>; })()
+        : ([["template", "templates", "layers"], ...(vibe ? [["colors", "colors", "palette"], ["fonts", "fonts", "type"], ["background", "page", "image"]] : [])] as [string, NonNullable<typeof part>, IconName][]).map(([label, k, icon]) => <Pressable key={k} accessibilityRole="button" accessibilityLabel={`Change the ${label}`} onPress={() => { setPart(k); setPartN((n) => n + 1); setSide("style"); }} style={barBtn(c)}><Icon name={icon} size={16} color={c.ink} /><T size={13.5} weight="bold">{label}</T></Pressable>)}</Plain>, builder.bar) : null}
+      {builder?.foot && !(phone && (edit || tray)) ? createPortal(<Plain><PageBar bare={!phone} page={draft} tab={tab} onTab={setTab} onSave={save} /></Plain>, builder.foot) : null}
 
       <Plain>
       <AddSheet open={adding !== null} here={here.map((x) => x.kind)} onClose={() => setAdding(null)} onPick={(kind, more) => { const at = adding; setAdding(null); start(kind, at ?? here.length, more); }} />
@@ -477,7 +496,7 @@ export function OrgPageBlocks({ rev, settle, org, page, events, editable, onSave
 
 const fade = (h: string, o: number) => `${h}${Math.round(o * 255).toString(16).padStart(2, "0")}`;
 /** The block being changed: its words turn into boxes you type in, looking exactly the same. */
-const InlineCtx = createContext<{ b: PageSection; set: (b: PageSection) => void; /** tap a picture to swap it */ swap?: (n: number) => void; /** an empty photo spot: pick some */ add?: () => void; /** its heading has a box of its own */ head?: boolean; /** the picture that's picked */ picked?: number | null } | null>(null);
+const InlineCtx = createContext<{ b: PageSection; set: (b: PageSection) => void; /** tap a picture to swap it */ swap?: (n: number) => void; /** an empty photo spot: pick some */ add?: () => void; /** its heading has a box of its own */ head?: boolean; /** the picture that's picked */ picked?: number | null; /** only what's on the page has a box: the optional parts it leaves out are in its card, so nothing moves */ lean?: boolean } | null>(null);
 type At = [number, "a" | "b" | "c" | "url"] | "title" | "body" | "by";
 /** Words on a block. `at` says which of its fields they are, so they can be typed over right there. */
 function W({ at, ph, children, ...p }: Parameters<typeof T>[0] & { at: At; ph?: string }) {
@@ -486,6 +505,7 @@ function W({ at, ph, children, ...p }: Parameters<typeof T>[0] & { at: At; ph?: 
   const value = typeof at === "string" ? (ed.b[at] ?? "") : (ed.b.items?.[at[0]]?.[at[1]] ?? "");
   const set = (v: string) => ed.set(typeof at === "string" ? { ...ed.b, [at]: v } : { ...ed.b, items: (ed.b.items ?? []).map((x, n) => (n === at[0] ? { ...x, [at[1]]: v } : x)) });
   const url = typeof at !== "string" && at[1] === "url";
+  if (ed.lean && !value && at !== "title" && !(typeof at !== "string" && at[1] === "a")) return null;
   return <TextInput {...({ dataSet: { grow: "1", words: "1" } } as object)} value={value} onChangeText={set} multiline scrollEnabled={false} placeholder={ph} placeholderTextColor={c.ph} accessibilityLabel={ph ?? "words"} autoCapitalize={url ? "none" : undefined} autoCorrect={!url}
     maxLength={at === "title" ? 60 : at === "body" ? 3000 : 500} style={[typeStyle(c, own, { ...p, asis: true }, p.style), { minWidth: 40, minHeight: 24, padding: 0, width: "100%" }]} />;
 }
@@ -583,12 +603,15 @@ function BlockView({ b, accent, events, orgName, orgId, canEdit, onJoin, empty, 
   const items = ed ? (b.items ?? []) : b.kind === "team" && !typed.length ? officers.map(officerItem) : typed;
   const [w, setW] = useState(0);
   const pad = look === "plain" ? 0 : 16;
+  // nothing in it yet: drawn faint, as it will look, until there is
+  const eg = empty && !ed && !items.length ? SAMPLE[b.kind] : undefined;
   const inner = (
     <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ gap: 10 }}>
       {(ed ? ed.head : b.title) && (b.title || ed) && !(ed && ["ticker", "stickers", "zz"].includes(b.kind)) ? <W at="title" ph="a heading" size={me ? (w > 560 ? 30 : 24) : 19} weight="display" asis color={ink}>{b.title}</W> : null}
-      {empty && !ed && b.kind !== "photos" && !(b.kind === "team" && officers.length) ? <T size={13} color={sub}>{BLOCKS[b.kind].hint}</T> : null}
       {(b.body?.trim() || (ed && BLOCKS[b.kind].body && ["text", "join"].includes(b.kind))) && b.kind !== "note" && !(b.kind === "text" && b.by) ? (b.layout === "big" ? <W at="body" ph="say it big" size={me ? 28 : 34} weight="display" asis color={ink} style={me ? undefined : { lineHeight: 39 }}>{b.body}</W> : <W at="body" ph="a few words" size={me ? 16.5 : 15} asis color={ink} style={{ lineHeight: me ? 26 : 22, maxWidth: me ? 680 : undefined }}>{b.body}</W>) : null}
-      {b.kind === "hours" ? <OrgHoursSection orgId={orgId} canEdit={canEdit} label="" onColor={onColor} /> : b.kind === "past" ? <PastEvents orgId={orgId} ink={ink} sub={sub} /> : b.kind === "apply" ? <ApplyBlock orgId={orgId} canEdit={canEdit} ink={ink} sub={sub} accent={accent} onColor={onColor} onJoin={onJoin} /> : <Kind blank={!!empty || (!!ed && !items.some((i) => i.img))} b={b} items={items} ink={ink} sub={sub} accent={accent} onColor={onColor} events={events} orgName={orgName} orgId={orgId} onJoin={onJoin} w={w} onOpenPage={onOpenPage} />}
+      {b.kind === "hours" ? <OrgHoursSection orgId={orgId} canEdit={canEdit} label="" onColor={onColor} /> : b.kind === "past" ? <PastEvents orgId={orgId} ink={ink} sub={sub} /> : b.kind === "apply" ? <ApplyBlock orgId={orgId} canEdit={canEdit} ink={ink} sub={sub} accent={accent} onColor={onColor} onJoin={onJoin} /> : eg ? <View pointerEvents="none" style={{ opacity: 0.38, gap: 10 }}>{eg.body ? <T size={me ? 16.5 : 15} asis color={ink} style={{ lineHeight: me ? 26 : 22 }}>{eg.body}</T> : null}{eg.items ? <Kind b={b} items={eg.items} ink={ink} sub={sub} accent={accent} onColor={onColor} events={events} orgName={orgName} orgId={orgId} w={w} /> : null}</View>
+        : empty && !ed && b.kind === "video" ? <View style={{ width: "100%", aspectRatio: 16 / 9, borderRadius: rad.md, backgroundColor: onColor ? "rgba(255,253,246,0.16)" : c.soft, alignItems: "center", justifyContent: "center" }}><Icon name="camera" size={30} color={sub} /></View>
+        : <Kind blank={!!empty || (!!ed && !items.some((i) => i.img))} b={b} items={items} ink={ink} sub={sub} accent={accent} onColor={onColor} events={events} orgName={orgName} orgId={orgId} onJoin={onJoin} w={w} onOpenPage={onOpenPage} />}
     </View>
   );
   if (b.kind === "ticker" || b.kind === "stickers") return inner;
@@ -802,7 +825,7 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
       // nothing in it yet: soft spots in the page's own colours where the photos will go
       if (blank && !pics.length) { const n = b.layout === "grid" ? 3 : b.layout === "full" || b.layout === "carousel" ? 1 : 2, x = me?.hot ?? accent, y = c.card; return <View style={{ flexDirection: "row", gap: b.layout === "full" ? 0 : 8 }}>{Array.from({ length: n }, (_, k) => <PhotoSpot key={k} colors={k % 2 ? [y, x] : [x, y]} onPress={ed?.add} style={{ flex: 1, height: n === 1 ? 300 : 220, borderRadius: rad.md, transform: me && b.layout === "mess" ? [{ rotate: k ? "1.6deg" : "-1.8deg" }] : undefined }} />)}</View>; }
       // a page with a vibe, or one of the looser layouts: drawn by Vibe.tsx
-      if (pics.length && (me || b.fx?.length || ["mess", "strip", "full", "tall"].includes(b.layout ?? "")) && (!b.frame || b.fx?.length)) return <PhotoSpread b={b} pics={pics} w={w} open={(n) => (ed?.swap ? ed.swap((b.items ?? []).indexOf(pics[n])) : openPhoto(pics.map((x) => media(x.img)!), n))} />;
+      if (pics.length && (me || b.fx?.length || ["mess", "strip", "full", "tall", "steps"].includes(b.layout ?? "")) && (!b.frame || b.fx?.length)) return <PhotoSpread b={b} pics={pics} w={w} open={(n) => (ed?.swap ? ed.swap((b.items ?? []).indexOf(pics[n])) : openPhoto(pics.map((x) => media(x.img)!), n))} />;
       const uris = pics.map((x) => media(x.img)!), cols = b.layout === "grid" ? 3 : b.layout === "two" ? 2 : 1, gap = b.frame ? 10 : cols === 3 ? 4 : 6;
       // medium and small sit in rows; so does large once it has a frame (a card with its caption under it)
       if (cols > 1 || b.frame) {
@@ -889,7 +912,7 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
       </View>
     );
     // the club's other places (instagram, discord, a website…): one row each, named by where it goes
-    case "socials": return rows(items.map((i) => { const net = socialOf(i.a); return { edit: [["a", "a link, @handle or email"]], icon: net === "email" ? "mail" : net === "website" ? "globe" : "link", title: net, sub: i.a.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""), onPress: () => tap(net, i.a), trail: "external" }; }));
+    case "socials": return rows(items.map((i) => { const net = socialOf(i.a); return { edit: [["a", "a link, @handle or email"]], thumb: <View style={{ width: 40, height: 40, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: onColor ? "rgba(255,253,246,0.14)" : c.soft }}><NetMark net={net} color={strong} /></View>, title: net, sub: i.a.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""), onPress: () => tap(net, i.a), trail: "external" }; }));
     case "subteams": return rows(items.map((i) => ({ edit: [["a", ph(0)], ["b", ph(1)], ["c", ph(2)]], icon: "people", title: i.a, sub: i.b, tag: i.c, ...(pageOfItem(i) ? { onPress: () => onOpenPage?.(pageOfItem(i)!), trail: "chevron" as const } : {}) })));
     case "official": return (
       <View style={{ gap: 10 }}>
@@ -1091,6 +1114,7 @@ function BlockForm({ slim, block, tabs, accent, onChange, onDone, officers = [] 
   const words = slim ? <>{head}{more}</> : head;
   return (
     <View style={{ gap: 12 }}>
+      {b.kind === "socials" ? <QuickLinks onAdd={(link) => { if (!items.some((i) => i.a === link)) setB({ ...b, items: [...items.filter((i) => i.a.trim()), { a: link }] }); }} /> : null}
       {slim ? <View style={group}>{words}</View> : words}
       {b.kind === "photos" && !slim && items.some((i) => i.img) ? <View style={{ gap: 10 }}>
         <T size={12.5} weight="black" color={c.muted2}>on top of the photos</T>
@@ -1135,11 +1159,12 @@ function BlockForm({ slim, block, tabs, accent, onChange, onDone, officers = [] 
         <Row gap={6} style={{ flexWrap: "wrap" }}>
           {book.ideas.map((d) => {
             const on = items.some((i) => i.a === d);
-            return <Pressable key={d} accessibilityState={{ selected: on }} onPress={() => setB({ ...b, items: on ? items.filter((i) => i.a !== d) : [...items.filter((i) => i.a.trim()), { a: d }] })} style={{ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", backgroundColor: on ? c.ink : c.soft }}><T size={14} weight="bold" color={on ? c.bg : c.ink}>{d}</T></Pressable>;
+            return <Pressable key={d} accessibilityState={{ selected: on }} onPress={() => setB({ ...b, items: on ? items.filter((i) => i.a !== d) : [...items.filter((i) => i.a.trim()), { a: d }] })} style={{ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", ...pickBox(c, on) }}><T size={14} weight="bold" color={on ? c.ink : c.muted2}>{d}</T></Pressable>;
           })}
         </Row>
       ) : null}
-      {m.auto ? <T size={13} color={c.muted2}>{m.hint}</T> : null}
+      {m.auto ? <T size={13.5} color={c.muted2}>{m.hint}</T> : null}
+      {book?.adds?.[b.kind] ? <Button small kind="soft" icon="plus" label={book.adds[b.kind][0]} onPress={() => router.push(book.adds![b.kind][1] as never)} /> : null}
       {b.kind === "pages" ? <T size={12.5} color={c.muted2}>each one gets its own page: tap it on your page to fill it in (photos, who leads it, when it meets, trips…). removing one removes its page.</T> : null}
       {b.kind === "team" ? (() => {
         // starts with the officers (their profile photos, their titles); add anyone else by hand, a committee, a lead
@@ -1199,21 +1224,21 @@ const FLOAT = (c: ReturnType<typeof useColors>) => ({ flexDirection: "row", alig
 const barBtn = (c: ReturnType<typeof useColors>, on?: boolean) => (st: unknown) => ({ minWidth: 34, height: 34, paddingHorizontal: 8, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: on ? c.soft : (st as { hovered?: boolean }).hovered ? c.press : "transparent" }) as const;
 const tallBtn = (c: ReturnType<typeof useColors>, on?: boolean) => (st: unknown) => ({ ...barBtn(c, on)(st), minWidth: 44, height: 44, paddingHorizontal: 11 }) as const;   // a thumb, not a mouse
 /** Right over the block you're on: move it, copy it, take it off. */
-function BlockPill({ flat, grip, onUp, onDown, onCopy, onRemove }: { /** in a phone's row of tools */ flat?: boolean; grip: ReactNode; onUp?: () => void; onDown?: () => void; onCopy?: () => void; onRemove: () => void }) {
+function BlockPill({ flat, dock, grip, onUp, onDown, onCopy, onRemove }: { /** in a phone's row of tools */ flat?: boolean; /** in the bar over the page */ dock?: boolean; grip: ReactNode; onUp?: () => void; onDown?: () => void; onCopy?: () => void; onRemove: () => void }) {
   const c = useColors(), b = (label: string, icon: IconName, go?: () => void) => go ? <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={go} style={(flat ? tallBtn : barBtn)(c)}><Icon name={icon} size={flat ? 18 : 16} color={c.ink} /></Pressable> : null;
-  return <View style={flat ? { flexDirection: "row" } : [FLOAT(c), { paddingHorizontal: 3, height: 42 }]}>{grip}{b("Move up", "up", onUp)}{b("Move down", "down", onDown)}{b("Make a copy", "copy", onCopy)}{b("Take it off the page", "trash", onRemove)}</View>;
+  return <View style={flat || dock ? { flexDirection: "row" } : [FLOAT(c), { paddingHorizontal: 3, height: 42 }]}>{grip}{b("Move up", "up", onUp)}{b("Move down", "down", onDown)}{b("Make a copy", "copy", onCopy)}{b("Take it off the page", "trash", onRemove)}</View>;
 }
 /** Over the page while a block is picked: how it looks. What's in it is typed on the page or in the panel. */
-function BlockBar({ flat, block: b, set, tabs, accent }: { flat?: boolean; block: PageSection; set: (b: PageSection) => void; tabs: { id: string; title: string }[]; accent: string }) {
+function BlockBar({ flat, dock, block: b, set, tabs, accent }: { flat?: boolean; /** in the bar over the page */ dock?: boolean; block: PageSection; set: (b: PageSection) => void; tabs: { id: string; title: string }[]; accent: string }) {
   const c = useColors(), now = useRef(b); now.current = b;
   const { busy, sent, upload, pickMany } = useUploads(now, (f) => { const n = f(now.current); now.current = n; set(n); }, BLOCKS[b.kind].max ?? 30);
   const [menu, setMenu] = useState(false), rule = <View style={{ width: 1, height: 22, marginHorizontal: 4, backgroundColor: c.div }} />;
   const look = b.look ?? "plain", at = tabs.find((t) => t.id === b.tab) ?? tabs[0];
   const fillOf: Record<string, object> = { plain: { backgroundColor: c.card }, card: { backgroundColor: c.card, borderWidth: 2, borderColor: c.grey1 }, tint: { backgroundColor: accent, opacity: 0.3 }, color: { backgroundColor: accent }, board: { backgroundColor: accent, borderRadius: 2, top: 3, bottom: 3, left: 2, right: 2, transform: [{ rotate: "-7deg" }] }, grid: { backgroundColor: c.card, ...(Platform.OS === "web" ? { backgroundImage: `linear-gradient(${c.muted2} 1px, transparent 1px), linear-gradient(90deg, ${c.muted2} 1px, transparent 1px)`, backgroundSize: "6px 6px" } : null) }, dots: { backgroundColor: c.card, ...(Platform.OS === "web" ? { backgroundImage: `radial-gradient(${c.ink} 1px, transparent 1.3px)`, backgroundSize: "5px 5px" } : null) } };
   return (
-    <View style={flat ? { flexDirection: "row", alignItems: "center" } : [FLOAT(c), { paddingHorizontal: 6, height: 46, maxWidth: "100%" }]}>
+    <View style={flat || dock ? { flexDirection: "row", alignItems: "center", zIndex: 5 } : [FLOAT(c), { paddingHorizontal: 6, height: 46, maxWidth: "100%" }]}>
       {b.kind === "photos" ? <>
-        {flat ? null : <Pressable accessibilityRole="button" onPress={() => { if (!busy) void pickMany(); }} style={(flat ? tallBtn : barBtn)(c)}><Icon name="camera" size={16} color={c.ink} /><T size={13.5} weight="bold">{busy ? `uploading ${sent}` : "add photos"}</T></Pressable>}{rule}
+        {flat || dock ? null : <Pressable accessibilityRole="button" onPress={() => { if (!busy) void pickMany(); }} style={(flat ? tallBtn : barBtn)(c)}><Icon name="camera" size={16} color={c.ink} /><T size={13.5} weight="bold">{busy ? `uploading ${sent}` : "add photos"}</T></Pressable>}{rule}
         {PHOTO_LAYOUTS.map(([k, label]) => { const on = (b.layout ?? "carousel") === k; return <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={label} onPress={() => set({ ...b, layout: k, frame: undefined })} style={(st) => ({ ...(flat ? tallBtn : barBtn)(c, on)(st), width: 42, paddingHorizontal: 6 })}><LayoutArt k={k} on={on} height={24} /></Pressable>; })}{rule}
       </> : null}
       {b.kind === "text" && !b.by ? <>{([["normal", 14], ["big", 20]] as const).map(([k, size]) => { const on = (b.layout === "big" ? "big" : "normal") === k; return <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={k === "big" ? "Huge words" : "Normal words"} onPress={() => set({ ...b, layout: k === "big" ? "big" : undefined })} style={(flat ? tallBtn : barBtn)(c, on)}><T size={size} weight="bold" asis style={{ lineHeight: 24 }}>Aa</T></Pressable>; })}{rule}</> : null}
@@ -1228,16 +1253,16 @@ function BlockBar({ flat, block: b, set, tabs, accent }: { flat?: boolean; block
   );
 }
 /** Right under the block you're on: one more of whatever it holds, and the few things that can't be typed on it. */
-function Under({ flat, block: b, set, book, head, onHead, pic, onPic, onSwap, onPhotos, fx, onFx, more, onMore, children }: { flat?: boolean; block: PageSection; set: (b: PageSection) => void; book: boolean; head: boolean; onHead: () => void; /** a picture that's picked */ pic: number | null; onPic: (n: number | null) => void; onSwap: (n: number) => void; onPhotos: () => void; fx: boolean; onFx: () => void; more: boolean; onMore: () => void; children: ReactNode }) {
+function Under({ flat, dock, block: b, set, book, head, onHead, pic, onPic, onSwap, onPhotos, fx, onFx, more, onMore, children }: { flat?: boolean; /** in the bar over the page */ dock?: boolean; block: PageSection; set: (b: PageSection) => void; book: boolean; head: boolean; onHead: () => void; /** a picture that's picked */ pic: number | null; onPic: (n: number | null) => void; onSwap: (n: number) => void; onPhotos: () => void; fx: boolean; onFx: () => void; more: boolean; /** none on a computer: it's in the block's card */ onMore?: () => void; children: ReactNode }) {
   const c = useColors(), m = metaOf(b.kind, book), items = b.items ?? [], photos = b.kind === "photos", it = pic === null ? undefined : items[pic];
   const btn = (label: string, icon: IconName | null, go: () => void, on?: boolean) => <Pressable key={label} accessibilityRole="button" accessibilityState={{ selected: !!on }} onPress={go} style={(flat ? tallBtn : barBtn)(c, on)}>{icon ? <Icon name={icon} size={14} color={c.ink} stroke={2.3} /> : null}<T size={13.5} weight="bold">{label}</T></Pressable>;
   const extra = !photos && (m.itemImg || m.itemUrl || ["video", "pages", "team", "goodfor", "stickers", "trips", "listen", "buttons", "socials", "note"].includes(b.kind) || (b.kind === "text"));
   const list = it ? [btn("change photo", "image", () => onSwap(pic!)), btn("take it out", "trash", () => { set({ ...b, items: items.filter((_, n) => n !== pic) }); onPic(null); })]
-    : [photos ? btn("add photos", "plus", onPhotos) : m.fields && items.length < (m.max ?? 20) ? btn("another", "plus", () => set({ ...b, items: [...items, { a: "" }] })) : null, photos && items.some((i) => i.img) ? btn("effects", "palette", onFx, fx) : null, !head && !["ticker", "stickers"].includes(b.kind) ? btn("heading", "type", onHead) : null, extra ? btn(b.kind === "text" ? "from someone" : b.kind === "video" ? "the video" : "links and details", "tune", onMore, more) : null];
+    : [photos ? btn("add photos", "plus", onPhotos) : m.fields && items.length < (m.max ?? 20) ? btn("another", "plus", () => set({ ...b, items: [...items, { a: "" }] })) : null, photos && items.some((i) => i.img) ? btn("effects", "palette", onFx, fx) : null, !head && !["ticker", "stickers"].includes(b.kind) ? btn("heading", "type", onHead) : null, extra && onMore ? btn(b.kind === "text" ? "from someone" : b.kind === "video" ? "the video" : "links and details", "tune", onMore, more) : null];
   if (!list.some(Boolean)) return null;
   return (
-    <View style={flat ? undefined : { alignItems: "center", gap: 8 }}>
-      <View style={flat ? { flexDirection: "row", alignItems: "center" } : [FLOAT(c), { paddingHorizontal: 5, height: 44, gap: 2 }]}>
+    <View style={flat || dock ? undefined : { alignItems: "center", gap: 8 }}>
+      <View style={flat || dock ? { flexDirection: "row", alignItems: "center" } : [FLOAT(c), { paddingHorizontal: 5, height: 44, gap: 2 }]}>
         {list}
         {it ? <TextInput key={pic} value={it.a} onChangeText={(t) => set({ ...b, items: items.map((x, n) => (n === pic ? { ...x, a: t.slice(0, 120) } : x)) })} placeholder="caption (optional)" placeholderTextColor={c.ph} accessibilityLabel="Caption" style={{ width: 170, height: 32, marginLeft: 4, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: c.soft, fontSize: flat ? 16 : 13.5, fontFamily: fonts.body, color: c.ink, outlineStyle: "none" } as object} /> : null}
       </View>
@@ -1245,17 +1270,17 @@ function Under({ flat, block: b, set, book, head, onHead, pic, onPic, onSwap, on
     </View>);
 }
 /** An empty card at the end of the page, asking for something. */
-function AddCard({ onPick, onMore }: { onPick: (k: BlockKind, more?: Partial<PageSection>) => void; onMore: () => void }) {
-  const c = useColors();
-  const one = (label: string, icon: IconName, go: () => void) => <Pressable key={label} accessibilityRole="button" accessibilityLabel={`Add ${label}`} onPress={go} style={(st) => ({ flexGrow: 1, flexBasis: 64, maxWidth: 110, height: 72, borderRadius: rad.md, borderWidth: 1, borderColor: (st as { hovered?: boolean }).hovered || st.pressed ? c.ink : c.div, backgroundColor: c.card, alignItems: "center", justifyContent: "center", gap: 7 })}><Icon name={icon} size={20} color={c.ink} /><T size={13} weight="bold">{label}</T></Pressable>;
+function AddCard({ ink, onPick, onMore }: { /** the page's own word colour, so it shows on a dark one */ ink?: string; onPick: (k: BlockKind, more?: Partial<PageSection>) => void; onMore: () => void }) {
+  const c = useColors(), line = ink ?? c.ink;
+  const one = (label: string, icon: IconName, go: () => void) => <Pressable key={label} accessibilityRole="button" accessibilityLabel={`Add ${label}`} onPress={go} style={(st) => ({ flexGrow: 1, flexBasis: 64, maxWidth: 110, height: 72, borderRadius: rad.md, backgroundColor: (st as { hovered?: boolean }).hovered || st.pressed ? line + "14" : "transparent", alignItems: "center", justifyContent: "center", gap: 7 })}><Icon name={icon} size={20} color={line} /><T size={13} weight="bold" color={line}>{label}</T></Pressable>;
   return (
-    <View style={{ borderRadius: rad.lg, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.grey1, backgroundColor: c.bg, padding: 18, gap: 14, alignItems: "center" }}>
-      <T size={16} weight="bold">add something here</T>
+    <View style={{ borderRadius: rad.lg, borderWidth: 1.5, borderStyle: "dotted", borderColor: line + "59", padding: 16, gap: 8, alignItems: "center" }}>
+      <T size={15} weight="bold" color={line}>add something here</T>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "center", width: "100%" }}>{one("words", "type", () => onPick("text"))}{one("photos", "camera", () => onPick("photos"))}{one("links", "link", () => onPick("buttons"))}{one("more", "plus", onMore)}</View>
     </View>);
 }
 /** Over the page otherwise: the page's pages, where you can see them. Most have just the one. */
-function PageBar({ page, tab, onTab, onSave }: { page: OrgPage; tab: string; onTab: (id: string) => void; onSave: (p: OrgPage) => Promise<void> }) {
+function PageBar({ bare, page, tab, onTab, onSave }: { /** it sits in a bar that's already there */ bare?: boolean; page: OrgPage; tab: string; onTab: (id: string) => void; onSave: (p: OrgPage) => Promise<void> }) {
   const c = useColors(), list = navTabs(page), at = list.findIndex((t) => t.id === tab);
   const [menu, setMenu] = useState(false), [name, setName] = useState<string | null>(null);
   const put = (l: { id: string; title: string }[]) => { void onSave(withTabs(page, l)); };
@@ -1263,10 +1288,10 @@ function PageBar({ page, tab, onTab, onSave }: { page: OrgPage; tab: string; onT
   const swap = (d: number) => { const n = [...list]; [n[at], n[at + d]] = [n[at + d], n[at]]; put(n); setMenu(false); };
   const row = (label: string, icon: IconName, go: () => void, red?: boolean) => <Pressable key={label} accessibilityRole="button" onPress={go} style={(st) => ({ ...barBtn(c)(st), justifyContent: "flex-start", gap: 10 })}><Icon name={icon} size={15} color={red ? c.danger : c.ink} /><T size={14} weight="bold" color={red ? c.danger : c.ink}>{label}</T></Pressable>;
   return (
-    <View style={[FLOAT(c), { paddingHorizontal: 6, height: 46, gap: 2 }]}>
+    <View style={bare ? { flexDirection: "row", alignItems: "center", gap: 2 } : [FLOAT(c), { paddingHorizontal: 6, height: 46, gap: 2 }]}>
       {list.map((t, n) => n === at && name !== null
         ? <TextInput key={t.id} autoFocus value={name} onChangeText={setName} onBlur={done} onSubmitEditing={done} maxLength={20} accessibilityLabel="Page name" style={{ width: 110, height: 34, paddingHorizontal: 9, borderRadius: rad.sm, borderWidth: 1.5, borderColor: c.ink, fontSize: 14, fontFamily: fonts.bodyBold, color: c.ink, outlineStyle: "none" } as object} />
-        : <Pressable key={t.id} accessibilityRole="tab" accessibilityState={{ selected: n === at }} onPress={() => { if (n === at) setMenu(!menu); else { setMenu(false); onTab(t.id); } }} style={barBtn(c, n === at)}><T size={14} weight="bold" color={n === at ? c.ink : c.muted2}>{t.title}</T>{n === at ? <View style={{ transform: [{ rotate: "-90deg" }] }}><Icon name="chevron" size={10} color={c.muted2} /></View> : null}</Pressable>)}
+        : <Pressable key={t.id} accessibilityRole="tab" accessibilityState={{ selected: n === at }} onPress={() => { if (n === at) setMenu(!menu); else { setMenu(false); onTab(t.id); } }} style={(st) => ({ ...barBtn(c)(st), ...(n === at ? { backgroundColor: c.ink } : null) })}><T size={14} weight="bold" color={n === at ? c.bg : c.muted2}>{t.title}</T>{n === at ? <View style={{ transform: [{ rotate: "-90deg" }] }}><Icon name="chevron" size={10} color={c.bg} /></View> : null}</Pressable>)}
       {list.length < MAX_TABS ? <Pressable accessibilityRole="button" onPress={() => { const id = newId(); put([...list, { id, title: "new page" }]); onTab(id); setMenu(false); setTimeout(() => setName(""), 60); }} style={barBtn(c)}><Icon name="plus" size={13} color={c.muted2} stroke={2.6} /><T size={13.5} weight="bold" color={c.muted2}>add a page</T></Pressable> : null}
       {menu ? <View style={[FLOAT(c), { position: "absolute", bottom: 50, left: 0, flexDirection: "column", alignItems: "stretch", padding: 5, minWidth: 190, zIndex: 20 }]}>
         {row("rename", "edit", () => { setMenu(false); setName(list[at]?.title ?? ""); })}{at > 0 ? row("move left", "back", () => swap(-1)) : null}{at < list.length - 1 ? row("move right", "arrow", () => swap(1)) : null}

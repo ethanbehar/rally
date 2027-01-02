@@ -32,7 +32,7 @@ import { when, orgWord } from "@/lib/format";
 import { friendlyError } from "@/lib/supabase";
 import { useColors, rad, fx } from "@/lib/theme";
 import { VibePage } from "@/components/Vibe";
-import { CoverPage } from "@/components/Cover";
+import { CoverPage, faceOf } from "@/components/Cover";
 import { useWide } from "@/lib/wide";
 import { hotOf, offPhoto, paintOf, vibeOf } from "@/lib/vibes";
 
@@ -115,7 +115,7 @@ export default function OrgScreen() {
   const accent = hotOf(pg) ?? accentOf(pg.accent);
   // a page with a look opens on its photo, filling most of the screen; a plain one on a banner
   const look = vibeOf(pg), HEAD = HEAD_PLAIN, tall = winH - (roomy ? 88 : 60);
-  const cta = (pg.sections ?? []).find((b) => b.kind === "buttons")?.items?.find((i) => i.a.trim() && linkFor(i.b)), firstPic = (pg.sections ?? []).find((b) => b.kind === "photos")?.items?.find((i) => i.img && !ownClip(i.img))?.img;
+  const cta = (pg.sections ?? []).find((b) => b.kind === "buttons")?.items?.find((i) => i.a.trim() && linkFor(i.b)), firstPic = (pg.sections ?? []).find((b) => b.kind === "photos")?.items?.find((i) => i.img && !ownClip(i.img))?.img ?? faceOf(o?.logo_path);
   const officer = !!mine && mine.role !== "member";
   const hidden = (k: "calendar" | "board") => (pg.hide ?? []).includes(k);
   const toggleHide = async (k: "calendar" | "board") => {

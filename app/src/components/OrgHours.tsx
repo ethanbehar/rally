@@ -9,7 +9,7 @@ import { Icon } from "./Icon";
 import { ActionList, Button, Field, Row, Segmented, Sheet, T, useToast } from "./ui";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
-import { rad, useColors } from "@/lib/theme";
+import { pickBox, rad, useColors } from "@/lib/theme";
 
 const DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 const LETTER = ["s", "m", "t", "w", "t", "f", "s"];
@@ -142,7 +142,7 @@ export function OrgHoursSection({ orgId, canEdit, label = "every week", onColor 
                 <Row gap={4}>
                   {LETTER.map((l, d) => (
                     <Pressable key={d} accessibilityRole="radio" accessibilityState={{ selected: r.day === d }} accessibilityLabel={DAYS[d]} onPress={() => setWk({ ...wk, rows: wk.rows.map((x, j) => (j === i ? { ...x, day: d } : x)) })}
-                      style={{ flex: 1, height: 34, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: r.day === d ? c.ink : c.card }}><T size={13} weight="black" color={r.day === d ? c.bg : c.ink}>{l}</T></Pressable>
+                      style={{ flex: 1, height: 34, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...pickBox(c, r.day === d) }}><T size={13} weight="black" color={r.day === d ? c.ink : c.muted2}>{l}</T></Pressable>
                   ))}
                 </Row>
                 <Row gap={8}>
@@ -169,7 +169,7 @@ export function OrgHoursSection({ orgId, canEdit, label = "every week", onColor 
                 <Row gap={6}>
                   {LETTER.map((l, i) => { const on = form.days.includes(i); return (
                     <Pressable key={i} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={DAYS[i]} onPress={() => setForm({ ...form, days: on ? form.days.filter((d) => d !== i) : [...form.days, i] })}
-                      style={{ flex: 1, height: 40, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...pol(c, on ? c.ink : c.soft)}}><T size={14} weight="black" color={on ? c.bg : c.ink}>{l}</T></Pressable>
+                      style={{ flex: 1, height: 40, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...pol(c, on ? c.ink : c.soft)}}><T size={14} weight="black" color={on ? c.ink : c.muted2}>{l}</T></Pressable>
                   ); })}
                 </Row>
                 <Row gap={8}>

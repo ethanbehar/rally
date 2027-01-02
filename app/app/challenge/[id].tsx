@@ -12,7 +12,7 @@ import { progressLine } from "@/components/Things";
 import { Avatar, Button, Empty, Field, Loading, Row, Screen, Sheet, T, useToast } from "@/components/ui";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
-import { fx, rad, useColors } from "@/lib/theme";
+import { pickBox, fx, rad, useColors } from "@/lib/theme";
 import { useMe } from "@/hooks/data";
 
 export default function ChallengeScreen() {
@@ -142,18 +142,18 @@ function ChallengeForm({ orgId }: { orgId: string | null }) {
       router.replace(`/challenge/${id}` as never);
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
-  const chip = (on: boolean) => ({ height: 34, paddingHorizontal: 13, borderRadius: 17, justifyContent: "center" as const, backgroundColor: on ? c.ink : c.soft });
+  const chip = (on: boolean) => ({ height: 34, paddingHorizontal: 13, borderRadius: 17, justifyContent: "center" as const, ...pickBox(c, on) });
   return (
     <Screen title={orgId ? "club challenge" : "new challenge"}>
       <Field label="name it" value={f.title} onChangeText={(v) => setF({ ...f, title: v })} maxLength={60} placeholder="outside every day in november" />
       <Field label="a line about it" value={f.blurb} onChangeText={(v) => setF({ ...f, blurb: v })} multiline maxLength={300} placeholder="what counts, and why" />
       <T size={13} weight="bold" color={c.muted2}>how it counts</T>
       <Row gap={6} style={{ flexWrap: "wrap" }}>
-        {([["days", "tap once a day"], ["amount", "log a number"], ["count", "counts posts"]] as [api.Challenge["kind"], string][]).map(([k, l]) => <Pressable key={k} onPress={() => setF({ ...f, kind: k, unit: k === "days" ? "days" : k === "amount" ? "miles" : f.unit })} style={chip(f.kind === k)}><T size={13} weight="bold" color={f.kind === k ? c.bg : c.ink}>{l}</T></Pressable>)}
+        {([["days", "tap once a day"], ["amount", "log a number"], ["count", "counts posts"]] as [api.Challenge["kind"], string][]).map(([k, l]) => <Pressable key={k} onPress={() => setF({ ...f, kind: k, unit: k === "days" ? "days" : k === "amount" ? "miles" : f.unit })} style={chip(f.kind === k)}><T size={13} weight="bold" color={f.kind === k ? c.ink : c.muted2}>{l}</T></Pressable>)}
       </Row>
       {f.kind === "count" ? (
         <>
-          <Row gap={6} style={{ flexWrap: "wrap" }}>{([["posts", "any post"], ["things", "different things"], ["places", "different places"]] as [string, string][]).map(([k, l]) => <Pressable key={k} onPress={() => setF({ ...f, counts: k })} style={chip(f.counts === k)}><T size={13} weight="bold" color={f.counts === k ? c.bg : c.ink}>{l}</T></Pressable>)}</Row>
+          <Row gap={6} style={{ flexWrap: "wrap" }}>{([["posts", "any post"], ["things", "different things"], ["places", "different places"]] as [string, string][]).map(([k, l]) => <Pressable key={k} onPress={() => setF({ ...f, counts: k })} style={chip(f.counts === k)}><T size={13} weight="bold" color={f.counts === k ? c.ink : c.muted2}>{l}</T></Pressable>)}</Row>
           <Field label="only one thing? (optional)" value={f.thing} onChangeText={(v) => setF({ ...f, thing: v })} maxLength={24} placeholder="skiing" autoCapitalize="none" />
         </>
       ) : null}

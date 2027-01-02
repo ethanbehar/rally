@@ -3,7 +3,7 @@
 // that can be changed after it's picked.
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
-import { createContext, createElement, useContext, useState, type ReactNode } from "react";
+import { createContext, createElement, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Platform, Pressable, ScrollView, TextInput, View } from "react-native";
 import { alignOf, CoverName, CoverPhoto } from "./Cover";
 import { Icon, type IconName } from "./Icon";
@@ -20,7 +20,7 @@ import { backOf, BACKS, BODY_FONTS, contrast, EDGES, fitName, fromColor, MOODS, 
 const FILL = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
 export type Shelf = "text" | "photos" | "links" | "events" | "people" | "extras";
 /** four things, the same on a phone and a computer: what's on the page, its top, how it looks, and adding to it */
-export type Tool = "content" | "top" | "style" | "add";
+export type Tool = "content" | "style" | "add";
 const SHELVES: { key: Shelf; icon: IconName; label: string; kinds: BlockKind[] }[] = [
   { key: "text", icon: "type", label: "text", kinds: ["text", "faq", "quotes", "stats", "now", "ticker", "stickers"] },
   { key: "photos", icon: "camera", label: "photos", kinds: ["photos", "video", "past"] },
@@ -32,6 +32,7 @@ const SHELVES: { key: Shelf; icon: IconName; label: string; kinds: BlockKind[] }
 export const PHOTO_LAYOUTS: [NonNullable<PageSection["layout"]>, string, [number, number, number, number, number?][]][] = [
   ["mess", "messy", [[6, 8, 50, 70, -7], [46, 24, 46, 62, 8], [22, 48, 40, 50, 3]]], ["full", "edge to edge", [[0, 0, 100, 58], [0, 60, 100, 40]]], ["strip", "film strip", [[-8, 18, 34, 64], [29, 18, 42, 64], [74, 18, 34, 64]]],
   ["tall", "uncropped", [[4, 0, 44, 46], [4, 50, 44, 50], [52, 0, 44, 66], [52, 70, 44, 30]]], ["carousel", "one at a time", [[4, 8, 78, 84], [86, 8, 30, 84]]], ["two", "two across", [[6, 14, 42, 72], [52, 14, 42, 72]]], ["grid", "three across", [[4, 24, 29, 52], [36, 24, 29, 52], [68, 24, 29, 52]]],
+  ["steps", "on display", [[10, 14, 24, 34], [40, 4, 24, 34], [70, 18, 22, 32], [4, 56, 28, 36], [37, 48, 28, 40], [70, 58, 26, 36]]],
 ];
 /** a layout drawn as itself */
 export function LayoutArt({ k, on, height = 42 }: { k: string; on?: boolean; height?: number }) {
@@ -129,10 +130,10 @@ export function PhoneTray({ title, onClose, tools, end, children }: { /** nothin
       </View>
     </View>);
 }
-export function Tools({ phone, open, tool, onTool, book, here, onPick, title, onBack, children }: { /** along the bottom of a phone; `open`: its panel is up */ phone?: boolean; open?: boolean; tool: Tool; onTool: (k: Tool) => void; book: boolean; here: string[]; onPick: Pick; /** a block is open: its name, and the way back */ title?: string; onBack: () => void; /** what's open, when it isn't a shelf */ children?: ReactNode }) {
+export function Tools({ quick, phone, open, tool, onTool, book, here, onPick, title, onBack, children }: { /** links, added by the place they go to: first in "add" */ quick?: ReactNode; /** along the bottom of a phone; `open`: its panel is up */ phone?: boolean; open?: boolean; tool: Tool; onTool: (k: Tool) => void; book: boolean; here: string[]; onPick: Pick; /** a block is open: its name, and the way back */ title?: string; onBack: () => void; /** what's open, when it isn't a shelf */ children?: ReactNode }) {
   const c = useColors();
-  const RAIL: [Tool, IconName, string][] = [["content", "list", "content"], ["top", "image", "top"], ["style", "palette", "style"], ["add", "plus", "add"]];
-  const inside = !title && tool === "add" ? <AddList book={book} here={here} onPick={onPick} /> : children;
+  const RAIL: [Tool, IconName, string][] = [["content", "list", "content"], ["style", "palette", "style"], ["add", "plus", "add"]];
+  const inside = !title && tool === "add" ? <>{quick}<AddList book={book} here={here} onPick={onPick} /></> : children;
   if (phone) return (
     <PhoneTray title={open ? tool : ""} onClose={onBack} tools={RAIL.map(([k, icon, label]) => { const on = !!open && tool === k; return (
       <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onTool(k)} style={{ flexGrow: 1, width: 84, alignItems: "center", justifyContent: "center", gap: 4, height: 58 }}>
@@ -143,7 +144,7 @@ export function Tools({ phone, open, tool, onTool, book, here, onPick, title, on
       <ScrollView showsVerticalScrollIndicator={false} style={{ width: 82, flexGrow: 0, flexShrink: 0, borderRightWidth: 1, borderRightColor: c.div }} contentContainerStyle={{ paddingVertical: 8, gap: 1 }}>
         {RAIL.map(([k, icon, label]) => { const on = tool === k; return (
           <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onTool(k)} style={{ alignItems: "center", gap: 3, paddingVertical: 6 }}>
-            {(st) => <><View style={{ width: 40, height: 34, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.card : hoverOf(st) ? c.soft : "transparent" }}><Icon name={icon} size={19} color={on ? c.ink : c.muted} /></View><T size={12} weight={on ? "bold" : "semi"} color={on ? c.ink : c.muted2}>{label}</T></>}
+            {(st) => <><View style={{ width: 40, height: 34, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.ink : hoverOf(st) ? c.edge : "transparent" }}><Icon name={icon} size={19} color={on ? c.bg : c.muted} /></View><T size={12} weight={on ? "black" : "semi"} color={on ? c.ink : c.muted2}>{label}</T></>}
           </Pressable>); })}
       </ScrollView>
       <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ padding: 20, paddingBottom: 70, gap: 18 }}>
@@ -157,31 +158,58 @@ export function Tools({ phone, open, tool, onTool, book, here, onPick, title, on
 
 // ---------- what's on the page ----------
 const ROW = 66;
-/** Everything on this page in order. Press one to work on it, drag its handle to move it. */
-export function ContentList({ list, on, book, onPick, onMove, onAdd }: { list: PageSection[]; on?: string; book: boolean; onPick: (b: PageSection) => void; onMove: (id: string, to: number) => void; onAdd: () => void }) {
+/** Everything on this page in order, its top first. Press one and it opens right there; drag its handle to move it. What you
+ *  press on the page itself opens here too. */
+export function ContentList({ list, on, book, top, topSays, topPic, form, onTop, onAddAt, onPick, onMove, onAdd }: { /** what the top's card has in it */ top: ReactNode; topSays: string; topPic?: string | null; /** what the open card has in it */ form?: ReactNode; onTop: () => void; /** something new between two of them */ onAddAt: (i: number) => void; list: PageSection[]; on?: string; book: boolean; onPick: (b: PageSection) => void; onMove: (id: string, to: number) => void; onAdd: () => void }) {
   const c = useColors(), [drag, setDrag] = useState<{ from: number; dy: number } | null>(null), n = list.length;
   const to = drag ? Math.max(0, Math.min(n - 1, drag.from + Math.round(drag.dy / (ROW + 8)))) : -1;
   const grab = (from: number) => (e0: unknown) => {
     const e = (e0 as { nativeEvent?: PointerEvent }).nativeEvent ?? (e0 as PointerEvent); if (e.button) return; (e0 as { preventDefault?: () => void }).preventDefault?.();
-    const y0 = e.clientY, id = list[from].id; let dy = 0; setDrag({ from, dy: 0 });
+    const y0 = e.clientY, id = list[from].id; let dy = 0; 
+    // an open card above folds up as you start: the list moves with it, so the one you're holding stays under the pointer
+    const at = on === "top" ? -1 : list.findIndex((x) => x.id === on), openEl = at >= 0 && at < from ? here()?.querySelector<HTMLElement>(`[data-card="${on}"]`) : null, fold = openEl ? openEl.offsetHeight - ROW : 0;
+    let sc = fold > 0 ? openEl!.parentElement : null; while (sc && !(sc.scrollHeight > sc.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement;
+    setDrag({ from, dy: 0 }); if (sc) { const box = sc, y = sc.scrollTop - fold; requestAnimationFrame(() => { box.scrollTop = Math.max(0, y); }); }
+   
     const move = (ev: PointerEvent) => { ev.preventDefault(); dy = ev.clientY - y0; setDrag({ from, dy }); };
     const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); const t = Math.max(0, Math.min(n - 1, from + Math.round(dy / (ROW + 8)))); setDrag(null); if (t !== from) onMove(id, t); };
     window.addEventListener("pointermove", move, { passive: false }); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
   };
+  const box = useRef<unknown>(null), here = () => box.current as unknown as HTMLElement | null;
+  useEffect(() => { if (!on || Platform.OS !== "web") return; const t = setTimeout(() => {
+    // bring the open card to where you can see it, moving only this list
+    const el = here()?.querySelector<HTMLElement>(`[data-card="${on}"]`); let p = el?.parentElement ?? null; while (p && !(p.scrollHeight > p.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(p).overflowY))) p = p.parentElement; if (!el || !p) return;
+    const r = el.getBoundingClientRect(), b = p.getBoundingClientRect(); if (r.top < b.top + 8 || r.bottom > b.bottom - 8) p.scrollTo({ top: p.scrollTop + r.top - b.top - 12, behavior: "smooth" }); }, 30); return () => clearTimeout(t); }, [on]);
+  const card = (open: boolean) => ({ borderRadius: rad.md, borderWidth: 1.5, borderColor: open ? c.ink : c.edge, backgroundColor: c.card }) as const;
+  const face = (title: string, sub: string, pic: string | null | undefined, icon: IconName, open: boolean, go: () => void, label: string) => (
+    <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={label} onPress={go} style={{ flex: 1, minWidth: 0, height: "100%", flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 11, paddingRight: 4 }}>
+      <View style={{ width: 42, height: 42, borderRadius: rad.sm, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: c.soft }}>{pic && !/\.(mp4|mov|webm)$/i.test(pic) ? <Image source={{ uri: publicUrl("media", pic)! }} style={{ width: 42, height: 42 }} contentFit="cover" /> : <Icon name={icon} size={18} color={c.ink} />}</View>
+      <View style={{ flex: 1, minWidth: 0 }}><T size={15} weight="bold" asis lines={1}>{title}</T><T size={12.5} color={c.muted2} asis lines={1}>{sub}</T></View>
+      <View style={{ width: 22, alignItems: "center", transform: [{ rotate: open ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={11} color={c.muted2} stroke={2.4} /></View>
+    </Pressable>);
+  // between two cards, as the mouse goes over it
+  const gap = (i: number, end?: boolean) => drag ? null : <Pressable {...({ dataSet: { gap: "1" } } as object)} accessibilityRole="button" accessibilityLabel={end ? "Add something at the end" : "Add something here"} onPress={() => onAddAt(i)} style={{ position: "absolute", left: 0, right: 0, [end ? "bottom" : "top"]: -18, height: 26, zIndex: 8, flexDirection: "row", alignItems: "center" }}><View style={{ flex: 1, height: 2, borderRadius: 1, backgroundColor: c.ink, opacity: 0.25 }} /><View style={{ width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: c.ink }}><Icon name="plus" size={12} color={c.bg} stroke={3} /></View><View style={{ flex: 1, height: 2, borderRadius: 1, backgroundColor: c.ink, opacity: 0.25 }} /></Pressable>;
+  const inside = { padding: 12, paddingTop: 14, gap: 14, borderTopWidth: 1, borderTopColor: c.div } as const;
   return (
-    <View style={{ gap: 14 }}>
+    <View ref={box as never} style={{ gap: 14 }}>
       <Pressable accessibilityRole="button" onPress={onAdd} style={({ pressed }) => ({ height: 46, borderRadius: rad.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: c.ink, opacity: pressed ? 0.85 : 1 })}><Icon name="plus" size={15} color={c.bg} stroke={2.8} /><T size={15.5} weight="bold" color={c.bg}>add</T></Pressable>
       <View style={{ gap: 8 }}>
+        <View {...({ dataSet: { card: "top" } } as object)} style={card(on === "top")}>
+          <View style={{ height: ROW - 3 }}>{face(topSays || "top", topSays ? "top" : "", topPic, "image", on === "top", onTop, "Work on the top")}</View>
+          {on === "top" ? <View style={inside}>{top}</View> : null}
+        </View>
         {list.map((b, i) => {
           const m = metaOf(b.kind, book), items = (b.items ?? []).filter((x) => x.a || x.img), says = (b.title || (b.kind === "photos" ? "" : b.body || items[0]?.a) || "").replace(/\s+/g, " ").trim(), many = items.length > 1 ? `${items.length} ${b.kind === "photos" ? "photos" : "things"}` : "";
           const me = drag?.from === i, off = !drag || me ? 0 : i > drag.from && i <= to ? -(ROW + 8) : i < drag.from && i >= to ? ROW + 8 : 0;
           return (
-            <View key={b.id} style={{ height: ROW, flexDirection: "row", alignItems: "center", borderRadius: rad.md, borderWidth: 1.5, borderColor: on === b.id ? c.ink : c.edge, backgroundColor: c.card, zIndex: me ? 5 : 0, transform: [{ translateY: me ? drag!.dy : off }], ...(me ? { shadowColor: "#1B1208", shadowOpacity: 0.2, shadowRadius: 16, shadowOffset: { width: 0, height: 8 } } : { transitionProperty: "transform", transitionDuration: drag ? "150ms" : "0ms" }) } as object}>
-              <Pressable accessibilityRole="button" accessibilityLabel={`Work on ${says || m.add}`} onPress={() => onPick(b)} style={{ flex: 1, minWidth: 0, height: "100%", flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 11 }}>
-                <View style={{ width: 42, height: 42, borderRadius: rad.sm, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: c.soft }}>{b.kind === "photos" && items[0]?.img && !/\.(mp4|mov|webm)$/i.test(items[0].img) ? <Image source={{ uri: publicUrl("media", items[0].img)! }} style={{ width: 42, height: 42 }} contentFit="cover" /> : <Icon name={m.icon as IconName} size={18} color={c.ink} />}</View>
-                <View style={{ flex: 1, minWidth: 0 }}><T size={15} weight="bold" asis lines={1}>{says || m.add}</T><T size={12.5} color={c.muted2} asis lines={1}>{[says ? m.add : "", many].filter(Boolean).join(" · ") || "nothing in it yet"}</T></View>
-              </Pressable>
-              {n > 1 ? <View accessibilityLabel={`Move ${says || m.add}`} onPointerDown={grab(i) as never} style={{ width: 46, height: "100%", alignItems: "center", justifyContent: "center", gap: 4, cursor: "grab", touchAction: "none" } as object}>{[0, 1].map((r) => <View key={r} style={{ width: 16, height: 2, borderRadius: 1, backgroundColor: c.muted }} />)}</View> : null}
+            <View key={b.id} {...({ dataSet: { card: b.id } } as object)} style={{ ...card(on === b.id), zIndex: me ? 5 : 0, transform: [{ translateY: me ? drag!.dy : off }], ...(me ? { shadowColor: "#1B1208", shadowOpacity: 0.2, shadowRadius: 16, shadowOffset: { width: 0, height: 8 } } : { transitionProperty: "transform", transitionDuration: drag ? "150ms" : "0ms" }) } as object}>
+              {gap(i)}{i === n - 1 ? gap(n, true) : null}
+              <View style={{ height: ROW - 3, flexDirection: "row", alignItems: "center" }}>
+                {face(says || m.add, [says ? m.add : "", many].filter(Boolean).join(" · "), b.kind === "photos" ? items[0]?.img : null, m.icon as IconName, on === b.id, () => onPick(b), `Work on ${says || m.add}`)}
+                {n > 1 ? <View accessibilityLabel={`Move ${says || m.add}`} onPointerDown={grab(i) as never} style={{ width: 40, height: "100%", alignItems: "center", justifyContent: "center", gap: 4, cursor: "grab", touchAction: "none" } as object}>{[0, 1].map((r) => <View key={r} style={{ width: 16, height: 2, borderRadius: 1, backgroundColor: c.muted }} />)}</View> : null}
+              </View>
+              {/* put away while something's being dragged, so every card is the same height */}
+              {on === b.id && form && !drag ? <View style={inside}>{form}</View> : null}
             </View>);
         })}
       </View>
@@ -281,7 +309,7 @@ function Swatch({ label, value, onChange, hint }: { label: string; value: string
     </View>);
 }
 /** Colours, lettering and the page itself. The template filled these in; anything changed here stays changed. */
-export function StylePanel({ page, name, photo, start, top, onSave, onPick, about }: { photo?: string | null; /** open on this part */ start?: "photo"; /** the page's top rather than its look: how it's laid out, its photo, and `about` */ top?: boolean; /** what the page is: its kind, handle, small picture */ about?: ReactNode; page: OrgPage; name: string; onSave: (p: OrgPage) => void; onPick: (key: VibeKey | null) => void }) {
+export function StylePanel({ page, name, photo, start, top, onSave, onPick, about }: { photo?: string | null; /** open on this part */ start?: "photo" | "templates" | "colors" | "fonts" | "page"; /** the page's top rather than its look: how it's laid out, its photo, and `about` */ top?: boolean; /** what the page is: its kind, handle, small picture */ about?: ReactNode; page: OrgPage; name: string; onSave: (p: OrgPage) => void; onPick: (key: VibeKey | null) => void }) {
   const c = useColors(), v = vibeOf(page), [part, setPart] = useState<"" | "templates" | "colors" | "fonts" | "page" | "photo">(start ?? (!top && !v ? "templates" : ""));
   const [which, setWhich] = useState<"title" | "words">("title");
   useFace(...(part === "fonts" ? [...TITLE_FONTS.map((f) => f.letters.display), ...BODY_FONTS.map((f) => f.body ?? "")] : [""]));
@@ -369,5 +397,5 @@ export function StylePanel({ page, name, photo, start, top, onSave, onPick, abou
 }
 /** a soft stand-in for a photo nobody's added yet, in the page's own colours */
 export function PhotoSpot({ colors, style, onPress }: { colors: [string, string]; style?: object; onPress?: () => void }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel="Add a photo here" onPress={onPress} style={[{ overflow: "hidden", alignItems: "center", justifyContent: "center" }, style]}><LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={FILL} /><View style={{ height: 32, paddingHorizontal: 11, borderRadius: 16, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "rgba(30,20,15,0.5)" }}><Icon name="camera" size={14} color="#FFF8EC" /><T size={13} weight="bold" color="#FFF8EC">add</T></View></Pressable>;
+  return <Pressable accessibilityRole="button" accessibilityLabel="Add a photo here" onPress={onPress} style={[{ overflow: "hidden", alignItems: "center", justifyContent: "center" }, style]}><LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={FILL} /><View style={{ width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(30,20,15,0.42)" }}><Icon name="image" size={21} color="#FFF8EC" /></View></Pressable>;
 }

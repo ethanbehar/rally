@@ -11,7 +11,7 @@ import { Animated, Modal, Platform, Pressable, ScrollView, View, useWindowDimens
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useDragDown, useSlidePick } from "@/components/gestures";
 import { Icon } from "@/components/Icon";
-import { T, useToast, CloseX, floatGap, floatCorners, POP_LOOK } from "@/components/ui";
+import { T, useToast, CloseX, floatGap, floatCorners, POP_LOOK, Button, Sheet } from "@/components/ui";
 import { setTrackSection } from "@/lib/track";
 import { useVisibleArea } from "@/lib/keyboard";
 import { useColors, rad, fx } from "@/lib/theme";
@@ -43,12 +43,10 @@ export default function Compose() {
   // "post it again" from a task that came down arrives with its words already filled in
   const [restore, setRestore] = useState<Draft | null>(params.title ? { id: "again", kind: params.kind ?? "task", title: String(params.title), body: String(params.body ?? ""), at: Date.now() } : null);
   useEffect(() => { loadDrafts().then(setDrafts); }, []);
-  // closing keeps what you wrote as a draft
-  const leave = () => {
-    const t = text.current;
-    if (t.title.trim() || t.body.trim()) { const next = [{ id: String(Date.now()), kind, title: t.title.trim(), body: t.body.trim(), at: Date.now() }, ...drafts]; saveDrafts(next); }
-    out();
-  };
+  // the x, a click outside and a pull down all leave. with something written, it asks what to do with it first
+  const [asking, setAsking] = useState(false);
+  const leave = () => { const t = text.current; if (t.title.trim() || t.body.trim()) { setAsking(true); return; } out(); };
+  const keep = () => { const t = text.current; saveDrafts([{ id: String(Date.now()), kind, title: t.title.trim(), body: t.body.trim(), at: Date.now() }, ...drafts]); setAsking(false); toast("saved as a draft"); out(); };
   // the card keeps the size it opened at. when the keyboard comes up the window gets shorter; a card sized from the
   // window would squash and jump, so it's measured once (and again only if the screen gets taller, e.g. turned).
   const h0 = useRef(H);
@@ -123,7 +121,7 @@ export default function Compose() {
   const sheet = (
     <View style={{ flex: 1 }}>
       <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(40,20,10,0.2)", opacity: scrim }}>
-        <Pressable accessibilityLabel="Close" style={{ flex: 1 }} onPress={() => toast("tap × to close · it saves as a draft")} />
+        <Pressable accessibilityLabel="Close" style={{ flex: 1 }} onPress={leave} />
       </Animated.View>
       {/* keyboard up: iOS draws a see-through bar (the arrows and tick) between the page and the keys, and the feed showed
           through it as a gap under the sheet. this fills that strip with the sheet's own colour (Dec 20) */}
@@ -182,6 +180,13 @@ export default function Compose() {
         ))}
         </View>
       </Animated.View>
+      <Sheet open={asking} onClose={() => setAsking(false)} title="leave this post?">
+        <View style={{ gap: 8 }}>
+          <Button icon="folder" label="save as a draft" onPress={keep} />
+          <Button kind="soft" label="keep editing" onPress={() => setAsking(false)} />
+          <Button kind="danger" label="delete it" onPress={() => { setAsking(false); out(); }} />
+        </View>
+      </Sheet>
     </View>
   );
   return over ? <Modal visible transparent animationType="none" onRequestClose={leave}>{sheet}</Modal> : sheet;

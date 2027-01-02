@@ -18,7 +18,7 @@ import { publicUrl } from "@/lib/supabase";
 import { LinearGradient } from "expo-linear-gradient";
 import { quoteFor } from "@/lib/quotes";
 import { useVisibleArea, revealFocused } from "@/lib/keyboard";
-import { ease, fonts, LetterCtx, type Lettering, heroGradient, pastelFor, inkOn, colorKey, shadow, useColors, rad, fx, snap, isDark } from "@/lib/theme";
+import { pickBox, ease, fonts, LetterCtx, type Lettering, heroGradient, pastelFor, inkOn, colorKey, shadow, useColors, rad, fx, snap, isDark } from "@/lib/theme";
 import { Icon, type IconName } from "./Icon";
 import { useQuery } from "@tanstack/react-query";
 import * as api from "@/lib/api";
@@ -430,13 +430,13 @@ export function LiveDot({ size = 8, color }: { size?: number; color?: string }) 
   );
 }
 
-/** A pill you can toggle (34 tall; ink when on). */
+/** Something you can switch on (34 tall; a soft fill when on). */
 export function Chip({ label, on, onPress, icon, asis }: { label: string; on?: boolean; onPress?: () => void; icon?: IconName; asis?: boolean }) {
   const c = useColors();
   return (
-    <Bounce onPress={onPress} scale={0.96} style={{ height: 34, paddingHorizontal: 14, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, ...pol(c, on ? c.ink : c.soft)}}>
-      {icon ? <Icon name={icon} size={14} color={on ? c.bg : c.ink} /> : null}
-      <T size={13} weight="bold" asis={asis} color={on ? c.bg : c.ink}>{label}</T>
+    <Bounce onPress={onPress} scale={0.96} style={{ height: 34, paddingHorizontal: 13, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, ...pickBox(c, on) }}>
+      {icon ? <Icon name={icon} size={14} color={on ? c.ink : c.muted2} /> : null}
+      <T size={13.5} weight="bold" asis={asis} color={on ? c.ink : c.muted2}>{label}</T>
     </Bounce>
   );
 }
@@ -579,13 +579,22 @@ export function IconButton({ name, onPress, label, size = 20, bg, square }: { na
   );
 }
 
+/** One of a few, where one is always chosen: only the chosen one has a box, so a row of them stays quiet. */
+export function PickWord({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+  const c = useColors();
+  return (
+    <Pressable accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={onPress} hitSlop={{ top: 4, bottom: 4 }} style={(s) => ({ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", backgroundColor: on ? c.edge : s.pressed || (s as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
+      <T size={14} weight="bold" asis color={on ? c.ink : c.muted2}>{label}</T>
+    </Pressable>
+  );
+}
 /** One choice out of a few. As `tabs` it is the prototype's underline row (quiet labels on a hairline, the chosen
  *  one bold with an ink bar that grows in) for switching what a page shows; otherwise it is a row of pills for forms. */
 export function Segmented<K extends string>({ options, value, onChange, look = "chips" }: { options: [K, string][]; value: K; onChange: (k: K) => void; look?: "tabs" | "chips" }) {
   // hold and drag across the choices to switch, as well as tapping one
   const dp = useDragPick((i) => { const k = options[i]?.[0]; if (k !== undefined && k !== value) { tap(); onChange(k); } });
   if (look === "chips") {
-    return <View {...dp.row} style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{options.map(([k, label], i) => <View key={k} {...dp.item(i)}><Chip label={label} on={value === k} onPress={() => onChange(k)} /></View>)}</View>;
+    return <View {...dp.row} style={{ flexDirection: "row", flexWrap: "wrap", gap: 2 }}>{options.map(([k, label], i) => <View key={k} {...dp.item(i)}><PickWord label={label} on={value === k} onPress={() => onChange(k)} /></View>)}</View>;
   }
   return <SegTabs options={options} value={value} onChange={onChange} dp={dp} />;
 }
@@ -626,7 +635,7 @@ export function PillSwitch<K extends string>({ options, value, onChange, tone, h
   return (
     <View {...slide.row} onLayout={(e) => { slide.row.onLayout(e); setW(e.nativeEvent.layout.width); }} {...(Platform.OS === "web" ? ({ dataSet: { noswipe: "1" } } as object) : {})}
       style={{ flexDirection: "row", padding: pad, borderRadius: round ? 999 : rad.md, backgroundColor: subtle ? "transparent" : c.soft, ...(grow ? { flex: 1 } : null) }}>
-      {seg ? <Animated.View pointerEvents="none" style={{ position: "absolute", top: pad, bottom: pad, left: pad, width: seg, borderRadius: round ? 999 : rad.sm, ...(subtle ? { backgroundColor: c.soft } : flat ? { backgroundColor: tone ?? c.ink, ...matte } : tone ? polishedTone(c, tone) : polishedInk(c)), transform: [{ translateX: Animated.multiply(slide.pos, seg) }] }} /> : null}
+      {seg ? <Animated.View pointerEvents="none" style={{ position: "absolute", top: pad, bottom: pad, left: pad, width: seg, borderRadius: round ? 999 : rad.sm, ...(subtle ? { backgroundColor: c.soft } : flat ? { backgroundColor: tone ?? c.ink, ...matte } : tone ? polishedTone(c, tone) : { backgroundColor: c.card, shadowColor: "#2B1C10", shadowOpacity: 0.12, shadowRadius: 5, shadowOffset: { width: 0, height: 1 } }), transform: [{ translateX: Animated.multiply(slide.pos, seg) }] }} /> : null}
       {options.map(([k, label], i) => {
         // the words cross-fade with the pill as it passes, instead of flipping colour at the end
         const near = slide.pos.interpolate({ inputRange: [i - 1, i, i + 1], outputRange: [0, 1, 0], extrapolate: "clamp" });
@@ -635,7 +644,7 @@ export function PillSwitch<K extends string>({ options, value, onChange, tone, h
             style={{ flex: 1, minWidth: 0, height, paddingHorizontal: 10, alignItems: "center", justifyContent: "center" }}>
             <T size={size} weight="bold" color={c.muted2} lines={1} asis>{label}</T>
             <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, alignItems: "center", justifyContent: "center", opacity: near }}>
-              <T size={size} weight="bold" color={subtle ? c.ink : c.bg} lines={1} asis>{label}</T>
+              <T size={size} weight="bold" color={subtle || (!tone && !flat) ? c.ink : c.bg} lines={1} asis>{label}</T>
             </Animated.View>
           </Pressable>
         );
@@ -974,7 +983,7 @@ export function DotsMenu({ items, size = 34, tone = "soft" }: { items: { label: 
 }
 
 /** A list of actions in a sheet (report reasons, menus). */
-export function ActionList({ items }: { items: { label: string; icon?: IconName; onPress: () => void; danger?: boolean }[] }) {
+export function ActionList({ items }: { items: { label: string; icon?: IconName; onPress: () => void; danger?: boolean; right?: string }[] }) {
   const c = useColors();
   return (
     <View style={{ borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, overflow: "hidden" }}>
@@ -982,7 +991,7 @@ export function ActionList({ items }: { items: { label: string; icon?: IconName;
         // icon on the left like every other list in the app; nothing on the right, since these act rather than open a page
         <Pressable key={it.label} onPress={it.onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 50, paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: pressed ? c.press : "transparent" })}>
           {it.icon ? <Icon name={it.icon} size={17} color={it.danger ? c.danger : c.ink} /> : null}
-          <T size={15} weight="bold" asis color={it.danger ? c.danger : c.ink} style={{ flex: 1 }}>{it.label}</T>
+          <T size={15} weight="bold" asis color={it.danger ? c.danger : c.ink} style={{ flex: 1 }}>{it.label}</T>{it.right ? <T size={14} weight="bold" asis color={c.muted2}>{it.right}</T> : null}
         </Pressable>
       ))}
     </View>

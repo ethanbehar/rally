@@ -23,7 +23,7 @@ export function SideMenu({ groups, on, children, head, foot, max = 860 }: { grou
               {g.items.map((m) => {
                 const sel = on === m.key;
                 return (
-                  <Pressable key={m.key} accessibilityRole="button" accessibilityState={{ selected: sel }} onPress={m.onPress} style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 42, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: sel ? c.press : st.pressed || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
+                  <Pressable key={m.key} accessibilityRole="button" accessibilityState={{ selected: sel }} onPress={m.onPress} style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 42, paddingHorizontal: 12, borderRadius: rad.md, backgroundColor: sel ? c.edge : st.pressed || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
                     {m.icon ? <Icon name={m.icon} size={18} color={m.danger ? c.danger : sel ? c.ink : c.muted2} /> : null}
                     <T size={15.5} weight={sel ? "bold" : "semi"} asis lines={1} color={m.danger ? c.danger : c.ink} style={{ flex: 1 }}>{m.label}</T>
                     {m.n ? <View style={{ minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, backgroundColor: c.alert, alignItems: "center", justifyContent: "center" }}><T size={11} weight="black" color={fx.cream} style={{ lineHeight: 13 }}>{m.n > 99 ? "99+" : m.n}</T></View> : m.out ? <Icon name="open" size={14} color={c.muted} /> : null}

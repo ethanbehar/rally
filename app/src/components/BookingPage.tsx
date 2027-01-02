@@ -12,7 +12,7 @@ import { DOES, isHelp, plays, shows as showsKind } from "@/lib/bookKinds";
 import { BLOCKS, metaOf, ownClip } from "@/lib/orgBlocks";
 import { publicUrl } from "@/lib/supabase";
 import { VibePage } from "@/components/Vibe";
-import { CoverPage } from "@/components/Cover";
+import { CoverPage, faceOf } from "@/components/Cover";
 import { vibeOf } from "@/lib/vibes";
 import { useColors } from "@/lib/theme";
 import type { ReactNode } from "react";
@@ -72,6 +72,6 @@ export function BookingPage({ b, slots = {}, button, under }: { b: Booking; slot
     {b.bio ? <View style={{ gap: 4 }}>{look ? null : <T size={13} weight="black" color={c.muted2}>about</T>}<T size={look ? 18 : 15.5} asis style={{ lineHeight: look ? 27 : 23 }}>{b.bio}</T></View> : null}
     <BookCtx.Provider value={bookCtx(b.kind, slots)}><OrgPageBlocks org={b} page={page} events={[]} editable={false} onSave={async () => {}} /></BookCtx.Provider>
   </>;
-  if (look) return <VibePage page={page} id={b.id}><CoverPage page={page} name={b.name || "name"} line={b.proof} photo={firstPic(b, page)} button={button} tall={height}>{rest}</CoverPage></VibePage>;
+  if (look) return <VibePage page={page} id={b.id}><CoverPage page={page} name={b.name || "name"} line={b.proof} photo={firstPic(b, page) ?? faceOf(b.photo_path)} button={button} tall={height}>{rest}</CoverPage></VibePage>;
   return <View style={{ gap: 18, paddingHorizontal: 16 }}><BookingTop b={b} page={page} />{rest}</View>;
 }

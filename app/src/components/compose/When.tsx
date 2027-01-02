@@ -9,7 +9,7 @@ import { tap as tick } from "@/lib/haptics";
 import { Icon } from "@/components/Icon";
 import { Label, useTint } from "@/components/compose/kit";
 import { Sheet, T, useToast } from "@/components/ui";
-import { useColors, rad } from "@/lib/theme";
+import { pickBox, useColors, rad } from "@/lib/theme";
 
 const DAY = 86400e3;
 const startOfDay = (d: Date) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
@@ -80,8 +80,8 @@ export function WhenField({ value, onChange, event, rough, suggest, note }: { va
             const on = k === key;
             return (
               <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={k === "at" ? (at ? "Change the date and time" : "Pick a date and time") : label} onPress={() => pick(k)}
-                style={({ pressed }) => ({ height: 34, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: on ? c.ink : c.div, opacity: pressed ? 0.8 : 1 })}>
-                <T size={13.5} weight="semi" color={on ? c.bg : c.ink} lines={1}>{k === "at" && at ? `${DOW[at.getDay()]} ${timeLabel(at)}` : k === "at" ? "pick" : label}</T>
+                style={({ pressed }) => ({ height: 34, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, ...pickBox(c, on), opacity: pressed ? 0.8 : 1 })}>
+                <T size={13.5} weight="semi" color={on ? c.ink : c.muted2} lines={1}>{k === "at" && at ? `${DOW[at.getDay()]} ${timeLabel(at)}` : k === "at" ? "pick" : label}</T>
               </Pressable>
             );
           })}
@@ -152,7 +152,7 @@ export function WhenField({ value, onChange, event, rough, suggest, note }: { va
             return (
               <Pressable key={g.label} accessibilityState={{ selected: on }} onPress={() => onChange({ at: g.at, end: g.end ?? null })}
                 style={{ height: 30, paddingHorizontal: 11, borderRadius: rad.sm, ...(on ? polishedInk(c) : polished(c)), flexDirection: "row", alignItems: "center", gap: 5 }}>
-                <Icon name="clock" size={12} color={on ? c.bg : c.muted2} /><T size={12.5} weight="semi" color={on ? c.bg : c.ink}>{g.label}</T>
+                <Icon name="clock" size={12} color={on ? c.ink : c.muted2} /><T size={12.5} weight="semi" color={on ? c.ink : c.muted2}>{g.label}</T>
               </Pressable>
             );
           })}
@@ -229,7 +229,7 @@ function SchedPanel({ value, onChange, event, onDone }: { value: When; onChange:
               return (
                 <Pressable key={d.toISOString()} disabled={past} accessibilityLabel={dayLabel(d)} accessibilityState={{ selected: on }} onPress={() => pickDay(d)}
                   style={({ pressed }) => ({ flex: 1, height: 42, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.ink : mark ? c.dimPink : pressed ? c.press : c.card, opacity: past ? 0.3 : 1 })}>
-                  <T size={15} weight="semi" color={on ? c.bg : c.ink}>{d.getDate()}</T>
+                  <T size={15} weight="semi" color={on ? c.ink : c.muted2}>{d.getDate()}</T>
                   {isToday || d.getDate() === 1 ? <T size={8} weight="semi" color={on ? c.bg : isToday ? c.roseInk : c.muted2} style={{ position: "absolute", bottom: 2 }}>{isToday ? "today" : MON[d.getMonth()]}</T> : null}
                 </Pressable>
               );

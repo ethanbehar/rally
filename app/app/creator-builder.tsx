@@ -4,11 +4,11 @@ import { useWide } from "@/lib/wide";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Clipboard from "expo-clipboard";
 import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { Platform, Pressable, View } from "react-native";
 import { Icon } from "@/components/Icon";
-import { Avatar, Button, Empty, Field, Loading, Row, Screen, Sheet, T, useToast } from "@/components/ui";
-import { Chips } from "@/components/Chips";
+import { PickButton } from "@/components/PickButton";
+import { Avatar, Button, Embedded, Empty, Field, Loading, Row, Screen, Segmented, Sheet, T, useToast } from "@/components/ui";
 import { PickBox } from "@/components/PickBox";
 import { HELP_KINDS, isHelp, MAKER_KINDS, nameLabel } from "@/lib/bookKinds";
 import { useIsAdmin } from "@/hooks/data";
@@ -21,7 +21,7 @@ const STATE: Record<claims.ClaimState, string> = { unclaimed: "not claimed", sen
 const short = (d: string) => new Date(d).toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase();
 
 export default function CreatorBuilder() {
-  const c = useColors();
+  const c = useColors(), bare = useContext(Embedded);
   const toast = useToast();
   const qc = useQueryClient();
   const admin = useIsAdmin();
@@ -45,10 +45,12 @@ export default function CreatorBuilder() {
   if (!admin.data) return <Screen title="creators and services"><Empty title="the rally team only" /></Screen>;
   const edit = (id: string) => { setOpenId(null); router.push(`/booking-edit?id=${id}&school=${school}` as never); };
   const save = () => run("make", async () => { if (!f) return; const id = await claims.adminCreatorSave(null, school, { name: f.name, kind: f.kind }); setF(null); edit(id); }, "page made · only the claim link shows it");
+  // inside the admin page its button sits with the other choices; on its own it's in the header
+  const make = () => setF({ name: "", kind: side === "help" ? "hair" : "dj" }), what = side === "help" ? "New service page" : "New creator page";
+  const plus = wide ? <Button small icon="plus" label={side === "help" ? "new service page" : "new creator page"} onPress={make} /> : <Pressable accessibilityLabel={what} hitSlop={8} onPress={make} style={{ width: 36, height: 36, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={22} color={c.ink} stroke={2.4} /></Pressable>;
   return (
-    <Screen title="creators and services" right={wide ? <Button small icon="plus" label={side === "help" ? "new service page" : "new creator page"} onPress={() => setF({ name: "", kind: side === "help" ? "hair" : "dj" })} /> : <Pressable accessibilityLabel={side === "help" ? "New service page" : "New creator page"} hitSlop={8} onPress={() => setF({ name: "", kind: side === "help" ? "hair" : "dj" })}><Icon name="plus" size={22} color={c.ink} stroke={2.4} /></Pressable>}>
-      <Chips options={(schools.data ?? []).map((s) => [s.id, s.short_name] as const)} value={school} onChange={setSchool} />
-      <Chips options={[["make", "creators"], ["help", "services"]] as const} value={side} onChange={setSide} />
+    <Screen title="creators and services" right={bare ? undefined : plus}>
+      <Row gap={8}><View style={{ flex: 1 }}><Segmented options={[["make", "creators"], ["help", "services"]]} value={side} onChange={setSide} /></View><PickButton label="school" icon="cap" options={(schools.data ?? []).map((s) => [s.id, s.short_name] as const)} value={school} onChange={setSchool} />{bare ? plus : null}</Row>
       {list.length > 6 || find ? <Field value={find} onChangeText={setFind} placeholder="find someone" returnKeyType="search" /> : null}
       {q.isLoading ? <Loading /> : !list.length ? <Empty quiet title={side === "help" ? "no service pages yet" : "no creator pages yet"} action={side === "help" ? "new service page" : "new creator page"} onAction={() => setF({ name: "", kind: side === "help" ? "hair" : "dj" })} /> : (
         <View style={{ borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>

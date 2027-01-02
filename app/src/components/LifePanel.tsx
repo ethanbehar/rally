@@ -7,7 +7,7 @@ import { Pressable, View } from "react-native";
 import { Button, Field, Loading, Row, Sheet, T, useToast } from "@/components/ui";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
-import { useColors, rad } from "@/lib/theme";
+import { pickBox, useColors, rad } from "@/lib/theme";
 
 const KINDS: [api.Goal["kind"], string, string][] = [["visits", "been-there posts", "counts every \"been there\" post that names the place"], ["checkins", "event check-ins", "counts everyone checked in at any event"], ["manual", "a number you enter", "for things rally can't count, like cans in a food drive"]];
 const MOMENT_STARTS = ["first snow", "move-in day", "finals week", "spring fling", "graduation"];
@@ -23,7 +23,7 @@ export function LifePanel() {
   const [g, setG] = useState<{ id?: string; title: string; reward: string; blurb: string; kind: api.Goal["kind"]; place: string; target: string; manual: string } | null>(null);
   const run = async (fn: () => Promise<unknown>, said: string, after: () => void) => { try { await fn(); after(); toast(said); } catch (e) { toast(friendlyError(e)); } };
   const card = { padding: 12, gap: 6, borderRadius: rad.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge } as const;
-  const chip = (on: boolean) => ({ height: 32, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center" as const, backgroundColor: on ? c.ink : c.soft });
+  const chip = (on: boolean) => ({ height: 32, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center" as const, ...pickBox(c, on) });
   return (
     <View style={{ gap: 14 }}>
       <Row><T size={13} weight="black" color={c.muted2} style={{ flex: 1 }}>moment albums</T><Button small label="open one" onPress={() => setM({ title: "", blurb: "" })} /></Row>
@@ -55,14 +55,14 @@ export function LifePanel() {
       <T size={13} weight="black" color={c.muted2}>first-week quest</T>
       <T size={13} color={c.muted2}>one of this school's quests, shown to people in their first days as the thing to start with. make the quest itself under quests.</T>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-        {((quests.data ?? []) as any[]).map((q) => { const on = fw.data?.id === q.id; return <Pressable key={q.id} accessibilityState={{ selected: on }} onPress={() => run(() => api.questFirstWeek(q.id, !on), on ? "no first-week quest now" : "that's the first-week quest", () => fw.refetch())} style={chip(on)}><T size={13} weight="bold" color={on ? c.bg : c.ink} asis>{q.title}</T></Pressable>; })}
+        {((quests.data ?? []) as any[]).map((q) => { const on = fw.data?.id === q.id; return <Pressable key={q.id} accessibilityState={{ selected: on }} onPress={() => run(() => api.questFirstWeek(q.id, !on), on ? "no first-week quest now" : "that's the first-week quest", () => fw.refetch())} style={chip(on)}><T size={13} weight="bold" color={on ? c.ink : c.muted2} asis>{q.title}</T></Pressable>; })}
         {!(quests.data ?? []).length ? <T size={13.5} color={c.muted2}>no quests at this school yet.</T> : null}
       </View>
       <Row gap={8}><Button small kind="soft" label="edit traditions" onPress={() => router.push("/traditions" as never)} /><Button small kind="soft" label="see shoutouts" onPress={() => router.push("/shoutouts" as never)} /></Row>
 
       <Sheet open={!!m} onClose={() => setM(null)} title="open a moment album">
         {m ? (<>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{MOMENT_STARTS.map((s) => <Pressable key={s} onPress={() => setM({ ...m, title: s })} style={chip(m.title === s)}><T size={13} weight="bold" color={m.title === s ? c.bg : c.ink}>{s}</T></Pressable>)}</View>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{MOMENT_STARTS.map((s) => <Pressable key={s} onPress={() => setM({ ...m, title: s })} style={chip(m.title === s)}><T size={13} weight="bold" color={m.title === s ? c.ink : c.muted2}>{s}</T></Pressable>)}</View>
           <Field value={m.title} onChangeText={(v) => setM({ ...m, title: v })} placeholder="what the day was" maxLength={60} />
           <Field value={m.blurb} onChangeText={(v) => setM({ ...m, blurb: v })} placeholder="one line asking for photos (optional)" maxLength={200} />
           <Button label="open it" onPress={() => { if (m.title.trim().length < 2) { toast("give it a name"); return; } run(() => api.momentSave({ title: m.title.trim(), blurb: m.blurb.trim() || null }), "open · it's on home now", () => { setM(null); moments.refetch(); }); }} />

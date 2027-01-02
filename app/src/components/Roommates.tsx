@@ -12,7 +12,7 @@ import { Avatar, Button, Empty, Field, Loading, ModOnly, Row, Sheet, T, useCanMo
 import * as api from "@/lib/api";
 import { ago } from "@/lib/format";
 import { friendlyError, publicUrl } from "@/lib/supabase";
-import { rad, useColors } from "@/lib/theme";
+import { pickBox, rad, useColors } from "@/lib/theme";
 
 const KINDS: { k: api.RoommateKind; label: string; sub: string; icon: IconName }[] = [
   { k: "need", label: "need one more", sub: "you have a place (or a group), and a room to fill", icon: "home" },
@@ -56,7 +56,7 @@ export function RoommatesTab() {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 6 }}>
         {([["all", `all${all.length ? ` · ${all.length}` : ""}`], ...KINDS.map((k) => [k.k, k.label])] as ["all" | api.RoommateKind, string][]).map(([k, label]) => (
           <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: filter === k }} onPress={() => setFilter(k)} style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, justifyContent: "center", ...pol(c, filter === k ? c.ink : c.soft)}}>
-            <T size={13} weight="bold" color={filter === k ? c.bg : c.ink}>{label}</T>
+            <T size={13} weight="bold" color={filter === k ? c.ink : c.muted2}>{label}</T>
           </Pressable>
         ))}
       </ScrollView>
@@ -122,7 +122,7 @@ function PostSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
       qc.invalidateQueries({ queryKey: ["roommates"] }); toast("posted. people will message you"); setF(blank); onClose();
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
-  const chip = (on: boolean) => ({ height: 32, paddingHorizontal: 12, borderRadius: 16, justifyContent: "center" as const, backgroundColor: on ? c.ink : c.soft });
+  const chip = (on: boolean) => ({ height: 32, paddingHorizontal: 12, borderRadius: 16, justifyContent: "center" as const, ...pickBox(c, on) });
   return (
     <Sheet open={open} onClose={onClose} title="post for roommates" sub="it shows in housing for everyone at your school">
       <View style={{ gap: 14 }}>
@@ -150,7 +150,7 @@ function PostSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
         ) : null}
         <View style={{ gap: 6 }}>
           <T size={13} weight="bold" color={c.muted2}>starting</T>
-          <Row gap={6} style={{ flexWrap: "wrap" }}>{T3.map((t) => <Pressable key={t} onPress={() => setF({ ...f, term: t })} style={chip(f.term === t)}><T size={13} weight="bold" color={f.term === t ? c.bg : c.ink}>{t}</T></Pressable>)}</Row>
+          <Row gap={6} style={{ flexWrap: "wrap" }}>{T3.map((t) => <Pressable key={t} onPress={() => setF({ ...f, term: t })} style={chip(f.term === t)}><T size={13} weight="bold" color={f.term === t ? c.ink : c.muted2}>{t}</T></Pressable>)}</Row>
         </View>
         <Field label={f.kind === "need" ? "rent per person, a month" : "budget per person, a month"} value={f.budget} onChangeText={(v) => setF({ ...f, budget: v })} keyboardType="numeric" placeholder="$750" maxLength={7} />
         {f.kind === "need" ? (
@@ -168,7 +168,7 @@ function PostSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
         ) : null}
         <View style={{ gap: 6 }}>
           <T size={13} weight="bold" color={c.muted2}>how you live (pick a few)</T>
-          <Row gap={6} style={{ flexWrap: "wrap" }}>{api.ROOMMATE_TAGS.map((t) => { const on = f.tags.includes(t); return <Pressable key={t} onPress={() => setF({ ...f, tags: on ? f.tags.filter((x) => x !== t) : f.tags.length < 6 ? [...f.tags, t] : f.tags })} style={chip(on)}><T size={13} weight="bold" color={on ? c.bg : c.ink}>{t}</T></Pressable>; })}</Row>
+          <Row gap={6} style={{ flexWrap: "wrap" }}>{api.ROOMMATE_TAGS.map((t) => { const on = f.tags.includes(t); return <Pressable key={t} onPress={() => setF({ ...f, tags: on ? f.tags.filter((x) => x !== t) : f.tags.length < 6 ? [...f.tags, t] : f.tags })} style={chip(on)}><T size={13} weight="bold" color={on ? c.ink : c.muted2}>{t}</T></Pressable>; })}</Row>
         </View>
         <Button label="post it" loading={busy} onPress={save} />
       </View>

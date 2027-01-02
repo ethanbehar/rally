@@ -11,7 +11,7 @@ import { Icon } from "@/components/Icon";
 import { Avatar, Button, Field, Loading, Row, Segmented, Sheet, T, Toggle, useToast } from "@/components/ui";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
-import { fonts, rad, useColors } from "@/lib/theme";
+import { pickBox, fonts, rad, useColors } from "@/lib/theme";
 import { dayOf } from "../classes";
 
 const DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
@@ -181,8 +181,8 @@ export default function BizPortal() {
                 <Row gap={6} style={{ flexWrap: "wrap" }}>
                   {DAYS.map((n, i) => (
                     <Pressable key={n} accessibilityRole="radio" accessibilityState={{ checked: draft.weekday === i }} onPress={() => setDraft({ ...draft, weekday: i })}
-                      style={{ height: 40, paddingHorizontal: 12, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: draft.weekday === i ? c.ink : c.soft }}>
-                      <T size={14} weight="bold" color={draft.weekday === i ? c.bg : c.ink}>{n}</T>
+                      style={{ height: 40, paddingHorizontal: 12, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...pickBox(c, draft.weekday === i) }}>
+                      <T size={14} weight="bold" color={draft.weekday === i ? c.ink : c.muted2}>{n}</T>
                     </Pressable>
                   ))}
                   <input type="time" value={draft.start_time} onChange={(e) => setDraft({ ...draft, start_time: e.target.value })} style={{ height: 40, borderRadius: 10, border: "none", background: c.soft, padding: "0 10px", fontSize: 16, fontFamily: "inherit", color: c.ink }} />

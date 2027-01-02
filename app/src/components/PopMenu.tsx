@@ -28,7 +28,7 @@ export function PopMenu({ at, onClose, items, top }: { at: { x: number; y: numbe
         {items.map((it) => (
           <Pressable key={it.label} accessibilityRole="menuitem" onPress={() => { onClose(); it.onPress(); }} style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 11, height: ROW, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
             {it.icon ? <Icon name={it.icon} size={16} color={it.danger ? c.danger : c.ink} /> : null}
-            <T size={14.5} weight="semi" asis color={it.danger ? c.danger : c.ink}>{it.label}</T>
+            <T size={14.5} weight="semi" asis color={it.danger ? c.danger : c.ink} style={{ flex: 1 }}>{it.label}</T>{it.right ? <T size={13} weight="bold" asis color={c.muted2}>{it.right}</T> : null}
           </Pressable>
         ))}
       </View>

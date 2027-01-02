@@ -4,8 +4,8 @@ import { PillSwitch } from "@/components/ui";
 import { createContext, useContext, useRef, type ReactNode } from "react";
 import { Animated, Easing, Platform, Pressable, TextInput, View, type TextInputProps, type ViewStyle } from "react-native";
 import { Icon, type IconName } from "@/components/Icon";
-import { T, Left } from "@/components/ui";
-import { fonts, useColors, rad, fx } from "@/lib/theme";
+import { Button, Sheet, T, Left } from "@/components/ui";
+import { pickBox, fonts, useColors, rad, fx } from "@/lib/theme";
 
 /** Each kind of post has its own colour (task green, event pink, pin honey, post blue): the tab's icon, and every
  *  chosen thing in its form (the picked segment, chips, ticks, switches) wear it, so the four forms feel different. */
@@ -42,11 +42,26 @@ export function ValueRow({ label, value, onPress, open, muted }: { label: string
   );
 }
 
-/** What a row opens: its fields sit right under it, inset like the row, and end on the same hairline, so an open row
- *  and a shut one line up and nothing runs across a line. Every dropdown in the composer uses this. */
-export function Panel({ children }: { children: ReactNode }) {
+const ROW_TEXT = { flex: 1, minWidth: 0, height: 44, padding: 0, fontSize: 16, textAlign: "right" } as const;
+/** A detail you change right on its line: a stepper, a switch. */
+export function SetRow({ label, children }: { label: string; children: ReactNode }) {
   const c = useColors();
-  return <View style={{ paddingHorizontal: 16 }}><View style={{ paddingVertical: 12, gap: 10, borderBottomWidth: 1, borderBottomColor: c.div }}>{children}</View></View>;
+  return <View style={{ paddingHorizontal: 16 }}><View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 46, borderBottomWidth: 1, borderBottomColor: c.div }}><T size={15} weight="body" color={c.muted2} style={{ flex: 1 }}>{label}</T>{children}</View></View>;
+}
+/** A detail you type right on its line. */
+export function TextRow({ label, value, onChange, ph = "add", max = 80, link }: { label: string; value: string; onChange: (t: string) => void; ph?: string; max?: number; /** an address: no capitals, no corrections */ link?: boolean }) {
+  const c = useColors();
+  return <View style={{ paddingHorizontal: 16 }}><View style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 46, borderBottomWidth: 1, borderBottomColor: c.div }}><T size={15} weight="body" color={c.muted2}>{label}</T><TextInput maxFontSizeMultiplier={1.3} accessibilityLabel={label} value={value} onChangeText={(t) => onChange(t.slice(0, max))} placeholder={ph} placeholderTextColor={c.muted2} autoCapitalize={link ? "none" : undefined} autoCorrect={!link} style={[ROW_TEXT, { fontFamily: fonts.bodySemi, color: c.ink }, Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : null]} /></View></View>;
+}
+/** What a row opens when it's more than fits on a line: a popup, so the form under it never jumps. `off` turns the whole
+ *  thing off. Nothing in the composer drops down inside the form. */
+export function Pop({ open, title, sub, onClose, off, children }: { open: boolean; title: string; sub?: string; onClose: () => void; off?: { label: string; go: () => void }; children: ReactNode }) {
+  const last = useRef<ReactNode>(null); if (open) last.current = children;   // kept while it slides away
+  return (
+    <Sheet open={open} onClose={onClose} title={title} sub={sub}>
+      <View style={{ gap: 12 }}>{last.current}</View>
+      <View style={{ flexDirection: "row", gap: 8, marginTop: 4 }}>{off ? <View style={{ flex: 1 }}><Button kind="soft" label={off.label} onPress={() => { off.go(); onClose(); }} /></View> : null}<View style={{ flex: 1 }}><Button label="done" onPress={onClose} /></View></View>
+    </Sheet>);
 }
 
 /** The text box used inside a panel: the composer's soft fill, a rectangle, no border. */
@@ -107,9 +122,9 @@ export function Chip({ label, on, onPress, tint, dashed, height = 34 }: { label:
   void tint;
   return (
     <Pressable accessibilityState={{ selected: !!on }} onPress={onPress}
-      style={({ pressed }) => ({ height, paddingHorizontal: 12, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: on ? c.ink : c.div, opacity: pressed ? 0.8 : 1 })}>
+      style={({ pressed }) => ({ height, paddingHorizontal: 12, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 5, ...pickBox(c, on), opacity: pressed ? 0.8 : 1 })}>
       {dashed && !on ? <Icon name="plus" size={11} color={c.ink} stroke={2.6} /> : null}
-      <T size={13} weight="semi" color={on ? c.bg : c.ink}>{label}</T>
+      <T size={13} weight="semi" color={on ? c.ink : c.muted2}>{label}</T>
     </Pressable>
   );
 }
@@ -168,9 +183,9 @@ export function Choice({ label, icon, on, onPress, dashed, grow }: { label: stri
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: !!on }} onPress={onPress}
       style={({ pressed }) => ({ height: 34, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, ...(grow ? { flexGrow: 1 } : null),
-        backgroundColor: on ? c.ink : c.div, opacity: pressed ? 0.8 : 1 })}>
-      {icon || dashed ? <Icon name={icon ?? "plus"} size={13} color={on ? c.bg : c.muted2} /> : null}
-      <T size={13.5} weight="semi" color={on ? c.bg : c.ink} asis>{label}</T>
+        ...pickBox(c, on), opacity: pressed ? 0.8 : 1 })}>
+      {icon || dashed ? <Icon name={icon ?? "plus"} size={13} color={on ? c.ink : c.muted2} /> : null}
+      <T size={13.5} weight="semi" color={on ? c.ink : c.muted2} asis>{label}</T>
     </Pressable>
   );
 }

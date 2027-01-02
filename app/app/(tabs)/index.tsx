@@ -623,7 +623,7 @@ export default function Home() {
   );
   const header = (
     <View onLayout={(e) => { headEnd.current = e.nativeEvent.layout.height; }} style={{ zIndex: 2 }}>
-      {room && !town ? <HomeSides room={room} y={scrollY} hold={BAN} events={items.flatMap((i) => (i.type === "event" ? [{ id: i.event.id, title: i.event.title, at: i.event.starts_at, cover: i.event.cover_path, where: i.event.location_name }] : []))} /> : null}
+      {room && !town ? <HomeSides room={room} hold={BAN} events={items.flatMap((i) => (i.type === "event" ? [{ id: i.event.id, title: i.event.title, at: i.event.starts_at, cover: i.event.cover_path, where: i.event.location_name }] : []))} /> : null}
       {/* a window onto the photo of the week behind, with whose it is */}
       <View style={{ height: wide ? BAN + 16 : BAN - 104 + insets.top }} />
       <HeroSheet glass style={{ paddingHorizontal: 8, ...(wide ? { shadowOpacity: 0, backgroundColor: c.bg } : null) }}>

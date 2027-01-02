@@ -199,3 +199,18 @@ const FIRST: BlockKind[] = ["apply", "join", "buttons", "events", "countdown", "
 const rank = (k: BlockKind) => { const i = FIRST.indexOf(k); return i < 0 ? FIRST.length : i; };
 /** The blocks in that order (ties keep the club's own order). */
 export const suggestedOrder = <T extends { kind: BlockKind }>(list: T[]) => list.map((b, i) => [b, i] as const).sort((x, y) => rank(x[0].kind) - rank(y[0].kind) || x[1] - y[1]).map((x) => x[0]);
+
+/** What goes in a block nobody has filled in yet, drawn faint in the editor the way it will look. Never on the page itself. */
+const it = (a: string, b?: string, c?: string): BlockItem => ({ a, b, c });
+export const SAMPLE: Partial<Record<BlockKind, { body?: string; items?: BlockItem[] }>> = {
+  buttons: { items: [it("a link, like sign up"), it("another link")] }, text: { body: "a few lines about what you do and who it's for" },
+  join: { items: [it("come to a meeting", "no need to sign up first"), it("join the chat")] }, plans: { items: [it("full year", "$30", "everything"), it("one semester", "$20", "everything")] },
+  faq: { items: [it("do i need experience?", "no"), it("what does it cost?", "nothing")] }, socials: { items: [it("@instagram"), it("tiktok.com/@you")] },
+  pages: { items: [it("a team or a project", "a line about it"), it("another one", "a line about it")] }, stats: { items: [it("120", "members"), it("1998", "since")] },
+  timeline: { items: [it("week 1", "what happens"), it("week 2", "what's next")] }, subteams: { items: [it("a team", "what it does", "2 hours a week")] },
+  goal: { items: [it("what it's for", "3400", "5000")] }, official: { items: [it("faculty advisor", "their name")] }, sponsors: { items: [it("a partner"), it("another")] },
+  meetings: { items: [it("general meeting", "tuesdays 7 pm", "the room")] }, trips: { items: [it("where", "sat, dec 18", "$35")] }, countdown: { items: [it("spring show", "apr 18")] },
+  team: { items: [it("a name", "president"), it("a name", "treasurer")] }, quotes: { items: [it("what somebody said about it", "their name")] },
+  ticker: { items: [it("tryouts this friday"), it("new people welcome")] }, stickers: { items: [it("est. 1998"), it("we have snacks")] }, now: { items: [it("currently", "looking for a drummer")] },
+  listen: { items: [it("a song or a set", "https://rallyu.app")] }, played: { items: [it("a place", "what it was"), it("another place")] }, goodfor: { items: [it("formals"), it("bar nights")] },
+};

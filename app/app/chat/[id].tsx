@@ -4,6 +4,7 @@ import { useNavAway } from "@/lib/nav";
 import { chanName, nameAmong } from "@/lib/format";
 import { pol, polished } from "@/lib/frost";
 import { PlanSheet, usePlans } from "@/components/Plans";
+import { PhotoAlbums } from "@/components/PhotoAlbums";
 import { DuckSays } from "@/components/DuckSays";
 import { useSpaceMods } from "@/components/SpaceMods";
 import { justSwipedOpen, usePeek } from "@/lib/peek";
@@ -11,7 +12,7 @@ import { Image } from "expo-image";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useLayoutEffect, useState } from "react";
-import { Alert, Animated, Platform, Pressable, ScrollView, Share, View } from "react-native";
+import { Alert, Animated, Platform, Pressable, ScrollView, Share, useWindowDimensions, View } from "react-native";
 import { useSideSwipe } from "@/components/gestures";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBoardNew } from "@/lib/boardSeen";
@@ -39,7 +40,7 @@ export default function Chat() {
   const { id, open, post: forumPost, new: forumNew, via, reply: replyStart } = (peek?.params ?? routeParams) as typeof routeParams;
   const th = useThread(id);
   const me = useMe();
-  const nicks = useNicknames();
+  const nicks = useNicknames(), roomW = useWindowDimensions().width;
   useNavAway(!!peek);
   const friends = useFriends();
   const all = useThreads();
@@ -174,6 +175,7 @@ export default function Chat() {
           <Icon name="chevron" size={11} color={c.muted2} />
         </Pressable>
       ) : null}
+      {t.photos && t.org_id && !preview && !(docked && roomW >= 1240) ? <PhotoAlbums threadId={t.id} orgId={t.org_id} /> : null}
       {(t).forum ? <ForumView threadId={t.id} openPost={forumPost} startNew={forumNew === "1"} myId={me.data.id} canModerate={roles.has(me.data.id)} /> : <ChatView photos={!!t.photos} bubbles={t.kind === "dm" || (group && people.length <= 12)} canGame={!preview && !t.org_id && !homeId && !(t).class_year} planChat={(plansQ.data ?? []).some((p) => p.thread_id === t.id)} canAsk={!preview && (group || (t.kind === "org_channel" && roles.has(me.data.id)) || (t.kind === "group" && !(t).class_year && !homeId))} since={peek ? null : since} replyStart={replyStart ?? null} canRemove={iModerate} boardOf={t.org_id} roles={roles} pinsTick={pinsTick} threadId={t.id} people={people} ras={raSet} tags={guideTags} locked={locked}
         intro={
           // Discord-style: an empty chat says who it's with and that this is the start, instead of a blank page

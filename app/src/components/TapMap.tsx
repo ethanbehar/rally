@@ -1,3 +1,4 @@
+import { PickButton } from "@/components/PickButton";
 import { Tag } from "@/components/Tag";
 import { pol, polished, polishedInk } from "@/lib/frost";
 // The analytics view (admins, web): every button and text box on the screen you're looking at gets a small number,
@@ -27,16 +28,6 @@ type Badge = { key: string; x: number; y: number; text: string; level: 0 | 1 | 2
 type Metric = "taps" | "people" | "share";
 const SCREEN_NAMES: Record<string, string> = { "/": "home", "/compose": "post menu", "/social": "social", "/campus": "campus", "/you": "you" };
 
-function Chip<K extends string | null>({ k, v, set, label }: { k: K; v: K; set: (k: K) => void; label: string }) {
-  const c = useColors();
-  const sel = k === v;
-  return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: sel }} onPress={() => set(k)}
-      style={{ height: 32, paddingHorizontal: 10, borderRadius: rad.sm, ...(sel ? polishedInk(c) : polished(c)), justifyContent: "center" }}>
-      <T size={12.5} weight="bold" color={sel ? c.bg : c.ink}>{label}</T>
-    </Pressable>
-  );
-}
 
 /** Is something solid drawn over this element at this point? (Clear wrappers that let taps through don't count.) */
 function covered(el: HTMLElement, x: number, y: number) {
@@ -167,17 +158,12 @@ function TapLayer() {
           </Pressable>
         </View>
         {open ? (
-          <View style={{ gap: 6 }}>
-            <View style={{ flexDirection: "row", gap: 6 }}><Chip k="share" v={metric} set={setMetric} label="% of people" /><Chip k="people" v={metric} set={setMetric} label="people" /><Chip k="taps" v={metric} set={setMetric} label="taps" /></View>
-            <View style={{ flexDirection: "row", gap: 6 }}><Chip k="1" v={days} set={setDays} label="today" /><Chip k="7" v={days} set={setDays} label="7 days" /><Chip k="30" v={days} set={setDays} label="30 days" /></View>
-            <View style={{ flexDirection: "row", gap: 6 }}><Chip k={null} v={device} set={setDevice} label="any device" /><Chip k="phone" v={device} set={setDevice} label="phone" /><Chip k="computer" v={device} set={setDevice} label="computer" /></View>
-            <View style={{ flexDirection: "row", gap: 6 }}><Chip k="settled" v={who} set={setWho} label="using it" /><Chip k="new" v={who} set={setWho} label="exploring" /><Chip k={null} v={who} set={setWho} label="everyone" /></View>
-            {(schools.data?.length ?? 0) > 1 ? (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-                <Chip k={null} v={school} set={setSchool} label="all schools" />
-                {schools.data!.map((s) => <Chip key={s.id} k={s.id} v={school} set={setSchool} label={s.short_name.toLowerCase()} />)}
-              </ScrollView>
-            ) : null}
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+            <PickButton label="count" value={metric} onChange={setMetric} options={[["share", "% of people"], ["people", "people"], ["taps", "taps"]] as const} />
+            <PickButton label="how long" value={days} onChange={setDays} options={[["1", "today"], ["7", "7 days"], ["30", "30 days"]] as const} />
+            <PickButton label="device" value={device ?? ""} onChange={(k) => setDevice((k || null) as typeof device)} options={[["", "any device"], ["phone", "phone"], ["computer", "computer"]] as [string, string][]} />
+            <PickButton label="who" value={who ?? ""} onChange={(k) => setWho((k || null) as typeof who)} options={[["settled", "using it"], ["new", "exploring"], ["", "everyone"]] as [string, string][]} />
+            <PickButton label="school" icon="cap" value={school ?? ""} onChange={(k) => setSchool(k || null)} options={[["", "all schools"], ...(schools.data ?? []).map((s) => [s.id, s.short_name])] as [string, string][]} />
           </View>
         ) : null}
       </View>

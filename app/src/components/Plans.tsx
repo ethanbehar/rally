@@ -1,4 +1,4 @@
-import { Panel, SoftField, Stepper, ValueRow } from "@/components/compose/kit";
+import { Pop, SetRow, Stepper, TextRow, ValueRow } from "@/components/compose/kit";
 import { showDone } from "@/components/DoneOverlay";
 // Plans with friends: "heading to commons at 6, want to come?" You pick who to ask (each gets a notification that
 // opens the plan), a few seats, and whoever's in shares a chat. A group chat can make what it agreed on a plan.
@@ -16,7 +16,7 @@ import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
 import { patchCache } from "@/lib/queryClient";
 import { tap } from "@/lib/haptics";
-import { fonts, useColors, rad } from "@/lib/theme";
+import { pickBox, fonts, useColors, rad } from "@/lib/theme";
 
 export const planWhen = (iso: string | null) => {
   if (!iso) return "no set time";
@@ -135,7 +135,7 @@ export function usePlanForm({ open, onDone, fromChat, start, tab }: { /** inside
       onDone();   // straight back to what they were doing; the plan's on home and in the chat
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
-  const chip = (on: boolean) => ({ height: 34, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center" as const, backgroundColor: on ? c.ink : c.div });
+  const chip = (on: boolean) => ({ height: 34, paddingHorizontal: 11, borderRadius: rad.sm, justifyContent: "center" as const, ...pickBox(c, on) });
   const body = (
     <>
       <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="The plan" value={what} onChangeText={(v) => setWhat(v.slice(0, 80))} placeholder={tab ? "what's the plan?" : "tacos friday 7, gym in 20…"} placeholderTextColor={c.ph}
@@ -154,12 +154,12 @@ export function usePlanForm({ open, onDone, fromChat, start, tab }: { /** inside
           not a strip of chips at the bottom (Dec 24) */}
       {tab ? (
         <View style={{ marginHorizontal: -4 }}>
-          <ValueRow label="when" value={titleAt ? planWhen(titleAt.toISOString()) : ownAt ? planWhen(ownAt.toISOString()) : own === null && ti >= 0 && opts[ti] ? opts[ti].label : "add"} muted={!titleAt && !ownAt && !(own === null && ti >= 0)} open={!!extra.time} onPress={() => setExtra({ ...extra, time: !extra.time })} />
-          {extra.time ? <Panel>
+          <ValueRow label="when" value={titleAt ? planWhen(titleAt.toISOString()) : ownAt ? planWhen(ownAt.toISOString()) : own === null && ti >= 0 && opts[ti] ? opts[ti].label : "add"} muted={!titleAt && !ownAt && !(own === null && ti >= 0)} onPress={() => setExtra({ ...extra, time: true })} />
+          <Pop open={!!extra.time} title="when" onClose={() => setExtra({ ...extra, time: false })}>
       {extra.time ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginHorizontal: -14 }} contentContainerStyle={{ gap: 6, paddingHorizontal: 14 }}>
-          {opts.slice(0, 7).map((o, i) => <Pressable key={o.label + i} accessibilityState={{ selected: own === null && ti === i }} onPress={() => { setOwn(null); setTi(ti === i ? -1 : i); }} style={chip(own === null && ti === i)}><T size={13} weight="bold" color={own === null && ti === i ? c.bg : c.ink}>{o.label}</T></Pressable>)}
-          <Pressable accessibilityState={{ selected: own !== null }} onPress={() => setOwn(own === null ? "" : null)} style={chip(own !== null)}><T size={13} weight="bold" color={own !== null ? c.bg : c.ink}>another time</T></Pressable>
+          {opts.slice(0, 7).map((o, i) => <Pressable key={o.label + i} accessibilityState={{ selected: own === null && ti === i }} onPress={() => { setOwn(null); setTi(ti === i ? -1 : i); }} style={chip(own === null && ti === i)}><T size={13} weight="bold" color={own === null && ti === i ? c.ink : c.muted2}>{o.label}</T></Pressable>)}
+          <Pressable accessibilityState={{ selected: own !== null }} onPress={() => setOwn(own === null ? "" : null)} style={chip(own !== null)}><T size={13} weight="bold" color={own !== null ? c.ink : c.muted2}>another time</T></Pressable>
         </ScrollView>
       ) : null}
       {own !== null ? (
@@ -168,19 +168,17 @@ export function usePlanForm({ open, onDone, fromChat, start, tab }: { /** inside
           <T size={12.5} weight="bold" color={ownAt ? c.muted2 : c.ph} asis>{ownAt ? planWhen(ownAt.toISOString()) + (ownAt.toDateString() !== new Date().toDateString() ? ` · ${ownAt.toLocaleDateString("en-US", { month: "short", day: "numeric" }).toLowerCase()}` : "") : own.trim() ? "can't read that yet" : "type a time"}</T>
         </View>
       ) : null}
-          </Panel> : null}
-          <ValueRow label="where" value={place.trim() || "add"} muted={!place.trim()} open={!!extra.place} onPress={() => setExtra({ ...extra, place: !extra.place })} />
-          {extra.place ? <Panel><SoftField accessibilityLabel="Where" value={place} onChangeText={setPlace} placeholder="where, or where to meet" maxLength={80} autoFocus /></Panel> : null}
-          <ValueRow label="spot limit" value={limit === null ? "none" : String(limit)} muted={limit === null} open={limit !== null} onPress={() => setLimit(limit === null ? 4 : null)} />
-          {limit !== null ? <Panel><View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}><T size={14} weight="bold">room for, counting you</T><Stepper label="spots" value={String(limit)} onMinus={() => setLimit(Math.max(2, limit - 1))} onPlus={() => setLimit(Math.min(50, limit + 1))} minusOff={limit <= 2} /></View></Panel> : null}
+          </Pop>
+          <TextRow label="where" value={place} onChange={setPlace} />
+          <SetRow label="room for, counting you"><Stepper label="spots" value={limit === null ? "any" : String(limit)} onMinus={() => setLimit(limit === null || limit <= 2 ? null : limit - 1)} onPlus={() => setLimit(limit === null ? 2 : Math.min(50, limit + 1))} minusOff={limit === null} /></SetRow>
           {stops.length < 5 ? <ValueRow label="another stop" value="add" muted onPress={() => setStops([...stops, { what: "", place: "", at: "" }])} /> : null}
         </View>
       ) : null}
       {extra.place && !tab ? <Field value={place} onChangeText={setPlace} placeholder="where, or where to meet" maxLength={80} autoFocus /> : null}
       {extra.time && !tab ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginHorizontal: -14 }} contentContainerStyle={{ gap: 6, paddingHorizontal: 14 }}>
-          {opts.slice(0, 7).map((o, i) => <Pressable key={o.label + i} accessibilityState={{ selected: own === null && ti === i }} onPress={() => { setOwn(null); setTi(ti === i ? -1 : i); }} style={chip(own === null && ti === i)}><T size={13} weight="bold" color={own === null && ti === i ? c.bg : c.ink}>{o.label}</T></Pressable>)}
-          <Pressable accessibilityState={{ selected: own !== null }} onPress={() => setOwn(own === null ? "" : null)} style={chip(own !== null)}><T size={13} weight="bold" color={own !== null ? c.bg : c.ink}>another time</T></Pressable>
+          {opts.slice(0, 7).map((o, i) => <Pressable key={o.label + i} accessibilityState={{ selected: own === null && ti === i }} onPress={() => { setOwn(null); setTi(ti === i ? -1 : i); }} style={chip(own === null && ti === i)}><T size={13} weight="bold" color={own === null && ti === i ? c.ink : c.muted2}>{o.label}</T></Pressable>)}
+          <Pressable accessibilityState={{ selected: own !== null }} onPress={() => setOwn(own === null ? "" : null)} style={chip(own !== null)}><T size={13} weight="bold" color={own !== null ? c.ink : c.muted2}>another time</T></Pressable>
         </ScrollView>
       ) : null}
       {own !== null && !tab ? (
@@ -248,7 +246,7 @@ export function usePlanForm({ open, onDone, fromChat, start, tab }: { /** inside
         {!extra.time ? <Pressable onPress={() => setExtra({ ...extra, time: true })} style={chip(false)}><T size={13.5} weight="semi">time</T></Pressable> : null}
         {stops.length < 5 ? <Pressable onPress={() => setStops([...stops, { what: "", place: "", at: "" }])} style={chip(false)}><T size={13.5} weight="semi">another stop</T></Pressable> : null}
         {limit === null ? <Pressable onPress={() => setLimit(4)} style={chip(false)}><T size={13.5} weight="semi">spot limit</T></Pressable> : null}
-        {fromChat || chat || tab ? null : <Pressable accessibilityRole="switch" accessibilityState={{ checked: everyone }} onPress={() => setEveryone(!everyone)} style={chip(everyone)}><T size={13} weight="bold" color={everyone ? c.bg : c.ink}>any friend can join</T></Pressable>}
+        {fromChat || chat || tab ? null : <Pressable accessibilityRole="switch" accessibilityState={{ checked: everyone }} onPress={() => setEveryone(!everyone)} style={chip(everyone)}><T size={13} weight="bold" color={everyone ? c.ink : c.muted2}>any friend can join</T></Pressable>}
       </View>}
       {limit === null || tab ? null : (
         <Row gap={10}>

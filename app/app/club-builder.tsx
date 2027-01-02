@@ -9,11 +9,12 @@ import { CLUB_CATS } from "@/lib/clubCats";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Clipboard from "expo-clipboard";
 import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { Linking, Platform, Pressable, ScrollView, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { ProofLine } from "@/components/ProofLine";
-import { Avatar, Button, Empty, Field, Loading, Row, Screen, Sheet, T, useToast } from "@/components/ui";
+import { PickButton } from "@/components/PickButton";
+import { Avatar, Button, Embedded, Empty, Field, Loading, Row, Screen, Sheet, T, useToast } from "@/components/ui";
 import { useIsAdmin } from "@/hooks/data";
 import * as claims from "@/lib/api/claims";
 import { when } from "@/lib/format";
@@ -25,7 +26,7 @@ const STATE: Record<claims.ClaimState, string> = { unclaimed: "unclaimed", sent:
 const short = (d: string) => new Date(d).toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase();
 
 export default function ClubBuilder() {
-  const c = useColors();
+  const c = useColors(), bare = useContext(Embedded);
   const toast = useToast();
   const qc = useQueryClient();
   const admin = useIsAdmin();
@@ -61,8 +62,9 @@ export default function ClubBuilder() {
   if (admin.isLoading) return <Screen title="club pages"><Loading /></Screen>;
   if (!admin.data) return <Screen title="club pages"><Empty title="the rally team only" /></Screen>;
   const list = q.data ?? [];
+  const plus = wide ? <Button small icon="plus" label="new club page" onPress={() => { setF({ name: "", tagline: "", about: "", category: "interest", logo: null }); setMake(true); }} /> : <Pressable accessibilityLabel="New club page" hitSlop={8} onPress={() => { setF({ name: "", tagline: "", about: "", category: "interest", logo: null }); setMake(true); }}><Icon name="plus" size={22} color={c.ink} stroke={2.4} /></Pressable>;
   return (
-    <Screen title="club pages" right={wide ? <Button small icon="plus" label="new club page" onPress={() => { setF({ name: "", tagline: "", about: "", category: "interest", logo: null }); setMake(true); }} /> : <Pressable accessibilityLabel="New club page" hitSlop={8} onPress={() => { setF({ name: "", tagline: "", about: "", category: "interest", logo: null }); setMake(true); }}><Icon name="plus" size={22} color={c.ink} stroke={2.4} /></Pressable>}>
+    <Screen title="club pages" right={bare ? undefined : plus}>
       {/* people who run a club and asked for its page, listed or not, from every school: check them, then send the link */}
       {(asks.data ?? []).length ? (
         <View style={{ gap: 8 }}>
@@ -87,8 +89,7 @@ export default function ClubBuilder() {
           ))}
         </View>
       ) : null}
-      <Chips options={(schools.data ?? []).map((s) => [s.id, s.short_name] as const)} value={school} onChange={setSchool} />
-      <Field value={find} onChangeText={setFind} placeholder="find a club" returnKeyType="search" />
+      <Row gap={8}><View style={{ flex: 1 }}><Field value={find} onChangeText={setFind} placeholder="find a club" returnKeyType="search" /></View><PickButton label="school" icon="cap" options={(schools.data ?? []).map((s) => [s.id, s.short_name] as const)} value={school} onChange={setSchool} />{bare ? plus : null}</Row>
       <Chips options={[["all", "all"], ["unclaimed", "unclaimed"], ["sent", "link sent"], ["claimed", "claimed"]] as const} value={state} onChange={setState} />
       {q.isLoading ? <Loading /> : !list.length ? <Empty quiet title="no clubs here" action="new club page" onAction={() => setMake(true)} /> : (
         <View style={{ borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, overflow: "hidden" }}>

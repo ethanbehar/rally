@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import ChatPage from "../../app/chat/[id]";
 import BoardPage from "../../app/board/[id]";
+import { PhotoAlbums } from "./PhotoAlbums";
 import { OrgEventsPane } from "./OrgEventsPane";
 import PhotosPage from "../../app/org/photos/[id]";
 import { isSpaceKey } from "@/components/SpacePane";
@@ -48,11 +49,16 @@ export function ChatBeside({ channel, space, id, people, person, onNew, ready, o
               <Icon name="search" size={16} color={c.muted2} /><T size={15} color={c.ph}>search</T>
             </Pressable>
           </View>
-          {space && !isSpaceKey(space) ? <OrgPeople id={space} channel={channel ?? null} /> : person ? <ScrollView showsVerticalScrollIndicator={false}><View style={{ marginHorizontal: 14, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}><PersonCard id={person} /></View></ScrollView> : people && people.length > 1 ? <People groups={[["in this chat", people]]} /> : null}
+          {space && (photos || channel?.photos) ? <AlbumSide orgId={space} /> : space && !isSpaceKey(space) ? <OrgPeople id={space} channel={channel ?? null} /> : person ? <ScrollView showsVerticalScrollIndicator={false}><View style={{ marginHorizontal: 14, borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div }}><PersonCard id={person} /></View></ScrollView> : people && people.length > 1 ? <People groups={[["in this chat", people]]} /> : null}
         </View></Shade>
       ) : null}
     </>
   );
+}
+/** in the photos channel the right side is its albums */
+function AlbumSide({ orgId }: { orgId: string }) {
+  const room = useQuery({ queryKey: ["orgPhotosRoom", orgId], queryFn: () => api.orgPhotosChannel(orgId), staleTime: Infinity });
+  return room.data ? <PhotoAlbums side threadId={room.data} orgId={orgId} /> : null;
 }
 /** a window this wide has room for the right side (and with it, the search) */
 export const SIDE_FROM = 1240;

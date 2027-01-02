@@ -91,8 +91,8 @@ export function HostMenu({ host = null, setHost, orgs = [], fixed, note, noMe }:
         <View style={{ flexShrink: 1, minWidth: 0 }}><T size={14.5} weight="semi" asis lines={1}>{cur.name}</T>{note ? <T size={11.5} color={c.muted2} lines={2}>{note}</T> : null}</View>
         {fixed || opts.length < 2 ? null : <View style={{ transform: [{ rotate: open ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={10} color={c.muted} stroke={2.6} /></View>}
       </Pressable>
-      {open && !fixed ? (
-        <Appear from={-6} style={{ borderRadius: rad.md, ...cardFill(c), marginTop: 2 }}>
+      <Sheet open={open && !fixed} onClose={() => setOpen(false)} title="posting as">
+        <View>
           {opts.map((o) => (
             <Pressable key={o.id ?? "me"} accessibilityState={{ selected: o.id === host }} onPress={() => { setHost?.(o.id); setOpen(false); }} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingLeft: 8, paddingRight: 12 }}>
               <Avatar name={o.name} path={o.logo_path} id={o.id} size={30} square={!o.round} bg={o.round ? undefined : o.color} />
@@ -100,8 +100,8 @@ export function HostMenu({ host = null, setHost, orgs = [], fixed, note, noMe }:
               {o.id === host ? <Icon name="check" size={15} color={c.ink} stroke={2.6} /> : null}
             </Pressable>
           ))}
-        </Appear>
-      ) : null}
+        </View>
+      </Sheet>
     </View>
   );
 }

@@ -8,7 +8,7 @@ import { Button, Card, Empty, Field, Loading, Row, Screen, Sheet, T, useToast } 
 import { useClassBlocks } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { friendlyError } from "@/lib/supabase";
-import { useColors, rad } from "@/lib/theme";
+import { pickBox, useColors, rad } from "@/lib/theme";
 
 const DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 export const minLabel = (m: number) => { const h = Math.floor(m / 60), mm = m % 60; return `${((h + 11) % 12) + 1}${mm ? ":" + String(mm).padStart(2, "0") : ""}${h < 12 ? "am" : "pm"}`; };
@@ -39,7 +39,7 @@ export default function Schedule() {
       await refresh(); setOpen(false); setTitle(""); setWhere(""); setDays([]);
     } catch (e) { toast(friendlyError(e)); }
   };
-  const chip = (on: boolean) => ({ minHeight: 40, paddingHorizontal: 12, borderRadius: rad.md, justifyContent: "center" as const, backgroundColor: on ? c.ink : c.soft });
+  const chip = (on: boolean) => ({ minHeight: 40, paddingHorizontal: 12, borderRadius: rad.md, justifyContent: "center" as const, ...pickBox(c, on) });
   return (
     <Screen hero={<PhotoHero photo="ev/hack3.jpg" title="your classes" sub="add them once · friends see when you're free" />}>
       {q.isLoading ? <Loading /> : !(q.data ?? []).length ? <Empty title="no classes yet" /> : (q.data ?? []).map((b) => (
@@ -76,7 +76,7 @@ export default function Schedule() {
       {(q.data ?? []).length ? <Button icon="share" label="share when i'm free" onPress={() => setFreeOpen(true)} /> : null}
       <Sheet open={freeOpen} onClose={() => setFreeOpen(false)} title="share your openings" sub="sends the gaps between your classes and busy times, 8am to 10pm">
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-          {[0, 1, 2, 3, 4, 5, 6].map((i) => { const d = new Date(Date.now() + i * 864e5); const on = freeDay === i; return <Pressable key={i} onPress={() => setFreeDay(i)} style={chip(on)}><T size={13} weight="bold" color={on ? c.bg : c.ink}>{i === 0 ? "today" : i === 1 ? "tomorrow" : d.toLocaleDateString("en", { weekday: "short" }).toLowerCase()}</T></Pressable>; })}
+          {[0, 1, 2, 3, 4, 5, 6].map((i) => { const d = new Date(Date.now() + i * 864e5); const on = freeDay === i; return <Pressable key={i} onPress={() => setFreeDay(i)} style={chip(on)}><T size={13} weight="bold" color={on ? c.ink : c.muted2}>{i === 0 ? "today" : i === 1 ? "tomorrow" : d.toLocaleDateString("en", { weekday: "short" }).toLowerCase()}</T></Pressable>; })}
         </View>
         {(() => {
           const d = new Date(Date.now() + freeDay * 864e5), dow = d.getDay();
@@ -104,15 +104,15 @@ export default function Schedule() {
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
           {[1, 2, 3, 4, 5, 6, 0].map((d) => {
             const on = days.includes(d);
-            return <Pressable key={d} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => setDays(on ? days.filter((x) => x !== d) : [...days, d])} style={chip(on)}><T size={13.5} weight="black" color={on ? c.bg : c.ink}>{DAYS[d]}</T></Pressable>;
+            return <Pressable key={d} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => setDays(on ? days.filter((x) => x !== d) : [...days, d])} style={chip(on)}><T size={13.5} weight="black" color={on ? c.ink : c.muted2}>{DAYS[d]}</T></Pressable>;
           })}
         </View>
         <T size={13} weight="black" color={c.muted2}>starts</T>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-          {STARTS.map((m) => <Pressable key={m} onPress={() => setStart(m)} style={chip(start === m)}><T size={13} weight="bold" color={start === m ? c.bg : c.ink}>{minLabel(m)}</T></Pressable>)}
+          {STARTS.map((m) => <Pressable key={m} onPress={() => setStart(m)} style={chip(start === m)}><T size={13} weight="bold" color={start === m ? c.ink : c.muted2}>{minLabel(m)}</T></Pressable>)}
         </View>
         <T size={13} weight="black" color={c.muted2}>how long</T>
-        <Row gap={6}>{LENGTHS.map((l) => <Pressable key={l} onPress={() => setLen(l)} style={[chip(len === l), { flex: 1, alignItems: "center" }]}><T size={13} weight="bold" color={len === l ? c.bg : c.ink}>{l < 60 ? l + " min" : `${Math.floor(l / 60)}h ${l % 60 || ""}`.trim()}</T></Pressable>)}</Row>
+        <Row gap={6}>{LENGTHS.map((l) => <Pressable key={l} onPress={() => setLen(l)} style={[chip(len === l), { flex: 1, alignItems: "center" }]}><T size={13} weight="bold" color={len === l ? c.ink : c.muted2}>{l < 60 ? l + " min" : `${Math.floor(l / 60)}h ${l % 60 || ""}`.trim()}</T></Pressable>)}</Row>
         <Button label="add" disabled={!title.trim() || !days.length} onPress={add} />
       </Sheet>
     </Screen>

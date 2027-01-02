@@ -30,6 +30,7 @@ import { friendlyError, publicUrl, signedUrl, uploadImage } from "@/lib/supabase
 import { fonts, useColors, rad, fx, isDark } from "@/lib/theme";
 import { Icon, type IconName } from "./Icon";
 import { useVisibleArea } from "@/lib/keyboard";
+import { NewAlbum, useRoomAlbums } from "@/components/PhotoAlbums";
 import { GooseNote, gooseKind } from "@/components/GooseNote";
 import { ReportSheet } from "./ReportSheet";
 import { DUCK_STICKERS, duckSticker } from "@/lib/duck";
@@ -479,7 +480,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
     }).reduce<{ m: api.Message; first: boolean; day: string | null | undefined; last: boolean; quiet: number; pics?: string[] }[]>((acc, r) => {
       const p = acc[acc.length - 1];
       const bare = (x: api.Message) => x.kind === "photo" && !!x.image_path && !x.body && !x.reply_to && !(x.meta as { proof?: boolean } | null)?.proof;
-      if (p && bare(r.m) && bare(p.m) && p.m.sender_id === r.m.sender_id && !r.day && Math.abs(new Date(r.m.created_at).getTime() - new Date(p.m.created_at).getTime()) < 120_000 && (p.pics?.length ?? 1) < 10) {
+      if (p && bare(r.m) && (bare(p.m) || (photos && p.m.kind === "photo" && !!p.m.image_path)) && p.m.sender_id === r.m.sender_id && !r.day && Math.abs(new Date(r.m.created_at).getTime() - new Date(p.m.created_at).getTime()) < 120_000 && (p.pics?.length ?? 1) < 10) {
         p.pics = [...(p.pics ?? [p.m.image_path!]), r.m.image_path!];
         return acc;
       }
@@ -559,6 +560,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
     // "everyone: check in tonight" sends "check in tonight" as an ask
     const ask = !!canAsk && /^everyone\s*:\s*\S/i.test(b);
     if (ask) b = b.replace(/^everyone\s*:\s*/i, "");
+    if (photos && staged.length) { void sendStaged(b); setDraft(""); setReplyTo(null); setTagged([]); return; }
     if (staged.length) void sendStaged();   // the photos go first, then the words under them
     if (!b) return;
     const o: Out = { id: "out-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7), body: b, reply: replyTo?.id ?? null, at: new Date().toISOString(), state: "sending", ask };
@@ -567,12 +569,16 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
     void deliver(o);
   };
   const [staged, setStaged] = useState<string[]>([]);   // photos picked but not sent yet: shown in the message box, each with an x
+  // the photos channel: which album what you send also goes in
+  const [album, setAlbum] = useState<{ id: string; title: string } | null>(null), [albumOpen, setAlbumOpen] = useState(false), [albumNew, setAlbumNew] = useState(false), rooms = useRoomAlbums(photos ? threadId : "");
   const [peek, setPeek] = useState<string | null>(null);   // a staged photo opened large
-  const sendStaged = async () => {
+  /** `words` go up on the first picture, so the whole set and what you said are one message (the photos channel) */
+  const sendStaged = async (words = "") => {
     const uris = staged; if (!uris.length) return;
     setStaged([]);
     let failed = 0, why = "";
-    for (const uri of uris) { try { const path = await uploadImage("chat", uri, threadId); await api.sendMessage(threadId, "", path); } catch (e) { failed++; why = why || friendlyError(e); } }
+    for (const uri of uris) { try { const path = await uploadImage("chat", uri, threadId); await api.sendMessage(threadId, words, path); words = ""; if (album) await api.addChatAlbumPhoto(album.id, path); } catch (e) { failed++; why = why || friendlyError(e); } }
+    if (album) qc.invalidateQueries({ queryKey: ["chatAlbums"] });
     if (failed) toast(failed === uris.length ? `couldn't send: ${why}` : `${failed} didn't send: ${why}`);
   };
   const photo = async () => {
@@ -852,6 +858,7 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
             ))}
           </ScrollView>
         ) : null}
+        {photos ? <Pressable accessibilityRole="button" accessibilityLabel={album ? `Adding to ${album.title}. Change` : "Add to an album"} onPress={() => setAlbumOpen(true)} style={({ pressed }) => ({ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, height: 30, marginTop: 8, marginLeft: 9, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: album ? c.denimSoft : c.soft, opacity: pressed ? 0.7 : 1 })}><Icon name="folder" size={13} color={c.ink} /><T size={13} weight="bold" asis lines={1} style={{ maxWidth: 210 }}>{album ? album.title : "add to an album"}</T>{album ? <Pressable accessibilityLabel="No album" hitSlop={10} onPress={() => setAlbum(null)}><Icon name="close" size={10} color={c.ink} stroke={2.8} /></Pressable> : null}</Pressable> : null}
         <Row gap={4} style={{ minHeight: 54, paddingVertical: 7, paddingLeft: 8, paddingRight: 8, alignItems: "flex-end" }}>
           {photos ? <Pressable accessibilityLabel="Add photos" hitSlop={6} onPress={() => void photo()} style={({ pressed }) => ({ height: 40, paddingHorizontal: 13, marginRight: 4, flexDirection: "row", alignItems: "center", gap: 7, borderRadius: 12, backgroundColor: c.ink, opacity: pressed ? 0.85 : 1 })}><Icon name="camera" size={19} color={c.bg} />{draft ? null : <T size={15} weight="bold" color={c.bg}>{staged.length ? "more" : "photos"}</T>}</Pressable> : null}
           {canPhoto && !photos ? <Pressable accessibilityLabel="Stickers, photos and more" hitSlop={8} onPress={() => { if (!add && Platform.OS === "web") (document.activeElement as HTMLElement | null)?.blur?.(); setAdd(!add); setStick(false); }} style={({ pressed }) => ({ width: 38, height: 40, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] })}><View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: add ? c.ink : "transparent", alignItems: "center", justifyContent: "center", transform: [{ rotate: add ? "45deg" : "0deg" }], ...(Platform.OS === "web" ? ({ transitionProperty: "transform, background-color", transitionDuration: "180ms" } as object) : null) }}><Icon name="plus" size={add ? 16 : 22} color={add ? c.bg : c.ink} stroke={2.6} /></View></Pressable> : null}
@@ -877,6 +884,13 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
         )}
       </View>
 
+      {photos ? <>
+        <Sheet open={albumOpen} onClose={() => setAlbumOpen(false)} title="which album?" sub="they still show in the channel">
+          <View>{[...(rooms.data ?? [])].map((x) => <Pressable key={x.id} accessibilityRole="radio" accessibilityState={{ checked: album?.id === x.id }} onPress={() => { setAlbum({ id: x.id, title: x.title }); setAlbumOpen(false); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 50, opacity: pressed ? 0.7 : 1 })}><Icon name="folder" size={18} color={c.ink} /><T size={15.5} weight="bold" asis lines={1} style={{ flex: 1 }}>{x.title}</T><T size={13} color={c.muted2}>{x.count}</T>{album?.id === x.id ? <Icon name="check" size={16} color={c.ink} stroke={2.6} /> : null}</Pressable>)}
+            <Pressable accessibilityRole="button" onPress={() => { setAlbumOpen(false); setAlbumNew(true); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 50, opacity: pressed ? 0.7 : 1 })}><Icon name="plus" size={18} color={c.ink} stroke={2.4} /><T size={15.5} weight="bold">new album</T></Pressable></View>
+        </Sheet>
+        <NewAlbum threadId={threadId} open={albumNew} onClose={() => setAlbumNew(false)} onMade={(id, title) => setAlbum({ id, title })} />
+      </> : null}
       {/* a photo that is waiting in the message box, opened large */}
       <Sheet open={!!peek} onClose={() => setPeek(null)}>{peek ? <Image source={{ uri: peek }} style={{ width: "100%", height: 420, borderRadius: rad.md }} contentFit="contain" /> : null}</Sheet>
 

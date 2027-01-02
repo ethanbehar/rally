@@ -1,3 +1,4 @@
+import { Chips as Picks } from "@/components/Chips";
 import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -220,15 +221,7 @@ function JobCard({ j, compact }: { j: api.TownJob; compact?: boolean }) {
 const box = { padding: 14, borderRadius: rad.lg, backgroundColor: K.card, borderWidth: 1, borderColor: K.line } as const;
 const input = { minHeight: 46, borderRadius: rad.md, paddingHorizontal: 12, backgroundColor: "#F1E8DA", fontSize: 16, color: K.ink, fontFamily: fonts.body } as const;
 function Chips<T2 extends string>({ list, value, onChange }: { list: [T2, string][]; value: T2 | "all"; onChange: (v: T2 | "all") => void }) {
-  return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-      {([["all", "all"], ...list] as [T2 | "all", string][]).map(([k, l]) => (
-        <Pressable key={k} onPress={() => onChange(k)} style={{ height: 34, paddingHorizontal: 12, borderRadius: 17, justifyContent: "center", backgroundColor: value === k ? K.ink : "transparent", borderWidth: 1, borderColor: value === k ? K.ink : K.line }}>
-          <T size={13} weight="bold" color={value === k ? K.bg : K.ink}>{l}</T>
-        </Pressable>
-      ))}
-    </ScrollView>
-  );
+  return <Picks options={[["all", "all"], ...list] as [T2 | "all", string][]} value={value} onChange={onChange} />;
 }
 
 function Hire() {

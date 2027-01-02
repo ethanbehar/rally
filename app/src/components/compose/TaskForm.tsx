@@ -9,7 +9,7 @@ import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
-import { Panel, Choice, FormCard, Hair, Link, SecLabel, Slide, Label, ValueRow } from "@/components/compose/kit";
+import { Pop, SetRow, TextRow, Toggle, Stepper, Choice, FormCard, Hair, Link, SecLabel, Slide, Label, ValueRow } from "@/components/compose/kit";
 import { PayAmount } from "@/components/compose/TaskBits";
 import { WhenField, type When } from "@/components/compose/When";
 import { PlaceMap, type Spot } from "@/components/compose/PlaceMap";
@@ -117,13 +117,10 @@ export function TaskForm({ frame, report, restore }: FormProps) {
   };
 
   const [whenOpen, setWhenOpen] = useState(false);
-  const [durOpen, setDurOpen] = useState(false);
   const PAYS = [5, 10, 20];
   // what kind of task, so people scrolling can tell at a glance (optional)
   const [tag, setTag] = useState<api.TaskTag | null>(null);
   const [tagOpen, setTagOpen] = useState(false);
-  // the location line is shut until you tap it (or until post is pressed with no place, which opens it)
-  const [locOpen, setLocOpen] = useState(false);
   const addPhotos = async () => { const got = await pickPhotos(6 - photos.length); if (got.length) setPhotos([...photos, ...got].slice(0, 6)); };
   const body_ = (
     <>
@@ -164,45 +161,20 @@ export function TaskForm({ frame, report, restore }: FormProps) {
     )}
     <FormCard>
       {/* when is a row like the ones under it (it was four chips and a line of help); the picks open under it */}
-      <ValueRow label="when" value={when.at ? new Date(when.at).toLocaleString("en", { weekday: "short", hour: "numeric", minute: "2-digit" }).toLowerCase() : when.hint === "tonight" ? "by tonight" : when.hint === "week" ? "this week" : (when.hint as string | undefined) ?? "asap"} open={whenOpen} onPress={() => setWhenOpen(!whenOpen)} />
-      {whenOpen ? <Panel><View style={{ marginHorizontal: -16, marginVertical: -12 }}><WhenField value={when} onChange={setWhen} rough /></View></Panel> : null}
+      <ValueRow label="when" value={when.at ? new Date(when.at).toLocaleString("en", { weekday: "short", hour: "numeric", minute: "2-digit" }).toLowerCase() : when.hint === "tonight" ? "by tonight" : when.hint === "week" ? "this week" : (when.hint as string | undefined) ?? "asap"} onPress={() => setWhenOpen(true)} />
+      <Pop open={whenOpen} title="when" onClose={() => setWhenOpen(false)}><View style={{ marginHorizontal: -16, marginVertical: -12 }}><WhenField value={when} onChange={setWhen} rough /></View></Pop>
       {/* how long comes before where (Dec 22) */}
       {/* optional details are one line each: the name, what it's set to, a chevron. tap to open */}
-      <ValueRow label="duration" value={`about ${DUR_OPTS.find(([k]) => Number(k) === dur)?.[1] ?? `${dur} min`}`} open={durOpen} onPress={() => setDurOpen(!durOpen)} />
-      {durOpen ? <Panel><View><Slide height={36} options={DUR_OPTS} value={String(DUR_OPTS.some(([k]) => Number(k) === dur) ? dur : 60) as string} onChange={(k) => setDur(Number(k))} /></View></Panel> : null}
-      <ValueRow label="category" value={tag ?? "none"} muted={!tag} open={tagOpen} onPress={() => setTagOpen(!tagOpen)} />
-      {tagOpen ? <Panel><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{api.TASK_TAGS.map((k) => <Choice key={k} label={k} on={tag === k} onPress={() => { setTag(tag === k ? null : k); setTagOpen(false); }} />)}</View></Panel> : null}
-      {/* where: one line until you open it. the place box, and the drop-off, the map pin and "from anywhere", are inside */}
-      <ValueRow label="location" value={remote ? "from anywhere" : where.place.trim() ? (drop?.trim() ? `${where.place.trim()} → ${drop.trim()}` : where.place.trim()) : "add"} muted={!remote && !where.place.trim()} open={locOpen} onPress={() => setLocOpen(!locOpen)} />
-      {locOpen ? (<Panel><View style={{ marginHorizontal: -16 }}>
-      {remote ? (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, paddingLeft: 16, paddingRight: 12 }}>
-          <Icon name="globe" size={16} color={c.muted2} /><T size={15} weight="body" style={{ flex: 1 }}>from anywhere · no place needed</T>
-          <Link label="add a place" onPress={() => setRemote(false)} />
-        </View>
-      ) : (
-          <WhereField boxed value={where} onChange={setWhere} hint="add a location" dirLabel="+ room or exact spot (private)" dirHint="room 214, side door · only whoever takes it sees this" note="everyone sees the building. the room and the pin are only for whoever takes it" />
-      )}
-      {pinMoved && !remote ? (
-        <Pressable accessibilityRole="button" onPress={() => { setMapStart(pinAt ?? spotFor(where.place) ?? hereAt ?? CAMPUS_AT); setMapOpen(true); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, paddingHorizontal: 16, opacity: pressed ? 0.8 : 1 })}>
-          <Icon name="map" size={16} color={c.muted2} /><T size={14.5} style={{ flex: 1 }}>pin dropped · change it</T><Icon name="chevron" size={12} color={c.muted} />
-        </Pressable>
-      ) : null}
-      {/* a pickup has two ends: where to get it (above) and where it goes */}
-      {remote || drop === null ? null : (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, paddingLeft: 16, paddingRight: 12 }}>
-          <Icon name="send" size={15} color={c.muted2} />
-          <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Drop off at" value={drop} onChangeText={(t) => setDrop(t.slice(0, 48))} placeholder="drop off at · e.g. Barton Hall" placeholderTextColor={c.ph} autoFocus
-            style={{ flex: 1, minWidth: 0, minHeight: 44, fontSize: 16, fontFamily: fonts.body, color: c.ink }} />
-          <Pressable accessibilityLabel="Remove the drop-off" hitSlop={10} onPress={() => setDrop(null)}><Icon name="close" size={13} color={c.muted} /></Pressable>
-        </View>
-      )}
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, paddingHorizontal: 16, paddingBottom: 10 }}>
-        {!remote && drop === null ? <Choice label="a drop-off" onPress={() => setDrop("")} /> : null}
-        {!remote && !pinMoved ? <Choice label="pin on the map" onPress={() => { setMapStart(pinAt ?? spotFor(where.place) ?? hereAt ?? CAMPUS_AT); setMapOpen(true); }} /> : null}
-        {!remote ? <Choice label="from anywhere" onPress={() => { setRemote(true); setDrop(null); }} /> : null}
-      </View>
-      </View></Panel>) : null}
+      <SetRow label="duration">{(() => { const n = Math.max(0, DUR_OPTS.findIndex(([k]) => Number(k) === dur)), to = (k: number) => setDur(Number(DUR_OPTS[Math.max(0, Math.min(DUR_OPTS.length - 1, k))][0])); return <Stepper label="time" width={64} value={DUR_OPTS[n][1]} onMinus={() => to(n - 1)} onPlus={() => to(n + 1)} minusOff={!n} plusOff={n === DUR_OPTS.length - 1} />; })()}</SetRow>
+      <ValueRow label="category" value={tag ?? "none"} muted={!tag} onPress={() => setTagOpen(true)} />
+      <Pop open={tagOpen} title="category" onClose={() => setTagOpen(false)}><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{api.TASK_TAGS.map((k) => <Choice key={k} label={k} on={tag === k} onPress={() => { setTag(tag === k ? null : k); setTagOpen(false); }} />)}</View></Pop>
+      {/* where, and where it goes if it's a pickup: typed on their own lines. the map is the button at the end of the first */}
+      {remote ? null : <>
+        <WhereField boxed value={where} onChange={setWhere} dirLabel="+ room or exact spot (private)" dirHint="room 214, side door · only whoever takes it sees this" note="everyone sees the building. the room and the pin are only for whoever takes it"
+          right={<Pressable accessibilityRole="button" accessibilityLabel={pinMoved ? "Change the map pin" : "Pin the exact spot on the map"} hitSlop={6} onPress={() => { setMapStart(pinAt ?? spotFor(where.place) ?? hereAt ?? CAMPUS_AT); setMapOpen(true); }} style={({ pressed }) => ({ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: pinMoved ? c.soft : "transparent", opacity: pressed ? 0.6 : 1 })}><Icon name="map" size={17} color={pinMoved ? c.ink : c.muted2} /></Pressable>} />
+        <TextRow label="drop-off" value={drop ?? ""} onChange={(t) => setDrop(t || null)} ph="if it goes somewhere" max={48} />
+      </>}
+      <SetRow label="can be done from anywhere"><Toggle on={remote} onPress={() => { setRemote(!remote); if (!remote) setDrop(null); }} label="From anywhere" /></SetRow>
       {/* how you pay: the same kind of line */}
       {other ? null : <ValueRow label="pay" value={src === "balance" ? `rally balance · $${balance.toFixed(0)}` : quick ? api.cardName(quick) : saved.data ? "a different card" : "card or apple pay"} onPress={() => setPayOpen(true)} />}
     </FormCard>
@@ -242,5 +214,5 @@ export function TaskForm({ frame, report, restore }: FormProps) {
           )}
     </>
   );
-  return <>{frame(body_, { onBlocked: () => (title.trim().length < 3 ? nudge("title") : !placed ? (setLocOpen(true), setTimeout(() => nudge("where"), 60)) : other ? toast("say what you'll give") : undefined), label: title.trim().length >= 3 && !placed ? "add where it is" : !ready ? "post task" : other ? `post task · ${reward.trim()}` : `post task · $${pay}`, ready, busy, note: title.trim().length >= 3 && !placed ? "type the building, or tap from anywhere" : ready && !other ? (src === "balance" ? `$${pay} from your rally balance · held until it's done` : quick ? `holds $${pay} on ${api.cardName(quick)} · charged only when it's done` : undefined) : undefined, onPost: post, scheduled: !!when.at, onSchedule: () => setWhen(when.at ? { at: null } : { at: new Date(Math.ceil((Date.now() + 36e5) / 9e5) * 9e5) }) })}</>;
+  return <>{frame(body_, { onBlocked: () => (title.trim().length < 3 ? nudge("title") : !placed ? nudge("where") : other ? toast("say what you'll give") : undefined), label: title.trim().length >= 3 && !placed ? "add where it is" : !ready ? "post task" : other ? `post task · ${reward.trim()}` : `post task · $${pay}`, ready, busy, note: title.trim().length >= 3 && !placed ? "type the building, or switch on from anywhere" : ready && !other ? (src === "balance" ? `$${pay} from your rally balance · held until it's done` : quick ? `holds $${pay} on ${api.cardName(quick)} · charged only when it's done` : undefined) : undefined, onPost: post, scheduled: !!when.at, onSchedule: () => setWhen(when.at ? { at: null } : { at: new Date(Math.ceil((Date.now() + 36e5) / 9e5) * 9e5) }) })}</>;
 }

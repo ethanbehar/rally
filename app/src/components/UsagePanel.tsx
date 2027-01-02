@@ -195,9 +195,6 @@ export function UsagePanel({ onContent, mod }: { onContent?: () => void; /** a m
       {/* the period, and which school: one row */}
       <Row gap={8}>
         <View style={{ flex: 1 }}><Segmented options={[["1", "today"], ["7", "7d"], ["30", "30d"], ["90", "90d"]]} value={days} onChange={setDays} /></View>
-      </Row>
-      <Row gap={8}>
-        <View style={{ flex: 1 }} />
         {!mod && d?.schools && d.schools.length > 1 ? (
           <Pressable accessibilityLabel="Pick a school" onPress={() => setPickSchool(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 36, paddingHorizontal: 12, borderRadius: rad.md, ...(pressed ? { backgroundColor: c.press } : polished(c)) })}>
             <T size={13} weight="bold" asis>{school ? d.schools.find((x) => x.id === school)?.name ?? "school" : "all schools"}</T>

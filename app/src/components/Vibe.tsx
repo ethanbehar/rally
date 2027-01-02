@@ -11,7 +11,7 @@ import type { BlockItem, OrgPage, PageSection } from "@/lib/api";
 import { ownClip } from "@/lib/orgBlocks";
 import { publicUrl } from "@/lib/supabase";
 import { LetterCtx, PaintCtx, rad, useColors } from "@/lib/theme";
-import { backOf, hotOf, lean, onHotOf, paintOf, rnd, shapeOf, toneOf, VIBE_CSS, vibeKey, vibeOf, type Shape, type Vibe } from "@/lib/vibes";
+import { backOf, hotOf, lean, mix, onHotOf, paintOf, rnd, shapeOf, toneOf, VIBE_CSS, vibeKey, vibeOf, type Shape, type Vibe } from "@/lib/vibes";
 
 // the lettering only comes down when a page that uses it is opened
 const face = (n: string, from: () => Promise<unknown>) => async () => Font.loadAsync({ [n]: ((await from()) as Record<string, number>)[n] });
@@ -137,6 +137,28 @@ function Spread({ b, pics, w, open }: { b: PageSection; pics: BlockItem[]; w: nu
       </ScrollView>
     </View>); }
   if (how === "two" || how === "grid") { const cols = how === "two" ? 2 : 3, g = me?.v.photo === "tape" || me?.v.photo === "ink" ? 14 : 6, cw = Math.floor((W - g * (cols - 1)) / cols); return <View style={{ flexDirection: "row", flexWrap: "wrap", gap: g }}>{pics.map((i, n) => <Framed key={n} i={i} n={n} w={cw} h={Math.round(cw * (cols === 2 ? 1.18 : 1.05))} seed={seed} tilt={tilt * 0.7} small={cols === 3} onPress={() => open(n)} />)}</View>; }
+  if (how === "steps") {
+    // a display: every photo a print standing on its own block, rows of them stepping down toward you, light coming up behind
+    const cols = Math.min(W > 820 ? 5 : W > 560 ? 4 : W > 420 ? 3 : 2, Math.max(2, pics.length)), rows = Math.ceil(pics.length / cols), cell = (W + 32) / (cols + 0.35), ph = Math.round(cell * 0.9), step = Math.round(cell * 1.06);
+    const base = me?.hot ?? "#4C7A3A", top = mix(base, "#FFFFFF", 0.3), foot = Math.round(cell * 0.5), tall = ph + 30 + (rows - 1) * step + Math.round(cell * 0.45) + foot;
+    return (
+      <View style={{ marginHorizontal: -16, height: tall, overflow: "hidden", backgroundColor: mix(base, "#FFFFFF", 0.12), ...({ backgroundImage: `radial-gradient(ellipse 62% 55% at 50% 34%, ${mix(base, "#FFF2BF", 0.86)}, ${mix(base, "#FFF2BF", 0.42)} 48%, ${mix(base, "#000000", 0.08)} 100%)` } as object) }}>
+        {pics.map((i, n) => {
+          const r = Math.floor(n / cols), inRow = Math.min(cols, pics.length - r * cols), k = n % cols, lift = rnd(seed, n + 17) * cell * 0.3;
+          const x = (W + 32 - inRow * cell) / 2 + k * cell + (r % 2 ? 1 : -1) * cell * 0.12, y = 30 + r * step + (cell * 0.3 - lift), w1 = cell * (0.84 + rnd(seed, n + 40) * 0.14), face = mix(base, "#000000", 0.05 + rnd(seed, n + 5) * 0.12), pw = Math.round(w1 * 0.76);
+          return (
+            <View key={n} style={{ position: "absolute", left: x + (cell - w1) / 2, top: y, width: w1, height: tall, zIndex: r * 2 }}>
+              {/* the block, square whatever the page's corners are: the top you can see, and its front running down behind the row before it */}
+              <View {...d({ flat: "1" })} style={{ position: "absolute", left: 0, right: 0, top: ph - cell * 0.13, height: cell * 0.2, backgroundColor: top, ...({ clipPath: "polygon(9% 0, 91% 0, 100% 100%, 0 100%)" } as object) }} />
+              <View {...d({ flat: "1" })} style={{ position: "absolute", left: 0, right: 0, top: ph + cell * 0.065, bottom: 0, backgroundColor: face, ...({ backgroundImage: `linear-gradient(180deg, ${mix(face, "#FFFFFF", 0.06)}, ${mix(face, "#000000", 0.28)} ${Math.round(cell * 1.3)}px)` } as object) }} />
+              <Pressable {...d({ snap: "1", flat: "1", sq: "1" })} accessibilityLabel={i.a || `Photo ${n + 1}`} onPress={() => open(n)} style={{ position: "absolute", left: (w1 - pw) / 2, top: 0, width: pw, height: ph, padding: 5, paddingBottom: i.a ? 5 : 14, backgroundColor: "#FFFDF8", transform: [{ rotate: `${(rnd(seed, n + 70) - 0.5) * 7}deg` }], transformOrigin: "50% 100%", shadowColor: "#120C06", shadowOpacity: 0.34, shadowRadius: 14, shadowOffset: { width: 0, height: 9 } } as object}>
+                <View {...d({ flat: "1" })} style={{ flex: 1, overflow: "hidden" }}><Fill path={i.img!} /></View>
+                {i.a ? <T size={11.5} weight="bold" asis center lines={1} color="#2A211A" style={{ paddingTop: 4 }}>{i.a}</T> : null}
+              </Pressable>
+            </View>);
+        })}
+      </View>);
+  }
   // a mess on the table: pairs of different sizes that overlap, and now and then one on its own, wide
   const rows: number[][] = []; for (let n = 0, k = 0; n < pics.length; k++) { const one = pics.length - n === 1 || (pics.length > 2 && rnd(seed, k + 300) > 0.68); rows.push(one ? [n] : [n, n + 1]); n += one ? 1 : 2; }
   return <View style={{ paddingVertical: 8 }}>{rows.map((r, k) => {

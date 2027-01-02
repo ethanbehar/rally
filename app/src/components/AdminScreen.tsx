@@ -208,7 +208,7 @@ export default function Admin() {
         const on = t === now, n = waits([t]);
         return (
           <Pressable key={t[0]} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => router.setParams({ tab: panelsOf(t)[0] } as never)} style={{ height: 42, flexDirection: "row", alignItems: "center", gap: 6, borderBottomWidth: 2.5, borderBottomColor: on ? c.ink : "transparent" }}>
-            <Icon name={t[3]} size={16} color={on ? c.ink : c.muted2} /><T size={15.5} asis weight={on ? "black" : "bold"} color={on ? c.ink : c.muted2}>{t[0]}</T>{count(n)}
+            <T size={15.5} asis weight={on ? "black" : "bold"} color={on ? c.ink : c.muted2}>{t[0]}</T>{count(n)}
           </Pressable>
         );
       })}

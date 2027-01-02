@@ -2,6 +2,7 @@
 // row (home, events, tasks, members, money, notes, calendar) sits under the header in the same order in every club,
 // and you can swipe between tabs. The header has the club switcher, search and a + that adds to the tab you're on.
 // `/org/workspace/all` is every club you're an officer of, together.
+import { Chips } from "@/components/Chips";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
@@ -21,7 +22,7 @@ import * as ws from "@/lib/api/workspace";
 import { orgWord, when } from "@/lib/format";
 import { pickPhoto } from "@/lib/pickPhoto";
 import { friendlyError, publicUrl, uploadImage } from "@/lib/supabase";
-import { rad, useColors } from "@/lib/theme";
+import { pickBox, rad, useColors } from "@/lib/theme";
 
 export const WS_TABS = ["home", "events", "tasks", "members", "money", "inbox", "calendar", "notes"] as const;
 export type WsTab = (typeof WS_TABS)[number] | "settings";
@@ -247,18 +248,6 @@ function Ring({ v, size = 44 }: { v: number; size?: number }) {
     </View>
   );
 }
-function Chips<K extends string>({ options, value, onChange }: { options: readonly (readonly [K, string])[]; value: K; onChange: (k: K) => void }) {
-  const c = useColors();
-  return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 6 }}>
-      {options.map(([k, l]) => (
-        <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: value === k }} onPress={() => onChange(k)} style={{ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", backgroundColor: value === k ? c.ink : c.soft }}>
-          <T size={13.5} weight="bold" color={value === k ? c.bg : c.ink} asis>{l}</T>
-        </Pressable>
-      ))}
-    </ScrollView>
-  );
-}
 /** pick a day: a few quick ones, and a stepper for anything else */
 function DayPick({ value, onChange, label = "due" }: { value: string | null; onChange: (d: string | null) => void; label?: string }) {
   const c = useColors();
@@ -268,7 +257,7 @@ function DayPick({ value, onChange, label = "due" }: { value: string | null; onC
       <T size={12.5} weight="black" color={c.muted2}>{label}</T>
       <Row gap={6} style={{ flexWrap: "wrap" }}>
         {([[plus(0), "today"], [plus(1), "tmrw"], [plus(7), "in a week"]] as [string, string][]).map(([d, l]) => (
-          <Pressable key={l} onPress={() => onChange(d)} style={{ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", backgroundColor: value === d ? c.ink : c.soft }}><T size={13.5} weight="bold" color={value === d ? c.bg : c.ink}>{l}</T></Pressable>
+          <Pressable key={l} onPress={() => onChange(d)} style={{ height: 36, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", ...pickBox(c, value === d) }}><T size={13.5} weight="bold" color={value === d ? c.ink : c.muted2}>{l}</T></Pressable>
         ))}
         <Row gap={0} style={{ height: 36, borderRadius: rad.sm, backgroundColor: c.soft }}>
           <Pressable accessibilityLabel="A day earlier" onPress={() => move(-1)} style={{ width: 34, height: 36, alignItems: "center", justifyContent: "center" }}><T size={17} weight="black">−</T></Pressable>

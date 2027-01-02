@@ -169,3 +169,7 @@ export const ease = {
   settle: [0.32, 0.72, 0, 1] as const,     // the + button
   pop: [0.3, 1.5, 0.5, 1] as const,        // small things popping in
 };
+
+/** One choice out of a few, or one you can switch on, drawn quietly everywhere: a hairline when off, a soft fill when on.
+ *  The words go from muted to ink with it. Solid ink is for the button that does the thing, not for what's picked. */
+export const pickBox = (c: { edge: string; div: string }, on?: boolean) => ({ backgroundColor: on ? c.edge : "transparent", borderWidth: 1, borderColor: on ? c.edge : c.div });

@@ -171,12 +171,12 @@ export default function You() {
     </Animated.View>
     {/* the banner holds still behind the page, like campus: the page slides up over it, pulling down never shows
         a gap above it, and nothing moves it frame by frame while you scroll (that stopped flings on iphones) */}
-    <BannerBack y={pageY} h={wide ? 372 : HEAD_H + 128} pin>
+    <BannerBack y={pageY} h={wide ? 262 : HEAD_H + 128} pin>
       <ProfileBanner path={p.banner_path} name={p.full_name} />
       {/* a long, soft fade: dark enough at the top for the header, then easing into the page with no visible edge */}
       <LinearGradient colors={["rgba(30,20,15,0.36)", "rgba(30,20,15,0.10)", fade(c.bg, 0), fade(c.bg, 0.55), fade(c.bg, 0.9), c.bg]} locations={wide ? [0, 0.25, 0.62, 0.84, 0.94, 1] : [0, 0.28, 0.5, 0.72, 0.88, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
     </BannerBack>
-    <ScrollView ref={pageTop} style={{ flex: 1, zIndex: 1 }} showsVerticalScrollIndicator={false} onScroll={(e) => { onNavScroll(e); pageY.setValue(e.nativeEvent.contentOffset.y); }} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 130, paddingTop: wide ? 258 : HEAD_H + 8 }}>
+    <ScrollView ref={pageTop} style={{ flex: 1, zIndex: 1 }} showsVerticalScrollIndicator={false} onScroll={(e) => { onNavScroll(e); pageY.setValue(e.nativeEvent.contentOffset.y); }} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 130, paddingTop: wide ? 128 : HEAD_H + 8 }}>
       <View style={{ paddingHorizontal: 16, gap: 11 }}>
         {/* you, as a card: tap it to see your profile the way others do, or edit it from the button */}
         <Pressable accessibilityRole="button" accessibilityLabel="Open your profile" onPress={openProfile} style={({ pressed }) => ({ padding: wide ? 20 : 14, gap: wide ? 18 : 12, borderRadius: rad.lg, backgroundColor: pressed ? c.glassBarPress : c.glassBar, shadowColor: fx.shadowDeep, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 2 }, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" } as object) : {}) })}>

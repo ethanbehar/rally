@@ -261,7 +261,7 @@ function PostButton({ bottom, barBottom, tab }: { bottom: number; barBottom: num
   if (wide) return (
     <>
       <Takeoff />
-      {tab === "social" ? null : (
+      {tab !== "index" ? null : (
         <View style={{ position: "absolute", right: 28, bottom: 28 }}>
           <Bounce label="Post something" scale={0.96} onPress={() => (town ? openTownPost() : pick("/compose"))} style={{ height: 50, paddingLeft: 17, paddingRight: 22, borderRadius: 25, backgroundColor: town ? "#DD9645" : c.rose, flexDirection: "row", alignItems: "center", gap: 10, ...shadow.fab }}>
             <Icon name="plus" size={19} color={fx.cream} stroke={2.8} /><T size={16} weight="black" color={fx.cream}>post something</T>

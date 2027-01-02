@@ -13,7 +13,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { Suspense, useMemo, useEffect, useRef, useState } from "react";
 import { Platform, Pressable, TextInput, View } from "react-native";
 import { Clip } from "@/components/Clip";
-import { Chip, Choice, FormCard, Hair, SecLabel, IconInput, LineRow, Panel, Slide, Stepper, Toggle, Label, ValueRow } from "@/components/compose/kit";
+import { Chip, Choice, FormCard, Hair, SecLabel, IconInput, LineRow, Pop, SetRow, TextRow, Slide, Stepper, Toggle, Label, ValueRow } from "@/components/compose/kit";
 import { MoneySetup } from "@/components/compose/MoneySetup";
 import { WhenField, dayLabel, timeLabel, type When } from "@/components/compose/When";
 import { PlaceMap } from "@/components/compose/PlaceMap";
@@ -221,7 +221,7 @@ export function EventForm({ frame, report, restore }: FormProps) {
   const [invMembers, setInvMembers] = useState(false);
   const [spots, setSpots] = useState<number | null>(null);
   // "add if you need it": extras stay hidden until you add them (Dec 10)
-  const [adds, setAdds] = useState<{ hl?: boolean; tix?: boolean; spots?: boolean; form?: boolean; co?: boolean }>({});
+  const [adds, setAdds] = useState<{ hl?: boolean; tix?: boolean; su?: boolean; part?: boolean; close?: boolean; co?: boolean }>({});
   const [cover, setCover] = useState<string | null>(null);
   const [coverIsFlyer, setCoverIsFlyer] = useState(false);
   // the one way in for flyers: a short sheet with "i have one" and "make one"
@@ -341,49 +341,16 @@ export function EventForm({ frame, report, restore }: FormProps) {
           right={<Pressable accessibilityRole="button" accessibilityLabel={pinOpen ? "Hide the map pin" : "Pin the exact spot on the map"} accessibilityState={{ expanded: pinOpen }} hitSlop={6} onPress={() => { if (pinOpen) { setPinOpen(false); } else setPinOpen(true); }} style={({ pressed }) => ({ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: pinOpen || pinSpot ? c.soft : "transparent", opacity: pressed ? 0.6 : 1 })}><Icon name="map" size={17} color={pinOpen || pinSpot ? c.ink : c.muted2} /></Pressable>} />
         {/* somewhere without a room number (a field, a trailhead, a spot on the quad): put a pin on the map so
             people can find it. it's what the event's pin on the map uses, and "directions" opens to it */}
-        {!online && pinOpen ? (
-          <View style={{ paddingHorizontal: 16, paddingBottom: 10, gap: 8, marginTop: -4 }}>
-            {pinOpen ? (
-              <>
-                <PlaceMap start={pinSpot ?? spotFor(where.place) ?? { lat: (school.data)?.lat ?? 42.7302, lng: (school.data)?.lng ?? -73.6788 }} onMove={setPinSpot} color={c.pink} label={where.place.trim() || "the exact spot"} height={170} />
-                <View style={{ flexDirection: "row", alignItems: "center" }}>
-                  <T size={12.5} color={c.muted2} style={{ flex: 1 }}>{pinSpot ? "pin set · this is where it shows on the map" : "tap \"move the pin\", then drag the map to the spot"}</T>
-                  <Pressable hitSlop={8} onPress={() => { setPinSpot(null); setPinOpen(false); }}><T size={12.5} weight="semi" color={c.muted2}>remove</T></Pressable>
-                </View>
-              </>
-            ) : null}
-          </View>
-        ) : null}
-        {/* gathering somewhere first (a trip, a hike)? that's a different place from where it happens */}
-        {!online && where.place.trim() ? (
-          meet === null ? (
-            <View style={{ flexDirection: "row", paddingLeft: 16, paddingRight: 12, paddingBottom: 10 }}>
-              <Pressable accessibilityRole="button" onPress={() => setMeet("")} style={({ pressed }) => ({ height: 32, paddingHorizontal: 11, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 6, ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) })}>
-                <Icon name="plus" size={12} color={c.ink} stroke={2.8} /><T size={13} weight="semi">add a meet-up spot</T>
-              </Pressable>
-            </View>
-          ) : (
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 50, paddingLeft: 16, paddingRight: 12 }}>
-              <Icon name="walk" size={16} color={c.muted2} />
-              <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Meet at" value={meet} onChangeText={(t) => setMeet(t.slice(0, 60))} placeholder="meet at · e.g. Union front steps, 8 am" placeholderTextColor={c.ph} autoFocus
-                style={{ flex: 1, minWidth: 0, minHeight: 44, fontSize: 16, fontFamily: fonts.body, color: c.ink }} />
-              <Pressable accessibilityLabel="Remove the meet-up spot" hitSlop={10} onPress={() => setMeet(null)}><Icon name="close" size={13} color={c.muted} /></Pressable>
-            </View>
-          )
-        ) : null}
-        {!online && where.place.trim() ? (
-          <View style={{ paddingLeft: 16, paddingRight: 12, gap: 8, marginTop: -2, marginBottom: 12 }}>
-            {virt !== null ? <IconInput soft icon="eye" label="virtual option" value={virt} onChangeText={setVirt} placeholder="zoom link for people at home" onX={() => setVirt(null)} maxLength={200} /> : null}
-            {rain !== null ? <IconInput soft icon="home" label="rain location" value={rain} onChangeText={setRain} placeholder="if it rains, where?" onX={() => setRain(null)} maxLength={40} /> : null}
-            {virt !== null ? <T size={11} weight="body" color={c.muted} style={{ marginLeft: 27 }}>the link only goes to people who rsvp</T> : null}
-            {virt === null || rain === null ? (
-              <View style={{ flexDirection: "row", gap: 8 }}>
-                {virt === null ? <Pressable onPress={() => setVirt("")} style={{ flex: 1, height: 40, borderRadius: rad.md, ...polished(c), flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 }}><Icon name="plus" size={13} color={c.ink} stroke={2.4} /><T size={13} weight="semi">virtual option</T></Pressable> : null}
-                {rain === null ? <Pressable onPress={() => setRain("")} style={{ flex: 1, height: 40, borderRadius: rad.md, ...polished(c), flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 }}><Icon name="plus" size={13} color={c.ink} stroke={2.4} /><T size={13} weight="semi">rain location</T></Pressable> : null}
-              </View>
-            ) : null}
-          </View>
-        ) : null}
+        <Pop open={!online && pinOpen} title="the exact spot" onClose={() => setPinOpen(false)} off={pinSpot ? { label: "remove the pin", go: () => setPinSpot(null) } : undefined}>
+          <PlaceMap start={pinSpot ?? spotFor(where.place) ?? { lat: (school.data)?.lat ?? 42.7302, lng: (school.data)?.lng ?? -73.6788 }} onMove={setPinSpot} color={c.pink} label={where.place.trim() || "the exact spot"} height={300} />
+          <T size={13} color={c.muted2}>{pinSpot ? "pin set. this is where it shows on the map" : "drag the map to the spot"}</T>
+        </Pop>
+        {/* gathering somewhere else first, people at home, rain: each is typed on its own line, once there's a place */}
+        {!online && where.place.trim() ? <>
+          <TextRow label="meet-up spot" value={meet ?? ""} onChange={(t) => setMeet(t || null)} ph="if it's somewhere else" max={60} />
+          <TextRow label="virtual link" value={virt ?? ""} onChange={(t) => setVirt(t || null)} ph="only people going see it" max={200} link />
+          <TextRow label="if it rains" value={rain ?? ""} onChange={(t) => setRain(t || null)} ph="add a place" max={40} />
+        </> : null}
         {/* repeating is one slim row under where (Dec 24), so the cover, name, time and place fit before you scroll */}
         <ValueRow label="repeats" value={series && dates.length ? `${dates.length + 1} dates` : "no"} muted={!(series && dates.length)} onPress={() => setRepOpen(true)} />
         {/* more than one date in one post (a ski season, weekly meetings): the dates are right here, under "when" */}
@@ -421,8 +388,8 @@ export function EventForm({ frame, report, restore }: FormProps) {
           <>
             {/* every row opens its own fields right under itself, inside one kind of panel that ends on a line (Dec 24, last
                 pass). tickets, sign-ups, the spot limit and highlights used to open somewhere else on the form */}
-            {hostOrg ? <ValueRow label="tickets" value={tix && moneyReady ? `$${tixPrice}` : "none"} muted={!tix} open={!!adds.tix} onPress={() => setAdds({ ...adds, tix: !adds.tix })} /> : null}
-            {hostOrg && adds.tix ? <Panel><View style={{ marginHorizontal: -16 }}>
+            {hostOrg ? <ValueRow label="tickets" value={tix && moneyReady ? `$${tixPrice}` : "none"} muted={!tix} onPress={() => setAdds({ ...adds, tix: true })} /> : null}
+            {hostOrg ? <Pop open={!!adds.tix} title="tickets" onClose={() => setAdds({ ...adds, tix: false })}><View style={{ marginHorizontal: -16 }}>
         {hostOrg && adds.tix ? (
           <>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, paddingLeft: 16, paddingRight: 12 }}>
@@ -476,12 +443,11 @@ export function EventForm({ frame, report, restore }: FormProps) {
             {tix && moneyReady ? <View style={{ paddingLeft: 16, paddingRight: 12, marginTop: -6 }}><IconInput icon="send" label="Ticket link" value={tixLink} onChangeText={setTixLink} placeholder="selling somewhere else? paste the link" maxLength={200} /></View> : null}
           </>
         ) : null}
-            </View></Panel> : null}
+            </View></Pop> : null}
             {/* a creator sells tickets wherever they already do: a link, no money through rally */}
-            {asCreator ? <ValueRow label="tickets" value={tixLink.trim() ? "link added" : "none"} muted={!tixLink.trim()} open={!!adds.tix} onPress={() => setAdds({ ...adds, tix: !adds.tix })} /> : null}
-            {asCreator && adds.tix ? <Panel><IconInput icon="send" label="Ticket link" value={tixLink} onChangeText={setTixLink} placeholder="paste where tickets are sold" maxLength={190} /></Panel> : null}
-            <ValueRow label="sign-ups" value={su ? `${suCap} spots` : "off"} muted={!su} open={su} onPress={() => setSu(!su)} />
-            {su ? <Panel><View style={{ marginHorizontal: -16 }}>
+            {asCreator ? <TextRow label="ticket link" value={tixLink} onChange={setTixLink} ph="where they're sold" max={190} link /> : null}
+            <ValueRow label="sign-ups" value={su ? `${suCap} spots` : "off"} muted={!su} onPress={() => { setSu(true); setAdds({ ...adds, su: true }); }} />
+            <Pop open={!!adds.su} title="sign-ups" onClose={() => setAdds({ ...adds, su: false })} off={{ label: "turn off", go: () => setSu(false) }}><View style={{ marginHorizontal: -16 }}>
         {su ? (
           <View style={{ gap: 8, paddingHorizontal: 16 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
@@ -498,18 +464,10 @@ export function EventForm({ frame, report, restore }: FormProps) {
             <T size={12} color={c.muted}>{suMode === "first" ? `the first ${suCap} get in, the rest go on a waitlist · you can still swap people before you publish` : "everyone signs up, you choose who gets in from the sheet, then publish"}</T>
           </View>
         ) : null}
-            </View></Panel> : null}
-            {!su ? <ValueRow label="spot limit" value={spots ? String(spots) : "none"} muted={!spots} open={!!adds.spots} onPress={() => { const n = !adds.spots; setAdds({ ...adds, spots: n }); if (n) setSpots(spots ?? 25); }} /> : null}
-            {!su && adds.spots ? <Panel><View style={{ marginHorizontal: -16 }}>
-            {!su && adds.spots ? (
-              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginHorizontal: -4 }}>
-                <Label icon="people">spots</Label>
-                <Stepper label="spots" value={spots ? String(spots) : "any"} onMinus={() => setSpots(spots && spots > 5 ? spots - 5 : null)} onPlus={() => setSpots(Math.min(2000, (spots ?? 0) + 5))} minusOff={!spots} />
-              </View>
-            ) : null}
-            </View></Panel> : null}
-            <ValueRow label="highlights" value={hl.length ? String(hl.length) : "add"} muted={!hl.length} open={!!adds.hl} onPress={() => setAdds({ ...adds, hl: !adds.hl })} />
-            {adds.hl ? <Panel><View style={{ marginHorizontal: -16 }}>
+            </View></Pop>
+            {!su ? <SetRow label="spot limit"><Stepper label="spots" value={spots ? String(spots) : "any"} onMinus={() => setSpots(spots && spots > 5 ? spots - 5 : null)} onPlus={() => setSpots(Math.min(2000, (spots ?? 0) + 5))} minusOff={!spots} /></SetRow> : null}
+            <ValueRow label="highlights" value={hl.length ? String(hl.length) : "add"} muted={!hl.length} onPress={() => setAdds({ ...adds, hl: true })} />
+            <Pop open={!!adds.hl} title="highlights" sub="up to three little tags on the post" onClose={() => setAdds({ ...adds, hl: false })}><View style={{ marginHorizontal: -16 }}>
         {adds.hl ? (<>
         {/* highlights: the little coloured tags on the poster. tap the usual ones, or write your own */}
         <View style={{ paddingLeft: 16, paddingRight: 12, paddingBottom: 12, gap: 8, marginTop: -4 }}>
@@ -537,25 +495,18 @@ export function EventForm({ frame, report, restore }: FormProps) {
           </View>
         </View>
         </>) : null}
-            </View></Panel> : null}
-            <ValueRow label="take part" value={partOn && partLabel.trim() ? `${partLabel.trim()}${partSpots ? " · " + partSpots : ""}` : "off"} muted={!partOn} open={partOn} onPress={() => setPartOn(!partOn)} />
-            {partOn ? <Panel><PartFields label={partLabel} setLabel={setPartLabel} spots={partSpots} setSpots={setPartSpots} ask={partAsk} setAsk={setPartAsk} /></Panel> : null}
+            </View></Pop>
+            <ValueRow label="take part" value={partOn && partLabel.trim() ? `${partLabel.trim()}${partSpots ? " · " + partSpots : ""}` : "off"} muted={!partOn || !partLabel.trim()} onPress={() => { setPartOn(true); setAdds({ ...adds, part: true }); }} />
+            <Pop open={!!adds.part} title="take part" sub="people sign up to do something, not just come" onClose={() => { if (!partLabel.trim()) setPartOn(false); setAdds({ ...adds, part: false }); }} off={{ label: "turn off", go: () => setPartOn(false) }}><PartFields label={partLabel} setLabel={setPartLabel} spots={partSpots} setSpots={setPartSpots} ask={partAsk} setAsk={setPartAsk} /></Pop>
             <ValueRow label="a video" value={clip ? "added" : "add"} muted={!clip} onPress={pickMedia} />
             {/* Dec 24, later: guests, the form link, co-hosts and comments were their own blocks under the list, each
                 with a title and a line of help. they're rows in the list now; the two that need typing open under their row */}
-            {su ? <ValueRow label="sign-ups close" value={closeOn ? "at a set time" : "never"} muted={!closeOn} open={closeOn} onPress={() => setCloseOn(!closeOn)} /> : null}
-            {su && closeOn ? <Panel><DatePick value={closeAt} onChange={setCloseAt} onClose={() => {}} /></Panel> : null}
-            <ValueRow label="guests" value={guests ? `up to ${guests}` : "none"} muted={!guests} onPress={() => setGuests(guests >= 4 ? 0 : guests + 1)} />
-            <ValueRow label="sign-up form" value={form.trim() ? "added" : "add a link"} muted={!form.trim()} open={!!adds.form} onPress={() => setAdds({ ...adds, form: !adds.form })} />
-            {adds.form ? (
-              <Panel>
-                <TextInput maxFontSizeMultiplier={1.3} accessibilityLabel="Sign-up form link" value={form} onChangeText={setForm} placeholder="forms.gle/…" placeholderTextColor={c.ph} autoCapitalize="none" autoCorrect={false} autoFocus
-                  style={[{ height: 46, borderRadius: rad.md, backgroundColor: c.soft, paddingHorizontal: 12, fontSize: 16, fontFamily: fonts.body, color: c.ink }, NO_RING]} />
-              </Panel>
-            ) : null}
-            <ValueRow label="co-hosts" value={co.length ? String(co.length) : "add"} muted={!co.length} open={!!adds.co} onPress={() => setAdds({ ...adds, co: !adds.co })} />
-            {adds.co ? (
-              <Panel>
+            {su ? <ValueRow label="sign-ups close" value={closeOn ? `${dayLabel(closeAt)}, ${timeLabel(closeAt)}` : "never"} muted={!closeOn} onPress={() => { setCloseOn(true); setAdds({ ...adds, close: true }); }} /> : null}
+            <Pop open={!!adds.close} title="sign-ups close" onClose={() => setAdds({ ...adds, close: false })} off={{ label: "never", go: () => setCloseOn(false) }}><DatePick value={closeAt} onChange={setCloseAt} onClose={() => setAdds({ ...adds, close: false })} /></Pop>
+            <SetRow label="guests each"><Stepper label="guests" value={guests ? String(guests) : "none"} width={40} onMinus={() => setGuests(Math.max(0, guests - 1))} onPlus={() => setGuests(Math.min(4, guests + 1))} minusOff={!guests} plusOff={guests >= 4} /></SetRow>
+            <TextRow label="sign-up form" value={form} onChange={setForm} ph="paste a link" max={300} link />
+            <ValueRow label="co-hosts" value={co.length ? String(co.length) : "add"} muted={!co.length} onPress={() => setAdds({ ...adds, co: true })} />
+              <Pop open={!!adds.co} title="co-hosts" onClose={() => setAdds({ ...adds, co: false })}>
                 {co.map((id) => { const o = (allOrgs.data ?? []).find((x) => x.id === id); return o ? (
                   <View key={id} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}>
                     <Avatar name={o.name} path={o.logo_path} id={o.id} size={32} square bg={o.color} />
@@ -575,9 +526,8 @@ export function EventForm({ frame, report, restore }: FormProps) {
                   </Pressable>
                 ))}
                 {coQ.trim().length > 1 && !coRes.length ? <T size={13} color={c.muted}>nothing called that yet</T> : null}
-              </Panel>
-            ) : null}
-            <ValueRow label="comments" value={comments === "on" ? "on" : "off"} muted={comments !== "on"} onPress={() => setComments(comments === "on" ? "off" : "on")} />
+              </Pop>
+            <SetRow label="comments"><Toggle on={comments === "on"} onPress={() => setComments(comments === "on" ? "off" : "on")} label="Comments" /></SetRow>
             {hostOrg ? <ValueRow label="a dj or photographer" value="find one" muted onPress={() => router.push("/talent" as never)} /> : null}
           </>
         ) : null}

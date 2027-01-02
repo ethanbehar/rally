@@ -30,9 +30,13 @@ export function HomeTint({ y, after }: { y: Animated.Value; /** how far down the
   return <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: n ? mix(c.bg, TINTS[(n - 1) % TINTS.length], 0.17) : c.bg, transitionProperty: "background-color", transitionDuration: "1100ms" } as object} />;
 }
 /** They stay put while the feed slides up over the banner, and then go with it. */
-export function HomeSides({ room, events, y, hold }: { room: number; events: Soon[]; /** how far the page has scrolled */ y: Animated.Value; /** how far it goes before the feed has covered the banner */ hold: number }) {
+export function HomeSides({ room, events, hold }: { room: number; events: Soon[]; /** how far it goes before the feed has covered the banner */ hold: number }) {
   const side = (at: "left" | "right", kids: ReactNode) => (
-    <Animated.View pointerEvents="box-none" style={{ position: "absolute", top: 20, [at]: -(30 + room), width: room, zIndex: 4, gap: 26, transform: [{ translateY: y.interpolate({ inputRange: [0, hold], outputRange: [0, hold], extrapolateLeft: "clamp", extrapolateRight: "clamp" }) }] }}>{kids}</Animated.View>
+    <View pointerEvents="box-none" style={{ position: "absolute", top: 20, [at]: -(30 + room), width: room, zIndex: 4 }}>
+      <View pointerEvents="box-none" style={{ position: "sticky", top: 20, gap: 26 } as object}>{kids}</View>
+      {/* how long they're held for: until the feed has come up over the banner */}
+      <View pointerEvents="none" style={{ height: hold }} />
+    </View>
   );
   return <>{side("left", <><Month events={events} /><SoonNote events={events} /></>)}{side("right", <><NewNote /><PeopleNote /></>)}</>;
 }

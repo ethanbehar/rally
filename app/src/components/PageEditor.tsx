@@ -9,7 +9,7 @@ import { Alert, Platform, Pressable, ScrollView, TextInput, View } from "react-n
 import { Icon, type IconName } from "@/components/Icon";
 import { OrgPageBlocks } from "@/components/OrgBlocks";
 import { VibePage } from "@/components/Vibe";
-import { alignOf, Cover, CoverName, CoverPage, SCRIPT } from "@/components/Cover";
+import { alignOf, Cover, CoverName, CoverPage, faceOf, SCRIPT } from "@/components/Cover";
 import { paintOf, vibeOf } from "@/lib/vibes";
 import { ActionList, Field, Loading, Row, Screen, Sheet, T, useToast } from "@/components/ui";
 import * as api from "@/lib/api";
@@ -57,6 +57,7 @@ function Words({ value, save, wait = true, min = 0, children }: { value: string;
 }
 
 type EditorProps = {
+  /** their profile picture: the cover until there's a photo */ face?: string | null;
   title: string; /** settings that aren't on the page (its link, taking bookings) */ above?: ReactNode;
   /** where its draft is kept: whose page it is */ kind: "org" | "creator" | "booking";
   org: { id: string; name: string }; page: OrgPage; onSave: (p: OrgPage) => Promise<void>; events?: { id: string; title: string; starts_at: string }[];
@@ -127,12 +128,12 @@ export function PageEditor(p: EditorProps) {
 function Devices({ value, onChange }: { value: "phone" | "computer"; onChange: (v: "phone" | "computer") => void }) {
   const c = useColors(), to = value === "phone" ? "computer" : "phone";
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`On a ${value}. See it on a ${to}`} onPress={() => onChange(to)} style={(st) => ({ height: 46, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 8, borderRadius: rad.md, backgroundColor: (st as { hovered?: boolean }).hovered || st.pressed ? c.press : c.card, borderWidth: 1, borderColor: c.edge, shadowColor: fx.shadow, shadowOpacity: 0.13, shadowRadius: 14, shadowOffset: { width: 0, height: 4 } })}>
-      <Icon name={value === "phone" ? "mobile" : "laptop"} size={18} color={c.ink} /><T size={14} weight="bold">{value}</T>
+    <Pressable accessibilityRole="button" accessibilityLabel={`On a ${value}. See it on a ${to}`} onPress={() => onChange(to)} style={(st) => ({ width: 38, height: 34, alignItems: "center", justifyContent: "center", borderRadius: rad.sm, backgroundColor: (st as { hovered?: boolean }).hovered || st.pressed ? c.press : "transparent" })}>
+      <Icon name={value === "phone" ? "mobile" : "laptop"} size={18} color={c.ink} />
     </Pressable>);
 }
 
-function Editor({ title, above, org, page, onSave, events = [], top: topOf, banner: bannerOf, name, sub, avatar, fields, values, extra, onTop, onLogo, about, aboutPh, aboutMax, onAbout, onShare, onSee, seen: at0, dirty, state, onPublish, onKeep, onDrop, undo, redo, rev, settle }: EditorProps & { undo?: () => void; redo?: () => void; /** goes up each undo or redo */ rev: number; settle: { current: () => void }; seen: Seen; dirty: boolean; state: "saved" | "saving" | "publishing"; onPublish: () => void; onKeep: () => void; onDrop: () => void }) {
+function Editor({ face, title, above, org, page, onSave, events = [], top: topOf, banner: bannerOf, name, sub, avatar, fields, values, extra, onTop, onLogo, about, aboutPh, aboutMax, onAbout, onShare, onSee, seen: at0, dirty, state, onPublish, onKeep, onDrop, undo, redo, rev, settle }: EditorProps & { undo?: () => void; redo?: () => void; /** goes up each undo or redo */ rev: number; settle: { current: () => void }; seen: Seen; dirty: boolean; state: "saved" | "saving" | "publishing"; onPublish: () => void; onKeep: () => void; onDrop: () => void }) {
   const c = useColors();
   const toast = useToast();
   const wide = useWide();
@@ -152,11 +153,11 @@ function Editor({ title, above, org, page, onSave, events = [], top: topOf, bann
   const quiet = (fn: () => Promise<unknown>) => { inLine(fn).catch((e) => toast(friendlyError(e))); };
   const picture = (key: string, aspect: [number, number], bucket: "avatars" | "media", folder: string, use: (path: string) => Promise<unknown>) => run(key, async () => { const uri = await pickPhoto(aspect); if (uri) await use(await uploadImage(bucket, uri, folder)); });
   const at = (on: "name" | "line") => fields.find((f) => f.on === on);
-  const onPhoto = { color: fx.creamWarm, paddingHorizontal: 8, paddingVertical: 5, marginHorizontal: -8, borderRadius: rad.sm, backgroundColor: "rgba(255,250,240,0.16)" } as const;
+  const onPhoto = { color: fx.creamWarm, paddingHorizontal: 8, paddingVertical: 5, marginHorizontal: -8, borderRadius: rad.sm } as const;
   const v0 = vibeOf(shown);
   const typed = (f: TopField, size: number, font: string, more?: object) => (
     <Words key={f.key} value={values[f.key] ?? ""} min={f.on === "name" ? 2 : 0} save={(t) => quiet(() => onTop({ [f.key]: t }))}>
-      {(v, set, done) => <TextInput {...({ dataSet: { grow: "1" } } as object)} multiline scrollEnabled={false} value={v} onChangeText={(t) => set(t.replace(/\n/g, " "))} onBlur={done} accessibilityLabel={f.label} placeholder={f.label} placeholderTextColor="rgba(255,250,240,0.7)" maxLength={f.max} maxFontSizeMultiplier={1.2} style={[onPhoto, { fontSize: size, lineHeight: Math.round(size * 1.15), fontFamily: font, width: "calc(100% + 16px)" as `${number}%`, textTransform: f.on === "name" && v0?.letters.upper ? "uppercase" : "none" }, more]} />}
+      {(v, set, done) => <TextInput {...({ dataSet: { grow: "1", over: "1" } } as object)} multiline scrollEnabled={false} value={v} onChangeText={(t) => set(t.replace(/\n/g, " "))} onBlur={done} accessibilityLabel={f.label} placeholder={f.label} placeholderTextColor="rgba(255,250,240,0.7)" maxLength={f.max} maxFontSizeMultiplier={1.2} style={[onPhoto, { fontSize: size, lineHeight: Math.round(size * 1.15), fontFamily: font, width: "calc(100% + 16px)" as `${number}%`, textTransform: f.on === "name" && v0?.letters.upper ? "uppercase" : "none" }, more]} />}
     </Words>
   );
   const overPhoto = (label: string, key: string, go: () => void) => (
@@ -165,28 +166,35 @@ function Editor({ title, above, org, page, onSave, events = [], top: topOf, bann
     </Pressable>
   );
   const n = at("name"), l = at("line"), v = vibeOf(shown), ink = paintOf(shown) ?? c, body = v?.letters.body ?? fonts.body;
-  const firstPic = (shown.sections ?? []).find((b) => b.kind === "photos")?.items?.find((i) => i.img && !ownClip(i.img))?.img;
+  const firstPic = (shown.sections ?? []).find((b) => b.kind === "photos")?.items?.find((i) => i.img && !ownClip(i.img))?.img ?? faceOf(face);
   const clip = () => run("clip", async () => { const [a] = (await pickMedia(1)).filter((x) => x.video); if (!a) { toast("pick a video"); return; } await savePage({ ...latest.current, cover_clip: await uploadVideo(a.uri, "org-page", a.mime) }); });
   const tools = <Row gap={6} style={{ position: "absolute", top: v?.frame ? 24 : 12, right: v?.frame ? 24 : 12, left: 12, justifyContent: "flex-end", flexWrap: "wrap" }}>
     {overPhoto(shown.banner_path ? "change photo" : "add a photo", "banner", () => picture("banner", wide ? [16, 9] : [4, 5], "media", "org-banner", (path) => savePage({ ...latest.current, banner_path: path })))}
     {v ? overPhoto(shown.cover_clip ? "take the video off" : "add a video", "clip", () => { if (shown.cover_clip) void run("clip", () => savePage({ ...latest.current, cover_clip: undefined })); else void clip(); }) : null}
     {v ? overPhoto("effects", "fx", () => setAsk(ask + 1)) : null}
   </Row>;
+  // on a computer these are in the top's card, so the page is only the page
+  const pick = (label: string, key: string, icon: IconName, go: () => void) => <Pressable key={key} accessibilityRole="button" onPress={go} style={(st) => ({ flexGrow: 1, flexBasis: 0, minWidth: 100, height: 64, borderRadius: rad.md, borderWidth: 1, borderColor: c.edge, alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: (st as { hovered?: boolean }).hovered || st.pressed ? c.soft : "transparent" })}><Icon name={icon} size={18} color={c.ink} /><T size={13} weight="bold">{busy === key ? "saving…" : label}</T></Pressable>;
+  const pics = <Row gap={8} style={{ flexWrap: "wrap" }}>
+    {pick(shown.banner_path ? "change photo" : "add a photo", "banner", "image", () => picture("banner", [16, 9], "media", "org-banner", (path) => savePage({ ...latest.current, banner_path: path })))}
+    {shown.banner_path ? pick("remove it", "nobanner", "trash", () => run("nobanner", () => savePage({ ...latest.current, banner_path: undefined }))) : null}
+    {v ? pick(shown.cover_clip ? "take video off" : "add a video", "clip", "camera", () => { if (shown.cover_clip) void run("clip", () => savePage({ ...latest.current, cover_clip: undefined })); else void clip(); }) : null}
+  </Row>;
   const topEdit = v ? (
     <View style={{ marginHorizontal: wide ? -24 : -16, marginTop: wide ? -24 : -18 }}>
       <Cover page={shown} name={n ? values[n.key] || name : name} line={l ? values[l.key] : null} photo={firstPic} height={wide ? 580 : 620} edit={{
         name: (px, look, color) => { const al = alignOf(look); return n ? typed(n, px, look.font, { color, textAlign: al, lineHeight: Math.round(px * look.letters.line), letterSpacing: (look.spot === "sleeve" ? 0.42 : look.letters.track) * px }) : <CoverName page={shown} name={name} px={px} align={al} />; },
         line: (color, al, script) => (l ? typed(l, script ?? 16, script ? SCRIPT.display : fonts.bodyBold, { color, textAlign: al, ...(script ? { lineHeight: Math.round(script * SCRIPT.line) } : null) }) : null) }} />
-      {tools}
+      {wide ? null : tools}
     </View>
   ) : (
     <View style={{ height: wide ? 300 : 240, borderRadius: rad.lg, overflow: "hidden", justifyContent: "flex-end" }}>
       <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>{banner}</View>
       <LinearGradient pointerEvents="none" colors={["rgba(30,20,15,0.12)", "rgba(30,20,15,0.08)", "rgba(30,20,15,0.78)"]} locations={[0, 0.4, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
-      <Row gap={6} style={{ position: "absolute", top: 10, right: 10 }}>
+      {wide ? null : <Row gap={6} style={{ position: "absolute", top: 10, right: 10 }}>
         {overPhoto(page.banner_path ? "change photo" : "add a photo", "banner", () => picture("banner", [16, 9], "media", "org-banner", (path) => savePage({ ...latest.current, banner_path: path })))}
         {page.banner_path ? overPhoto("remove", "nobanner", () => run("nobanner", () => savePage({ ...latest.current, banner_path: undefined }))) : null}
-      </Row>
+      </Row>}
       <View style={{ padding: 16, gap: 8 }}>
         <Row gap={14}>
           <Pressable accessibilityRole="button" accessibilityLabel="Change the picture" onPress={() => picture("logo", [1, 1], "avatars", "orgs", (path) => inLine(() => onLogo(path)))}>
@@ -223,9 +231,9 @@ function Editor({ title, above, org, page, onSave, events = [], top: topOf, bann
   );
   const blocks = (
     <OrgPageBlocks org={org} page={page} events={events} editable startEditing rev={rev} settle={settle} onSave={(p) => savePage({ ...p, banner_path: latest.current.banner_path })}
-      builder={wide || Platform.OS === "web" ? { phone: !wide, left, bar, basics, ask, foot } : undefined}
+      builder={wide || Platform.OS === "web" ? { phone: !wide, pics: wide ? pics : undefined, left, bar, basics, ask, foot } : undefined}
       basics={basics}
-      fixed={(editing) => editing ? <View style={{ gap: 14 }}>{topEdit}{aboutEdit}</View> : <View style={{ gap: 14 }}>{top}{about.trim() ? <View style={{ borderRadius: rad.lg, padding: 16, backgroundColor: ink.card }}><T size={15.5} asis style={{ lineHeight: 23 }}>{about}</T></View> : null}</View>} />
+      fixed={(editing) => editing ? <View {...({ dataSet: { top: "1" } } as object)} style={{ gap: 14 }}>{topEdit}{aboutEdit}</View> : <View style={{ gap: 14 }}>{top}{about.trim() ? <View style={{ borderRadius: rad.lg, padding: 16, backgroundColor: ink.card }}><T size={15.5} asis style={{ lineHeight: 23 }}>{about}</T></View> : null}</View>} />
   );
   const said = state === "saving" ? "saving…" : state === "publishing" ? "publishing…" : dirty ? "draft saved · not live yet" : "live";
   const hb = (label: string, icon: IconName, go: () => void, on?: boolean) => <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={go} style={(st) => ({ height: 40, paddingHorizontal: 13, borderRadius: rad.md, flexDirection: "row", alignItems: "center", gap: 7, borderWidth: 1, borderColor: on ? c.ink : c.edge, backgroundColor: on ? c.soft : (st as { hovered?: boolean }).hovered || st.pressed ? c.press : c.card })}><Icon name={icon} size={16} color={c.ink} /><T size={14.5} weight="bold">{label}</T></Pressable>;
@@ -284,14 +292,18 @@ function Editor({ title, above, org, page, onSave, events = [], top: topOf, bann
       <View style={{ flex: 1, flexDirection: "row", borderTopWidth: 1, borderTopColor: c.div }}>
         <Shade depth="panel"><View ref={setLeft as never} style={[col, { width: 392, minHeight: 0, backgroundColor: isDark(c.bg) ? shaded(c, "panel").bg : "#FAFAF9" }]} /></Shade>
         <View onLayout={(e) => setArea({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} style={{ flex: 1, minWidth: 0, backgroundColor: isDark(c.bg) ? "#1B1B1C" : "#ECECEB" }}>
-        {/* over the page: the bar for the block you're on, and which screen it's for in the corner */}
-        <View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, right: 0, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingTop: 12, height: 62, zIndex: 20 }}><View pointerEvents="box-none" style={{ flex: 1, minWidth: 0, alignItems: "flex-start" }}><View ref={setBar as never} style={looking ? { display: "none" } : { maxWidth: "100%" }} /></View></View>
+        {/* pinned over the page, and always there, so picking something never moves the page */}
+        <View style={{ flexGrow: 0, flexShrink: 0, minHeight: 50, zIndex: 20, backgroundColor: c.card, borderBottomWidth: 1, borderBottomColor: c.div, ...(looking ? { display: "none" as const } : null) }}><View ref={setBar as never} style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", minHeight: 49, paddingHorizontal: 12, gap: 2 }} /></View>
         {/* the page's pages, out of the way at the bottom */}
-        <View pointerEvents="box-none" style={{ position: "absolute", bottom: 16, left: 16, right: 16, alignItems: "center", zIndex: 20 }}><View ref={setFoot as never} style={looking ? { display: "none" } : { maxWidth: "100%" }} /></View>
-        <View style={{ position: "absolute", bottom: 16, right: 16, zIndex: 21 }}><Devices value={device} onChange={setDevice} /></View>
+        <View pointerEvents="box-none" style={{ position: "absolute", bottom: 16, left: 16, right: 16, alignItems: "center", zIndex: 20 }}>
+          <View style={{ maxWidth: "100%", height: 46, paddingHorizontal: 6, flexDirection: "row", alignItems: "center", borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge, shadowColor: fx.shadow, shadowOpacity: 0.13, shadowRadius: 14, shadowOffset: { width: 0, height: 4 } }}>
+            <View style={looking ? { display: "none" } : { flexDirection: "row", alignItems: "center" }}><View ref={setFoot as never} /><View style={{ width: 1, height: 22, marginHorizontal: 5, backgroundColor: c.div }} /></View>
+            <Devices value={device} onChange={setDevice} />
+          </View>
+        </View>
         {looking ? <View style={{ flex: 1, alignItems: "center", paddingTop: 20 }}>{area.w ? seen(device) : null}</View> : null}
         {/* kept as it was while you look, so you come back to the block you were on */}
-        <ScrollView {...({ dataSet: { canvas: "1" } } as object)} showsVerticalScrollIndicator={false} style={{ flex: 1, ...(looking ? { display: "none" as const } : null) }} contentContainerStyle={{ padding: 24, paddingTop: 68, paddingBottom: 120, alignItems: "center" }} keyboardShouldPersistTaps="handled">
+        <ScrollView {...({ dataSet: { canvas: "1" } } as object)} showsVerticalScrollIndicator={false} style={{ flex: 1, ...(looking ? { display: "none" as const } : null) }} contentContainerStyle={{ padding: 24, paddingBottom: 120, alignItems: "center" }} keyboardShouldPersistTaps="handled">
           <VibePage page={shown} id={org.id} style={{ width: "100%", maxWidth: device === "phone" ? 430 : 820, ...(v ? null : { backgroundColor: c.bg }), borderRadius: rad.lg, padding: 24, minHeight: 600 }}>{blocks}</VibePage>
         </ScrollView>
         </View>

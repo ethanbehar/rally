@@ -1,5 +1,5 @@
 import { useWindowDimensions, View } from "react-native";
-import { CoverPage } from "@/components/Cover";
+import { CoverPage, faceOf } from "@/components/Cover";
 import { OrgPageBlocks } from "@/components/OrgBlocks";
 import { Plain, VibePage } from "@/components/Vibe";
 import { Button, T } from "@/components/ui";
@@ -340,7 +340,7 @@ export function ClubPage({ school, slug }: { school: string; slug: string }) {
   // a page with a look of its own is the whole page here too: its cover, then what it says
   const pg = c?.page as OrgPage | undefined, look = vibeOf(pg);
   const navs = pg ? navTabs(pg) : [], join = sharer ? `/join?r=${sharer}` : "/join";
-  const cta = (pg?.sections ?? []).find((x) => x.kind === "buttons")?.items?.find((i) => i.a.trim() && linkFor(i.b)), firstPic = (pg?.sections ?? []).find((x) => x.kind === "photos")?.items?.find((i) => i.img && !ownClip(i.img))?.img;
+  const cta = (pg?.sections ?? []).find((x) => x.kind === "buttons")?.items?.find((i) => i.a.trim() && linkFor(i.b)), firstPic = (pg?.sections ?? []).find((x) => x.kind === "photos")?.items?.find((i) => i.img && !ownClip(i.img))?.img ?? faceOf(c?.logo_path);
   return (
     <>
       <Head>

@@ -48,7 +48,7 @@ function PageSettings({ as }: { as?: string }) {
     try { const next = await api.creatorSetDate(day, owner); setDays((d) => ({ ...d, [day]: next })); qc.invalidateQueries({ queryKey: ["creator"] }); } catch (e) { toast(friendlyError(e)); }
     setTapping(null);
   };
-  const slots = useBookingSlots({ shows: page.data?.shows ?? [], services: page.data?.services ?? [], reviews: page.data?.reviews ?? [], days, weekdays_open: !!v?.weekdays_open }, { mine: true, owner: row?.user_id, busy: tapping, onDay, onService: (id) => router.push(`/service/${id}` as never) });
+  const slots = useBookingSlots({ shows: page.data?.shows ?? [], services: page.data?.services ?? [], reviews: page.data?.reviews ?? [], days, weekdays_open: !!v?.weekdays_open }, { mine: true, edit: true, owner: row?.user_id, busy: tapping, onDay, onService: (id) => router.push(`/service/${id}` as never) });
 
   const pageRow = (x: api.MyCreatorPage) => (
     <Pressable key={x.user_id} accessibilityRole="button" onPress={() => router.replace((x.owner ? "/creator" : `/creator?as=${x.user_id}`) as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 50, paddingHorizontal: 10, borderRadius: rad.md, backgroundColor: pressed ? c.press : c.soft })}>
@@ -75,7 +75,7 @@ function PageSettings({ as }: { as?: string }) {
   );
   const url = `https://rallyu.app/@${v.handle}`;
   return (
-    <BookingEditor title={mine ? (isHelp(v.kind) ? "my services page" : "my creator page") : row?.shown_name ?? "creator page"} handle={v.handle} namePh={mine ? me.data?.full_name : row?.shown_name} slots={slots} save={save}
+    <BookingEditor title={mine ? (isHelp(v.kind) ? "my services page" : "my creator page") : row?.shown_name ?? "creator page"} handle={v.handle} namePh={mine ? me.data?.full_name : row?.shown_name} slots={slots} adds={{ shows: ["post a show", `/compose?kind=event&creator=${row?.user_id ?? 1}`], prices: ["add something to book", "/compose?kind=list&what=service"] }} save={save}
       b={{ id: v.user_id, name: v.name || row?.shown_name || "", kind: v.kind, photo_path: v.photo_path ?? row?.shown_photo ?? null, bio: v.bio, price: v.price, proof: v.proof, media: v.media, page: v.page, stars: page.data?.stars }}
       draft="creator" onSee={() => router.push(`/c/${v.handle}` as never)} onShare={async () => { const r = await shareUrl(url); if (r === "copied") toast("link copied · put it in your bio"); }}
       above={

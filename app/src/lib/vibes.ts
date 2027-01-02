@@ -338,6 +338,7 @@ export const VIBE_CSS = `
 [data-vibe=typed] [data-in] img{filter:grayscale(1) contrast(1.15);mix-blend-mode:multiply}
 [data-vibe] svg:not([data-round]),[data-vibe] svg *:not([data-round]),[data-vibe] [data-flat]:not([data-round]){border-radius:0!important}
 [data-vibe] [data-disc] *:not([data-round]){border-radius:50%!important}
+[data-vibe] [data-sq] *{border-radius:0!important}
 [data-snap]{transition:transform 190ms cubic-bezier(.2,1.5,.4,1)}
 [data-blk] [data-in]{animation:none!important}
 @media (hover:hover){[data-snap]:not([data-blk] *):hover{transform:rotate(0deg) scale(1.035)!important;z-index:5}}

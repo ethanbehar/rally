@@ -11,7 +11,7 @@ import { finds } from "@/lib/format";
 import { useMe, useServices } from "@/hooks/data";
 import { CatBanner, exitCats, goCat, nextCat, useCampusCats } from "@/components/CampusCats";
 import * as api from "@/lib/api";
-import { fonts, useColors, rad } from "@/lib/theme";
+import { pickBox, fonts, useColors, rad } from "@/lib/theme";
 
 export const price = (cents: number) => (cents ? `$${(cents / 100).toFixed(cents % 100 ? 2 : 0)}` : "free");
 
@@ -53,7 +53,7 @@ export default function Services() {
       </View>
       <Row gap={6}>
         {([["soon", "soonest opening"], ["price", "lowest price"]] as ["soon" | "price", string][]).map(([k, l]) => (
-          <Pressable key={k} accessibilityRole="radio" accessibilityState={{ selected: order === k }} onPress={() => setOrder(k)} style={{ height: 32, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", backgroundColor: order === k ? c.ink : "transparent", borderWidth: 1, borderColor: order === k ? c.ink : c.div }}><T size={12.5} weight="bold" color={order === k ? c.bg : c.ink}>{l}</T></Pressable>
+          <Pressable key={k} accessibilityRole="radio" accessibilityState={{ selected: order === k }} onPress={() => setOrder(k)} style={{ height: 32, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", ...pickBox(c, order === k) }}><T size={12.5} weight="bold" color={order === k ? c.ink : c.muted2}>{l}</T></Pressable>
         ))}
       </Row>
       {q.isLoading ? <Loading /> : !list.length && !people.length ? (find.trim() ? <Empty title={`nothing for "${find.trim()}"`} sub="try another word, or offer it yourself" /> : <Empty title="nothing here yet" sub="be the first to offer something" />) : (
