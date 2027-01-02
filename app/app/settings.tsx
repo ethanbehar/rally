@@ -2,7 +2,6 @@ import { AccountInfo } from "@/components/AccountInfo";
 import { SignOutSheet } from "@/components/SignOut";
 import { openFriends } from "@/lib/friendsPop";
 import { useWide } from "@/lib/wide";
-import { GooseRide } from "@/components/GooseRide";
 // Settings, kept short: a handful of groups, each row something you'd actually come here for. Everything about
 // you (photo, name, bio, where you live, the check) lives on one page, /account.
 import { lineFor } from "@/lib/duck";
@@ -189,7 +188,6 @@ export function SettingsIn() {
         </Pressable>
       ) : null}
       {/* the semester recap is off for everyone for now (Dec 12); admins can still open it from here to see it */}
-      {role.data === "admin" ? <Group label="mods only" rows={[{ thumb: <View pointerEvents="none" style={{ width: 22, alignItems: "center" }}><GooseRide ride="rocket" height={22} play={false} /></View>, title: "your semester on rally", onPress: () => router.push("/wrapped") }]} /> : null}
 
 
       <Group rows={[

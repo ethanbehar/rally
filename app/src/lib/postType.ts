@@ -10,7 +10,7 @@ export function guessType(text: string): PType | null {
   if (/\b(\d+ ?% off|student discount|discount|bogo|half off|promo)\b/.test(t)) return "deal";
   if (/\b(hiring|internships?|now accepting|applications? (are )?(open|due)|apply by|research (position|assistant)|paid position|we'?re recruiting)\b/.test(t)) return "opening";
   if (/\b(tutoring|i tutor|haircuts?|cutting hair|braids|nails|lashes|headshots|photoshoots?|i can (fix|cut|do|teach|edit)|offering)\b/.test(t)) return "service";
-  if (/\b((rpi|campus|school|they) should|we need a|wish (we|there|the|rpi)|why (isn'?t|is there no)|bring back)\b/.test(t)) return "wish";
+  // "campus should…" used to start a wish. the wishlist is waiting (components/Later), so it's a post like any other
   if (/\b(study spot|hidden gem|new (spot|cafe|café|restaurant|place)|underrated (spot|place))\b/.test(t)) return "place";
   if (/\b(psa|heads up|lost|found|closed|closing|cancell?ed|delayed|detour|power('?s)? out|free)\b/.test(t)) return "psa";
   if (/\?|\b(anyone|does anybody|where can|how do|recommend|looking for)\b/.test(t)) return "ask";

@@ -611,17 +611,18 @@ export function PickWord({ label, on, onPress }: { label: string; on: boolean; o
 /** One of a few: a small button that says what's picked and opens the rest (Jan 1: every picker is one of these, not a row
  *  of words). `row` is for the page editor, where you try one after another and watch the page change. */
 export function Segmented<K extends string>({ options, value, onChange, look }: { options: [K, string][]; value: K; onChange: (k: K) => void; look?: "tabs" | "row" }) {
+  const all = useContext(SoftTabs) === "all";
   if (look === "row") return <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 2 }}>{options.map(([k, label]) => <PickWord key={k} label={label} on={value === k} onPress={() => { if (k !== value) { tap(); onChange(k); } }} />)}</View>;
   // "tabs" goes between pages, so it's the pill. a filter, or more than fits side by side, is a menu
-  if (look === "tabs" && options.length <= 6) return <PageTabs options={options} value={value} onChange={onChange} />;
+  if ((look === "tabs" || all) && options.length <= 6) return <PageTabs options={options} value={value} onChange={onChange} />;
   return <View style={{ flexDirection: "row" }}><PickButton label="pick one" options={options} value={value} onChange={onChange} /></View>;
 }
 /** Going between pages that sit side by side: a soft track with one pill that glides to the picked word. Each word keeps its own
  *  width, and it scrolls sideways when there isn't room. `n` is what's waiting there. */
 /** settings, admin and a club's dashboard: the tabs are words with a soft block behind the one you're on, no frame round them (Jan 2) */
-export const SoftTabs = createContext(false);
+export const SoftTabs = createContext<boolean | /** admin: its filters are this row too, not menus */ "all">(false);
 export function PageTabs<K extends string>({ options, value, onChange, size = 14.5, height = 34 }: { options: readonly (readonly [K, string, number?])[]; value: K; onChange: (k: K) => void; size?: number; height?: number }) {
-  const c = useColors(), soft = useContext(SoftTabs), boxes = useRef<Record<string, { x: number; w: number }>>({}), x = useRef(new Animated.Value(0)).current, w = useRef(new Animated.Value(0)).current;
+  const c = useColors(), soft = !!useContext(SoftTabs), boxes = useRef<Record<string, { x: number; w: number }>>({}), x = useRef(new Animated.Value(0)).current, w = useRef(new Animated.Value(0)).current;
   const [ready, setReady] = useState(false), sc = useRef<{ scrollTo: (o: { x: number; animated: boolean }) => void } | null>(null), room = useRef(0);
   const go = (instant?: boolean) => { const b = boxes.current[value]; if (!b) return; if (room.current) sc.current?.scrollTo({ x: Math.max(0, b.x - (room.current - b.w) / 2), animated: !instant });
     if (instant) { x.setValue(b.x); w.setValue(b.w); return; }

@@ -1,3 +1,4 @@
+import { later } from "@/components/Later";
 import { Tag } from "@/components/Tag";
 import { pol, polished, polishedInk } from "@/lib/frost";
 // The student wishlist: what students want fixed or added on campus, upvoted. Officials and candidates (campus mods
@@ -18,7 +19,8 @@ export const WISH_CATS: api.WishCat[] = ["academics", "housing", "food", "safety
 export const statusTone = (s: api.WishStatus, c: ReturnType<typeof useColors>): [string, string] =>
   s === "done" ? [c.sage, c.sageInk] : s === "in progress" ? [c.blue, c.blueInk] : s === "adopted" ? [c.butter, c.butterInk] : s === "not happening" ? [c.soft, c.muted2] : [c.soft, c.ink];
 
-export default function Wishlist() {
+export default later("campus wishlist", Wishlist);
+function Wishlist() {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();

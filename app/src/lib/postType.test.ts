@@ -11,7 +11,7 @@ test("guesses the type from the words", () => {
   assert.equal(guessType("huge thanks to the dining hall staff"), "shoutout");
   assert.equal(guessType("15% off at the sub shop with a student id"), "deal");
   assert.equal(guessType("the lab is hiring a research assistant"), "opening");
-  assert.equal(guessType("rpi should keep the library open 24 hours"), "wish");
+  assert.equal(guessType("rpi should keep the library open 24 hours"), guessType("i like the library"));
   assert.equal(guessType("hidden gem study spot on the 4th floor"), "place");
   assert.equal(guessType(""), null);
   assert.equal(guessType("hello"), null);

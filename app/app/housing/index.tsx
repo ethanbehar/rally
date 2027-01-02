@@ -1,3 +1,4 @@
+import { later } from "@/components/Later";
 import { CAMPUS_COL, CampusMenu, Deck } from "@/components/CampusFrame";
 import { Tag } from "@/components/Tag";
 // Housing, its own part of rally: places (every address students live at, rated), landlords (scored from the places
@@ -22,7 +23,8 @@ import { fx, rad, useColors } from "@/lib/theme";
 
 type Tab = "places" | "landlords" | "roommates" | "sublets";
 
-export default function Housing() {
+export default later("housing", Housing);
+function Housing() {
   const c = useColors();
   const params = useLocalSearchParams<{ tab?: Tab }>();
   const [tab, setTab] = useState<Tab>(params.tab === "landlords" || params.tab === "sublets" || params.tab === "roommates" ? params.tab : "places");

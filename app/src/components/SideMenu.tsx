@@ -1,12 +1,12 @@
 // A computer's layout for a page with sections (admin, settings): the menu stays on the left, what you picked is beside
 // it, the way Discord's settings work. On a phone the same pages are a list you tap into.
 import { Shade, shaded } from "@/lib/shade";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { scrollBox } from "@/lib/scrollDom";
 import { useSpot } from "@/lib/settingsHost";
 import { Pressable, ScrollView, View } from "react-native";
 import { Icon, type IconName } from "@/components/Icon";
-import { BackArrow, CloseEsc, PageTabs, Sheet, SoftTabs, T } from "@/components/ui";
+import { CloseEsc, PageTabs, Sheet, SoftTabs, T } from "@/components/ui";
 import { fx, rad, useColors } from "@/lib/theme";
 import { useWide } from "@/lib/wide";
 
@@ -22,7 +22,7 @@ function Near({ id, first, children }: { id: string; first: boolean; children: (
     const o = new IntersectionObserver((x) => { if (x.some((e) => e.isIntersecting)) setUp(true); }, { rootMargin: "500px 0px" }); o.observe(el); return () => o.disconnect(); }, [up]);
   return <View ref={ref as never} {...({ dataSet: { part: id } } as object)} style={{ gap: 12, minHeight: up ? undefined : 320 }}>{up ? children() : null}</View>;
 }
-export function SideMenu({ groups, on, children, parts, at, head, foot, page, max = 900 }: { /** it has the whole window: an arrow back at the top of the list, and no x */ page?: boolean; /** what's in the open section, in order */ parts?: Part[]; /** the part to open on */ at?: string; groups: { label?: string; items: MenuItem[] }[]; on: string | null; children?: ReactNode; /** over the list: whose settings these are */ head?: ReactNode; foot?: ReactNode; max?: number }) {
+export function SideMenu({ groups, on, children, parts, at, head, foot, top, max = 900 }: { /** over the list, under the name (a search) */ top?: ReactNode;  /** what's in the open section, in order */ parts?: Part[]; /** the part to open on */ at?: string; groups: { label?: string; items: MenuItem[] }[]; on: string | null; children?: ReactNode; /** over the list: whose settings these are */ head?: ReactNode; foot?: ReactNode; max?: number }) {
   const c = shaded(useColors(), "panel"), side = useRef<unknown>(null), main = useRef<unknown>(null), shown = useSpot().on;
   const list = parts ?? [], ids = list.map((x) => x.key).join("|"), [seen, setSeen] = useState(at ?? list[0]?.key), hold = useRef<(() => void) | null>(null);
   // the two lists that scroll, found from something inside them
@@ -45,11 +45,12 @@ export function SideMenu({ groups, on, children, parts, at, head, foot, page, ma
     if (now && now.dataset.part !== seen) setSeen(now.dataset.part!);
   };
   return (
-    <SoftTabs.Provider value><View style={{ flex: 1, flexDirection: "row" }}>
+    <SoftTabs.Provider value={useContext(SoftTabs) || true}><View style={{ flex: 1, flexDirection: "row" }}>
       <Shade depth="panel"><View style={{ flexGrow: 0, flexShrink: 0, width: 264, backgroundColor: c.bg, borderRightWidth: 1, borderRightColor: c.div }}>
         <ScrollView onScroll={(e) => { if (shown) sideY = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={50} showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 22, paddingBottom: 30 }}>
           <View ref={side as never} />
-          {head ? <View style={{ paddingBottom: 16, flexDirection: "row", alignItems: "center", gap: 4, marginLeft: page ? -8 : 0 }}>{page ? <BackArrow /> : null}<View style={{ flex: 1, minWidth: 0 }}>{head}</View></View> : null}
+          {head ? <View style={{ paddingBottom: 16, flexDirection: "row", alignItems: "center", gap: 4 }}><View style={{ flex: 1, minWidth: 0 }}>{head}</View></View> : null}
+          {top ? <View style={{ paddingBottom: 12 }}>{top}</View> : null}
           {groups.map((g, i) => (
             <View key={g.label ?? i} style={{ gap: 2, paddingTop: i ? 10 : 0, marginTop: i ? 10 : 0, borderTopWidth: i ? 1 : 0, borderTopColor: c.div }}>
               {g.label ? <T size={13} weight="bold" color={c.muted2} style={{ paddingHorizontal: 12, paddingBottom: 4 }}>{g.label}</T> : null}
@@ -77,7 +78,7 @@ export function SideMenu({ groups, on, children, parts, at, head, foot, page, ma
           {list.map((x, i) => <View key={`${on}/${x.key}`} style={i ? { marginTop: 22, paddingTop: 22, borderTopWidth: 1, borderTopColor: c.div } : null}><Near id={x.key} first={!i}>{() => <><MenuTitle sub={x.sub} right={x.right}>{x.label}</MenuTitle>{x.body()}</>}</Near></View>)}
           {children}
         </ScrollView>
-        {page ? null : <View style={{ position: "absolute", top: 14, right: 14 }}><CloseEsc /></View>}
+        <View style={{ position: "absolute", top: 14, right: 14 }}><CloseEsc /></View>
       </View>
     </View></SoftTabs.Provider>
   );

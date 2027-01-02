@@ -1,5 +1,6 @@
 // One landlord, scored from every review of every place they rent out (plus older landlord-only star reviews):
 // the score and what it's made of, their places, and what people say.
+import { later } from "@/components/Later";
 import { useQuery } from "@tanstack/react-query";
 import { polished } from "@/lib/frost";
 import { router, useLocalSearchParams } from "expo-router";
@@ -13,7 +14,8 @@ import * as api from "@/lib/api";
 import { ago } from "@/lib/format";
 import { rad, useColors } from "@/lib/theme";
 
-export default function Landlord() {
+export default later("housing", Landlord);
+function Landlord() {
   const c = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const q = useQuery({ queryKey: ["housing", "landlord", id], queryFn: () => api.housingLandlord(id) });

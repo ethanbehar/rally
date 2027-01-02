@@ -1,3 +1,4 @@
+import { later } from "@/components/Later";
 import { Tag } from "@/components/Tag";
 import { pol } from "@/lib/frost";
 // One wish: the upvotes, who took it on (officials and candidates, labelled), and every update since.
@@ -16,7 +17,8 @@ import { ReportSheet } from "@/components/ReportSheet";
 
 const STATUSES: api.WishStatus[] = ["open", "adopted", "in progress", "done", "not happening"];
 
-export default function WishScreen() {
+export default later("campus wishlist", WishScreen);
+function WishScreen() {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();

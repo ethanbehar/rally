@@ -1,5 +1,6 @@
 // One place: its score and what it's made of, what people pay, the landlord, sublets there now, and every review.
 // "rate it" is the main button; `?rate=1` opens it straight away (after adding the place).
+import { later } from "@/components/Later";
 import { useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
@@ -12,7 +13,8 @@ import { Button, Empty, Loading, Row, Screen, T } from "@/components/ui";
 import * as api from "@/lib/api";
 import { rad, useColors } from "@/lib/theme";
 
-export default function Place() {
+export default later("housing", Place);
+function Place() {
   const c = useColors();
   const { id, rate } = useLocalSearchParams<{ id: string; rate?: string }>();
   const q = useQuery({ queryKey: ["housing", "place", id], queryFn: () => api.housingPlace(id) });

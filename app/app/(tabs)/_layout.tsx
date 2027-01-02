@@ -1,3 +1,4 @@
+import { BugButton, useBug } from "@/components/BugButton";
 import { setShorts } from "@/lib/format";
 import { shaded } from "@/lib/shade";
 import { YouPanel } from "@/components/YouPanel";
@@ -63,6 +64,7 @@ export function Bar({ index, go, unread, me, bottom, onTab, tabs: TABS = TAB_LIS
   useEffect(() => { if (picked !== null) setNavPinned(TABS[picked]?.name === "social"); }, [picked]);
   useEffect(() => { Animated.timing(x, { toValue: shown, duration: 340, easing: Easing.bezier(...ease.slide), useNativeDriver: false }).start(); }, [shown, x]);
   // tucked: 74 in from each side, 40 tall buttons, no labels
+  const bug = useBug();
   const side = navHide.interpolate({ inputRange: [0, 1], outputRange: [14, 74] });
   const cellH = navHide.interpolate({ inputRange: [0, 1], outputRange: [52, 40] });
   const cell = navHide.interpolate({ inputRange: [0, 1], outputRange: [(W - 28 - 14) / TABS.length, (W - 148 - 14) / TABS.length] });
@@ -110,7 +112,7 @@ export function Bar({ index, go, unread, me, bottom, onTab, tabs: TABS = TAB_LIS
           <Pressable key={t.name} accessibilityRole="tab" accessibilityLabel={t.label} accessibilityState={{ selected: on }} onPress={() => { setNavHidden(false); go(t.name); }} style={{ flex: 1 }}>
             <Animated.View style={{ height: cellH, alignItems: "center", justifyContent: "center", gap: 1 }}>
               <View style={{ height: 24, justifyContent: "center" }}>
-                {t.name === "you" && me ? <View style={{ borderRadius: 999, borderWidth: on ? 2 : 1, padding: on ? 1.5 : 0, borderColor: on ? c.ink : "rgba(78,68,64,0.15)" }}><Avatar name={me.full_name} path={me.avatar_path} size={23} /></View> : <Icon name={t.icon} size={22} color={on ? c.tanInk : c.muted} />}
+                {t.name === "you" && me ? <Avatar name={me.full_name} path={me.avatar_path} size={24} /> : <Icon name={t.icon} size={22} color={on ? c.tanInk : c.muted} />}
               </View>
               <Animated.View style={{ height: labelH, opacity: labelOp, overflow: "hidden" }}>
                 <T size={12} weight="bold" color={on ? c.tanInk : c.muted} style={{ fontFamily: fonts.displayBold, lineHeight: 15 }}>{t.name === "campus" && town ? "local" : t.label}</T>
@@ -172,6 +174,7 @@ export function Rail({ index, go, unread, me, onTab }: { index: number; go: (nam
   const [picked, setPicked] = useState<number | null>(null);
   useEffect(() => { onTabPicked(setPicked); return () => onTabPicked(null); }, []);
   useEffect(() => { setPicked(null); tabNow.index = index; onTab?.(TABS[index]?.name ?? "index"); }, [index]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const bug = useBug();
   const shown = picked ?? index, path = usePathname(), bell = useBellCount(), notes = useBellDrawer();
   const team = useQuery({ queryKey: ["myRole"], queryFn: api.myRole, staleTime: 600_000 }).data;
   const side = (label: string, icon: IconName, to: string, n = 0, dot = false) => { const isBell = to === "/notifications", on = path === to || (isBell && notes); return (
@@ -183,12 +186,17 @@ export function Rail({ index, go, unread, me, onTab }: { index: number; go: (nam
       </View>
       <View style={{ width: 140, flexShrink: 0, paddingLeft: 8 }}><T size={16} weight="bold" color={on ? c.tanInk : c.ink}>{label}</T></View>
     </Pressable>); };
+  const bugRow = (
+    <Pressable accessibilityRole="button" accessibilityLabel="Report a bug or an idea" onPress={bug.show} style={(st) => ({ height: 52, borderRadius: rad.md, overflow: "hidden", flexDirection: "row", alignItems: "center", backgroundColor: (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
+      <View style={{ width: 56, height: 52, alignItems: "center", justifyContent: "center" }}><Icon name="flag" size={23} color={c.muted} /></View>
+      <View style={{ width: 140, flexShrink: 0, paddingLeft: 8 }}><T size={16} weight="bold">report a bug</T></View>
+    </Pressable>);
   return (
     // the strip keeps its place; hovering opens it over the page with each name beside its icon
     <View style={{ width: RAIL }}>{createPortal(
     <View style={{ position: "fixed", top: 0, left: 0, bottom: 0, width: RAIL, zIndex: open ? 10001 : 5 } as object}>
       <View ref={strip as never} accessibilityRole="tablist"
-        style={[{ position: "absolute", top: 0, bottom: 0, left: 0, width: open ? 242 : RAIL, paddingHorizontal: 10, paddingTop: "max(104px, 24vh)" as unknown as number, paddingBottom: 10, gap: 6, overflow: "hidden", backgroundColor: `var(--home, ${c.bg})`, borderRightWidth: 1, borderRightColor: c.div }, open ? { shadowColor: fx.shadow, shadowOpacity: 0.14, shadowRadius: 20, shadowOffset: { width: 8, height: 0 } } : null,
+        style={[{ position: "absolute", top: 0, bottom: 0, left: 0, width: open ? 242 : RAIL, paddingHorizontal: 10, paddingTop: "max(104px, 24vh)" as unknown as number, paddingBottom: 26, gap: 6, overflow: "hidden", backgroundColor: `var(--home, ${c.bg})`, borderRightWidth: 1, borderRightColor: c.div }, open ? { shadowColor: fx.shadow, shadowOpacity: 0.14, shadowRadius: 20, shadowOffset: { width: 8, height: 0 } } : null,
           { transitionProperty: "width, background-color", transitionDuration: "170ms, 220ms", transitionTimingFunction: "cubic-bezier(.2,.8,.2,1)" } as object]}>
         {/* the logo lives here on a computer, not on each page's banner */}
         <Pressable accessibilityRole="button" accessibilityLabel="rally, home" onPress={() => go("index")} style={{ position: "absolute", top: 20, left: 10, right: 10, overflow: "hidden", flexDirection: "row", alignItems: "center", height: 52 }}>
@@ -202,9 +210,9 @@ export function Rail({ index, go, unread, me, onTab }: { index: number; go: (nam
             {/* notifications sit with the pages, just before you; settings at the very bottom */}
             {t.name === "you" ? side("notifications", "bell", "/notifications", bell.need, !bell.need && bell.dot) : null}
             <Pressable accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }} onPress={() => { if (notes) { bellDrawer.set(false); if (shown === i) return; } go(t.name); }}
-              style={(st) => ({ height: 52, borderRadius: rad.md, overflow: "hidden", flexDirection: "row", alignItems: "center", backgroundColor: (on && (open || t.name !== "you")) || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
+              style={(st) => ({ height: 52, borderRadius: rad.md, overflow: "hidden", flexDirection: "row", alignItems: "center", backgroundColor: on || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
               <View style={{ width: 56, height: 52, alignItems: "center", justifyContent: "center" }}>
-                {t.name === "you" && me ? <View style={{ borderRadius: 999, borderWidth: on ? 2 : 1, padding: on ? 2 : 0, borderColor: on ? c.ink : "rgba(78,68,64,0.15)" }}><Avatar name={me.full_name} path={me.avatar_path} size={29} /></View> : <Icon name={t.icon} size={25} color={on ? c.tanInk : c.muted} />}
+                {t.name === "you" && me ? <Avatar name={me.full_name} path={me.avatar_path} size={29} /> : <Icon name={t.icon} size={25} color={on ? c.tanInk : c.muted} />}
                 {t.name === "social" ? <Badge n={unread} style={{ position: "absolute", top: 3, right: 4 }} /> : null}
               </View>
               <View style={{ width: 140, flexShrink: 0, paddingLeft: 8 }}><T size={16} weight="bold" color={on ? c.tanInk : c.ink}>{label}</T></View>
@@ -214,10 +222,11 @@ export function Rail({ index, go, unread, me, onTab }: { index: number; go: (nam
         })}
         <View style={{ flex: 1 }} />
         {/* the rally team and campus mods: their tools sit right above settings */}
+        {bugRow}
         {team ? side(team.startsWith("mod") ? "campus mod" : "admin", "shield", "/admin") : null}
         {side("settings", "gear", "/settings")}
       </View>
-    </View>, document.body)}<BellDrawer /></View>
+    </View>, document.body)}<BellDrawer />{bug.sheet}</View>
   );
 }
 
@@ -318,6 +327,7 @@ function PostButton({ bottom, barBottom, tab }: { bottom: number; barBottom: num
           </Animated.View>
         )}
       </Animated.View>
+      {tab === "you" ? <BugButton bottom={bottom} /> : null}
     </>
   );
 }

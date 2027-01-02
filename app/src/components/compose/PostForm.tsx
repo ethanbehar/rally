@@ -30,7 +30,7 @@ export function PostForm({ frame, report, restore, setKind }: FormProps) {
   const school = useSchool();
   const me = useMe();
   const lp = useLocalSearchParams<{ what?: string; name?: string }>();
-  const start: PType | null = lp.what === "service" || lp.what === "place" || lp.what === "deal" || lp.what === "sell" ? lp.what : lp.what === "idea" ? "wish" : null;
+  const start: PType | null = lp.what === "service" || lp.what === "place" || lp.what === "deal" || lp.what === "sell" ? lp.what : null;
   const [type, setType] = useState<PType>(start ?? "ask");
   const [chosen, setChosen] = useState(!!start);   // picked by hand: stop guessing
   const [title, setTitle] = useState(restore?.kind === "post" ? restore.title : lp.name ? String(lp.name).slice(0, 80) : "");

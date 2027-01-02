@@ -74,7 +74,7 @@ export default function Market() {
   return (
     // opened as campus's housing category: the title is the category switcher and a swipe walks the loop
     <Screen title={asCat ? "sublets" : "marketplace"}>
-      <Segmented look="tabs" options={[["item", "things"], ["sublet", "housing"], ["borrow", "borrow"]]} value={tab} onChange={setTab} />
+      <Segmented look="tabs" options={[["item", "things"], ["borrow", "borrow"]]} value={tab} onChange={setTab} />
       {tab === "borrow" ? <><BorrowList open={lend} setOpen={setLend} /><Button kind="soft" icon="plus" label="ask or offer something" onPress={() => setLend(true)} /></> : <>
       {kind === "sublet" ? (
         <>
