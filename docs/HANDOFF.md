@@ -2184,3 +2184,4 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
 - **Campus bottom**: `CampusGlance.tsx`, two columns: the wall, people you may know (`useFiveToday`, shared with friends), opportunities, the interest of yours somebody posted in last.
 - **Left bar**: `RAIL_ZOOM` 0.94, every tile 50 with `CORNER` 14.
 - **School form**: one line each (where, degree, major, after that). `PickBox` shows seven at most from a long list; `clears` lets emptying it mean none.
+- **Page editor**: the light/dark and phone/computer buttons show what you are on now, not what pressing them gives you.

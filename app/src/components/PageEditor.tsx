@@ -301,7 +301,7 @@ function Editor({ kind, acts, face, title, above, org, page, onSave, events = []
         <View pointerEvents="box-none" style={{ position: "absolute", top: barTop, left: 10, right: 10, zIndex: 40, flexDirection: "row", alignItems: "center", gap: 8 }}>
           <View style={[floaty, { borderRadius: 19 }]}><BackArrow /></View>
           <View style={{ flex: 1 }} />
-          <View style={[floaty, { flexDirection: "row", borderRadius: 19, paddingHorizontal: 3 }]}>{onlyIcon("Undo", "undo", undo)}{onlyIcon("Redo", "redo", redo)}{turns ? onlyIcon(dark ? "Make it light" : "Make it dark", dark ? "sun" : "moon", turn) : null}{onlyIcon("More", "more", () => setMore(true))}</View>
+          <View style={[floaty, { flexDirection: "row", borderRadius: 19, paddingHorizontal: 3 }]}>{onlyIcon("Undo", "undo", undo)}{onlyIcon("Redo", "redo", redo)}{turns ? onlyIcon(dark ? "Make it light" : "Make it dark", dark ? "moon" : "sun", turn) : null}{onlyIcon("More", "more", () => setMore(true))}</View>
           <Pressable accessibilityRole="button" accessibilityState={{ disabled: !dirty }} disabled={!dirty || state === "publishing"} onPress={onPublish} style={({ pressed }) => ({ height: 38, paddingHorizontal: 14, gap: 7, borderRadius: 19, flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: c.ink, opacity: pressed ? 0.85 : 1 })}><Icon name="globe" size={15} color={c.bg} /><T size={14} weight="bold" color={c.bg} style={{ opacity: dirty ? 1 : 0.55 }}>{state === "publishing" ? "publishing…" : dirty ? "publish" : "live"}</T></Pressable>
         </View>
         <View onLayout={(e) => setArea({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} style={{ flex: 1, minHeight: 0, overflow: "hidden", backgroundColor: v ? paintOf(shown)?.bg ?? c.bg : c.bg }}>
@@ -331,7 +331,7 @@ function Editor({ kind, acts, face, title, above, org, page, onSave, events = []
         </View></Shade>
         <View onLayout={(e) => setArea({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} style={{ flex: 1, minWidth: 0, backgroundColor: isDark(c.bg) ? "#1B1B1C" : "#ECECEB" }}>
         <Row gap={8} style={{ position: "absolute", top: 12, right: 14, zIndex: 40 }}>
-          <View style={[floaty, { height: 36, flexDirection: "row", borderRadius: rad.md, paddingHorizontal: 3, gap: 1 }]}>{cloud}{iconBtn("Undo", "undo", undo)}{iconBtn("Redo", "redo", redo)}{turns ? iconBtn(dark ? "Make it light" : "Make it dark", dark ? "sun" : "moon", turn) : null}{iconBtn(device === "computer" ? "See it on a phone" : "See it on a computer", device === "computer" ? "mobile" : "laptop", () => setDevice(device === "computer" ? "phone" : "computer"))}{onShare ? iconBtn("Share", "share", onShare) : null}</View>
+          <View style={[floaty, { height: 36, flexDirection: "row", borderRadius: rad.md, paddingHorizontal: 3, gap: 1 }]}>{cloud}{iconBtn("Undo", "undo", undo)}{iconBtn("Redo", "redo", redo)}{turns ? iconBtn(dark ? "Make it light" : "Make it dark", dark ? "moon" : "sun", turn) : null}{iconBtn(device === "computer" ? "See it on a phone" : "See it on a computer", device === "computer" ? "laptop" : "mobile", () => setDevice(device === "computer" ? "phone" : "computer"))}{onShare ? iconBtn("Share", "share", onShare) : null}</View>
           {go}
         </Row>
         <PhoneFrame on={device === "phone"} paper={v ? paintOf(shown)?.bg ?? c.bg : c.bg} height={Math.min(844, Math.max(420, area.h - 40))}>
