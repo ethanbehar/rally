@@ -2,6 +2,7 @@
 // it, a few links, one button, and very little else. A look decides the lettering, where the name sits, the wash over
 // the photo and the colours of everything under it. Nobody is asked about fonts, margins or hex codes. Clubs, creators
 // and booking pages all use these. "rally" is the app's own look and what a page has until someone picks.
+import type { TextLook } from "@/lib/api";
 import { isDark } from "./isDark";
 import { darkPalette, lightPalette, type Colors, type Lettering } from "./theme";
 
@@ -53,10 +54,10 @@ export type Vibe = {
   name: string; font: string; letters: Lettering;
   /** where the name sits on the photo */ spot: "top" | "middle" | "left" | "low" | "corner" | /** down the side on a computer, the page beside it */ "side" | /** a square sleeve with a card tucked over its corner */ "sleeve" | /** the photo in a frame of its own, the name on the page under it */ "card" | /** a round picture with the name under it */ "badge" | /** like a flyer: the name across the top, a framed photo, the rest under it */ "flyer" | /** words on the left, the photo on the right (stacked on a phone) */ "split" | /** the name in the middle with photos scattered round it */ "scatter" | /** words across the top, two photos under them */ "pair";
   /** scattered photos: little computer windows, or prints */ scatter?: "window" | "print"; /** the other pages as pills */ pills?: boolean; /** the one line gets a highlighter behind it */ mark?: boolean; /** what blocks of photos start with over them */ blockFx?: Fx[];
-  /** what they changed about the one line */ lineLook?: { color?: string; size?: number }; /** instead of the layout's own side */ align?: "left" | "center" | "right"; /** over the big photo, and how strong */ fx?: Fx[]; fxBy?: number; edge?: Edge; /** the one line in a script instead of plain */ say?: "script"; /** and stuck on the photo at an angle */ sticker?: boolean;
+  /** what they changed about the one line */ lineLook?: TextLook; /** and about the name */ nameLook?: TextLook; /** the name against the size that fits */ by?: number; /** instead of the layout's own side */ align?: "left" | "center" | "right"; /** over the big photo, and how strong */ fx?: Fx[]; fxBy?: number; edge?: Edge; /** the one line in a script instead of plain */ say?: "script"; /** and stuck on the photo at an angle */ sticker?: boolean;
   /** the page's own background */ back?: Back; /** corners: 2 is square */ round?: number;
   /** the name: as big as this share of the width, and how wide a letter runs in this lettering */ big: number; em: number; lines: number;
-  button: "solid" | "line"; /** the photo sits inside a border of the page's colour */ frame?: boolean;
+  btnRound?: number; button: ButtonLook; /** the photo sits inside a border of the page's colour */ frame?: boolean;
   /** each letter cut a different height, like a hand-drawn band logo */ warp?: boolean;
   tones: Tone[];
   photo: "tape" | "strip" | "ink" | "bare"; words: "paper" | "box" | "line" | "bare" | /** tidy soft cards */ "card"; tilt: number; gap: number;
@@ -236,7 +237,8 @@ export const fromColor = (x: string, mood: Mood, k: VibeKey): PageStyle => {
 };
 export const themeOf = (s?: PageStyle): [string, Mood] | null => { const m = s?.theme?.match(/^(#[0-9a-f]{6}):(light|dark|bold|#[0-9a-f]{6})$/i); return m ? [m[1], m[2] as Mood] : null; };
 /** What someone changed from the template they picked. Everything's optional: what isn't here comes from the template. */
-export type PageStyle = { /** how the top is laid out, instead of the template's own */ spot?: Vibe["spot"]; /** the one colour (and how dark) the rest came from */ theme?: string; paper?: string; ink?: string; hot?: string; name?: string; /** laid over the photo, and how much (0 to 1) */ tint?: string; tintBy?: number; font?: string; body?: string; /** title size against the template's */ size?: number; /** which side the top's words sit on */ align?: "left" | "center" | "right"; /** the one line under the name */ line?: { color?: string; size?: number }; upper?: boolean; button?: "solid" | "line"; fx?: Fx[]; fxBy?: number; edge?: Edge; say?: "script" | "plain"; /** the page's background, its corners */ back?: Back; round?: number };
+export type ButtonLook = "solid" | "line" | "soft" | "hard";
+export type PageStyle = { /** how the top is laid out, instead of the template's own */ spot?: Vibe["spot"]; /** the one colour (and how dark) the rest came from */ theme?: string; paper?: string; ink?: string; hot?: string; name?: string; /** laid over the photo, and how much (0 to 1) */ tint?: string; tintBy?: number; font?: string; body?: string; /** title size against the template's */ size?: number; /** which side the top's words sit on */ align?: "left" | "center" | "right"; /** the one line under the name */ line?: TextLook; /** and the rest about the name: its own lettering, effects, pieces of it */ title?: TextLook; upper?: boolean; button?: ButtonLook; /** its buttons' corners, when they aren't the same as the cards' */ btnRound?: number; fx?: Fx[]; fxBy?: number; edge?: Edge; say?: "script" | "plain"; /** the page's background, its corners */ back?: Back; round?: number };
 const own = new Map<string, Vibe>();
 const hex = (x?: string) => (x && /^#[0-9a-f]{6}$/i.test(x) ? x : undefined);
 /** black or white words, whichever reads on a colour */
@@ -248,12 +250,12 @@ export const vibeOf = (p?: { vibe?: string; style?: PageStyle } | null): Vibe | 
   const k = vibeKey(p); if (!k) return null;
   const base = VIBES[k], s = p!.style; if (!s || !Object.keys(s).length) return base;
   const key = k + JSON.stringify(s), had = own.get(key); if (had) return had;
-  const f = s.font ? TITLE_FONTS.find((x) => x.key === s.font) : undefined, bd = s.body ? BODY_FONTS.find((x) => x.key === s.body) : undefined, grow = Math.min(1.5, Math.max(0.6, s.size ?? 1));
+  const f = s.font ? TITLE_FONTS.find((x) => x.key === s.font) : undefined, bd = s.body ? BODY_FONTS.find((x) => x.key === s.body) : undefined, grow = Math.min(3, Math.max(0.3, s.size ?? 1));
   const letters: Lettering = { ...(f ? { ...f.letters, body: base.letters.body, bold: base.letters.bold } : base.letters), ...(bd ? { body: bd.body, bold: bd.bold } : null), ...(s.upper !== undefined ? { upper: s.upper } : null) };
-  const paper = hex(s.paper), ink = hex(s.ink), hot = hex(s.hot), name = hex(s.name), tint = hex(s.tint);
+  const paper = hex(s.paper), ink = hex(s.ink), hot = hex(s.hot), name = /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(s.name ?? "") ? s.name : undefined, tint = hex(s.tint);
   // the top laid out another way: words that were on the page may now be on the photo, or the other way round
   const spot = s.spot && s.spot !== base.spot ? s.spot : undefined, toPhoto = !!spot && offPhoto(base) && !offPhoto({ spot }), toPage = !!spot && !offPhoto(base) && offPhoto({ spot });
-  const v: Vibe = { ...base, ...(spot ? { spot, align: undefined, frame: undefined, warp: undefined, scatter: base.scatter ?? "print" } : null), ...(s.align ? { align: s.align } : null), ...(s.line ? { lineLook: s.line } : null), font: f?.letters.display ?? base.font, letters, em: (f?.em ?? base.em) * (s.upper === false && (f?.letters.upper ?? base.letters.upper) ? 0.9 : 1), big: base.big * grow, button: s.button ?? base.button, fx: s.fx ?? base.fx, fxBy: s.fxBy ?? base.fxBy, edge: s.edge ?? base.edge, say: s.say ? (s.say === "script" ? "script" : undefined) : base.say, back: s.back ?? base.back, round: s.round ?? base.round, warp: !spot && base.warp && (!f || f.letters.display === base.font),
+  const v: Vibe = { ...base, ...(spot ? { spot, align: undefined, frame: undefined, warp: undefined, scatter: base.scatter ?? "print" } : null), ...(s.align ? { align: s.align } : null), ...(s.line ? { lineLook: s.line } : null), font: f?.letters.display ?? base.font, letters, em: (f?.em ?? base.em) * (s.upper === false && (f?.letters.upper ?? base.letters.upper) ? 0.9 : 1), by: grow, nameLook: s.title, button: s.button ?? base.button, btnRound: s.btnRound, fx: s.fx ?? base.fx, fxBy: s.fxBy ?? base.fxBy, edge: s.edge ?? base.edge, say: s.say ? (s.say === "script" ? "script" : undefined) : base.say, back: s.back ?? base.back, round: s.round ?? base.round, warp: !spot && base.warp && (!f || f.letters.display === base.font),
     tones: base.tones.map((t) => { const pp = paper ?? t.paper, ii = ink ?? t.ink, hh = hot ?? t.hot; return { ...t, paper: pp, ink: ii, hot: hh, onHot: hot ? readOn(hh) : t.onHot, card: paper || ink ? (isDark(pp) ? mix(pp, "#FFFFFF", 0.07) : mix(pp, "#FFFFFF", 0.5)) : t.card, dark: isDark(pp), name: name ?? (toPhoto ? "#FFFDF6" : toPage && contrast(pp, t.name) < 3 ? (contrast(pp, hh) >= 3 ? hh : ii) : t.name),
       ...(tint ? { wash: [tint, s.tintBy ?? t.wash?.[1] ?? 0.4] as [string, number] } : s.tintBy !== undefined && t.wash ? { wash: [t.wash[0], s.tintBy] as [string, number] } : null) }; }) };
   if (own.size > 300) own.clear();
@@ -342,6 +344,7 @@ export const VIBE_CSS = `
 [data-vibe] *:not([data-round]):not([data-toolpill] *){border-radius:var(--vr,2px)!important}
 [data-vibe=typed] [data-in] img{filter:grayscale(1) contrast(1.15);mix-blend-mode:multiply}
 [data-vibe] svg:not([data-round]):not([data-toolpill] *),[data-vibe] svg *:not([data-round]):not([data-toolpill] *),[data-vibe] [data-flat]:not([data-round]):not([data-toolpill] *){border-radius:0!important}
+[data-vibe] [data-btn][data-btn][data-btn][data-btn]{border-radius:var(--vb,var(--vr,2px))!important}
 [data-vibe] [data-disc] *:not([data-round]){border-radius:50%!important}
 [data-vibe] [data-sq] *{border-radius:0!important}
 [data-snap]{transition:transform 190ms cubic-bezier(.2,1.5,.4,1)}

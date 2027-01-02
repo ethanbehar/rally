@@ -22,7 +22,7 @@ function Near({ id, first, children }: { id: string; first: boolean; children: (
     const o = new IntersectionObserver((x) => { if (x.some((e) => e.isIntersecting)) setUp(true); }, { rootMargin: "500px 0px" }); o.observe(el); return () => o.disconnect(); }, [up]);
   return <View ref={ref as never} {...({ dataSet: { part: id } } as object)} style={{ gap: 12, minHeight: up ? undefined : 320 }}>{up ? children() : null}</View>;
 }
-export function SideMenu({ groups, on, children, parts, at, one, head, foot, max = 900 }: { /** each part is a page of its own, rather than all of them one under another */ one?: boolean; /** what's in the open section, in order */ parts?: Part[]; /** the part to open on */ at?: string; groups: { label?: string; items: MenuItem[] }[]; on: string | null; children?: ReactNode; /** over the list: whose settings these are */ head?: ReactNode; foot?: ReactNode; max?: number }) {
+export function SideMenu({ groups, on, children, parts, at, head, foot, max = 900 }: { /** what's in the open section, in order */ parts?: Part[]; /** the part to open on */ at?: string; groups: { label?: string; items: MenuItem[] }[]; on: string | null; children?: ReactNode; /** over the list: whose settings these are */ head?: ReactNode; foot?: ReactNode; max?: number }) {
   const c = shaded(useColors(), "panel"), side = useRef<unknown>(null), main = useRef<unknown>(null), shown = useSpot().on;
   const list = parts ?? [], ids = list.map((x) => x.key).join("|"), [seen, setSeen] = useState(at ?? list[0]?.key), hold = useRef<(() => void) | null>(null);
   // the two lists that scroll, found from something inside them
@@ -30,7 +30,7 @@ export function SideMenu({ groups, on, children, parts, at, one, head, foot, max
   useEffect(() => { const el = nodeOf(side.current); if (shown && el) el.scrollTop = sideY; }, [shown]);
   // go to a part, and stay on it while the ones above are still filling in, until you scroll yourself
   const jump = (key: string, smooth?: boolean) => {
-    hold.current?.(); setSeen(key); const el = box(); if (!el) return; if (one) { el.scrollTop = 0; return; }
+    hold.current?.(); setSeen(key); const el = box(); if (!el) return;
     const spot = () => el.querySelector<HTMLElement>(`[data-part="${key}"]`), put = (b: "smooth" | "auto") => { const p = spot(); if (p) scrollBox(el, el.scrollTop + p.getBoundingClientRect().top - el.getBoundingClientRect().top - 20, b === "smooth"); };
     put(smooth ? "smooth" : "auto");
     let on = true; const t0 = Date.now(), ro = new ResizeObserver(() => { if (on && Date.now() - t0 > (smooth ? 450 : 0)) put("auto"); }); el.querySelectorAll("[data-part]").forEach((x) => ro.observe(x));
@@ -40,7 +40,7 @@ export function SideMenu({ groups, on, children, parts, at, one, head, foot, max
   useEffect(() => { if (!shown) return; const key = at && list.some((x) => x.key === at) ? at : list[0]?.key; if (!key) return; setSeen(key); const t = setTimeout(() => { if (key === list[0]?.key) { hold.current?.(); const el = box(); if (el) el.scrollTop = 0; } else jump(key); }, 0); return () => clearTimeout(t); }, [on, at, ids, shown]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => hold.current?.(), []);
   const follow = () => {
-    if (one || hold.current || list.length < 2) return; const el = box(); if (!el) return; const top = el.getBoundingClientRect().top, all = Array.from(el.querySelectorAll<HTMLElement>("[data-part]"));
+    if (hold.current || list.length < 2) return; const el = box(); if (!el) return; const top = el.getBoundingClientRect().top, all = Array.from(el.querySelectorAll<HTMLElement>("[data-part]"));
     const end = el.scrollTop + el.clientHeight >= el.scrollHeight - 4, now = end ? all[all.length - 1] : [...all].reverse().find((x) => x.getBoundingClientRect().top <= top + el.clientHeight * 0.3) ?? all[0];
     if (now && now.dataset.part !== seen) setSeen(now.dataset.part!);
   };
@@ -76,7 +76,7 @@ export function SideMenu({ groups, on, children, parts, at, one, head, foot, max
       <View style={{ flex: 1, minWidth: 0 }}>
         <ScrollView onScroll={follow} scrollEventThrottle={50} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flex: 1 }} contentContainerStyle={{ width: "100%", maxWidth: max + 76, paddingHorizontal: 38, paddingTop: 22, paddingBottom: list.length > 1 ? 120 : 40, gap: 12 }}>
           <View ref={main as never} style={{ marginBottom: -12 }} />
-          {(one ? list.filter((x) => x.key === (list.some((y) => y.key === seen) ? seen : list[0]?.key)) : list).map((x, i) => <View key={`${on}/${x.key}`} style={i ? { marginTop: 22, paddingTop: 22, borderTopWidth: 1, borderTopColor: c.div } : null}><Near id={x.key} first={!i}>{() => <><MenuTitle sub={x.sub} right={x.right}>{x.label}</MenuTitle>{x.body()}</>}</Near></View>)}
+          {list.map((x, i) => <View key={`${on}/${x.key}`} style={i ? { marginTop: 22, paddingTop: 22, borderTopWidth: 1, borderTopColor: c.div } : null}><Near id={x.key} first={!i}>{() => <><MenuTitle sub={x.sub} right={x.right}>{x.label}</MenuTitle>{x.body()}</>}</Near></View>)}
           {children}
         </ScrollView>
         <View style={{ position: "absolute", top: 14, right: 14 }}><CloseEsc /></View>

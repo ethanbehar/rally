@@ -184,7 +184,7 @@ function Block({ b, name, eventsCount, joinHref, hours, orgId, events }: { b: Pa
       case "stickers": return <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>{items.map((i, n) => <b key={n} style={{ padding: "8px 14px", borderRadius: 10, background: "var(--acc)", color: "#fffdf6" }}>{i.a}</b>)}</div>;
       case "now": return <RightNow items={items} />;
       case "faq": return <>{items.map((i, n) => <details key={n}><summary>{i.a}</summary>{i.b ? <p>{i.b}</p> : null}</details>)}</>;
-      case "list": return <div className="cards">{items.map((i, n) => <div key={n}>{i.img ? <img src={media(i.img)} alt="" loading="lazy" /> : null}<div className="t"><b>{i.a}</b>{i.b ? <div className="sub">{i.b}</div> : null}</div></div>)}</div>;
+      case "past": case "list": return <div className="cards">{items.map((i, n) => <div key={n}>{i.img ? <img src={media(i.img)} alt="" loading="lazy" /> : null}<div className="t"><b>{i.a}</b>{i.b ? <div className="sub">{i.b}</div> : null}</div></div>)}</div>;
       case "meetings": case "spaces": return <Rows rows={items.map((i) => ({ ic: b.kind === "meetings" ? "◷" : "⌖", title: i.a, sub: [i.b, i.c].filter(Boolean).join(" · ") || undefined }))} />;
       case "contact": return <Rows rows={items.map((i) => ({ ic: "@", over: i.a, title: i.b || i.a, href: safeHref(i.b || i.a), onClick: tap(i.a) }))} />;
       case "stats": return <div className="stats">{items.map((i, n) => <div key={n}><b>{i.a}</b><span className="sub">{i.b}</span></div>)}</div>;
@@ -277,7 +277,7 @@ function PlainBlocks({ page, name, eventsCount, joinHref, hours = [], orgId, eve
   const [tab, setTab] = useState(tabs[0].id);
   const inner = all.find((t) => t.id === tab && t.inner) ?? null;
   useEffect(() => { setTab(fromHash()); const on = () => setTab(fromHash()); window.addEventListener("hashchange", on); return () => window.removeEventListener("hashchange", on); }, [tabs.map((t) => t.id).join()]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const blocks = blocksOn(page, tab).filter((b) => hasContent(b) && b.kind !== "past" && b.kind !== "apply" && (b.kind !== "hours" || hours.length));
+  const blocks = blocksOn(page, tab).filter((b) => hasContent(b) && (b.kind !== "past" || !!b.items?.length) && b.kind !== "apply" && (b.kind !== "hours" || hours.length));
   const bg = page.bg?.kind ?? "plain";
   const acc = accentOf(page.accent);
   return (

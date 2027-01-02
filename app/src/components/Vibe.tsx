@@ -42,6 +42,8 @@ const FACES: Record<string, () => Promise<unknown>> = {
   Sacramento_400Regular: face("Sacramento_400Regular", () => import("@expo-google-fonts/sacramento")),
   Yellowtail_400Regular: face("Yellowtail_400Regular", () => import("@expo-google-fonts/yellowtail")),
 };
+/** the soft light over whatever you're on in the editor: lighter than the page, or a touch darker on a white one */
+const pickFill = (h: string) => { const n = (i: number) => parseInt(h.slice(i, i + 2), 16), l = (n(1) * 3 + n(3) * 6 + n(5)) / 10; return l > 243 ? "rgba(40,28,20,0.055)" : l > 120 ? "rgba(255,255,255,0.46)" : "rgba(255,255,255,0.1)"; };
 export function useFace(...names: string[]) {
   const key = names.join();
   const [, up] = useState(0);   // names are sized by measuring the lettering, so draw again once it's here
@@ -60,7 +62,7 @@ export function VibePage({ page, id, children, style, flat }: { page: OrgPage; i
   const c = paintOf(page)!, paper = !flat && up?.page.vibe !== page.vibe;
   return (
     <PaintCtx.Provider value={c}><LetterCtx.Provider value={v.letters}><VibeCtx.Provider value={{ v, page, seed: `${id}${page.seed ?? 0}`, hot: hotOf(page)!, on: onHotOf(page)! }}>
-      {paper ? <View {...({ dataSet: { vibe: vibeKey(page) } } as object)} style={[{ backgroundColor: c.bg, "--vr": `${v.round ?? 2}px`, ...(Platform.OS === "web" ? backOf(v, toneOf(v, page.tone)) : null) } as object, style]}>{Platform.OS === "web" ? <style dangerouslySetInnerHTML={{ __html: VIBE_CSS }} /> : null}{children}</View> : style ? <View style={style}>{children}</View> : children}
+      {paper ? <View {...({ dataSet: { vibe: vibeKey(page) } } as object)} style={[{ backgroundColor: c.bg, "--vr": `${v.round ?? 2}px`, "--vb": `${v.btnRound ?? v.round ?? 2}px`, "--pick": pickFill(c.bg), ...(Platform.OS === "web" ? backOf(v, toneOf(v, page.tone)) : null) } as object, style]}>{Platform.OS === "web" ? <style dangerouslySetInnerHTML={{ __html: VIBE_CSS }} /> : null}{children}</View> : style ? <View style={style}>{children}</View> : children}
     </VibeCtx.Provider></LetterCtx.Provider></PaintCtx.Provider>
   );
 }

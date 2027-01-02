@@ -28,7 +28,7 @@ export const GROUPS: [Group, string][] = [["top", "the essentials"], ["about", "
 // "when & where".
 export const BLOCKS: Record<BlockKind, BlockMeta> = {
   // the essentials
-  buttons:  { group: "top", add: "links", hint: "your link-in-bio list: sign-ups, dues, merch, the group chat · the first stands out", title: "", icon: "link", fields: ["what it says (e.g. pay spring dues)", "the link"], max: 8 },
+  buttons:  { group: "top", add: "big buttons", hint: "your link-in-bio list: sign-ups, dues, merch, the group chat · the first stands out", title: "", icon: "link", fields: ["what it says (e.g. pay spring dues)", "the link"], max: 8 },
   text:     { group: "top", add: "text", hint: "what you do, who it's for · add a name to make it a note from someone", title: "what we do", icon: "list", body: "write a few lines" },
   join:     { once: true, group: "top", add: "how to join", hint: "the steps, and a join button", title: "how to join", icon: "addfriend", fields: ["a step (e.g. come to a meeting)", "a line about it"], body: "anything people should know first (optional)", max: 8 },
   plans:    { once: true, group: "top", add: "dues & prices", hint: "membership tiers and what each includes", title: "membership", icon: "idcard", fields: ["the plan (e.g. full year)", "the price (e.g. $30)", "what it includes"], max: 6 },
@@ -56,7 +56,7 @@ export const BLOCKS: Record<BlockKind, BlockMeta> = {
   ticker:   { group: "pictures", add: "moving words", hint: "a line that runs across the page: new singles, tryouts friday", title: "", icon: "megaphone", fields: ["a few words (e.g. tryouts this friday)"], max: 6 },
   stickers: { group: "pictures", add: "stickers", hint: "little stamps stuck on your page: est. 1998, we have snacks", title: "", icon: "star", fields: ["a word or two (e.g. est. 1998)"], max: 5 },
   now:      { once: true, group: "about", add: "right now", hint: "currently: looking for a drummer", title: "", icon: "clock", fields: ["currently…", "what (e.g. looking for a drummer)"], max: 4 },
-  past:     { once: true, group: "pictures", add: "past events", hint: "what you've done, with everyone's photos · fills itself", title: "what we've done", icon: "folder", auto: true },
+  past:     { once: true, group: "pictures", add: "past events", hint: "what you've done, with everyone's photos · fills itself, and you can add your own", title: "what we've done", icon: "folder", auto: true, fields: ["what it was (e.g. spring show)", "when (e.g. april 2026)"], itemImg: "photo", max: 24 },
   photos:   { group: "pictures", add: "photos & videos", hint: "pick as many as you like at once · large, or small in threes", title: "photos", icon: "camera", itemImg: "photo", fields: ["a caption (optional)"], max: 30 },
   video:    { group: "pictures", add: "video link", hint: "YouTube, Vimeo, TikTok or an Instagram reel · plays right here", title: "watch", icon: "open" },
   // booking pages: what someone deciding whether to book you looks for
@@ -201,7 +201,7 @@ const rank = (k: BlockKind) => { const i = FIRST.indexOf(k); return i < 0 ? FIRS
 export const suggestedOrder = <T extends { kind: BlockKind }>(list: T[]) => list.map((b, i) => [b, i] as const).sort((x, y) => rank(x[0].kind) - rank(y[0].kind) || x[1] - y[1]).map((x) => x[0]);
 
 /** what one more of each is called, on the button inside the block */
-export const ONE: Partial<Record<BlockKind, string>> = { listen: "song", played: "place", goodfor: "one", buttons: "link", socials: "link", faq: "question", stats: "fact", timeline: "step", team: "person", quotes: "quote", sponsors: "partner", meetings: "time", trips: "trip", pages: "section", join: "step", plans: "plan", subteams: "team", goal: "goal", official: "line", ticker: "line", stickers: "sticker", now: "line", shows: "show", prices: "thing to book", reviews: "review", contact: "way", spaces: "place", list: "part" };
+export const ONE: Partial<Record<BlockKind, string>> = { past: "past event", listen: "song", played: "place", goodfor: "one", buttons: "link", socials: "link", faq: "question", stats: "fact", timeline: "step", team: "person", quotes: "quote", sponsors: "partner", meetings: "time", trips: "trip", pages: "section", join: "step", plans: "plan", subteams: "team", goal: "goal", official: "line", ticker: "line", stickers: "sticker", now: "line", shows: "show", prices: "thing to book", reviews: "review", contact: "way", spaces: "place", list: "part" };
 /** one or two words in an empty box on the page, by field */
 const SHORT: Partial<Record<BlockKind, [string, string?, string?]>> = { buttons: ["label", "link"], join: ["step", "detail"], plans: ["plan", "price", "includes"], faq: ["question", "answer"], socials: ["link or @handle"], pages: ["name", "about it"], stats: ["number", "what"], timeline: ["when", "what happens"],
   subteams: ["team", "what it does", "time, seats"], official: ["what", "link or name"], sponsors: ["name", "website"], meetings: ["what", "when", "where"], trips: ["where", "when", "details"], team: ["name", "role", "about them"], quotes: ["quote", "who"], ticker: ["words"], stickers: ["words"], now: ["currently", "what"],

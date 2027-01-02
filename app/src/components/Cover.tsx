@@ -16,6 +16,8 @@ import { linkFor, socialOf } from "@/lib/orgBlocks";
 import { publicUrl } from "@/lib/supabase";
 import { LetterCtx } from "@/lib/theme";
 import { useWide } from "@/lib/wide";
+import { runs, useLooks } from "@/components/Runs";
+import { fontOf, nameVibe } from "@/lib/textLook";
 import { fitName, mix, offPhoto, toneOf, vibeOf, type Tone, type Vibe } from "@/lib/vibes";
 
 const ALL = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
@@ -76,8 +78,8 @@ export function CoverPhoto({ page, photo, children }: { page: OrgPage; /** inste
 
 /** The name, set the way the look sets it. Hand-cut looks stretch each letter a little differently. */
 export function CoverName({ page, name, px, align }: { page: OrgPage; name: string; px: number; align: "left" | "center" | "right" }) {
-  const v: Vibe = vibeOf(page)!, t = toneOf(v, page.tone);
-  useFace(v.font);
+  const v: Vibe = nameVibe(vibeOf(page)!), t = toneOf(v, page.tone), nl = v.nameLook;
+  useFace(v.font); useLooks(nl);
   const at = align === "center" ? "center" : align === "right" ? "flex-end" : "flex-start";
   if (v.warp) return (
     <View accessible accessibilityLabel={name} style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: at, columnGap: px * 0.3, paddingVertical: px * 0.16 }}>
@@ -85,7 +87,7 @@ export function CoverName({ page, name, px, align }: { page: OrgPage; name: stri
         <View key={k} style={{ flexDirection: "row" }}>{[...w].map((ch, i) => { const x = n > 1 ? (i / (n - 1)) * 2 - 1 : 0, tall = 1.02 + 0.42 * x * x + 0.1 * Math.sin((i + k) * 2.4); return (
           <LetterCtx.Provider key={i} value={{ ...v.letters, size: 1 }}><View style={{ transform: [{ translateY: -px * 0.1 * x * x + (i % 2 ? px * 0.03 : 0) }, { scaleY: tall }, { rotate: `${Math.round(x * 5 + Math.sin(i * 3.1) * 2)}deg` }], marginHorizontal: -px * 0.015 }}><T size={px} weight="display" asis color={t.name}>{ch}</T></View></LetterCtx.Provider>); })}</View>); })}
     </View>);
-  return <LetterCtx.Provider value={{ ...v.letters, size: 1, ...(v.spot === "sleeve" ? { track: 0.42, upper: true } : null) }}><T size={px} weight="display" asis center={align === "center"} color={t.name} style={align === "right" ? { textAlign: "right" } : undefined}>{name}</T></LetterCtx.Provider>;
+  return <LetterCtx.Provider value={{ ...v.letters, size: 1, ...(v.spot === "sleeve" ? { track: 0.42, upper: true } : null) }}><T size={px} weight="display" asis center={align === "center"} color={t.name} style={align === "right" ? { textAlign: "right" } : undefined}>{runs(name, nl)}</T></LetterCtx.Provider>;
 }
 export const alignOf = (v: Vibe) => (v.align ? v.align : v.spot === "corner" ? "right" : v.spot === "left" || v.spot === "split" ? "left" : "center") as "left" | "center" | "right";
 
@@ -120,18 +122,18 @@ const cutout = (h: string) => ({ textShadow: Array.from({ length: 16 }, (_, i) =
 /** The whole cover at a height: photo and words. `aside` is when it runs down the side of a computer. */
 export function Cover({ page, name, line, photo, button, meta, nav, edit, height, aside }: Words & { height: number; aside?: boolean }) {
   const v: Vibe = vibeOf(page)!, t = toneOf(v, page.tone);
-  const [w, setW] = useState(0);
-  useFace(v.font);
+  const [w, setW] = useState(0), vn = nameVibe(v), ll = v.lineLook, lineFace = fontOf(ll?.font);
+  useFace(v.font, vn.font); useLooks(ll);
   const side = v.frame ? 30 : v.fx?.includes("border") && !offPhoto(v) ? 36 : 20, align = alignOf(v), at = align === "center" ? "center" : align === "right" ? "flex-end" : "flex-start";
-  const two = v.spot === "split" && w > 760, room = Math.max(0, two ? w * 0.46 - 64 : Math.min(w - side * 2, v.spot === "flyer" ? 760 : v.spot === "scatter" && w > 700 ? w * 0.48 : v.spot === "pair" && w > 760 ? w * 0.56 : 1e4)), px = room ? fitName(name || "name", v, room, v.spot === "sleeve" ? 34 : height * (offPhoto(v) && w > 760 ? 0.17 : 0.24), height * (v.spot === "split" || v.spot === "pair" ? 0.5 : offPhoto(v) ? 0.3 : 0.42)) : 0, sleeve = v.spot === "sleeve", off = offPhoto(v);   // off: the words are on the page, not on the photo
-  const big = edit ? edit.name(px, v, t.name) : px ? <CoverName page={page} name={name} px={px} align={align} /> : null;
+  const two = v.spot === "split" && w > 760, room = Math.max(0, two ? w * 0.46 - 64 : Math.min(w - side * 2, v.spot === "flyer" ? 760 : v.spot === "scatter" && w > 700 ? w * 0.48 : v.spot === "pair" && w > 760 ? w * 0.56 : 1e4)), px = room ? Math.round((v.by ?? 1) * fitName(name || "name", vn, room, v.spot === "sleeve" ? 34 : height * (offPhoto(v) && w > 760 ? 0.17 : 0.24), height * (v.spot === "split" || v.spot === "pair" ? 0.5 : offPhoto(v) ? 0.3 : 0.42))) : 0, sleeve = v.spot === "sleeve", off = offPhoto(v);   // off: the words are on the page, not on the photo
+  const big = edit ? edit.name(px, vn, t.name) : px ? <CoverName page={page} name={name} px={px} align={align} /> : null;
   const said = v.say && room ? Math.round(Math.min(w > 620 ? 42 : 34, Math.max(20, room / (Math.max(10, line?.length ?? 10) * 0.4)))) : 0;
-  const small = (color0: string, al = align, halo?: string) => { const color = v.lineLook?.color ?? color0, lk = v.lineLook?.size ?? 1; return (said ? (edit ? edit.line(color, al, Math.round(said * lk), true) : line ? <LetterCtx.Provider value={SCRIPT}><T size={Math.round(said * lk)} weight="display" asis center={al === "center"} color={color} style={halo ? cutout(halo) : off ? undefined : lift}>{line}</T></LetterCtx.Provider> : null) : edit ? edit.line(color, al, Math.round(16 * lk)) : line ? <T size={16 * lk} weight="semi" asis center={al === "center"} color={color} style={{ maxWidth: 520, lineHeight: Math.round(22 * lk), ...(off ? null : lift), ...(al === "right" ? { textAlign: "right" } : null) }}>{line}</T> : null); };
+  const small = (color0: string, al = align, halo?: string) => { const color = v.lineLook?.color ?? color0, lk = v.lineLook?.size ?? 1; return (said ? (edit ? edit.line(color, al, Math.round(said * lk), true) : line ? <LetterCtx.Provider value={lineFace ? { ...SCRIPT, display: lineFace.family } : SCRIPT}><T size={Math.round(said * lk)} weight="display" asis center={al === "center"} color={color} style={[halo ? cutout(halo) : off ? undefined : lift, ll?.upper ? { textTransform: "uppercase" } : null] as never}>{runs(line, ll)}</T></LetterCtx.Provider> : null) : edit ? edit.line(color, al, Math.round(16 * lk)) : line ? <T size={16 * lk} weight="semi" asis center={al === "center"} color={color} style={{ maxWidth: 520, lineHeight: Math.round(22 * lk), ...(off ? null : lift), ...(al === "right" ? { textAlign: "right" } : null), ...(lineFace ? { fontFamily: lineFace.family } : null), ...(ll?.upper ? { textTransform: "uppercase" } : null) }}>{runs(line, ll)}</T> : null); };
   // small words on a photo are near-white with a soft shadow whatever colour the name is, so they read over anything
   const line1 = (color: string, al = align) => { const x = small(color, al); return x && v.mark ? <View style={{ backgroundColor: t.rim, paddingHorizontal: 12, paddingVertical: edit ? 2 : 6, ...(edit ? { width: "70%" } : null) }}>{x}</View> : x; };
   const say = off && !sleeve ? t.ink : sleeve || t.mix === "multiply" || v.spot === "side" ? t.name : "#FFFDF6", lift = (off || t.name < "#5" ? {} : { textShadowColor: "rgba(10,8,6,0.55)", textShadowRadius: 10, textShadowOffset: { width: 0, height: 1 } }) as object;
-  const on = t.onHot, press = (ink: string, fill: string | null, words: string) => button ? <Pressable accessibilityRole="button" onPress={button.onPress} style={({ pressed }) => ({ minHeight: 46, paddingHorizontal: sleeve && w < 620 ? 14 : 24, justifyContent: "center", borderWidth: 1.5, borderColor: fill ?? ink, backgroundColor: fill ?? (pressed ? "rgba(255,255,255,0.16)" : "transparent"), opacity: pressed ? 0.85 : 1 })}><T size={15.5} weight="bold" asis color={words}>{button.label}</T></Pressable> : null;
-  const solid = v.button === "solid", pill = press(off ? t.ink : t.name, solid ? (v.frame ? t.ink : t.hot) : null, solid ? (v.frame ? t.paper : on) : off ? t.ink : t.name);
+  const on = t.onHot, press = (ink: string, fill: string | null, words: string) => button ? <Pressable {...({ dataSet: { btn: "1" } } as object)} accessibilityRole="button" onPress={button.onPress} style={({ pressed }) => ({ minHeight: 46, paddingHorizontal: sleeve && w < 620 ? 14 : 24, justifyContent: "center", borderWidth: 1.5, borderColor: fill ?? ink, backgroundColor: fill ?? (pressed ? "rgba(255,255,255,0.16)" : "transparent"), opacity: pressed ? 0.85 : 1, ...(v.button === "hard" ? { borderColor: words, boxShadow: `4px 4px 0 ${words}` } : null) }) as never}><T size={15.5} weight="bold" asis color={words}>{button.label}</T></Pressable> : null;
+  const solid = v.button !== "line" && v.button !== "soft", pill = v.button === "soft" ? press(off ? t.ink : t.name, mix(off ? t.paper : t.dark ? t.paper : t.ink, off ? t.ink : "#FFFFFF", 0.14), off ? t.ink : "#FFFDF6") : press(off ? t.ink : t.name, solid ? (v.frame ? t.ink : t.hot) : null, solid ? (v.frame ? t.paper : on) : off ? t.ink : t.name);
   // the other pages: a line of words, or (down the side) tags stuck on the photo
   const pages = nav && nav.length > 1 ? v.spot === "side" ? (
     <View style={{ gap: 8, alignItems: "flex-start" }}>{nav.map((n) => <Pressable key={n.id} accessibilityRole="link" onPress={n.go} style={({ pressed }) => ({ paddingHorizontal: 11, minHeight: 34, justifyContent: "center", backgroundColor: n.on ? t.hot : "#0E0E0E", opacity: pressed ? 0.8 : 1 })}><T size={16} weight="black" color={n.on ? t.onHot : t.hot} style={{ fontStyle: "italic", textTransform: "uppercase" }}>{n.title}</T></Pressable>)}</View>

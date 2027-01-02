@@ -2,6 +2,8 @@
 // page. You change things right where they are: the top and the about are typed on, a block opens in place on a phone, and
 // on a computer it's laid out like Canva. Changes save as a draft as you go; publishing makes them live.
 import { PageSettings } from "@/components/PageSettings";
+import { RichBox } from "@/components/Runs";
+import { fontOf, headLook, moveParts, pending, step as doing, withHead } from "@/lib/textLook";
 import { isDark } from "@/lib/isDark";
 import { Shade, shaded } from "@/lib/shade";
 import { LinearGradient } from "expo-linear-gradient";
@@ -52,9 +54,9 @@ function Words({ value, save, wait = true, min = 0, children }: { value: string;
   const t = useRef<ReturnType<typeof setTimeout> | null>(null), sent = useRef(value), cur = useRef(value), saveRef = useRef(save);
   saveRef.current = save;
   useEffect(() => { if (cur.current === sent.current) { setV(value); cur.current = value; sent.current = value; } }, [value]);
-  const go = () => { if (t.current) clearTimeout(t.current); if (cur.current === sent.current || cur.current.trim().length < min) return; sent.current = cur.current; saveRef.current(cur.current.trim()); };
+  const go = () => { if (t.current) clearTimeout(t.current); if (cur.current === sent.current || cur.current.trim().length < min) return false; sent.current = cur.current; saveRef.current(cur.current.trim()); return true; };
   const goRef = useRef(go); goRef.current = go;
-  useEffect(() => () => goRef.current(), []);
+  useEffect(() => { const f = () => goRef.current(); pending.add(f); return () => { pending.delete(f); f(); }; }, []);
   return <>{children(v, (x) => { cur.current = x; setV(x); if (t.current) clearTimeout(t.current); if (wait) t.current = setTimeout(() => goRef.current(), 1000); }, go)}</>;
 }
 
@@ -84,9 +86,11 @@ export function PageEditor(p: EditorProps) {
   const later = () => { setState("saving"); if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(() => { void send(); }, 700); };
   const put = (x: Draft) => {
     // typing in one place is one step to undo, not one a letter
-    const k = Object.keys(x).join(), t = Date.now(); if (k !== step.current.k || t - step.current.at > 900) { past.current = [...past.current.slice(-79), now.current]; } step.current = { at: t, k }; next.current = [];
+    const k = doing.k || Object.keys(x).join(), t = Date.now(); if (k !== step.current.k || t - step.current.at > 900) { past.current = [...past.current.slice(-79), now.current]; } step.current = { at: t, k }; next.current = [];
     now.current = { ...now.current, ...x }; setDraft(now.current); later(); };
+  const flush = () => { for (const f of pending) f(); };
   const jump = (from: { current: Draft[] }, to: { current: Draft[] }) => {
+    flush();   // and so does the name, if it was
     settle.current();   // a block still being typed in counts as done first
     setTimeout(() => { const d = from.current.pop(); if (!d) return; to.current = [...to.current, now.current]; now.current = d; step.current = { at: 0, k: "" }; setDraft(d); setRev((n) => n + 1); later(); }, 40);
   };
@@ -152,7 +156,7 @@ function Editor({ kind, acts, face, title, above, org, page, onSave, events = []
   const inLine = <X,>(fn: () => Promise<X>): Promise<X> => { waiting.current++; const p = line.current.then(fn, fn); line.current = p.catch(() => {}); return p.finally(() => { waiting.current--; }); };
   const [shown, setShown] = useState(page);   // its look changes the moment you pick it, not when the save comes back
   useEffect(() => { if (!waiting.current) setShown(page); }, [page]);
-  const savePage = (p: OrgPage) => { latest.current = p; setShown(p); return inLine(() => onSave(p)); };
+  const savePage = (p: OrgPage) => { latest.current = p; setShown(p); const k = doing.k; return inLine(() => { doing.k = k; const r = onSave(p); doing.k = ""; return r; }); };
   const run = async (key: string, fn: () => Promise<unknown>) => { setBusy(key); try { await fn(); } catch (e) { toast(friendlyError(e)); } finally { setBusy(""); } };
   const quiet = (fn: () => Promise<unknown>) => { inLine(fn).catch((e) => toast(friendlyError(e))); };
   const picture = (key: string, aspect: [number, number], bucket: "avatars" | "media", folder: string, use: (path: string) => Promise<unknown>) => run(key, async () => { const uri = await pickPhoto(aspect); if (uri) await use(await uploadImage(bucket, uri, folder)); });
@@ -160,8 +164,8 @@ function Editor({ kind, acts, face, title, above, org, page, onSave, events = []
   const onPhoto = { color: fx.creamWarm, paddingHorizontal: 8, paddingVertical: 5, marginHorizontal: -8, borderRadius: rad.sm } as const;
   const v0 = vibeOf(shown);
   const typed = (f: TopField, size: number, font: string, more?: object) => (
-    <Words key={f.key} value={values[f.key] ?? ""} min={f.on === "name" ? 2 : 0} save={(t) => quiet(() => onTop({ [f.key]: t }))}>
-      {(v, set, done) => <TextInput {...({ dataSet: { grow: "1", over: "1", ...(v0 ? { fmt: f.on } : {}), ...(f.on === "line" ? { hush: "1" } : {}) } } as object)} multiline scrollEnabled={false} value={v} onChangeText={(t) => set(t.replace(/\n/g, " "))} onBlur={done} accessibilityLabel={f.label} placeholder={f.on === "name" ? "name" : "one line"} placeholderTextColor="rgba(255,250,240,0.7)" maxLength={f.max} maxFontSizeMultiplier={1.2} style={[onPhoto, { fontSize: size, lineHeight: Math.round(size * 1.15), fontFamily: font, width: "calc(100% + 16px)" as `${number}%`, textTransform: f.on === "name" && v0?.letters.upper ? "uppercase" : "none" }, more]} />}
+    <Words key={f.key} value={values[f.key] ?? ""} min={f.on === "name" ? 2 : 0} save={(t) => { const l = headLook(latest.current.style, f.on!); if (l.parts?.length) void savePage({ ...latest.current, style: withHead(latest.current.style, f.on!, { ...l, parts: moveParts(values[f.key] ?? "", t, l.parts) }) }); quiet(() => onTop({ [f.key]: t })); }}>
+      {(v, set, done) => v0 && wide && Platform.OS === "web" ? <RichBox data={{ over: "1", fmt: f.on!, ...(f.on === "line" ? { hush: "1" } : {}) }} value={v} from={values[f.key] ?? ""} look={headLook(shown.style, f.on!)} oneLine max={f.max} onChange={set} onBlur={done} label={f.label} ph={f.on === "name" ? "name" : "one line"} style={[onPhoto, { fontSize: size, lineHeight: Math.round(size * 1.15), fontFamily: font, width: "calc(100% + 16px)" as `${number}%`, textTransform: (f.on === "name" ? headLook(shown.style, "name").upper ?? v0.letters.upper : headLook(shown.style, "line").upper) ? "uppercase" : "none" }, more] as never} /> : <TextInput {...({ dataSet: { grow: "1", over: "1", ...(v0 ? { fmt: f.on } : {}), ...(f.on === "line" ? { hush: "1" } : {}) } } as object)} multiline scrollEnabled={false} value={v} onChangeText={(t) => set(t.replace(/\n/g, " "))} onBlur={done} accessibilityLabel={f.label} placeholder={f.on === "name" ? "name" : "one line"} placeholderTextColor="rgba(255,250,240,0.7)" maxLength={f.max} maxFontSizeMultiplier={1.2} style={[onPhoto, { fontSize: size, lineHeight: Math.round(size * 1.15), fontFamily: font, width: "calc(100% + 16px)" as `${number}%`, textTransform: f.on === "name" && v0?.letters.upper ? "uppercase" : "none" }, more]} />}
     </Words>
   );
   const overPhoto = (label: string, key: string, go: () => void) => (
@@ -189,7 +193,7 @@ function Editor({ kind, acts, face, title, above, org, page, onSave, events = []
     <View style={{ marginHorizontal: wide ? -gut : -16, marginTop: wide ? -24 : -18 }}>
       <Cover page={shown} name={n ? values[n.key] || name : name} line={l ? values[l.key] : null} photo={firstPic} height={wide ? 580 : 620} edit={{
         name: (px, look, color) => { const al = alignOf(look); return n ? typed(n, px, look.font, { color, textAlign: al, lineHeight: Math.round(px * look.letters.line), letterSpacing: (look.spot === "sleeve" ? 0.42 : look.letters.track) * px }) : <CoverName page={shown} name={name} px={px} align={al} />; },
-        line: (color, al, px, script) => (l ? typed(l, px ?? 16, script ? SCRIPT.display : fonts.bodyBold, { color, textAlign: al, ...(script ? { lineHeight: Math.round((px ?? 16) * SCRIPT.line) } : null) }) : null) }} />
+        line: (color, al, px, script) => (l ? typed(l, px ?? 16, fontOf(v?.lineLook?.font)?.family ?? (script ? SCRIPT.display : fonts.bodyBold), { color, textAlign: al, ...(script ? { lineHeight: Math.round((px ?? 16) * SCRIPT.line) } : null) }) : null) }} />
       {wide ? null : tools}
     </View>
   ) : (
@@ -234,10 +238,11 @@ function Editor({ kind, acts, face, title, above, org, page, onSave, events = []
       {n ? null : <T size={12.5} color={c.muted2} asis>to change {name}'s name, message us from help.</T>}
     </View>
   );
-  const settings = <Sheet open={gear} onClose={() => setGear(false)} title="page settings"><PageSettings page={shown} name={(n && values[n.key]) || name} line={(l && values[l.key]) || sub} photo={firstPic && !firstPic.startsWith("avatar:") ? shown.banner_path ?? firstPic : shown.banner_path} book={kind !== "org"} onSave={(p) => { void savePage({ ...latest.current, share: p.share, tell: p.tell }); }}>{basics}</PageSettings></Sheet>;
+  const settingsIn = <PageSettings page={shown} name={(n && values[n.key]) || name} line={(l && values[l.key]) || sub} photo={firstPic && !firstPic.startsWith("avatar:") ? shown.banner_path ?? firstPic : shown.banner_path} book={kind !== "org"} onSave={(p) => { void savePage({ ...latest.current, share: p.share, tell: p.tell }); }}>{basics}</PageSettings>;
+  const settings = wide ? null : <Sheet open={gear} onClose={() => setGear(false)} title="page settings">{settingsIn}</Sheet>;
   const blocks = (
     <OrgPageBlocks org={org} page={page} events={events} editable startEditing rev={rev} settle={settle} onSave={(p) => savePage({ ...p, banner_path: latest.current.banner_path })}
-      builder={wide || Platform.OS === "web" ? { phone: !wide, pics: wide ? pics : undefined, gut: wide ? gut : 0, slim: device === "phone", acts, left, bar: null, basics, ask, foot } : undefined}
+      builder={wide || Platform.OS === "web" ? { phone: !wide, pics: wide ? pics : undefined, gut: wide ? gut : 0, slim: device === "phone", acts, left, bar: null, settings: wide ? settingsIn : undefined, basics, ask, foot } : undefined}
       basics={basics}
       fixed={(editing) => editing ? <View {...({ dataSet: { top: "1" } } as object)} style={{ gap: 14 }}>{topEdit}{aboutEdit}</View> : <View style={{ gap: 14 }}>{top}{about.trim() ? <View style={{ borderRadius: rad.lg, padding: 16, backgroundColor: ink.card }}><T size={15.5} asis style={{ lineHeight: 23 }}>{about}</T></View> : null}</View>} />
   );
@@ -247,7 +252,7 @@ function Editor({ kind, acts, face, title, above, org, page, onSave, events = []
     <Pressable accessibilityRole="button" accessibilityLabel={said} accessibilityState={{ expanded: saidOpen }} disabled={!dirty} onPress={() => setSaidOpen(!saidOpen)} style={(st) => ({ height: 34, paddingHorizontal: 9, borderRadius: rad.sm, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: dirty && (saidOpen || st.pressed || (st as { hovered?: boolean }).hovered) ? c.press : "transparent" })}><Icon name={state === "saved" ? "saved" : "saving"} size={19} color={c.muted2} /><T size={13.5} color={c.muted2}>{state === "saving" ? "saving" : state === "publishing" ? "publishing" : dirty ? "draft" : "live"}</T></Pressable>
     {saidOpen && dirty ? <><Pressable accessibilityLabel="Close" onPress={() => setSaidOpen(false)} style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, cursor: "auto" } as object} />
       <View style={{ position: "absolute", top: 42, right: 0, width: 236, padding: 14, gap: 12, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge, boxShadow: "0 8px 28px rgba(30,20,15,0.18)" } as object}>
-        <T size={15} weight="bold">your draft is saved</T>
+        <T size={15} weight="bold">draft is auto saved</T>
         <Row gap={8}><Button small kind="soft" label="discard" style={{ flex: 1 }} onPress={() => { setSaidOpen(false); onDrop(); }} /><Button small label="publish" style={{ flex: 1 }} onPress={() => { setSaidOpen(false); onPublish(); }} /></Row>
       </View></> : null}
   </View>;
@@ -308,11 +313,11 @@ function Editor({ kind, acts, face, title, above, org, page, onSave, events = []
         <View style={{ flex: 1 }} />
         <Row gap={6}>
           {cloud}
-          <Devices value={device} onChange={setDevice} />{hb(looking ? "keep editing" : "preview", looking ? "edit" : "eye", () => setLooking(!looking), looking)}{onShare ? hb("share", "share", onShare) : null}<Pressable accessibilityRole="button" accessibilityLabel="Page settings" {...({ title: "page settings" } as object)} onPress={() => setGear(true)} style={(st) => ({ width: 36, height: 34, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: (st as { hovered?: boolean }).hovered || st.pressed ? c.press : "transparent" })}><Icon name="gear" size={18} color={c.ink} /></Pressable>{go}
+          <Devices value={device} onChange={setDevice} />{hb(looking ? "keep editing" : "preview", looking ? "edit" : "eye", () => setLooking(!looking), looking)}{onShare ? hb("share", "share", onShare) : null}{go}
         </Row>
       </View>
       <View style={{ flex: 1, flexDirection: "row", borderTopWidth: 1, borderTopColor: c.div }}>
-        <Shade depth="panel"><View ref={setLeft as never} style={[col, { width: 330, minHeight: 0, backgroundColor: isDark(c.bg) ? shaded(c, "panel").bg : "#FAFAF9" }]} /></Shade>
+        <Shade depth="panel"><View ref={setLeft as never} style={[col, { width: 388, minHeight: 0, backgroundColor: isDark(c.bg) ? shaded(c, "panel").bg : "#FAFAF9" }]} /></Shade>
         <View onLayout={(e) => setArea({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} style={{ flex: 1, minWidth: 0, backgroundColor: isDark(c.bg) ? "#1B1B1C" : "#ECECEB" }}>
         {looking ? <View style={{ flex: 1, alignItems: "center", paddingTop: 20 }}>{area.w ? seen(device) : null}</View> : null}
         {/* kept as it was while you look, so you come back to the block you were on */}

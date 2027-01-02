@@ -2067,3 +2067,15 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
 - `PageTabs` in ui.tsx is the pill for going between pages side by side. `Segmented look="tabs"` uses it up to six; filters stay menus.
 - Messages on a computer aren't buttons (`MsgBox`): words can be selected, clicking does nothing.
 - Admin parts open one at a time (`SideMenu one`); settings still scrolls.
+
+## Jan 2 2027, 12:20am: words with their own looks, a side panel, the editor's rail
+- `TextLook` can hold font, italic, underline, crossed out, highlight (`back`), effects (`fx`, `fxBy`, `fxColor`), letter texture (`tex`) and `parts` (pieces of the words, as [from, to, look]). All of it is in `lib/textLook.ts`; `Runs.tsx` draws them and has `RichBox`, the box you type in on a computer. With words picked out the bar changes only those, with none the whole box. Parts move along as the words change (`moveParts`).
+- The name and the line keep theirs in `page.style` (`headLook`, `withHead`); a block's lines keep theirs on the item (`item.fmt`) or the block (`fmt`).
+- `SidePanel.tsx`: font, color, effects, layout, header background and photo effects open over the left panel. Size and side are little popups. Colors can be see-through (#rrggbbaa).
+- The bar over a block or the header hides while words have the cursor (`data-texting`).
+- Undo: a change made from the bar is its own step (`step.k`), and ctrl+z works with the cursor in the words.
+- Left of the editor is a rail again: outline, style, settings. Outline icons are the group's. Style has "corners and buttons" (`round`, `btnRound`, `button`: solid, line, soft, hard).
+- Empty blocks sit on the page's card. The links block draws as real buttons when a theme is on.
+- Past events takes your own (`items`), with photos. Socials in the add popup is one folder (`LinkFolder`).
+- Pressing away from a block only lets go of it; it never opens "add" (`letGo`).
+- Admin parts are a pill across the top, not a list under the name.
