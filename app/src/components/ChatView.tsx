@@ -30,7 +30,7 @@ import { friendlyError, publicUrl, signedUrl, uploadImage } from "@/lib/supabase
 import { fonts, useColors, rad, fx, isDark } from "@/lib/theme";
 import { Icon, type IconName } from "./Icon";
 import { useVisibleArea } from "@/lib/keyboard";
-import { NewAlbum, useRoomAlbums } from "@/components/PhotoAlbums";
+import { AlbumPic, NewAlbum, useRoomAlbums } from "@/components/PhotoAlbums";
 import { GooseNote, gooseKind } from "@/components/GooseNote";
 import { ReportSheet } from "./ReportSheet";
 import { DUCK_STICKERS, duckSticker } from "@/lib/duck";
@@ -72,6 +72,13 @@ const MAX_BOX = 140;   // about six lines, then the box scrolls
  *  last. Each opens large on a tap. */
 /** pictures drawn large: the photos channel */
 const BigPics = createContext(false);
+/** somebody added to one of the club's albums: what went in, and the way to it */
+function AlbumNote({ m, title }: { m: { album_id: string; title: string; n: number; pics?: string[] }; title?: string }) {
+  return <View style={{ gap: 7 }}>
+    {m.pics?.length ? (m.pics.length > 1 ? <PhotoStack paths={m.pics} /> : <PhotoMsgM path={m.pics[0]} />) : null}
+    <Pressable accessibilityRole="link" onPress={() => router.push(`/album/${m.album_id}` as never)} hitSlop={4} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 7, alignSelf: "flex-start", opacity: pressed ? 0.6 : 1 })}><Icon name="album" size={15} /><T size={14.5} weight="bold" asis>added {m.n} {m.n === 1 ? "photo" : "photos"} to {title ?? m.title}</T><Icon name="chevron" size={10} stroke={2.6} /></Pressable>
+  </View>;
+}
 function PhotoStack({ paths }: { paths: string[] }) {
   const c = useColors();
   const [uris, setUris] = useState<(string | null)[]>([]);
@@ -587,8 +594,8 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
     const uris = staged; if (!uris.length) return;
     setStaged([]);
     let failed = 0, why = "";
-    for (const uri of uris) { try { const path = await uploadImage("chat", uri, threadId); await api.sendMessage(threadId, words, path); words = ""; if (album) await api.addChatAlbumPhoto(album.id, path); } catch (e) { failed++; why = why || friendlyError(e); } }
-    if (album) qc.invalidateQueries({ queryKey: ["chatAlbums"] });
+    for (const uri of uris) { try { const path = await uploadImage("chat", uri, threadId), sent = await api.sendMessage(threadId, words, path); words = ""; if (album) { await api.addChatAlbumPhoto(album.id, path); if (sent) await api.messageAlbum(sent.id, album.id); } } catch (e) { failed++; why = why || friendlyError(e); } }
+    if (album) { qc.invalidateQueries({ queryKey: ["chatAlbums"] }); setAlbum(null); }
     if (failed) toast(failed === uris.length ? `couldn't send: ${why}` : `${failed} didn't send: ${why}`);
   };
   const photo = async () => {
@@ -767,7 +774,9 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
               <View style={bub ? [{ maxWidth: "80%", flexShrink: 1, minWidth: 0, gap: 3, alignItems: mineMsg ? "flex-end" : "flex-start" }, Platform.OS === "web" ? ({ overflowWrap: "anywhere", wordBreak: "break-word" } as object) : null] : { flex: 1, gap: 3 }}>
                 {first && !(bub && (mineMsg || people.length <= 2)) ? <Row gap={8} style={{ alignItems: "baseline" }}><T size={bub ? 12.5 : 15} weight={bub ? "body" : "bold"} color={bub ? c.muted2 : c.ink} asis onPress={who.id && who.id !== myId ? () => setPerson(who) : undefined}>{bub ? who.full_name.split(" ")[0] : who.full_name}</T>{ras?.has(who.id) ? <View style={{ paddingHorizontal: 6, height: 17, borderRadius: 6, backgroundColor: c.pink, justifyContent: "center", alignSelf: "center" }}><T size={10.5} weight="black" color={c.pinkInk} asis>RA</T></View> : null}{tags?.get(who.id) ? <View style={{ paddingHorizontal: 7, height: 18, borderRadius: 9, backgroundColor: c.blue, justifyContent: "center", alignSelf: "center" }}><T size={10.5} weight="black" color={c.blueInk} asis>{tags.get(who.id)}</T></View> : null}{roles?.get(who.id) ? <View style={{ paddingHorizontal: 8, height: 19, borderRadius: 10, backgroundColor: c.pink, justifyContent: "center", alignSelf: "center" }}><T size={11} weight="bold" color={c.pinkInk}>{roles.get(who.id)}</T></View> : null}{bub ? null : <T size={11} color={c.faint}>{clock(new Date(m.created_at))}</T>}</Row> : null}
                 {m.kind === "photo" && m.image_path ? (pics && pics.length > 1 ? <PhotoStack paths={pics} /> : <PhotoMsgM path={m.image_path} caption={meta.proof ? "proof photo" : undefined} />) : null}
-                {m.kind === "share" && meta.type === "poll" && meta.poll_id ? <PollCard id={meta.poll_id} myId={myId} />
+                {(m.meta as { album?: { id: string; title: string } } | null)?.album ? (() => { const al = (m.meta as { album: { id: string; title: string } }).album; return <Pressable accessibilityRole="link" onPress={() => router.push(`/album/${al.id}` as never)} hitSlop={4} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", opacity: pressed ? 0.6 : 1 })}><Icon name="album" size={14} color={c.muted2} /><T size={13.5} weight="bold" color={c.muted2} asis>added to {rooms.data?.find((x) => x.id === al.id)?.title ?? al.title}</T></Pressable>; })() : null}
+                {m.kind === "share" && meta.type === "album" ? <AlbumNote m={m.meta as never} title={rooms.data?.find((x) => x.id === (m.meta as { album_id: string }).album_id)?.title} />
+                  : m.kind === "share" && meta.type === "poll" && meta.poll_id ? <PollCard id={meta.poll_id} myId={myId} />
                   : m.kind === "share" && meta.type === "checklist" && (meta as any).checklist_id ? <ChecklistCard id={(meta as any).checklist_id} myId={myId} people={people} />
                   : m.kind === "share" && meta.type === "event" && meta.event_id ? <EventShare id={meta.event_id} />
                   : m.kind === "share" && meta.type === "game" && (meta as any).game_id ? <GameCard id={(meta as any).game_id} v={Number((meta as any).v ?? 0)} myId={myId} />
@@ -868,6 +877,8 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
             ))}
           </ScrollView>
         ) : null}
+        {/* only once there are photos to put somewhere, and in words */}
+        {photos && staged.length ? <Row gap={0} style={{ paddingHorizontal: 8, paddingTop: 6 }}><Pressable accessibilityRole="button" accessibilityLabel={album ? `Also going in the album ${album.title}. Change` : "Also put them in an album"} onPress={() => setAlbumOpen(true)} style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 8, height: 36, paddingHorizontal: 9, borderRadius: rad.sm, maxWidth: "100%", backgroundColor: album ? c.edge : st.pressed || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}><Icon name="album" size={17} color={c.ink} /><T size={14.5} weight="bold" asis lines={1} style={{ flexShrink: 1 }}>{album ? `also in ${album.title}` : "also add to an album"}</T><View style={{ transform: [{ rotate: "90deg" }] }}><Icon name="chevron" size={10} color={c.muted2} stroke={2.6} /></View></Pressable></Row> : null}
         <Row gap={4} style={{ minHeight: 54, paddingVertical: 7, paddingLeft: 8, paddingRight: 8, alignItems: "flex-end" }}>
           {photos ? <Pressable accessibilityLabel="Add photos" hitSlop={6} onPress={() => void photo()} style={({ pressed }) => ({ height: 40, paddingHorizontal: 13, marginRight: 4, flexDirection: "row", alignItems: "center", gap: 7, borderRadius: 12, backgroundColor: c.ink, opacity: pressed ? 0.85 : 1 })}><Icon name="camera" size={19} color={c.bg} />{draft ? null : <T size={15} weight="bold" color={c.bg}>{staged.length ? "more" : "photos"}</T>}</Pressable> : null}
           {canPhoto && !photos ? <Pressable accessibilityLabel="Stickers, photos and more" hitSlop={8} onPress={() => { if (!add && Platform.OS === "web") (document.activeElement as HTMLElement | null)?.blur?.(); setAdd(!add); setStick(false); }} style={({ pressed }) => ({ width: 38, height: 40, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.985 : 1 }] })}><View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: add ? c.ink : "transparent", alignItems: "center", justifyContent: "center", transform: [{ rotate: add ? "45deg" : "0deg" }], ...(Platform.OS === "web" ? ({ transitionProperty: "transform, background-color", transitionDuration: "180ms" } as object) : null) }}><Icon name="plus" size={add ? 16 : 22} color={add ? c.bg : c.ink} stroke={2.6} /></View></Pressable> : null}
@@ -884,7 +895,6 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
             </View>
             <TextInput maxFontSizeMultiplier={1.3} ref={box} {...(enterSends as object)} value={draft} onChangeText={onType} maxLength={4000} placeholder={photos ? (staged.length ? "add a caption" : "or say something") : placeholder} placeholderTextColor={c.ph} multiline {...({ rows: 1 } as object)} style={[{ height: boxH, minHeight: 40, maxHeight: MAX_BOX, paddingHorizontal: 6, paddingTop: 10, paddingBottom: 10, fontSize: 16, lineHeight: 20, color: c.ink, fontFamily: fonts.body }, Platform.OS === "web" ? ({ outlineStyle: "none", resize: "none" } as object) : null]} />
           </View>
-          {photos ? <Pressable accessibilityRole="button" accessibilityLabel={album ? `Also going in ${album.title}. Change` : "Also put them in an album"} hitSlop={4} onPress={() => setAlbumOpen(true)} style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 34, maxWidth: 150, marginBottom: 3, marginRight: 4, paddingHorizontal: 8, borderRadius: rad.sm, backgroundColor: album ? c.edge : st.pressed || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}><Icon name="folderIn" size={20} color={album ? c.ink : c.muted} />{album ? <T size={13} weight="bold" asis lines={1} style={{ flexShrink: 1 }}>{album.title}</T> : null}</Pressable> : null}
           {/* the arrow fills in, a warm brown, once there's something to send */}
           <Pressable accessibilityLabel="Send message" hitSlop={12} onPress={send} style={({ pressed }) => ({ width: 34, height: 34, marginRight: 3, marginBottom: 3, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: draft.trim() || linkCard || staged.length ? c.ink : "transparent", transform: [{ rotate: "-90deg" }, { scale: pressed && draft.trim() ? 0.9 : 1 }] })}>
             <Icon name="arrow" size={draft.trim() || linkCard || staged.length ? 18 : 22} color={draft.trim() || linkCard || staged.length ? c.bg : c.muted} stroke={2.8} />
@@ -895,9 +905,9 @@ export function ChatView({ bubbles, canGame, planChat, canAsk, since, replyStart
       </View>
 
       {photos ? <>
-        <Sheet open={albumOpen} onClose={() => setAlbumOpen(false)} title="which album?" sub="they still show in the channel">
-          <View>{album ? <Pressable accessibilityRole="button" onPress={() => { setAlbum(null); setAlbumOpen(false); }} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 50 }}><Icon name="close" size={15} color={c.muted2} /><T size={15.5} weight="bold">no album</T></Pressable> : null}{[...(rooms.data ?? [])].map((x) => <Pressable key={x.id} accessibilityRole="radio" accessibilityState={{ checked: album?.id === x.id }} onPress={() => { setAlbum({ id: x.id, title: x.title }); setAlbumOpen(false); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 50, opacity: pressed ? 0.7 : 1 })}><Icon name="folder" size={18} color={c.ink} /><T size={15.5} weight="bold" asis lines={1} style={{ flex: 1 }}>{x.title}</T><T size={13} color={c.muted2}>{x.count}</T>{album?.id === x.id ? <Icon name="check" size={16} color={c.ink} stroke={2.6} /> : null}</Pressable>)}
-            <Pressable accessibilityRole="button" onPress={() => { setAlbumOpen(false); setAlbumNew(true); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 50, opacity: pressed ? 0.7 : 1 })}><Icon name="plus" size={18} color={c.ink} stroke={2.4} /><T size={15.5} weight="bold">new album</T></Pressable></View>
+        <Sheet open={albumOpen} onClose={() => setAlbumOpen(false)} title={`add ${staged.length === 1 ? "it" : `all ${staged.length}`} to`}>
+          <View>{([[null, "just the channel", 0, null], ...(rooms.data ?? []).filter((x) => !x.link || x.count).map((x) => [x.id, x.title, x.count, x.cover[0] ?? null])] as [string | null, string, number, string | null][]).map(([k, name, n, pic]) => { const on = (album?.id ?? null) === k; return <Pressable key={k ?? "none"} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => { setAlbum(k ? { id: k, title: name } : null); setAlbumOpen(false); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 58, opacity: pressed ? 0.7 : 1 })}><View style={{ width: 44, height: 44, borderRadius: rad.sm, overflow: "hidden", backgroundColor: c.soft, alignItems: "center", justifyContent: "center" }}>{pic ? <AlbumPic path={pic} /> : <Icon name={k ? "album" : "hash"} size={18} color={c.muted2} />}</View><T size={15.5} weight="bold" asis lines={1} style={{ flex: 1 }}>{name}</T>{k ? <T size={13} color={c.muted2}>{n}</T> : null}{on ? <Icon name="check" size={16} color={c.ink} stroke={2.6} /> : null}</Pressable>; })}
+            <Pressable accessibilityRole="button" onPress={() => { setAlbumOpen(false); setAlbumNew(true); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 58, opacity: pressed ? 0.7 : 1 })}><View style={{ width: 44, height: 44, borderRadius: rad.sm, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, alignItems: "center", justifyContent: "center" }}><Icon name="plus" size={16} color={c.ink} stroke={2.4} /></View><T size={15.5} weight="bold">new album</T></Pressable></View>
         </Sheet>
         <NewAlbum threadId={threadId} open={albumNew} onClose={() => setAlbumNew(false)} onMade={(id, title) => setAlbum({ id, title })} />
       </> : null}

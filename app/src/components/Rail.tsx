@@ -9,6 +9,7 @@ import { Icon, type IconName } from "@/components/Icon";
 import { Avatar, T } from "@/components/ui";
 import * as api from "@/lib/api";
 import { tap, thump } from "@/lib/haptics";
+import { WIDE_FROM } from "@/lib/wide";
 import { useColors, rad, fx } from "@/lib/theme";
 
 /** On a computer your orgs sit under the pages on the strip: small, in a row each, with the name there to read when the
@@ -21,6 +22,9 @@ function Tile({ children, name, mark }: { children: ReactNode; name: string; mar
 }
 const slimRow = { width: "100%", height: 52, flexShrink: 0, flexDirection: "row", alignItems: "center", paddingLeft: 6, borderRadius: rad.sm } as const;
 const STEP = 58;
+/** a hair smaller on a computer, all of it together. a drag is measured in the rail's own size */
+export const RAIL_ZOOM = 0.88;
+const shrunk = () => (Platform.OS === "web" && typeof window !== "undefined" && window.innerWidth >= WIDE_FROM ? RAIL_ZOOM : 1);
 // no grey tap square, text selection or picture callout while holding an icon on a phone
 const NO_TAP = (Platform.OS === "web" ? { WebkitTapHighlightColor: "transparent", WebkitTouchCallout: "none", userSelect: "none", outlineStyle: "none" } : {}) as object;   // one item (50) and the gap (8)
 const native = Platform.OS !== "web";
@@ -170,7 +174,7 @@ function OrgItem({ org, sub, on, n, dot, live, shift, lifted, dragY, epoch, onOp
   // hold: the org lifts (you can drag it to move it); keep holding still a moment longer and its menu opens right
   // there, under your finger, without having to let go. moving after that closes the menu and carries on the drag.
   const g = useRef({ y0: 0, x0: 0, timer: 0 as any, menuTimer: 0 as any, held: false, moved: false, touch: false, used: false, menu: false, far: false });
-  const py = (e: any) => (e.nativeEvent.touches?.[0]?.pageY ?? e.nativeEvent.changedTouches?.[0]?.pageY ?? e.nativeEvent.pageY ?? 0) as number;
+  const py = (e: any) => ((e.nativeEvent.touches?.[0]?.pageY ?? e.nativeEvent.changedTouches?.[0]?.pageY ?? e.nativeEvent.pageY ?? 0) as number) / shrunk();
   const px = (e: any) => (e.nativeEvent.touches?.[0]?.pageX ?? e.nativeEvent.changedTouches?.[0]?.pageX ?? e.nativeEvent.pageX ?? 0) as number;
   const where = () => box.current?.measureInWindow((x, y, w, h) => onMenu({ x: x + w, y, h }));
   const reset = () => { clearTimeout(g.current.timer); clearTimeout(g.current.menuTimer); g.current.held = false; g.current.moved = false; };

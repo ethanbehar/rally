@@ -2,7 +2,8 @@ import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Linking, Platform, Pressable, Share, View, useWindowDimensions } from "react-native";
+import { Linking, Platform, Pressable, Share, View } from "react-native";
+import { PhotoPicks } from "@/components/PhotoPicks";
 import { PhotoSwiper, SwipeButton } from "@/components/PhotoSwiper";
 import { Icon } from "@/components/Icon";
 import { EventCover } from "@/components/EventCover";
@@ -21,7 +22,6 @@ export default function Recap() {
   const c = useColors();
   const toast = useToast();
   const qc = useQueryClient();
-  const { width } = useWindowDimensions();
   const { id, at: atIn } = useLocalSearchParams<{ id: string; at?: string }>();
   const ev = useEvent(id);
   const q = useQuery({ queryKey: ["recapPhotos", id], queryFn: () => api.recapPhotos(id), enabled: !!id });
@@ -39,8 +39,6 @@ export default function Recap() {
   const canLink = !!e && !!me.data && (e.host_user_id === me.data.id || e.created_by === me.data.id);
   const host = e?.org?.name ?? e?.host?.full_name ?? null;
   const who = [...new Map(photos.filter((p) => p.by_id).map((p) => [p.by_id!, { name: p.by ?? "someone", path: p.by_path }])).values()];
-  const W = Math.min(width, 560);
-  const sq = (W - 32 - 6) / 3;
   const save = async (i: number) => {
     const uri = publicUrl("media", photos[i].path)!;
     if (Platform.OS === "web") { const a = document.createElement("a"); a.href = uri; a.download = "rally-photo.jpg"; a.target = "_blank"; document.body.appendChild(a); a.click(); a.remove(); toast("opened · hold the photo to save it"); }
@@ -101,16 +99,7 @@ export default function Recap() {
         <Button label="save the link" disabled={!/^https:\/\/(photos\.app\.goo\.gl|photos\.google\.com)\//.test(link.trim())} onPress={async () => { try { await api.eventAlbumLink(id, link.trim()); setLinking(false); qc.invalidateQueries({ queryKey: ["event", id] }); toast("linked"); } catch (er) { toast(friendlyError(er)); } }} />
         {e?.album_link ? <Button kind="danger" label="take the link off" onPress={async () => { try { await api.eventAlbumLink(id, null); setLinking(false); qc.invalidateQueries({ queryKey: ["event", id] }); } catch (er) { toast(friendlyError(er)); } }} /> : null}
       </Sheet>
-      {q.isLoading ? <Loading /> : photos.length < 2 ? null : (
-        // the rest in a tight grid like a camera roll (the first is the big one up top)
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 3, borderRadius: rad.lg, overflow: "hidden" }}>
-          {photos.slice(1).map((p, j) => { const i = j + 1; return (
-            <Pressable key={p.path + i} accessibilityLabel={`Photo ${i + 1}`} onPress={() => setAt(i)} style={({ pressed }) => ({ width: sq, height: sq, ...pol(c, c.soft), opacity: pressed ? 0.8 : 1 })}>
-              <Image source={{ uri: publicUrl("media", p.path)! }} style={{ flex: 1 }} contentFit="cover" transition={150} />
-            </Pressable>
-          ); })}
-        </View>
-      )}
+      {q.isLoading ? <Loading /> : <PhotoPicks title={title} list={photos.map((p, i) => ({ id: String(i), url: publicUrl("media", p.path)! }))} onOpen={(x) => setAt(Number(x.id))} />}
       <PhotoSwiper photos={photos.map((p, i) => ({ key: p.path + i, path: p.path, by: p.by, byPath: p.by_path }))} at={at} onAt={setAt} onClose={() => setAt(null)}
         actions={(_, i) => (
           <>

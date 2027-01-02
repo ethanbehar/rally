@@ -181,14 +181,14 @@ export function Rail({ index, go, unread, me, onTab }: { index: number; go: (nam
     <Pressable accessibilityRole="link" accessibilityLabel={n ? `${label}, ${n} waiting on you` : label} onPress={() => { if (isBell && path !== to) bellDrawer.set(!notes); else if (!on) router.push(to as never); }}
       style={(st) => ({ height: 52, borderRadius: rad.md, overflow: "hidden", flexDirection: "row", alignItems: "center", backgroundColor: on || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
       <View style={{ width: 56, height: 52, alignItems: "center", justifyContent: "center" }}>
-        <Icon name={icon} size={25} color={on ? c.tanInk : c.muted} />
+        <Icon name={icon} size={23} color={on ? c.tanInk : c.muted} />
         {n ? <Badge n={n} style={{ position: "absolute", top: 3, right: 4 }} /> : dot ? <View style={{ position: "absolute", top: 11, right: 12, width: 10, height: 10, borderRadius: 5, backgroundColor: c.rose, borderWidth: 2, borderColor: c.bg }} /> : null}
       </View>
       <View style={{ width: 140, flexShrink: 0, paddingLeft: 8 }}><T size={16} weight="bold" color={on ? c.tanInk : c.ink}>{label}</T></View>
     </Pressable>); };
   const bugRow = (
     <Pressable accessibilityRole="button" accessibilityLabel="Report a bug or an idea" onPress={bug.show} style={(st) => ({ height: 52, borderRadius: rad.md, overflow: "hidden", flexDirection: "row", alignItems: "center", backgroundColor: (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
-      <View style={{ width: 56, height: 52, alignItems: "center", justifyContent: "center" }}><Icon name="flag" size={23} color={c.muted} /></View>
+      <View style={{ width: 56, height: 52, alignItems: "center", justifyContent: "center" }}><Icon name="flag" size={21} color={c.muted} /></View>
       <View style={{ width: 140, flexShrink: 0, paddingLeft: 8 }}><T size={16} weight="bold">report a bug</T></View>
     </Pressable>);
   return (
@@ -212,7 +212,7 @@ export function Rail({ index, go, unread, me, onTab }: { index: number; go: (nam
             <Pressable accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }} onPress={() => { if (notes) { bellDrawer.set(false); if (shown === i) return; } go(t.name); }}
               style={(st) => ({ height: 52, borderRadius: rad.md, overflow: "hidden", flexDirection: "row", alignItems: "center", backgroundColor: on || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
               <View style={{ width: 56, height: 52, alignItems: "center", justifyContent: "center" }}>
-                {t.name === "you" && me ? <Avatar name={me.full_name} path={me.avatar_path} size={29} /> : <Icon name={t.icon} size={25} color={on ? c.tanInk : c.muted} />}
+                {t.name === "you" && me ? <Avatar name={me.full_name} path={me.avatar_path} size={27} /> : <Icon name={t.icon} size={23} color={on ? c.tanInk : c.muted} />}
                 {t.name === "social" ? <Badge n={unread} style={{ position: "absolute", top: 3, right: 4 }} /> : null}
               </View>
               <View style={{ width: 140, flexShrink: 0, paddingLeft: 8 }}><T size={16} weight="bold" color={on ? c.tanInk : c.ink}>{label}</T></View>

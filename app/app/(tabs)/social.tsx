@@ -35,7 +35,7 @@ import { StepBar } from "@/components/StepBar";
 import { OrgPane } from "@/components/OrgPane";
 import { SpacePane, isSpaceKey } from "@/components/SpacePane";
 import { SearchPanel, type SearchSection } from "@/components/SearchPanel";
-import { RailItem, RailOrgs, useOrgOrder, SlimRail } from "@/components/Rail";
+import { RAIL_ZOOM, RailItem, RailOrgs, useOrgOrder, SlimRail } from "@/components/Rail";
 import { ChannelSheet, type ChannelLite } from "@/components/ChannelSheet";
 import { CategorySheet } from "@/components/CategorySheet";
 import { HoldSheet } from "@/components/HoldSheet";
@@ -494,7 +494,7 @@ const pathNow = usePathname(), lit = !wide || pathNow === "/social";   // nothin
         <SpaceAvatar bg={hasHome ? c.blue : c.soft} icon="home" faded={!hasHome} />, "Where you live")}
   </>;
   const orgRail = (
-    <ScrollView scrollEnabled={!railLock} style={[{ width: wide ? 74 : 64, flexGrow: 0 }, wide ? { borderRightWidth: 1, borderRightColor: c.div } : null, fadeEdge("y", 16)]} alwaysBounceVertical bounces overScrollMode="always" contentContainerStyle={[{ alignItems: "center", gap: 8, paddingTop: 12, paddingBottom: wide ? 24 : 96 }, BOUNCE]} showsVerticalScrollIndicator={false}>
+    <ScrollView scrollEnabled={!railLock} style={[{ width: wide ? 68 : 64, flexGrow: 0 }, wide ? { borderRightWidth: 1, borderRightColor: c.div } : null, fadeEdge("y", 16)]} alwaysBounceVertical bounces overScrollMode="always" contentContainerStyle={[{ alignItems: "center", gap: 8, paddingTop: 12, paddingBottom: wide ? 24 : 96 }, wide ? ({ zoom: RAIL_ZOOM } as object) : null, BOUNCE]} showsVerticalScrollIndicator={false}>
       {railItem("msgs", lit && space === null, unreadIn(null), () => { setSpace(null); setQ(""); }, <View style={{ width: 50, height: 50, borderRadius: rad.md, backgroundColor: c.card, borderWidth: 1, borderColor: c.div, alignItems: "center", justifyContent: "center" }}><Icon name="chat" size={21} color={c.ink} /></View>, "Messages")}
       {/* a faint line under messages: your chats above, everything you're part of below */}
       <View style={{ width: 34, height: 1, backgroundColor: "rgba(78,68,64,0.12)", marginVertical: 3 }} />
@@ -995,7 +995,7 @@ const pathNow = usePathname(), lit = !wide || pathNow === "/social";   // nothin
                 <Icon name="chevron" size={14} color={c.muted} />
               </Pressable>
               <Row gap={6}>
-                <Pressable onPress={() => go(`/org/workspace/${m.org.id}`)} style={tile}><Icon name="grid" size={18} color={c.ink} /><T size={11} weight="bold">dashboard</T></Pressable>
+                <Pressable onPress={() => go(`/org/workspace/${m.org.id}`)} style={tile}><Icon name="clipboard" size={18} color={c.ink} /><T size={11} weight="bold">dashboard</T></Pressable>
                 <Pressable onPress={() => go(`/org/workspace/${m.org.id}?tab=inbox&sub=announce`)} style={tile}><Icon name="megaphone" size={17} color={c.ink} /><T size={11} weight="bold">announce</T></Pressable>
                 <Pressable onPress={() => go(`/org/workspace/${m.org.id}?tab=events&sub=attendance`)} style={tile}><Icon name="qr" size={17} color={c.ink} /><T size={11} weight="bold">check-in</T></Pressable>
                 <Pressable onPress={() => go(`/org/workspace/${m.org.id}?tab=members`)} style={tile}><Icon name="people" size={17} color={c.ink} /><T size={11} weight="bold">people</T></Pressable>

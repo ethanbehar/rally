@@ -2,7 +2,7 @@ import { polished, polishedInk } from "@/lib/frost";
 import { found } from "@/lib/fold";
 import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { ContactsFind } from "@/components/ContactsFind";
 import { PhotoHero } from "@/components/PhotoHero";
@@ -29,7 +29,6 @@ export function FriendsBody({ page }: { page?: boolean }) {
   const [q, setQ] = useState("");
   const meet = useQuery({ queryKey: ["openToMeet"], queryFn: api.openToMeet });
   const [sent, setSent] = useState<Record<string, boolean>>({});
-  const [allMaybe, setAllMaybe] = useState(false);
   const [allReqs, setAllReqs] = useState(false);
   const [showSent, setShowSent] = useState(false);
   const groups = useShareGroups();
@@ -45,7 +44,13 @@ export function FriendsBody({ page }: { page?: boolean }) {
     </Pressable>
   );
   const list = (friends.data ?? []).filter((f) => match(f.full_name));
-  const maybe = ((sugg.data ?? []) as any[]).filter((u) => match(u.full_name) && !sent[u.id]);
+  const pool = ((sugg.data ?? []) as any[]).filter((u) => match(u.full_name)), today = new Date().toDateString();
+  // five a day, people there's a reason for, and adding one doesn't deal you another: it's for spotting who you know, not for adding everybody.
+  // searching finds anyone
+  const [day, setDay] = useState<string[] | null>(null);
+  useEffect(() => { if (day || !sugg.data?.length) return; let had: { day?: string; people?: any[] } = {}; try { had = JSON.parse(localStorage.getItem("rally.maybeToday") || "{}"); } catch { /* fine */ }
+    const ids = had.day === today && had.people?.length ? had.people as string[] : (sugg.data as any[]).filter((u) => u.mutual > 0 || u.joined || u.why).slice(0, 5).map((u) => u.id as string); setDay(ids); try { localStorage.setItem("rally.maybeToday", JSON.stringify({ day: today, people: ids })); } catch { /* fine */ } }, [sugg.data, day, today]);
+  const maybe = q.trim() ? pool.filter((u) => !sent[u.id]).slice(0, 20) : pool.filter((u) => day?.includes(u.id));
   const requests = (reqs.data ?? []) as any[];
   const sentList = ((out.data ?? []) as any[]).filter((r) => r.addressee);
   const meetList = (meet.data ?? []).filter((u) => match(u.full_name) && !sent[u.id]);
@@ -61,7 +66,6 @@ export function FriendsBody({ page }: { page?: boolean }) {
   const iconBtn = (label: string, icon: any, on: () => void) => (
     <Pressable accessibilityLabel={label} hitSlop={4} onPress={on} style={({ pressed }) => ({ width: 38, height: 34, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) })}><Icon name={icon} size={15} color={c.ink} /></Pressable>
   );
-  const shownMaybe = q.trim() || allMaybe ? maybe.slice(0, 20) : maybe.slice(0, 3);
   return (
     <Around page={!!page}>
       <View style={[SEARCH_BOX, { backgroundColor: c.glassBar }]}>
@@ -83,12 +87,12 @@ export function FriendsBody({ page }: { page?: boolean }) {
         </View>
       ) : null}
 
-      {/* a few people you may know above your friends, the rest a tap away */}
+      {/* a few people you may know above your friends */}
       {maybe.length ? (
         <View>
-          {head("people you may know", undefined, undefined, maybe.length > 3 && !q.trim() ? <Pressable hitSlop={6} onPress={() => setAllMaybe(!allMaybe)}><T size={13} weight="bold" color={c.muted2}>{allMaybe ? "fewer" : `see ${Math.min(20, maybe.length)}`}</T></Pressable> : null)}
-          {shownMaybe.map((u) => row(u, (
-            <Pressable accessibilityLabel={`Add ${u.full_name}`} onPress={() => add(u)} style={pill(true)}><T size={13} weight="bold" color={c.bg}>add</T></Pressable>
+          {head("people you may know")}
+          {maybe.map((u) => row(u, (
+            sent[u.id] ? <T size={13} weight="bold" color={c.muted2}>asked</T> : <Pressable accessibilityLabel={`Add ${u.full_name}`} onPress={() => add(u)} style={pill(true)}><T size={13} weight="bold" color={c.bg}>add</T></Pressable>
           ), u.why ?? u.major ?? (u.class_year ? `class of '${String(u.class_year).slice(2)}` : undefined)))}
         </View>
       ) : null}

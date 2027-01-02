@@ -16,12 +16,14 @@ export const onAlbumPhoto = (f: ((albumId: string) => void) | null) => { onDone 
 async function run() {
   if (state.running) return;
   set({ running: true });
+  const went = new Map<string, number>();
   while (waiting.length) {
     const job = waiting.shift()!;
     set({ albumId: job.albumId });
-    try { const path = await uploadImage("chat", job.uri, job.threadId); await api.addChatAlbumPhoto(job.albumId, path); set({ done: state.done + 1 }); onDone?.(job.albumId); }
+    try { const path = await uploadImage("chat", job.uri, job.threadId); await api.addChatAlbumPhoto(job.albumId, path); set({ done: state.done + 1 }); went.set(job.albumId, (went.get(job.albumId) ?? 0) + 1); onDone?.(job.albumId); }
     catch { set({ failed: state.failed + 1 }); }
   }
+  for (const [a, n] of went) void api.albumSaid(a, n).catch(() => {});
   set({ running: false });
   // leave the finished bar up for a moment, then clear it
   setTimeout(() => { if (!state.running) set({ albumId: null, total: 0, done: 0, failed: 0 }); }, 2500);
