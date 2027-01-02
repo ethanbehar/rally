@@ -139,6 +139,7 @@ export function SettingsIn() {
         <View>
         {([["major", "major"], ["hometown", "where you're from"], ["interests", "interests"], ["orgs", "orgs you're in"]] as const).map(([k, label]) =>
           toggle(label, !priv[k], (v) => save(() => api.updateMe({ privacy: { ...priv, [k]: !v } } as never), v ? "visible to everyone" : "friends only")))}
+        {toggle("show when i'm here", priv.hide_online !== true, (v) => save(() => api.updateMe({ privacy: { ...priv, hide_online: !v } } as never), v ? "friends see a dot when you're here" : "your dot is off, and so are theirs"))}
         {toggle("open to meeting people", !!priv.open, (v) => save(() => api.updateMe({ privacy: { ...priv, open: v } } as never), v ? "you're on the list" : "you're off the list"))}</View>
   </>;
   const hiddenUi = <>        <T size={13} weight="black" color={c.muted2}>blocked · they can't see you or message you</T>

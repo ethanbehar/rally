@@ -2,6 +2,7 @@
 // row (home, events, tasks, members, money, notes, calendar) sits under the header in the same order in every club,
 // and you can swipe between tabs. The header has the club switcher, search and a + that adds to the tab you're on.
 // `/org/workspace/all` is every club you're an officer of, together.
+import { Deck } from "@/components/CampusFrame";
 import { Chips } from "@/components/Chips";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
@@ -144,20 +145,23 @@ export default function Workspace() {
   </>);
   // a computer: everything in one list down the left, and it stays there whatever you open
   if (wide) {
-    const row = (key: string, label: string, icon: IconName, n?: number) => { const [t, s = ""] = key.split("/") as [WsTab, string?]; return { key, label, icon, n, onPress: () => go(t, s) }; };
-    const groups: { label?: string; items: MenuItem[] }[] = all ? [{ label: "clubs", items: [{ key: "all", label: "all my clubs", icon: "layers" as const, onPress: () => {} }, ...clubs.map((k) => ({ key: k.id, label: k.name, n: k.needs ? 1 : 0, onPress: () => { markSwipeOpen(); router.replace(`/org/workspace/${k.id}` as never); } }))] }] : [
-      { items: [row("home/", "today", "home"), row("home/insights", "insights", "chart"), row("tasks/", "tasks", "check"), row("inbox/", "questions", "mail", waiting), row("inbox/announce", "announce", "megaphone")] },
-      { label: "events", items: [row("events/", "planning", "cal"), row("events/attendance", "attendance", "qr"), row("calendar/", "posts to make", "image")] },
-      { label: "people", items: [row("members/", "everyone", "people"), row("members/roles", "roles and invites", "addfriend"), ...(greek ? [row("members/rush", "rush", "handshake")] : [])] },
-      { label: "money", items: [row("money/", "budget", "chart"), row("money/dues", "dues", "dollar")] },
-      { label: "files", items: [row("notes/", "notes", "edit"), row("notes/albums", "photo albums", "camera"), row("notes/binder", "handoff binder", "book")] },
-      { label: "settings", items: [row("settings/page", "page", "globe"), row("settings/channels", "channels", "hash"), row("settings/welcome", "welcome note", "smile"), row("settings/apps", "applications", "layers"), { key: "challenge", label: `${orgWord(full.data?.org)} challenge`, icon: "flag" as const, out: true, onPress: () => router.push(`/challenge/new?org=${id}` as never) }] },
-    ];
-    const on = all ? "all" : at === "settings/" ? "settings/page" : at, name = groups.flatMap((g) => g.items).find((x) => x.key === on)?.label ?? "";
+    const places: [string, string, IconName, [string, string][]][] = [
+      ["home", "today", "home", [["home/", "today"], ["tasks/", "tasks"], ["inbox/", waiting ? `questions ${waiting}` : "questions"], ["inbox/announce", "announce"], ["home/insights", "insights"]]],
+      ["events", "events", "cal", [["events/", "planning"], ["events/attendance", "attendance"], ["calendar/", "posts to make"]]],
+      ["people", "people", "people", [["members/", "everyone"], ["members/roles", "roles and invites"], ...(greek ? [["members/rush", "rush"] as [string, string]] : [])]],
+      ["money", "money", "dollar", [["money/", "budget"], ["money/dues", "dues"]]],
+      ["files", "files", "folder", [["notes/", "notes"], ["notes/albums", "photo albums"], ["notes/binder", "handoff"]]],
+      ["settings", "settings", "orgGear", [["settings/page", "page settings"], ["settings/channels", "channels"], ["settings/welcome", "welcome note"], ["settings/apps", "applications"]]]];
+    const here = at === "settings/" ? "settings/page" : at, place = places.find((x) => x[3].some((y) => y[0] === here)) ?? places[0], to = (key: string) => { const [t, x = ""] = key.split("/") as [WsTab, string?]; go(t, x); };
+    const groups: { label?: string; items: MenuItem[] }[] = all ? [{ label: "clubs", items: [{ key: "all", label: "all my clubs", icon: "layers" as const, onPress: () => {} }, ...clubs.map((k) => ({ key: k.id, label: k.name, n: k.needs ? 1 : 0, onPress: () => { markSwipeOpen(); router.replace(`/org/workspace/${k.id}` as never); } }))] }]
+      : [{ items: places.map(([key, label, icon, parts]) => ({ key, label, icon, n: key === "home" ? waiting : undefined, onPress: () => to(parts[0][0]) })) }];
+    const on = all ? "all" : place[0];
     return (
       <Screen full="pop" scroll={false} width={0}>
         <SideMenu on={on} max={820} head={head} groups={groups}>
-          <MenuTitle right={all ? undefined : <Row gap={8}><Button small kind="soft" icon="search" label="search" onPress={() => setFind(true)} /><Button small icon="plus" label="add" onPress={quick} /></Row>}>{name}</MenuTitle>
+          {all ? <MenuTitle>all my clubs</MenuTitle> : (
+            <Row gap={18} style={{ minHeight: 38, paddingRight: 30, flexWrap: "wrap" }}>{place[3].map(([key, label]) => <Pressable key={key} accessibilityRole="tab" accessibilityState={{ selected: key === here }} onPress={() => to(key)}><T size={20} weight="display" color={key === here ? c.ink : c.muted}>{label}</T></Pressable>)}
+              <Row gap={4} style={{ marginLeft: "auto" }}><Pressable accessibilityRole="button" accessibilityLabel="Search this club" onPress={() => setFind(true)} style={(st) => ({ width: 36, height: 36, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}><Icon name="search" size={17} color={c.ink} /></Pressable><Button small icon="plus" label="add" onPress={quick} /></Row></Row>)}
           {all ? <AllClubs data={mine.data} loading={mine.isLoading} again={again} /> : section}
         </SideMenu>
         {sheets}
@@ -300,32 +304,35 @@ function Home({ o, d, loading, go, open, again, waiting }: { waiting: number; o:
   const [busy, setBusy] = useState("");
   if (loading || !d) return <Loading />;
   const t = d.today;
-  const today = [t.tasks_due ? `${t.tasks_due} ${t.tasks_due === 1 ? "task" : "tasks"} due` : null, t.rsvp_closes ? `${t.rsvp_closes.title} RSVP closes ${when(t.rsvp_closes.at).split(" ")[0]}` : null,
-    t.unpaid ? `${t.unpaid} unpaid dues` : null, t.requests ? `${t.requests} to approve` : null, t.content_due ? `${t.content_due} to post` : null, waiting ? `${waiting} ${waiting === 1 ? "question" : "questions"} to answer` : null].filter(Boolean);
   const run = async (key: string, f: () => Promise<unknown>, said: string) => { setBusy(key); try { await f(); toast(said); again(); } catch (e) { toast(friendlyError(e)); } finally { setBusy(""); } };
-  const ev = d.event, m = d.money, a = d.announcement, s = d.stats;
+  const ev = d.event, m = d.money, a = d.announcement, s = d.stats, due = t.tasks_due;
+  // one row each, and nothing says a number the row next to it doesn't
+  const needs = ([
+    due ? ["tasks", due, `${due === 1 ? "task" : "tasks"} due${d.tasks.overdue_n ? ` · ${d.tasks.overdue_n} late` : ""}${d.tasks.mine_n ? ` · ${d.tasks.mine_n} yours` : ""}`, () => go("tasks")] : d.tasks.mine_n ? ["tasks", d.tasks.mine_n, `${d.tasks.mine_n === 1 ? "task" : "tasks"} of yours, none due yet`, () => go("tasks")] : null,
+    t.unpaid ? ["dues", t.unpaid, `unpaid ${m.dues?.title?.toLowerCase() ?? "dues"}`, () => go("money", "dues"), ["remind them", () => { void run("dues", () => api.duesRemind(m.dues!.id), "reminded"); }]] : null,
+    t.requests ? ["req", t.requests, `${t.requests === 1 ? "expense" : "expenses"} to approve`, () => go("money")] : null,
+    waiting ? ["ask", waiting, `${waiting === 1 ? "question" : "questions"} to answer`, () => go("inbox")] : null,
+    t.content_due ? ["post", t.content_due, `${t.content_due === 1 ? "post" : "posts"} to make`, () => go("calendar")] : null,
+    t.rsvp_closes ? ["rsvp", 0, `${t.rsvp_closes.title} sign-ups close ${when(t.rsvp_closes.at).split(" ")[0]}`, () => go("events")] : null,
+  ] as ([string, number, string, () => void, [string, () => void]?] | null)[]).filter((x): x is [string, number, string, () => void, [string, () => void]?] => !!x);
   return (
     <>
-      <T size={17} weight="black" asis style={{ lineHeight: 23 }}>{today.length ? today.join(" · ") : "nothing needs you today"}</T>
-      <Tile label="next event" big={ev ? ev.title : "nothing planned"} ring={ev && ev.check_total ? ev.check_done / ev.check_total : undefined}
-        line={ev ? `${when(ev.starts_at)} · ${ev.going}${ev.capacity ? ` of ${ev.capacity}` : ""} going` : "post one and pick a checklist"}
-        action={ev ? (ev.check_total ? "open checklist" : "add checklist") : "new event"} onAction={() => (ev ? go("events") : open("event"))} onPress={() => go("events")} />
-      <Tile label="your tasks" big={String(d.tasks.mine_n)} line={d.tasks.mine[0] ? `${d.tasks.mine[0].title} · ${dayWord(d.tasks.mine[0].due_on)}` : `${d.tasks.open_n} open for the e-board`}
-        action="add task" onAction={() => open("task")} onPress={() => go("tasks")} />
-      <Tile label="members" big={String(d.members.total)} line={`${d.members.new_week} new this week · ${d.members.inactive} inactive`} action="invite" onAction={() => go("members", "roles")} onPress={() => go("members")} />
-      <Tile label="money" big={m.dues ? `${m.dues.paid} of ${m.dues.paid + m.dues.unpaid} paid` : usd(m.left)} line={m.dues ? `${usd(m.left)} left this semester` : "left this semester"}
-        action={m.dues && m.dues.unpaid ? "remind unpaid" : "add expense"} loading={busy === "dues"}
-        onAction={() => (m.dues && m.dues.unpaid ? run("dues", () => api.duesRemind(m.dues!.id), "reminded") : open("expense"))} onPress={() => go("money")} />
-      <Tile label="latest announcement" big={a ? a.title : "none yet"} line={a ? `seen by ${a.seen} of ${a.of} · ${when(a.at)}` : "tell your members something"}
-        action={a ? (a.pinned ? "unpin" : "pin it") : "write one"} loading={busy === "pin"}
-        onAction={() => (a ? run("pin", () => ws.wsPin(o, a.pinned ? null : a.id), a.pinned ? "unpinned" : "pinned to the top of the club") : open("announcement"))}
-        onPress={() => (a ? router.push(`/post/${a.id}` as never) : open("announcement"))} />
-      <Tile label="open poll" big={d.poll ? d.poll.question : "no poll open"} line={d.poll ? `${d.poll.voters} voted${d.poll.closes_at ? ` · closes ${when(d.poll.closes_at)}` : ""}` : "meeting times, trip dates"}
-        action={d.poll ? "see votes" : "new poll"} onAction={() => (d.poll ? router.push(`/chat/${d.poll.thread_id}` as never) : open("poll"))} onPress={() => (d.poll ? router.push(`/chat/${d.poll.thread_id}` as never) : open("poll"))} />
-      <Tile label="content calendar" big={d.content ? d.content.title : "nothing to post"} line={d.content ? `${d.content.kind} · due ${dayWord(d.content.due_on)}` : "plan the posts for your next event"}
-        action={d.content ? "posted" : "plan a post"} loading={busy === "post"}
-        onAction={() => (d.content ? run("post", () => ws.wsContentSave(o, { id: d.content!.id, posted: true }), "marked posted") : open("content"))} onPress={() => go("calendar")} />
-      {d.last_event ? <Tile label="last event" big={`${d.last_event.came} came`} line={`${d.last_event.title} · ${d.last_event.going} said going${d.last_event.stars ? ` · ★ ${d.last_event.stars}` : ""}`} onPress={() => go("events")} /> : null}
+      {needs.length ? <Box>{needs.map(([key, n, label, to, act], i) => (
+        <Pressable key={key} accessibilityRole="button" onPress={to} style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.div, backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
+          {n ? <T size={22} weight="display" style={{ minWidth: 30 }}>{n}</T> : <Icon name="clock" size={18} color={c.ink} />}<T size={15} weight="bold" asis lines={1} style={{ flex: 1 }}>{label}</T>
+          {act ? <Button small kind="soft" label={act[0]} loading={busy === key} onPress={act[1]} /> : <Icon name="chevron" size={12} color={c.muted} />}
+        </Pressable>))}</Box> : <T size={17} weight="display">all caught up</T>}
+      <Deck min={300}>
+        {ev ? <Tile label="next event" big={ev.title} ring={ev.check_total ? ev.check_done / ev.check_total : undefined} line={`${when(ev.starts_at)} · ${ev.going}${ev.capacity ? ` of ${ev.capacity}` : ""} going`} action={ev.check_total ? undefined : "checklist"} onAction={() => go("events")} onPress={() => go("events")} /> : null}
+        {d.last_event ? <Tile label="last event" big={`${d.last_event.came} came`} line={`${d.last_event.title} · ${d.last_event.going} said going${d.last_event.stars ? ` · ★ ${d.last_event.stars}` : ""}`} onPress={() => go("events")} /> : null}
+        <Tile label="people" big={String(d.members.total)} line={[d.members.new_week ? `${d.members.new_week} new this week` : null, d.members.inactive ? `${d.members.inactive} haven't been lately` : null].filter(Boolean).join(" · ") || undefined} action="invite" onAction={() => go("members", "roles")} onPress={() => go("members")} />
+        {m.dues || m.income || m.expense ? <Tile label="money left" big={usd(m.left)} line={m.dues ? `${m.dues.paid} of ${m.dues.paid + m.dues.unpaid} paid dues` : undefined} onPress={() => go("money")} /> : null}
+        {a ? <Tile label="latest announcement" big={a.title} line={[a.of ? `seen by ${a.seen} of ${a.of}` : null, when(a.at)].filter(Boolean).join(" · ")} action={a.pinned ? "unpin" : "pin"} loading={busy === "pin"} onAction={() => run("pin", () => ws.wsPin(o, a.pinned ? null : a.id), a.pinned ? "unpinned" : "pinned to the top of the club")} onPress={() => router.push(`/post/${a.id}` as never)} /> : null}
+        {d.poll ? <Tile label="open poll" big={d.poll.question} line={`${d.poll.voters} voted${d.poll.closes_at ? ` · closes ${when(d.poll.closes_at)}` : ""}`} onPress={() => router.push(`/chat/${d.poll!.thread_id}` as never)} /> : null}
+        {d.content ? <Tile label="next to post" big={d.content.title} line={`${d.content.kind} · ${dayWord(d.content.due_on)}`} action="posted" loading={busy === "post"} onAction={() => run("post", () => ws.wsContentSave(o, { id: d.content!.id, posted: true }), "marked posted")} onPress={() => go("calendar")} /> : null}
+      </Deck>
+      {/* what isn't there yet is a word to press, not a card saying so */}
+      <Row gap={18} style={{ flexWrap: "wrap", rowGap: 8 }}>{([[!ev, "event", "event"], [!d.tasks.open_n, "task", "task"], [!a, "announcement", "announcement"], [!d.poll, "poll", "poll"], [!d.content, "post to plan", "content"]] as [boolean, string, Add][]).filter((x) => x[0]).map(([, label, k]) => <Pressable key={k} accessibilityRole="button" accessibilityLabel={`Add ${label}`} hitSlop={6} onPress={() => open(k)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 30, opacity: pressed ? 0.6 : 1 })}><Icon name="plus" size={13} color={c.muted2} stroke={2.6} /><T size={14.5} weight="bold" color={c.muted2}>{label}</T></Pressable>)}</Row>
       <Head right={<T size={13} weight="bold" color={c.roseInk} onPress={async () => { try { const x = await ws.wsExport(o); await saveFile(`${d.org.name.replace(/[^A-Za-z0-9]+/g, "-")}-semester.csv`, (["members", "dues", "budget", "attendance"] as const).map((k) => `${k}\n${ws.toCsv(x[k])}`).join("\n\n")); } catch (e) { toast(friendlyError(e)); } }}>export</T>}>this semester</Head>
       <Box>
         <Row gap={0} style={{ paddingVertical: 12 }}>
@@ -496,7 +503,7 @@ function Members({ o, role, again, go }: { go: (t: WsTab, sub?: string) => void;
               <Avatar name={m.full_name} path={m.avatar_path} id={m.id} size={38} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <T size={15} weight="bold" asis lines={1}>{m.full_name}</T>
-                <T size={12.5} color={c.muted2} asis lines={1}>{[m.role === "owner" ? m.title ?? "president" : m.title ?? (m.role === "officer" ? "officer" : STAGES.find((s) => s[0] === m.stage)?.[1]), `${m.attended} ${m.attended === 1 ? "event" : "events"}`, m.last_seen ? `last ${when(m.last_seen).split(" ")[0].replace(",", "")}` : `joined ${new Date(m.joined_at).toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase()}`].join(" · ")}</T>
+                <T size={12.5} color={c.muted2} asis lines={1}>{[m.role === "owner" ? m.title ?? "president" : m.title ?? (m.role === "officer" ? "officer" : STAGES.find((s) => s[0] === m.stage)?.[1]), `${m.attended} ${m.attended === 1 ? "event" : "events"}`, `joined ${new Date(m.joined_at).toLocaleDateString("en", { month: "short", day: "numeric" }).toLowerCase()}`].join(" · ")}</T>
               </View>
               {m.paid === false ? <T size={12} weight="black" color={c.roseInk}>unpaid</T> : m.paid ? <Icon name="check" size={15} color={c.muted2} stroke={2.6} /> : null}
             </Pressable>

@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
 import { Icon } from "@/components/Icon";
+import { byNow, DotAvatar, MyNote, usePeopleNow } from "@/components/Notes";
 import { openPerson } from "@/components/PersonCard";
 import { Avatar, Button, Logo, Row, Segmented, T, useToast } from "@/components/ui";
 import { useFriendLocations, useFriends } from "@/hooks/data";
@@ -20,31 +21,32 @@ type Who = { id: string; full_name: string; avatar_path: string | null };
 /** how many people are asking to be friends */
 export const useAsking = () => useQuery({ queryKey: ["friendRequests"], queryFn: api.friendRequests, staleTime: 60_000 });
 export function FriendsHome({ onChat }: { onChat: (id: string) => void }) {
-  const c = useColors(), toast = useToast(), qc = useQueryClient(), friends = useFriends(), out = useLive(useFriendLocations().data), asking = useAsking();
-  const [show, setShow] = useState<"all" | "out" | "asking">("all"), [q, setQ] = useState("");
-  const at = new Map(out.map((l) => [l.user_id, whereText(l)])), people = ((friends.data ?? []) as Who[]).filter((f) => found(f.full_name, q)), asks = ((asking.data ?? []) as unknown as { requester_id: string; requester: Omit<Who, "id"> }[]).filter((r) => found(r.requester?.full_name, q));
+  const c = useColors(), toast = useToast(), qc = useQueryClient(), friends = useFriends(), asking = useAsking(), now = usePeopleNow(((friends.data ?? []) as Who[]).map((f) => f.id).slice(0, 300));
+  const [show, setShow] = useState<"all" | "on" | "asking">("all"), [q, setQ] = useState("");
+  const people = ((friends.data ?? []) as Who[]).filter((f) => found(f.full_name, q)), asks = ((asking.data ?? []) as unknown as { requester_id: string; requester: Omit<Who, "id"> }[]).filter((r) => found(r.requester?.full_name, q));
   const act = async (fn: () => Promise<unknown>, ok: string) => { try { await fn(); toast(ok); void asking.refetch(); qc.invalidateQueries({ queryKey: ["friends"] }); } catch (e) { toast(friendlyError(e)); } };
   const chat = async (id: string) => { try { onChat(await api.startDm(id)); } catch (e) { toast(friendlyError(e)); } };
   const line = (u: Who, where: string | undefined, right: React.ReactNode) => (
     <Pressable key={u.id} accessibilityRole="button" onPress={() => openPerson(u.id)} style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 12, height: 54, paddingHorizontal: 10, borderRadius: rad.md, backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
-      <Avatar name={u.full_name} path={u.avatar_path} id={u.id} size={38} />
+      <DotAvatar name={u.full_name} path={u.avatar_path} id={u.id} size={38} on={now.get(u.id)?.on} />
       <T size={15.5} weight="bold" asis lines={1}>{u.full_name}</T>
-      <T size={14} color={c.muted2} asis lines={1} style={{ flex: 1 }}>{where ?? ""}</T>
+      <T size={14} weight={now.get(u.id)?.note ? "bold" : "body"} color={now.get(u.id)?.note ? c.roseInk : c.muted2} asis lines={1} style={{ flex: 1 }}>{where ?? ""}</T>
       {right}
     </Pressable>);
-  const sorted = [...people].sort((a, b) => Number(at.has(b.id)) - Number(at.has(a.id)) || a.full_name.localeCompare(b.full_name)), list = show === "out" ? sorted.filter((f) => at.has(f.id)) : sorted;
-  const none = show === "asking" ? "nobody's asking right now" : show === "out" ? "nobody's out right now" : q ? "nobody by that name" : "";
+  const sorted = byNow(people, now), here = sorted.filter((f) => { const n = now.get(f.id); return n?.on || n?.note; }), list = show === "on" ? here : sorted;
+  const none = show === "asking" ? "nobody's asking right now" : show === "on" ? "nobody's around right now" : q ? "nobody by that name" : "";
   return (
     <View style={{ flex: 1 }}>
       <Row gap={10} style={{ height: 68, paddingHorizontal: 20, borderBottomWidth: 1, borderBottomColor: c.div }}>
         <T size={22} weight="display">friends</T>
-        <Segmented options={[["all", "everyone"], ["out", `out now · ${at.size}`], ["asking", `asking · ${(asking.data ?? []).length}`]]} value={show} onChange={setShow} />
+        <Segmented options={[["all", "everyone"], ["on", `around now · ${here.length}`], ["asking", `asking · ${(asking.data ?? []).length}`]]} value={show} onChange={setShow} />
         <View style={{ flex: 1, minWidth: 0, maxWidth: 320, height: 38, borderRadius: rad.md, backgroundColor: c.soft, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, marginLeft: "auto" }}><Icon name="search" size={15} color={c.muted2} /><TextInput value={q} onChangeText={setQ} placeholder="find a friend" placeholderTextColor={c.ph} accessibilityLabel="Find a friend" style={{ flex: 1, minWidth: 0, height: 38, fontSize: 14.5, fontFamily: fonts.body, color: c.ink }} /></View>
         <Button small icon="addfriend" label="add" onPress={() => openFriends()} />
       </Row>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 10, paddingBottom: 40 }}>
-        {asks.length && show !== "out" ? asks.map((r) => line({ id: r.requester_id, ...r.requester }, "wants to be friends", <Row gap={6}><Button small kind="soft" label="no" onPress={() => act(() => api.removeFriend(r.requester_id), "removed")} /><Button small label="accept" onPress={() => act(() => api.requestFriend(r.requester_id), "you're friends now")} /></Row>)) : null}
-        {show === "asking" ? null : list.map((f) => line(f, at.get(f.id), <Pressable accessibilityLabel={`Message ${f.full_name}`} hitSlop={4} onPress={() => { void chat(f.id); }} style={(st) => ({ width: 36, height: 36, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? c.edge : "transparent" })}><Icon name="chat" size={17} color={c.ink} /></Pressable>))}
+        <MyNote />
+        {asks.length && show !== "on" ? asks.map((r) => line({ id: r.requester_id, ...r.requester }, "wants to be friends", <Row gap={6}><Button small kind="soft" label="no" onPress={() => act(() => api.removeFriend(r.requester_id), "removed")} /><Button small label="accept" onPress={() => act(() => api.requestFriend(r.requester_id), "you're friends now")} /></Row>)) : null}
+        {show === "asking" ? null : list.map((f) => line(f, now.get(f.id)?.note ?? undefined, <Pressable accessibilityLabel={`Message ${f.full_name}`} hitSlop={4} onPress={() => { void chat(f.id); }} style={(st) => ({ width: 36, height: 36, borderRadius: rad.sm, alignItems: "center", justifyContent: "center", backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? c.edge : "transparent" })}><Icon name="chat" size={17} color={c.ink} /></Pressable>))}
         {friends.isFetched && !(show === "asking" ? asks.length : list.length) ? (none ? <T size={14.5} color={c.muted2} center style={{ paddingTop: 50 }}>{none}</T> : (
           <View style={{ alignItems: "center", gap: 10, paddingTop: 70 }}><Logo height={80} /><T size={20} weight="display">no friends on here yet</T><Button icon="addfriend" label="find some" onPress={() => openFriends()} /></View>)) : null}
       </ScrollView>

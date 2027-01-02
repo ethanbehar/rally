@@ -161,7 +161,7 @@ function Editor({ kind, acts, face, title, above, org, page, onSave, events = []
   const v0 = vibeOf(shown);
   const typed = (f: TopField, size: number, font: string, more?: object) => (
     <Words key={f.key} value={values[f.key] ?? ""} min={f.on === "name" ? 2 : 0} save={(t) => quiet(() => onTop({ [f.key]: t }))}>
-      {(v, set, done) => <TextInput {...({ dataSet: { grow: "1", over: "1" } } as object)} multiline scrollEnabled={false} value={v} onChangeText={(t) => set(t.replace(/\n/g, " "))} onBlur={done} accessibilityLabel={f.label} placeholder={f.on === "name" ? "name" : "one line"} placeholderTextColor="rgba(255,250,240,0.7)" maxLength={f.max} maxFontSizeMultiplier={1.2} style={[onPhoto, { fontSize: size, lineHeight: Math.round(size * 1.15), fontFamily: font, width: "calc(100% + 16px)" as `${number}%`, textTransform: f.on === "name" && v0?.letters.upper ? "uppercase" : "none" }, more]} />}
+      {(v, set, done) => <TextInput {...({ dataSet: { grow: "1", over: "1", ...(f.on === "line" ? { hush: "1" } : {}) } } as object)} multiline scrollEnabled={false} value={v} onChangeText={(t) => set(t.replace(/\n/g, " "))} onBlur={done} accessibilityLabel={f.label} placeholder={f.on === "name" ? "name" : "one line"} placeholderTextColor="rgba(255,250,240,0.7)" maxLength={f.max} maxFontSizeMultiplier={1.2} style={[onPhoto, { fontSize: size, lineHeight: Math.round(size * 1.15), fontFamily: font, width: "calc(100% + 16px)" as `${number}%`, textTransform: f.on === "name" && v0?.letters.upper ? "uppercase" : "none" }, more]} />}
     </Words>
   );
   const overPhoto = (label: string, key: string, go: () => void) => (

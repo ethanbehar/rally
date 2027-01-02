@@ -19,10 +19,9 @@ export function PagePeople({ kind, id }: { kind: "club" | "creator"; id: string 
   const on = list.data ?? [];
   return (
     <View style={{ gap: 6 }}>
-      <T size={13} weight="bold" color={c.muted2}>who it's for</T>
+      <T size={13} weight="bold" color={c.muted2}>who can claim it</T>
       {on.length ? <View>{on.map((p) => row(p.email, p.name ?? p.email, p.name ? p.email : "not on rally yet", p.avatar_path, <Pressable accessibilityLabel={`Take ${p.name ?? p.email} off`} hitSlop={8} onPress={() => { void run(() => claims.pagePersonRemove(kind, id, p.email)); }}><Icon name="close" size={12} color={c.muted2} /></Pressable>))}</View> : null}
-      <Field value={q} onChangeText={setQ} placeholder={on.length ? "add another name or email" : "a name on rally, or an email"} autoCapitalize="none" autoCorrect={false} onSubmitEditing={() => { if (mail) void run(() => claims.pagePersonAdd(kind, id, t, null)); }} />
+      <Field value={q} onChangeText={setQ} placeholder={"name or email"} autoCapitalize="none" autoCorrect={false} onSubmitEditing={() => { if (mail) void run(() => claims.pagePersonAdd(kind, id, t, null)); }} />
       {mail ? row("mail", t, "press to add", null, <Icon name="plus" size={14} color={c.ink} stroke={2.6} />, () => { void run(() => claims.pagePersonAdd(kind, id, t, null)); }) : (found.data ?? []).slice(0, 5).map((p) => row(p.id, p.full_name, "", p.avatar_path, <Icon name="plus" size={14} color={c.ink} stroke={2.6} />, () => { void run(() => claims.pagePersonAdd(kind, id, null, p.id)); }))}
-      <T size={12.5} color={c.muted2}>{on.length ? (kind === "club" ? "only they can use its link. the first one runs the page, the rest join as officers." : "only they can claim it. its picture is theirs until you add one.") : "leave it empty and anyone you send the link to can claim it, once."}</T>
     </View>);
 }

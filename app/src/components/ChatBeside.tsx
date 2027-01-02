@@ -11,11 +11,11 @@ import { PhotoAlbums } from "./PhotoAlbums";
 import { OrgEventsPane } from "./OrgEventsPane";
 import PhotosPage from "../../app/org/photos/[id]";
 import { isSpaceKey } from "@/components/SpacePane";
-import { Avatar, Button, Logo, Row, T } from "@/components/ui";
-import { useCloseness, useFriendLocations, useFriends, useMe, useOrg } from "@/hooks/data";
+import { T } from "@/components/ui";
+import { byNow, DotAvatar, MyNote, usePeopleNow } from "@/components/Notes";
+import { useFriends, useOrg } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { polished } from "@/lib/frost";
-import { useLive, whereText } from "@/lib/live";
 import { Icon } from "@/components/Icon";
 import { openPerson, PersonCard } from "@/components/PersonCard";
 import { useQuery } from "@tanstack/react-query";
@@ -86,42 +86,29 @@ function OrgPeople({ id, channel }: { id: string; channel: api.ThreadRow | null 
   return <People split groups={[["officers", all.filter((m) => m.role !== "member").map(row)], ["members", all.filter((m) => m.role === "member").map(row)]]} />;
 }
 
-/** People, the ones you'd look for first at the top: your friends by how close you are, then anyone in your year or major,
- *  then everyone else by name. Never who's online: rally doesn't tell anyone that. Under each name, one thing that
- *  helps you place them: what they do here, where they are (friends who share it), or their year and major. */
-function People({ groups: given, split }: { /** your friends first, on their own */ split?: boolean; groups: [string, Person[]][] }) {
-  const c = useColors();
-  const [more, setMore] = useState(false);
-  const ids = given.flatMap(([, p]) => p.map((u) => u.id)).slice(0, 80);
-  const cards = useQuery({ queryKey: ["peopleCards", ids.join()], queryFn: () => api.profilesMany(ids), enabled: !!ids.length, staleTime: 300_000 });
-  const by = new Map((cards.data ?? []).map((u) => [u.id as string, u as { class_year?: number | null; major?: string | null }]));
-  const me = useMe(), friends = useFriends(), close = useCloseness();
-  const out = useLive(useFriendLocations().data as never[] | undefined) as unknown as { user_id: string }[];
-  const pals = new Set(((friends.data ?? []) as { id: string }[]).map((f) => f.id)), mine = me.data as { id?: string; class_year?: number | null; major?: string | null } | undefined;
-  const near = (u: Person) => { const k = by.get(u.id); return u.id === mine?.id ? 3 : pals.has(u.id) ? 0 : k && ((k.major && k.major === mine?.major) || (k.class_year && k.class_year === mine?.class_year)) ? 1 : 2; };
-  const order = (p: Person[]) => { const rank = new Map(api.byCloseness(p, (u) => u.id, close).map((u, i) => [u.id, i])); return [...p].sort((a, b) => near(a) - near(b) || (near(a) === 0 ? rank.get(a.id)! - rank.get(b.id)! : a.full_name.localeCompare(b.full_name))); };
-  // where someone is only ever shows for friends who share it with you, so friends get a group of their own: nobody else's
-  // row makes it look like rally knows where everyone is
-  const friendly = split ? given.flatMap(([, p]) => p).filter((u) => pals.has(u.id)) : [];
-  const groups: [string, Person[]][] = friendly.length ? [["your friends", friendly], ...given.map(([n, p]) => [n, p.filter((u) => !pals.has(u.id))] as [string, Person[]])] : given;
-  const line = (u: Person) => { const at = pals.has(u.id) ? out.find((l) => l.user_id === u.id) : undefined, k = by.get(u.id); return at ? [u.title, whereText(at as never)].filter(Boolean).join(" · ") : u.title ?? (false ? null : [k?.class_year ? `'${String(k.class_year).slice(2)}` : null, k?.major].filter(Boolean).join(" · ") || null); };
+/** The friends you have in here first, then everyone else. In each: whoever dropped a note, then who's here now (friends
+ *  only, and only if you both show it), then the rest by name with officers before members. Never when anyone was last on,
+ *  and never where they are unless they wrote it. */
+function People({ groups: given, split, word = "here" }: { /** your friends first, on their own */ split?: boolean; groups: [string, Person[]][]; word?: string }) {
+  const c = useColors(), [more, setMore] = useState(false), friends = useFriends(), pals = new Set(((friends.data ?? []) as { id: string }[]).map((f) => f.id));
+  const every = given.flatMap(([, p]) => p), now = usePeopleNow(every.map((u) => u.id).slice(0, 300));
+  const friendly = split ? every.filter((u) => pals.has(u.id)) : [];
+  const groups: [string, Person[]][] = friendly.length ? [[`friends ${word}`, friendly], ...given.map(([n, p]) => [n, p.filter((u) => !pals.has(u.id))] as [string, Person[]])] : given;
   return (
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 10, paddingBottom: 24 }}>
-      {groups.filter(([, p]) => p.length).map(([name, p], g) => (
-        <View key={name} style={{ marginTop: g ? 14 : 2 }}>
+      <MyNote />
+      {groups.filter(([, p]) => p.length).map(([name, p]) => { const list = byNow(p, now); return (
+        <View key={name} style={{ marginTop: 14 }}>
           <T size={14} weight="bold" color={c.muted2} style={{ paddingHorizontal: 8, paddingBottom: 4 }}>{name} · {p.length}</T>
-          {(more ? order(p) : order(p).slice(0, 60)).map((u) => { const sub = line(u); return (
+          {(more ? list : list.slice(0, 60)).map((u) => { const n = now.get(u.id), sub = n?.note || u.title; return (
             <Pressable key={u.id} accessibilityRole="button" accessibilityLabel={u.full_name} onPress={() => openPerson(u.id)}
-              style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 46, paddingHorizontal: 8, borderRadius: rad.md, backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
-              <Avatar name={u.full_name} path={u.avatar_path} id={u.id} size={34} />
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <T size={14.5} weight="bold" asis lines={1}>{u.full_name}</T>
-                {sub ? <T size={12.5} color={c.muted2} asis lines={1}>{sub}</T> : null}
-              </View>
+              style={(st) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 42, paddingHorizontal: 8, borderRadius: rad.md, backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? c.soft : "transparent" })}>
+              <DotAvatar name={u.full_name} path={u.avatar_path} id={u.id} size={30} on={n?.on} />
+              <T size={14.5} weight="bold" asis lines={1} style={{ flexShrink: 1 }}>{u.full_name}</T>
+              {sub ? <T size={13} color={n?.note ? c.roseInk : c.muted2} weight={n?.note ? "bold" : "body"} asis lines={1} style={{ flex: 1, minWidth: 40 }}>{sub}</T> : null}
             </Pressable>); })}
           {!more && p.length > 60 ? <T size={13} weight="bold" color={c.muted2} onPress={() => setMore(true)} style={{ padding: 8 }}>show all</T> : null}
-        </View>
-      ))}
+        </View>); })}
     </ScrollView>
   );
 }

@@ -16,7 +16,7 @@ import type { BlockKind, OrgPage, PageSection } from "@/lib/api";
 import { BLOCKS, BOOK_BLOCKS, metaOf } from "@/lib/orgBlocks";
 import { publicUrl } from "@/lib/supabase";
 import { fonts, LetterCtx, rad, useColors } from "@/lib/theme";
-import { backOf, BACKS, BODY_FONTS, contrast, EDGES, fitName, fromColor, GROUNDS, PICKS, themeOf, offPhoto, TITLE_FONTS, toneOf, VIBE_GROUPS, VIBE_KEYS, vibeKey, vibeOf, VIBES, type Mood, type PageStyle, type VibeKey, mix, readOn} from "@/lib/vibes";
+import { backOf, BACKS, BODY_FONTS, contrast, EDGES, fitName, fromColor, GROUNDS, PICKS, themeOf, offPhoto, TITLE_FONTS, toneOf, VIBE_GROUPS, VIBE_KEYS, vibeKey, vibeOf, VIBES, type Mood, type PageStyle, type VibeKey, mix, readOn, vibesFor} from "@/lib/vibes";
 
 const FILL = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
 export type Shelf = "text" | "photos" | "links" | "events" | "people" | "extras";
@@ -169,7 +169,9 @@ const TOPS: [Spot, string, [number, number, number, number, number?][], [number,
   ["low", "full photo", [[0, 0, 100, 100]], [16, 70, 68]], ["badge", "round photo", [[34, 14, 32, 42, 99]], [26, 74, 48]], ["card", "framed", [[12, 12, 76, 50, 6]], [20, 72, 60]], ["split", "side by side", [[52, 10, 40, 80, 6]], [8, 40, 38]],
   ["scatter", "scattered", [[6, 10, 28, 30, 4], [66, 8, 28, 30, 4], [8, 62, 28, 30, 4], [64, 60, 28, 30, 4]], [24, 44, 52]], ["pair", "two photos", [[8, 40, 40, 50, 4], [52, 40, 40, 50, 4]], [8, 14, 72]],
 ];
-function TopLayouts({ page, onSave }: { page: OrgPage; onSave: (p: OrgPage) => void }) {
+/** the photo on top: its look, and what goes over it */
+export function TopEffects({ page, photo, onSave }: { page: OrgPage; photo?: string | null; onSave: (p: OrgPage) => void }) { const v = vibeOf(page); if (!v) return null; const t = toneOf(v, page.tone); return <FxPicker fx={v.fx} by={v.fxBy} src={page.banner_path ?? photo} hot={t.hot} paper={t.paper} onChange={(fx, fxBy) => onSave({ ...page, style: { ...(page.style ?? {}), fx, fxBy } })} />; }
+export function TopLayouts({ page, onSave }: { page: OrgPage; onSave: (p: OrgPage) => void }) {
   const c = useColors(), v = vibeOf(page); if (!v) return null;
   const overIt = (k: Spot) => !offPhoto({ spot: k });
   return <Grid>{TOPS.map(([k, label, pics, [x, y, w]]) => { const on = v.spot === k; return (
@@ -185,7 +187,8 @@ function TopLayouts({ page, onSave }: { page: OrgPage; onSave: (p: OrgPage) => v
 // ---------- the look ----------
 /** Picking a template sets everything about the look at once, in the colours they picked if they did. What's on the page
  *  stays exactly as it was. */
-export const wear = (page: OrgPage, key: VibeKey | null): OrgPage => {
+export const wear = (page: OrgPage, key: VibeKey | null, style?: PageStyle): OrgPage => {
+  if (style) return { ...page, vibe: key ?? undefined, tone: 0, style };
   const th = themeOf(page.style), p: OrgPage = { ...page, vibe: key ?? undefined, tone: 0, style: key && th ? fromColor(th[0], th[1], key) : undefined };
   return p;
 };
@@ -213,14 +216,16 @@ function ColorFirst({ page, onSave }: { page: OrgPage; onSave: (p: OrgPage) => v
   </View>;
 }
 /** The templates, each shown with your own name and photo. */
-export function StylePicker({ page, name, photo, onPick }: { page: OrgPage; name: string; photo?: string | null; onPick: (key: VibeKey | null) => void }) {
-  const c = useColors(), now = vibeKey(page), th = themeOf(page.style), [W, setW] = useState(0), [kind, setKind] = useState("all");
+export function StylePicker({ who = "club", page, name, photo, onPick }: { who?: "club" | "creator" | "services"; page: OrgPage; name: string; photo?: string | null; onPick: (key: VibeKey | null, style?: PageStyle) => void }) {
+  const c = useColors(), now = vibeKey(page), th = themeOf(page.style), [W, setW] = useState(0), [kind, setKind] = useState("all"), [mood, setMood] = useState<"" | "light" | "bold" | "dark">("");
+  // light, bold or dark turns every one of them over, in the accent they picked or each one's own
+  const hue = th ? (th[1].startsWith("#") ? th[1] : th[0]) : null, flip = (key: VibeKey, m = mood) => m ? fromColor(hue ?? toneOf(VIBES[key], 0).hot, m, key) : undefined;
   useFace(...VIBE_KEYS.map((k) => VIBES[k].font));
   const tile = (key: VibeKey | null) => {
-    const on = now === key, base = key ? VIBES[key] : null, p2 = { ...page, vibe: key ?? undefined, tone: 0, style: key && th ? fromColor(th[0], th[1], key) : undefined, cover_clip: undefined }, x = base ? vibeOf(p2) : null, t = x ? toneOf(x, 0) : null, src = page.banner_path ?? photo;
+    const on = now === key, base = key ? VIBES[key] : null, p2 = { ...page, vibe: key ?? undefined, tone: 0, style: key ? flip(key) ?? (th ? fromColor(th[0], th[1], key) : undefined) : undefined, cover_clip: undefined }, x = base ? vibeOf(p2) : null, t = x ? toneOf(x, 0) : null, src = page.banner_path ?? photo;
     const nm = (most: number, al: "left" | "center" | "right") => <CoverName page={p2} name={name} px={fitName(name, x!, W - (x!.frame ? 74 : 30), most)} align={al} />;
     return (
-      <Pressable key={key ?? "rally"} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={x?.name ?? "rally"} onPress={() => onPick(key)} style={{ width: "48.5%", gap: 5 }}>
+      <Pressable key={key ?? "rally"} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={x?.name ?? "rally"} onPress={() => onPick(key, key ? flip(key) : undefined)} style={{ width: "48.5%", gap: 5 }}>
         <View style={{ height: 168, borderRadius: rad.md, overflow: "hidden", borderWidth: 2, borderColor: on ? c.ink : c.div, backgroundColor: t?.paper ?? c.soft, ...(x && t && Platform.OS === "web" ? backOf(x, t) : null) } as object}>
           {!W ? null : !x || !t ? <><View style={{ height: 74 }}>{src ? <Image source={{ uri: publicUrl("media", src)! }} style={{ flex: 1 }} contentFit="cover" /> : <View style={{ flex: 1, backgroundColor: c.tan }} />}</View><View style={{ padding: 10, gap: 6 }}><T size={15} weight="display" asis lines={2}>{name}</T>{[1, 0.7].map((k) => <View key={k} style={{ height: 16, width: `${k * 100}%`, borderRadius: 5, backgroundColor: c.card }} />)}</View></>
             : x.spot === "sleeve" ? <View style={{ flex: 1, padding: 11, gap: 9 }}>{nm(13, "center")}<View style={{ width: 86, height: 86 }}><CoverPhoto page={p2} photo={photo} /></View><View style={{ position: "absolute", right: 10, bottom: 14, width: 66, height: 42, backgroundColor: t.hot }} /></View>
@@ -236,11 +241,13 @@ export function StylePicker({ page, name, photo, onPick }: { page: OrgPage; name
       </Pressable>
     );
   };
-  const list = VIBE_GROUPS.find((g) => g[0] === kind)?.[1];
+  const list = vibesFor(who, kind);
+  const turn = (m: "light" | "bold" | "dark", bg: string) => <Pressable key={m} accessibilityRole="switch" accessibilityState={{ checked: mood === m }} accessibilityLabel={`${m} versions`} {...({ title: m } as object)} onPress={() => { const n = mood === m ? "" : m; setMood(n); if (now && n) onPick(now, flip(now, n)); }} style={{ padding: 3, borderRadius: 14, borderWidth: 2, borderColor: mood === m ? c.ink : "transparent" }}><View style={{ width: 18, height: 18, borderRadius: 9, borderWidth: 1, borderColor: c.grey1, backgroundColor: bg }} /></Pressable>;
   return (
-    <View style={{ gap: 14 }}>
-      <Segmented options={["all", ...VIBE_GROUPS.map((g) => g[0])].map((k) => [k, k === "all" ? "all themes" : k] as [string, string])} value={kind} onChange={setKind} />
-      <View onLayout={(e) => setW(Math.floor(e.nativeEvent.layout.width * 0.485))} accessibilityRole="radiogroup" style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 12 }}>{[...(list ?? VIBE_KEYS), ...(list ? [] : [null])].map(tile)}</View>
+    <View style={{ gap: 12 }}>
+      <Row gap={6}><ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1, marginLeft: -8 }} contentContainerStyle={{ gap: 0 }}>{["all", ...VIBE_GROUPS.map((g) => g[0])].map((k) => <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: kind === k }} onPress={() => setKind(k)} style={{ height: 30, paddingHorizontal: 7, justifyContent: "center" }}><T size={14} weight={kind === k ? "bold" : "semi"} color={kind === k ? c.ink : c.muted2}>{k}</T></Pressable>)}</ScrollView>
+        <Row gap={0}>{turn("light", "#FFFFFF")}{turn("bold", hue ?? "#C8102E")}{turn("dark", "#15110F")}</Row></Row>
+      <View onLayout={(e) => setW(Math.floor(e.nativeEvent.layout.width * 0.485))} accessibilityRole="radiogroup" style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 12 }}>{[...list, ...(kind === "all" ? [null] : [])].map(tile)}</View>
     </View>);
 }
 
@@ -257,7 +264,7 @@ function Swatch({ label, value, onChange, hint }: { label: string; value: string
     </View>);
 }
 /** Colours, lettering and the page itself. The template filled these in; anything changed here stays changed. */
-export function StylePanel({ page, name, photo, start, top, onSave, onPick, about }: { photo?: string | null; /** open on this part */ start?: "photo" | "templates" | "colors" | "fonts" | "page"; /** the page's top rather than its look: how it's laid out, its photo, and `about` */ top?: boolean; /** what the page is: its kind, handle, small picture */ about?: ReactNode; page: OrgPage; name: string; onSave: (p: OrgPage) => void; onPick: (key: VibeKey | null) => void }) {
+export function StylePanel({ who, page, name, photo, start, top, onSave, onPick, about }: { /** whose page it is, which decides the themes shown first */ who?: "club" | "creator" | "services"; photo?: string | null; /** open on this part */ start?: "photo" | "templates" | "colors" | "fonts" | "page"; /** the page's top rather than its look: how it's laid out, its photo, and `about` */ top?: boolean; /** what the page is: its kind, handle, small picture */ about?: ReactNode; page: OrgPage; name: string; onSave: (p: OrgPage) => void; onPick: (key: VibeKey | null, style?: PageStyle) => void }) {
   const c = useColors(), v = vibeOf(page), [part, setPart] = useState<"" | "templates" | "colors" | "fonts" | "page" | "photo">(start ?? (!top && !v ? "templates" : ""));
   const [which, setWhich] = useState<"title" | "words">("title");
   useFace(...(part === "fonts" ? [...TITLE_FONTS.map((f) => f.letters.display), ...BODY_FONTS.map((f) => f.body ?? "")] : [""]));
@@ -279,16 +286,15 @@ export function StylePanel({ page, name, photo, start, top, onSave, onPick, abou
       {about ? <View style={{ gap: 14, borderTopWidth: 1, borderTopColor: c.div, paddingTop: 20 }}>{about}</View> : null}
     </View>;
     return <View style={{ gap: 10 }}>
-      {open("templates", "theme", key ? VIBES[key].name : "rally's own", <View style={{ width: 46, height: 46, backgroundColor: t?.paper ?? c.soft, alignItems: "center", justifyContent: "center" }}>{v ? <LetterCtx.Provider value={{ ...v.letters, size: 1 }}><T size={20} weight="display" asis color={t!.hot}>Aa</T></LetterCtx.Provider> : null}</View>)}
+      {open("templates", "theme", key ? VIBES[key].name : "rally's own", <Icon name="layers" size={18} color={c.ink} />)}
       {v && t ? <>
-        {open("colors", "colors", "", <View style={{ flexDirection: "row", width: 46, height: 46 }}>{[t.paper, t.hot, t.ink].map((h, n) => <View key={n} style={{ flex: 1, backgroundColor: h }} />)}</View>)}
+        {open("colors", "colors", themeOf(st) || st.paper || st.ink || st.hot ? "yours" : VIBES[key!].name, <View style={{ flexDirection: "row", width: 46, height: 46 }}>{[t.paper, t.hot, t.ink].map((h, n) => <View key={n} style={{ flex: 1, backgroundColor: h }} />)}</View>)}
         {open("fonts", "fonts", TITLE_FONTS.find((f) => (st.font ? f.key === st.font : f.letters.display === v.font))?.name ?? "", <LetterCtx.Provider value={{ ...v.letters, size: 1 }}><T size={20} weight="display" asis>Aa</T></LetterCtx.Provider>)}
         {open("page", "background", BACKS.find(([k]) => k === (v.back ?? "plain"))?.[1] ?? "", <View style={{ width: 46, height: 46, backgroundColor: t.paper, ...(Platform.OS === "web" ? backOf(v, t) : null) } as object} />)}
-        {fx}
       </> : null}
     </View>;
   }
-  if (part === "templates") return <View style={{ gap: 18 }}>{bar}<ColorFirst page={page} onSave={onSave} /><View style={{ gap: 10 }}><StylePicker page={page} name={name} photo={photo} onPick={onPick} /></View></View>;
+  if (part === "templates") return <View style={{ gap: 18 }}>{bar}<ColorFirst page={page} onSave={onSave} /><View style={{ gap: 10 }}><StylePicker who={who} page={page} name={name} photo={photo} onPick={onPick} /></View></View>;
   if (!v) return <View style={{ gap: 14 }}>{bar}<T size={14.5} color={c.muted2} style={{ lineHeight: 21 }}>this page uses rally's own look. pick a theme first, then change its colors, fonts and background here.</T><Pressable accessibilityRole="button" onPress={() => setPart("templates")} style={{ height: 44, borderRadius: rad.md, alignItems: "center", justifyContent: "center", backgroundColor: c.ink }}><T size={15} weight="bold" color={c.bg}>see the templates</T></Pressable></View>;
   const s = page.style ?? {}, t = toneOf(v, page.tone), base = VIBES[vibeKey(page)!], set = (x: PageStyle) => onSave({ ...page, style: { ...s, ...x } });
   const hard = contrast(t.paper, t.ink) < 4.5 ? "hard to read on that background" : null;

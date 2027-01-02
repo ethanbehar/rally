@@ -14,7 +14,7 @@ import { PickBox } from "@/components/PickBox";
 import { HELP_KINDS, isHelp, MAKER_KINDS, nameLabel } from "@/lib/bookKinds";
 import { useIsAdmin } from "@/hooks/data";
 import * as claims from "@/lib/api/claims";
-import { creatorKindLabel, type CreatorKind } from "@/lib/api/creators";
+import { doesLabel, type CreatorKind } from "@/lib/api/creators";
 import { friendlyError } from "@/lib/supabase";
 import { rad, useColors } from "@/lib/theme";
 
@@ -61,7 +61,7 @@ export default function CreatorBuilder({ only }: { /** just one kind (each has i
               <Avatar name={o.name} path={o.photo_path} size={38} />
               <View style={{ flex: 1, minWidth: 0, ...(wide ? { flexDirection: "row", alignItems: "center", gap: 10 } : null) }}>
                 <T size={15} weight="bold" asis lines={1}>{o.name}</T>
-                <T size={wide ? 14 : 12.5} asis lines={1} color={o.state === "sent" ? c.roseInk : c.muted2}>{creatorKindLabel(o.kind)} · {o.state === "claimed" ? `claimed${o.owner?.at ? ` · ${short(o.owner.at)}` : ""}` : o.state === "sent" ? `link sent · until ${short(o.link!.expires_at)}` : "not claimed"}</T>
+                <T size={wide ? 14 : 12.5} asis lines={1} color={o.state === "sent" ? c.roseInk : c.muted2}>{doesLabel(o)} · {o.state === "claimed" ? `claimed${o.owner?.at ? ` · ${short(o.owner.at)}` : ""}` : o.state === "sent" ? `link sent · until ${short(o.link!.expires_at)}` : "not claimed"}</T>
               </View>
               {wide ? (
                 <Row gap={6}>
@@ -76,7 +76,7 @@ export default function CreatorBuilder({ only }: { /** just one kind (each has i
         </View>
       )}
 
-      <Sheet open={!!one && !f} onClose={() => setOpenId(null)} title={one?.name ?? ""} sub={one ? `${creatorKindLabel(one.kind)} · ${STATE[one.state]}` : undefined}>
+      <Sheet open={!!one && !f} onClose={() => setOpenId(null)} title={one?.name ?? ""} sub={one ? `${doesLabel(one)} · ${STATE[one.state]}` : undefined}>
         {one ? (
           <View style={{ gap: 14 }}>
             {one.state === "claimed" ? (

@@ -1,3 +1,4 @@
+import { openSettings } from "@/lib/settingsHost";
 import * as Clipboard from "expo-clipboard";
 import { polished, pol, cardFill, polishedInk } from "@/lib/frost";
 import { Tag } from "@/components/Tag";
@@ -132,10 +133,10 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
         <View style={{ height: 150, marginLeft: -8, marginRight: -12, marginTop: -4, borderTopLeftRadius: rad.lg, borderTopRightRadius: rad.lg, overflow: "hidden", backgroundColor: c.soft }}>
           <OrgBanner org={o} banner={page.banner_path} />
           <LinearGradient pointerEvents="none" colors={["rgba(30,20,15,0)", "rgba(30,20,15,0.12)", "rgba(30,20,15,0.72)"]} locations={[0, 0.4, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
-          <View style={{ position: "absolute", left: 12, right: 12, bottom: 10, flexDirection: "row", alignItems: "flex-end", gap: 10 }}>
+          <View style={{ position: "absolute", left: 12, right: 16, bottom: 10, flexDirection: "row", alignItems: "flex-end", gap: 10 }}>
             <View style={{ borderRadius: Math.round(46 * 0.28) + 2, borderWidth: 2, borderColor: "rgba(255,253,246,0.9)" }}><Avatar name={o.name} path={o.logo_path} id={o.id} size={46} square bg={o.color} /></View>
             <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-              <Row gap={5}><T size={19} weight="black" color={fx.cream} asis lines={1} style={{ flexShrink: 1, textShadowColor: "rgba(20,14,10,0.35)", textShadowRadius: 6 }}>{o.name}</T><Icon name="chevron" size={12} color={fx.cream} stroke={2.6} /></Row>
+              <Row gap={5}><T size={19} weight="black" color={fx.cream} asis lines={1} style={{ flexShrink: 1, textShadowColor: "rgba(20,14,10,0.35)", textShadowRadius: 6 }}>{o.name}</T><Icon name="chevron" size={12} color={fx.cream} stroke={2.6} />{officer && waiting ? <View accessibilityLabel={`${waiting} waiting for the officers`} style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: c.alert, borderWidth: 1.5, borderColor: fx.cream }} /> : null}</Row>
               <Row gap={8}>
                 <Pressable hitSlop={8} accessibilityLabel={`${members.length} members`} onPress={() => setPeople(true)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, opacity: pressed ? 0.8 : 1 })}>
                   <Faces names={members.slice(0, 3).map((m) => m.user.full_name)} paths={members.slice(0, 3).map((m) => m.user.avatar_path)} size={18} />
@@ -207,8 +208,6 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
           {events.length ? <T size={13.5} weight="bold" style={{ lineHeight: 17 }}>{events.length}</T> : null}
         </Pressable>
         <Pressable accessibilityLabel="Invite someone" onPress={invite} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.985 : 1 }], width: 40, height: 40, borderRadius: rad.md, backgroundColor: pressed && !swiping ? c.press : c.card, ...polished(c), alignItems: "center", justifyContent: "center" })}><Icon name="addfriend" size={17} color={c.ink} /></Pressable>
-        {officer && waiting ? <Pressable accessibilityLabel={`${waiting} ${waiting === 1 ? "question" : "questions"} for the officers`} onPress={() => router.push(`/org/workspace/${o.id}?tab=inbox` as never)} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: rad.md, backgroundColor: pressed && !swiping ? c.press : c.card, ...polished(c), alignItems: "center", justifyContent: "center" })}><Icon name="mail" size={17} color={c.ink} /><View style={{ position: "absolute", top: -5, right: -5, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: c.alert, alignItems: "center", justifyContent: "center" }}><T size={11} weight="black" color={fx.cream} style={{ lineHeight: 13 }}>{waiting}</T></View></Pressable> : null}
-        {officer ? <Pressable accessibilityLabel="Club dashboard" onPress={() => router.push(`/org/workspace/${o.id}` as never)} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: rad.md, backgroundColor: pressed && !swiping ? c.press : c.card, ...polished(c), alignItems: "center", justifyContent: "center" })}><Icon name="orgGear" size={18} color={c.ink} /></Pressable> : null}
       </Row>
       <Sheet open={evOpen} onClose={() => setEvOpen(false)}>
         <T size={19} weight="display">events</T>
@@ -354,11 +353,11 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
         </View>
         <Row gap={8}>
           {([["page", "globe", () => { setAbout(false); router.push(`/org/${o.id}`); }],
-            ["notifications", "bell", () => { setAbout(false); router.push("/settings"); }],
+            ["notifications", "bell", () => { setAbout(false); openSettings("notif"); }],
             ...(officer ? [["dashboard", "orgGear", () => { setAbout(false); router.push(`/org/workspace/${o.id}` as never); }]] : [])] as [string, any, () => void][]).map(([l, icon, go]) => (
             <Pressable key={l} onPress={go} style={{ flex: 1, alignItems: "center", gap: 6 }}>
               {({ pressed }) => (<>
-                <View style={{ alignSelf: "stretch", height: 54, borderRadius: rad.lg, alignItems: "center", justifyContent: "center", backgroundColor: pressed && !swiping ? c.press : c.card }}><Icon name={icon} size={20} color={c.ink} /></View>
+                <View style={{ alignSelf: "stretch", height: 54, borderRadius: rad.lg, alignItems: "center", justifyContent: "center", backgroundColor: pressed && !swiping ? c.press : c.card }}><Icon name={icon} size={20} color={c.ink} />{l === "dashboard" && waiting ? <View style={{ position: "absolute", top: 7, right: 9, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: c.alert, alignItems: "center", justifyContent: "center" }}><T size={11} weight="black" color={fx.cream}>{waiting}</T></View> : null}</View>
                 <T size={12} weight="bold" color={c.muted2} lines={1}>{l}</T>
               </>)}
             </Pressable>
@@ -374,8 +373,10 @@ export function OrgPane({ orgId, part = "top", q: find = "", onQ, boardOn, onBoa
             </Pressable>
           ))}
         </View>
-        <Pressable onPress={() => { setAbout(false); router.push(`/org/${o.id}?report=1` as never); }} style={({ pressed }) => ({ minHeight: 50, borderRadius: rad.lg, alignItems: "center", justifyContent: "center", backgroundColor: pressed && !swiping ? c.press : c.card })}><T size={15} weight="bold" color={c.roseInk}>report</T></Pressable>
-        {mine && mine.role !== "owner" ? <Pressable onPress={async () => { setAbout(false); try { await api.leaveOrg(o.id); qc.invalidateQueries({ queryKey: ["myOrgs"] }); toast(`you left ${o.name}`); } catch (e) { toast(friendlyError(e)); } }} style={({ pressed }) => ({ minHeight: 50, borderRadius: rad.lg, alignItems: "center", justifyContent: "center", backgroundColor: pressed && !swiping ? c.press : c.card })}><T size={15} weight="bold" color={c.roseInk}>leave</T></Pressable> : null}
+        {officer ? null : <Row gap={22} style={{ justifyContent: "center", paddingTop: 2 }}>
+          {mine ? <T size={13.5} weight="bold" color={c.muted2} onPress={async () => { setAbout(false); try { await api.leaveOrg(o.id); qc.invalidateQueries({ queryKey: ["myOrgs"] }); toast(`you left ${o.name}`); } catch (e) { toast(friendlyError(e)); } }}>leave club</T> : null}
+          <T size={13.5} weight="bold" color={c.muted2} onPress={() => { setAbout(false); router.push(`/org/${o.id}?report=1` as never); }}>report</T>
+        </Row>}
       </Sheet>
     </View>
   );

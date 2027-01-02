@@ -400,7 +400,7 @@ export default function Admin() {
         <Button label="save" onPress={async () => { try { await api.setPotwTheme(theme); setThemeOpen(false); qc.invalidateQueries({ queryKey: ["school"] }); toast(theme.trim() ? "theme set" : "back to anything on campus"); } catch (e) { toast(friendlyError(e)); } }} />
       </Sheet>
       {wide ? (
-        <SideMenu on={`h:${(hub ?? hubs[0]).k}`} at={(hubTab ?? (hub ?? hubs[0]).tabs[0])[0]} parts={(hub ?? hubs[0]).tabs.map((t, i) => ({ key: t[0], label: t[0], n: waits([t]), right: i ? undefined : schoolChip, body: () => <>{panelsOf(t).map(panel)}</> }))} groups={settingsGroups({ role: role.data, asMod: previewMod })} />
+        <SideMenu on={`h:${(hub ?? hubs[0]).k}`} at={(hubTab ?? (hub ?? hubs[0]).tabs[0])[0]} parts={hub?.k === "fill" ? undefined : (hub ?? hubs[0]).tabs.map((t, i) => ({ key: t[0], label: t[0], n: waits([t]), right: i ? undefined : schoolChip, body: () => <>{panelsOf(t).map(panel)}</> }))} groups={settingsGroups({ role: role.data, asMod: previewMod })}>{hub?.k === "fill" ? <><Row gap={20} style={{ minHeight: 36, paddingRight: 30 }}>{hub.tabs.map((t) => { const on = t === (hubTab ?? hub.tabs[0]); return <Pressable key={t[0]} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setTab(panelsOf(t)[0])}><T size={21} weight="display" color={on ? c.ink : c.muted}>{t[0]}</T></Pressable>; })}</Row>{panelsOf(hubTab ?? hub.tabs[0]).map(panel)}</> : null}</SideMenu>
       ) : tab === "home" || !hubTab ? homeView() : <>
         {hubBar()}
         {panelsOf(hubTab).map(panel)}

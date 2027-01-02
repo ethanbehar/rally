@@ -6,6 +6,8 @@ import type { OrgPage } from "./orgs";
 
 export type CreatorKind = "dj" | "band" | "photographer" | "videographer" | "designer" | "artist" | "tutor" | "hair" | "tech" | "moving" | "fitness" | "food" | "other";
 export const CREATOR_KINDS: [CreatorKind, string][] = [["dj", "DJ"], ["band", "band"], ["photographer", "photographer"], ["videographer", "videographer"], ["designer", "designer"], ["artist", "artist"], ["tutor", "tutor"], ["hair", "hair"], ["tech", "tech help"], ["moving", "moving"], ["fitness", "fitness"], ["food", "food"], ["other", "other"]];
+/** what they do: in their own words if they typed some */
+export const doesLabel = (p: { kind: string; does?: string | null; page?: { does?: string } | null }) => p.does || p.page?.does || creatorKindLabel(p.kind);
 export const creatorKindLabel = (k: string) => CREATOR_KINDS.find((x) => x[0] === k)?.[1] ?? k;
 export type CreatorMedia = { kind: "photo" | "video" | "audio"; path: string; label?: string };
 export type DayState = "open" | "booked" | "off";
@@ -20,7 +22,7 @@ export type CreatorPage = {
   reviews: { stars: number; body: string | null; by: string; at: string }[];
   /** the fixed-price things they offer with time slots */ services: { id: string; title: string; price_cents: number; duration_min: number; photo: string | null }[];
 };
-export type CreatorCard = { id: string; handle: string; full_name: string; avatar_path: string | null; kind: CreatorKind; price: string | null; area: string | null; cover: string | null; /** up to three pieces of their work */ work?: string[]; /** their best number */ proof?: string | null; stars: number | null };
+export type CreatorCard = { does?: string | null; id: string; handle: string; full_name: string; avatar_path: string | null; kind: CreatorKind; price: string | null; area: string | null; cover: string | null; /** up to three pieces of their work */ work?: string[]; /** their best number */ proof?: string | null; stars: number | null };
 
 export const creatorMine = async () => check(await supabase.rpc("creator_mine")) as CreatorRow | null;
 /** `owner`: whose page it is, when it's one you're part of rather than yours */
@@ -33,7 +35,7 @@ export type CreatorPost = { id: string; title: string | null; body: string | nul
 export type MyCreatorPage = CreatorRow & { owner: boolean; shown_name: string; shown_photo: string | null };
 /** every page you can change: yours and the ones you said yes to */
 export const creatorPagesMine = async () => (check(await supabase.rpc("creator_pages_mine")) ?? []) as MyCreatorPage[];
-export const creatorPagesOf = async (u: string) => (check(await supabase.rpc("creator_pages_of", { u })) ?? []) as { id: string; handle: string; kind: CreatorKind; name: string; photo: string | null; role: string | null }[];
+export const creatorPagesOf = async (u: string) => (check(await supabase.rpc("creator_pages_of", { u })) ?? []) as { does?: string | null; id: string; handle: string; kind: CreatorKind; name: string; photo: string | null; role: string | null }[];
 export const creatorPeopleAdd = async (u: string, role?: string) => { check(await supabase.rpc("creator_people_add", { u, role: role ?? null })); };
 export const creatorPeopleAnswer = async (owner: string, yes: boolean) => { check(await supabase.rpc("creator_people_answer", { owner, yes })); };
 export const creatorPeopleRemove = async (u: string) => { check(await supabase.rpc("creator_people_remove", { u })); };

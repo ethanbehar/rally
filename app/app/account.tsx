@@ -3,7 +3,6 @@
 import { useWide } from "@/lib/wide";
 import { Embedded } from "@/components/ui";
 import { useContext } from "react";
-import { openSettings } from "@/lib/settingsHost";
 import SettingsHost from "@/components/SettingsHost";
 import { BANNER_SCENES, ProfileBanner, bannerSource } from "@/components/ProfileBanner";
 import { polished, pol, polishedInk } from "@/lib/frost";
@@ -15,7 +14,7 @@ import { useEffect, useRef, useState } from "react";
 import { Alert, Platform, Pressable, ScrollView, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { igHandle, liSlug } from "@/components/Instagram";
-import { HomePicker } from "@/components/HomePicker";
+import { NameChange } from "@/components/AccountInfo";
 import { HometownField } from "@/components/Suggest";
 import { ProgramsEditor } from "@/components/Programs";
 import { Avatar, Button, Field, Row, T, useToast, SheetScreen, SheetLoading, VerifiedBadge, Sheet } from "@/components/ui";
@@ -23,7 +22,6 @@ import { useMe, useSchool } from "@/hooks/data";
 import * as api from "@/lib/api";
 import { isAlbumLink } from "@/lib/music";
 import { Song } from "@/components/Song";
-import { shortName } from "@/lib/names";
 import { pickPhoto } from "@/lib/pickPhoto";
 import { friendlyError, uploadImage } from "@/lib/supabase";
 import { useColors, rad, fx } from "@/lib/theme";
@@ -56,7 +54,6 @@ function AccountIn() {
   const toast = useToast();
   const qc = useQueryClient();
   const me = useMe();
-  const homes = useQuery({ queryKey: ["homes"], queryFn: api.homes });
   const likes = useQuery({ queryKey: ["myInterests"], queryFn: () => api.myInterests(true) });
   const [extra, setExtra] = useState<"album" | "instagram" | "linkedin" | null>(null);
   const [d, setD] = useState<Record<string, string>>({});
@@ -71,7 +68,6 @@ function AccountIn() {
   const pickScene = async (path: string | null) => { setBannerOpen(false); try { await api.updateMe({ banner_path: path }); await refresh(); toast(path ? "banner updated" : "back to the default"); } catch (e) { toast(friendlyError(e)); } };
   const [nameOpen, setNameOpen] = useState(false);
   const [nameDraft, setNameDraft] = useState("");
-  const [homeOpen, setHomeOpen] = useState(false);
   const [intsOpen, setIntsOpen] = useState(false);
   // "+ interest" on social lands here with ?at=interests: open the picker and bring it into view, instead of leaving
   // you at the top of the profile editor to hunt for it (Dec 20)
@@ -84,7 +80,6 @@ function AccountIn() {
   }, [at]);
   const [savedAt, setSavedAt] = useState(0);
   const [touched, setTouched] = useState<string[]>([]);
-  const [hallQ, setHallQ] = useState("");
   // what you've typed is filled in once, when your profile first arrives. it is never refilled after that, so
   // changing your photo half-way through doesn't throw away the rest of what you were editing
   const filled = useRef(false);
@@ -99,8 +94,6 @@ function AccountIn() {
   const p = me.data;
   const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: ["me"] }), qc.invalidateQueries({ queryKey: ["threads"] })]);   // interests come with their chats
   const daysLeft = p.name_changed_at ? Math.ceil((new Date(p.name_changed_at).getTime() + 60 * 864e5 - Date.now()) / 864e5) : 0;
-  const mine = homes.data?.mine ?? null;
-  const locked = mine?.can_switch_at && new Date(mine.can_switch_at) > new Date() ? new Date(mine.can_switch_at).toLocaleDateString(undefined, { month: "short", day: "numeric" }).toLowerCase() : null;
   const dirty = d.bio !== (p.bio ?? "") || d.major !== (p.major ?? "") || d.hometown !== (p.hometown ?? "") || (igHandle(d.instagram) ?? (d.instagram ?? "").trim()) !== ((p).instagram ?? "") || (liSlug(d.linkedin) ?? (d.linkedin ?? "").trim()) !== ((p).linkedin ?? "") || (d.song ?? "") !== (p.album_url ?? "") || !!d.mine !== !!p.album_mine
     || proText(pro) !== (proText(proParse(p.pronouns ?? ""))) || ints.join() !== (p.interests ?? []).join() || year !== (p.class_year ?? null) || alt.trim().toLowerCase() !== (p.personal_email ?? "");
 
@@ -141,11 +134,6 @@ function AccountIn() {
   // a box you've typed in this time shows a small tick once what's in it is saved
   const ok = (k: string, now: string, saved: string) => touched.includes(k) && !busy && now.trim() === saved.trim();
   const touch = (k: string) => { if (!touched.includes(k)) setTouched([...touched, k]); };
-  const joinHome = async (id: string, area?: string | null, label?: string) => {
-    setBusy(true);
-    try { await api.joinHome(id, area); await Promise.all([homes.refetch(), qc.invalidateQueries({ queryKey: ["threads"] })]); setHomeOpen(false); setHallQ(""); toast(`you're in ${label ?? "your new space"}`); }
-    catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
-  };
   const box = { borderRadius: rad.lg, borderWidth: 1, borderColor: c.div, backgroundColor: c.card, padding: 14, gap: 12 } as const;
   const chip = (on: boolean) => ({ height: 34, paddingHorizontal: 12, borderRadius: rad.sm, justifyContent: "center", ...(on ? polishedInk(c) : polished(c)) } as const);
   const activity = fromActivity(likes.data?.categories ?? []).filter((n) => !ints.includes(n)).slice(0, 6);
@@ -189,9 +177,8 @@ function AccountIn() {
       </View>
       {/* your name and line, the same as at the top of your profile, so you see what you're changing */}
       <View style={{ marginTop: -8, paddingHorizontal: inside ? 0 : 16, gap: 2 }}>
-        <Row gap={6}><T size={22} weight="display" asis lines={1} style={{ flexShrink: 1 }}>{p.full_name}</T>{p.verified ? <VerifiedBadge size={15} /> : null}</Row>
+        <Row gap={6}><T size={22} weight="display" asis lines={1} style={{ flexShrink: 1 }}>{p.full_name}</T>{p.verified ? <VerifiedBadge size={15} /> : null}<NameChange /></Row>
         <T size={13} color={c.muted2} asis lines={1}>{[year ? `class of '${String(year).slice(2)}` : null, d.major || null, pro.length ? pro.join("/") : null].filter(Boolean).join(" · ") || "add your year and major below"}</T>
-        <T size={12.5} color={c.muted2} asis>friends see your full name. everyone else sees {shortName(p.full_name)}</T>
       </View>
 
       <View style={{ paddingHorizontal: inside ? 0 : 16, gap: 14, paddingBottom: inside ? 0 : 56 }}>
@@ -308,28 +295,6 @@ function AccountIn() {
         </View>
       </View>
 
-      <Head title="only you" sub="never on your profile" />
-      <View style={box}>
-        {/* where you live */}
-        <View style={{ gap: 8 }}>
-          <T size={13} weight="bold" color={c.muted2}>where you live</T>
-          {!homeOpen ? (
-            <Pressable onPress={() => { if (locked) { toast(`you can switch once a month · next on ${locked}`); return; } setHomeOpen(true); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 12, borderRadius: rad.md, ...polished(c), ...(pressed ? { backgroundColor: c.press } : null) })}>
-              <View style={{ width: 34, height: 34, borderRadius: rad.sm, ...pol(c, c.soft), alignItems: "center", justifyContent: "center" }}><Icon name={mine?.kind === "off" ? "pin" : "home"} size={16} color={mine ? c.ink : c.muted2} /></View>
-              <View style={{ flex: 1 }}>
-                <T size={15} weight="bold" asis lines={1} color={mine ? c.ink : c.muted2}>{mine ? (mine.kind === "off" ? (mine.area ?? "off campus") : mine.name) : "add your hall or area"}</T>
-                {mine ? <T size={12} color={c.muted2}>{mine.kind === "off" ? "off campus" : "on campus"}</T> : null}
-              </View>
-              <T size={12.5} weight="bold" color={c.muted2}>{locked ? `locked until ${locked}` : mine ? "change" : "add"}</T>
-            </Pressable>
-          ) : (
-            <HomePicker onDone={() => setHomeOpen(false)} onCancel={() => setHomeOpen(false)} onRemove={async () => { try { await api.leaveHome(); await homes.refetch(); setHomeOpen(false); toast("removed"); } catch (e) { toast(friendlyError(e)); } }} />
-          )}
-        </View>
-
-        <View style={{ height: 1, backgroundColor: c.div }} />
-        <Pressable onPress={() => openSettings("account")} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 34 }}><T size={14.5} weight="bold" style={{ flex: 1 }}>name, emails and signing in</T><Icon name="chevron" size={13} color={c.muted} /></Pressable>
-      </View>
 
       </View>
       <Sheet open={bannerOpen} onClose={() => setBannerOpen(false)} title="your banner" sub="your own photo, or one of the scenes">

@@ -40,7 +40,7 @@ export default function Services() {
   const people_ = useQuery({ queryKey: ["creators", null], queryFn: () => api.creatorsList(null), staleTime: 60_000 });
   // tutors take bookings by date too; they sit here with the everyday help. the makers (DJs, photographers…) are on /talent
   const people = (people_.data ?? []).filter((p) => isHelp(p.kind) && (cat === "all" || cat === HELP[p.kind]))
-    .filter((p) => finds(find, p.full_name, api.creatorKindLabel(p.kind), HELP[p.kind], p.proof, p.price));
+    .filter((p) => finds(find, p.full_name, api.doesLabel(p), HELP[p.kind], p.proof, p.price));
 
   return (
     <Screen width={CAMPUS_COL} beside={<CampusMenu current="services" />} next={() => goCat(nextCat(cats, "services"), true)} onLeave={exitCats} hero={<CatBanner current="services" sub="tutoring, haircuts, tech, moving and more, from students" onBack={exitCats}
@@ -61,7 +61,7 @@ export default function Services() {
               <Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={44} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <T size={15.5} weight="bold" asis lines={1}>{p.full_name}</T>
-                <T size={13} color={c.muted2} asis lines={1}>{api.creatorKindLabel(p.kind)}{p.stars ? ` · ★ ${p.stars}` : ""} · {p.proof || "pick a date"}</T>
+                <T size={13} color={c.muted2} asis lines={1}>{api.doesLabel(p)}{p.stars ? ` · ★ ${p.stars}` : ""} · {p.proof || "pick a date"}</T>
               </View>
               {p.price ? <T size={13.5} weight="black" asis style={{ maxWidth: 120 }} lines={1}>{p.price.split(" /")[0]}</T> : null}
             </Pressable>

@@ -5,7 +5,7 @@ import { CreatorCalendar } from "@/components/CreatorCalendar";
 import { dayDefault, type DayState } from "@/lib/api/creators";
 import { scrollBox } from "@/lib/scrollDom";
 import { NetMark, QuickLinks } from "@/components/QuickLinks";
-import { AddPop, ContentList, PhoneTray } from "@/components/EditorTools";
+import { AddPop, TopEffects, TopLayouts, ContentList, PhoneTray } from "@/components/EditorTools";
 import { Shade } from "@/lib/shade";
 import { Image, ImageBackground } from "expo-image";
 import { router } from "expo-router";
@@ -38,7 +38,7 @@ import { friendlyError, publicUrl, uploadImage, uploadVideo } from "@/lib/supaba
 import { pickBox, fonts, fx, LetterCtx, rad, useAppColors, useColors } from "@/lib/theme";
 
 /** On a booking page: what fills the blocks that fill themselves (dates, prices, shows, reviews), and ideas for "good for". */
-export const BookCtx = createContext<{ slots: Partial<Record<BlockKind, ReactNode>> & { eg?: BlockKind[]; draft?: boolean }; ideas?: string[]; /** they show work rather than sell time */ showsOff?: boolean; /** a block that fills itself: where more of it is made */ adds?: Record<string, [string, string]> } | null>(null);
+export const BookCtx = createContext<{ slots: Partial<Record<BlockKind, ReactNode>> & { eg?: BlockKind[]; draft?: boolean }; ideas?: string[]; /** they show work rather than sell time */ showsOff?: boolean; /** everyday help: tutoring, hair, moving */ help?: boolean; /** a block that fills itself: where more of it is made */ adds?: Record<string, [string, string]> } | null>(null);
 /** What every page has (its top and its about), drawn above the blocks and edited right where it is. */
 export type Fixed = ReactNode;
 /** On a computer the editor is laid out like Canva: its tools are drawn into the column left of the page. */
@@ -336,11 +336,11 @@ export function OrgPageBlocks({ rev, settle, org, page, events, editable, onSave
     else void putBlock({ ...newBlock("socials", tabs.length > 1 || inner ? tab : undefined), title: "", items: [item] }, 0);
     toast(`${net} added`);
   };
-  const styles = (top: boolean) => <StylePanel key={(top ? "top" : "style" + partN) + builder!.ask} top={top} start={top ? (builder!.ask && asked.current === builder!.ask ? "photo" : undefined) : part} photo={coverPhoto} page={draft} name={org.name} onSave={save} onPick={(k) => { void save(wear(newest.current, k)); }} about={top && phone ? builder!.basics : undefined} />;
+  const styles = (top: boolean) => <StylePanel who={book ? (bookIn?.help ? "services" : "creator") : "club"} key={(top ? "top" : "style" + partN) + builder!.ask} top={top} start={top ? (builder!.ask && asked.current === builder!.ask ? "photo" : undefined) : part} photo={coverPhoto} page={draft} name={org.name} onSave={save} onPick={(k, st) => { void save(wear(newest.current, k, st)); }} about={top && phone ? builder!.basics : undefined} />;
   const panel = !builder ? null : side === "content" ? <ContentList list={live} on={edit?.id ?? (topOn ? "top" : undefined)} book={book} topSays={org.name} topPic={draft.banner_path ?? coverPhoto}
       onTop={() => { closeBlock(); setTopOn(true); const el = document.querySelector("[data-canvas]"); if (el) scrollBox(el, 0, true); }}
       onPick={(b) => { pickBlock(b); added.current = true; }} onMove={moveTo} onAdd={() => { closeBlock(); setHeld(here.length); openAdd(); }} />
-    : side === "add" ? null : styles(topOn);
+    : side === "add" ? null : styles(phone && topOn);
   const line = aim ?? held;
   // the end of the page: an empty card to fill, with the things people add most
   const addEnd = editing && all.length < MAX_BLOCKS ? <Plain><AddCard ink={paint?.ink} onMore={() => { closeBlock(); if (builder) { setHeld(here.length); openAdd(); } else setAdding(shown.length); }} /></Plain> : null;
@@ -404,7 +404,7 @@ export function OrgPageBlocks({ rev, settle, org, page, events, editable, onSave
       ) : null}
 
       {/* what every page has, edited in place: no frame round it, and nothing to move */}
-      {!inner && tab === tabs[0].id && fixed ? builder && !phone && editing ? <View>{fixed(editing)}{topOn ? <Plain><ToolPill low>{(builder.pics ?? []).map(([label, icon, go]) => <Pressable key={icon} accessibilityRole="button" onPress={go} style={barBtn(c)}><Icon name={icon} size={16} color={c.ink} /><T size={13.5} weight="bold">{label}</T></Pressable>)}<Pressable accessibilityRole="button" onPress={() => setSide("style")} style={barBtn(c)}><Icon name="image" size={16} color={c.ink} /><T size={13.5} weight="bold">layout</T></Pressable></ToolPill></Plain> : null}</View> : fixed(editing) : null}
+      {!inner && tab === tabs[0].id && fixed ? builder && !phone && editing ? <View>{fixed(editing)}{topOn ? <Plain><TopTools pics={builder.pics ?? []} page={draft} photo={coverPhoto} onSave={(p) => { void save(p); }} /></Plain> : null}</View> : fixed(editing) : null}
       {/* inside a section's own page (an activity, a project): the way back, and its name */}
       {inner ? (
         <View style={{ gap: 6 }}>
@@ -457,7 +457,7 @@ export function OrgPageBlocks({ rev, settle, org, page, events, editable, onSave
               <View {...({ dataSet: { blk: on ? "on" : "1" } } as object)} style={{ marginHorizontal: -8, padding: 8, borderRadius: rad.md }}>
                 {on ? <InlineCtx.Provider value={{ b, set: change, head, near, onNear: setNear, swap: (n) => { if (!dragged.current) setPic(pic === n ? null : n); }, picked: pic, lean: !!builder && !phone && hasContent(b), add: () => { void fill(b); } }}>{view}</InlineCtx.Provider> : view}
                 {on && builder ? <InBlock block={b} book={book} phone={phone} act={builder.acts?.[b.kind]} onPhotos={() => { void fill(b); }} onAdd={() => { const n = (b.items ?? []).length; change({ ...b, items: [...(b.items ?? []), { a: "" }] }); setNear(n); setTimeout(() => { const all = document.querySelectorAll<HTMLTextAreaElement>("[data-blk=on] textarea[data-words]"); const el = Array.from(all).reverse().find((x) => !x.value && x.dataset.first) ?? null; el?.focus({ preventScroll: true }); }, 60); }} onDetails={() => setPopIn(true)} /> : null}
-                {on && builder && !phone ? <Plain><BlockTools block={b} set={change} tabs={inner ? [...tabs, inner] : tabs} accent={accent} head={head} onHead={() => setHead(true)} pic={pic} onPic={setPic} onSwap={(n) => { void swap(n); }} fx={fxOpen} onFx={() => setFxOpen(!fxOpen)} onUp={i > 0 ? () => move(b, -1) : undefined} onDown={i < live.length - 1 ? () => move(b, 1) : undefined} onCopy={BLOCKS[b.kind].once ? undefined : () => copyBlock(b)} onRemove={() => remove(b)} /></Plain> : null}
+                {on && builder && !phone ? <Plain><BlockTools block={b} set={change} tabs={inner ? [...tabs, inner] : tabs} accent={accent} head={head} onHead={() => setHead(true)} pic={pic} onPic={setPic} onSwap={(n) => { void swap(n); }} fx={fxOpen} onFx={() => setFxOpen(!fxOpen)} fxPanel={b.kind === "photos" && (b.items ?? []).some((i) => i.img) ? <FxPicker fx={b.fx ?? vibe?.blockFx} by={b.fxBy ?? vibe?.fxBy ?? 0.6} src={(b.items ?? []).find((i) => i.img && !ownClip(i.img))?.img} hot={accent} paper={paint?.bg ?? c.bg} onChange={(f, n) => change({ ...b, fx: f, fxBy: n })} /> : undefined} onUp={i > 0 ? () => move(b, -1) : undefined} onDown={i < live.length - 1 ? () => move(b, 1) : undefined} onCopy={BLOCKS[b.kind].once ? undefined : () => copyBlock(b)} onRemove={() => remove(b)} /></Plain> : null}
                 {on || (auto && book) ? null : <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${name}`} onPress={open} {...({ onPointerDown: grab(b, true) } as object)} style={{ cursor: "pointer", position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 5 }} />}
                 {builder && !phone && grip && !on ? <Plain><View {...({ dataSet: { blkbar: "1" } } as object)} style={{ position: "absolute", zIndex: 6, top: 4, right: 4, flexDirection: "row", borderRadius: rad.sm, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge }}>{grip}</View></Plain> : null}
               </View>
@@ -480,9 +480,8 @@ export function OrgPageBlocks({ rev, settle, org, page, events, editable, onSave
           {panel}
         </Tools>;
       })()}</AimCtx.Provider></Plain>, builder.left) : builder?.left ? createPortal(
-        <Plain><Shade depth="panel"><AimCtx.Provider value={aiming}><Tools tool={side} onTool={(k) => { if (k !== "content") { closeBlock(); setTopOn(false); } setPart(undefined); setPartN((n) => n + 1); setSide(k); }} book={book} here={live.map((x) => x.kind)} onPick={place} quick={<QuickLinks onAdd={addLink} />} title={edit && fxOpen ? "photo effects" : side === "style" && topOn ? "the top" : undefined} onBack={() => { setFxOpen(false); setTopOn(false); }}>
-          {edit && fxOpen ? <FxPicker fx={edit.fx ?? vibe?.blockFx} by={edit.fxBy ?? vibe?.fxBy ?? 0.6} src={(edit.items ?? []).find((i) => i.img && !ownClip(i.img))?.img} hot={accent} paper={paint?.bg ?? c.bg} onChange={(f, n) => change({ ...edit, fx: f, fxBy: n })} />
-            : panel}
+        <Plain><Shade depth="panel"><AimCtx.Provider value={aiming}><Tools tool={side} onTool={(k) => { if (k !== "content") { closeBlock(); setTopOn(false); } setPart(undefined); setPartN((n) => n + 1); setSide(k); }} book={book} here={live.map((x) => x.kind)} onPick={place} quick={<QuickLinks onAdd={addLink} />} onBack={() => {}}>
+          {panel}
         </Tools></AimCtx.Provider></Shade></Plain>, builder.left) : null}
       {ghost && typeof document !== "undefined" ? createPortal(<Plain><View pointerEvents="none" style={{ position: "fixed" as "absolute", left: ghost.x + 10, top: ghost.y + 8, zIndex: 999, height: 34, paddingHorizontal: 13, borderRadius: rad.md, justifyContent: "center", backgroundColor: c.ink, shadowColor: "#1B1208", shadowOpacity: 0.3, shadowRadius: 16, shadowOffset: { width: 0, height: 8 } }}><T size={13.5} weight="bold" color={c.bg}>{ghost.name}</T></View></Plain>, document.body) : null}
       {builder && !phone ? <Plain>
@@ -1284,25 +1283,31 @@ function Under({ flat, dock, block: b, set, book, head, onHead, pic, onPic, onSw
     </View>);
 }
 /** A small bar that rides the top edge of what's picked, and stays in view while you scroll down a tall one. */
-function ToolPill({ low, children, panel }: { /** just inside it rather than on its edge */ low?: boolean; children: ReactNode; /** what one of its buttons opened */ panel?: ReactNode }) {
+function ToolPill({ low, tall, children, panel }: { /** what it opened can be long: it scrolls inside */ tall?: boolean; /** just inside it rather than on its edge */ low?: boolean; children: ReactNode; /** what one of its buttons opened */ panel?: ReactNode }) {
   const c = useColors();
   return <View {...({ dataSet: { toolpill: "1" } } as object)} pointerEvents="box-none" style={{ position: "absolute", top: low ? 14 : -22, bottom: 0, left: 0, right: 0, zIndex: 30, alignItems: "flex-end" }}><View style={{ position: "sticky", top: 10, marginRight: 10, alignItems: "flex-end" } as object}>
     <View style={[FLOAT(c), { height: 42, paddingHorizontal: 4 }]}>{children}</View>
-    {panel ? <View style={[FLOAT(c), { position: "absolute", top: 48, right: 0, width: 268, flexDirection: "column", alignItems: "stretch", padding: 8, gap: 2 }]}>{panel}</View> : null}
+    {panel ? <View style={[FLOAT(c), { position: "absolute", top: 48, right: 0, width: tall ? 320 : 268, flexDirection: "column", alignItems: "stretch", padding: tall ? 0 : 8, gap: 2 }]}>{tall ? <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 440 }} contentContainerStyle={{ padding: 12 }}>{panel}</ScrollView> : panel}</View> : null}
   </View></View>;
 }
+/** the same on the page's top: its photo, its clip, how it's laid out and what's over the photo */
+function TopTools({ pics, page, photo, onSave }: { pics: [string, IconName, () => void][]; page: OrgPage; photo?: string | null; onSave: (p: OrgPage) => void }) {
+  const c = useColors(), [open, setOpen] = useState<"" | "layout" | "effects">(""), look = !!vibeOf(page);
+  const btn = (label: string, icon: IconName, go: () => void, on?: boolean) => <Pressable key={icon} accessibilityRole="button" accessibilityState={{ expanded: !!on }} onPress={go} style={barBtn(c, on)}><Icon name={icon} size={16} color={c.ink} /><T size={13.5} weight="bold">{label}</T></Pressable>;
+  return <ToolPill low tall panel={open === "layout" ? <TopLayouts page={page} onSave={onSave} /> : open === "effects" ? <TopEffects page={page} photo={photo} onSave={onSave} /> : undefined}>{pics.map(([l, i, g]) => btn(l, i, g))}{look ? <>{btn("layout", "layers", () => setOpen(open === "layout" ? "" : "layout"), open === "layout")}{btn("effects", "palette", () => setOpen(open === "effects" ? "" : "effects"), open === "effects")}</> : null}</ToolPill>;
+}
 /** On the block you're on: its look behind one dot, up, down, and off the page. */
-function BlockTools({ block: b, set, tabs, accent, head, onHead, pic, onPic, onSwap, fx, onFx, onUp, onDown, onCopy, onRemove }: { block: PageSection; set: (b: PageSection) => void; tabs: { id: string; title: string }[]; accent: string; head: boolean; onHead: () => void; pic: number | null; onPic: (n: number | null) => void; onSwap: (n: number) => void; fx: boolean; onFx: () => void; onUp?: () => void; onDown?: () => void; onCopy?: () => void; onRemove: () => void }) {
+function BlockTools({ block: b, set, tabs, accent, head, onHead, pic, onPic, onSwap, fxPanel, fx, onFx, onUp, onDown, onCopy, onRemove }: { block: PageSection; set: (b: PageSection) => void; tabs: { id: string; title: string }[]; accent: string; head: boolean; onHead: () => void; pic: number | null; onPic: (n: number | null) => void; onSwap: (n: number) => void; /** the photo effects, when this block has photos */ fxPanel?: ReactNode; fx: boolean; onFx: () => void; onUp?: () => void; onDown?: () => void; onCopy?: () => void; onRemove: () => void }) {
   const c = useColors(), [look, setLook] = useState(false), items = b.items ?? [], it = pic === null ? undefined : items[pic];
   const ico = (label: string, icon: IconName, go?: () => void) => <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} disabled={!go} onPress={go} style={(st) => ({ ...barBtn(c)(st), opacity: go ? 1 : 0.3 })}><Icon name={icon} size={16} color={c.ink} /></Pressable>;
   const line = (label: string, icon: IconName, go: () => void, on?: boolean) => <Pressable key={label} accessibilityRole="button" onPress={() => { setLook(false); go(); }} style={(st) => ({ ...barBtn(c, on)(st), justifyContent: "flex-start", gap: 10 })}><Icon name={icon} size={15} color={c.ink} /><T size={14} weight="bold">{label}</T></Pressable>;
   if (it) return <ToolPill>{ico("Change this picture", "image", () => onSwap(pic!))}<TextInput key={pic} value={it.a} onChangeText={(t) => set({ ...b, items: items.map((x, n) => (n === pic ? { ...x, a: t.slice(0, 120) } : x)) })} placeholder="caption" placeholderTextColor={c.ph} accessibilityLabel="Caption" style={{ width: 170, height: 32, paddingHorizontal: 10, borderRadius: rad.sm, backgroundColor: c.soft, fontSize: 13.5, fontFamily: fonts.body, color: c.ink, outlineStyle: "none" } as object} />{ico("Take this picture out", "trash", () => { set({ ...b, items: items.filter((_, n) => n !== pic) }); onPic(null); })}</ToolPill>;
   const dot = b.look === "color" || b.look === "board" || b.look === "tint" ? accent : c.card;
   return (
-    <ToolPill panel={look ? <><View style={{ paddingBottom: 4 }}><BlockBar wrap dock block={b} set={set} tabs={tabs} accent={accent} /></View>
-      {!head && !["ticker", "stickers"].includes(b.kind) ? line("add a heading", "type", onHead) : null}{b.kind === "text" && !b.by ? line("say who it's from", "person", () => set({ ...b, by: "your name" })) : null}{b.kind === "photos" && items.some((i) => i.img) ? line("photo effects", "palette", onFx, fx) : null}{onCopy ? line("make a copy", "copy", onCopy) : null}</> : null}>
-      <Pressable accessibilityRole="button" accessibilityLabel="How it looks" accessibilityState={{ expanded: look }} onPress={() => setLook(!look)} style={barBtn(c, look)}><View style={{ width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: c.grey1, backgroundColor: dot }} /></Pressable>
-      {ico("Move up", "up", onUp)}{ico("Move down", "down", onDown)}{ico("Take it off the page", "trash", onRemove)}
+    <ToolPill tall={fx} panel={fx ? fxPanel : look ? <><View style={{ paddingBottom: 4 }}><BlockBar wrap dock block={b} set={set} tabs={tabs} accent={accent} /></View>
+      {!head && !["ticker", "stickers"].includes(b.kind) ? line("add a heading", "type", onHead) : null}{b.kind === "text" && !b.by ? line("say who it's from", "person", () => set({ ...b, by: "your name" })) : null}{onCopy ? line("make a copy", "copy", onCopy) : null}</> : null}>
+      <Pressable accessibilityRole="button" accessibilityLabel="How it looks" accessibilityState={{ expanded: look }} onPress={() => { if (fx) onFx(); setLook(!look || fx); }} style={barBtn(c, look && !fx)}><View style={{ width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: c.grey1, backgroundColor: dot }} /></Pressable>
+      {fxPanel ? <Pressable accessibilityRole="button" accessibilityLabel="Photo effects" accessibilityState={{ expanded: fx }} onPress={() => { setLook(false); onFx(); }} style={barBtn(c, fx)}><Icon name="palette" size={16} color={c.ink} /></Pressable> : null}{ico("Move up", "up", onUp)}{ico("Move down", "down", onDown)}{ico("Take it off the page", "trash", onRemove)}
     </ToolPill>);
 }
 /** the kinds with something that isn't on the page (a link, a picture, a sticker's shape): that part opens in a popup */
@@ -1388,7 +1393,7 @@ function LookSheet({ open, onClose, page, name, photo, onSave }: { name: string;
   const bg = page.bg?.kind ?? "plain";
   return (
     <Sheet open={open} onClose={onClose} title="style">
-      <StylePanel page={page} name={name} photo={photo} onSave={(p) => { void onSave(p); }} onPick={(k) => { void onSave(wear(page, k)); }} />
+      <StylePanel page={page} name={name} photo={photo} onSave={(p) => { void onSave(p); }} onPick={(k, st) => { void onSave(wear(page, k, st)); }} />
       {vibeOf(page) ? null : <>
       <T size={12.5} weight="black" color={c.muted2}>your colour</T>
       <Row gap={8} style={{ flexWrap: "wrap" }}>

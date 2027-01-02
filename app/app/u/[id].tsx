@@ -164,7 +164,7 @@ export default function ProfileScreen() {
       {(creatorPages.data ?? []).map((k) => (
         <Pressable key={k.id} accessibilityRole="button" onPress={() => router.push(`/c/${k.handle}` as never)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 50, paddingHorizontal: 10, borderRadius: rad.md, backgroundColor: c.soft, opacity: pressed ? 0.7 : 1 })}>
           <Avatar name={k.name} path={k.photo} size={34} />
-          <View style={{ flex: 1, minWidth: 0 }}><T size={14.5} weight="bold" asis lines={1}>{k.name}</T><T size={12.5} color={c.muted2} asis lines={1}>{[k.role, api.creatorKindLabel(k.kind)].filter(Boolean).join(" · ")}</T></View>
+          <View style={{ flex: 1, minWidth: 0 }}><T size={14.5} weight="bold" asis lines={1}>{k.name}</T><T size={12.5} color={c.muted2} asis lines={1}>{[k.role, api.doesLabel(k)].filter(Boolean).join(" · ")}</T></View>
           <Icon name="chevron" size={13} color={c.muted2} />
         </Pressable>
       ))}

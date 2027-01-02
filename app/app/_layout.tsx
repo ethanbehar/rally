@@ -1,3 +1,4 @@
+import { useHere } from "@/components/Notes";
 import { titleFor } from "@/lib/title";
 import { PersonCardHost } from "@/components/PersonCard";
 import { Rail } from "./(tabs)/_layout";
@@ -93,6 +94,7 @@ function Gate() {
   const me = useMe();
   const seg = useSegments();
   const access = useAccess(!!me.data?.onboarded);
+  useHere(!!me.data?.onboarded);
   const c = useColors();
   // the last screen you saw comes back the moment the page is up, so reopening rally doesn't sit on loading cards
   // (any earlier and it disagrees with the prebuilt page, which makes the whole thing redraw)

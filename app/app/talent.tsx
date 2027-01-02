@@ -44,7 +44,7 @@ export default function Talent() {
         const work = (p.work?.length ? p.work : p.cover ? [p.cover] : []).slice(0, 3);
         const open = () => router.push(`/c/${p.handle}` as never);
         return (
-          <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={`${p.full_name}, ${api.creatorKindLabel(p.kind)}`} onPress={open}
+          <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={`${p.full_name}, ${api.doesLabel(p)}`} onPress={open}
             style={({ pressed }) => ({ borderRadius: rad.lg, overflow: "hidden", backgroundColor: c.card, borderWidth: 1, borderColor: c.div, opacity: pressed ? 0.9 : 1 })}>
             {/* their work: one big piece, with two more beside it when they have them */}
             <View style={{ height: H, flexDirection: "row", gap: 2, backgroundColor: c.wheatSoft }}>
@@ -59,7 +59,7 @@ export default function Talent() {
               <Avatar name={p.full_name} path={p.avatar_path} id={p.id} size={38} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <T size={16.5} weight="black" asis lines={1}>{p.full_name}</T>
-                <T size={13} asis lines={1} color={c.muted2}><T size={13} weight="bold" color={c.roseInk} asis>{api.creatorKindLabel(p.kind)}</T>{p.stars ? ` · ★ ${p.stars}` : ""}{p.price && !shows(p.kind) ? ` · ${p.price}` : ""}</T>
+                <T size={13} asis lines={1} color={c.muted2}><T size={13} weight="bold" color={c.roseInk} asis>{api.doesLabel(p)}</T>{p.stars ? ` · ★ ${p.stars}` : ""}{p.price && !shows(p.kind) ? ` · ${p.price}` : ""}</T>
                 {p.proof ? <T size={13} weight="bold" asis lines={1}>{p.proof}</T> : null}
               </View>
               <Button small kind="soft" label="see page" onPress={open} />
