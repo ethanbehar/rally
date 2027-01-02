@@ -44,6 +44,7 @@ import { SessionProvider, useSession } from "@/hooks/session";
 import { Offline } from "@/components/Offline";
 import { syncSiteScroll } from "@/lib/siteScroll";
 import { installKeyboardGuard } from "@/lib/keyboardGuard";
+import { installStatusStrip } from "@/lib/statusStrip";
 import { setQuotes } from "@/lib/quotes";
 import { listenForTaps } from "@/lib/push";
 import { useColors, useIsDark, rad, fx } from "@/lib/theme";
@@ -90,7 +91,7 @@ function Gate() {
   // website mode (see siteScroll.ts) follows what is on screen from the first render on. runs after any website
   // page underneath has registered itself, so it never switches the mode off for one that is really showing.
   useWheelAnywhere();
-  useEffect(() => { syncSiteScroll(); installKeyboardGuard(); startAutoFade(); startPressPop(); }, []);
+  useEffect(() => { syncSiteScroll(); installKeyboardGuard(); installStatusStrip(); startAutoFade(); startPressPop(); }, []);
   const { session, ready } = useSession();
   const me = useMe();
   const seg = useSegments();

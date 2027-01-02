@@ -2102,3 +2102,8 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
 - The page fills the screen edge to edge and runs under the status bar (`Screen bleed`). The top row has no bar: back, the four tools and publish each float on their own glass.
 - `still` on Screen/SideFrame/Overlay: the keyboard covers the bottom of the page instead of lifting it, so the tools stay put. The keyboard guard keeps the box you're in between the floating buttons (`data-clear`) and the keys.
 - `useTurn`: a swipe goes to the page's next or previous page. Right from the first one closes the editor, as on any other screen; the draft is already saved.
+
+## Jan 2 2027: the white blur under the clock (found)
+- Cause: `apple-mobile-web-app-status-bar-style: black-translucent`. On iOS 26 a home-screen app with it always gets the system blur over its top, whatever the page draws. (The Dec 9 guesses, a nudged page and bug 305546, were wrong.) It's `default` now: **don't put it back**. iOS reads it once, when the icon is added, so an icon added before this keeps the blur until it's deleted and added again.
+- The page now starts below the clock (top safe area is 0 there). iOS paints the strip behind the clock from a fixed, full-width, 11px invisible line, `#rl-strip` (`lib/statusStrip`), in the colour of whatever is at the top: page, popup shade, or the top of the photo. Something drawn rather than a photo says its colour with `data-strip`. Under 10px or without the line, the blur comes back.
+- Not seen on a real iPhone yet; the home-screen mode can't be run here.

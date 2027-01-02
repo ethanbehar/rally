@@ -698,7 +698,7 @@ export function HeroBack({ y, height = 150, photo }: { y: Animated.Value; height
   const fill = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
   return (
     <BannerBack y={y} h={height + insets.top} always>
-      <LinearGradient colors={heroGradient as unknown as [string, string, string]} start={{ x: 0, y: 0.2 }} end={{ x: 1, y: 0.8 }} style={fill} />
+      <LinearGradient {...({ dataSet: { strip: heroGradient[1] } } as object)} colors={heroGradient as unknown as [string, string, string]} start={{ x: 0, y: 0.2 }} end={{ x: 1, y: 0.8 }} style={fill} />
       {photo ? <Image source={typeof photo === "string" ? { uri: photo } : photo} style={fill} contentFit="cover" /> : null}
       <LinearGradient pointerEvents="none" colors={["rgba(30,20,15,0.4)", "rgba(30,20,15,0)"]} locations={[0, 0.4]} style={fill} />
     </BannerBack>
@@ -713,7 +713,7 @@ export function Hero({ children, height = 150, photo, background, stretch, fade 
   const art = (
     <>
       <Animated.View pointerEvents="none" style={[fill, { opacity: away }]}>
-        <LinearGradient colors={heroGradient as unknown as [string, string, string]} start={{ x: 0, y: 0.2 }} end={{ x: 1, y: 0.8 }} style={fill} />
+        <LinearGradient {...({ dataSet: { strip: heroGradient[1] } } as object)} colors={heroGradient as unknown as [string, string, string]} start={{ x: 0, y: 0.2 }} end={{ x: 1, y: 0.8 }} style={fill} />
         {photo ? <Image source={typeof photo === "string" ? { uri: photo } : photo} style={fill} contentFit="cover" transition={250} /> : null}
         {background ? <View pointerEvents="none" style={fill}>{background}</View> : null}
         {fade ? <LinearGradient pointerEvents="none" colors={["rgba(30,20,15,0.4)", "rgba(30,20,15,0)"]} locations={[0, 0.4]} style={fill} />

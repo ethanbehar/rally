@@ -36,7 +36,7 @@ export function DrawField({ marks, scene, width, height, floor = 14, ceil = 0, o
   marks = marks.filter((m) => m.kind !== "sticker");   // the wall is drawings only now: older picked stickers don't show
   const spots = placeMarks(marks.length, width, height, floor, ceil);
   return (
-    <View style={{ width, height, overflow: "hidden", backgroundColor: sc.sky }}>
+    <View {...({ dataSet: { strip: sc.sky } } as object)} style={{ width, height, overflow: "hidden", backgroundColor: sc.sky }}>
       <Svg width={width} height={height} style={{ position: "absolute", left: 0, top: 0 }}>
         {scene === "night" ? [0.1, 0.24, 0.4, 0.55, 0.7, 0.86, 0.33, 0.62, 0.92].map((f, i) => <Circle key={i} cx={width * f} cy={12 + ((i * 37) % (horizon - 10))} r={1.6 + (i % 3) * 0.6} fill="#fffdf6" opacity={0.8} />) : (
           <>

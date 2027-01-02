@@ -50,6 +50,8 @@ const CSS = [
   // added to the home screen, iPhones leave a strip under the page unless it is stretched past the status bar
   // (pinning the body instead broke the bottom bar, Dec 9: don't)
   "@media (display-mode:standalone){html{height:calc(100% + env(safe-area-inset-top))}}",
+  // the invisible line iOS takes the colour behind the clock from (lib/statusStrip)
+  "#rl-strip{position:fixed;top:0;left:0;right:0;height:11px;z-index:2147483647;pointer-events:none;-webkit-background-clip:text;background-clip:text}html[data-probe] img,html[data-probe] video,html[data-probe] [data-strip]{pointer-events:auto!important}",
 // the browser's own scroll bars are hidden on phones everywhere, and on the lists marked data-bars on every device:
   // those lists get rally's own hair-thin beige bar instead (lib/thinBars), which a phone's built-in bar can't be made into
   "@media (pointer:coarse){*{scrollbar-width:none}*::-webkit-scrollbar{display:none}}",
@@ -106,7 +108,8 @@ export default function Root({ children }: PropsWithChildren) {
         <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, shrink-to-fit=no, viewport-fit=cover" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="mobile-web-app-capable" content="yes" />
-        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+        {/* not "black-translucent": iOS 26 blurs the top of the app with it (see lib/statusStrip). read once, when the icon is added */}
+        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <meta name="apple-mobile-web-app-title" content="rally" />
         <link rel="icon" href="/favicon.ico" sizes="48x48" />
         <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png" />
@@ -144,6 +147,7 @@ export default function Root({ children }: PropsWithChildren) {
           </div>
           <div className="rlb-tag" style={{ position: "relative", marginTop: -6, fontFamily: "system-ui, sans-serif", fontSize: 15, lineHeight: "20px", color: "#8A6450" }}>all in one place</div>
         </div>
+        <script dangerouslySetInnerHTML={{ __html: `if(navigator.standalone===true){var s=document.createElement("div");s.id="rl-strip";s.setAttribute("aria-hidden","true");s.style.backgroundColor="${fx.paper}";document.body.appendChild(s)}` }} />
         <script dangerouslySetInnerHTML={{ __html: RECOVER }} />
         <script dangerouslySetInnerHTML={{ __html: WATCH }} />
         <script dangerouslySetInnerHTML={{ __html: EDGE }} />
