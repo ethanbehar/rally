@@ -61,11 +61,11 @@ export type Vibe = {
   button: "solid" | "line"; /** the photo sits inside a border of the page's colour */ frame?: boolean;
   /** each letter cut a different height, like a hand-drawn band logo */ warp?: boolean;
   tones: Tone[];
-  photo: "tape" | "strip" | "ink" | "bare"; words: "paper" | "box" | "line" | "bare"; tilt: number; gap: number;
+  photo: "tape" | "strip" | "ink" | "bare"; words: "paper" | "box" | "line" | "bare" | /** tidy soft cards */ "card"; tilt: number; gap: number;
 };
-const plain = { photo: "bare", words: "bare", tilt: 0, gap: 44 } as const;
+const plain = { photo: "bare", words: "card", tilt: 0, gap: 44 } as const;
 export const VIBES: Record<VibeKey, Vibe> = {
-  poster: { ...plain, name: "poster", font: "Anton_400Regular", letters: { display: "Anton_400Regular", size: 1.35, line: 1.12, track: 0.005, upper: true }, spot: "top", big: 0.25, em: 0.47, lines: 2, button: "solid", tones: [
+  poster: { ...plain, words: "line", name: "poster", font: "Anton_400Regular", letters: { display: "Anton_400Regular", size: 1.35, line: 1.12, track: 0.005, upper: true }, spot: "top", big: 0.25, em: 0.47, lines: 2, button: "solid", tones: [
     { paper: "#10222E", ink: "#FBF4E2", hot: "#FFC61A", onHot: "#10222E", card: "#1A303E", name: "#FFC61A", dark: true },
     { paper: "#F7F1E4", ink: "#211B15", hot: "#C5331D", onHot: "#FFF8EC", card: "#FFFDF6", name: "#FFF8EC" },
     { paper: "#27101A", ink: "#FFEDE6", hot: "#FF7A59", onHot: "#27101A", card: "#381926", name: "#FFB199", dark: true },
@@ -75,7 +75,7 @@ export const VIBES: Record<VibeKey, Vibe> = {
     { paper: "#DDE6EC", ink: "#21323F", hot: "#35607F", onHot: "#F6FAFD", card: "#EDF3F7", name: "#F6FAFD", wash: ["#4A6F8D", 0.6] },
     { paper: "#E5E6D6", ink: "#33371F", hot: "#656D33", onHot: "#FBFBF0", card: "#F2F3E8", name: "#FBFBF0", wash: ["#7B8148", 0.58] },
     { paper: "#E6DFEC", ink: "#35264A", hot: "#6A4B93", onHot: "#FBF7FF", card: "#F2EDF6", name: "#FBF7FF", wash: ["#7A5E9E", 0.6] }] },
-  roadtrip: { ...plain, name: "roadtrip", font: "BebasNeue_400Regular", letters: { display: "BebasNeue_400Regular", size: 1.5, line: 1, track: 0.005, upper: true }, spot: "left", big: 0.26, em: 0.42, lines: 3, button: "solid", tones: [
+  roadtrip: { ...plain, words: "line", name: "roadtrip", font: "BebasNeue_400Regular", letters: { display: "BebasNeue_400Regular", size: 1.5, line: 1, track: 0.005, upper: true }, spot: "left", big: 0.26, em: 0.42, lines: 3, button: "solid", tones: [
     { paper: "#F1EBD8", ink: "#2C2A1A", hot: "#A4461E", onHot: "#FFF9EA", card: "#FBF7EA", name: "#FFFDF2", wash: ["#8C7A2C", 0.26] },
     { paper: "#1D1E16", ink: "#F3EFDD", hot: "#E0A83A", onHot: "#1D1E16", card: "#2A2B20", name: "#FFFDF2", wash: ["#5B5A2A", 0.3], dark: true },
     { paper: "#E7EEF0", ink: "#1C3038", hot: "#1F6577", onHot: "#F6FCFD", card: "#F4F8F9", name: "#FFFFFF", wash: ["#2A6070", 0.28] },
@@ -96,17 +96,17 @@ export const VIBES: Record<VibeKey, Vibe> = {
     { paper: "#2C5B9E", ink: "#F2F7FF", hot: "#F2F7FF", onHot: "#244C86", card: "#244D88", name: "#FFFFFF", wash: ["#0A1220", 0.3], dark: true },
     { paper: "#E7A3B4", ink: "#3C1622", hot: "#3C1622", onHot: "#F7D9E0", card: "#F0BAC7", name: "#FFFFFF", wash: ["#1C0A10", 0.3] },
     { paper: "#2F5A41", ink: "#F1F7EC", hot: "#F1F7EC", onHot: "#274B36", card: "#274C37", name: "#FFFFFF", wash: ["#0A140D", 0.3], dark: true }] },
-  backstage: { ...plain, name: "backstage", font: "BowlbyOne_400Regular", letters: { display: "BowlbyOne_400Regular", size: 1.05, line: 1.2, track: 0, upper: true }, spot: "side", big: 0.24, em: 0.74, lines: 2, button: "solid", warp: true, tones: [
+  backstage: { ...plain, words: "line", name: "backstage", font: "BowlbyOne_400Regular", letters: { display: "BowlbyOne_400Regular", size: 1.05, line: 1.2, track: 0, upper: true }, spot: "side", big: 0.24, em: 0.74, lines: 2, button: "solid", warp: true, tones: [
     { paper: "#181818", ink: "#F4F1EA", hot: "#DFB545", onHot: "#181818", card: "#262626", name: "#DFB545", wash: ["#5A1FD6", 0.88], mix: "color", dark: true },
     { paper: "#14191A", ink: "#EEF5F1", hot: "#FF7FA5", onHot: "#14191A", card: "#212A2B", name: "#FF9DBA", wash: ["#087A6C", 0.88], mix: "color", dark: true },
     { paper: "#1B1412", ink: "#FBF0E6", hot: "#7FE0D2", onHot: "#1B1412", card: "#2B201D", name: "#9CF0E3", wash: ["#D4401C", 0.88], mix: "color", dark: true },
     { paper: "#131722", ink: "#F0F2FA", hot: "#F3E35B", onHot: "#131722", card: "#1E2434", name: "#F3E35B", wash: ["#1E4FD8", 0.88], mix: "color", dark: true }] },
-  album: { ...plain, back: "grain", name: "album", font: "PlayfairDisplay_700Bold", letters: { display: "PlayfairDisplay_700Bold", size: 1.15, line: 1.22, track: 0 }, spot: "sleeve", big: 0.085, em: 0.95, lines: 3, button: "line", tones: [
+  album: { ...plain, words: "line", back: "grain", name: "album", font: "PlayfairDisplay_700Bold", letters: { display: "PlayfairDisplay_700Bold", size: 1.15, line: 1.22, track: 0 }, spot: "sleeve", big: 0.085, em: 0.95, lines: 3, button: "line", tones: [
     { paper: "#DEDAD2", ink: "#17130F", hot: "#B75F43", onHot: "#FFF8F0", card: "#EBE8E1", name: "#17130F" },
     { paper: "#D5DDD6", ink: "#12201A", hot: "#3C6650", onHot: "#F5FBF6", card: "#E4EAE5", name: "#12201A" },
     { paper: "#E6DCE0", ink: "#24131A", hot: "#8C3A55", onHot: "#FFF5F8", card: "#F1E9EC", name: "#24131A" },
     { paper: "#1E1C1A", ink: "#F2ECE2", hot: "#C79A4B", onHot: "#1E1C1A", card: "#2B2825", name: "#F2ECE2", dark: true }] },
-  typed: { ...plain, back: "grain", name: "typed", font: "CourierPrime_700Bold", letters: { display: "CourierPrime_700Bold", size: 1.1, line: 0.98, track: -0.05, upper: true, body: "CourierPrime_400Regular", bold: "CourierPrime_700Bold" }, spot: "left", big: 0.17, em: 0.6, lines: 3, button: "solid", tones: [
+  typed: { ...plain, words: "line", back: "grain", name: "typed", font: "CourierPrime_700Bold", letters: { display: "CourierPrime_700Bold", size: 1.1, line: 0.98, track: -0.05, upper: true, body: "CourierPrime_400Regular", bold: "CourierPrime_700Bold" }, spot: "left", big: 0.17, em: 0.6, lines: 3, button: "solid", tones: [
     { paper: "#F5820F", ink: "#1A0F05", hot: "#14100C", onHot: "#FFF4E6", card: "#F8963A", name: "#FFF8EE", wash: ["#F5820F", 1], mix: "multiply" },
     { paper: "#E9E4D8", ink: "#1B1915", hot: "#1B1915", onHot: "#F4F0E6", card: "#F4F0E6", name: "#1B1915", wash: ["#E9E4D8", 1], mix: "multiply" },
     { paper: "#7FB3D9", ink: "#0B1C29", hot: "#0B1C29", onHot: "#EAF5FD", card: "#98C4E4", name: "#FFFFFF", wash: ["#7FB3D9", 1], mix: "multiply" },
@@ -120,7 +120,7 @@ export const VIBES: Record<VibeKey, Vibe> = {
     { paper: "#FBF8EE", ink: "#22304F", hot: "#D5473C", onHot: "#FFF9F2", card: "#FFFFFF", name: "#22304F" },
     { paper: "#FFF6C9", ink: "#33290C", hot: "#2E6BD8", onHot: "#FFFFFF", card: "#FFFCE8", name: "#33290C" },
     { paper: "#E9F3EA", ink: "#17362A", hot: "#1F7A4D", onHot: "#FFFFFF", card: "#F8FCF7", name: "#17362A" }] },
-  varsity: { ...plain, name: "varsity", font: "ArchivoBlack_400Regular", letters: { display: "ArchivoBlack_400Regular", size: 1.1, line: 1.02, track: -0.03, upper: true }, spot: "low", big: 0.17, em: 0.72, lines: 3, button: "solid", back: "stripes", round: 2, tones: [
+  varsity: { ...plain, words: "line", name: "varsity", font: "ArchivoBlack_400Regular", letters: { display: "ArchivoBlack_400Regular", size: 1.1, line: 1.02, track: -0.03, upper: true }, spot: "low", big: 0.17, em: 0.72, lines: 3, button: "solid", back: "stripes", round: 2, tones: [
     { paper: "#8F1D24", ink: "#FFF3E3", hot: "#FFD166", onHot: "#3B0A0E", card: "#A22A31", name: "#FFFFFF", wash: ["#5E0E14", 0.34], dark: true },
     { paper: "#14315C", ink: "#F2F6FF", hot: "#FFB52E", onHot: "#14213A", card: "#1F406F", name: "#FFFFFF", wash: ["#0A1D3B", 0.34], dark: true },
     { paper: "#16523A", ink: "#F1FAF2", hot: "#F4E04D", onHot: "#10301F", card: "#21644A", name: "#FFFFFF", wash: ["#08301F", 0.34], dark: true },
@@ -134,11 +134,11 @@ export const VIBES: Record<VibeKey, Vibe> = {
     { paper: "#EEF1E1", ink: "#26351F", hot: "#5B7A3A", onHot: "#FBFDF4", card: "#FAFBF3", name: "#26351F" },
     { paper: "#F9E9E4", ink: "#4A2029", hot: "#B5525F", onHot: "#FFF7F5", card: "#FFF7F4", name: "#4A2029" },
     { paper: "#24352C", ink: "#F0F2E2", hot: "#E3C77B", onHot: "#24352C", card: "#30453A", name: "#F3E6BE", dark: true }] },
-  magazine: { ...plain, name: "magazine", font: "AbrilFatface_400Regular", letters: { display: "AbrilFatface_400Regular", size: 1.2, line: 1.02, track: -0.01, body: "Lora_400Regular", bold: "Lora_700Bold" }, spot: "card", big: 0.21, em: 0.54, lines: 3, button: "line", back: "plain", round: 0, tones: [
+  magazine: { ...plain, words: "line", name: "magazine", font: "AbrilFatface_400Regular", letters: { display: "AbrilFatface_400Regular", size: 1.2, line: 1.02, track: -0.01, body: "Lora_400Regular", bold: "Lora_700Bold" }, spot: "card", big: 0.21, em: 0.54, lines: 3, button: "line", back: "plain", round: 0, tones: [
     { paper: "#FFFFFF", ink: "#111111", hot: "#D6232A", onHot: "#FFFFFF", card: "#F4F4F2", name: "#111111" },
     { paper: "#F3E9DA", ink: "#231A12", hot: "#8A3B1E", onHot: "#FFF8EF", card: "#FBF5EA", name: "#231A12" },
     { paper: "#0F0F0F", ink: "#F4F1EA", hot: "#F4F1EA", onHot: "#0F0F0F", card: "#1D1D1D", name: "#FFFFFF", dark: true }] },
-  flyer: { ...plain, name: "flyer", font: "Anton_400Regular", letters: { display: "Anton_400Regular", size: 1.35, line: 1.1, track: 0.005, upper: true }, spot: "flyer", big: 0.3, em: 0.48, lines: 2, button: "line", back: "grain", fx: ["mono", "grain"], fxBy: 0.5, tones: [
+  flyer: { ...plain, words: "line", name: "flyer", font: "Anton_400Regular", letters: { display: "Anton_400Regular", size: 1.35, line: 1.1, track: 0.005, upper: true }, spot: "flyer", big: 0.3, em: 0.48, lines: 2, button: "line", back: "grain", fx: ["mono", "grain"], fxBy: 0.5, tones: [
     { paper: "#3A3A3A", ink: "#F7F6F1", hot: "#F7F6F1", onHot: "#2A2A2A", card: "#484848", name: "#F7F6F1", dark: true },
     { paper: "#E8DDD9", ink: "#121010", hot: "#121010", onHot: "#FBF5F2", card: "#F4ECE9", name: "#121010" },
     { paper: "#1F3A5F", ink: "#F3F6FB", hot: "#FFD25E", onHot: "#14263F", card: "#2B4870", name: "#F3F6FB", dark: true },
@@ -153,7 +153,7 @@ export const VIBES: Record<VibeKey, Vibe> = {
     { paper: "#F5EBD8", ink: "#1F3FA8", hot: "#1F3FA8", onHot: "#FBF5E8", card: "#FCF7EC", name: "#1F3FA8" },
     { paper: "#571B33", ink: "#FFC9A3", hot: "#FFC9A3", onHot: "#43132A", card: "#692641", name: "#FFC9A3", dark: true },
     { paper: "#2E2260", ink: "#D9F26B", hot: "#D9F26B", onHot: "#221849", card: "#3B2D74", name: "#D9F26B", dark: true }] },
-  studio: { ...plain, name: "studio", font: "InstrumentSerif_400Regular", letters: { display: "InstrumentSerif_400Regular", size: 1.3, line: 1.02, track: -0.035, upper: true }, spot: "split", big: 0.19, em: 0.6, lines: 3, button: "line", round: 24, tones: [
+  studio: { ...plain, words: "line", name: "studio", font: "InstrumentSerif_400Regular", letters: { display: "InstrumentSerif_400Regular", size: 1.3, line: 1.02, track: -0.035, upper: true }, spot: "split", big: 0.19, em: 0.6, lines: 3, button: "line", round: 24, tones: [
     { paper: "#FEFEFB", ink: "#14130F", hot: "#14130F", onHot: "#FEFEFB", card: "#F3F2EC", name: "#14130F" },
     { paper: "#E9E4D9", ink: "#2A2318", hot: "#7A4A2B", onHot: "#FFF9F0", card: "#F5F1E8", name: "#2A2318" },
     { paper: "#1C211C", ink: "#EEF0E6", hot: "#C9D3A8", onHot: "#1C211C", card: "#293029", name: "#EEF0E6", dark: true }] },
@@ -173,7 +173,7 @@ export const VIBES: Record<VibeKey, Vibe> = {
     { paper: "#D5654A", ink: "#FFF8F1", hot: "#FFE0A0", onHot: "#5A2012", card: "#C55840", name: "#FFFFFF", wash: ["#2A0F06", 0.22], dark: true },
     { paper: "#36513D", ink: "#F6F4E6", hot: "#F2CF7E", onHot: "#22372A", card: "#42604A", name: "#FFFFFF", wash: ["#0E1E12", 0.24], dark: true },
     { paper: "#F6E7D0", ink: "#43201B", hot: "#9C3B2B", onHot: "#FFF6EA", card: "#FDF5E8", name: "#FFFFFF", wash: ["#241009", 0.28] }] },
-  clubhouse: { ...plain, name: "clubhouse", font: "Sacramento_400Regular", letters: { display: "Sacramento_400Regular", size: 1.7, line: 1.16, track: 0 }, spot: "middle", align: "left", big: 0.26, em: 0.38, lines: 2, button: "line", round: 2, edge: "overlap", tones: [
+  clubhouse: { ...plain, words: "line", name: "clubhouse", font: "Sacramento_400Regular", letters: { display: "Sacramento_400Regular", size: 1.7, line: 1.16, track: 0 }, spot: "middle", align: "left", big: 0.26, em: 0.38, lines: 2, button: "line", round: 2, edge: "overlap", tones: [
     { paper: "#FFFFFF", ink: "#26302B", hot: "#A8642A", onHot: "#FFFFFF", card: "#F4F5F3", name: "#FFFFFF", wash: ["#0C1410", 0.3] },
     { paper: "#F5F0E6", ink: "#23314A", hot: "#2F5C8F", onHot: "#FFFFFF", card: "#FFFDF7", name: "#FFFFFF", wash: ["#0A1424", 0.3] },
     { paper: "#1D2420", ink: "#F0F1EA", hot: "#D7B06A", onHot: "#1D2420", card: "#2A332E", name: "#FFFFFF", wash: ["#070B09", 0.34], dark: true }] },
@@ -195,7 +195,7 @@ export const VIBES: Record<VibeKey, Vibe> = {
     { paper: "#F0EDE6", ink: "#1C1814", hot: "#5A5048", onHot: "#FFFFFF", card: "#FFFFFF", rim: "#E5D6A8", name: "#1C1814" },
     { paper: "#C9B08A", ink: "#2B1D0E", hot: "#7A2E1F", onHot: "#FFF6E8", card: "#E0CDAE", rim: "#8FA58B", name: "#2B1D0E" },
     { paper: "#4A5A4B", ink: "#F6F4E6", hot: "#F0DDA8", onHot: "#2E3B2F", card: "#586A59", rim: "#E3B9A0", name: "#FFFDF0", dark: true }] },
-  hello: { ...plain, name: "hello", font: "Anton_400Regular", letters: { display: "Anton_400Regular", size: 1.35, line: 1.08, track: 0.01, upper: true }, spot: "pair", align: "left", big: 0.24, em: 0.49, lines: 3, button: "solid", round: 2, tones: [
+  hello: { ...plain, words: "line", name: "hello", font: "Anton_400Regular", letters: { display: "Anton_400Regular", size: 1.35, line: 1.08, track: 0.01, upper: true }, spot: "pair", align: "left", big: 0.24, em: 0.49, lines: 3, button: "solid", round: 2, tones: [
     { paper: "#F0C8E4", ink: "#3A201A", hot: "#3A201A", onHot: "#FDEBF7", card: "#F9DFF1", name: "#3A201A" },
     { paper: "#FFE08A", ink: "#1B2A5E", hot: "#1B2A5E", onHot: "#FFF5D2", card: "#FFEDB8", name: "#1B2A5E" },
     { paper: "#BFE6DA", ink: "#0F3B34", hot: "#E2532F", onHot: "#FFF6F0", card: "#DDF4EC", name: "#0F3B34" },
@@ -205,7 +205,7 @@ export const VIBES: Record<VibeKey, Vibe> = {
     { paper: "#7A3B1D", ink: "#FBE8C6", hot: "#F0A830", onHot: "#4A220E", card: "#8C4826", rim: "#E0702A", name: "#F8C25C", dark: true },
     { paper: "#DCE3C4", ink: "#2F3A1A", hot: "#7A8B2A", onHot: "#FDFDEB", card: "#EEF2DC", rim: "#E2B04A", name: "#4F5D17" },
     { paper: "#CFE3E2", ink: "#1E3F44", hot: "#D9633B", onHot: "#FFF5EC", card: "#E7F2F1", rim: "#F0C25A", name: "#1F6470" }] },
-  reel: { ...plain, photo: "strip", name: "35mm", font: "CourierPrime_700Bold", letters: { display: "CourierPrime_700Bold", size: 1.1, line: 1.12, track: -0.03, body: "CourierPrime_400Regular", bold: "CourierPrime_700Bold" }, spot: "low", align: "left", big: 0.13, em: 0.6, lines: 3, button: "line", back: "grain", round: 2, fx: ["film", "border", "grain"], fxBy: 0.6, blockFx: ["film", "grain"], tones: [
+  reel: { ...plain, words: "line", photo: "strip", name: "35mm", font: "CourierPrime_700Bold", letters: { display: "CourierPrime_700Bold", size: 1.1, line: 1.12, track: -0.03, body: "CourierPrime_400Regular", bold: "CourierPrime_700Bold" }, spot: "low", align: "left", big: 0.13, em: 0.6, lines: 3, button: "line", back: "grain", round: 2, fx: ["film", "border", "grain"], fxBy: 0.6, blockFx: ["film", "grain"], tones: [
     { paper: "#141210", ink: "#F3EBDC", hot: "#F2A43A", onHot: "#1C1408", card: "#211E1A", name: "#F6B04A", dark: true },
     { paper: "#EDE6D6", ink: "#26201A", hot: "#B6432B", onHot: "#FFF6EC", card: "#F8F3E7", name: "#FFF2D8" },
     { paper: "#1D2A2B", ink: "#E9F0EA", hot: "#E9C46A", onHot: "#1C2420", card: "#283839", name: "#F4DB9A", dark: true }] },

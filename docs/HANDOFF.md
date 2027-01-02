@@ -1978,3 +1978,8 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
 - **Never stuck**: `PageGuard` keeps a broken page to itself (strip stays; try again / go back / home). `WATCH` in `+html.tsx` offers a way out if the screen is empty for six seconds. `checks/smoke.js` fails if a page with an id has no rule in `vercel.json` (twelve didn't, including the club dashboard).
 - **Right click** (`lib/rightClick.ts`) does whatever holding does, at the pointer; `onContext` for something's own menu; otherwise a small page menu.
 - **Friends** is a popup (`openFriends()`); `/friends` still works for links.
+
+## Jan 1: old polish in the new looks, and the flyer editor
+- `vibes.ts`: templates have `words: "card"` by default, a soft card around each block like the old sample pages; the louder templates keep `words: "line"`. Headings, `stats` and `quotes` are much bigger on pages with a look (`OrgBlocks.tsx`), and quotes stay off the card.
+- `FlyerMaker.web.tsx` has two layouts sharing `stageEl`, `editEl` and `panelEl`. On a computer it matches the page editor: rail, panel, gray canvas, undo and redo in the header. Words are edited in a bar right under them (`nearEl`). Phone layout is the same plus undo and redo.
+- Keys: ctrl+z, shift+z, y, c, v, d, delete, arrows; pasting a picture adds it. History starts at the first click so the automatic look isn't an undo step. Escape is also swallowed on keyup, because the react-native-web Modal closes on keyup.

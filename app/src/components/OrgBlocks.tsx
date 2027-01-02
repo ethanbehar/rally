@@ -455,6 +455,7 @@ export function OrgPageBlocks({ rev, settle, org, page, events, editable, onSave
   );
 }
 
+const fade = (h: string, o: number) => `${h}${Math.round(o * 255).toString(16).padStart(2, "0")}`;
 /** The block being changed: its words turn into boxes you type in, looking exactly the same. */
 const InlineCtx = createContext<{ b: PageSection; set: (b: PageSection) => void; /** tap a picture to swap it */ swap?: (n: number) => void; /** an empty photo spot: pick some */ add?: () => void; /** its heading has a box of its own */ head?: boolean; /** the picture that's picked */ picked?: number | null } | null>(null);
 type At = [number, "a" | "b" | "c" | "url"] | "title" | "body" | "by";
@@ -564,16 +565,16 @@ function BlockView({ b, accent, events, orgName, orgId, canEdit, onJoin, empty, 
   const pad = look === "plain" ? 0 : 16;
   const inner = (
     <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ gap: 10 }}>
-      {(ed ? ed.head : b.title) && (b.title || ed) && !(ed && ["ticker", "stickers", "zz"].includes(b.kind)) ? <W at="title" ph="a heading" size={19} weight="display" asis color={ink}>{b.title}</W> : null}
+      {(ed ? ed.head : b.title) && (b.title || ed) && !(ed && ["ticker", "stickers", "zz"].includes(b.kind)) ? <W at="title" ph="a heading" size={me ? (w > 560 ? 30 : 24) : 19} weight="display" asis color={ink}>{b.title}</W> : null}
       {empty && !ed && b.kind !== "photos" && !(b.kind === "team" && officers.length) ? <T size={13} color={sub}>{BLOCKS[b.kind].hint}</T> : null}
-      {(b.body?.trim() || (ed && BLOCKS[b.kind].body && ["text", "join"].includes(b.kind))) && b.kind !== "note" && !(b.kind === "text" && b.by) ? (b.layout === "big" ? <W at="body" ph="say it big" size={me ? 28 : 34} weight="display" asis color={ink} style={me ? undefined : { lineHeight: 39 }}>{b.body}</W> : <W at="body" ph="a few words" size={15} asis color={ink} style={{ lineHeight: 22 }}>{b.body}</W>) : null}
+      {(b.body?.trim() || (ed && BLOCKS[b.kind].body && ["text", "join"].includes(b.kind))) && b.kind !== "note" && !(b.kind === "text" && b.by) ? (b.layout === "big" ? <W at="body" ph="say it big" size={me ? 28 : 34} weight="display" asis color={ink} style={me ? undefined : { lineHeight: 39 }}>{b.body}</W> : <W at="body" ph="a few words" size={me ? 16.5 : 15} asis color={ink} style={{ lineHeight: me ? 26 : 22, maxWidth: me ? 680 : undefined }}>{b.body}</W>) : null}
       {b.kind === "hours" ? <OrgHoursSection orgId={orgId} canEdit={canEdit} label="" onColor={onColor} /> : b.kind === "past" ? <PastEvents orgId={orgId} ink={ink} sub={sub} /> : b.kind === "apply" ? <ApplyBlock orgId={orgId} canEdit={canEdit} ink={ink} sub={sub} accent={accent} onColor={onColor} onJoin={onJoin} /> : <Kind blank={!!empty || (!!ed && !items.some((i) => i.img))} b={b} items={items} ink={ink} sub={sub} accent={accent} onColor={onColor} events={events} orgName={orgName} orgId={orgId} onJoin={onJoin} w={w} onOpenPage={onOpenPage} />}
     </View>
   );
   if (b.kind === "ticker" || b.kind === "stickers") return inner;
   if (me && (look === "plain" || look === "card")) {
     // the vibe decides how a block sits. pictures and lists already stand on their own
-    const words = !BARE.has(b.kind) || look === "card", how = look === "card" && (me.v.words === "bare" || me.v.words === "line") ? "box" : me.v.words;
+    const words = !BARE.has(b.kind) || look === "card", how = b.kind === "quotes" && look === "plain" ? "bare" : look === "card" && (me.v.words === "bare" || me.v.words === "line") ? "card" : me.v.words;
     const d = { dataSet: { in: "1", ...(how === "paper" || how === "box" ? { snap: "1" } : {}) } } as object;
     if (!words) return <View {...({ dataSet: { in: "1" } } as object)}>{inner}</View>;
     if (how === "paper") return (
@@ -581,7 +582,8 @@ function BlockView({ b, accent, events, orgName, orgId, canEdit, onJoin, empty, 
         <View pointerEvents="none" style={{ position: "absolute", top: -9, left: "42%", width: 64, height: 20, backgroundColor: me.hot, opacity: 0.3, transform: [{ rotate: `${lean(b.id + me.seed, 2, 5)}deg` }] }} />{inner}
       </View>);
     if (how === "box") return <View {...d} style={{ backgroundColor: c.card, padding: 16, ...(me.v.photo === "ink" ? { borderWidth: 3, borderColor: c.ink, shadowColor: c.ink, shadowOpacity: 1, shadowRadius: 0, shadowOffset: { width: 5, height: 5 } } : null) }}>{inner}</View>;
-    if (how === "line") return <View {...d} style={{ borderTopWidth: me.v.photo === "strip" ? 2 : 1, borderTopColor: c.ink, paddingTop: 14 }}>{inner}</View>;
+    if (how === "card") return <View {...d} style={{ backgroundColor: c.card, padding: w > 560 ? 30 : 20, borderWidth: 1, borderColor: fade(c.ink, 0.07), shadowColor: "#1B1208", shadowOpacity: isDark(c.bg) ? 0.2 : 0.06, shadowRadius: 22, shadowOffset: { width: 0, height: 8 } }}>{inner}</View>;
+    if (how === "line") return <View {...d} style={{ borderTopWidth: me.v.photo === "strip" ? 2 : 1, borderTopColor: c.ink, paddingTop: 18 }}>{inner}</View>;
     return <View {...d}>{inner}</View>;
   }
   // plain blocks that are mostly words (text, questions, steps, facts, quotes…) sit on their own card so each reads as
@@ -650,6 +652,7 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
     </View>
   );
   const ph = (n: number) => (metaOf(b.kind, !!book).fields?.[n] ?? "").replace(/ \(optional\)/, "");
+  const big = w > 560 ? 36 : 26;   // a quote on a page with a look
   switch (b.kind) {
     // ----- booking pages -----
     case "dates": case "prices": case "shows": case "reviews": return <>{book?.slots[b.kind] ?? null}</>;
@@ -696,7 +699,7 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
     );
     case "faq": return <View>{items.map((i, n) => (
       <Pressable key={n} accessibilityRole="button" accessibilityState={{ expanded: !!open[n] }} onPress={() => setOpen({ ...open, [n]: !open[n] })} style={{ paddingVertical: 11, borderTopWidth: n ? 1 : 0, borderTopColor: onColor ? "rgba(255,253,246,0.2)" : c.div, gap: 6 }}>
-        <Row gap={8}><W at={[n, "a"]} ph={ph(0)} size={15} weight="bold" asis color={ink} style={{ flex: 1 }}>{i.a}</W><View style={{ transform: [{ rotate: open[n] ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={11} color={sub} /></View></Row>
+        <Row gap={8}><W at={[n, "a"]} ph={ph(0)} size={me ? 17 : 15} weight="bold" asis color={ink} style={{ flex: 1 }}>{i.a}</W><View style={{ transform: [{ rotate: open[n] ? "-90deg" : "90deg" }] }}><Icon name="chevron" size={11} color={sub} /></View></Row>
         {(open[n] || ed) && (i.b || ed) ? <W at={[n, "b"]} ph={ph(1)} size={14.5} asis color={sub} style={{ lineHeight: 21 }}>{i.b}</W> : null}
       </Pressable>
     ))}</View>;
@@ -714,11 +717,11 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
     case "contact": return rows(items.map((i) => ({ edit: [["a", ph(0)], ["b", ph(1)]], icon: /@/.test(i.b ?? i.a) && !/^https?:/.test(i.b ?? "") ? "mail" : "link", over: i.a, title: i.b || i.a, onPress: () => tap(i.a, i.b || i.a), trail: "external" })));
     // a few facts in a quiet line, not a dashboard: the number, what it counts, thin rules between
     case "stats": return (
-      <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: 10 }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: me ? 18 : 10 }}>
         {items.map((i, n) => (
-          <View key={n} style={{ paddingRight: 14, marginRight: 14, borderRightWidth: n < items.length - 1 ? 1 : 0, borderRightColor: onColor ? "rgba(255,253,246,0.3)" : c.div }}>
-            <W at={[n, "a"]} ph={ph(0)} size={20} weight="bold" asis color={ink} lines={1}>{i.a}</W>
-            <W at={[n, "b"]} ph={ph(1)} size={12.5} asis color={sub}>{i.b}</W>
+          <View key={n} style={{ ...(me ? { flexGrow: 1, flexBasis: 120 } : null), paddingRight: 14, marginRight: 14, borderRightWidth: n < items.length - 1 ? 1 : 0, borderRightColor: onColor ? "rgba(255,253,246,0.3)" : c.div }}>
+            <W at={[n, "a"]} ph={ph(0)} size={me ? (w > 560 ? 46 : 32) : 20} weight={me ? "display" : "bold"} asis color={me && !onColor ? accent : ink} lines={1}>{i.a}</W>
+            <W at={[n, "b"]} ph={ph(1)} size={me ? 14.5 : 12.5} asis color={sub}>{i.b}</W>
           </View>
         ))}
       </View>
@@ -730,7 +733,7 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
             <View style={{ width: 12, height: 12, borderRadius: 6, marginTop: 5, backgroundColor: strong }} />
             {n < items.length - 1 ? <View style={{ flex: 1, width: 2, backgroundColor: onColor ? "rgba(255,253,246,0.35)" : c.div }} /> : null}
           </View>
-          <View style={{ flex: 1, paddingBottom: 16 }}><W at={[n, "a"]} ph={ph(0)} size={13} weight="black" asis color={strong}>{i.a}</W><W at={[n, "b"]} ph={ph(1)} size={15} asis color={ink} style={{ lineHeight: 21 }}>{i.b}</W></View>
+          <View style={{ flex: 1, paddingBottom: 16 }}><W at={[n, "a"]} ph={ph(0)} size={me ? 17 : 13} weight="black" asis color={strong}>{i.a}</W><W at={[n, "b"]} ph={ph(1)} size={me ? 15.5 : 15} asis color={ink} style={{ lineHeight: 21 }}>{i.b}</W></View>
         </Row>
       ))}</View>
     );
@@ -753,12 +756,12 @@ function Kind({ b, items, ink, sub, accent, onColor, events, orgName, orgId, onJ
       </View>
     );
     case "quotes": return (
-      <View style={{ gap: 8 }}>
+      <View style={{ gap: me ? 14 : 8, paddingVertical: me ? 12 : 0 }}>
         <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onScroll={(e) => w && setAt(Math.round(e.nativeEvent.contentOffset.x / w))} scrollEventThrottle={32}>
           {items.map((i, n) => (
             <View key={n} style={{ width: w || 300, gap: 6, paddingRight: 4 }}>
-              {ed ? <W at={[n, "a"]} ph={ph(0)} size={18} weight="semi" asis color={ink} style={{ lineHeight: 25 }}>{i.a}</W> : <T size={18} weight="semi" asis color={ink} style={{ lineHeight: 25 }}>“{i.a}”</T>}
-              {i.b || ed ? <W at={[n, "b"]} ph={ph(1)} size={13} weight="bold" asis color={sub}>{i.b}</W> : null}
+              {ed ? <W at={[n, "a"]} ph={ph(0)} size={me ? big : 18} weight={me ? "display" : "semi"} center={!!me} asis color={ink} style={me ? undefined : { lineHeight: 25 }}>{i.a}</W> : <T size={me ? big : 18} weight={me ? "display" : "semi"} center={!!me} asis color={ink} style={me ? undefined : { lineHeight: 25 }}>“{i.a}”</T>}
+              {i.b || ed ? <W at={[n, "b"]} ph={ph(1)} size={me ? 15 : 13} weight="bold" center={!!me} asis color={me && !onColor ? accent : sub}>{i.b}</W> : null}
             </View>
           ))}
         </ScrollView>

@@ -3,6 +3,8 @@
 import qrcode from "qrcode-generator";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Modal } from "react-native";
+import { isDark } from "@/lib/isDark";
+import { useWide } from "@/lib/wide";
 import { ALL_LOOKS, GR, PAL, PHS, PRESETS, SEARCH_WORDS, THEMES, themeFor, type FlyBg, type FlyPreset } from "@/lib/flyerData";
 import { useColors, fx, rad } from "@/lib/theme";
 
@@ -111,7 +113,7 @@ export function FlyerMaker({ open, onClose, ctx, org, onUse, onTitle }: {
   open: boolean; onClose: () => void; ctx: FlyerCtx; org?: { name?: string | null; category?: string | null; description?: string | null; logo?: string | null } | null;
   onUse: (dataUrl: string) => void; onTitle?: (t: string) => void;
 }) {
-  const c = useColors();
+  const c = useColors(), wide = useWide();
   const auto = useMemo(() => themeFor(org), [org?.name, org?.category]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [ready, setReady] = useState(false);
   const [look, setLook] = useState<Look>(() => startLook(ctx, auto));
@@ -136,6 +138,15 @@ export function FlyerMaker({ open, onClose, ctx, org, onUse, onTitle }: {
   const [stageW, setStageW] = useState(320);
 
   const flyCtx: FlyerCtx = { ...ctx, host: (org?.name ?? ctx.host ?? "").toLowerCase() };
+  // undo and redo, the same keys as the page editor. a drag or a run of typing is one step
+  const past = useRef<[Look, Box[]][]>([]), later = useRef<[Look, Box[]][]>([]), was = useRef<[Look, Box[]]>([look, boxes]), at = useRef(0), jumping = useRef(false), touched = useRef(false), [, redrawBar] = useState(0);
+  useEffect(() => {
+    if (!open || !touched.current) { if (!open) touched.current = false; past.current = []; later.current = []; was.current = [look, boxes]; return; }
+    if (was.current[0] === look && was.current[1] === boxes) return;
+    if (!jumping.current) { if (Date.now() - at.current > 700) past.current = [...past.current.slice(-59), was.current]; later.current = []; at.current = Date.now(); }
+    jumping.current = false; was.current = [look, boxes]; redrawBar((n) => n + 1);
+  }, [look, boxes, open]);
+  const jump = (from: typeof past, to: typeof past) => { const d = from.current.pop(); if (!d) return; to.current.push(was.current); jumping.current = true; at.current = 0; setSel(null); setField(null); setLook(d[0]); setBoxes(d[1]); };
   const themeId = theme ?? auto ?? "winter";
   const set = (p: Partial<Look>) => setLook((l) => ({ ...l, ...p }));
   const flash = (m: string) => { setNote(m); setTimeout(() => setNote(""), 2400); };
@@ -164,7 +175,7 @@ export function FlyerMaker({ open, onClose, ctx, org, onUse, onTitle }: {
     return ALL_LOOKS.filter((p) => words(p).split(/\s+/).some((w) => w.includes(fq)) || Object.keys(SEARCH_WORDS).some((k) => k.startsWith(fq) && SEARCH_WORDS[k].split(" ").some((w) => words(p).includes(w)))).slice(0, 12);
   }, [fq]);
   useEffect(() => {
-    if (!open || !ready || !browse) return;
+    if (!open || !ready || !(browse || wide)) return;
     let dead = false;
     const list = fq ? results : [...THEMES[themeId].looks, ...PRESETS];
     const out: Record<string, string> = {};
@@ -178,7 +189,7 @@ export function FlyerMaker({ open, onClose, ctx, org, onUse, onTitle }: {
       }
     }, 350);
     return () => { dead = true; clearTimeout(t); };
-  }, [open, ready, browse, thumbKey]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [open, ready, browse, wide, thumbKey]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   // the stage's width (text boxes are sized from it) and two-finger pinch to resize what's selected
   useEffect(() => {
@@ -245,6 +256,27 @@ export function FlyerMaker({ open, onClose, ctx, org, onUse, onTitle }: {
     };
     window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
   };
+  // copy, paste, duplicate, delete, and a picture pasted straight on
+  const keys = useRef<(e: KeyboardEvent) => void>(() => {}), clip = useRef<Box | null>(null), pasted = useRef<(src: string) => void>(() => {});
+  pasted.current = (src) => addBox({ id: nid(), kind: "img", src, x: 0.5, y: 0.42, w: 0.5, rad: "0" });
+  keys.current = (e) => {
+    const t = document.activeElement as HTMLElement | null, typing = !!t && (/^(INPUT|TEXTAREA)$/.test(t.tagName) || t.isContentEditable), k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
+    if (e.key === "Escape") { e.stopImmediatePropagation(); if (cp) setCp(null); else if (sel || field) { t?.blur(); setTimeout(() => { setSel(null); setField(null); }, 0); } return; }
+    if (typing) return;
+    const twin = (b: Box) => addBox({ ...b, id: nid(), x: Math.min(0.94, b.x + 0.04), y: Math.min(0.94, b.y + 0.04) });
+    if (mod && k === "z") { e.preventDefault(); if (e.shiftKey) jump(later, past); else jump(past, later); } else if (mod && k === "y") { e.preventDefault(); jump(later, past); }
+    else if (mod && k === "c" && selB) { clip.current = selB; flash("copied"); } else if (mod && k === "v" && clip.current) twin(clip.current); else if (mod && k === "d" && selB) { e.preventDefault(); twin(selB); }
+    else if ((e.key === "Delete" || e.key === "Backspace") && selB) { e.preventDefault(); setBoxes((B) => B.filter((x) => x.id !== selB.id)); setSel(null); }
+    else if (selB && /^arrow/.test(k)) { e.preventDefault(); const d = e.shiftKey ? 0.03 : 0.006; upd(selB.id, { x: selB.x + (k === "arrowright" ? d : k === "arrowleft" ? -d : 0), y: selB.y + (k === "arrowdown" ? d : k === "arrowup" ? -d : 0) }); }
+  };
+  useEffect(() => {
+    if (!open) return;
+    const key = (e: KeyboardEvent) => keys.current(e), paste = (e: ClipboardEvent) => { const f = Array.from(e.clipboardData?.files ?? []).find((x) => x.type.startsWith("image/")); if (!f) return; e.preventDefault(); const r = new FileReader(); r.onload = () => pasted.current(String(r.result)); r.readAsDataURL(f); };
+    // the window this sits in closes on escape coming back up, which would throw the flyer away
+    const up = (e: KeyboardEvent) => { if (e.key === "Escape") e.stopImmediatePropagation(); }, hand = () => { touched.current = true; };
+    window.addEventListener("keyup", up, true); window.addEventListener("pointerdown", hand, true);
+    window.addEventListener("keydown", key, true); window.addEventListener("paste", paste); return () => { window.removeEventListener("keyup", up, true); window.removeEventListener("pointerdown", hand, true); window.removeEventListener("keydown", key, true); window.removeEventListener("paste", paste); };
+  }, [open]);
   const stageDown = (e: React.PointerEvent) => { if ((e.target as HTMLElement).closest?.("[data-flybox]")) return; if (sel) { try { (document.activeElement as HTMLElement | null)?.blur?.(); } catch { /* fine */ } setTimeout(() => setSel(null), 0); } };
   const pickFile = (cb: (src: string) => void) => { const i = document.createElement("input"); i.type = "file"; i.accept = "image/*"; i.onchange = () => { const f = i.files?.[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => cb(String(rd.result)); rd.readAsDataURL(f); }; i.click(); };
 
@@ -270,7 +302,7 @@ export function FlyerMaker({ open, onClose, ctx, org, onUse, onTitle }: {
   const second = (c1: string) => { const [a, b, d] = h2l(isHex(c1) ? c1 : fx.ink); return l2h((a + 60) % 360, Math.max(50, b), Math.min(70, Math.max(40, d))); };
 
   // ---------- finishing ----------
-  const pick = (p: FlyPreset) => { set({ preset: p.id, tpl: p.tpl, bg: p.bg, fx: p.fx, font: p.font }); setBrowse(false); setQ(""); };
+  const pick = (p: FlyPreset) => { set({ preset: p.id, tpl: p.tpl, bg: p.bg, fx: p.fx, font: p.font }); setBrowse(false); if (!wide) setQ(""); };
   const finish = async () => { const r = await draw(look, flyCtx, boxes, { bake: true }); if (!r.url) { flash("couldn't make the flyer. try again"); return; } if (look.name.trim() && look.name !== ctx.title) onTitle?.(look.name.trim()); onUse(await asJpeg(r.url)); onClose(); };
   const download = async () => {
     const r = await draw(look, flyCtx, boxes, { bake: true }); if (!r.url) { flash("couldn't save"); return; }
@@ -288,7 +320,7 @@ export function FlyerMaker({ open, onClose, ctx, org, onUse, onTitle }: {
   const dot = (bg: string, ring: boolean, size = 38): CSSProperties => ({ width: size, height: size, borderRadius: size / 2, background: bg, border: `2px solid ${c.bg}`, boxShadow: `0 0 0 1.5px ${ring ? c.ink : c.line}`, cursor: "pointer", flex: "none", padding: 0 });
   const ico = (d: string, s = 18) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
   const grid = (list: FlyPreset[], withTheme?: boolean): ReactNode => (
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10 }}>
+    <div style={{ display: "grid", gridTemplateColumns: wide ? "repeat(2, 1fr)" : "repeat(3, 1fr)", gap: 10 }}>
       {list.map((p) => {
         const on = look.preset === p.id;
         return (
@@ -307,18 +339,10 @@ export function FlyerMaker({ open, onClose, ctx, org, onUse, onTitle }: {
     </button>
   );
   const curLook = ALL_LOOKS.find((p) => p.id === look.preset);
-  const showBrowse = browse;
+  const showBrowse = browse || wide;
 
-  return (
-    <Modal visible={open} animationType="slide" onRequestClose={onClose}>
-      <div style={{ position: "fixed", inset: 0, background: c.bg, display: "flex", flexDirection: "column", color: c.ink, userSelect: "none", WebkitUserSelect: "none" } as CSSProperties}>
-        <div style={{ flex: "none", display: "flex", alignItems: "center", gap: 6, padding: "calc(env(safe-area-inset-top, 0px) + 8px) 14px 8px" }}>
-          <button aria-label="Back" onClick={onClose} style={{ width: 40, height: 40, border: 0, background: "transparent", color: c.ink, cursor: "pointer" }}>{ico("M15 5l-7 7 7 7", 20)}</button>
-          <span style={{ flex: 1, fontFamily: display, fontSize: 21 }}>make a flyer</span>
-          <button onClick={finish} style={{ height: 38, padding: "0 18px", borderRadius: 19, border: `1.5px solid ${c.ink}`, background: "transparent", color: c.ink, fontFamily: bold, fontSize: 15, cursor: "pointer" }}>done</button>
-        </div>
-        <div style={{ flex: 1, overflowY: "auto", WebkitOverflowScrolling: "touch", padding: "4px 16px calc(env(safe-area-inset-bottom, 0px) + 28px)", display: "flex", flexDirection: "column", gap: 12 } as CSSProperties}>
-          <div ref={stage} data-flystage="1" onPointerDown={stageDown} style={{ flex: "none", alignSelf: "center", width: "100%", maxWidth: 380, aspectRatio: "4 / 5", position: "relative", borderRadius: rad.lg, overflow: "hidden", background: c.soft, boxShadow: "0 10px 30px rgba(40,20,10,0.16)" }}>
+  const stageEl = (
+    <div ref={stage} data-flystage="1" onPointerDown={stageDown} style={{ flex: "none", alignSelf: "center", width: "100%", maxWidth: wide ? "min(560px, calc((100vh - 190px) * 0.8))" : 380, aspectRatio: "4 / 5", position: "relative", borderRadius: rad.lg, overflow: "hidden", background: c.soft, boxShadow: "0 10px 30px rgba(40,20,10,0.16)" }}>
             {img ? <img src={img} alt="Flyer preview" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", display: "block", pointerEvents: "none" }} /> : null}
             <span data-flyguide="v" aria-hidden style={{ position: "absolute", left: "50%", top: 0, bottom: 0, width: 1, background: fx.rose, opacity: 0, pointerEvents: "none" }} />
             <span data-flyguide="h" aria-hidden style={{ position: "absolute", top: "50%", left: 0, right: 0, height: 1, background: fx.rose, opacity: 0, pointerEvents: "none" }} />
@@ -341,8 +365,8 @@ export function FlyerMaker({ open, onClose, ctx, org, onUse, onTitle }: {
               );
             })}
           </div>
-
-          {selB ? (
+  );
+  const editEl = <>{selB ? (
             <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
               {selB.kind !== "img" ? <button onPointerDown={(e) => { e.preventDefault(); const o = ["clean", "hand", "serif"] as const; upd(selB.id, { font: o[(o.indexOf(selB.font ?? "clean") + 1) % 3] }); }} aria-label="Change font" style={{ ...small, fontFamily: FAMS[selB.font ?? "clean"] }}>{{ clean: "Aa clean", hand: "Aa hand", serif: "Aa classic" }[selB.font ?? "clean"]}</button> : null}
               <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
@@ -370,22 +394,23 @@ export function FlyerMaker({ open, onClose, ctx, org, onUse, onTitle }: {
                 <button aria-label="Text color" onClick={() => setCp({ t: "field", n: 1 })} style={dot(look.fcol2[field!] ? `linear-gradient(135deg, ${look.fcol[field!] ?? inkNow} 50%, ${look.fcol2[field!]} 50%)` : (look.fcol[field!] ?? inkNow), false, 34)} />
               </div>
             </div>
-          ) : (
-            <>
-              <span style={{ fontFamily: font, fontSize: 13, color: c.muted2, textAlign: "center" }}>{note || "tap any text on the flyer to change it"}</span>
-              <div role="tablist" style={{ flex: "none", display: "flex", padding: 4, borderRadius: rad.md, background: c.soft }}>
-                {([["looks", "looks", "M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"], ["text", "text", "M5 6V4h14v2M12 4v16M9 20h6"], ["style", "colors & style", "M12 3a9 9 0 1 0 0 18c1.1 0 1.5-.8 1.5-1.6 0-1.2-1-1.4-1-2.6 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3zM7.5 12h.01M10 7.5h.01M15 7.5h.01"]] as const).map(([id, label, d]) => (
-                  <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} style={{ flex: 1, height: 54, borderRadius: rad.md, border: 0, cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 3, background: tab === id ? c.card : "transparent", boxShadow: tab === id ? "0 1px 4px rgba(78,68,64,0.14)" : "none", color: tab === id ? c.ink : c.roseInk, fontFamily: bold, fontSize: 12.5 }}>{ico(d)}{label}</button>
-                ))}
-              </div>
-            </>
-          )}
-
-          {tab === "looks" && !selB && !cur ? (showBrowse ? (
+          ) : null}</>;
+  const hit = field ? hits.find((h) => h.k === field) : undefined, low = !!hit && hit.t + hit.h > 82;
+  const nearEl = wide && cur && hit && !selB ? (
+    <div style={{ position: "absolute", zIndex: 5, left: `clamp(0px, calc(${hit.l + hit.w / 2}% - 215px), calc(100% - 430px))`, ...(low ? { bottom: `calc(${100 - hit.t}% + 10px)` } : { top: `calc(${hit.t + hit.h}% + 10px)` }), width: 430, maxWidth: "100%", boxSizing: "border-box", display: "flex", alignItems: "center", gap: 7, padding: "7px 8px 7px 14px", borderRadius: rad.md, background: c.card, border: `1px solid ${c.edge}`, boxShadow: "0 8px 24px rgba(40,24,14,0.18)" } as CSSProperties}>
+      <input id="fly-field" value={cur[1]} onChange={(e) => set(cur[3](e.target.value.slice(0, cur[2])))} onKeyDown={(e) => { if (e.key === "Enter") setField(null); }} autoComplete="off" aria-label={cur[0]} placeholder={cur[0]} style={{ ...input, border: 0, flex: 1, minWidth: 0, userSelect: "text", WebkitUserSelect: "text" } as CSSProperties} />
+      <button aria-label="Smaller" onClick={() => set({ fsz: { ...look.fsz, [field!]: Math.max(0.5, (look.fsz[field!] ?? 1) - 0.1) } })} style={small}>−</button>
+      <button aria-label="Bigger" onClick={() => set({ fsz: { ...look.fsz, [field!]: Math.min(2, (look.fsz[field!] ?? 1) + 0.1) } })} style={small}>+</button>
+      <button aria-label="Text color" onClick={() => setCp({ t: "field", n: 1 })} style={dot(look.fcol2[field!] ? `linear-gradient(135deg, ${look.fcol[field!] ?? inkNow} 50%, ${look.fcol2[field!]} 50%)` : (look.fcol[field!] ?? inkNow), false, 30)} />
+      <button onClick={() => setField(null)} style={small}>done</button>
+    </div>
+  ) : null;
+  const panelEl = <>
+          {tab === "looks" && (wide || (!selB && !cur)) ? (showBrowse ? (
             <>
               <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                 <input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search flyer looks" placeholder="search looks · formal, snow, retro…" autoComplete="off" style={{ ...input, height: 42, borderRadius: rad.md, border: 0, background: c.soft, padding: "0 12px", flex: 1, userSelect: "text", WebkitUserSelect: "text" } as CSSProperties} />
-                <button onClick={() => { setBrowse(false); setQ(""); }} style={small}>done</button>
+                {wide ? null : <button onClick={() => { setBrowse(false); setQ(""); }} style={small}>done</button>}
               </div>
               {fq ? (
                 <>
@@ -398,7 +423,7 @@ export function FlyerMaker({ open, onClose, ctx, org, onUse, onTitle }: {
                     <span style={{ fontFamily: display, fontSize: 17 }}>{auto && !theme && org?.name ? <>made for <span style={{ textTransform: "none" }}>{org.name}</span></> : `${THEMES[themeId].label} looks`}</span>
                     <span style={{ fontFamily: font, fontSize: 12.5, color: c.muted2 }}>{auto && !theme ? "picked for your org's vibe · switch below" : "curated set · switch anytime"}</span>
                   </span>
-                  <div style={{ display: "flex", gap: 8, overflowX: "auto", margin: "0 -16px", padding: "2px 16px" }}>
+                  <div style={{ display: "flex", gap: 8, flex: "none", scrollbarWidth: "none", overflowX: "auto", margin: "0 -16px", padding: "2px 16px" }}>
                     {Object.keys(THEMES).sort((a, b) => (a === auto ? -1 : b === auto ? 1 : 0)).map((k) => <button key={k} onClick={() => setTheme(k)} style={chip(themeId === k)}>{THEMES[k].label}{auto === k ? " · yours" : ""}</button>)}
                   </div>
                   {grid(THEMES[themeId].looks)}
@@ -415,7 +440,7 @@ export function FlyerMaker({ open, onClose, ctx, org, onUse, onTitle }: {
             </button>
           )) : null}
 
-          {tab === "text" && !selB && !cur ? (
+          {tab === "text" && (wide || (!selB && !cur)) ? (
             <>
               <input id="fly-name" value={look.name} onChange={(e) => set({ name: e.target.value.slice(0, 60) })} placeholder="event name" autoComplete="off" style={{ ...input, fontFamily: bold, userSelect: "text", WebkitUserSelect: "text" } as CSSProperties} />
               <span style={{ display: "flex", gap: 12 }}>
@@ -423,7 +448,7 @@ export function FlyerMaker({ open, onClose, ctx, org, onUse, onTitle }: {
                 <input value={look.place} onChange={(e) => set({ place: e.target.value.slice(0, 40) })} placeholder="where" autoComplete="off" style={{ ...input, userSelect: "text", WebkitUserSelect: "text" } as CSSProperties} />
               </span>
               <input value={look.sub} onChange={(e) => set({ sub: e.target.value.slice(0, 50) })} placeholder="small line · everyone welcome" autoComplete="off" style={{ ...input, userSelect: "text", WebkitUserSelect: "text" } as CSSProperties} />
-              <div style={{ display: "flex", gap: 8, overflowX: "auto", margin: "0 -16px", padding: "2px 16px" }}>{FREE.map((f) => <button key={f} aria-pressed={look.free === f} onClick={() => set({ free: f })} style={chip(look.free === f || (f !== "nothing" && false))}>{f}</button>)}</div>
+              <div style={{ display: "flex", gap: 8, flex: "none", scrollbarWidth: "none", overflowX: "auto", margin: "0 -16px", padding: "2px 16px" }}>{FREE.map((f) => <button key={f} aria-pressed={look.free === f} onClick={() => set({ free: f })} style={chip(look.free === f || (f !== "nothing" && false))}>{f}</button>)}</div>
               {look.free !== "nothing" ? <input value={look.free} onChange={(e) => set({ free: e.target.value.slice(0, 40) || "nothing" })} placeholder="what is it? · e.g. free pizza" autoComplete="off" style={{ ...input, userSelect: "text", WebkitUserSelect: "text" } as CSSProperties} /> : null}
               <span><button onClick={() => addBox({ id: nid(), kind: "text", text: "your text", x: 0.5, y: 0.5, size: 0.08, align: "center", color: inkNow, font: "clean" })} style={small}>{ico("M5 6V4h14v2M12 4v16M9 20h6", 16)}add text</button></span>
               <span style={lbl}>headline font</span>
@@ -431,7 +456,7 @@ export function FlyerMaker({ open, onClose, ctx, org, onUse, onTitle }: {
             </>
           ) : null}
 
-          {tab === "style" && !selB && !cur ? (
+          {tab === "style" && (wide || (!selB && !cur)) ? (
             <>
               {colors.length ? (
                 <>
@@ -461,7 +486,74 @@ export function FlyerMaker({ open, onClose, ctx, org, onUse, onTitle }: {
               </span>
             </>
           ) : null}
-
+  </>;
+  const hb = (label: string, d: string, go: () => void, o: { off?: boolean; main?: boolean; bare?: boolean } = {}) => <button key={label} aria-label={label} disabled={o.off} onClick={go} style={{ height: 40, minWidth: 40, padding: o.bare ? 0 : "0 14px", borderRadius: rad.md, border: o.bare ? 0 : `1px solid ${o.main ? c.ink : c.line}`, background: o.main ? c.ink : o.bare ? "transparent" : c.card, color: o.main ? c.bg : c.ink, fontFamily: bold, fontSize: 14.5, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7, opacity: o.off ? 0.32 : 1 }}>{d ? ico(d, 17) : null}{o.bare ? null : label}</button>;
+  const undoRedo = <>{hb("Undo", "M8 14L3.5 9.5 8 5M3.5 9.5H15a5.5 5.5 0 0 1 0 11h-4", () => jump(past, later), { bare: true, off: !past.current.length })}{hb("Redo", "M16 14l4.5-4.5L16 5M20.5 9.5H9a5.5 5.5 0 0 0 0 11h4", () => jump(later, past), { bare: true, off: !later.current.length })}</>;
+  const TABS = [["looks", "looks", "M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"], ["text", "text", "M5 6V4h14v2M12 4v16M9 20h6"], ["style", "colors & style", "M12 3a9 9 0 1 0 0 18c1.1 0 1.5-.8 1.5-1.6 0-1.2-1-1.4-1-2.6 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3zM7.5 12h.01M10 7.5h.01M15 7.5h.01"]] as const;
+  const dark = isDark(c.bg);
+  // a computer: laid out like the page editor. tools down the left with what they open beside them, the flyer with the rest
+  if (wide) return (
+    <Modal visible={open} animationType="fade" onRequestClose={onClose}>
+      <div style={{ position: "fixed", inset: 0, background: c.bg, display: "flex", flexDirection: "column", color: c.ink, userSelect: "none", WebkitUserSelect: "none" } as CSSProperties}>
+        <div style={{ flex: "none", display: "flex", alignItems: "center", gap: 8, height: 66, padding: "0 20px 0 12px", borderBottom: `1px solid ${c.div}` }}>
+          <button aria-label="Back" onClick={onClose} style={{ width: 40, height: 40, border: 0, background: "transparent", color: c.ink, cursor: "pointer" }}>{ico("M15 5l-7 7 7 7", 20)}</button>
+          <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}><span style={{ fontFamily: display, fontSize: 20, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{look.name.trim() || "flyer"}</span><span style={{ fontFamily: font, fontSize: 12.5, color: c.muted2 }}>{note || "flyer"}</span></span>
+          {undoRedo}{hb("download", "M12 4v11M7 11l5 5 5-5M5 20h14", download)}{hb("use this flyer", "", finish, { main: true })}
+        </div>
+        <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
+          <div role="tablist" style={{ flex: "none", width: 84, padding: "8px 0", background: dark ? c.soft : "#FAFAF9", borderRight: `1px solid ${c.div}`, display: "flex", flexDirection: "column", gap: 2 }}>
+            {TABS.map(([id, label, d]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} style={{ border: 0, background: "transparent", color: tab === id ? c.ink : c.muted2, cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", gap: 3, padding: "6px 4px", fontFamily: bold, fontSize: 12 }}><span style={{ width: 40, height: 34, borderRadius: rad.md, display: "inline-flex", alignItems: "center", justifyContent: "center", background: tab === id ? c.card : "transparent" }}>{ico(d, 19)}</span>{label === "colors & style" ? "style" : label}</button>)}
+          </div>
+          <div style={{ flex: "none", width: 326, overflowY: "auto", scrollbarWidth: "none", padding: "16px 16px 60px", background: dark ? c.soft : "#FAFAF9", borderRight: `1px solid ${c.div}`, display: "flex", flexDirection: "column", gap: 13 }}>{panelEl}</div>
+          <div onPointerDown={(e) => { if (e.target === e.currentTarget) { (document.activeElement as HTMLElement | null)?.blur?.(); setTimeout(() => { setSel(null); setField(null); }, 0); } }} style={{ flex: 1, minWidth: 0, background: dark ? "#1B1B1C" : "#ECECEB", display: "flex", flexDirection: "column", alignItems: "center", padding: "12px 24px 24px", gap: 14, overflowY: "auto" }}>
+            {/* what you can do to the part you've picked, where the page editor keeps it */}
+            <div style={{ flex: "none", minHeight: 58, maxWidth: 560, display: "flex", alignItems: "center", justifyContent: "center" }}>{selB ? <div style={{ padding: "8px 12px", borderRadius: rad.md, background: c.card, border: `1px solid ${c.edge}`, boxShadow: "0 4px 16px rgba(40,24,14,0.12)" }}>{editEl}</div> : <span style={{ fontFamily: font, fontSize: 13.5, color: c.muted2 }}>click any words to change them · drag what you add</span>}</div>
+            <div style={{ position: "relative", flex: "none", width: "100%", maxWidth: "min(560px, calc((100vh - 190px) * 0.8))" }}>{stageEl}{nearEl}</div>
+          </div>
+        </div>
+        {cp ? (
+          <div style={{ position: "fixed", inset: 0, zIndex: 5, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
+            <button aria-label="Close" onClick={() => setCp(null)} style={{ flex: 1, border: 0, background: "rgba(40,20,10,0.18)" }} />
+            <div style={{ background: c.bg, borderRadius: "22px 22px 0 0", padding: "14px 16px calc(env(safe-area-inset-bottom, 0px) + 18px)", display: "flex", flexDirection: "column", gap: 12, boxShadow: "0 -10px 30px rgba(40,20,10,0.18)" }}>
+              <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><span style={{ fontFamily: display, fontSize: 17 }}>{{ box: "text color", field: "text color", ink: "main text color", acc: "highlight color", pal: "change this color everywhere" }[cp.t]}{cpG2 ? (cp.n === 2 ? " · second" : " · first") : ""}</span><button onClick={() => setCp(null)} style={small}>done</button></span>
+              {cp.t === "box" || cp.t === "field" ? (
+                <span style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                  <button onClick={() => { putC(cp.t, 2, ""); setCp({ t: cp.t, n: 1 }); }} style={chip(!cpG2)}>solid</button>
+                  <button onClick={() => { if (!cpG2) putC(cp.t, 2, second(getC(cp.t, 1))); setCp({ t: cp.t, n: 2 }); }} style={chip(!!cpG2)}>gradient</button>
+                  {cpG2 ? <><span style={{ flex: 1 }} /><button aria-label="First color" onClick={() => setCp({ t: cp.t, n: 1 })} style={dot(isHex(getC(cp.t, 1)) ? getC(cp.t, 1) : fx.ink, cp.n === 1, 30)} /><button aria-label="Second color" onClick={() => setCp({ t: cp.t, n: 2 })} style={dot(cpG2, cp.n === 2, 30)} /></> : null}
+                </span>
+              ) : null}
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>{SWS.map((s) => <button key={s} aria-label={s} onClick={() => putC(cp.t, cp.n, s, cp.k)} style={dot(s, s === cpCur, 32)} />)}</div>
+              {([["hue", hh, 360, "linear-gradient(90deg, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00)", (v: number) => l2h(v, Math.max(ss, 40), ll > 92 || ll < 8 ? 55 : ll)], ["color", ss, 100, `linear-gradient(90deg, hsl(${hh},0%,${ll}%), hsl(${hh},100%,${ll}%))`, (v: number) => l2h(hh, v, ll)], ["light", ll, 100, `linear-gradient(90deg, #000, hsl(${hh},${ss}%,50%), #fff)`, (v: number) => l2h(hh, ss, v)]] as const).map(([name, val, max, track, to]) => (
+                <input key={name} type="range" aria-label={name} min={0} max={max} value={val} onChange={(e) => putC(cp.t, cp.n, to(+e.target.value), cp.k)} style={{ width: "100%", height: 26, borderRadius: 13, background: track, appearance: "none", WebkitAppearance: "none", outline: "none", margin: 0 } as CSSProperties} />
+              ))}
+              {cp.t === "pal" ? <button onClick={() => { const r = { ...look.remap }; if (cp.k) delete r[cp.k]; set({ remap: r }); setCp(null); }} style={{ ...small, alignSelf: "flex-start" }}>back to the original</button> : null}
+            </div>
+          </div>
+        ) : null}
+      </div>
+    </Modal>
+  );
+  return (
+    <Modal visible={open} animationType="slide" onRequestClose={onClose}>
+      <div style={{ position: "fixed", inset: 0, background: c.bg, display: "flex", flexDirection: "column", color: c.ink, userSelect: "none", WebkitUserSelect: "none" } as CSSProperties}>
+        <div style={{ flex: "none", display: "flex", alignItems: "center", gap: 6, padding: "calc(env(safe-area-inset-top, 0px) + 8px) 14px 8px" }}>
+          <button aria-label="Back" onClick={onClose} style={{ width: 40, height: 40, border: 0, background: "transparent", color: c.ink, cursor: "pointer" }}>{ico("M15 5l-7 7 7 7", 20)}</button>
+          <span style={{ flex: 1, fontFamily: display, fontSize: 21 }}>make a flyer</span>
+          {undoRedo}<button onClick={finish} style={{ height: 38, padding: "0 18px", borderRadius: 19, border: `1.5px solid ${c.ink}`, background: "transparent", color: c.ink, fontFamily: bold, fontSize: 15, cursor: "pointer" }}>done</button>
+        </div>
+        <div style={{ flex: 1, overflowY: "auto", WebkitOverflowScrolling: "touch", padding: "4px 16px calc(env(safe-area-inset-bottom, 0px) + 28px)", display: "flex", flexDirection: "column", gap: 12 } as CSSProperties}>
+          {stageEl}
+          {editEl}
+          {selB || cur ? null : <>
+              <span style={{ fontFamily: font, fontSize: 13, color: c.muted2, textAlign: "center" }}>{note || "tap any text on the flyer to change it"}</span>
+              <div role="tablist" style={{ flex: "none", display: "flex", padding: 4, borderRadius: rad.md, background: c.soft }}>
+                {([["looks", "looks", "M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"], ["text", "text", "M5 6V4h14v2M12 4v16M9 20h6"], ["style", "colors & style", "M12 3a9 9 0 1 0 0 18c1.1 0 1.5-.8 1.5-1.6 0-1.2-1-1.4-1-2.6 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3zM7.5 12h.01M10 7.5h.01M15 7.5h.01"]] as const).map(([id, label, d]) => (
+                  <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} style={{ flex: 1, height: 54, borderRadius: rad.md, border: 0, cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 3, background: tab === id ? c.card : "transparent", boxShadow: tab === id ? "0 1px 4px rgba(78,68,64,0.14)" : "none", color: tab === id ? c.ink : c.roseInk, fontFamily: bold, fontSize: 12.5 }}>{ico(d)}{label}</button>
+                ))}
+              </div>
+          </>}
+          {panelEl}
           <button onClick={download} style={{ border: 0, background: "transparent", color: c.ink, fontFamily: bold, fontSize: 14, padding: "10px 0", cursor: "pointer", display: "flex", gap: 8, alignItems: "center", justifyContent: "center", marginTop: 4 }}>{ico("M12 4v11M7 11l5 5 5-5M5 20h14", 16)}download to print · adds a qr code</button>
         </div>
 
