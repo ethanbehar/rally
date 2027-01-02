@@ -6,8 +6,9 @@ import { Platform } from "react-native";
 // 0 = no picture, just the name and link.
 const US = [
   { key: "ethan", name: "ethan", at: "RPI", poses: 6, ig: "ethan.behar",
-    says: "hey, i'm ethan. i go to RPI. i ran the ski club for two years and we had to post every event in like 4 places, and people still found out the day after. so i started making this." },
-  { key: "cristina", name: "cristina", at: "NYU", poses: 3, ig: "cristina_gandolfo", says: "" },
+    says: "when i led 250 members as the president of ski club, i spent more time making spreadsheets and beautifying our socials than i did actually building our community. that's when i decided something needs to be done." },
+  { key: "cristina", name: "cristina", at: "NYU", poses: 3, ig: "cristina_gandolfo",
+    says: "why are we still flyering on the walls in 2027? across being in a sorority and a dance team, it was hard for me to go out of my way to try and find things to do. if only there was a better way.." },
 ];
 const CSS = `
 .rs:has(.duo) .pagehead { padding-bottom: 210px; }

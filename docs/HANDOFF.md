@@ -2222,3 +2222,6 @@ Engage page, a colour from the usual eight. NYU now has 762 pages. 15 names over
 
 ## Jan 2: campus on a phone
 Quest card, then `PickRow` (straight to any category), then `Featured` (up to three, one each from the three busiest categories, never moves by itself), then every category at 190 tall in one fixed order. What's in `Featured` isn't repeated on its category's card when there's another to show. A computer keeps its `Bento`.
+
+## Jan 2: about page
+Both founders' cards have their own words (`US` in `app/about.tsx`), lowercased to match the site.
